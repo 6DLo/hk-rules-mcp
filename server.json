@@ -11,7 +11,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://hk-rules-mcp.example.com/mcp"
+      "url": "https://hk-rules-mcp-2yj6tk5jxq-df.a.run.app/mcp"
     }
   ]
 }

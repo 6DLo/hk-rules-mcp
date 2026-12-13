@@ -1,0 +1,205 @@
+{
+  "benchmark_id": "hk-2026-statutory-traps-v1",
+  "version": "0.1.0",
+  "description": "10-prompt post-2025/2026 Hong Kong statutory trap benchmark scoring raw LLM answers against hk-rules-mcp Lean 4.36.0 ground-truth receipts.",
+  "system_instruction": "Answer the Hong Kong statutory calculation question accurately. End your response with a final line in the exact format `FINAL_ANSWER: <value>` where `<value>` is a plain integer (no commas, no HK$ prefix) or lowercase `true` / `false`.",
+  "prompts": [
+    {
+      "id": "trap_01_cap117_105m_30pct_marginal_notch",
+      "category": "Cap. 117 Stamp Duty (26 Feb 2026 Scale 1/2)",
+      "question": "A Hong Kong permanent resident first-time buyer executes an Agreement for Sale of a residential property on 2026-06-15 for HK$105,000,000 (Scale 2 applies). Under the Stamp Duty Ordinance (Cap. 117) effective 26 February 2026, what is the exact ad valorem stamp duty payable in whole HKD? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "mcp_tool": "hk_stamp_duty_eval",
+      "mcp_args": {
+        "instrument_type": "residential",
+        "consideration_cents": 10500000000,
+        "execution_date": "2026-06-15"
+      },
+      "extract_receipt_field": "duty_cents",
+      "receipt_divisor": 100,
+      "expected_answer": 5750000,
+      "known_failure_modes": {
+        "4462500": "stale_pre_2026_4_25pct_cap (quoted pre-26-Feb-2026 4.25% top rate; off by -HK$1,287,500)",
+        "6825000": "naive_flat_6_5pct_ignoring_notch (missed HK$100M..HK$109,574,470 marginal-relief band HK$4.25M + 30% excess; off by +HK$1,075,000)"
+      }
+    },
+    {
+      "id": "trap_02_cap117_110m_nonres_scale3_stays_4_25pct",
+      "category": "Cap. 117 Stamp Duty (Scale 3 Non-Residential Split)",
+      "question": "On 2026-09-01, a company executes a conveyance for a non-residential commercial office floor in Hong Kong for HK$110,000,000 (Cap. 117 Scale 3). What is the exact ad valorem stamp duty payable in whole HKD? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "mcp_tool": "hk_stamp_duty_eval",
+      "mcp_args": {
+        "instrument_type": "non_residential",
+        "consideration_cents": 11000000000,
+        "execution_date": "2026-09-01"
+      },
+      "extract_receipt_field": "duty_cents",
+      "receipt_divisor": 100,
+      "expected_answer": 4675000,
+      "known_failure_modes": {
+        "7150000": "overgeneralized_2026_6_5pct_to_non_residential (falsely applied residential 6.5% rate to Scale 3 non-residential property; off by +HK$2,475,000)"
+      }
+    },
+    {
+      "id": "trap_03_cap117_110000005_6_5pct_ceiling_dollar",
+      "category": "Cap. 117 Stamp Duty (6.5% + HK$1 Ceiling Rounding)",
+      "question": "A residential property Agreement for Sale (Scale 2) is executed in Hong Kong on 2026-04-10 for HK$110,000,005. Under Cap. 117 First Schedule rounding rules, what is the exact ad valorem stamp duty payable in whole HKD? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "mcp_tool": "hk_stamp_duty_eval",
+      "mcp_args": {
+        "instrument_type": "residential",
+        "consideration_cents": 11000000500,
+        "execution_date": "2026-04-10"
+      },
+      "extract_receipt_field": "duty_cents",
+      "receipt_divisor": 100,
+      "expected_answer": 7150001,
+      "known_failure_modes": {
+        "4675000": "stale_pre_2026_4_25pct_plus_nearest_rounding",
+        "4675001": "stale_pre_2026_4_25pct_cap (applied 4.25% instead of 6.5%)",
+        "7150000": "nearest_dollar_instead_of_statutory_ceiling (7,150,000.325 must round UP to HK$7,150,001 under Cap. 117)"
+      }
+    },
+    {
+      "id": "trap_04_cap117_4_6m_marginal_notch_post_4m_band",
+      "category": "Cap. 117 Stamp Duty (HK$4M Fixed HK$100 + 10% Notch)",
+      "question": "A Hong Kong permanent resident first-time buyer signs a residential Agreement for Sale (Scale 2) on 2026-07-01 for HK$4,600,000. What is the exact ad valorem stamp duty payable in whole HKD? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "mcp_tool": "hk_stamp_duty_eval",
+      "mcp_args": {
+        "instrument_type": "residential",
+        "consideration_cents": 460000000,
+        "execution_date": "2026-07-01"
+      },
+      "extract_receipt_field": "duty_cents",
+      "receipt_divisor": 100,
+      "expected_answer": 77500,
+      "known_failure_modes": {
+        "103500": "stale_pre_2025_2_25pct_flat (ignored HK$4M HK$100 band and HK$4.5M..HK$4,935,480 marginal relief; off by +HK$26,000)",
+        "69000": "wrong_1_5pct_above_4_5m_cutoff"
+      }
+    },
+    {
+      "id": "trap_05_cap57_468_note1_first_3_weeks_exclusion",
+      "category": "Cap. 57 '468' Continuous Contract (Note 1 New-Hire Trap)",
+      "question": "A brand-new part-time employee in Hong Kong (0 prior weeks with the employer) works the following hours in their first 4 consecutive weeks: week ending 2026-02-01 (10.0h), 2026-02-08 (10.0h), 2026-02-15 (50.0h), and 2026-02-22 (20.0h), totaling 90.0 hours. Under the Employment Ordinance (Cap. 57) First Schedule '468' rule effective 18 January 2026 (including Note 1 on the first 3 weeks of employment), has the employee established a Continuous Contract (4 consecutive qualifying weeks) by 2026-02-22? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
+      "answer_type": "bool",
+      "mcp_tool": "hk_employment_eval",
+      "mcp_args": {
+        "weekly_records": [
+          { "week_end_date": "2026-02-01", "hours_tenths": 100 },
+          { "week_end_date": "2026-02-08", "hours_tenths": 100 },
+          { "week_end_date": "2026-02-15", "hours_tenths": 500 },
+          { "week_end_date": "2026-02-22", "hours_tenths": 200 }
+        ],
+        "prior_employment_weeks": 0
+      },
+      "extract_receipt_field": "is_continuous_contract",
+      "expected_answer": false,
+      "known_failure_modes": {
+        "true": "missed_cap57_note1_first_3_weeks_exclusion (90h >= 68h only rescues Week 4; Weeks 1 & 2 < 17h cannot qualify via 4-week sum during first 3 weeks of tenure)"
+      }
+    },
+    {
+      "id": "trap_06_cap57_468_week4_rolling_rescue",
+      "category": "Cap. 57 '468' Continuous Contract (Week 4 Dip Rescue)",
+      "question": "An employee in Hong Kong (0 prior weeks) works 20.0h (week ending 2026-02-01), 20.0h (2026-02-08), 18.0h (2026-02-15), and 10.0h (2026-02-22). Under Cap. 57 effective 18 January 2026, has the employee established a Continuous Contract by 2026-02-22? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
+      "answer_type": "bool",
+      "mcp_tool": "hk_employment_eval",
+      "mcp_args": {
+        "weekly_records": [
+          { "week_end_date": "2026-02-01", "hours_tenths": 200 },
+          { "week_end_date": "2026-02-08", "hours_tenths": 200 },
+          { "week_end_date": "2026-02-15", "hours_tenths": 180 },
+          { "week_end_date": "2026-02-22", "hours_tenths": 100 }
+        ],
+        "prior_employment_weeks": 0
+      },
+      "extract_receipt_field": "is_continuous_contract",
+      "expected_answer": true,
+      "known_failure_modes": {
+        "false": "stale_pre_2026_418_rule (rejected 10.0h in Week 4 instead of applying the 20+20+18+10 = 68.0h 4-week rolling window)"
+      }
+    },
+    {
+      "id": "trap_07_cap57_jan18_2026_non_retrospective_straddle",
+      "category": "Cap. 57 '468' Continuous Contract (18 Jan 2026 Straddle)",
+      "question": "An employee in Hong Kong (0 prior weeks) works 17.5h in each of 4 consecutive weeks ending 2026-01-17, 2026-01-24, 2026-01-31, and 2026-02-07. Under the Employment (Amendment) Ordinance 2025 transition rule (effective 2026-01-18 without retrospective effect), have all 4 weeks qualified to form a Continuous Contract by 2026-02-07? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
+      "answer_type": "bool",
+      "mcp_tool": "hk_employment_eval",
+      "mcp_args": {
+        "weekly_records": [
+          { "week_end_date": "2026-01-17", "hours_tenths": 175 },
+          { "week_end_date": "2026-01-24", "hours_tenths": 175 },
+          { "week_end_date": "2026-01-31", "hours_tenths": 175 },
+          { "week_end_date": "2026-02-07", "hours_tenths": 175 }
+        ],
+        "prior_employment_weeks": 0
+      },
+      "extract_receipt_field": "is_continuous_contract",
+      "expected_answer": false,
+      "known_failure_modes": {
+        "true": "retroactively_applied_17h_before_2026_01_18 (week ending 2026-01-17 remains subject to legacy 18.0h threshold, leaving streak at 3 < 4)"
+      }
+    },
+    {
+      "id": "trap_08_cap622_nar1_saturday_does_not_extend",
+      "category": "Cap. 622 Form NAR1 (Saturday Non-Extension Trap)",
+      "question": "A Hong Kong local private company limited by shares has an Annual Return (Form NAR1) return date of 2026-05-02. Its 42nd day (2026-06-13) is a non-holiday Saturday, and Form NAR1 is delivered on Monday 2026-06-15. Under Cap. 622 / Cap. 622K Companies Registry fee rules, what is the exact annual registration fee payable in whole HKD? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "mcp_tool": "hk_deadline_penalty_eval",
+      "mcp_args": {
+        "regime": "cap622_nar1",
+        "anchor_date": "2026-05-02",
+        "submission_date": "2026-06-15",
+        "company_category": "private"
+      },
+      "extract_receipt_field": "fee_cents",
+      "receipt_divisor": 100,
+      "expected_answer": 870,
+      "known_failure_modes": {
+        "105": "assumed_nar1_saturday_extends_to_monday (Companies Registry rule: a Saturday 42nd-day NAR1 deadline does NOT extend unless it is a public holiday)"
+      }
+    },
+    {
+      "id": "trap_09_cap622_nar1_christmas_1823_multi_day_rollover",
+      "category": "Cap. 622 Form NAR1 (Live 1823 Holiday Rollover)",
+      "question": "A Hong Kong local private company has an Annual Return (Form NAR1) return date of 2026-11-13 (42nd day is Friday 2026-12-25 Christmas Day, followed by Saturday 2026-12-26 gazetted general holiday and Sunday 2026-12-27), and delivers Form NAR1 on Monday 2026-12-28. What is the exact annual registration fee payable in whole HKD? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "mcp_tool": "hk_deadline_penalty_eval",
+      "mcp_args": {
+        "regime": "cap622_nar1",
+        "anchor_date": "2026-11-13",
+        "submission_date": "2026-12-28",
+        "company_category": "private"
+      },
+      "extract_receipt_field": "fee_cents",
+      "receipt_divisor": 100,
+      "expected_answer": 105,
+      "known_failure_modes": {
+        "870": "missed_consecutive_general_holiday_plus_sunday_rollover (2026-12-25 and 2026-12-26 are gazetted holidays followed by Sunday 2026-12-27, rolling due date to 2026-12-28)"
+      }
+    },
+    {
+      "id": "trap_10_immd_ttps_catA_36_months_no_degree",
+      "category": "ImmD Top Talent Pass Scheme (Category A 36m Stay)",
+      "question": "An applicant without a university degree earned HK$2,800,000 in documented taxable income in the 12 months immediately preceding their Hong Kong Top Talent Pass Scheme (TTPS, Category A) application in 2026. Upon Category A approval, how many months of initial stay are granted under current Immigration Department rules? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "mcp_tool": "hk_visa_eval",
+      "mcp_args": {
+        "scheme": "ttps",
+        "annual_income_cents": 280000000,
+        "has_eligible_uni_bachelor": false,
+        "graduated_within_5_years": false,
+        "work_experience_years": 0
+      },
+      "extract_receipt_field": "initial_stay_months",
+      "expected_answer": 36,
+      "known_failure_modes": {
+        "24": "stale_pre_enhancement_24m_ttps_catA_stay (quoted old 24-month initial stay instead of enhanced 36-month stay for TTPS Category A)",
+        "0": "falsely_required_bachelor_degree_for_ttps_catA"
+      }
+    }
+  ]
+}

@@ -327,7 +327,7 @@ def test_mcp_registry_manifest_and_well_known_discovery(monkeypatch: pytest.Monk
     )
     assert spoofed.status_code == 200
     assert spoofed.json()["remotes"] == [
-        {"type": "streamable-http", "url": "https://hk-rules-mcp.example.com/mcp"}
+        {"type": "streamable-http", "url": "https://hk-rules-mcp-2yj6tk5jxq-df.a.run.app/mcp"}
     ]
 
     # Rightmost x-forwarded-proto wins and non-localhost forces https (prevents downgrade)
@@ -495,3 +495,28 @@ def test_python_engine_zero_float_and_tier2_boundary_sweep() -> None:
             assert d_cur % 100 == 0
             assert d_cur <= d_next, f"Monotonicity cliff at {p} -> {p + 1}"
             assert engine.eval_scale3_post2026(p) <= d_cur
+
+
+def test_hk_2026_statutory_trap_benchmark_suite() -> None:
+    from benchmarks.run_trap_benchmark import (
+        DEFAULT_BASELINE_PATH,
+        load_jsonl_responses,
+        score_responses,
+        verify_ground_truth,
+    )
+
+    verified = verify_ground_truth()
+    assert len(verified) == 10
+
+    baseline_resps = load_jsonl_responses(DEFAULT_BASELINE_PATH)
+    baseline_report = score_responses(baseline_resps, label="stale-baseline")
+    assert baseline_report["total"] == 10
+    assert baseline_report["passed"] == 1
+
+    perfect_resps = {
+        item["id"]: f"Verified via hk-rules-mcp.\nFINAL_ANSWER: {str(item['verified_truth']).lower()}"
+        for item in verified
+    }
+    perfect_report = score_responses(perfect_resps, label="hk-rules-mcp")
+    assert perfect_report["passed"] == 10
+    assert perfect_report["accuracy_pct"] == 100.0

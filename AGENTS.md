@@ -12,7 +12,7 @@ Lean 4 proofs **never block** shipping a new Hong Kong rule or Budget-Day rate u
    - Add at least 3 official government worked examples to `vectors/official_test_vectors.json`, run `python3 scripts/emit_pages.py`, and verify `./scripts/check.sh --fast` (passes in `< 1s` without Lean installed).
 2. **`tier2_boundary_swept` (Automated Cliff & Monotonicity Sweep)**:
    - Add automated bracket boundary sweeps (`threshold - 1`, `threshold`, `threshold + 1` cent) in `tests/test_mcp_e2e.py`.
-3. **`tier3_lean4_proved` (Gold Badge — Async `[Proof Bounty]` PRs)**:
+3. **`tier3_lean4_proved` (Gold Badge — Async `[Help Wanted]` Lean Proof PRs)**:
    - Formalize the rule in pure Lean `4.36.0` (zero `Mathlib`, zero unproven assumptions) under `HKRules/Rules/`, register `#print axioms` in `tests/Checks.lean`, and add a differential parity test in `tests/test_lean_parity.py` proving `server/engine.py == .lake/build/bin/hk-rules`.
 
 ## Core Invariants Enforced by `./scripts/check.sh`
