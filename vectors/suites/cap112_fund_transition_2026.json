@@ -1,0 +1,87 @@
+{
+  "vectors": [
+    {
+      "id": "transition_2526_unfiled_post_apr2025_carry_direct",
+      "tool": "hk_fund_2526_transition_eval",
+      "input": {
+        "regime": "carried_interest",
+        "year_of_assessment": "2025/26",
+        "accrual_date": "2026-03-31",
+        "return_filed": false,
+        "assessment_issued": false,
+        "evaluation_date": "2026-12-20",
+        "hk_qualified_employees": 3,
+        "hk_annual_opex_cents": 300000000
+      },
+      "expect": {
+        "rule_id": "ird.cap112.fund_transition_2026",
+        "verification_tier": "tier2_boundary_swept",
+        "pre_commencement_excluded": false,
+        "substance_enforced_for_yoa": true,
+        "substance_satisfied": true,
+        "ird_reporting_required": true,
+        "recommended_action": "file_return_under_enhanced_regime"
+      }
+    },
+    {
+      "id": "transition_2526_assessed_within_1m_s64_objection",
+      "tool": "hk_fund_2526_transition_eval",
+      "input": {
+        "regime": "ufe",
+        "year_of_assessment": "2025/26",
+        "accrual_date": "2025-12-31",
+        "return_filed": true,
+        "assessment_issued": true,
+        "assessment_notice_date": "2026-12-01",
+        "evaluation_date": "2026-12-20",
+        "hk_qualified_employees": 0,
+        "hk_annual_opex_cents": 0
+      },
+      "expect": {
+        "pre_commencement_excluded": false,
+        "substance_enforced_for_yoa": false,
+        "substance_satisfied": true,
+        "s64_objection_deadline_date": "2027-01-01",
+        "within_s64_objection_window": true,
+        "recommended_action": "lodge_s64_objection"
+      }
+    },
+    {
+      "id": "transition_2526_pre_apr2025_carry_disqualified",
+      "tool": "hk_fund_2526_transition_eval",
+      "input": {
+        "regime": "carried_interest",
+        "year_of_assessment": "2025/26",
+        "accrual_date": "2025-03-15",
+        "return_filed": false,
+        "assessment_issued": false,
+        "evaluation_date": "2026-12-20",
+        "hk_qualified_employees": 4,
+        "hk_annual_opex_cents": 500000000
+      },
+      "expect": {
+        "pre_commencement_excluded": true,
+        "recommended_action": "ineligible_pre_2025_04_01_accrual"
+      }
+    },
+    {
+      "id": "transition_2728_ufe_substance_shortfall",
+      "tool": "hk_fund_2526_transition_eval",
+      "input": {
+        "regime": "ufe",
+        "year_of_assessment": "2027/28",
+        "accrual_date": "2028-03-31",
+        "return_filed": false,
+        "assessment_issued": false,
+        "evaluation_date": "2028-05-01",
+        "hk_qualified_employees": 1,
+        "hk_annual_opex_cents": 250000000
+      },
+      "expect": {
+        "substance_enforced_for_yoa": true,
+        "substance_satisfied": false,
+        "recommended_action": "ineligible_substance_shortfall"
+      }
+    }
+  ]
+}
