@@ -1,0 +1,45 @@
+{
+  "dataset_id": "judiciary-cap338-small-claims-tribunal-jurisdiction-and-fees",
+  "ordinance": "Small Claims Tribunal Ordinance (Cap. 338) s.5, s.8, s.9, s.19 & Schedule + Cap. 338B Schedule",
+  "source_provider": "Hong Kong Judiciary",
+  "upstream_url": "https://www.judiciary.hk/en/court_services_facilities/sc.html",
+  "secondary_urls": [
+    "https://www.judiciary.hk/doc/en/court_services_facilities/gcssct_9_202410.pdf"
+  ],
+  "retrieved_date": "2026-12-13",
+  "jurisdiction_effective_date": "2018-12-03",
+  "monetary_ceiling_cents": 7500000,
+  "witness_summons_fee_cents": 3300,
+  "legal_representation_permitted": false,
+  "filing_fee_tiers": [
+    {
+      "max_claim_cents": 500000,
+      "filing_fee_cents": 2000
+    },
+    {
+      "max_claim_cents": 2500000,
+      "filing_fee_cents": 4000
+    },
+    {
+      "max_claim_cents": 5000000,
+      "filing_fee_cents": 7000
+    },
+    {
+      "max_claim_cents": 7500000,
+      "filing_fee_cents": 12000
+    }
+  ],
+  "permitted_causes_of_action": [
+    "debt",
+    "service_charge",
+    "property_damage",
+    "goods_sold",
+    "consumer_claim"
+  ],
+  "excluded_causes_of_action": [
+    "labour_dispute",
+    "land_possession",
+    "maintenance_alimony",
+    "defamation"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "vectors": [
+    {
+      "id": "cap338_4000hkd_claim_20hkd_fee_vs_old_3k_trap",
+      "tool": "hk_small_claims_eval",
+      "input": {
+        "claim_amount_cents": 400000,
+        "cause_of_action": "debt"
+      },
+      "expect": {
+        "rule_id": "cap338.sct.jurisdiction_and_fees",
+        "verification_tier": "tier2_boundary_swept",
+        "within_jurisdiction": true,
+        "disqualification_reason": null,
+        "effective_claim_cents": 400000,
+        "filing_fee_cents": 2000,
+        "legal_representation_permitted": false
+      }
+    },
+    {
+      "id": "cap338_90k_claim_excess_abandoned_s9_120hkd",
+      "tool": "hk_small_claims_eval",
+      "input": {
+        "claim_amount_cents": 9000000,
+        "cause_of_action": "goods_sold",
+        "abandon_excess_to_75k": true
+      },
+      "expect": {
+        "within_jurisdiction": true,
+        "effective_claim_cents": 7500000,
+        "abandoned_excess_cents": 1500000,
+        "filing_fee_cents": 12000
+      }
+    },
+    {
+      "id": "cap338_labour_dispute_excluded",
+      "tool": "hk_small_claims_eval",
+      "input": {
+        "claim_amount_cents": 3000000,
+        "cause_of_action": "labour_dispute"
+      },
+      "expect": {
+        "within_jurisdiction": false,
+        "disqualification_reason": "excluded_cause_of_action:labour_dispute"
+      }
+    }
+  ]
+}
