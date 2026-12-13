@@ -1,0 +1,26 @@
+name: "Statutory Calculation Bug or Gazette Amendment Update"
+description: Report a statutory edge-case discrepancy, a new HKSAR Budget / Gazette rate update, or a refreshed DATA.GOV.HK fact pin.
+title: "[Statutory Bug / Gazette Update] Cap. <X>: <Concise Summary>"
+labels: ["bug"]
+body:
+  - type: input
+    id: tool_or_rule
+    attributes:
+      label: Affected MCP Tool / `rule_id` / Fact File
+      placeholder: "e.g., hk_stamp_duty_eval (cap117.avd.residential) or facts/hk_public_holidays.json"
+    validations:
+      required: true
+  - type: input
+    id: official_source
+    attributes:
+      label: Authoritative Official Source URL (Gazette / e-Legislation / Dept Circular)
+      placeholder: "https://www.elegislation.gov.hk/... or https://www.budget.gov.hk/..."
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Input JSON Payload, Actual Receipt vs. Expected Statutory Figure
+      description: Provide exact integer-cent / ISO-date inputs, what `hk-rules-mcp` returned, and what the ordinance requires.
+    validations:
+      required: true

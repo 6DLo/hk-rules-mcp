@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Contributor & Coding-Agent Guidelines (CONTRIBUTING.md)
+    url: https://github.com/DUCKJAIII/hk-rules-mcp/blob/main/CONTRIBUTING.md
+    about: Read our integer-cent, effective-date routing, input validation, and verification-tier guidelines before opening a PR.
+  - name: HK Statutory Atlas & Live Browser Verifier
+    url: https://duckjaiii.github.io/hk-rules-mcp/#atlas
+    about: Browse live vs. unclaimed Hong Kong statutory chapters and test verified receipts in the browser.
+  - name: Report a Security Vulnerability Privately
+    url: https://github.com/DUCKJAIII/hk-rules-mcp/security/advisories/new
+    about: Disclose security issues privately via GitHub Security Advisories rather than a public issue.

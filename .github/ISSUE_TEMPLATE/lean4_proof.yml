@@ -1,0 +1,34 @@
+name: "[Help Wanted] Lean 4.36.0 Statutory Proof & Differential Parity (Tier 3)"
+description: Propose or claim a pure Lean 4.36.0 formalization and Python-vs-Lean differential parity proof for an existing or paired rule.
+title: "[Help Wanted] Lean 4 <Theorem / Invariant Summary> for Cap. <X>"
+labels: ["help wanted"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for contributing formal verification to `hk-rules-mcp`! All Lean proofs compile on pure `Lean 4.36.0` (`0` `Mathlib`, `0` `Float`, `0` `sorry` / `native_decide`) in under 5 seconds. Review [`CONTRIBUTING.md`](https://github.com/DUCKJAIII/hk-rules-mcp/blob/main/CONTRIBUTING.md) before starting.
+  - type: input
+    id: target_rule
+    attributes:
+      label: Target Python Rule / MCP Tool & Paired Issue
+      description: Which `server/engine.py` evaluator or paired Python issue does this Lean module verify?
+      placeholder: "e.g., hk_tax_eval shared-cap deductions (#4) -> HKRules/Rules/IRD/Deductions.lean"
+    validations:
+      required: true
+  - type: textarea
+    id: theorems
+    attributes:
+      label: Target Constructive Theorems (`tests/Checks.lean`)
+      description: List the monotonicity, ceiling-bound, conservation, or notch-continuity theorems to prove and audit via `#print axioms`.
+      placeholder: |
+        - `deduction_never_exceeds_statutory_cap`
+        - `net_chargeable_income_monotone`
+    validations:
+      required: true
+  - type: textarea
+    id: parity_plan
+    attributes:
+      label: CLI Subcommand & Differential Parity Sweep (`tests/test_lean_parity.py`)
+      description: Describe the `HKRules/Main.lean` subcommand arguments and boundary sweep comparing `server/engine.py` against `.lake/build/bin/hk-rules`.
+    validations:
+      required: true

@@ -1,0 +1,48 @@
+name: "[Good First Issue] New HK Statutory Rule or Fact Pin (Pure Python)"
+description: Propose or claim a pure-Python Tier 1 / Tier 2 Hong Kong ordinance calculator or SHA-256 government schedule pin (no Lean 4 required).
+title: "[Good First Issue] Cap. <X> <Short Rule Name> (Pure Python Tier 1)"
+labels: ["good first issue"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for proposing or claiming a Hong Kong statutory rule! Please review [`CONTRIBUTING.md`](https://github.com/DUCKJAIII/hk-rules-mcp/blob/main/CONTRIBUTING.md) first. Note that `hk-rules-mcp` is an unpaid volunteer MIT open-source project.
+  - type: input
+    id: ordinance
+    attributes:
+      label: Ordinance Chapter & Section / Government Schedule
+      description: Name the Hong Kong ordinance chapter, section/schedule, or government scheme.
+      placeholder: "e.g., Cap. 485 Mandatory Provident Fund Schemes Ordinance s.7AA(7) & Schedule 2 / 3"
+    validations:
+      required: true
+  - type: input
+    id: official_url
+    attributes:
+      label: Primary Official .gov.hk / Statutory Body URL
+      description: Direct HTTPS link to the official published table, FAQ, or e-Legislation text.
+      placeholder: "https://www.elegislation.gov.hk/... or https://www.ird.gov.hk/..."
+    validations:
+      required: true
+  - type: input
+    id: effective_date
+    attributes:
+      label: Effective-Date Cutoff(s)
+      description: Exact YYYY-MM-DD effective date(s) separating historical vs. current regimes.
+      placeholder: "e.g., 2026-02-26"
+    validations:
+      required: true
+  - type: textarea
+    id: llm_trap
+    attributes:
+      label: Common Ungrounded LLM Failure Mode / Statutory Trap
+      description: What arithmetic notch, rounding rule, exemption, or effective-date cutoff do ungrounded LLMs typically get wrong?
+      placeholder: "e.g., LLMs pool per-person caps or quote repealed pre-2026 thresholds."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Proposed Inputs, Receipt Fields & Worked Vectors
+      description: Outline integer-cent inputs, expected output fields, and 3+ official worked examples for `vectors/official_test_vectors.json`.
+    validations:
+      required: true
