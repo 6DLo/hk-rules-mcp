@@ -1,0 +1,13 @@
+{
+  "dataset_id": "govhk-cap117-stamp-duty-rates-20260226",
+  "source_provider": "GovHK / Inland Revenue Department (Cap. 117 First Schedule)",
+  "upstream_url": "https://www.gov.hk/en/residents/taxes/stamp/stamp_duty_rates.htm",
+  "upstream_raw_sha256": "aeaa006598803af1f6e1990a28d89c8d58a5f244028f84f8271e0d20f52587c1",
+  "retrieved_date": "2026-12-13",
+  "effective_date": "2026-02-26",
+  "rounding_rule": "Where the stamp duty calculated includes a fraction of HK$1, round up the duty to the nearest HK$1.",
+  "scale2_residential_top_rate_bps": 650,
+  "scale3_non_residential_top_rate_bps": 425,
+  "stock_contract_note_rate_bps_per_side": 10,
+  "stock_transfer_instrument_fixed_hkd": 5
+}
