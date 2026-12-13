@@ -1,0 +1,85 @@
+{
+  "vectors": [
+    {
+      "id": "ufe_2026_fund_of_one_savr_spe_lookthrough_and_sleeve_isolation",
+      "tool": "hk_ufe_fund_eval",
+      "input": {
+        "vehicle_type": "fund_of_one",
+        "investors_have_day_to_day_control": false,
+        "managed_by_sfo_specified_person": false,
+        "year_of_assessment": "2025/26",
+        "direct_sch16c_nav_cents": 18000000000,
+        "spe_sch16c_nav_cents": 10000000000,
+        "fund_spe_ownership_bps": 7000,
+        "hk_managed_core_sch16c_profit_cents": 2000000000,
+        "overseas_managed_sleeve_profit_cents": 500000000
+      },
+      "expect": {
+        "rule_id": "ird.cap112.ufe_2026",
+        "verification_tier": "tier2_boundary_swept",
+        "is_valid_fund": true,
+        "is_excepted_fund": true,
+        "savr_effective_nav_cents": 25000000000,
+        "savr_passed": true,
+        "ufe_eligible": true,
+        "fund_exempt_profit_cents": 2000000000,
+        "non_exempt_profit_cents": 500000000
+      }
+    },
+    {
+      "id": "ufe_2026_proprietary_trading_disqualified",
+      "tool": "hk_ufe_fund_eval",
+      "input": {
+        "vehicle_type": "proprietary_trading",
+        "investors_have_day_to_day_control": true,
+        "managed_by_sfo_specified_person": true,
+        "year_of_assessment": "2025/26",
+        "hk_managed_core_sch16c_profit_cents": 5000000000
+      },
+      "expect": {
+        "is_valid_fund": false,
+        "ufe_eligible": false,
+        "fund_exempt_profit_cents": 0,
+        "disqualification_reason": "not_a_fund_prop_capital_or_day_to_day_control"
+      }
+    },
+    {
+      "id": "ufe_2026_macro_fund_physical_commodities_over_15pct_cap",
+      "tool": "hk_ufe_fund_eval",
+      "input": {
+        "vehicle_type": "collective_investment_scheme",
+        "investors_have_day_to_day_control": false,
+        "managed_by_sfo_specified_person": true,
+        "year_of_assessment": "2026/27",
+        "hk_managed_core_sch16c_profit_cents": 1500000000,
+        "physical_commodity_profit_cents": 300000000,
+        "physical_commodity_volume_cents": 2000000000,
+        "total_commodity_and_deriv_volume_cents": 10000000000
+      },
+      "expect": {
+        "incidental_commodity_15pct_passed": false,
+        "ufe_eligible": true,
+        "fund_exempt_profit_cents": 1500000000,
+        "non_exempt_profit_cents": 300000000
+      }
+    },
+    {
+      "id": "ufe_2026_spe_full_100pct_exemption_at_40pct_coinvest",
+      "tool": "hk_ufe_fund_eval",
+      "input": {
+        "vehicle_type": "collective_investment_scheme",
+        "investors_have_day_to_day_control": false,
+        "managed_by_sfo_specified_person": true,
+        "year_of_assessment": "2025/26",
+        "fund_spe_ownership_bps": 4000,
+        "spe_coinvestors_have_day_to_day_control": false,
+        "hk_managed_core_sch16c_profit_cents": 0,
+        "spe_hk_sch16c_profit_cents": 1000000000
+      },
+      "expect": {
+        "ufe_eligible": true,
+        "spe_exempt_profit_cents": 1000000000
+      }
+    }
+  ]
+}
