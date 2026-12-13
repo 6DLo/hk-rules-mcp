@@ -605,6 +605,228 @@ def test_strict_input_validation_and_bounds() -> None:
         RATE_LIMITER.configure(limit_rpm=None)
 
 
+def test_immd_eligible_universities_snapshot_and_exclusions() -> None:
+    RATE_LIMITER.configure(limit_rpm=500)
+    TELEMETRY.reset()
+    client = TestClient(app)
+    try:
+        uni_doc = json.loads((REPO_ROOT / "facts" / "immd_eligible_universities.json").read_text(encoding="utf-8"))
+        institutions = uni_doc["institutions"]
+        delisted = uni_doc["delisted_institutions"]
+        assert len(institutions) == uni_doc["counts"]["total_active_institutions"] == 206
+        assert sum(1 for u in institutions if u["ttps_bachelor_eligible"]) == 200
+        assert sum(1 for u in institutions if u["qmas_postgrad_eligible"]) == 206
+        assert sum(1 for u in institutions if not u["ttps_bachelor_eligible"]) == 6
+        assert sum(1 for u in institutions if u["added_2026"]) == 5
+        assert len(delisted) == 4
+        assert re.fullmatch(r"[0-9a-f]{64}", uni_doc["ttps_pdf_sha256"])
+        assert re.fullmatch(r"[0-9a-f]{64}", uni_doc["qmas_pdf_sha256"])
+
+        base_qmas_flags = [True, True, False, True, True, True, False, True, False, False, False, False]
+
+        # 1. Exhaustive sweep across ALL 206 official institutions: 100% match, 0 false-positive branch exclusions
+        for inst in institutions:
+            name_en = inst["name_en"]
+            q_res = execute_tool(
+                "hk_visa_eval",
+                {
+                    "scheme": "qmas",
+                    "university_name": name_en,
+                    "qmas_prerequisites_all_met": True,
+                    "qmas_criteria_flags": base_qmas_flags,
+                    "application_date": "2026-12-13",
+                },
+            )
+            assert q_res["verification_tier"] == "tier1_official_vectors"
+            assert q_res["university_verified"] is True, f"False negative on QMAS official entry: {name_en}"
+            assert q_res["qmas_postgrad_institution_eligible"] is True
+            assert q_res["university_exclusion_reason"] is None, f"False-positive exclusion on {name_en}"
+            assert q_res["qmas_academic_criteria_overridden"] is False
+            assert q_res["eligible"] is True and q_res["criteria_met"] == 6
+            assert q_res["fact_provenance"][0]["file"] == "facts/immd_eligible_universities.json"
+
+            t_res = execute_tool(
+                "hk_visa_eval",
+                {
+                    "scheme": "ttps",
+                    "university_name": name_en,
+                    "work_experience_years": 4,
+                    "application_date": "2026-12-13",
+                },
+            )
+            assert t_res["verification_tier"] == "tier1_official_vectors"
+            assert t_res["matched_university_en"] == name_en
+            if inst["ttps_bachelor_eligible"]:
+                assert t_res["eligible"] is True
+                assert t_res["category"] == "Category B"
+                assert t_res["initial_stay_months"] == 24
+                assert t_res["university_verified"] is True
+                assert t_res["university_exclusion_reason"] is None
+                assert "stale_weight_warning" not in t_res
+            else:
+                assert t_res["eligible"] is False
+                assert t_res["category"] == "Ineligible"
+                assert t_res["initial_stay_months"] == 0
+                assert t_res["university_verified"] is False
+                assert t_res["ttps_bachelor_institution_eligible"] is False
+                assert t_res["qmas_postgrad_institution_eligible"] is True
+                assert t_res["university_exclusion_reason"] == "qmas_postgrad_only_not_on_ttps_bachelor_list"
+                assert "stale_weight_warning" in t_res
+
+            if "name_zh" in inst:
+                zh_res = execute_tool(
+                    "hk_visa_eval",
+                    {
+                        "scheme": "qmas",
+                        "university_name": inst["name_zh"],
+                        "qmas_prerequisites_all_met": True,
+                        "qmas_criteria_flags": base_qmas_flags,
+                    },
+                )
+                assert zh_res["university_verified"] is True
+                assert zh_res["matched_university_en"] == name_en
+                assert zh_res["university_exclusion_reason"] is None
+
+        # 2. Canonical aliases, diacritic/punctuation normalization, and benign faculty check
+        alias_expectations = [
+            ("HKU", "University of Hong Kong", True),
+            ("CUHK", "Chinese University of Hong Kong", True),
+            ("HKUST", "The Hong Kong University of Science and Technology", True),
+            ("PolyU", "Hong Kong Polytechnic University", True),
+            ("CityU", "City University of Hong Kong", True),
+            ("MIT", "Massachusetts Institute of Technology", True),
+            ("UCL", "University College London", True),
+            ("LSE", "London School of Economics and Political Science", True),
+            ("ETH Zurich", "ETH Zurich - Swiss Federal Institute of Technology", True),
+            ("Ecole Polytechnique Federale de Lausanne", "École Polytechnique Fédérale de Lausanne", True),
+            ("NUS", "National University of Singapore", True),
+            ("NTU", "National Taiwan University (NTU)", True),
+            ("NTU Singapore", "Nanyang Technological University, Singapore", True),
+            ("清华大学", "Tsinghua University", True),
+            ("LBS", "London Business School", False),
+            ("CEIBS", "China Europe International Business School (CEIBS)", False),
+        ]
+        for alias_q, expected_en, expected_ttps in alias_expectations:
+            ar = execute_tool(
+                "hk_visa_eval",
+                {
+                    "scheme": "ttps",
+                    "university_name": alias_q,
+                    "awarding_unit_or_campus": "Faculty of Engineering",
+                    "graduated_within_5_years": True,
+                    "work_experience_years": 1,
+                },
+            )
+            assert ar["matched_university_en"] == expected_en
+            assert ar["eligible"] is expected_ttps
+            if expected_ttps:
+                assert ar["category"] == "Category C (annual quota applies)"
+
+        # 3. 2026-01-01 TTPS & QMAS delisting boundary sweep across all 4 removed institutions
+        for delist_rec in delisted:
+            d_name = delist_rec["name_en"]
+            pre_ttps = execute_tool(
+                "hk_visa_eval",
+                {"scheme": "ttps", "university_name": d_name, "work_experience_years": 3, "application_date": "2025-12-31"},
+            )
+            assert pre_ttps["eligible"] is True and pre_ttps["category"] == "Category B"
+            assert pre_ttps["university_exclusion_reason"] is None
+            assert "stale_weight_warning" not in pre_ttps
+
+            post_ttps = execute_tool(
+                "hk_visa_eval",
+                {"scheme": "ttps", "university_name": d_name, "work_experience_years": 3, "application_date": "2026-01-01"},
+            )
+            assert post_ttps["eligible"] is False and post_ttps["category"] == "Ineligible"
+            assert post_ttps["university_exclusion_reason"] == "delisted_effective_2026_01_01"
+            assert "stale_weight_warning" in post_ttps
+
+            post_qmas = execute_tool(
+                "hk_visa_eval",
+                {
+                    "scheme": "qmas",
+                    "university_name": d_name,
+                    "qmas_prerequisites_all_met": True,
+                    "qmas_criteria_flags": base_qmas_flags,
+                    "application_date": "2026-01-01",
+                },
+            )
+            assert post_qmas["university_verified"] is False
+            assert post_qmas["qmas_academic_criteria_overridden"] is True
+            assert post_qmas["criteria_met"] == 5 and post_qmas["eligible"] is False
+            assert "stale_weight_warning" in post_qmas
+
+        # 4. Continuing-ed, extension, branch, subsidiary, honorary, and non-listed campus traps
+        exclusion_cases = [
+            ({"university_name": "The University of Hong Kong", "awarding_unit_or_campus": "HKU SPACE"}, "continuing_ed_or_branch_arm_excluded"),
+            ({"university_name": "HKU", "awarding_unit_or_campus": "School of Professional and Continuing Education"}, "continuing_ed_or_branch_arm_excluded"),
+            ({"university_name": "Harvard University", "awarding_unit_or_campus": "Harvard Extension School"}, "continuing_ed_or_branch_arm_excluded"),
+            ({"university_name": "Columbia University", "awarding_unit_or_campus": "School of Professional Studies"}, "continuing_ed_or_branch_arm_excluded"),
+            ({"university_name": "Beijing Normal University", "awarding_unit_or_campus": "珠海校區"}, "continuing_ed_or_branch_arm_excluded"),
+            ({"university_name": "清華大學", "awarding_unit_or_campus": "繼續教育學院"}, "continuing_ed_or_branch_arm_excluded"),
+            ({"university_name": "Sun Yat-sen University", "awarding_unit_or_campus": "獨立學院"}, "continuing_ed_or_branch_arm_excluded"),
+            ({"university_name": "University of Oxford", "is_continuing_ed_or_branch_arm": True}, "continuing_ed_or_branch_arm_excluded"),
+            ({"university_name": "University of Cambridge", "awarding_unit_or_campus": "Honorary Doctorate"}, "honorary_qualification_excluded"),
+            ({"university_name": "香港大學", "awarding_unit_or_campus": "榮譽博士"}, "honorary_qualification_excluded"),
+            ({"university_name": "The Chinese University of Hong Kong, Shenzhen"}, "not_on_immd_aggregate_list"),
+            ({"university_name": "University of Nottingham Ningbo China"}, "not_on_immd_aggregate_list"),
+        ]
+        for extra_args, expected_reason in exclusion_cases:
+            tr = execute_tool("hk_visa_eval", {"scheme": "ttps", "work_experience_years": 5, **extra_args})
+            assert tr["eligible"] is False
+            assert tr["university_verified"] is False
+            assert tr["university_exclusion_reason"] == expected_reason
+            if expected_reason != "not_on_immd_aggregate_list":
+                assert "stale_weight_warning" in tr
+
+            qr = execute_tool(
+                "hk_visa_eval",
+                {
+                    "scheme": "qmas",
+                    "qmas_prerequisites_all_met": True,
+                    "qmas_criteria_flags": [True, True, True, True, True, True, False, False, False, False, False, False],
+                    **extra_args,
+                },
+            )
+            assert qr["qmas_postgrad_institution_eligible"] is False
+            assert qr["qmas_academic_criteria_overridden"] is True
+            assert qr["criteria_met"] == 4 and qr["eligible"] is False
+            assert "stale_weight_warning" in qr
+
+        # 5. Tier-3 backward compatibility & TTPS Category A degree-independence
+        pure_t3 = execute_tool("hk_visa_eval", {"scheme": "ttps", "has_eligible_uni_bachelor": True, "work_experience_years": 3})
+        assert pure_t3["verification_tier"] == "tier3_lean4_proved"
+        assert "fact_provenance" not in pure_t3
+
+        cat_a_with_unlisted = execute_tool(
+            "hk_visa_eval",
+            {"scheme": "ttps", "annual_income_cents": 260_000_000, "university_name": "Unlisted Regional College"},
+        )
+        assert cat_a_with_unlisted["eligible"] is True
+        assert cat_a_with_unlisted["category"] == "Category A"
+        assert cat_a_with_unlisted["initial_stay_months"] == 36
+        assert cat_a_with_unlisted["ttps_bachelor_institution_eligible"] is False
+
+        # 6. Strict HTTP 422 validation on malformed university / date inputs
+        bad_visa_payloads = [
+            {"scheme": "ttps", "university_name": ""},
+            {"scheme": "ttps", "university_name": "   "},
+            {"scheme": "ttps", "university_name": 12345},
+            {"scheme": "ttps", "university_name": "U" * 257},
+            {"scheme": "ttps", "university_name": "HKU\x00"},
+            {"scheme": "ttps", "university_name": "HKU", "awarding_unit_or_campus": ""},
+            {"scheme": "ttps", "university_name": "HKU", "awarding_unit_or_campus": ["HKU SPACE"]},
+            {"scheme": "ttps", "university_name": "HKU", "is_continuing_ed_or_branch_arm": "true"},
+            {"scheme": "ttps", "university_name": "HKU", "application_date": "2026-02-29"},
+            {"scheme": "ttps", "application_date": "not-a-date"},
+        ]
+        for bad_payload in bad_visa_payloads:
+            resp = client.post("/v1/eval/hk_visa_eval", json=bad_payload)
+            assert resp.status_code == 422, f"Expected 422 for {bad_payload}, got {resp.status_code}"
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
+
+
 def test_ipv6_slash64_and_xff_default_zero(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("HK_RULES_TRUST_XFF", raising=False)
     RATE_LIMITER.configure(limit_rpm=2)

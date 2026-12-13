@@ -23,6 +23,13 @@
       "bytes": 693
     },
     {
+      "file": "facts/immd_eligible_universities.json",
+      "upstream_url": "https://www.immd.gov.hk/pdf/aggregate_list.pdf",
+      "retrieved_date": "2026-12-13",
+      "sha256": "17b6bcd8466b5f84350489fd79abaa37c648356146649982e507c3dfbef9c154",
+      "bytes": 35830
+    },
+    {
       "file": "facts/cap57_continuous_468_20260118.json",
       "upstream_url": "https://www.labour.gov.hk/eng/news/EAO2025.htm",
       "retrieved_date": "2026-12-13",

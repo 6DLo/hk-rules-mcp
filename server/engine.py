@@ -688,6 +688,400 @@ def eval_nar1(company_category: str, band_idx: int) -> dict[str, Any]:
     }
 
 
+import re
+import unicodedata
+
+_IMMD_HONORARY_EN_RE = re.compile(r"\b(?:honou?rary|honoris\s+causa)\b")
+_IMMD_HONORARY_ZH_TERMS: tuple[str, ...] = (
+    "榮譽學位",
+    "名譽學位",
+    "榮譽博士",
+    "名譽博士",
+    "榮譽碩士",
+    "名譽碩士",
+    "榮譽學士",
+    "名譽學士",
+    "荣誉学位",
+    "名誉学位",
+    "荣誉博士",
+    "名誉博士",
+    "荣誉硕士",
+    "名誉硕士",
+    "荣誉学士",
+    "名誉学士",
+)
+
+_IMMD_BRANCH_OR_CONT_ED_EN_RE = re.compile(
+    r"\b(?:"
+    r"hkuspace"
+    r"|hku\s+space"
+    r"|cuscs"
+    r"|polyu\s+speed"
+    r"|cityu\s+scope"
+    r"|school\s+of\s+professional\s+and\s+continuing\s+education"
+    r"|school\s+of\s+continuing\s+and\s+professional\s+(?:studies|education)"
+    r"|school\s+of\s+professional\s+education\s+and\s+executive\s+development"
+    r"|continuing\s+and\s+professional\s+(?:education|studies)"
+    r"|professional\s+and\s+continuing\s+education"
+    r"|continuing\s+education"
+    r"|continuing\s+studies"
+    r"|extension\s+school"
+    r"|university\s+extension"
+    r"|extension\s+division"
+    r"|extension\s+arm"
+    r"|professional\s+studies"
+    r"|lifelong\s+learning"
+    r"|branch\s+school"
+    r"|branch\s+campus"
+    r"|satellite\s+campus"
+    r"|offshore\s+campus"
+    r"|overseas\s+campus"
+    r"|subsidiary\s+school"
+    r"|subsidiary\s+college"
+    r"|affiliated\s+college"
+    r"|affiliated\s+school"
+    r"|independent\s+college"
+    r"|community\s+college"
+    r"|distance\s+learning"
+    r"|online\s+degree"
+    r"|evening\s+school"
+    r")\b"
+)
+
+_IMMD_BRANCH_OR_CONT_ED_ZH_TERMS: tuple[str, ...] = (
+    "專業進修",
+    "专业进修",
+    "繼續教育",
+    "继续教育",
+    "持續教育",
+    "持续教育",
+    "持續進修",
+    "持续进修",
+    "進修學院",
+    "进修学院",
+    "延伸學院",
+    "延伸学院",
+    "獨立學院",
+    "独立学院",
+    "附屬學院",
+    "附属学院",
+    "分校",
+    "校區",
+    "校区",
+    "網絡教育",
+    "网络教育",
+    "遠程教育",
+    "远程教育",
+    "函授",
+    "夜大",
+)
+
+IMMD_CANONICAL_ALIASES: dict[str, str] = {
+    "hku": "University of Hong Kong",
+    "cuhk": "Chinese University of Hong Kong",
+    "hkust": "The Hong Kong University of Science and Technology",
+    "polyu": "Hong Kong Polytechnic University",
+    "cityu": "City University of Hong Kong",
+    "mit": "Massachusetts Institute of Technology",
+    "caltech": "California Institute of Technology",
+    "ucl": "University College London",
+    "lse": "London School of Economics and Political Science",
+    "kcl": "King’s College London",
+    "eth": "ETH Zurich - Swiss Federal Institute of Technology",
+    "eth zurich": "ETH Zurich - Swiss Federal Institute of Technology",
+    "swiss federal institute of technology zurich": "ETH Zurich - Swiss Federal Institute of Technology",
+    "epfl": "École Polytechnique Fédérale de Lausanne",
+    "nus": "National University of Singapore",
+    "ntu": "National Taiwan University (NTU)",
+    "ntu singapore": "Nanyang Technological University, Singapore",
+    "nanyang technological university": "Nanyang Technological University, Singapore",
+    "uc berkeley": "University of California, Berkeley",
+    "ucb": "University of California, Berkeley",
+    "ucla": "University of California, Los Angeles",
+    "ucsd": "University of California, San Diego",
+    "ucsf": "University of California, San Francisco",
+    "ucsb": "University of California, Santa Barbara",
+    "uc davis": "University of California, Davis",
+    "uc irvine": "University of California, Irvine",
+    "uci": "University of California, Irvine",
+    "uc santa cruz": "University of California, Santa Cruz",
+    "ucsc": "University of California, Santa Cruz",
+    "nyu": "New York University",
+    "cmu": "Carnegie Mellon University",
+    "upenn": "University of Pennsylvania",
+    "usc": "University of Southern California",
+    "uiuc": "University of Illinois at Urbana-Champaign",
+    "umich": "University of Michigan-Ann Arbor",
+    "university of michigan": "University of Michigan-Ann Arbor",
+    "unc": "University of North Carolina--Chapel Hill",
+    "unc chapel hill": "University of North Carolina--Chapel Hill",
+    "uw madison": "University of Wisconsin-Madison",
+    "ut austin": "University of Texas at Austin",
+    "georgia tech": "Georgia Institute of Technology",
+    "penn state": "Pennsylvania State University",
+    "purdue": "Purdue University - West Lafayette",
+    "purdue university": "Purdue University - West Lafayette",
+    "ohio state": "Ohio State University--Columbus",
+    "ohio state university": "Ohio State University--Columbus",
+    "university of minnesota": "University of Minnesota--Twin Cities",
+    "university of colorado boulder": "University of Colorado--Boulder",
+    "university of maryland": "University of Maryland, College Park",
+    "anu": "Australian National University",
+    "unsw": "University of New South Wales",
+    "uts": "University of Technology Sydney",
+    "ubc": "University of British Columbia",
+    "ustc": "University of Science and Technology of China",
+    "sjtu": "Shanghai Jiao Tong University",
+    "pku": "Peking University",
+    "thu": "Tsinghua University",
+    "zju": "Zhejiang University",
+    "sysu": "Sun Yat-sen University",
+    "hust": "Huazhong University of Science and Technology",
+    "xjtu": "Xi'an Jiaotong University",
+    "ucas": "University of Chinese Academy of Sciences",
+    "ceibs": "China Europe International Business School (CEIBS)",
+    "lbs": "London Business School",
+    "iese": "IESE Business School",
+    "sda bocconi": "SDA Bocconi School of Management",
+    "lmu munich": "Ludwig-Maximilians-Universität München",
+    "lmu munchen": "Ludwig-Maximilians-Universität München",
+    "tum": "Technical University of Munich",
+    "tu delft": "Delft University of Technology",
+    "kth": "KTH Royal Institute of Technology",
+    "snu": "Seoul National University",
+    "tcd": "Trinity College Dublin, The University of Dublin",
+    "trinity college dublin": "Trinity College Dublin, The University of Dublin",
+    "parsons": "Parsons School of Design, the New School",
+    "parsons school of design": "Parsons School of Design, the New School",
+    "risd": "Rhode Island School of Design",
+    "uspc": "Universite Sorbonne Paris Cite-USPC",
+    "universite sorbonne paris cite": "Universite Sorbonne Paris Cite-USPC",
+    "清华大学": "Tsinghua University",
+    "北京大学": "Peking University",
+    "复旦大学": "Fudan University",
+    "浙江大学": "Zhejiang University",
+    "上海交通大学": "Shanghai Jiao Tong University",
+    "中国科学技术大学": "University of Science and Technology of China",
+    "中山大学": "Sun Yat-sen University",
+    "南京大学": "Nanjing University",
+    "华中科技大学": "Huazhong University of Science and Technology",
+    "武汉大学": "Wuhan University",
+    "西安交通大学": "Xi'an Jiaotong University",
+    "哈尔滨工业大学": "Harbin Institute of Technology",
+    "中南大学": "Central South University",
+    "四川大学": "Sichuan University",
+    "北京航空航天大学": "Beihang University",
+    "东南大学": "Southeast University",
+    "北京理工大学": "Beijing Institute of Technology",
+    "同济大学": "Tongji University",
+    "中国人民大学": "Renmin University of China",
+    "北京师范大学": "Beijing Normal University",
+    "南开大学": "Nankai University",
+    "天津大学": "Tianjin University",
+    "中欧国际工商学院": "China Europe International Business School (CEIBS)",
+    "中国科学院大学": "University of Chinese Academy of Sciences",
+    "香港大学": "University of Hong Kong",
+    "香港中文大学": "Chinese University of Hong Kong",
+    "香港科技大学": "The Hong Kong University of Science and Technology",
+    "香港城市大学": "City University of Hong Kong",
+    "香港理工大学": "Hong Kong Polytechnic University",
+    "国立台湾大学": "National Taiwan University (NTU)",
+}
+
+
+def _normalize_immd_name(raw: str) -> str:
+    s = raw.strip()
+    while s.endswith("*"):
+        s = s[:-1].strip()
+    s = unicodedata.normalize("NFKD", s)
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+    s = s.casefold().replace("臺", "台").replace("&", " and ")
+    cleaned = "".join(ch if ch.isalnum() else " " for ch in s)
+    return " ".join(cleaned.split())
+
+
+def _validate_immd_text_field(val: Any, field_name: str) -> str | None:
+    if val is None:
+        return None
+    if not isinstance(val, str):
+        raise ValueError(f"Field {field_name!r} must be a string.")
+    if any(ord(ch) < 32 for ch in val):
+        raise ValueError(f"Field {field_name!r} must not contain control characters.")
+    stripped = val.strip()
+    if not stripped or len(stripped) > 256:
+        raise ValueError(f"Field {field_name!r} must be a non-empty string of at most 256 characters.")
+    return stripped
+
+
+def _detect_immd_arm_disqualifier(raw_text: str) -> str | None:
+    norm = _normalize_immd_name(raw_text)
+    if _IMMD_HONORARY_EN_RE.search(norm) or any(t in raw_text for t in _IMMD_HONORARY_ZH_TERMS):
+        return "honorary_qualification_excluded"
+    if _IMMD_BRANCH_OR_CONT_ED_EN_RE.search(norm) or any(t in raw_text for t in _IMMD_BRANCH_OR_CONT_ED_ZH_TERMS):
+        return "continuing_ed_or_branch_arm_excluded"
+    return None
+
+
+def _build_immd_lookup_tables(
+    catalog: dict[str, Any],
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    cached = catalog.get("_compiled_lookup")
+    if isinstance(cached, tuple) and len(cached) == 2:
+        return cached
+
+    active_by_en: dict[str, dict[str, Any]] = {}
+    active_map: dict[str, dict[str, Any]] = {}
+    delisted_by_en: dict[str, dict[str, Any]] = {}
+    delisted_map: dict[str, dict[str, Any]] = {}
+
+    def _register(target: dict[str, dict[str, Any]], key: str, rec: dict[str, Any]) -> None:
+        if key:
+            target.setdefault(key, rec)
+            no_the = key.removeprefix("the ").strip()
+            if no_the:
+                target.setdefault(no_the, rec)
+
+    for inst in catalog.get("institutions", []):
+        name_en = str(inst["name_en"])
+        active_by_en[name_en] = inst
+        _register(active_map, _normalize_immd_name(name_en), inst)
+        name_zh = inst.get("name_zh")
+        if isinstance(name_zh, str) and name_zh:
+            _register(active_map, _normalize_immd_name(name_zh), inst)
+        m_paren = re.match(r"^(.+?)\s*\(([^()]+)\)\s*$", name_en)
+        if m_paren:
+            base_part, inner_part = m_paren.group(1).strip(), m_paren.group(2).strip()
+            _register(active_map, _normalize_immd_name(base_part), inst)
+            if inner_part.lower().startswith("formerly "):
+                former_name = inner_part[len("formerly "):].strip()
+                _register(active_map, _normalize_immd_name(former_name), inst)
+            else:
+                _register(active_map, _normalize_immd_name(inner_part), inst)
+
+    for delist in catalog.get("delisted_institutions", []):
+        name_en = str(delist["name_en"])
+        delisted_by_en[name_en] = delist
+        _register(delisted_map, _normalize_immd_name(name_en), delist)
+
+    for alias_raw, target_en in IMMD_CANONICAL_ALIASES.items():
+        alias_key = _normalize_immd_name(alias_raw)
+        if target_en in active_by_en:
+            _register(active_map, alias_key, active_by_en[target_en])
+        elif target_en in delisted_by_en:
+            _register(delisted_map, alias_key, delisted_by_en[target_en])
+
+    compiled = (active_map, delisted_map)
+    catalog["_compiled_lookup"] = compiled
+    return compiled
+
+
+def resolve_immd_university(
+    catalog: dict[str, Any],
+    university_name: str | None = None,
+    awarding_unit_or_campus: str | None = None,
+    is_continuing_ed_or_branch_arm: bool = False,
+    application_date: str = "2026-12-13",
+) -> dict[str, Any]:
+    if not isinstance(is_continuing_ed_or_branch_arm, bool):
+        raise ValueError("Field 'is_continuing_ed_or_branch_arm' must be a boolean.")
+    uni_clean = _validate_immd_text_field(university_name, "university_name")
+    unit_clean = _validate_immd_text_field(awarding_unit_or_campus, "awarding_unit_or_campus")
+    app_key, app_iso = parse_ymd_key(application_date)
+
+    active_map, delisted_map = _build_immd_lookup_tables(catalog)
+
+    matched_kind: str | None = None
+    matched_entry: dict[str, Any] | None = None
+    if uni_clean is not None:
+        q_norm = _normalize_immd_name(uni_clean)
+        q_no_the = q_norm.removeprefix("the ").strip()
+        matched_entry = active_map.get(q_norm) or (active_map.get(q_no_the) if q_no_the else None)
+        if matched_entry is not None:
+            matched_kind = "active"
+        else:
+            matched_entry = delisted_map.get(q_norm) or (delisted_map.get(q_no_the) if q_no_the else None)
+            if matched_entry is not None:
+                matched_kind = "delisted"
+
+    arm_disqualifier: str | None = None
+    if unit_clean is not None:
+        arm_disqualifier = _detect_immd_arm_disqualifier(unit_clean)
+    if arm_disqualifier is None and is_continuing_ed_or_branch_arm:
+        arm_disqualifier = "continuing_ed_or_branch_arm_excluded"
+    if arm_disqualifier is None and matched_entry is None and uni_clean is not None:
+        arm_disqualifier = _detect_immd_arm_disqualifier(uni_clean)
+
+    matched_en = str(matched_entry["name_en"]) if matched_entry is not None else None
+    matched_zh = (
+        str(matched_entry["name_zh"])
+        if matched_entry is not None and isinstance(matched_entry.get("name_zh"), str)
+        else None
+    )
+
+    ttps_ok: bool | None
+    qmas_ok: bool | None
+    ttps_reason: str | None = None
+    qmas_reason: str | None = None
+    ttps_warning: str | None = None
+    qmas_warning: str | None = None
+
+    if arm_disqualifier == "honorary_qualification_excluded":
+        ttps_ok, qmas_ok = False, False
+        ttps_reason = qmas_reason = "honorary_qualification_excluded"
+        ttps_warning = qmas_warning = (
+            "ImmD TTPS/QMAS FAQ exclusion: honorary degrees awarded by eligible universities are not accepted."
+        )
+    elif arm_disqualifier == "continuing_ed_or_branch_arm_excluded":
+        ttps_ok, qmas_ok = False, False
+        ttps_reason = qmas_reason = "continuing_ed_or_branch_arm_excluded"
+        ttps_warning = qmas_warning = (
+            "ImmD TTPS/QMAS FAQ exclusion: academic qualifications obtained from continuing and professional "
+            "education arms, branch schools, extension schools, or subsidiary schools established by eligible "
+            "universities are not accepted."
+        )
+    elif matched_kind == "delisted" and matched_entry is not None:
+        cutoff_key, cutoff_iso = parse_ymd_key(str(matched_entry.get("delisted_effective_date", "2026-01-01")))
+        if app_key >= cutoff_key:
+            ttps_ok, qmas_ok = False, False
+            ttps_reason = qmas_reason = "delisted_effective_2026_01_01"
+            ttps_warning = qmas_warning = (
+                f"{matched_en} was removed from the ImmD Aggregate List effective {cutoff_iso} "
+                f"(application_date={app_iso}); graduates are no longer eligible under TTPS Categories B/C "
+                "or QMAS General Points Test Academic Qualifications."
+            )
+        else:
+            ttps_ok = bool(matched_entry.get("pre_2026_ttps_bachelor_eligible", True))
+            qmas_ok = bool(matched_entry.get("pre_2026_qmas_postgrad_eligible", True))
+    elif matched_kind == "active" and matched_entry is not None:
+        ttps_ok = bool(matched_entry["ttps_bachelor_eligible"])
+        qmas_ok = bool(matched_entry["qmas_postgrad_eligible"])
+        if not ttps_ok:
+            ttps_reason = "qmas_postgrad_only_not_on_ttps_bachelor_list"
+            ttps_warning = (
+                f"{matched_en} appears only on the QMAS postgraduate MBA Aggregate List and is not on "
+                "the TTPS Aggregate List for Category B/C bachelor-degree applications."
+            )
+        if not qmas_ok:
+            qmas_reason = "not_on_immd_aggregate_list"
+    elif uni_clean is not None:
+        ttps_ok, qmas_ok = False, False
+        ttps_reason = qmas_reason = "not_on_immd_aggregate_list"
+    else:
+        ttps_ok, qmas_ok = None, None
+
+    return {
+        "application_date_used": app_iso,
+        "matched_university_en": matched_en,
+        "matched_university_zh": matched_zh,
+        "ttps_bachelor_institution_eligible": ttps_ok,
+        "qmas_postgrad_institution_eligible": qmas_ok,
+        "ttps_exclusion_reason": ttps_reason,
+        "qmas_exclusion_reason": qmas_reason,
+        "ttps_warning": ttps_warning,
+        "qmas_warning": qmas_warning,
+    }
+
+
 def eval_visa(
     scheme: str,
     annual_income_cents: int = 0,
@@ -696,12 +1090,49 @@ def eval_visa(
     work_exp_years: int = 0,
     qmas_prereqs_met: bool = True,
     qmas_flags: list[bool] | None = None,
+    university_resolution: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     if scheme not in ("qmas", "ttps"):
         raise ValueError(f"Unsupported visa scheme: {scheme!r}")
     if annual_income_cents < 0 or work_exp_years < 0:
         raise ValueError("annual_income_cents and work_experience_years must be non-negative.")
     if scheme == "ttps":
+        if university_resolution is not None:
+            ttps_inst_ok = university_resolution["ttps_bachelor_institution_eligible"]
+            qmas_inst_ok = university_resolution["qmas_postgrad_institution_eligible"]
+            eff_has_uni = has_eligible_uni if ttps_inst_ok is None else bool(ttps_inst_ok)
+            if annual_income_cents >= 250_000_000:
+                elig, cat, months = True, "Category A", 36
+            elif eff_has_uni and work_exp_years >= 3:
+                elig, cat, months = True, "Category B", 24
+            elif eff_has_uni and graduated_within_5y:
+                elig, cat, months = True, "Category C (annual quota applies)", 24
+            else:
+                elig, cat, months = False, "Ineligible", 0
+            res_ttps: dict[str, Any] = {
+                "ok": True,
+                "rule_id": "immd.ttps.eligibility",
+                "verification_tier": "tier1_official_vectors",
+                "regime_applied": (
+                    "ImmD Top Talent Pass Scheme (Cat A HK$2.5M 36m / Cat B & C 24m "
+                    "+ Aggregate List & branch-arm verification)"
+                ),
+                "application_date_used": university_resolution["application_date_used"],
+                "eligible": elig,
+                "category": cat,
+                "initial_stay_months": months,
+                "university_verified": bool(eff_has_uni),
+                "ttps_bachelor_institution_eligible": bool(eff_has_uni),
+                "qmas_postgrad_institution_eligible": bool(qmas_inst_ok) if qmas_inst_ok is not None else False,
+                "matched_university_en": university_resolution["matched_university_en"],
+                "matched_university_zh": university_resolution["matched_university_zh"],
+                "university_exclusion_reason": university_resolution["ttps_exclusion_reason"],
+                "lean_theorems": ["HKRules.Rules.ImmD.TalentVisas.ttps_catA_grants_36m_without_degree"],
+            }
+            if university_resolution["ttps_warning"] is not None:
+                res_ttps["stale_weight_warning"] = university_resolution["ttps_warning"]
+            return res_ttps
+
         if annual_income_cents >= 250_000_000:
             elig, cat, months = True, "Category A", 36
         elif has_eligible_uni and work_exp_years >= 3:
@@ -720,6 +1151,50 @@ def eval_visa(
             "initial_stay_months": months,
             "lean_theorems": ["HKRules.Rules.ImmD.TalentVisas.ttps_catA_grants_36m_without_degree"],
         }
+
+    if university_resolution is not None:
+        qmas_inst_ok = university_resolution["qmas_postgrad_institution_eligible"]
+        ttps_inst_ok = university_resolution["ttps_bachelor_institution_eligible"]
+        eff_flags = [bool(x) for x in (qmas_flags or [])[:12]]
+        overridden = False
+        if qmas_inst_ok is False:
+            for c_idx in (1, 2):
+                if c_idx < len(eff_flags) and eff_flags[c_idx]:
+                    eff_flags[c_idx] = False
+                    overridden = True
+        score_u = sum(1 for f in eff_flags if f)
+        elig_u = bool(qmas_prereqs_met and score_u >= 6)
+        qmas_ver = bool(qmas_inst_ok) if qmas_inst_ok is not None else True
+        res_qmas: dict[str, Any] = {
+            "ok": True,
+            "rule_id": "immd.qmas.gpt12",
+            "verification_tier": "tier1_official_vectors",
+            "regime_applied": (
+                "ImmD Enhanced QMAS General Points Test (6-of-12 criteria threshold "
+                "+ Aggregate List & branch-arm verification)"
+            ),
+            "application_date_used": university_resolution["application_date_used"],
+            "eligible": elig_u,
+            "criteria_met": score_u,
+            "criteria_required": 6,
+            "university_verified": qmas_ver,
+            "qmas_postgrad_institution_eligible": bool(qmas_inst_ok) if qmas_inst_ok is not None else False,
+            "ttps_bachelor_institution_eligible": bool(ttps_inst_ok) if ttps_inst_ok is not None else False,
+            "matched_university_en": university_resolution["matched_university_en"],
+            "matched_university_zh": university_resolution["matched_university_zh"],
+            "university_exclusion_reason": university_resolution["qmas_exclusion_reason"],
+            "qmas_academic_criteria_overridden": overridden,
+            "lean_theorems": ["HKRules.Rules.ImmD.TalentVisas.qmas_score_bounded"],
+        }
+        qmas_warn = university_resolution["qmas_warning"]
+        if qmas_warn is None and overridden:
+            qmas_warn = (
+                "QMAS General Points Test Academic Qualifications Criteria (2)/(3) overridden to False "
+                "because the specified institution is not on the ImmD QMAS Aggregate List."
+            )
+        if qmas_warn is not None:
+            res_qmas["stale_weight_warning"] = qmas_warn
+        return res_qmas
 
     flags = (qmas_flags or [])[:12]
     score = sum(1 for f in flags if f)

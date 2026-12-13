@@ -330,6 +330,161 @@
       }
     },
     {
+      "id": "immd_ttps_catB_hku_english_name_24months",
+      "tool": "hk_visa_eval",
+      "input": {
+        "scheme": "ttps",
+        "university_name": "The University of Hong Kong",
+        "work_experience_years": 4,
+        "application_date": "2026-12-13"
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "eligible": true,
+        "category": "Category B",
+        "initial_stay_months": 24,
+        "university_verified": true,
+        "matched_university_en": "University of Hong Kong",
+        "matched_university_zh": "香港大學",
+        "university_exclusion_reason": null
+      }
+    },
+    {
+      "id": "immd_ttps_catB_tsinghua_chinese_name_24months",
+      "tool": "hk_visa_eval",
+      "input": {
+        "scheme": "ttps",
+        "university_name": "清華大學",
+        "work_experience_years": 3,
+        "application_date": "2026-12-13"
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "eligible": true,
+        "category": "Category B",
+        "initial_stay_months": 24,
+        "university_verified": true,
+        "matched_university_en": "Tsinghua University",
+        "matched_university_zh": "清華大學",
+        "university_exclusion_reason": null
+      }
+    },
+    {
+      "id": "immd_ttps_hku_space_continuing_ed_exclusion_trap",
+      "tool": "hk_visa_eval",
+      "input": {
+        "scheme": "ttps",
+        "university_name": "The University of Hong Kong",
+        "awarding_unit_or_campus": "HKU SPACE",
+        "work_experience_years": 5,
+        "application_date": "2026-12-13"
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "eligible": false,
+        "category": "Ineligible",
+        "initial_stay_months": 0,
+        "university_verified": false,
+        "university_exclusion_reason": "continuing_ed_or_branch_arm_excluded"
+      }
+    },
+    {
+      "id": "immd_ttps_harvard_extension_school_exclusion_trap",
+      "tool": "hk_visa_eval",
+      "input": {
+        "scheme": "ttps",
+        "university_name": "Harvard University",
+        "awarding_unit_or_campus": "Harvard Extension School",
+        "graduated_within_5_years": true,
+        "work_experience_years": 2,
+        "application_date": "2026-12-13"
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "eligible": false,
+        "category": "Ineligible",
+        "initial_stay_months": 0,
+        "university_verified": false,
+        "university_exclusion_reason": "continuing_ed_or_branch_arm_excluded"
+      }
+    },
+    {
+      "id": "immd_ttps_ecole_polytechnique_post_20260101_delisted",
+      "tool": "hk_visa_eval",
+      "input": {
+        "scheme": "ttps",
+        "university_name": "Ecole Polytechnique",
+        "work_experience_years": 4,
+        "application_date": "2026-03-01"
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "eligible": false,
+        "category": "Ineligible",
+        "initial_stay_months": 0,
+        "university_verified": false,
+        "university_exclusion_reason": "delisted_effective_2026_01_01"
+      }
+    },
+    {
+      "id": "immd_ttps_ecole_polytechnique_pre_20260101_historical_eligible",
+      "tool": "hk_visa_eval",
+      "input": {
+        "scheme": "ttps",
+        "university_name": "Ecole Polytechnique",
+        "work_experience_years": 4,
+        "application_date": "2025-12-15"
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "eligible": true,
+        "category": "Category B",
+        "initial_stay_months": 24,
+        "university_verified": true,
+        "university_exclusion_reason": null
+      }
+    },
+    {
+      "id": "immd_qmas_insead_postgrad_only_eligible",
+      "tool": "hk_visa_eval",
+      "input": {
+        "scheme": "qmas",
+        "university_name": "INSEAD",
+        "qmas_prerequisites_all_met": true,
+        "qmas_criteria_flags": [true, true, false, true, true, true, false, true, false, false, false, false],
+        "application_date": "2026-12-13"
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "eligible": true,
+        "criteria_met": 6,
+        "university_verified": true,
+        "qmas_postgrad_institution_eligible": true,
+        "ttps_bachelor_institution_eligible": false,
+        "university_exclusion_reason": null
+      }
+    },
+    {
+      "id": "immd_ttps_insead_postgrad_only_rejected_for_bachelor",
+      "tool": "hk_visa_eval",
+      "input": {
+        "scheme": "ttps",
+        "university_name": "INSEAD",
+        "work_experience_years": 6,
+        "application_date": "2026-12-13"
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "eligible": false,
+        "category": "Ineligible",
+        "initial_stay_months": 0,
+        "university_verified": false,
+        "ttps_bachelor_institution_eligible": false,
+        "qmas_postgrad_institution_eligible": true,
+        "university_exclusion_reason": "qmas_postgrad_only_not_on_ttps_bachelor_list"
+      }
+    },
+    {
       "id": "cap622_nar1_saturday_does_not_extend_trap",
       "tool": "hk_deadline_penalty_eval",
       "input": {

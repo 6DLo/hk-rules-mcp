@@ -92,6 +92,20 @@ def fact_pin_for(rel_file: str) -> dict[str, Any]:
     raise KeyError(f"Missing fact pin for {rel_file}")
 
 
+IMMD_UNIS_PATH = FACTS_DIR / "immd_eligible_universities.json"
+_IMMD_UNIS_CACHE: dict[str, Any] | None = None
+
+
+def load_immd_universities() -> dict[str, Any]:
+    global _IMMD_UNIS_CACHE
+    with _CACHE_LOCK:
+        if _IMMD_UNIS_CACHE is None:
+            doc = json.loads(IMMD_UNIS_PATH.read_text(encoding="utf-8"))
+            engine._build_immd_lookup_tables(doc)
+            _IMMD_UNIS_CACHE = doc
+        return _IMMD_UNIS_CACHE
+
+
 TOOLS: list[dict[str, Any]] = [
     {
         "name": "hk_housing_eval",
@@ -285,7 +299,9 @@ TOOLS: list[dict[str, Any]] = [
         "description": (
             "Deterministic Hong Kong Immigration Department (ImmD) eligibility evaluator for the enhanced "
             "QMAS 12-criterion General Points Test (6-of-12 minimum threshold) and Top Talent Pass Scheme "
-            "(TTPS Category A HK$2.5M 36-month stay vs Categories B & C 24-month stay)."
+            "(TTPS Category A HK$2.5M 36-month stay vs Categories B & C 24-month stay), including SHA-256 "
+            "verification against the ImmD Aggregate List of Eligible Universities, 2026-01-01 delistings, "
+            "and FAQ exclusions for continuing-education, branch, extension, and subsidiary arms."
         ),
         "inputSchema": {
             "type": "object",
@@ -307,6 +323,22 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "array",
                     "description": "For QMAS: list of up to 12 booleans corresponding to GPT Criteria (1)..(12).",
                     "items": {"type": "boolean"},
+                },
+                "university_name": {
+                    "type": "string",
+                    "description": "Optional awarding university name (English, Traditional/Simplified Chinese, or canonical alias) verified against the ImmD TTPS/QMAS Aggregate List.",
+                },
+                "awarding_unit_or_campus": {
+                    "type": "string",
+                    "description": "Optional school, continuing-education arm, extension division, branch campus, or qualification note (e.g. 'HKU SPACE', 'Harvard Extension School').",
+                },
+                "is_continuing_ed_or_branch_arm": {
+                    "type": "boolean",
+                    "description": "Explicit structured override indicating a continuing-education arm, branch school, extension school, or subsidiary school excluded under ImmD FAQ.",
+                },
+                "application_date": {
+                    "type": "string",
+                    "description": "Optional application date in YYYY-MM-DD (default '2026-12-13'; routes the 2026-01-01 delisting cutoff).",
                 },
             },
             "required": ["scheme"],
@@ -796,7 +828,25 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("qmas_criteria_flags must be a list of at most 12 booleans.")
         else:
             qmas_flags = list(raw_flags)
-        return engine.eval_visa(
+        raw_uni = arguments.get("university_name")
+        raw_unit = arguments.get("awarding_unit_or_campus")
+        is_branch_arm = _req_bool(arguments, "is_continuing_ed_or_branch_arm", default=False)
+        raw_app_date = arguments.get("application_date")
+        app_date = (
+            _req_iso_date(raw_app_date, "application_date").isoformat()
+            if raw_app_date is not None
+            else "2026-12-13"
+        )
+        uni_res: dict[str, Any] | None = None
+        if raw_uni is not None or raw_unit is not None or is_branch_arm:
+            uni_res = engine.resolve_immd_university(
+                catalog=load_immd_universities(),
+                university_name=raw_uni,
+                awarding_unit_or_campus=raw_unit,
+                is_continuing_ed_or_branch_arm=is_branch_arm,
+                application_date=app_date,
+            )
+        res = engine.eval_visa(
             scheme=scheme,
             annual_income_cents=_req_int(arguments, "annual_income_cents", default=0),
             has_eligible_uni=_req_bool(arguments, "has_eligible_uni_bachelor", default=False),
@@ -804,7 +854,11 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             work_exp_years=_req_int(arguments, "work_experience_years", default=0, min_val=0, max_val=100),
             qmas_prereqs_met=_req_bool(arguments, "qmas_prerequisites_all_met", default=True),
             qmas_flags=qmas_flags,
+            university_resolution=uni_res,
         )
+        if uni_res is not None:
+            res["fact_provenance"] = [fact_pin_for("facts/immd_eligible_universities.json")]
+        return res
 
     if name == "hk_deadline_penalty_eval":
         regime = _req_enum(arguments, "regime", ("cap622_nar1", "cap117_stamping_30d"))
