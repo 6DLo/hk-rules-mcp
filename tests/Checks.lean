@@ -8,6 +8,11 @@ import HKRules
 
 #print axioms HKRules.Kernel.Money.ceilToDollarCents_monotone
 #print axioms HKRules.Kernel.Money.mulRatioCeilDollar_monotone
+#print axioms HKRules.Rules.IRD.CarriedInterest2026.pod_carry_non_tainting
+#print axioms HKRules.Rules.IRD.CarriedInterest2026.gmt_employee_salaries_delinked
+#print axioms HKRules.Rules.IRD.CarriedInterest2026.pre_april_2025_accrual_zero
+#print axioms HKRules.Rules.IRD.CarriedInterest2026.carry_allocation_conservation
+#print axioms HKRules.Rules.IRD.CarriedInterest2026.employee_holdco_preserves_salaries_exclusion
 #print axioms HKRules.Rules.Cap117.StampDuty.scale2Post2026_whole_dollar
 #print axioms HKRules.Rules.Cap117.StampDuty.legco_2026_brief_benchmarks
 #print axioms HKRules.Rules.Cap117.StampDuty.scale2Post2026_all_12_handoffs_no_drop

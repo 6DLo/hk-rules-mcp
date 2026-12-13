@@ -11,6 +11,7 @@ import HKRules
 open HKRules.Kernel.Money
 open HKRules.Kernel.EffectiveDate
 open HKRules.Kernel.Json
+open HKRules.Rules.IRD.CarriedInterest2026
 open HKRules.Rules.Cap117.StampDuty
 open HKRules.Rules.Cap117.StampingRollover
 open HKRules.Rules.Cap57.Continuous468
@@ -149,6 +150,71 @@ private def eval468Cli (spec : String) (priorWeeks : Nat) : String :=
       jStr "HKRules.Rules.Cap57.Continuous468.note1_first_three_weeks_exclusion_trap",
       jStr "HKRules.Rules.Cap57.Continuous468.rule468_rescues_week4_dip",
       jStr "HKRules.Rules.Cap57.Continuous468.straddle_cutoff_jan_18_2026"
+    ])
+  ]
+
+private def parseSignedInt (s : String) : Int :=
+  match s.trimAscii.toString.splitOn "-" with
+  | ["", magStr] =>
+    match String.toNat? magStr with
+    | some n => - (Int.ofNat n)
+    | none => 0
+  | [magStr] =>
+    Int.ofNat ((String.toNat? magStr).getD 0)
+  | _ => 0
+
+private def evalCarry2026Cli
+    (flagsMask : Nat) (scopeStr targetStr otherStr dateStr empStr opexStr mgrAllocStr empAllocStr : String) :
+    String :=
+  let fbit (k : Nat) : Bool := ((flagsMask >>> k) &&& 1) == 1
+  let scope := if scopeStr == "whole_fund" then WaterfallScope.wholeFund else WaterfallScope.pod
+  let d := (parseISO dateStr).getD cap112CarryReform2026Cutoff
+  let inp : Carry2026Input := {
+    isQualifyingFund := fbit 0
+    isQualifyingPayer := fbit 1
+    waterfallScope := scope
+    targetPodProfitCents := parseSignedInt targetStr
+    otherPodsNetCents := parseSignedInt otherStr
+    hasNonDiscretionarySpecifiedRight := fbit 2
+    hasSignificantNonAccrualRisk := fbit 3
+    isAttributableToCapitalOrMgmtFeePool := fbit 4
+    accrualDate := d
+    managerIsQualifyingPerson := fbit 5
+    managerHkQualifiedEmployees := (String.toNat? empStr).getD 0
+    managerHkOpexCents := (String.toNat? opexStr).getD 0
+    managerClaimsProfitsTaxConcession := fbit 6
+    employeePerformsHkImServices := fbit 7
+    paidViaEmployeeOwnedEntity := fbit 8
+    managerCarryAllocationCents := (String.toNat? mgrAllocStr).getD 0
+    employeeCarryAllocationCents := (String.toNat? empAllocStr).getD 0
+  }
+  let r := evalCarriedInterest2026 inp
+  let reasonJson :=
+    match r.disqualificationReason with
+    | some s => jStr s
+    | none => "null"
+  jObj [
+    ("ok", jBool true),
+    ("rule_id", jStr "ird.cap112.sch16d_carry_2026"),
+    ("verification_tier", jStr "tier3_lean4_proved"),
+    ("accrual_date", jStr d.toISO),
+    ("waterfall_scope", jStr (if scope == .wholeFund then "whole_fund" else "pod")),
+    ("eligible_carried_interest", jBool r.eligibleCarriedInterest),
+    ("relevant_reference_profit_cents", toString r.relevantReferenceProfitCents),
+    ("umbrella_fund_net_profit_cents", toString r.umbrellaFundNetProfitCents),
+    ("manager_substance_passed", jBool r.managerSubstancePassed),
+    ("employee_qualifies_for_salaries_concession", jBool r.employeeQualifiesForSalariesConcession),
+    ("manager_profits_tax_exempt_cents", jNat r.managerProfitsTaxExemptCents),
+    ("manager_taxable_carry_cents", jNat r.managerTaxableCarryCents),
+    ("employee_salaries_tax_excluded_cents", jNat r.employeeSalariesTaxExcludedCents),
+    ("employee_taxable_salaries_cents", jNat r.employeeTaxableSalariesCents),
+    ("disqualification_reason", reasonJson),
+    ("lean_theorems", jArr [
+      jStr "HKRules.Rules.IRD.CarriedInterest2026.pod_carry_non_tainting",
+      jStr "HKRules.Rules.IRD.CarriedInterest2026.gmt_employee_salaries_delinked",
+      jStr "HKRules.Rules.IRD.CarriedInterest2026.pre_april_2025_accrual_zero",
+      jStr "HKRules.Rules.IRD.CarriedInterest2026.carry_allocation_conservation",
+      jStr "HKRules.Rules.IRD.CarriedInterest2026.employee_holdco_preserves_salaries_exclusion"
     ])
   ]
 
@@ -384,6 +450,9 @@ def main (args : List String) : IO UInt32 := do
   | ["emp468", spec, priorStr] =>
     let prior := (String.toNat? priorStr).getD 0
     IO.println (eval468Cli spec prior)
+    return 0
+  | ["carry2026", flagsStr, scopeStr, targetStr, otherStr, dateStr, empStr, opexStr, mgrAllocStr, empAllocStr] =>
+    IO.println (evalCarry2026Cli ((String.toNat? flagsStr).getD 0) scopeStr targetStr otherStr dateStr empStr opexStr mgrAllocStr empAllocStr)
     return 0
   | ["tax", kind, gStr, mStr, dStr, aStr, twoTierStr] =>
     IO.println (evalTaxCli kind ((String.toNat? gStr).getD 0) ((String.toNat? mStr).getD 0) ((String.toNat? dStr).getD 0) ((String.toNat? aStr).getD 0) (twoTierStr == "1"))

@@ -1,0 +1,122 @@
+{
+  "vectors": [
+    {
+      "id": "carry_2026_multistrat_pod_profitable_despite_umbrella_loss",
+      "tool": "hk_carried_interest_eval",
+      "input": {
+        "is_qualifying_fund": true,
+        "is_qualifying_payer": true,
+        "waterfall_scope": "pod",
+        "target_pod_profit_cents": 8000000000,
+        "other_pods_net_cents": -12000000000,
+        "has_non_discretionary_specified_right": true,
+        "has_significant_non_accrual_risk": true,
+        "is_attributable_to_capital_or_mgmt_fee_pool": false,
+        "accrual_date": "2026-03-31",
+        "manager_is_qualifying_person": true,
+        "manager_hk_qualified_employees": 5,
+        "manager_hk_opex_cents": 1000000000,
+        "manager_claims_profits_tax_concession": true,
+        "employee_performs_hk_im_services": true,
+        "paid_via_employee_owned_entity": false,
+        "manager_carry_allocation_cents": 800000000,
+        "employee_carry_allocation_cents": 800000000
+      },
+      "expect": {
+        "rule_id": "ird.cap112.sch16d_carry_2026",
+        "verification_tier": "tier3_lean4_proved",
+        "eligible_carried_interest": true,
+        "relevant_reference_profit_cents": 8000000000,
+        "umbrella_fund_net_profit_cents": -4000000000,
+        "manager_substance_passed": true,
+        "manager_profits_tax_exempt_cents": 800000000,
+        "manager_taxable_carry_cents": 0,
+        "employee_salaries_tax_excluded_cents": 800000000,
+        "employee_taxable_salaries_cents": 0,
+        "disqualification_reason": null
+      }
+    },
+    {
+      "id": "carry_2026_pillar_two_gmt_delinked_and_employee_holdco",
+      "tool": "hk_carried_interest_eval",
+      "input": {
+        "is_qualifying_fund": true,
+        "is_qualifying_payer": true,
+        "waterfall_scope": "pod",
+        "target_pod_profit_cents": 8000000000,
+        "other_pods_net_cents": -12000000000,
+        "has_non_discretionary_specified_right": true,
+        "has_significant_non_accrual_risk": true,
+        "is_attributable_to_capital_or_mgmt_fee_pool": false,
+        "accrual_date": "2026-03-31",
+        "manager_is_qualifying_person": true,
+        "manager_hk_qualified_employees": 5,
+        "manager_hk_opex_cents": 1000000000,
+        "manager_claims_profits_tax_concession": false,
+        "employee_performs_hk_im_services": true,
+        "paid_via_employee_owned_entity": true,
+        "manager_carry_allocation_cents": 800000000,
+        "employee_carry_allocation_cents": 800000000
+      },
+      "expect": {
+        "eligible_carried_interest": true,
+        "manager_profits_tax_exempt_cents": 0,
+        "manager_taxable_carry_cents": 800000000,
+        "employee_salaries_tax_excluded_cents": 800000000,
+        "employee_taxable_salaries_cents": 0,
+        "disqualification_reason": null
+      }
+    },
+    {
+      "id": "carry_2026_mgmt_fee_discretionary_backoffice_rejected",
+      "tool": "hk_carried_interest_eval",
+      "input": {
+        "is_qualifying_fund": true,
+        "is_qualifying_payer": true,
+        "waterfall_scope": "pod",
+        "target_pod_profit_cents": 5000000000,
+        "has_non_discretionary_specified_right": false,
+        "has_significant_non_accrual_risk": true,
+        "is_attributable_to_capital_or_mgmt_fee_pool": true,
+        "accrual_date": "2026-03-31",
+        "manager_is_qualifying_person": true,
+        "manager_hk_qualified_employees": 5,
+        "manager_hk_opex_cents": 1000000000,
+        "employee_performs_hk_im_services": false,
+        "manager_carry_allocation_cents": 0,
+        "employee_carry_allocation_cents": 150000000
+      },
+      "expect": {
+        "eligible_carried_interest": false,
+        "disqualification_reason": "attributable_to_capital_or_mgmt_fee_pool",
+        "employee_salaries_tax_excluded_cents": 0,
+        "employee_taxable_salaries_cents": 150000000
+      }
+    },
+    {
+      "id": "carry_2026_pre_april_2025_cutoff_rejected",
+      "tool": "hk_carried_interest_eval",
+      "input": {
+        "is_qualifying_fund": true,
+        "is_qualifying_payer": true,
+        "waterfall_scope": "pod",
+        "target_pod_profit_cents": 5000000000,
+        "has_non_discretionary_specified_right": true,
+        "has_significant_non_accrual_risk": true,
+        "accrual_date": "2025-03-31",
+        "manager_is_qualifying_person": true,
+        "manager_hk_qualified_employees": 4,
+        "manager_hk_opex_cents": 500000000,
+        "manager_carry_allocation_cents": 200000000,
+        "employee_carry_allocation_cents": 500000000
+      },
+      "expect": {
+        "eligible_carried_interest": false,
+        "disqualification_reason": "accrued_before_2025_04_01",
+        "manager_profits_tax_exempt_cents": 0,
+        "employee_salaries_tax_excluded_cents": 0,
+        "employee_taxable_salaries_cents": 500000000
+      }
+    }
+  ]
+}
