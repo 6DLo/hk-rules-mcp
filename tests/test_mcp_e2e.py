@@ -827,6 +827,98 @@ def test_immd_eligible_universities_snapshot_and_exclusions() -> None:
         RATE_LIMITER.configure(limit_rpm=None)
 
 
+def test_cap117_stamping_30d_rollover_tier3() -> None:
+    from server import engine
+    from server.mcp_server import MAX_WEATHER_DATES, load_holidays
+
+    RATE_LIMITER.configure(limit_rpm=300)
+    TELEMETRY.reset()
+    client = TestClient(app)
+    try:
+        # 1. Non-holiday Saturday trap: 2026-05-07 + 30d = Sat 2026-06-06 (does NOT roll to Monday)
+        sat_on_time = execute_tool(
+            "hk_deadline_penalty_eval",
+            {"regime": "cap117_stamping_30d", "anchor_date": "2026-05-07", "submission_date": "2026-06-06"},
+        )
+        assert sat_on_time["verification_tier"] == "tier3_lean4_proved"
+        assert sat_on_time["raw_30d_due_date"] == "2026-06-06"
+        assert sat_on_time["effective_due_date"] == "2026-06-06"
+        assert sat_on_time["rollover_days"] == 0
+        assert sat_on_time["is_on_time"] is True
+        assert sat_on_time["rollover_trace"] == []
+        assert len(sat_on_time["lean_theorems"]) == 5
+        assert sat_on_time["fact_provenance"][0]["file"] == "facts/hk_public_holidays.json"
+
+        sat_late_monday = execute_tool(
+            "hk_deadline_penalty_eval",
+            {"regime": "cap117_stamping_30d", "anchor_date": "2026-05-07", "submission_date": "2026-06-08"},
+        )
+        assert sat_late_monday["effective_due_date"] == "2026-06-06"
+        assert sat_late_monday["rollover_days"] == 0
+        assert sat_late_monday["is_on_time"] is False
+
+        # 2. IRD Stamping Circular No. 02/2024 multi-day chain: Christmas + Boxing Day + Sunday + T8/Black Rain
+        chain_ok = execute_tool(
+            "hk_deadline_penalty_eval",
+            {
+                "regime": "cap117_stamping_30d",
+                "anchor_date": "2026-11-25",
+                "submission_date": "2026-12-29",
+                "severe_weather_dates": ["2026-12-28"],
+            },
+        )
+        assert chain_ok["verification_tier"] == "tier3_lean4_proved"
+        assert chain_ok["raw_30d_due_date"] == "2026-12-25"
+        assert chain_ok["effective_due_date"] == "2026-12-29"
+        assert chain_ok["rollover_days"] == 4
+        assert chain_ok["is_on_time"] is True
+        assert chain_ok["rollover_trace"] == [
+            "2026-12-25 (Christmas Day) -> rolled to next non-holiday",
+            "2026-12-26 (The first weekday after Christmas Day) -> rolled to next non-holiday",
+            "2026-12-27 (Sunday (Cap. 1 s.71)) -> rolled to next non-holiday",
+            "2026-12-28 (Severe Weather Day (IRD Stamping Circular 02/2024)) -> rolled to next non-holiday",
+        ]
+
+        chain_late = execute_tool(
+            "hk_deadline_penalty_eval",
+            {
+                "regime": "cap117_stamping_30d",
+                "anchor_date": "2026-11-25",
+                "submission_date": "2026-12-30",
+                "severe_weather_dates": ["2026-12-28"],
+            },
+        )
+        assert chain_late["is_on_time"] is False
+
+        # 3. Direct engine boundary & fuel exhaustion checks
+        hols = load_holidays()
+        with pytest.raises(ValueError, match="Deadline rollover exceeded"):
+            engine.eval_stamping_30d("2026-11-25", "2026-12-29", hols, ["2026-12-28"], max_rollover_days=3)
+        with pytest.raises(ValueError):
+            engine.eval_stamping_30d("2026-11-25", "2026-12-29", hols, [], max_rollover_days=-1)
+        with pytest.raises(ValueError):
+            engine.eval_stamping_30d("2026-11-25", "2026-12-29", hols, [], max_rollover_days=True)
+
+        # 4. Strict HTTP 422 validation on malformed deadline / weather inputs
+        bad_payloads = [
+            {"regime": "cap117_stamping_30d", "anchor_date": "2026-02-29", "submission_date": "2026-03-30"},
+            {"regime": "cap117_stamping_30d", "anchor_date": "2026-11-25", "submission_date": "not-a-date"},
+            {"regime": "cap117_stamping_30d", "anchor_date": "2026-11-25", "submission_date": "2026-12-25", "severe_weather_dates": "2026-12-25"},
+            {"regime": "cap117_stamping_30d", "anchor_date": "2026-11-25", "submission_date": "2026-12-25", "severe_weather_dates": ["2026-02-29"]},
+            {
+                "regime": "cap117_stamping_30d",
+                "anchor_date": "2026-11-25",
+                "submission_date": "2026-12-25",
+                "severe_weather_dates": ["2026-12-25"] * (MAX_WEATHER_DATES + 1),
+            },
+        ]
+        for bad_payload in bad_payloads:
+            resp = client.post("/v1/eval/hk_deadline_penalty_eval", json=bad_payload)
+            assert resp.status_code == 422, f"Expected 422 for {bad_payload}, got {resp.status_code}"
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
+
+
 def test_ipv6_slash64_and_xff_default_zero(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("HK_RULES_TRUST_XFF", raising=False)
     RATE_LIMITER.configure(limit_rpm=2)

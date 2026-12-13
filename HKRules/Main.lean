@@ -12,6 +12,7 @@ open HKRules.Kernel.Money
 open HKRules.Kernel.EffectiveDate
 open HKRules.Kernel.Json
 open HKRules.Rules.Cap117.StampDuty
+open HKRules.Rules.Cap117.StampingRollover
 open HKRules.Rules.Cap57.Continuous468
 open HKRules.Rules.Cap622.AnnualReturn
 open HKRules.Rules.IRD.Tax2026
@@ -186,6 +187,44 @@ private def evalNar1Cli (catStr : String) (bandIdx : Nat) : String :=
     ])
   ]
 
+private def parseIsoCsv (csv : String) : List YMD :=
+  let trimmed := csv.trimAscii.toString
+  if trimmed.isEmpty || trimmed == "-" || trimmed == "none" then
+    []
+  else
+    (trimmed.splitOn ",").filterMap parseISO
+
+private def evalStamping30dCli (anchorStr subStr holCsv weatherCsv : String) : String :=
+  match parseISO anchorStr, parseISO subStr with
+  | some anchor, some sub =>
+    let hols := parseIsoCsv holCsv
+    let weath := parseIsoCsv weatherCsv
+    match evalStamping30d? anchor sub hols weath 366 with
+    | some v =>
+      jObj [
+        ("ok", jBool true),
+        ("rule_id", jStr "cap117.stamping.30d_time_limit"),
+        ("verification_tier", jStr "tier3_lean4_proved"),
+        ("regime_applied", jStr "Cap. 117 s.4 / Cap. 1 s.71(1)(b) / IRD Stamping Circular No. 02/2024"),
+        ("anchor_date", jStr anchor.toISO),
+        ("submission_date", jStr sub.toISO),
+        ("raw_30d_due_date", jStr v.rawDue.toISO),
+        ("effective_due_date", jStr v.effectiveDue.toISO),
+        ("rollover_days", jNat v.rolloverDays),
+        ("is_on_time", jBool v.isOnTime),
+        ("lean_theorems", jArr [
+          jStr "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_idempotent_unblocked",
+          jStr "HKRules.Rules.Cap117.StampingRollover.stamping_saturday_non_holiday_does_not_roll",
+          jStr "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_non_regressing_and_bounded",
+          jStr "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_lands_on_unblocked_day",
+          jStr "HKRules.Rules.Cap117.StampingRollover.ird_circular_02_2024_christmas_weather_chain"
+        ])
+      ]
+    | none =>
+      jObj [("ok", jBool false), ("error", jStr "Deadline rollover exceeded 366 days.")]
+  | _, _ =>
+    jObj [("ok", jBool false), ("error", jStr "Invalid anchor_date or submission_date ISO format.")]
+
 private def evalVisaCli (scheme : String) (a b c d : Nat) : String :=
   if scheme == "ttps" then
     let out := evalTtps a (b == 1) (c == 1) d
@@ -266,6 +305,9 @@ def main (args : List String) : IO UInt32 := do
     return 0
   | ["nar1", catStr, bandStr] =>
     IO.println (evalNar1Cli catStr ((String.toNat? bandStr).getD 0))
+    return 0
+  | ["stamping30d", anchorStr, subStr, holCsv, weatherCsv] =>
+    IO.println (evalStamping30dCli anchorStr subStr holCsv weatherCsv)
     return 0
   | ["visa", scheme, aStr, bStr, cStr, dStr] =>
     IO.println (evalVisaCli scheme ((String.toNat? aStr).getD 0) ((String.toNat? bStr).getD 0) ((String.toNat? cStr).getD 0) ((String.toNat? dStr).getD 0))

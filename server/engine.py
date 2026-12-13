@@ -688,6 +688,80 @@ def eval_nar1(company_category: str, band_idx: int) -> dict[str, Any]:
     }
 
 
+def eval_stamping_30d(
+    anchor_iso: str,
+    submission_iso: str,
+    holidays: dict[str, str],
+    severe_weather_dates: list[str] | set[str],
+    max_rollover_days: int = 366,
+) -> dict[str, Any]:
+    if isinstance(max_rollover_days, bool) or not isinstance(max_rollover_days, int) or max_rollover_days < 0:
+        raise ValueError(f"max_rollover_days must be a non-negative integer: {max_rollover_days!r}")
+    if not isinstance(holidays, dict):
+        raise ValueError("holidays must be a dict mapping YYYY-MM-DD strings to summary strings.")
+    if not isinstance(severe_weather_dates, (list, set)):
+        raise ValueError("severe_weather_dates must be a list or set of YYYY-MM-DD strings.")
+
+    _, norm_anchor = parse_ymd_key(anchor_iso)
+    _, norm_sub = parse_ymd_key(submission_iso)
+    anchor = dt.date.fromisoformat(norm_anchor)
+    sub = dt.date.fromisoformat(norm_sub)
+
+    norm_holidays: dict[str, str] = {}
+    for k, v in holidays.items():
+        _, nk = parse_ymd_key(k)
+        if not isinstance(v, str):
+            raise ValueError(f"Holiday summary for {nk} must be a string.")
+        norm_holidays[nk] = v
+
+    weather_set: set[str] = set()
+    for wd in severe_weather_dates:
+        _, nw = parse_ymd_key(wd)
+        weather_set.add(nw)
+
+    raw_due = anchor + dt.timedelta(days=30)
+    eff_due = raw_due
+    rollover_notes: list[str] = []
+    steps = 0
+    while (
+        eff_due.weekday() == 6
+        or eff_due.isoformat() in norm_holidays
+        or eff_due.isoformat() in weather_set
+    ):
+        if steps >= max_rollover_days:
+            raise ValueError(f"Deadline rollover exceeded {max_rollover_days} days.")
+        d_iso = eff_due.isoformat()
+        reason = norm_holidays.get(d_iso) or (
+            "Severe Weather Day (IRD Stamping Circular 02/2024)"
+            if d_iso in weather_set
+            else "Sunday (Cap. 1 s.71)"
+        )
+        rollover_notes.append(f"{d_iso} ({reason}) -> rolled to next non-holiday")
+        eff_due += dt.timedelta(days=1)
+        steps += 1
+
+    return {
+        "ok": True,
+        "rule_id": "cap117.stamping.30d_time_limit",
+        "verification_tier": "tier3_lean4_proved",
+        "regime_applied": "Cap. 117 s.4 / Cap. 1 s.71(1)(b) / IRD Stamping Circular No. 02/2024",
+        "anchor_date": anchor.isoformat(),
+        "submission_date": sub.isoformat(),
+        "raw_30d_due_date": raw_due.isoformat(),
+        "effective_due_date": eff_due.isoformat(),
+        "rollover_days": steps,
+        "is_on_time": sub <= eff_due,
+        "rollover_trace": rollover_notes,
+        "lean_theorems": [
+            "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_idempotent_unblocked",
+            "HKRules.Rules.Cap117.StampingRollover.stamping_saturday_non_holiday_does_not_roll",
+            "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_non_regressing_and_bounded",
+            "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_lands_on_unblocked_day",
+            "HKRules.Rules.Cap117.StampingRollover.ird_circular_02_2024_christmas_weather_chain",
+        ],
+    }
+
+
 import re
 import unicodedata
 

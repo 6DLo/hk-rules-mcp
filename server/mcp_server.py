@@ -930,39 +930,15 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             )
             return res
 
-        raw_due = anchor + dt.timedelta(days=30)
-        eff_due = raw_due
-        rollover_notes = []
-        steps = 0
-        while (
-            eff_due.weekday() == 6
-            or eff_due.isoformat() in holidays
-            or eff_due.isoformat() in weather_set
-        ):
-            if steps >= MAX_ROLLOVER_DAYS:
-                raise ValueError(f"Deadline rollover exceeded {MAX_ROLLOVER_DAYS} days.")
-            reason = holidays.get(eff_due.isoformat()) or (
-                "Severe Weather Day (IRD Stamping Circular 02/2024)"
-                if eff_due.isoformat() in weather_set
-                else "Sunday (Cap. 1 s.71)"
-            )
-            rollover_notes.append(f"{eff_due.isoformat()} ({reason}) -> rolled to next non-holiday")
-            eff_due += dt.timedelta(days=1)
-            steps += 1
-
-        return {
-            "ok": True,
-            "rule_id": "cap117.stamping.30d_time_limit",
-            "verification_tier": "tier2_boundary_swept",
-            "regime_applied": "Cap. 117 s.4 / Cap. 1 s.71(1)(b) / IRD Stamping Circular No. 02/2024",
-            "anchor_date": anchor.isoformat(),
-            "submission_date": sub.isoformat(),
-            "raw_30d_due_date": raw_due.isoformat(),
-            "effective_due_date": eff_due.isoformat(),
-            "is_on_time": sub <= eff_due,
-            "rollover_trace": rollover_notes,
-            "fact_provenance": [fact_pin_for("facts/hk_public_holidays.json")],
-        }
+        res = engine.eval_stamping_30d(
+            anchor.isoformat(),
+            sub.isoformat(),
+            holidays,
+            weather_set,
+            MAX_ROLLOVER_DAYS,
+        )
+        res["fact_provenance"] = [fact_pin_for("facts/hk_public_holidays.json")]
+        return res
 
     if name == "hk_rules_manifest":
         lock = load_lock()

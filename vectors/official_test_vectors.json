@@ -517,6 +517,57 @@
       }
     },
     {
+      "id": "cap117_stamping_30d_saturday_does_not_roll_trap",
+      "tool": "hk_deadline_penalty_eval",
+      "input": {
+        "regime": "cap117_stamping_30d",
+        "anchor_date": "2026-05-07",
+        "submission_date": "2026-06-08"
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "raw_30d_due_date": "2026-06-06",
+        "effective_due_date": "2026-06-06",
+        "rollover_days": 0,
+        "is_on_time": false
+      }
+    },
+    {
+      "id": "cap117_stamping_30d_christmas_sunday_rollover_1823",
+      "tool": "hk_deadline_penalty_eval",
+      "input": {
+        "regime": "cap117_stamping_30d",
+        "anchor_date": "2026-11-25",
+        "submission_date": "2026-12-28"
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "raw_30d_due_date": "2026-12-25",
+        "effective_due_date": "2026-12-28",
+        "rollover_days": 3,
+        "is_on_time": true
+      }
+    },
+    {
+      "id": "cap117_stamping_30d_christmas_weather_chain_circular_02_2024",
+      "tool": "hk_deadline_penalty_eval",
+      "input": {
+        "regime": "cap117_stamping_30d",
+        "anchor_date": "2026-11-25",
+        "submission_date": "2026-12-29",
+        "severe_weather_dates": [
+          "2026-12-28"
+        ]
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "raw_30d_due_date": "2026-12-25",
+        "effective_due_date": "2026-12-29",
+        "rollover_days": 4,
+        "is_on_time": true
+      }
+    },
+    {
       "id": "ird_salaries_qdap_tvc_shared_cap",
       "tool": "hk_tax_eval",
       "input": {

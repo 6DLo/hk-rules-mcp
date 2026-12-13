@@ -98,6 +98,77 @@ def test_cap57_468_python_vs_lean_differential_parity() -> None:
         assert py_res["is_continuous_contract"] == ln_res["is_continuous_contract"]
 
 
+def test_cap117_stamping_rollover_python_vs_lean_differential_parity() -> None:
+    from server.mcp_server import load_holidays
+
+    gazetted_holidays = load_holidays()
+    hol_csv_full = ",".join(sorted(gazetted_holidays.keys()))
+
+    # 30 diverse scenarios across leap years, year boundaries, non-holiday Saturdays,
+    # 1823 gazetted holiday clusters, and multi-day T8/Black Rainstorm streaks
+    cases: list[tuple[str, str, dict[str, str], list[str]]] = [
+        # Leap-year 2024 Feb 29 vs non-leap 2025/2026 Feb->Mar transitions
+        ("2024-01-29", "2024-02-28", {}, []),
+        ("2024-01-30", "2024-02-29", {}, []),
+        ("2024-01-30", "2024-03-01", {}, []),
+        ("2024-01-31", "2024-03-01", {}, []),
+        ("2024-02-29", "2024-03-30", {}, []),
+        ("2025-01-30", "2025-03-01", gazetted_holidays, []),
+        ("2026-01-30", "2026-03-02", gazetted_holidays, []),  # 2026-03-01 is Sunday -> 2026-03-02
+        ("2026-01-30", "2026-03-03", gazetted_holidays, []),
+        # Non-holiday Saturdays (must NOT roll over to Monday)
+        ("2026-05-07", "2026-06-06", gazetted_holidays, []),
+        ("2026-05-07", "2026-06-08", gazetted_holidays, []),
+        ("2026-07-09", "2026-08-08", gazetted_holidays, []),
+        ("2026-07-09", "2026-08-10", gazetted_holidays, []),
+        # Plain Sunday rollovers
+        ("2026-05-08", "2026-06-08", gazetted_holidays, []),
+        ("2026-05-08", "2026-06-09", gazetted_holidays, []),
+        # Year-boundary & Friday holiday landing on non-holiday Saturday (2027-01-01 -> Sat 2027-01-02!)
+        ("2025-12-02", "2026-01-02", gazetted_holidays, []),
+        ("2026-12-02", "2027-01-02", gazetted_holidays, []),
+        ("2026-12-02", "2027-01-04", gazetted_holidays, []),
+        ("2026-12-15", "2027-01-14", gazetted_holidays, []),
+        # Gazetted 1823 multi-day holiday clusters (LNY 2026, Easter/Ching Ming 5-day 2026, Xmas 2026, LNY 2027)
+        ("2026-01-18", "2026-02-20", gazetted_holidays, []),
+        ("2026-01-18", "2026-02-21", gazetted_holidays, []),
+        ("2026-03-04", "2026-04-08", gazetted_holidays, []),  # 5-day Easter + Ching Ming streak
+        ("2026-03-04", "2026-04-09", gazetted_holidays, []),
+        ("2026-11-25", "2026-12-28", gazetted_holidays, []),
+        ("2026-11-25", "2026-12-29", gazetted_holidays, []),
+        ("2027-01-07", "2027-02-10", gazetted_holidays, []),  # 4-day LNY 2027 Sat..Tue -> Wed
+        # IRD Circular No. 02/2024 severe weather (T8 / Black Rainstorm) streaks
+        ("2026-11-25", "2026-12-29", gazetted_holidays, ["2026-12-28"]),
+        ("2026-11-25", "2026-12-30", gazetted_holidays, ["2026-12-28"]),
+        ("2026-11-25", "2026-12-31", gazetted_holidays, ["2026-12-28", "2026-12-29", "2026-12-30"]),
+        ("2026-05-06", "2026-06-06", gazetted_holidays, ["2026-06-05"]),  # Fri T8 -> rolls onto Sat 06-06 and stops
+        ("2026-05-07", "2026-06-08", gazetted_holidays, ["2026-06-06"]),  # Sat T8 -> Sun 06-07 -> Mon 06-08
+        ("2026-08-05", "2026-09-07", gazetted_holidays, ["2026-09-04", "2026-09-05"]),
+    ]
+    assert len(cases) >= 25
+
+    parity_keys = (
+        "ok",
+        "rule_id",
+        "verification_tier",
+        "regime_applied",
+        "anchor_date",
+        "submission_date",
+        "raw_30d_due_date",
+        "effective_due_date",
+        "rollover_days",
+        "is_on_time",
+        "lean_theorems",
+    )
+    for anchor_iso, sub_iso, hol_dict, weather_list in cases:
+        hol_csv = hol_csv_full if hol_dict is gazetted_holidays else ",".join(sorted(hol_dict.keys()))
+        weather_csv = ",".join(weather_list)
+        py_res = engine.eval_stamping_30d(anchor_iso, sub_iso, hol_dict, weather_list)
+        ln_res = invoke_lean(["stamping30d", anchor_iso, sub_iso, hol_csv, weather_csv])
+        for k in parity_keys:
+            assert py_res[k] == ln_res[k], f"Parity mismatch on {k} for ({anchor_iso}, {sub_iso}, {weather_list}): py={py_res[k]!r} vs lean={ln_res[k]!r}"
+
+
 def test_tax_nar1_visa_python_vs_lean_differential_parity() -> None:
     for inc in (20_000_000, 60_000_000, 150_000_000, 800_000_000):
         py_s = engine.eval_tax("salaries", inc, 1_800_000, 0, 13_200_000, True)

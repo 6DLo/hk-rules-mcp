@@ -334,7 +334,7 @@ function evalDeadlineReceipt(regime, anchorRaw, subRaw, cat, weatherCsv) {
   return {
     tool: "hk_deadline_penalty_eval",
     rule_id: "cap117.stamping.30d_time_limit",
-    verification_tier: "tier2_boundary_swept",
+    verification_tier: "tier3_lean4_proved",
     anchor_date: anchorIso,
     submission_date: subIso,
     raw_30d_due_date: rawDue,
