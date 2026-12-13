@@ -1,0 +1,112 @@
+{
+  "vectors": [
+    {
+      "id": "ird_married_2026_27_single_earner_joint_saves_unused_spouse_allowance",
+      "tool": "hk_salaries_joint_qdap_eval",
+      "input": {
+        "year_of_assessment": "2026/27",
+        "spouse1_gross_income_cents": 60000000,
+        "spouse1_mpf_paid_cents": 1800000,
+        "spouse1_qdap_cents": 4000000,
+        "spouse1_tvc_cents": 4000000,
+        "spouse2_gross_income_cents": 5000000
+      },
+      "expect": {
+        "rule_id": "ird.salaries_tax.joint_qdap_2026",
+        "verification_tier": "tier3_lean4_proved",
+        "year_of_assessment": "2026/27",
+        "basic_allowance_cents": 14500000,
+        "married_allowance_cents": 29000000,
+        "spouse1_capped_qdap_tvc_cents": 6000000,
+        "spouse2_capped_qdap_tvc_cents": 0,
+        "spouse1_separate_tax_cents": 4609000,
+        "spouse2_separate_tax_cents": 0,
+        "separate_total_tax_cents": 4609000,
+        "joint_net_income_cents": 57200000,
+        "joint_total_tax_cents": 2994000,
+        "optimal_tax_cents": 2994000,
+        "joint_assessment_recommended": true,
+        "election_savings_cents": 1615000
+      }
+    },
+    {
+      "id": "ird_married_2025_26_dual_earner_450k_each_joint_backfire_prevented",
+      "tool": "hk_salaries_joint_qdap_eval",
+      "input": {
+        "year_of_assessment": "2025/26",
+        "spouse1_gross_income_cents": 45000000,
+        "spouse1_mpf_paid_cents": 1800000,
+        "spouse1_qdap_cents": 6000000,
+        "spouse2_gross_income_cents": 45000000,
+        "spouse2_mpf_paid_cents": 1800000,
+        "spouse2_tvc_cents": 6000000
+      },
+      "expect": {
+        "year_of_assessment": "2025/26",
+        "basic_allowance_cents": 13200000,
+        "married_allowance_cents": 26400000,
+        "spouse1_capped_qdap_tvc_cents": 6000000,
+        "spouse2_capped_qdap_tvc_cents": 6000000,
+        "spouse1_separate_tax_cents": 2280000,
+        "spouse2_separate_tax_cents": 2280000,
+        "separate_total_tax_cents": 4560000,
+        "joint_net_income_cents": 74400000,
+        "joint_total_tax_cents": 6360000,
+        "optimal_tax_cents": 4560000,
+        "joint_assessment_recommended": false,
+        "election_savings_cents": 1800000
+      }
+    },
+    {
+      "id": "ird_married_s12b_unabsorbed_deductions_joint_offset",
+      "tool": "hk_salaries_joint_qdap_eval",
+      "input": {
+        "spouse1_gross_income_cents": 60000000,
+        "spouse1_mpf_paid_cents": 1800000,
+        "spouse1_qdap_cents": 6000000,
+        "spouse2_gross_income_cents": 2000000,
+        "spouse2_qdap_cents": 6000000
+      },
+      "expect": {
+        "year_of_assessment": "2026/27",
+        "basic_allowance_cents": 14500000,
+        "married_allowance_cents": 29000000,
+        "spouse1_capped_qdap_tvc_cents": 6000000,
+        "spouse2_capped_qdap_tvc_cents": 6000000,
+        "spouse1_separate_tax_cents": 4609000,
+        "spouse2_separate_tax_cents": 0,
+        "separate_total_tax_cents": 4609000,
+        "joint_net_income_cents": 48200000,
+        "joint_total_tax_cents": 1488000,
+        "optimal_tax_cents": 1488000,
+        "joint_assessment_recommended": true,
+        "election_savings_cents": 3121000
+      }
+    },
+    {
+      "id": "ird_married_over_5m_two_tier_standard_rate_backfire_prevented",
+      "tool": "hk_salaries_joint_qdap_eval",
+      "input": {
+        "year_of_assessment": "2026/27",
+        "spouse1_gross_income_cents": 600000000,
+        "spouse1_mpf_paid_cents": 1800000,
+        "spouse1_qdap_cents": 6000000,
+        "spouse2_gross_income_cents": 400000000,
+        "spouse2_mpf_paid_cents": 1800000,
+        "spouse2_tvc_cents": 6000000
+      },
+      "expect": {
+        "year_of_assessment": "2026/27",
+        "spouse1_separate_tax_cents": 89752000,
+        "spouse2_separate_tax_cents": 58830000,
+        "separate_total_tax_cents": 148582000,
+        "joint_net_income_cents": 984400000,
+        "joint_standard_tax_cents": 152504000,
+        "joint_total_tax_cents": 152504000,
+        "optimal_tax_cents": 148582000,
+        "joint_assessment_recommended": false,
+        "election_savings_cents": 3922000
+      }
+    }
+  ]
+}

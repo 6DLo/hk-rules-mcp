@@ -1,0 +1,7 @@
+{
+  "file": "facts/ird_salaries_deductions_2026.json",
+  "upstream_url": "https://www.ird.gov.hk/eng/tax/ind_ded.htm",
+  "retrieved_date": "2026-12-13",
+  "sha256": "0ac117027db0748739718a2ecf08fa737d380d654d62476fa0fcc89eb602fe14",
+  "bytes": 1177
+}

@@ -251,6 +251,63 @@ private def evalTaxCli (kind : String) (gross mpf ded allow : Nat) (twoTier : Bo
       ("lean_theorems", jArr [jStr "HKRules.Rules.IRD.Tax2026.corp_profits_two_tier_le_flat"])
     ]
 
+private def parseSpouseSpec (spec : String) : SpouseSalariesProfile :=
+  match spec.trimAscii.toString.splitOn ":" with
+  | [g, m, q, t, o, a] => {
+      grossIncomeCents := (String.toNat? g).getD 0
+      mpfPaidCents := (String.toNat? m).getD 0
+      qdapCents := (String.toNat? q).getD 0
+      tvcCents := (String.toNat? t).getD 0
+      otherDeductionsCents := (String.toNat? o).getD 0
+      extraAllowancesCents := (String.toNat? a).getD 0
+    }
+  | _ => { grossIncomeCents := 0 }
+
+private def resolveTaxJointYa (yaStr : String) : String × Nat :=
+  if yaStr == "2025/26" then
+    ("2025/26", basicAllowance2025Cents)
+  else if yaStr == "2026/27" then
+    ("2026/27", basicAllowance2026Cents)
+  else
+    match String.toNat? yaStr with
+    | some c =>
+      let yaLabel := if c == basicAllowance2025Cents then "2025/26" else "2026/27"
+      (yaLabel, c)
+    | none => ("2026/27", basicAllowance2026Cents)
+
+private def evalTaxJointCli (yaStr s1Spec s2Spec : String) : String :=
+  let (yaLabel, basicAllow) := resolveTaxJointYa yaStr
+  let s1 := parseSpouseSpec s1Spec
+  let s2 := parseSpouseSpec s2Spec
+  let r := evalMarriedSalariesElection basicAllow s1 s2
+  jObj [
+    ("ok", jBool true),
+    ("rule_id", jStr "ird.salaries_tax.joint_qdap_2026"),
+    ("verification_tier", jStr "tier3_lean4_proved"),
+    ("year_of_assessment", jStr yaLabel),
+    ("basic_allowance_cents", jNat basicAllow),
+    ("married_allowance_cents", jNat (2 * basicAllow)),
+    ("spouse1_capped_qdap_tvc_cents", jNat r.spouse1CappedQdapTvcCents),
+    ("spouse2_capped_qdap_tvc_cents", jNat r.spouse2CappedQdapTvcCents),
+    ("spouse1_separate_tax_cents", jNat r.spouse1SeparateTaxCents),
+    ("spouse2_separate_tax_cents", jNat r.spouse2SeparateTaxCents),
+    ("separate_total_tax_cents", jNat r.separateTotalTaxCents),
+    ("joint_net_income_cents", jNat r.jointNetIncomeCents),
+    ("joint_progressive_tax_cents", jNat r.jointProgressiveTaxCents),
+    ("joint_standard_tax_cents", jNat r.jointStandardTaxCents),
+    ("joint_total_tax_cents", jNat r.jointTotalTaxCents),
+    ("optimal_tax_cents", jNat r.optimalTaxCents),
+    ("joint_assessment_recommended", jBool r.jointAssessmentRecommended),
+    ("election_savings_cents", jNat r.electionSavingsCents),
+    ("lean_theorems", jArr [
+      jStr "HKRules.Rules.IRD.Tax2026.qdap_tvc_shared_cap_bounded",
+      jStr "HKRules.Rules.IRD.Tax2026.qdap_tvc_shared_cap_monotone",
+      jStr "HKRules.Rules.IRD.Tax2026.married_couple_combined_qdap_tvc_le_120k",
+      jStr "HKRules.Rules.IRD.Tax2026.optimal_joint_or_separate_le_separate",
+      jStr "HKRules.Rules.IRD.Tax2026.joint_net_le_sum_separate_nets"
+    ])
+  ]
+
 private def evalNar1Cli (catStr : String) (bandIdx : Nat) : String :=
   let cat :=
     if catStr == "public" then CompanyCategory.publicWithShareCapital
@@ -500,6 +557,12 @@ def main (args : List String) : IO UInt32 := do
   | ["tax", kind, gStr, mStr, dStr, aStr, twoTierStr] =>
     IO.println (evalTaxCli kind ((String.toNat? gStr).getD 0) ((String.toNat? mStr).getD 0) ((String.toNat? dStr).getD 0) ((String.toNat? aStr).getD 0) (twoTierStr == "1"))
     return 0
+  | ["tax-joint", s1Spec, s2Spec] =>
+    IO.println (evalTaxJointCli "2026/27" s1Spec s2Spec)
+    return 0
+  | ["tax-joint", yaStr, s1Spec, s2Spec] =>
+    IO.println (evalTaxJointCli yaStr s1Spec s2Spec)
+    return 0
   | ["nar1", catStr, bandStr] =>
     IO.println (evalNar1Cli catStr ((String.toNat? bandStr).getD 0))
     return 0
@@ -522,5 +585,5 @@ def main (args : List String) : IO UInt32 := do
     IO.println "{\"name\": \"hk-rules-mcp\", \"version\": \"0.1.0\", \"lean\": \"4.36.0\"}"
     return 0
   | _ =>
-    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|nar1|stamping30d|visa|dps|roundtrip2026|sample-grid|version> ..."
+    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|stamping30d|visa|dps|roundtrip2026|sample-grid|version> ..."
     return 1

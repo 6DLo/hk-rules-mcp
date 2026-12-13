@@ -1,0 +1,223 @@
+"""Boundary, YA routing, s.12B(2)(b), HTTP 422, and Python-vs-Lean parity tests for IRD joint QDAP+TVC."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from server import engine
+from server.mcp_server import RATE_LIMITER, app, execute_tool
+from server.rules.cap112_salaries_joint_qdap import YEARS_OF_ASSESSMENT, eval_salaries_joint_qdap
+
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+
+
+def _resolve_lean_bin() -> Path | None:
+    override = os.environ.get("HK_RULES_BIN", "").strip()
+    if override and Path(override).is_file():
+        return Path(override)
+    cand = REPO_ROOT / ".lake" / "build" / "bin" / "hk-rules"
+    if cand.is_file():
+        return cand
+    if os.environ.get("HK_RULES_REQUIRE_LEAN") == "1":
+        raise FileNotFoundError(f"Lean binary required by HK_RULES_REQUIRE_LEAN=1 but missing at {cand}")
+    return None
+
+
+def test_ird_ya_2025_26_vs_2026_27_allowance_routing() -> None:
+    # Default year_of_assessment routes to 2026/27 (HK$145k basic / HK$290k married)
+    res_default = execute_tool(
+        "hk_salaries_joint_qdap_eval",
+        {
+            "spouse1_gross_income_cents": 30_000_000,
+            "spouse2_gross_income_cents": 0,
+        },
+    )
+    res_2026 = eval_salaries_joint_qdap(
+        year_of_assessment="2026/27",
+        spouse1_gross_income_cents=30_000_000,
+        spouse2_gross_income_cents=0,
+    )
+    res_2025 = eval_salaries_joint_qdap(
+        year_of_assessment="2025/26",
+        spouse1_gross_income_cents=30_000_000,
+        spouse2_gross_income_cents=0,
+    )
+
+    assert res_default["year_of_assessment"] == "2026/27"
+    assert res_default["basic_allowance_cents"] == 14_500_000
+    assert res_default["married_allowance_cents"] == 29_000_000
+    assert res_default["joint_total_tax_cents"] == res_2026["joint_total_tax_cents"] == 20_000  # (300k - 290k) * 2%
+    assert res_2026["spouse1_separate_tax_cents"] == 970_000  # NCI 155k: 100k + 300k + 500k + 70k
+
+    assert res_2025["year_of_assessment"] == "2025/26"
+    assert res_2025["basic_allowance_cents"] == 13_200_000
+    assert res_2025["married_allowance_cents"] == 26_400_000
+    assert res_2025["joint_total_tax_cents"] == 72_000  # (300k - 264k) * 2%
+    assert res_2025["spouse1_separate_tax_cents"] == 1_152_000  # NCI 168k: 900k + 18k*14%
+
+
+def test_ird_s12b_unabsorbed_deductions_aggregation() -> None:
+    # Spouse 2 has HK$20,000 gross income and HK$60,000 QDAP -> HK$40,000 unabsorbed deduction
+    # Separate assessment floors net2 at 0; s.12B(2)(b) joint assessment offsets spouse 1 income.
+    res = eval_salaries_joint_qdap(
+        year_of_assessment="2026/27",
+        spouse1_gross_income_cents=60_000_000,
+        spouse1_mpf_paid_cents=1_800_000,
+        spouse1_qdap_cents=6_000_000,
+        spouse2_gross_income_cents=2_000_000,
+        spouse2_qdap_cents=6_000_000,
+    )
+    assert res["joint_net_income_cents"] == 48_200_000
+    assert res["joint_total_tax_cents"] == 1_488_000
+    assert res["separate_total_tax_cents"] == 4_609_000
+    assert res["joint_assessment_recommended"] is True
+    assert res["election_savings_cents"] == 3_121_000
+
+    # Combined gross <= combined deductions floors joint_net_income_cents cleanly at 0
+    zero_res = eval_salaries_joint_qdap(
+        year_of_assessment="2026/27",
+        spouse1_gross_income_cents=5_000_000,
+        spouse1_qdap_cents=6_000_000,
+        spouse2_gross_income_cents=3_000_000,
+        spouse2_tvc_cents=6_000_000,
+    )
+    assert zero_res["joint_net_income_cents"] == 0
+    assert zero_res["optimal_tax_cents"] == 0
+
+
+def test_ird_shared_cap_qdap_tvc_and_rest_422() -> None:
+    RATE_LIMITER.configure(limit_rpm=200)
+    try:
+        client = TestClient(app)
+        for bad in (
+            {"spouse1_gross_income_cents": -1, "spouse2_gross_income_cents": 0},
+            {"spouse1_gross_income_cents": 100.5, "spouse2_gross_income_cents": 0},
+            {"spouse1_gross_income_cents": 100_000, "spouse2_gross_income_cents": 0, "spouse1_qdap_cents": True},
+            {"spouse1_gross_income_cents": 100_000, "spouse2_gross_income_cents": 0, "year_of_assessment": "2024/25"},
+        ):
+            resp = client.post("/v1/eval/hk_salaries_joint_qdap_eval", json=bad)
+            assert resp.status_code == 422
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
+
+
+def test_ird_shared_cap_and_married_election_python_vs_lean_differential_parity() -> None:
+    binary = _resolve_lean_bin()
+    if binary is None:
+        pytest.skip("Lean binary not built (--fast mode)")
+
+    # 1. Single-taxpayer engine.eval_tax("salaries", ..., qdap=q, tvc=t) vs Lean tax-joint (with zero spouse 2)
+    for ya, basic_allow in (("2025/26", 13_200_000), ("2026/27", 14_500_000)):
+        for qdap in (0, 3_000_000, 5_999_999, 6_000_000, 7_000_000):
+            for tvc in (0, 3_000_000, 6_000_001):
+                py_single = engine.eval_tax("salaries", 50_000_000, mpf=2_000_000, allow=basic_allow, qdap=qdap, tvc=tvc)
+                proc = subprocess.run(
+                    [
+                        str(binary),
+                        "tax-joint",
+                        ya,
+                        f"50000000:2000000:{qdap}:{tvc}:0:0",
+                        "0:0:0:0:0:0",
+                    ],
+                    check=True,
+                    text=True,
+                    capture_output=True,
+                    timeout=10,
+                )
+                ln_single = json.loads(proc.stdout)
+                assert ln_single["year_of_assessment"] == ya
+                assert ln_single["basic_allowance_cents"] == basic_allow
+                assert py_single["capped_qdap_tvc_cents"] == ln_single["spouse1_capped_qdap_tvc_cents"]
+                assert py_single["tax_payable_cents"] == ln_single["spouse1_separate_tax_cents"]
+
+    # 2. Married couple separate vs. joint election parity across YA 2025/26 & 2026/27,
+    #    s.12B(2)(b) unabsorbed-deduction profiles, dual-earner, and standard-rate >HK$5M caps
+    spouse_profiles = [
+        (0, 0, 0, 0, 0, 0),
+        (2_000_000, 0, 6_000_000, 0, 0, 0),
+        (8_000_000, 400_000, 0, 0, 0, 0),
+        (45_000_000, 1_800_000, 4_000_000, 3_500_000, 1_000_000, 13_000_000),
+        (90_000_000, 3_000_000, 6_000_000, 2_000_000, 0, 0),
+        (600_000_000, 1_800_000, 6_000_000, 0, 0, 0),
+    ]
+    parity_keys = (
+        "ok",
+        "rule_id",
+        "verification_tier",
+        "year_of_assessment",
+        "basic_allowance_cents",
+        "married_allowance_cents",
+        "spouse1_capped_qdap_tvc_cents",
+        "spouse2_capped_qdap_tvc_cents",
+        "spouse1_separate_tax_cents",
+        "spouse2_separate_tax_cents",
+        "separate_total_tax_cents",
+        "joint_net_income_cents",
+        "joint_progressive_tax_cents",
+        "joint_standard_tax_cents",
+        "joint_total_tax_cents",
+        "optimal_tax_cents",
+        "joint_assessment_recommended",
+        "election_savings_cents",
+        "lean_theorems",
+    )
+    for ya in YEARS_OF_ASSESSMENT:
+        for s1 in spouse_profiles:
+            for s2 in spouse_profiles:
+                py_res = eval_salaries_joint_qdap(
+                    year_of_assessment=ya,
+                    spouse1_gross_income_cents=s1[0],
+                    spouse1_mpf_paid_cents=s1[1],
+                    spouse1_qdap_cents=s1[2],
+                    spouse1_tvc_cents=s1[3],
+                    spouse1_other_deductions_cents=s1[4],
+                    spouse1_extra_allowances_cents=s1[5],
+                    spouse2_gross_income_cents=s2[0],
+                    spouse2_mpf_paid_cents=s2[1],
+                    spouse2_qdap_cents=s2[2],
+                    spouse2_tvc_cents=s2[3],
+                    spouse2_other_deductions_cents=s2[4],
+                    spouse2_extra_allowances_cents=s2[5],
+                )
+                proc = subprocess.run(
+                    [
+                        str(binary),
+                        "tax-joint",
+                        ya,
+                        ":".join(str(x) for x in s1),
+                        ":".join(str(x) for x in s2),
+                    ],
+                    check=True,
+                    text=True,
+                    capture_output=True,
+                    timeout=10,
+                )
+                ln_res = json.loads(proc.stdout)
+                for k in parity_keys:
+                    assert py_res[k] == ln_res[k], f"Mismatch on {k} for ({ya}, {s1}, {s2})"
+                assert py_res["optimal_tax_cents"] <= py_res["separate_total_tax_cents"]
+                assert py_res["optimal_tax_cents"] <= py_res["joint_total_tax_cents"]
+
+    # 3. 2-arg CLI fallback defaults to YA 2026/27
+    proc_def = subprocess.run(
+        [
+            str(binary),
+            "tax-joint",
+            "60000000:1800000:4000000:4000000:0:0",
+            "5000000:0:0:0:0:0",
+        ],
+        check=True,
+        text=True,
+        capture_output=True,
+        timeout=10,
+    )
+    ln_def = json.loads(proc_def.stdout)
+    assert ln_def["year_of_assessment"] == "2026/27"
+    assert ln_def["basic_allowance_cents"] == 14_500_000
+    assert ln_def["optimal_tax_cents"] == 2_994_000

@@ -38,6 +38,11 @@ import HKRules
 #print axioms HKRules.Rules.Cap117.StampingRollover.ird_circular_02_2024_christmas_weather_chain
 #print axioms HKRules.Rules.IRD.Tax2026.salaries_tax_never_exceeds_standard_rate
 #print axioms HKRules.Rules.IRD.Tax2026.corp_profits_two_tier_le_flat
+#print axioms HKRules.Rules.IRD.Tax2026.qdap_tvc_shared_cap_bounded
+#print axioms HKRules.Rules.IRD.Tax2026.qdap_tvc_shared_cap_monotone
+#print axioms HKRules.Rules.IRD.Tax2026.married_couple_combined_qdap_tvc_le_120k
+#print axioms HKRules.Rules.IRD.Tax2026.optimal_joint_or_separate_le_separate
+#print axioms HKRules.Rules.IRD.Tax2026.joint_net_le_sum_separate_nets
 #print axioms HKRules.Rules.ImmD.TalentVisas.qmas_score_bounded
 #print axioms HKRules.Rules.ImmD.TalentVisas.ttps_catA_grants_36m_without_degree
 #print axioms HKRules.Rules.Cap581.DepositProtection.dps_payout_le_statutory_limit
