@@ -31,23 +31,26 @@ def test_cap310_all_four_windows_main_and_branch() -> None:
 
 def test_cap310_rest_422_validation() -> None:
     RATE_LIMITER.configure(limit_rpm=200)
-    client = TestClient(app)
-    for bad_body in (
-        {"certificate_scope": "main", "validity_years": 2, "commencement_date": "2026-05-01"},
-        {"certificate_scope": "main", "validity_years": True, "commencement_date": "2026-05-01"},
-        {
-            "certificate_scope": "main",
-            "validity_years": 1,
-            "application_mode": "simultaneous_cr_incorporation",
-            "commencement_date": "2026-04-03",
-        },
-        {
-            "certificate_scope": "main",
-            "validity_years": 1,
-            "application_mode": "simultaneous_cr_incorporation",
-            "cr_submission_date": "2026-04-10",
-            "commencement_date": "2026-04-03",
-        },
-    ):
-        resp = client.post("/v1/eval/hk_business_reg_eval", json=bad_body)
-        assert resp.status_code == 422
+    try:
+        client = TestClient(app)
+        for bad_body in (
+            {"certificate_scope": "main", "validity_years": 2, "commencement_date": "2026-05-01"},
+            {"certificate_scope": "main", "validity_years": True, "commencement_date": "2026-05-01"},
+            {
+                "certificate_scope": "main",
+                "validity_years": 1,
+                "application_mode": "simultaneous_cr_incorporation",
+                "commencement_date": "2026-04-03",
+            },
+            {
+                "certificate_scope": "main",
+                "validity_years": 1,
+                "application_mode": "simultaneous_cr_incorporation",
+                "cr_submission_date": "2026-04-10",
+                "commencement_date": "2026-04-03",
+            },
+        ):
+            resp = client.post("/v1/eval/hk_business_reg_eval", json=bad_body)
+            assert resp.status_code == 422
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)

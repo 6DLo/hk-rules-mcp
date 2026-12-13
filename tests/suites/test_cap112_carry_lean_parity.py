@@ -81,22 +81,25 @@ def test_cap112_carried_interest_pod_vs_whole_fund_and_disqualifiers() -> None:
 
 def test_cap112_carried_interest_rest_422_validation() -> None:
     RATE_LIMITER.configure(limit_rpm=200)
-    client = TestClient(app)
-    valid = {
-        "target_pod_profit_cents": 1_000_000_000,
-        "accrual_date": "2025-04-01",
-        "manager_hk_qualified_employees": 2,
-        "manager_hk_opex_cents": 200_000_000,
-    }
-    for bad_patch in (
-        {"waterfall_scope": "sleeve_average"},
-        {"accrual_date": "2025-02-30"},
-        {"manager_hk_qualified_employees": -1},
-        {"manager_hk_opex_cents": 2000000.0},
-        {"employee_carry_allocation_cents": True},
-    ):
-        resp = client.post("/v1/eval/hk_carried_interest_eval", json={**valid, **bad_patch})
-        assert resp.status_code == 422
+    try:
+        client = TestClient(app)
+        valid = {
+            "target_pod_profit_cents": 1_000_000_000,
+            "accrual_date": "2025-04-01",
+            "manager_hk_qualified_employees": 2,
+            "manager_hk_opex_cents": 200_000_000,
+        }
+        for bad_patch in (
+            {"waterfall_scope": "sleeve_average"},
+            {"accrual_date": "2025-02-30"},
+            {"manager_hk_qualified_employees": -1},
+            {"manager_hk_opex_cents": 2000000.0},
+            {"employee_carry_allocation_cents": True},
+        ):
+            resp = client.post("/v1/eval/hk_carried_interest_eval", json={**valid, **bad_patch})
+            assert resp.status_code == 422
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
 
 
 def test_cap112_carried_interest_python_vs_lean_differential_parity() -> None:

@@ -52,20 +52,23 @@ def test_cap112_fihv_boundaries_ownership_savr_50_cap_and_bullion() -> None:
 
 def test_cap112_fihv_rest_422_validation() -> None:
     RATE_LIMITER.configure(limit_rpm=200)
-    client = TestClient(app)
-    valid = {
-        "family_ownership_bps": 9500,
-        "current_nav_cents": 24_000_000_000,
-        "sfo_hk_qualified_employees": 2,
-        "sfo_hk_opex_cents": 200_000_000,
-        "hk_managed_sch16c_non_bullion_profit_cents": 500_000_000,
-    }
-    for bad_patch in (
-        {"family_ownership_bps": 10001},
-        {"family_ownership_bps": 8000, "s88_charity_ownership_bps": 2500},
-        {"current_nav_cents": -1},
-        {"sfo_hk_opex_cents": 2000000.0},
-        {"fihv_count_under_sfo": 0},
-    ):
-        resp = client.post("/v1/eval/hk_fihv_family_office_eval", json={**valid, **bad_patch})
-        assert resp.status_code == 422
+    try:
+        client = TestClient(app)
+        valid = {
+            "family_ownership_bps": 9500,
+            "current_nav_cents": 24_000_000_000,
+            "sfo_hk_qualified_employees": 2,
+            "sfo_hk_opex_cents": 200_000_000,
+            "hk_managed_sch16c_non_bullion_profit_cents": 500_000_000,
+        }
+        for bad_patch in (
+            {"family_ownership_bps": 10001},
+            {"family_ownership_bps": 8000, "s88_charity_ownership_bps": 2500},
+            {"current_nav_cents": -1},
+            {"sfo_hk_opex_cents": 2000000.0},
+            {"fihv_count_under_sfo": 0},
+        ):
+            resp = client.post("/v1/eval/hk_fihv_family_office_eval", json={**valid, **bad_patch})
+            assert resp.status_code == 422
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)

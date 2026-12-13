@@ -87,13 +87,16 @@ def test_cap116_exemptions_pre2025_and_gov_rent_separation() -> None:
 
 def test_cap116_rest_422_validation() -> None:
     RATE_LIMITER.configure(limit_rpm=200)
-    client = TestClient(app)
-    for bad_body in (
-        {"tenement_type": "domestic", "annual_rateable_value_cents": -100, "quarter_start_date": "2026-04-01"},
-        {"tenement_type": "domestic", "annual_rateable_value_cents": 550000.5, "quarter_start_date": "2026-04-01"},
-        {"tenement_type": "domestic", "annual_rateable_value_cents": True, "quarter_start_date": "2026-04-01"},
-        {"tenement_type": "industrial", "annual_rateable_value_cents": 100000, "quarter_start_date": "2026-04-01"},
-        {"tenement_type": "domestic", "annual_rateable_value_cents": 100000, "quarter_start_date": "2020-01-01"},
-    ):
-        resp = client.post("/v1/eval/hk_property_rates_eval", json=bad_body)
-        assert resp.status_code == 422
+    try:
+        client = TestClient(app)
+        for bad_body in (
+            {"tenement_type": "domestic", "annual_rateable_value_cents": -100, "quarter_start_date": "2026-04-01"},
+            {"tenement_type": "domestic", "annual_rateable_value_cents": 550000.5, "quarter_start_date": "2026-04-01"},
+            {"tenement_type": "domestic", "annual_rateable_value_cents": True, "quarter_start_date": "2026-04-01"},
+            {"tenement_type": "industrial", "annual_rateable_value_cents": 100000, "quarter_start_date": "2026-04-01"},
+            {"tenement_type": "domestic", "annual_rateable_value_cents": 100000, "quarter_start_date": "2020-01-01"},
+        ):
+            resp = client.post("/v1/eval/hk_property_rates_eval", json=bad_body)
+            assert resp.status_code == 422
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)

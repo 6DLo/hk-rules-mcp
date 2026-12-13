@@ -47,13 +47,16 @@ def test_cap338_four_fee_brackets_and_s8_vs_s9() -> None:
 
 def test_cap338_rest_422_validation() -> None:
     RATE_LIMITER.configure(limit_rpm=200)
-    client = TestClient(app)
-    for bad_body in (
-        {"claim_amount_cents": 0, "cause_of_action": "debt"},
-        {"claim_amount_cents": -500, "cause_of_action": "debt"},
-        {"claim_amount_cents": 4000.0, "cause_of_action": "debt"},
-        {"claim_amount_cents": 400_000, "cause_of_action": "bankruptcy"},
-        {"claim_amount_cents": 400_000, "cause_of_action": "debt", "witness_summons_count": 101},
-    ):
-        resp = client.post("/v1/eval/hk_small_claims_eval", json=bad_body)
-        assert resp.status_code == 422
+    try:
+        client = TestClient(app)
+        for bad_body in (
+            {"claim_amount_cents": 0, "cause_of_action": "debt"},
+            {"claim_amount_cents": -500, "cause_of_action": "debt"},
+            {"claim_amount_cents": 4000.0, "cause_of_action": "debt"},
+            {"claim_amount_cents": 400_000, "cause_of_action": "bankruptcy"},
+            {"claim_amount_cents": 400_000, "cause_of_action": "debt", "witness_summons_count": 101},
+        ):
+            resp = client.post("/v1/eval/hk_small_claims_eval", json=bad_body)
+            assert resp.status_code == 422
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
