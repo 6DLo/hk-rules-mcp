@@ -1,0 +1,111 @@
+# hk-rules-mcp: Verifiable Hong Kong Statutory Rules & Live Govt Fact Bridge
+
+> Open-source Lean 4.36.0 (`0` unproven assumptions) formalization + Model Context Protocol (MCP) server for post-2025/2026 Hong Kong statutory calculations and live DATA.GOV.HK calendar rules.
+
+## Active Post-Cutoff Regime Traps Protected
+- **Cap. 117 Stamp Duty (Effective 26 February 2026)**: Residential Scale 1 Part 1 & Scale 2 top tiers raised to 6.5% over HK$100M (with HK$4.25M + 30% excess marginal relief from HK$100,000,001 to HK$109,574,470); Non-Residential Scale 3 capped at 4.25%; HK$100 fixed band up to HK$4,000,000; ceiling rounding to nearest HK$1.
+- **Cap. 57 Employment Continuous Contract '468' Rule (Effective 18 January 2026)**: Lowered single-week threshold from 18h to 17h and added 68h 4-week rolling window, subject to Labour Dept Note 1 (468 aggregate does NOT apply during first 3 weeks of new employment) and non-retrospective pre-2026-01-18 straddle weeks.
+- **Cap. 622 / Cap. 622K Form NAR1 Annual Return Fees & Deadlines**: Escalating private/guarantee tiers (HK$105 <=42d, HK$870 <=3m, HK$1,740 <=6m, HK$2,610 <=9m, HK$3,480 >9m); Saturday 42nd-day deadline does NOT extend, whereas Sundays/gazetted holidays (51 pinned 2025-2027 DATA.GOV.HK holidays, SHA-256 `2ea44ba57078a6f2...`) roll forward.
+- **IRD 2025/26 & 2026/27 Salaries & Corporate Profits Tax**: Lower-of progressive (2%-17%) vs two-tier standard rate (15%/16%), HK$18,000 MPF deduction cap, and two-tiered corporate Profits Tax (8.25% first HK$2M / 16.5% excess).
+- **ImmD Enhanced QMAS & TTPS**: 12-criterion QMAS General Points Test (6-of-12 minimum gate) and TTPS Cat A (HK$2.5M, 36-month initial stay) vs Cat B/C (24-month stay).
+
+## Machine-Readable Endpoints & Full Reference
+- Full pre-solved boundary tables: `llms-full.txt`
+- MCP Tools (`POST /mcp` or `--stdio`): `hk_stamp_duty_eval`, `hk_employment_eval`, `hk_tax_eval`, `hk_visa_eval`, `hk_deadline_penalty_eval`, `hk_rules_manifest`
+- Source & Lean 4 proofs: https://github.com/DUCKJAIII/hk-rules-mcp
+
+## Pre-Solved Cap. 117 Stamp Duty Boundary Grid (Compiled by Lean 4.36.0)
+
+| Consideration (HKD) | Residential Scale 2 (>= 2026-02-26) | Scale 3 / Pre-2026-02-26 | 2026 Delta | Statutory Band |
+| ---: | ---: | ---: | ---: | :--- |
+| HK$3,000,000 | HK$100 | HK$100 | +HK$0 | Up to HK$4,000,000: fixed HK$100 |
+| HK$4,000,000 | HK$100 | HK$100 | +HK$0 | Up to HK$4,000,000: fixed HK$100 |
+| HK$4,200,000 | HK$40,100 | HK$40,100 | +HK$0 | Marginal relief HK$4,000,001 to HK$4,323,780: HK$100 + 20% of excess over HK$4,000,000 |
+| HK$4,323,780 | HK$64,856 | HK$64,856 | +HK$0 | Marginal relief HK$4,000,001 to HK$4,323,780: HK$100 + 20% of excess over HK$4,000,000 |
+| HK$4,500,000 | HK$67,500 | HK$67,500 | +HK$0 | HK$4,323,781 to HK$4,500,000: 1.5% rounded up to nearest HK$1 |
+| HK$4,600,000 | HK$77,500 | HK$77,500 | +HK$0 | Marginal relief HK$4,500,001 to HK$4,935,480: HK$67,500 + 10% of excess over HK$4,500,000 |
+| HK$4,935,480 | HK$111,048 | HK$111,048 | +HK$0 | Marginal relief HK$4,500,001 to HK$4,935,480: HK$67,500 + 10% of excess over HK$4,500,000 |
+| HK$6,000,000 | HK$135,000 | HK$135,000 | +HK$0 | HK$4,935,481 to HK$6,000,000: 2.25% rounded up to nearest HK$1 |
+| HK$6,642,860 | HK$199,286 | HK$199,286 | +HK$0 | Marginal relief HK$6,000,001 to HK$6,642,860: HK$135,000 + 10% of excess over HK$6,000,000 |
+| HK$9,000,000 | HK$270,000 | HK$270,000 | +HK$0 | HK$6,642,861 to HK$9,000,000: 3.0% rounded up to nearest HK$1 |
+| HK$10,080,000 | HK$378,000 | HK$378,000 | +HK$0 | Marginal relief HK$9,000,001 to HK$10,080,000: HK$270,000 + 10% of excess over HK$9,000,000 |
+| HK$20,000,000 | HK$750,000 | HK$750,000 | +HK$0 | HK$10,080,001 to HK$20,000,000: 3.75% rounded up to nearest HK$1 |
+| HK$21,739,120 | HK$923,912 | HK$923,912 | +HK$0 | Marginal relief HK$20,000,001 to HK$21,739,120: HK$750,000 + 10% of excess over HK$20,000,000 |
+| HK$50,000,000 | HK$2,125,000 | HK$2,125,000 | +HK$0 | HK$21,739,121 to HK$100,000,000: 4.25% rounded up to nearest HK$1 |
+| HK$100,000,000 | HK$4,250,000 | HK$4,250,000 | +HK$0 | HK$21,739,121 to HK$100,000,000: 4.25% rounded up to nearest HK$1 |
+| HK$105,000,000 | HK$5,750,000 | HK$4,462,500 | +HK$1,287,500 | Marginal relief HK$100,000,001 to HK$109,574,470: HK$4,250,000 + 30% of excess over HK$100,000,000 |
+| HK$109,574,470 | HK$7,122,341 | HK$4,656,915 | +HK$2,465,426 | Marginal relief HK$100,000,001 to HK$109,574,470: HK$4,250,000 + 30% of excess over HK$100,000,000 |
+| HK$110,000,000 | HK$7,150,000 | HK$4,675,000 | +HK$2,475,000 | Above HK$109,574,470: 6.5% rounded up to nearest HK$1 |
+
+## Verified Cap. 57 '468' Continuous Contract Reference Receipts
+
+```json
+{
+  "week4_rolling_rescue": {
+    "ok": true,
+    "rule_id": "cap57.continuous_contract.468",
+    "verification_tier": "tier3_lean4_proved",
+    "regime_applied": "Cap. 57 First Schedule ('468' Rule effective 2026-01-18; '418' prior)",
+    "weeks_evaluated": 4,
+    "prior_employment_weeks": 0,
+    "week_verdicts": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "longest_consecutive_streak": 4,
+    "current_consecutive_streak": 4,
+    "is_continuous_contract": true,
+    "legacy_418_would_qualify": false,
+    "lean_theorems": [
+      "HKRules.Rules.Cap57.Continuous468.legacy18h_implies_post2026_17h",
+      "HKRules.Rules.Cap57.Continuous468.note1_first_three_weeks_exclusion_trap",
+      "HKRules.Rules.Cap57.Continuous468.rule468_rescues_week4_dip",
+      "HKRules.Rules.Cap57.Continuous468.straddle_cutoff_jan_18_2026"
+    ],
+    "fact_provenance": [
+      {
+        "file": "facts/cap57_continuous_468_20260118.json",
+        "upstream_url": "https://www.labour.gov.hk/eng/news/EAO2025.htm",
+        "retrieved_date": "2026-12-13",
+        "sha256": "c7f2334226fc4a82e8297594a2c1fca55e22e11c66b79cf539750e4d253a3516",
+        "bytes": 466
+      }
+    ]
+  },
+  "note1_first3weeks_trap": {
+    "ok": true,
+    "rule_id": "cap57.continuous_contract.468",
+    "verification_tier": "tier3_lean4_proved",
+    "regime_applied": "Cap. 57 First Schedule ('468' Rule effective 2026-01-18; '418' prior)",
+    "weeks_evaluated": 4,
+    "prior_employment_weeks": 0,
+    "week_verdicts": [
+      false,
+      false,
+      true,
+      true
+    ],
+    "longest_consecutive_streak": 2,
+    "current_consecutive_streak": 2,
+    "is_continuous_contract": false,
+    "legacy_418_would_qualify": false,
+    "lean_theorems": [
+      "HKRules.Rules.Cap57.Continuous468.legacy18h_implies_post2026_17h",
+      "HKRules.Rules.Cap57.Continuous468.note1_first_three_weeks_exclusion_trap",
+      "HKRules.Rules.Cap57.Continuous468.rule468_rescues_week4_dip",
+      "HKRules.Rules.Cap57.Continuous468.straddle_cutoff_jan_18_2026"
+    ],
+    "fact_provenance": [
+      {
+        "file": "facts/cap57_continuous_468_20260118.json",
+        "upstream_url": "https://www.labour.gov.hk/eng/news/EAO2025.htm",
+        "retrieved_date": "2026-12-13",
+        "sha256": "c7f2334226fc4a82e8297594a2c1fca55e22e11c66b79cf539750e4d253a3516",
+        "bytes": 466
+      }
+    ]
+  }
+}
+```

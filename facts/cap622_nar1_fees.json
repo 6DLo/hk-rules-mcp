@@ -1,0 +1,51 @@
+{
+  "dataset_id": "cr-cap622k-nar1-annual-return-fees",
+  "source_provider": "Companies Registry (Cap. 622 s.662 & Cap. 622K)",
+  "upstream_url": "https://www.cr.gov.hk/en/forms/specified-forms/details.htm",
+  "retrieved_date": "2026-12-13",
+  "saturday_deadline_extends": false,
+  "private_and_guarantee_tiers_hkd": [
+    {
+      "max_days": 42,
+      "fee_hkd": 105
+    },
+    {
+      "window": ">42 days to <=3 months",
+      "fee_hkd": 870
+    },
+    {
+      "window": ">3 months to <=6 months",
+      "fee_hkd": 1740
+    },
+    {
+      "window": ">6 months to <=9 months",
+      "fee_hkd": 2610
+    },
+    {
+      "window": ">9 months",
+      "fee_hkd": 3480
+    }
+  ],
+  "public_company_tiers_hkd": [
+    {
+      "max_days": 42,
+      "fee_hkd": 140
+    },
+    {
+      "window": ">42 days to <=3 months",
+      "fee_hkd": 1200
+    },
+    {
+      "window": ">3 months to <=6 months",
+      "fee_hkd": 2400
+    },
+    {
+      "window": ">6 months to <=9 months",
+      "fee_hkd": 3600
+    },
+    {
+      "window": ">9 months",
+      "fee_hkd": 4800
+    }
+  ]
+}
