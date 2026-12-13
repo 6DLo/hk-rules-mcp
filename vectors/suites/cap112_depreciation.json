@@ -1,0 +1,54 @@
+{
+  "vectors": [
+    {
+      "id": "cap112_30pct_pool_year1_72pct_not_90pct_trap",
+      "tool": "hk_depreciation_eval",
+      "input": {
+        "asset_treatment": "pool_30pct",
+        "opening_wdv_cents": 0,
+        "qualifying_additions_cents": 10000000
+      },
+      "expect": {
+        "rule_id": "cap112.part6.machinery_depreciation",
+        "verification_tier": "tier2_boundary_swept",
+        "immediate_writeoff_cents": 0,
+        "initial_allowance_cents": 6000000,
+        "annual_allowance_cents": 1200000,
+        "total_deductible_allowance_cents": 7200000,
+        "balancing_charge_cents": 0,
+        "closing_wdv_cents": 2800000
+      }
+    },
+    {
+      "id": "cap112_s16g_computer_hardware_100pct_immediate",
+      "tool": "hk_depreciation_eval",
+      "input": {
+        "asset_treatment": "s16g_prescribed_fixed_asset",
+        "is_leased_out": false,
+        "qualifying_additions_cents": 25000000
+      },
+      "expect": {
+        "immediate_writeoff_cents": 25000000,
+        "initial_allowance_cents": 0,
+        "annual_allowance_cents": 0,
+        "total_deductible_allowance_cents": 25000000,
+        "closing_wdv_cents": 0
+      }
+    },
+    {
+      "id": "cap112_pool_disposal_balancing_charge",
+      "tool": "hk_depreciation_eval",
+      "input": {
+        "asset_treatment": "pool_30pct",
+        "opening_wdv_cents": 2800000,
+        "qualifying_additions_cents": 0,
+        "disposal_proceeds_cents": 4500000
+      },
+      "expect": {
+        "balancing_charge_cents": 1700000,
+        "annual_allowance_cents": 0,
+        "closing_wdv_cents": 0
+      }
+    }
+  ]
+}
