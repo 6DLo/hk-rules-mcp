@@ -1,15 +1,24 @@
-# hk-rules-mcp: Verifiable Hong Kong Statutory Rules & Live Govt Fact Bridge
+# hk-rules-mcp · 香港法定規則與政府數據驗證引擎 (Verifiable HK Statutory Rules & Govt Fact Bridge)
 
-> Open-source Lean 4.36.0 (`0` unproven assumptions) formalization + Model Context Protocol (MCP) server for post-2025/2026 Hong Kong statutory calculations and live DATA.GOV.HK calendar rules.
+> MIT open-source Lean 4 (`0` unproven assumptions) + pure-Python integer-cent MCP server (`https://hk-rules-mcp-2yj6tk5jxq-df.a.run.app/mcp`) + zero-backend bilingual (`繁體中文 / English`) browser verifier for post-2025/2026 Hong Kong ordinances and live `DATA.GOV.HK` (`1823`) public holidays.
 
-## Active Post-Cutoff Regime Traps Protected
-- **Cap. 117 Stamp Duty (Effective 26 February 2026)**: Residential Scale 1 Part 1 & Scale 2 top tiers raised to 6.5% over HK$100M (with HK$4.25M + 30% excess marginal relief from HK$100,000,001 to HK$109,574,470); Non-Residential Scale 3 capped at 4.25%; HK$100 fixed band up to HK$4,000,000; ceiling rounding to nearest HK$1.
-- **Cap. 57 Employment Continuous Contract '468' Rule (Effective 18 January 2026)**: Lowered single-week threshold from 18h to 17h and added 68h 4-week rolling window, subject to Labour Dept Note 1 (468 aggregate does NOT apply during first 3 weeks of new employment) and non-retrospective pre-2026-01-18 straddle weeks.
-- **Cap. 622 / Cap. 622K Form NAR1 Annual Return Fees & Deadlines**: Escalating private/guarantee tiers (HK$105 <=42d, HK$870 <=3m, HK$1,740 <=6m, HK$2,610 <=9m, HK$3,480 >9m); Saturday 42nd-day deadline does NOT extend, whereas Sundays/gazetted holidays (51 pinned 2025-2027 DATA.GOV.HK holidays, SHA-256 `2ea44ba57078a6f2...`) roll forward.
-- **IRD 2025/26 & 2026/27 Salaries & Corporate Profits Tax**: Lower-of progressive (2%-17%) vs two-tier standard rate (15%/16%), HK$18,000 MPF deduction cap, and two-tiered corporate Profits Tax (8.25% first HK$2M / 16.5% excess).
-- **ImmD Enhanced QMAS & TTPS**: 12-criterion QMAS General Points Test (6-of-12 minimum gate) and TTPS Cat A (HK$2.5M, 36-month initial stay) vs Cat B/C (24-month stay).
+## Bilingual Search Index · 中英搜尋關鍵字
+1. **香港印花稅計算機 2026 (`Cap. 117` Stamp Duty, effective `2026-02-26`)**: 買樓從價印花稅第1標準第1部及第2標準 (`Scale 1 Part 1 / Scale 2`), 1億以上豪宅新稅率 `6.5%` (HK$100M–HK$109,574,470 邊際寬減 `HK$4,250,000 + 30%`), 400萬或以下細價樓定額 `HK$100`, 非住宅工商舖第3標準 (`Scale 3` 上限 `4.25%`), 租約釐印費 (`0.25% / 0.5% / 1%`), 港股股票印花稅 (`0.1% x 2 + HK$5`), 不足 HK$1 進位至最接近 HK$1.
+2. **僱傭條例「468」連續性合約計算機 (`Cap. 57` Continuous Contract `"468"`, effective `2026-01-18`)**: 兼職工時門檻由每週 18 小時降至 `17.0` 小時，或連續 4 週合計 `68.0` 小時；嚴格執行勞工處《僱傭條例》第一附表**註 1（新入職首 3 星期不適用 68 小時合計補救）**及 `2026-01-18` 不具追溯力過渡條款。
+3. **香港薪俸稅及兩級制利得稅計算機 (`IRD` 2025/26 & 2026/27 Salaries & Profits Tax)**: 累進稅率 (`2% / 6% / 10% / 14% / 17%`) 與兩級制標準稅率 (首 HK$500萬 `15%` / 餘額 `16%`) 取較低者，強積金強制性供款扣稅上限 `HK$18,000`，有限公司兩級制利得稅 (首 HK$200萬 `8.25%` / 餘額 `16.5%`，最高慳稅 `HK$165,000`)。
+4. **入境處高才通及優才計劃資格評估 (`ImmD` Enhanced `TTPS` & `QMAS`)**: 高才通 A 類年薪 `>= HK$2,500,000` 免學位首簽 **36 個月**（B / C 類 24 個月）；優才計劃新制綜合計分制 **12 項評核準則須達至少 6 項**。
+5. **公司註冊處週年申報表 `NAR1` 限期及逾期費用 + `1823` 公眾假期順延 (`Cap. 622` & `Cap. 117` Deadlines)**: 私人公司 `NAR1` 遞增註冊費 (`HK$105 / HK$870 / HK$1,740 / HK$2,610 / HK$3,480`)，**第 42 日如遇非公眾假期星期六絕不順延**（星期一交表即收 `HK$870`），星期日、憲報公眾假期（已鎖定 `51` 個 `2025–2027` 政府 `1823` 假期，SHA-256 `2ea44ba57078a6f2...`）及八號風球 / 黑雨順延。
 
-## Machine-Readable Endpoints & Full Reference
-- Full pre-solved boundary tables: `llms-full.txt`
+## Deterministic Browser URL Deep Links (DOM JSON Extraction via `#agent-receipt-json`)
+Browser agents can open `index.html` with query parameters to pre-compute any scenario and read the canonical JSON receipt from `<pre id="agent-receipt-json">`:
+- **Stamp Duty (`Cap. 117`)**: `./index.html?tool=stamp&kind=residential&price=105000000&date=2026-06-15`
+- **Employment `"468"` (`Cap. 57`)**: `./index.html?tool=emp468&weeks=20,20,18,10&end=2026-02-01&prior=0`
+- **Salaries & Profits Tax (`IRD`)**: `./index.html?tool=tax&type=salaries&income=600000&mpf=30000&ded=0&allow=132000`
+- **Talent Visas (`ImmD`)**: `./index.html?tool=visa&scheme=ttps&income=2800000&uni=0&grad5=0&exp=0`
+- **Filing Deadlines & Holiday Rollover (`NAR1` / `Cap. 117`)**: `./index.html?tool=deadline&regime=cap622_nar1&anchor=2026-05-02&sub=2026-06-15&cat=private`
+
+## Machine-Readable Endpoints & Source
+- Live Streamable HTTP MCP (Hong Kong hosted): `https://hk-rules-mcp-2yj6tk5jxq-df.a.run.app/mcp`
+- Full pre-solved bilingual tables (all 5 ordinances): `./llms-full.txt`
 - MCP Tools (`POST /mcp` or `--stdio`): `hk_stamp_duty_eval`, `hk_employment_eval`, `hk_tax_eval`, `hk_visa_eval`, `hk_deadline_penalty_eval`, `hk_rules_manifest`
 - Source & Lean 4 proofs: https://github.com/DUCKJAIII/hk-rules-mcp
