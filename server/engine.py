@@ -1406,6 +1406,125 @@ def eval_stamping_30d(
         ],
     }
 
+def _add_calendar_months_clamped(d: dt.date, months: int) -> dt.date:
+    month0 = d.month - 1 + months
+    year = d.year + month0 // 12
+    month = month0 % 12 + 1
+    is_leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+    month_lengths = (31, 29 if is_leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+    return dt.date(year, month, min(d.day, month_lengths[month - 1]))
+
+
+def eval_cap622_agm(
+    *,
+    company_category: str,
+    accounting_reference_end_date: str,
+    proposed_agm_or_circulation_date: str,
+    is_subsidiary_of_public_company: bool = False,
+    is_first_accounting_period: bool = False,
+    incorporation_date: str | None = None,
+    is_single_member: bool = False,
+    has_s613_dispensation_resolution: bool = False,
+    is_dormant: bool = False,
+) -> dict[str, Any]:
+    if company_category not in ("private", "public", "guarantee"):
+        raise ValueError(f"Unsupported company_category: {company_category!r}")
+    if is_dormant and company_category != "private":
+        raise ValueError("Only private companies qualify for dormant status under Cap. 622 s.5.")
+
+    _, arp_iso = parse_ymd_key(accounting_reference_end_date)
+    _, prop_iso = parse_ymd_key(proposed_agm_or_circulation_date)
+    arp_dt = dt.date.fromisoformat(arp_iso)
+    prop_dt = dt.date.fromisoformat(prop_iso)
+
+    inc_dt: dt.date | None = None
+    if incorporation_date is not None:
+        _, inc_iso = parse_ymd_key(incorporation_date)
+        inc_dt = dt.date.fromisoformat(inc_iso)
+        if inc_dt > arp_dt:
+            raise ValueError("incorporation_date cannot be after accounting_reference_end_date.")
+    elif is_first_accounting_period:
+        raise ValueError("incorporation_date is required when is_first_accounting_period is True.")
+
+    if company_category == "public" or (
+        company_category == "private" and is_subsidiary_of_public_company
+    ):
+        prescribed_months = 6
+    else:
+        prescribed_months = 9
+
+    first_arp_over_12m = False
+    if is_first_accounting_period and inc_dt is not None:
+        first_anniv = _add_calendar_months_clamped(inc_dt, 12)
+        if arp_dt >= first_anniv:
+            first_arp_over_12m = True
+            opt_anniv = _add_calendar_months_clamped(first_anniv, prescribed_months)
+            opt_3m = _add_calendar_months_clamped(arp_dt, 3)
+            due_dt = opt_anniv if opt_anniv >= opt_3m else opt_3m
+        else:
+            due_dt = _add_calendar_months_clamped(arp_dt, prescribed_months)
+    else:
+        due_dt = _add_calendar_months_clamped(arp_dt, prescribed_months)
+
+    if is_dormant:
+        agm_required = False
+        exemption_reason: str | None = "dormant_company_s611"
+        is_on_time = True
+    elif is_single_member:
+        agm_required = False
+        exemption_reason = "single_member_company_s612(2)(a)"
+        is_on_time = prop_dt <= due_dt
+    elif has_s613_dispensation_resolution:
+        agm_required = False
+        exemption_reason = "written_dispensation_resolution_s612(2)(b)_s613"
+        is_on_time = prop_dt <= due_dt
+    else:
+        agm_required = True
+        exemption_reason = None
+        is_on_time = prop_dt <= due_dt
+
+    if company_category == "public":
+        coupled_nar1_return_date: str | None = _add_calendar_months_clamped(arp_dt, 6).isoformat()
+    elif company_category == "guarantee":
+        coupled_nar1_return_date = _add_calendar_months_clamped(arp_dt, 9).isoformat()
+    elif inc_dt is not None:
+        anniv_in_arp_yr = _add_calendar_months_clamped(inc_dt, max(1, arp_dt.year - inc_dt.year) * 12)
+        coupled_nar1_return_date = anniv_in_arp_yr.isoformat()
+    else:
+        coupled_nar1_return_date = None
+
+    res: dict[str, Any] = {
+        "ok": True,
+        "rule_id": "cap622.s610.agm_deadline",
+        "verification_tier": "tier2_boundary_swept",
+        "regime_applied": (
+            f"Cap. 622 s.610 & s.431 AGM / Financial-Statement Laying Deadline ({prescribed_months}m "
+            f"{'first ARP >12m s.610(2) max-rule' if first_arp_over_12m else 'from ARP end'})"
+        ),
+        "company_category": company_category,
+        "is_subsidiary_of_public_company": is_subsidiary_of_public_company,
+        "accounting_reference_end_date": arp_iso,
+        "proposed_agm_or_circulation_date": prop_iso,
+        "prescribed_months": prescribed_months,
+        "agm_required": agm_required,
+        "agm_exemption_reason": exemption_reason,
+        "agm_statutory_due_date": due_dt.isoformat(),
+        "is_on_time": is_on_time,
+        "minimum_notice_days": 21,
+        "coupled_nar1_return_date": coupled_nar1_return_date,
+    }
+    if company_category == "private" and is_subsidiary_of_public_company:
+        res["stale_weight_warning"] = (
+            "Cap. 622 s.610(1)(b) & (4) shortens the AGM deadline of a private company that was a "
+            "subsidiary of a public company during the financial year from 9 months to 6 months."
+        )
+    elif first_arp_over_12m:
+        res["stale_weight_warning"] = (
+            "Cap. 622 s.610(2) first-ARP >12m deadline is max(first incorporation anniversary + "
+            f"{prescribed_months}m, ARP end + 3m), not ARP end + {prescribed_months}m."
+        )
+    return res
+
 
 import re
 import unicodedata

@@ -1,0 +1,56 @@
+{
+  "vectors": [
+    {
+      "id": "cap622_agm_private_standalone_9m_dec31_to_sep30",
+      "tool": "hk_deadline_penalty_eval",
+      "input": {
+        "regime": "cap622_agm",
+        "company_category": "private",
+        "is_subsidiary_of_public_company": false,
+        "accounting_reference_end_date": "2025-12-31",
+        "proposed_agm_or_circulation_date": "2026-09-30"
+      },
+      "expect": {
+        "rule_id": "cap622.s610.agm_deadline",
+        "verification_tier": "tier2_boundary_swept",
+        "prescribed_months": 9,
+        "agm_required": true,
+        "agm_statutory_due_date": "2026-09-30",
+        "is_on_time": true,
+        "minimum_notice_days": 21
+      }
+    },
+    {
+      "id": "cap622_agm_private_public_subsidiary_6m_trap",
+      "tool": "hk_deadline_penalty_eval",
+      "input": {
+        "regime": "cap622_agm",
+        "company_category": "private",
+        "is_subsidiary_of_public_company": true,
+        "accounting_reference_end_date": "2025-12-31",
+        "proposed_agm_or_circulation_date": "2026-07-15"
+      },
+      "expect": {
+        "prescribed_months": 6,
+        "agm_statutory_due_date": "2026-06-30",
+        "is_on_time": false
+      }
+    },
+    {
+      "id": "cap622_agm_first_arp_over_12m_s610_2_max_rule",
+      "tool": "hk_deadline_penalty_eval",
+      "input": {
+        "regime": "cap622_agm",
+        "company_category": "private",
+        "is_first_accounting_period": true,
+        "incorporation_date": "2025-01-15",
+        "accounting_reference_end_date": "2026-03-31",
+        "proposed_agm_or_circulation_date": "2026-10-15"
+      },
+      "expect": {
+        "agm_statutory_due_date": "2026-10-15",
+        "is_on_time": true
+      }
+    }
+  ]
+}
