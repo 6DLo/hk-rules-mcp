@@ -55,6 +55,7 @@ MAX_INT_BOUND = 10**15
 _SERVER_JSON_CACHE: dict[str, Any] | None = None
 _LOCK_CACHE: dict[str, Any] | None = None
 _HOLIDAYS_CACHE: dict[str, str] | None = None
+_HOLIDAY_COVERAGE_YEARS_CACHE: frozenset[int] | None = None
 _CACHE_LOCK = threading.Lock()
 
 
@@ -117,6 +118,43 @@ def load_holidays() -> dict[str, str]:
             doc = json.loads(HOLIDAYS_PATH.read_text(encoding="utf-8"))
             _HOLIDAYS_CACHE = {row["date"]: row["summary"] for row in doc["holidays"]}
         return dict(_HOLIDAYS_CACHE)
+
+
+def load_holiday_coverage_years() -> frozenset[int]:
+    global _HOLIDAY_COVERAGE_YEARS_CACHE
+    with _CACHE_LOCK:
+        if _HOLIDAY_COVERAGE_YEARS_CACHE is None:
+            doc = json.loads(HOLIDAYS_PATH.read_text(encoding="utf-8"))
+            raw_years = doc.get("coverage_years")
+            if isinstance(raw_years, list) and raw_years:
+                _HOLIDAY_COVERAGE_YEARS_CACHE = frozenset(int(y) for y in raw_years)
+            else:
+                _HOLIDAY_COVERAGE_YEARS_CACHE = frozenset(int(row["date"][:4]) for row in doc["holidays"])
+        return _HOLIDAY_COVERAGE_YEARS_CACHE
+
+
+def _apply_holiday_coverage_guard(
+    res: dict[str, Any],
+    years_checked: tuple[int, ...],
+    coverage_years: frozenset[int],
+) -> None:
+    missing = sorted({y for y in years_checked if y not in coverage_years})
+    sorted_cov = sorted(coverage_years)
+    res["holiday_coverage_years"] = sorted_cov
+    if not missing:
+        res["holiday_coverage_complete"] = True
+        return
+
+    res["holiday_coverage_complete"] = False
+    if res.get("verification_tier") == "tier3_lean4_proved":
+        res["verification_tier"] = "tier1_official_vectors"
+    cov_span = f"{sorted_cov[0]}–{sorted_cov[-1]}" if sorted_cov else "none"
+    missing_str = ", ".join(str(y) for y in missing)
+    res["stale_weight_warning"] = (
+        f"Year(s) {missing_str} fall outside pinned 1823 Gazette public-holiday coverage "
+        f"({cov_span}); gazetted public holidays in those years are not yet locked and "
+        "may be treated as working days."
+    )
 
 
 HA_LIMITS_PATH = FACTS_DIR / "ha_income_asset_limits.json"
@@ -1184,6 +1222,7 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                     ],
                 }
             )
+            _apply_holiday_coverage_guard(res, (raw_due.year, eff_due.year), load_holiday_coverage_years())
             return res
 
         res = engine.eval_stamping_30d(
@@ -1194,6 +1233,9 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             MAX_ROLLOVER_DAYS,
         )
         res["fact_provenance"] = [fact_pin_for("facts/hk_public_holidays.json")]
+        raw_due = dt.date.fromisoformat(res["raw_30d_due_date"])
+        eff_due = dt.date.fromisoformat(res["effective_due_date"])
+        _apply_holiday_coverage_guard(res, (raw_due.year, eff_due.year), load_holiday_coverage_years())
         return res
 
     if name == "hk_deposit_protection_eval":

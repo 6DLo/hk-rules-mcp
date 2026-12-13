@@ -1,0 +1,72 @@
+name: Sync 1823 Gazetted Public Holidays
+
+on:
+  schedule:
+    - cron: "0 2 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-1823-holidays
+  cancel-in-progress: false
+
+jobs:
+  sync-holidays:
+    name: Sync 1823 Public Holidays & Validate Lock
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Sync 1823 gazetted public holidays
+        id: sync
+        run: |
+          python3 scripts/sync_1823_holidays.py
+          if git diff --quiet facts/hk_public_holidays.json facts/lock.json; then
+            echo "facts/hk_public_holidays.json and facts/lock.json are already up to date."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Python dependencies
+        if: steps.sync.outputs.changed == 'true'
+        run: pip install -e ".[dev]"
+
+      - name: Run zero-Lean fast integrity checks
+        if: steps.sync.outputs.changed == 'true'
+        run: bash scripts/check.sh --fast
+
+      - name: Commit and open/update PR for updated holiday snapshot
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B chore/sync-1823-holidays
+          git add facts/hk_public_holidays.json facts/lock.json
+          git commit -m "chore(facts): sync 1823 gazetted public holidays"
+          git push --force origin chore/sync-1823-holidays
+
+          PR_TITLE="chore(facts): sync 1823 gazetted public holidays"
+          PR_BODY="$(cat <<'EOF'
+          Automated monthly sync of Hong Kong gazetted public holidays from `https://www.1823.gov.hk/common/ical/en.json` into `facts/hk_public_holidays.json` and `facts/lock.json` (union-merged to preserve historical years, validated with `bash scripts/check.sh --fast`).
+
+          > **Note (`Protect main`):** PRs opened or pushed using `GITHUB_TOKEN` do not automatically trigger `pull_request` workflows. After reviewing, **close and reopen this PR** so required CI checks run before merging.
+          EOF
+          )"
+
+          EXISTING_PR="$(gh pr list --head chore/sync-1823-holidays --state open --json number --jq '.[0].number // ""')"
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" --title "$PR_TITLE" --body "$PR_BODY"
+          else
+            gh pr create --base main --head chore/sync-1823-holidays --title "$PR_TITLE" --body "$PR_BODY"
+          fi

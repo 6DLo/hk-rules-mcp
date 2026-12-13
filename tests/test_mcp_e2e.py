@@ -1619,3 +1619,130 @@ def test_cap581_dps_and_tier2_boundaries() -> None:
             assert resp.status_code == 422, f"Expected 422 for bad DPS payload {bad}, got {resp.status_code}"
     finally:
         RATE_LIMITER.configure(limit_rpm=None)
+
+
+def test_sync_1823_holidays_union_merge_and_idempotency(tmp_path: Path) -> None:
+    from scripts.sync_1823_holidays import merge_holidays, parse_1823_feed, update_lock_pin
+
+    # 1. UTF-8 BOM parsing + deduplication + sorting across rolling 2026-2028 window
+    events_2026_2028 = [
+        {"dtstart": ["20280101"], "summary": "The first day of January"},
+        {"dtstart": ["20260101"], "summary": "The first day of January"},
+        {"dtstart": ["20260101"], "summary": "The first day of January"},  # duplicate date
+        {"dtstart": ["20260403"], "summary": "Good Friday"},
+        {"dtstart": ["20260501"], "summary": "Labour Day"},
+        {"dtstart": ["20260701"], "summary": "HKSAR Establishment Day"},
+        {"dtstart": ["20261001"], "summary": "National Day"},
+        {"dtstart": ["20261225"], "summary": "Christmas Day"},
+        {"dtstart": ["20270101"], "summary": "The first day of January"},
+        {"dtstart": ["20270501"], "summary": "Labour Day"},
+        {"dtstart": ["20270701"], "summary": "HKSAR Establishment Day"},
+        {"dtstart": ["20271001"], "summary": "National Day"},
+        {"dtstart": ["20271225"], "summary": "Christmas Day"},
+        {"dtstart": ["20280501"], "summary": "Labour Day"},
+        {"dtstart": ["20281225"], "summary": "Christmas Day"},
+    ]
+    bom_bytes = b"\xef\xbb\xbf" + json.dumps({"vcalendar": [{"vevent": events_2026_2028}]}).encode("utf-8")
+    parsed = parse_1823_feed(bom_bytes)
+    assert len(parsed) == 14
+    assert parsed[0] == {"date": "2026-01-01", "summary": "The first day of January"}
+    assert parsed[-1] == {"date": "2028-12-25", "summary": "Christmas Day"}
+
+    # 2. Union merge preserves historical 2025 dates when 1823 drops 2025 from rolling 3-year window
+    existing_doc = {
+        "dataset_id": "hk-dpo-1823-public-holidays",
+        "upstream_raw_sha256": "old_sha",
+        "retrieved_date": "2026-12-13",
+        "coverage_years": [2025, 2026],
+        "holiday_count": 2,
+        "holidays": [
+            {"date": "2025-01-01", "summary": "The first day of January"},
+            {"date": "2026-01-01", "summary": "The first day of January"},
+        ],
+    }
+    raw_sha = hashlib.sha256(bom_bytes).hexdigest()
+    merged, changed = merge_holidays(existing_doc, parsed, raw_sha, "2027-06-01")
+    assert len(changed) == 13
+    assert merged["coverage_years"] == [2025, 2026, 2027, 2028]
+    assert merged["holiday_count"] == 15
+    assert merged["upstream_raw_sha256"] == raw_sha
+    assert merged["retrieved_date"] == "2027-06-01"
+    assert any(row["date"] == "2025-01-01" for row in merged["holidays"])
+    assert any(row["date"] == "2028-12-25" for row in merged["holidays"])
+
+    # 3. Idempotent no-op when no new or changed holiday rows exist
+    idem_doc, idem_changed = merge_holidays(merged, parsed, "different_raw_sha", "2027-07-01")
+    assert idem_changed == []
+    assert idem_doc == merged
+    assert idem_doc["retrieved_date"] == "2027-06-01"
+
+    # 4. Malformed feed rejection (< 12 unique entries or missing structure)
+    too_few = json.dumps({"vcalendar": [{"vevent": events_2026_2028[:11]}]}).encode("utf-8")
+    with pytest.raises(ValueError, match="expected >= 12"):
+        parse_1823_feed(too_few)
+    with pytest.raises(ValueError):
+        parse_1823_feed(b'{"vcalendar": []}')
+
+    # 5. update_lock_pin updates SHA-256, bytes, retrieved_date with LF newlines
+    lock_file = tmp_path / "lock.json"
+    lock_file.write_text(
+        json.dumps(
+            {
+                "version": "0.1.0",
+                "pins": [
+                    {
+                        "file": "facts/hk_public_holidays.json",
+                        "upstream_url": "https://www.1823.gov.hk/common/ical/en.json",
+                        "retrieved_date": "2026-12-13",
+                        "sha256": "0" * 64,
+                        "bytes": 1,
+                    }
+                ],
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    sample_bytes = (json.dumps(merged, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    update_lock_pin(lock_file, "facts/hk_public_holidays.json", sample_bytes, "2027-06-01")
+    raw_lock_bytes = lock_file.read_bytes()
+    assert b"\r\n" not in raw_lock_bytes
+    updated_lock = json.loads(raw_lock_bytes.decode("utf-8"))
+    pin = updated_lock["pins"][0]
+    assert pin["sha256"] == hashlib.sha256(sample_bytes).hexdigest()
+    assert pin["bytes"] == len(sample_bytes)
+    assert pin["retrieved_date"] == "2027-06-01"
+
+
+def test_deadline_holiday_coverage_years_guard() -> None:
+    # Covered year (2026): remains tier3_lean4_proved with holiday_coverage_complete=True
+    for regime, anchor, sub in (
+        ("cap622_nar1", "2026-05-02", "2026-06-15"),
+        ("cap117_stamping_30d", "2026-05-07", "2026-06-06"),
+    ):
+        ok_res = execute_tool(
+            "hk_deadline_penalty_eval",
+            {"regime": regime, "anchor_date": anchor, "submission_date": sub},
+        )
+        assert ok_res["holiday_coverage_complete"] is True
+        assert ok_res["holiday_coverage_years"] == [2025, 2026, 2027]
+        assert ok_res["verification_tier"] == "tier3_lean4_proved"
+        assert "stale_weight_warning" not in ok_res
+
+    # Out-of-range years (2024 and 2028) on both regimes step down to tier1_official_vectors + warning
+    for regime, anchor, sub, missing_yr in (
+        ("cap622_nar1", "2024-05-02", "2024-06-15", "2024"),
+        ("cap622_nar1", "2028-05-02", "2028-06-15", "2028"),
+        ("cap117_stamping_30d", "2024-05-07", "2024-06-06", "2024"),
+        ("cap117_stamping_30d", "2028-05-07", "2028-06-06", "2028"),
+    ):
+        warn_res = execute_tool(
+            "hk_deadline_penalty_eval",
+            {"regime": regime, "anchor_date": anchor, "submission_date": sub},
+        )
+        assert warn_res["holiday_coverage_complete"] is False
+        assert warn_res["holiday_coverage_years"] == [2025, 2026, 2027]
+        assert warn_res["verification_tier"] == "tier1_official_vectors"
+        assert "stale_weight_warning" in warn_res
+        assert missing_yr in warn_res["stale_weight_warning"]
