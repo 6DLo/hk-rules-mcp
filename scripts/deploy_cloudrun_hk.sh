@@ -1,0 +1,177 @@
+#!/bin/bash
+# Zero-burn, zero-cross-region-egress GCP Cloud Run (Hong Kong asia-east2) deploy script.
+#
+# Builds & pushes the runtime container directly to Hong Kong Artifact Registry
+# (`asia-east2-docker.pkg.dev`) rather than `gcloud run deploy --source` (which
+# invokes global Cloud Build + legacy US staging buckets and triggers US->HK egress).
+#
+# Enforces strict wallet & abuse guardrails:
+#   --min-instances=0    ($0.00/month idle cost; scales to zero between calls)
+#   --max-instances=2    (hard ceiling on concurrent instances)
+#   --cpu-throttling     (vCPU billed strictly during active request execution)
+#   --memory=256Mi       (minimal container footprint for pure-Python integer engine)
+#   --timeout=15s        (bounds worst-case per-request duration)
+#
+# Usage:
+#   GCP_PROJECT_ID="<your-gcp-project>" ./scripts/deploy_cloudrun_hk.sh [--stamp]
+#   BUILD_MODE=cloudbuild GCP_PROJECT_ID="<your-gcp-project>" ./scripts/deploy_cloudrun_hk.sh
+
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO_DIR"
+
+STAMP=0
+for arg in "$@"; do
+  case "$arg" in
+    --stamp) STAMP=1 ;;
+    -h|--help)
+      sed -n '2,18p' "$0"
+      exit 0
+      ;;
+    *)
+      echo "Unknown argument: $arg" >&2
+      exit 2
+      ;;
+  esac
+done
+
+GCP_PROJECT_ID="${GCP_PROJECT_ID:?Set GCP_PROJECT_ID in your environment before deploying}"
+GCP_REGION="${GCP_REGION:-asia-east2}"
+AR_REPO="${AR_REPO:-hk-rules-mcp}"
+AR_KEEP_COUNT="${AR_KEEP_COUNT:-2}"
+SERVICE_NAME="${SERVICE_NAME:-hk-rules-mcp}"
+BUILD_MODE="${BUILD_MODE:-docker}"
+MAX_INSTANCES="${MAX_INSTANCES:-2}"
+RATE_LIMIT_RPM="${RATE_LIMIT_RPM:-60}"
+IMAGE_TAG="${IMAGE_TAG:-$(git rev-parse --short HEAD 2>/dev/null || date +%Y%m%d%H%M%S)}"
+IMAGE_URI="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${AR_REPO}/${SERVICE_NAME}:${IMAGE_TAG}"
+
+if [ "$GCP_REGION" != "asia-east2" ] && [ "${ALLOW_NON_HK_REGION:-0}" != "1" ]; then
+  echo "FAIL: Refusing non-HK region '${GCP_REGION}' to prevent cross-region egress. Set ALLOW_NON_HK_REGION=1 to override." >&2
+  exit 1
+fi
+
+echo "[1/4] Running fast local integrity & schema gates..."
+./scripts/check.sh --fast
+
+echo "[2/4] Ensuring Artifact Registry repository exists in ${GCP_REGION}..."
+if ! gcloud artifacts repositories describe "$AR_REPO" \
+  --project="$GCP_PROJECT_ID" \
+  --location="$GCP_REGION" \
+  --quiet >/dev/null 2>&1; then
+  gcloud artifacts repositories create "$AR_REPO" \
+    --project="$GCP_PROJECT_ID" \
+    --location="$GCP_REGION" \
+    --repository-format=docker \
+    --description="hk-rules-mcp container images (Hong Kong asia-east2)" \
+    --quiet
+
+  POLICY_FILE="$(mktemp)"
+  trap 'rm -f "$POLICY_FILE"' EXIT
+  cat >"$POLICY_FILE" <<EOF
+[
+  {
+    "name": "delete-untagged-images",
+    "action": { "type": "Delete" },
+    "condition": {
+      "tagState": "untagged",
+      "olderThan": "1h"
+    }
+  },
+  {
+    "name": "delete-superseded-images",
+    "action": { "type": "Delete" },
+    "condition": {
+      "tagState": "any",
+      "olderThan": "1d"
+    }
+  },
+  {
+    "name": "keep-recent-${AR_KEEP_COUNT}",
+    "action": { "type": "Keep" },
+    "mostRecentVersions": {
+      "keepCount": ${AR_KEEP_COUNT}
+    }
+  }
+]
+EOF
+  gcloud artifacts repositories set-cleanup-policies "$AR_REPO" \
+    --project="$GCP_PROJECT_ID" \
+    --location="$GCP_REGION" \
+    --policy="$POLICY_FILE" \
+    --no-dry-run \
+    --quiet
+fi
+
+echo "[3/4] Building & pushing ${IMAGE_URI} (mode=${BUILD_MODE}, region=${GCP_REGION})..."
+case "$BUILD_MODE" in
+  docker)
+    gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
+    docker build -t "$IMAGE_URI" "$REPO_DIR"
+    docker push "$IMAGE_URI"
+    ;;
+  cloudbuild)
+    # Regional Cloud Build + regional user-owned bucket keeps staging/logs strictly inside asia-east2
+    gcloud builds submit "$REPO_DIR" \
+      --project="$GCP_PROJECT_ID" \
+      --region="$GCP_REGION" \
+      --default-buckets-behavior=regional-user-owned-bucket \
+      --tag="$IMAGE_URI" \
+      --quiet
+    ;;
+  *)
+    echo "FAIL: BUILD_MODE must be 'docker' or 'cloudbuild' (got '${BUILD_MODE}')." >&2
+    exit 2
+    ;;
+esac
+
+echo "[4/4] Deploying ${SERVICE_NAME} to Cloud Run (${GCP_REGION}, scale-to-zero, max=${MAX_INSTANCES})..."
+gcloud run deploy "$SERVICE_NAME" \
+  --project="$GCP_PROJECT_ID" \
+  --region="$GCP_REGION" \
+  --image="$IMAGE_URI" \
+  --min-instances=0 \
+  --max-instances="$MAX_INSTANCES" \
+  --cpu=1 \
+  --memory=256Mi \
+  --concurrency=80 \
+  --cpu-throttling \
+  --timeout=15s \
+  --ingress=all \
+  --set-env-vars="HK_RULES_RATE_LIMIT_RPM=${RATE_LIMIT_RPM},HK_RULES_TELEMETRY=1" \
+  --allow-unauthenticated \
+  --quiet
+
+SERVICE_URL="$(gcloud run services describe "$SERVICE_NAME" \
+  --project="$GCP_PROJECT_ID" \
+  --region="$GCP_REGION" \
+  --format='value(status.url)' \
+  --quiet)"
+
+MCP_URL="${SERVICE_URL%/}/mcp"
+
+echo "Smoke-testing live Cloud Run endpoint (${MCP_URL})..."
+curl -fsS "${SERVICE_URL%/}/health" >/dev/null
+curl -fsS -X POST "$MCP_URL" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' >/dev/null
+curl -fsS "${SERVICE_URL%/}/.well-known/mcp.json" >/dev/null
+
+if [ "$STAMP" -eq 1 ]; then
+  python3 scripts/stamp_registry_url.py "$MCP_URL"
+fi
+
+cat <<EOF
+
+DEPLOYED SUCCESSFULLY (Region: ${GCP_REGION}, Image: ${IMAGE_URI}):
+  Streamable HTTP MCP URL : ${MCP_URL}
+  Telemetry Summary (agg) : ${SERVICE_URL%/}/v1/telemetry/summary
+  MCP Discovery Manifest  : ${SERVICE_URL%/}/.well-known/mcp.json
+
+Publish to Official MCP Registry (one-time local GitHub OAuth login):
+  python3 scripts/stamp_registry_url.py "${MCP_URL}"
+  mcp-publisher login github
+  mcp-publisher validate
+  mcp-publisher publish
+EOF

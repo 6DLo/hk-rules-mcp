@@ -1,4 +1,4 @@
-"""End-to-end verification tests for hk-rules-mcp Lean proofs, fact pins, MCP server, and static Pages."""
+"""End-to-end verification tests for hk-rules-mcp Lean proofs, fact pins, MCP server, telemetry, and Registry."""
 
 from __future__ import annotations
 
@@ -9,12 +9,19 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from server.mcp_server import TOOLS, app, execute_tool  # noqa: E402
+from server.mcp_server import (  # noqa: E402
+    RATE_LIMITER,
+    TELEMETRY,
+    TOOLS,
+    app,
+    execute_tool,
+)
 
 # Construct forbidden token regex dynamically so this test file itself stays clean
 BANNED_LEAN_RE = re.compile(
@@ -62,6 +69,8 @@ def test_official_government_test_vectors() -> None:
 
 
 def test_mcp_streamable_http_and_rest_lifecycle() -> None:
+    RATE_LIMITER.configure(limit_rpm=100)
+    TELEMETRY.reset()
     client = TestClient(app)
 
     h = client.get("/health")
@@ -120,6 +129,217 @@ def test_mcp_streamable_http_and_rest_lifecycle() -> None:
     assert rest_resp.json()["is_continuous_contract"] is True
 
 
+def test_pii_free_telemetry_never_leaks_payload_values(capsys: pytest.CaptureFixture[str]) -> None:
+    RATE_LIMITER.configure(limit_rpm=100)
+    TELEMETRY.reset()
+    client = TestClient(app)
+    capsys.readouterr()
+
+    canary_cents = 10543219800
+    canary_date = "2026-08-19"
+    resp = client.post(
+        "/mcp",
+        headers={"X-Forwarded-For": "203.0.113.42"},
+        json={
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "tools/call",
+            "params": {
+                "name": "hk_stamp_duty_eval",
+                "arguments": {
+                    "instrument_type": "residential",
+                    "consideration_cents": canary_cents,
+                    "execution_date": canary_date,
+                },
+            },
+        },
+    )
+    assert resp.status_code == 200
+
+    miss_resp = client.post(
+        "/mcp",
+        headers={"X-Forwarded-For": "203.0.113.42"},
+        json={
+            "jsonrpc": "2.0",
+            "id": 11,
+            "method": "tools/call",
+            "params": {
+                "name": "hk_mpf_offset_eval",
+                "arguments": {"secret_salary_cents": 999888777},
+            },
+        },
+    )
+    assert miss_resp.status_code == 200
+    assert miss_resp.json()["error"]["code"] == -32602
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    err_lines = [ln for ln in captured.err.strip().splitlines() if ln.strip()]
+    assert len(err_lines) == 2
+
+    # Zero PII / payload / client IP leaks in stderr structured logs
+    for secret in (str(canary_cents), canary_date, "999888777", "203.0.113.42"):
+        assert secret not in captured.err
+
+    ev0 = json.loads(err_lines[0])
+    assert ev0["tool_name"] == "hk_stamp_duty_eval"
+    assert ev0["stale_weight_warning_fired"] is True
+    assert ev0["verification_tier"] == "tier3_lean4_proved"
+
+    ev1 = json.loads(err_lines[1])
+    assert ev1["tool_name"] == "__unknown__"
+    assert ev1["unknown_tool_requested"] == "hk_mpf_offset_eval"
+
+    summary = client.get("/v1/telemetry/summary").json()
+    assert summary["total_calls"] == 2
+    assert summary["stale_weight_warnings_fired"] == 1
+    assert summary["calls_by_tool"]["hk_stamp_duty_eval"] == 1
+    assert summary["unknown_tools_top"] == [{"tool": "hk_mpf_offset_eval", "count": 1}]
+
+
+def test_per_ip_rate_limiter_enforces_429_and_exempts_health() -> None:
+    RATE_LIMITER.configure(limit_rpm=3)
+    TELEMETRY.reset()
+    client = TestClient(app)
+
+    # Rightmost XFF entry represents Google Cloud Run's appended client IP
+    headers = {"X-Forwarded-For": "198.51.100.1, 198.51.100.77"}
+    for idx in range(3):
+        r = client.post("/mcp", headers=headers, json={"jsonrpc": "2.0", "id": idx + 1, "method": "ping"})
+        assert r.status_code == 200
+
+    blocked = client.post("/mcp", headers=headers, json={"jsonrpc": "2.0", "id": 99, "method": "ping"})
+    assert blocked.status_code == 429
+    assert blocked.headers.get("retry-after") == "60"
+    assert blocked.json()["error"]["code"] == -32029
+
+    # Different client IP still passes, and /health stays unthrottled for Cloud Run probes
+    other = client.post(
+        "/mcp",
+        headers={"X-Forwarded-For": "198.51.100.88"},
+        json={"jsonrpc": "2.0", "id": 100, "method": "ping"},
+    )
+    assert other.status_code == 200
+    assert client.get("/health", headers=headers).status_code == 200
+    assert TELEMETRY.summary()["rate_limited_requests"] == 1
+    RATE_LIMITER.configure(limit_rpm=None)
+
+
+def test_jsonrpc_batch_limits_and_rate_limit_cost() -> None:
+    RATE_LIMITER.configure(limit_rpm=3)
+    TELEMETRY.reset()
+    client = TestClient(app)
+    headers = {"X-Forwarded-For": "198.51.100.90"}
+    try:
+        empty_batch = client.post("/mcp", headers=headers, json=[])
+        assert empty_batch.status_code == 400
+        assert empty_batch.json()["error"]["code"] == -32600
+
+        oversized = client.post(
+            "/mcp",
+            headers=headers,
+            json=[{"jsonrpc": "2.0", "id": i, "method": "ping"} for i in range(21)],
+        )
+        assert oversized.status_code == 400
+        assert oversized.json()["error"]["code"] == -32600
+
+        # Above invalid-batch checks consumed 2 slots; reset so a 3-item batch fits cleanly
+        RATE_LIMITER.configure(limit_rpm=3)
+        batch3 = client.post(
+            "/mcp",
+            headers=headers,
+            json=[{"jsonrpc": "2.0", "id": i, "method": "ping"} for i in range(3)],
+        )
+        assert batch3.status_code == 200
+        assert len(batch3.json()) == 3
+
+        # Batch of 3 exhausted the 3-RPM cap, so the very next call is 429
+        next_call = client.post(
+            "/mcp",
+            headers=headers,
+            json={"jsonrpc": "2.0", "id": 99, "method": "ping"},
+        )
+        assert next_call.status_code == 429
+        assert next_call.json()["error"]["code"] == -32029
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
+
+
+def test_malformed_json_and_invalid_params_rejected_cleanly() -> None:
+    RATE_LIMITER.configure(limit_rpm=100)
+    client = TestClient(app)
+    try:
+        bad_mcp = client.post(
+            "/mcp",
+            content="{not-json",
+            headers={"Content-Type": "application/json"},
+        )
+        assert bad_mcp.status_code == 400
+        assert bad_mcp.json()["error"]["code"] == -32700
+
+        bad_params = client.post(
+            "/mcp",
+            json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": ["not-a-dict"]},
+        )
+        assert bad_params.status_code == 200
+        assert bad_params.json()["error"]["code"] == -32602
+
+        bad_rest_json = client.post(
+            "/v1/eval/hk_stamp_duty_eval",
+            content="{bad",
+            headers={"Content-Type": "application/json"},
+        )
+        assert bad_rest_json.status_code == 400
+
+        non_obj_rest = client.post("/v1/eval/hk_stamp_duty_eval", json=[1, 2, 3])
+        assert non_obj_rest.status_code == 422
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
+
+
+def test_mcp_registry_manifest_and_well_known_discovery(monkeypatch: pytest.MonkeyPatch) -> None:
+    proc = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "scripts" / "stamp_registry_url.py"), "--check"],
+        cwd=str(REPO_ROOT),
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    assert "PASS: server.json valid" in proc.stdout
+
+    client = TestClient(app)
+    wk = client.get(
+        "/.well-known/mcp.json",
+        headers={"X-Forwarded-Proto": "https", "Host": "mcp.example.org"},
+    )
+    assert wk.status_code == 200
+    doc = wk.json()
+    assert doc["name"] == "io.github.DUCKJAIII/hk-rules-mcp"
+    assert len(doc["description"]) <= 100
+    assert doc["remotes"] == [{"type": "streamable-http", "url": "https://mcp.example.org/mcp"}]
+
+    # Reject spoofed proto/host headers and fall back to server.json default
+    spoofed = client.get(
+        "/.well-known/mcp.json",
+        headers={"X-Forwarded-Proto": "javascript", "Host": "evil.com/path#x"},
+    )
+    assert spoofed.status_code == 200
+    assert spoofed.json()["remotes"] == [
+        {"type": "streamable-http", "url": "https://hk-rules-mcp.example.com/mcp"}
+    ]
+
+    # HK_RULES_PUBLIC_URL overrides header-based URL derivation
+    monkeypatch.setenv("HK_RULES_PUBLIC_URL", "https://hk-rules.asia-east2.run.app/")
+    pinned = client.get(
+        "/.well-known/mcp.json",
+        headers={"X-Forwarded-Proto": "http", "Host": "untrusted.local"},
+    )
+    assert pinned.status_code == 200
+    assert pinned.json()["remotes"] == [
+        {"type": "streamable-http", "url": "https://hk-rules.asia-east2.run.app/mcp"}
+    ]
+
+
 def test_mcp_stdio_transport() -> None:
     req_lines = "\n".join(
         [
@@ -144,12 +364,12 @@ def test_mcp_stdio_transport() -> None:
         check=True,
         timeout=15,
     )
+    assert proc.stderr == ""
     lines = [json.loads(ln) for ln in proc.stdout.strip().splitlines()]
     assert len(lines) == 2
     assert lines[0]["id"] == 1
     manifest = lines[1]["result"]["structuredContent"]
     assert manifest["gazetted_holidays_loaded"] >= 50
-
 
 
 def test_python_engine_zero_float_and_tier2_boundary_sweep() -> None:
@@ -163,7 +383,6 @@ def test_python_engine_zero_float_and_tier2_boundary_sweep() -> None:
         if isinstance(node, ast.Name) and node.id == "float":
             raise AssertionError("float() cast banned in server/engine.py")
 
-    # Tier-2 automated cliff/monotonicity sweep across all 12 post-2026 Cap. 117 thresholds
     thresholds = [
         engine.B_4M, engine.B_4_32378M, engine.B_4_5M, engine.B_4_93548M,
         engine.B_6M, engine.B_6_64286M, engine.B_9M, engine.B_10_08M,

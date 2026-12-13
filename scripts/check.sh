@@ -30,10 +30,11 @@ else
   echo "[1/4] --fast mode: skipping Lean 4 build (running zero-Lean Python engine gates)..."
 fi
 
-echo "[2/4] Static GitHub Pages & llms.txt drift check..."
+echo "[2/4] Static GitHub Pages, llms.txt & Official MCP Registry server.json check..."
 python3 scripts/emit_pages.py --check
+python3 scripts/stamp_registry_url.py --check
 
-echo "[3/4] Zero-float AST audit, SHA-256 fact lock, boundary sweep, official vectors & MCP E2E..."
+echo "[3/4] Zero-float AST audit, SHA-256 fact lock, telemetry PII check, rate limit & MCP E2E..."
 pytest -q tests/test_mcp_e2e.py
 
 echo "[4/4] Python-vs-Lean differential parity check..."

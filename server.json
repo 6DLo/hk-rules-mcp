@@ -1,0 +1,17 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.DUCKJAIII/hk-rules-mcp",
+  "title": "Hong Kong Statutory Rules & Govt Fact Bridge",
+  "description": "Verified post-2026 HK Stamp Duty, Cap. 57 468, IRD Tax, ImmD Visa, and NAR1 holiday rules.",
+  "repository": {
+    "url": "https://github.com/DUCKJAIII/hk-rules-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://hk-rules-mcp.example.com/mcp"
+    }
+  ]
+}

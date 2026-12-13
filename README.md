@@ -11,7 +11,7 @@ Existing Hong Kong open-data MCP servers are **read-only dataset pipes** — the
 `hk-rules-mcp` owns the missing **verified decision layer**:
 - **Live Published Govt Facts (`facts/`)**: SHA-256-locked official snapshots, including **51 gazetted Hong Kong public holidays (`2025–2027`)** from `DATA.GOV.HK` / `1823.gov.hk` and published schedules from `GovHK`, `IRD`, `Labour Department`, `ImmD`, and `Companies Registry`.
 - **Pure Lean 4.36.0 Statutory Kernel (`HKRules/`)**: Zero `Mathlib`, zero floating-point math, zero unproven assumptions, and full compilation in **under 3 seconds**. Every bracketed schedule carries machine-checked monotonicity and notch-continuity theorems.
-- **Dual Agent Distribution (`MCP` + `GitHub Pages / llms.txt`)**: A zero-dependency pure-Python integer-cent runtime (`server/engine.py`, differential-checked in CI against a 154 KB compiled Lean 4.36.0 binary) powers a **6-tool MCP & REST server** (`stdio` + Streamable HTTP `POST /mcp`) for tool-connected agents *and* pre-renders **static HTML boundary tables + `llms.txt`** in `docs/` for free GitHub Pages hosting and unconnected web-search agents.
+- **Dual Agent Distribution (`MCP` + `GitHub Pages / llms.txt` + `Official MCP Registry`)**: A zero-dependency pure-Python integer-cent runtime (`server/engine.py`, differential-checked in CI against a 154 KB compiled Lean 4.36.0 binary) powers a **6-tool MCP & REST server** (`stdio` + Streamable HTTP `POST /mcp`) with PII-free demand telemetry and per-IP rate limiting, alongside pre-rendered **static HTML boundary tables + `llms.txt`** in `docs/`.
 
 ## Verified `v0.1.0` Statutory Coverage
 
@@ -52,19 +52,31 @@ pip install -e ".[dev]"
 }
 ```
 
-### 4. Run Streamable HTTP MCP & REST Server (`POST /mcp`)
+### 4. Zero-Burn Cloud Run (`asia-east2` Hong Kong) + GitHub Actions OIDC + Official MCP Registry
+
+Deploy the hardened non-root container (`Dockerfile` / `Containerfile`) strictly inside Hong Kong (`asia-east2` Cloud Run + `asia-east2-docker.pkg.dev` Artifact Registry, zero cross-region build/storage egress) with `--min-instances=0`, `--max-instances=2`, `--cpu-throttling`, per-IP sliding-window rate limiting (`HK_RULES_RATE_LIMIT_RPM=60`), and PII-free structured demand telemetry (`GET /v1/telemetry/summary`, zero payload values logged):
 
 ```bash
-python3 -m server.mcp_server --host 0.0.0.0 --port 8080
+# One-time HK GCP + Artifact Registry cleanup + GitHub OIDC bootstrap
+GCP_PROJECT_ID="<your-gcp-project-id>" ./scripts/setup_gcp_hk.sh
+
+# Manual deploy (builds & pushes directly to asia-east2 Artifact Registry)
+GCP_PROJECT_ID="<your-gcp-project-id>" ./scripts/deploy_cloudrun_hk.sh --stamp
+
+# Publish to Official MCP Registry
+mcp-publisher login github
+mcp-publisher validate && mcp-publisher publish
 ```
+
+Once `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, and `GCP_DEPLOY_SA` are set as GitHub repository variables, `.github/workflows/deploy-cloudrun-hk.yml` builds and deploys automatically to `asia-east2` on merges to `main`.
 
 ### 5. Free Static Hosting via GitHub Pages (`docs/`)
 
-`docs/` contains pre-rendered HTML boundary tables, an interactive browser verifier, and `llms.txt` / `llms-full.txt` generated directly from the Lean binary (`python3 scripts/emit_pages.py`). Enable for free on GitHub under **Settings → Pages → Build and deployment → Deploy from a branch (`main`, `/docs`)** or **GitHub Actions**.
+`docs/` contains pre-rendered HTML boundary tables, an interactive browser verifier, and `llms.txt` / `llms-full.txt` generated directly from the verified engine (`python3 scripts/emit_pages.py`). Enable for free on GitHub under **Settings → Pages → Build and deployment → Deploy from a branch (`main`, `/docs`)**.
 
 ## Contributing
 
-We welcome bite-sized statutory rule PRs from developers, legal engineers, and coding agents! Read [AGENTS.md](./AGENTS.md) and pick any open `"1 Rule = 1 Issue"` bounty on the issue tracker.
+We welcome bite-sized statutory rule PRs from developers, legal engineers, and coding agents! Read [AGENTS.md](./AGENTS.md) and pick any open `[Rule Bounty]` or `[Proof Bounty]` on the issue tracker.
 
 ## License
 

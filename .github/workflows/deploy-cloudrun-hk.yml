@@ -1,0 +1,132 @@
+name: Deploy Cloud Run (Hong Kong asia-east2)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "server/**"
+      - "facts/**"
+      - "vectors/**"
+      - "Dockerfile"
+      - "pyproject.toml"
+      - "server.json"
+      - ".github/workflows/deploy-cloudrun-hk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-cloudrun-asia-east2
+  cancel-in-progress: false
+
+env:
+  GCP_REGION: asia-east2
+  AR_REPO: hk-rules-mcp
+  SERVICE_NAME: hk-rules-mcp
+  RATE_LIMIT_RPM: "60"
+
+jobs:
+  deploy-hk:
+    name: Build & Deploy to asia-east2 (HK)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check required GCP configuration variables
+        id: check_vars
+        env:
+          CFG_PROJECT: ${{ vars.GCP_PROJECT_ID }}
+          CFG_WIF: ${{ vars.GCP_WIF_PROVIDER }}
+          CFG_SA: ${{ vars.GCP_DEPLOY_SA }}
+        run: |
+          if [ -n "$CFG_PROJECT" ] && [ -n "$CFG_WIF" ] && [ -n "$CFG_SA" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "Missing GCP_PROJECT_ID, GCP_WIF_PROVIDER, or GCP_DEPLOY_SA repo variables. Run scripts/setup_gcp_hk.sh first." >&2
+            exit 1
+          else
+            echo "GCP variables not configured yet; skipping auto-deploy on push."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Enforce Hong Kong region (zero cross-region pull egress)
+        if: steps.check_vars.outputs.configured == 'true'
+        run: |
+          test "${{ env.GCP_REGION }}" = "asia-east2"
+
+      - uses: actions/checkout@v4
+        if: steps.check_vars.outputs.configured == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.check_vars.outputs.configured == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python dependencies and run fast gates
+        if: steps.check_vars.outputs.configured == 'true'
+        run: |
+          pip install -e ".[dev]"
+          bash scripts/check.sh --fast
+
+      - name: Authenticate to Google Cloud via Workload Identity OIDC
+        if: steps.check_vars.outputs.configured == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - name: Set up gcloud CLI
+        if: steps.check_vars.outputs.configured == 'true'
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and push container directly to HK Artifact Registry
+        if: steps.check_vars.outputs.configured == 'true'
+        env:
+          IMAGE_URI: ${{ env.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ env.AR_REPO }}/${{ env.SERVICE_NAME }}:${{ github.sha }}
+        run: |
+          gcloud auth configure-docker "${{ env.GCP_REGION }}-docker.pkg.dev" --quiet
+          docker build -t "$IMAGE_URI" .
+          docker push "$IMAGE_URI"
+
+      - name: Deploy Cloud Run service in asia-east2
+        if: steps.check_vars.outputs.configured == 'true'
+        env:
+          IMAGE_URI: ${{ env.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ env.AR_REPO }}/${{ env.SERVICE_NAME }}:${{ github.sha }}
+        run: |
+          gcloud run deploy "${{ env.SERVICE_NAME }}" \
+            --project="${{ vars.GCP_PROJECT_ID }}" \
+            --region="${{ env.GCP_REGION }}" \
+            --image="$IMAGE_URI" \
+            --min-instances=0 \
+            --max-instances=2 \
+            --cpu=1 \
+            --memory=256Mi \
+            --concurrency=80 \
+            --cpu-throttling \
+            --timeout=15s \
+            --ingress=all \
+            --set-env-vars="HK_RULES_RATE_LIMIT_RPM=${{ env.RATE_LIMIT_RPM }},HK_RULES_TELEMETRY=1" \
+            --allow-unauthenticated \
+            --quiet
+
+      - name: Smoke-test deployed HK endpoint
+        if: steps.check_vars.outputs.configured == 'true'
+        run: |
+          SERVICE_URL="$(gcloud run services describe "${{ env.SERVICE_NAME }}" \
+            --project="${{ vars.GCP_PROJECT_ID }}" \
+            --region="${{ env.GCP_REGION }}" \
+            --format='value(status.url)' \
+            --quiet)"
+          curl -fsS "${SERVICE_URL%/}/health" >/dev/null
+          curl -fsS -X POST "${SERVICE_URL%/}/mcp" \
+            -H "Content-Type: application/json" \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' >/dev/null
+          curl -fsS "${SERVICE_URL%/}/.well-known/mcp.json" >/dev/null
+          {
+            echo "### Hong Kong Cloud Run Deployment (\`${{ env.GCP_REGION }}\`)"
+            echo "- **Service URL:** ${SERVICE_URL}"
+            echo "- **MCP Endpoint:** ${SERVICE_URL%/}/mcp"
+            echo "- **Discovery:** ${SERVICE_URL%/}/.well-known/mcp.json"
+          } >> "$GITHUB_STEP_SUMMARY"

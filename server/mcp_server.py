@@ -2,32 +2,44 @@
 """Stateless MCP (Streamable HTTP + stdio) and REST server for hk-rules-mcp.
 
 Bridges published Hong Kong government fact snapshots (`facts/*.json`, SHA-256 locked)
-with the compiled Lean 4.36.0 rule binary (`.lake/build/bin/hk-rules`) to return
-deterministic Proof-Carrying Receipts.
+with the pure-Python integer-cent runtime (`server/engine.py`, differential-verified in CI
+against Lean 4.36.0) to return deterministic Proof-Carrying Receipts, PII-free demand
+telemetry, bounded per-IP rate limiting, and Official MCP Registry discovery.
 """
 
 from __future__ import annotations
 
 import argparse
+import collections
+import copy
 import datetime as dt
+import hashlib
 import json
 import os
+import re
+import secrets
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
-from server import engine
 from fastapi.responses import JSONResponse
+from server import engine
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FACTS_DIR = REPO_ROOT / "facts"
 LOCK_PATH = FACTS_DIR / "lock.json"
 HOLIDAYS_PATH = FACTS_DIR / "hk_public_holidays.json"
+SERVER_JSON_PATH = REPO_ROOT / "server.json"
 
 PROTOCOL_VERSION = "2025-03-26"
 SERVER_INFO = {"name": "hk-rules-mcp", "version": "0.1.0"}
+SLUG_CLEAN_RE = re.compile(r"[^A-Za-z0-9_.-]")
+HOST_HEADER_RE = re.compile(r"^[A-Za-z0-9.-]+(?::\d{1,5})?$")
+MAX_JSONRPC_BATCH = 20
+_SERVER_JSON_CACHE: dict[str, Any] | None = None
 
 
 def resolve_binary() -> Path:
@@ -262,6 +274,162 @@ TOOLS: list[dict[str, Any]] = [
     },
 ]
 
+KNOWN_TOOL_NAMES: frozenset[str] = frozenset(t["name"] for t in TOOLS)
+
+
+class SlidingWindowRateLimiter:
+    """Bounded per-IP sliding-window rate limiter using hashed client keys (zero raw IPs stored)."""
+
+    WINDOW_NS = 60_000_000_000
+
+    def __init__(self, max_tracked_keys: int = 4096) -> None:
+        self.max_tracked_keys = max_tracked_keys
+        self._limit_override: int | None = None
+        self._salt = secrets.token_bytes(16)
+        self._buckets: collections.OrderedDict[str, collections.deque[int]] = collections.OrderedDict()
+
+    def current_limit_rpm(self) -> int:
+        if self._limit_override is not None:
+            return self._limit_override
+        return int(os.environ.get("HK_RULES_RATE_LIMIT_RPM", "60"))
+
+    def configure(self, limit_rpm: int | None = None) -> None:
+        self._limit_override = limit_rpm
+        self._buckets.clear()
+
+    def allow(self, client_ip: str, cost: int = 1) -> bool:
+        limit = self.current_limit_rpm()
+        if limit <= 0:
+            return True
+        cost = max(1, cost)
+        now_ns = time.monotonic_ns()
+        cutoff_ns = now_ns - self.WINDOW_NS
+        hashed_key = hashlib.sha256(self._salt + client_ip.encode("utf-8")).hexdigest()[:16]
+
+        q = self._buckets.get(hashed_key)
+        if q is None:
+            if len(self._buckets) >= self.max_tracked_keys:
+                self._buckets.popitem(last=False)
+            q = collections.deque()
+            self._buckets[hashed_key] = q
+        else:
+            self._buckets.move_to_end(hashed_key)
+            while q and q[0] <= cutoff_ns:
+                q.popleft()
+
+        if len(q) + cost > limit:
+            return False
+        q.extend([now_ns] * cost)
+        return True
+
+
+class TelemetryStore:
+    """PII-free demand radar recording ONLY tool names, tiers, trap warnings, and unknown-tool misses."""
+
+    MAX_UNKNOWN_SLUGS = 256
+
+    def __init__(self) -> None:
+        self.reset()
+
+    def reset(self) -> None:
+        self.total_calls: int = 0
+        self.stale_weight_warnings_fired: int = 0
+        self.rate_limited_requests: int = 0
+        self.calls_by_tool: dict[str, int] = {t["name"]: 0 for t in TOOLS}
+        self.unknown_tools_requested: dict[str, int] = {}
+
+    def record_rate_limited(self, transport: str) -> None:
+        self.rate_limited_requests += 1
+        if self._stderr_enabled(transport):
+            event = {
+                "event": "hk_rules_mcp_rate_limited",
+                "transport": transport,
+                "limit_rpm": RATE_LIMITER.current_limit_rpm(),
+            }
+            sys.stderr.write(json.dumps(event, separators=(",", ":")) + "\n")
+            sys.stderr.flush()
+
+    def _stderr_enabled(self, transport: str) -> bool:
+        flag = os.environ.get("HK_RULES_TELEMETRY", "").strip()
+        if flag == "0":
+            return False
+        if flag == "1":
+            return True
+        return transport != "stdio"
+
+    def record_call(
+        self,
+        *,
+        transport: str,
+        requested_tool: str,
+        result_payload: dict[str, Any] | None,
+        ok: bool,
+        latency_ms: int,
+    ) -> None:
+        self.total_calls += 1
+        if requested_tool in KNOWN_TOOL_NAMES:
+            tool_name = requested_tool
+            unknown_slug: str | None = None
+            self.calls_by_tool[tool_name] = self.calls_by_tool.get(tool_name, 0) + 1
+        else:
+            tool_name = "__unknown__"
+            cleaned = SLUG_CLEAN_RE.sub("", requested_tool)[:64] or "empty"
+            unknown_slug = cleaned
+            if cleaned in self.unknown_tools_requested or len(self.unknown_tools_requested) < self.MAX_UNKNOWN_SLUGS:
+                self.unknown_tools_requested[cleaned] = self.unknown_tools_requested.get(cleaned, 0) + 1
+
+        stale_fired = bool(result_payload and "stale_weight_warning" in result_payload)
+        if stale_fired:
+            self.stale_weight_warnings_fired += 1
+
+        if self._stderr_enabled(transport):
+            event = {
+                "event": "hk_rules_mcp_call",
+                "transport": transport,
+                "tool_name": tool_name,
+                "unknown_tool_requested": unknown_slug,
+                "verification_tier": result_payload.get("verification_tier") if result_payload else None,
+                "regime_applied": result_payload.get("regime_applied") if result_payload else None,
+                "stale_weight_warning_fired": stale_fired,
+                "ok": ok,
+                "latency_ms": latency_ms,
+            }
+            sys.stderr.write(json.dumps(event, separators=(",", ":")) + "\n")
+            sys.stderr.flush()
+
+    def summary(self) -> dict[str, Any]:
+        top_unknown = sorted(
+            self.unknown_tools_requested.items(),
+            key=lambda kv: (-kv[1], kv[0]),
+        )[:20]
+        return {
+            "ok": True,
+            "pii_policy": "zero_payload_values_recorded",
+            "total_calls": self.total_calls,
+            "stale_weight_warnings_fired": self.stale_weight_warnings_fired,
+            "rate_limited_requests": self.rate_limited_requests,
+            "rate_limit_rpm": RATE_LIMITER.current_limit_rpm(),
+            "calls_by_tool": dict(self.calls_by_tool),
+            "unknown_tools_top": [{"tool": k, "count": v} for k, v in top_unknown],
+        }
+
+
+RATE_LIMITER = SlidingWindowRateLimiter()
+TELEMETRY = TelemetryStore()
+
+
+def extract_client_ip(request: Request) -> str:
+    if os.environ.get("HK_RULES_TRUST_XFF", "1").strip() == "1":
+        xff = request.headers.get("x-forwarded-for", "").strip()
+        if xff:
+            parts = [p.strip() for p in xff.split(",") if p.strip()]
+            if parts:
+                # Google Cloud Run appends the connecting client IP as the rightmost entry
+                return parts[-1]
+    if request.client and request.client.host:
+        return request.client.host
+    return "local"
+
 
 def add_months_approx_calendar(d: dt.date, months: int) -> dt.date:
     month0 = d.month - 1 + months
@@ -444,7 +612,14 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     raise KeyError(f"Unknown tool: {name}")
 
 
-def handle_jsonrpc_message(msg: dict[str, Any]) -> dict[str, Any] | None:
+def handle_jsonrpc_message(msg: Any, *, transport: str = "http_mcp") -> dict[str, Any] | None:
+    if not isinstance(msg, dict):
+        return {
+            "jsonrpc": "2.0",
+            "id": None,
+            "error": {"code": -32600, "message": "Invalid Request"},
+        }
+
     method = msg.get("method")
     req_id = msg.get("id")
 
@@ -453,7 +628,10 @@ def handle_jsonrpc_message(msg: dict[str, Any]) -> dict[str, Any] | None:
         return None
 
     if method == "initialize":
-        client_ver = (msg.get("params") or {}).get("protocolVersion") or PROTOCOL_VERSION
+        raw_params = msg.get("params")
+        client_ver = (
+            raw_params.get("protocolVersion") if isinstance(raw_params, dict) else None
+        ) or PROTOCOL_VERSION
         return {
             "jsonrpc": "2.0",
             "id": req_id,
@@ -471,11 +649,36 @@ def handle_jsonrpc_message(msg: dict[str, Any]) -> dict[str, Any] | None:
         return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": TOOLS}}
 
     if method == "tools/call":
-        params = msg.get("params") or {}
-        t_name = str(params.get("name", ""))
-        t_args = params.get("arguments") or {}
+        raw_params = msg.get("params")
+        if not isinstance(raw_params, dict):
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32602, "message": "Invalid params: expected object"},
+            }
+        t_name = str(raw_params.get("name", ""))
+        raw_args = raw_params.get("arguments")
+        if raw_args is None:
+            t_args: dict[str, Any] = {}
+        elif not isinstance(raw_args, dict):
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32602, "message": "Invalid params: arguments must be an object"},
+            }
+        else:
+            t_args = raw_args
+        t0_ns = time.monotonic_ns()
         try:
             payload = execute_tool(t_name, t_args)
+            elapsed_ms = int((time.monotonic_ns() - t0_ns) // 1_000_000)
+            TELEMETRY.record_call(
+                transport=transport,
+                requested_tool=t_name,
+                result_payload=payload,
+                ok=True,
+                latency_ms=elapsed_ms,
+            )
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
@@ -486,12 +689,28 @@ def handle_jsonrpc_message(msg: dict[str, Any]) -> dict[str, Any] | None:
                 },
             }
         except KeyError as exc:
+            elapsed_ms = int((time.monotonic_ns() - t0_ns) // 1_000_000)
+            TELEMETRY.record_call(
+                transport=transport,
+                requested_tool=t_name,
+                result_payload=None,
+                ok=False,
+                latency_ms=elapsed_ms,
+            )
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
                 "error": {"code": -32602, "message": str(exc)},
             }
         except Exception as exc:  # noqa: BLE001
+            elapsed_ms = int((time.monotonic_ns() - t0_ns) // 1_000_000)
+            TELEMETRY.record_call(
+                transport=transport,
+                requested_tool=t_name,
+                result_payload=None,
+                ok=False,
+                latency_ms=elapsed_ms,
+            )
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
@@ -520,29 +739,154 @@ def health() -> dict[str, Any]:
     return {"ok": True, **SERVER_INFO}
 
 
+def get_server_json_template() -> dict[str, Any]:
+    global _SERVER_JSON_CACHE
+    if _SERVER_JSON_CACHE is None:
+        _SERVER_JSON_CACHE = json.loads(SERVER_JSON_PATH.read_text(encoding="utf-8"))
+    return copy.deepcopy(_SERVER_JSON_CACHE)
+
+
+@app.get("/.well-known/mcp.json")
+def well_known_mcp_manifest(request: Request) -> dict[str, Any]:
+    doc = get_server_json_template()
+    public_url = os.environ.get("HK_RULES_PUBLIC_URL", "").strip()
+    if public_url.startswith("https://"):
+        doc["remotes"] = [{"type": "streamable-http", "url": f"{public_url.rstrip('/')}/mcp"}]
+        return doc
+
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme).split(",")[0].strip().lower()
+    host = request.headers.get("host", request.url.netloc).split(",")[0].strip()
+    if proto in ("http", "https") and host and HOST_HEADER_RE.fullmatch(host):
+        doc["remotes"] = [{"type": "streamable-http", "url": f"{proto}://{host}/mcp"}]
+    return doc
+
+
 @app.get("/v1/manifest")
 def rest_manifest() -> dict[str, Any]:
     return execute_tool("hk_rules_manifest", {})
 
 
+@app.get("/v1/telemetry/summary")
+def rest_telemetry_summary() -> dict[str, Any]:
+    return TELEMETRY.summary()
+
+
 @app.post("/v1/eval/{tool_name}")
-async def rest_eval(tool_name: str, request: Request) -> dict[str, Any]:
-    body = await request.json()
+async def rest_eval(tool_name: str, request: Request) -> JSONResponse:
+    if not RATE_LIMITER.allow(extract_client_ip(request)):
+        TELEMETRY.record_rate_limited("http_rest")
+        return JSONResponse(
+            {"ok": False, "detail": "Rate limit exceeded. Retry after 60s."},
+            status_code=429,
+            headers={"Retry-After": "60"},
+        )
     try:
-        return execute_tool(tool_name, body)
+        body = await request.json()
+    except (ValueError, UnicodeDecodeError):
+        return JSONResponse({"ok": False, "detail": "Invalid JSON body."}, status_code=400)
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=422, detail="Request body must be a JSON object.")
+    t0_ns = time.monotonic_ns()
+    try:
+        payload = execute_tool(tool_name, body)
+        elapsed_ms = int((time.monotonic_ns() - t0_ns) // 1_000_000)
+        TELEMETRY.record_call(
+            transport="http_rest",
+            requested_tool=tool_name,
+            result_payload=payload,
+            ok=True,
+            latency_ms=elapsed_ms,
+        )
+        return JSONResponse(payload)
     except KeyError as exc:
+        elapsed_ms = int((time.monotonic_ns() - t0_ns) // 1_000_000)
+        TELEMETRY.record_call(
+            transport="http_rest",
+            requested_tool=tool_name,
+            result_payload=None,
+            ok=False,
+            latency_ms=elapsed_ms,
+        )
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
+        elapsed_ms = int((time.monotonic_ns() - t0_ns) // 1_000_000)
+        TELEMETRY.record_call(
+            transport="http_rest",
+            requested_tool=tool_name,
+            result_payload=None,
+            ok=False,
+            latency_ms=elapsed_ms,
+        )
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+def _rate_limit_mcp_response() -> JSONResponse:
+    TELEMETRY.record_rate_limited("http_mcp")
+    return JSONResponse(
+        {
+            "jsonrpc": "2.0",
+            "id": None,
+            "error": {"code": -32029, "message": "Rate limit exceeded. Retry after 60 seconds."},
+        },
+        status_code=429,
+        headers={"Retry-After": "60"},
+    )
 
 
 @app.post("/mcp")
 async def mcp_endpoint(request: Request) -> JSONResponse:
-    payload = await request.json()
+    client_ip = extract_client_ip(request)
+    try:
+        payload = await request.json()
+    except (ValueError, UnicodeDecodeError):
+        if not RATE_LIMITER.allow(client_ip, cost=1):
+            return _rate_limit_mcp_response()
+        return JSONResponse(
+            {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}},
+            status_code=400,
+        )
+
     if isinstance(payload, list):
-        responses = [r for m in payload if (r := handle_jsonrpc_message(m)) is not None]
+        if (
+            len(payload) == 0
+            or len(payload) > MAX_JSONRPC_BATCH
+            or not all(isinstance(item, dict) for item in payload)
+        ):
+            if not RATE_LIMITER.allow(client_ip, cost=1):
+                return _rate_limit_mcp_response()
+            return JSONResponse(
+                {
+                    "jsonrpc": "2.0",
+                    "id": None,
+                    "error": {
+                        "code": -32600,
+                        "message": f"Invalid Request: batch must contain 1..{MAX_JSONRPC_BATCH} JSON-RPC objects",
+                    },
+                },
+                status_code=400,
+            )
+        cost = len(payload)
+    elif isinstance(payload, dict):
+        cost = 1
+    else:
+        if not RATE_LIMITER.allow(client_ip, cost=1):
+            return _rate_limit_mcp_response()
+        return JSONResponse(
+            {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request"}},
+            status_code=400,
+        )
+
+    if not RATE_LIMITER.allow(client_ip, cost=cost):
+        return _rate_limit_mcp_response()
+
+    if isinstance(payload, list):
+        responses = [
+            r
+            for m in payload
+            if (r := handle_jsonrpc_message(m, transport="http_mcp")) is not None
+        ]
         return JSONResponse(responses)
-    resp = handle_jsonrpc_message(payload)
+    resp = handle_jsonrpc_message(payload, transport="http_mcp")
     if resp is None:
         return JSONResponse({}, status_code=202)
     return JSONResponse(resp)
@@ -554,7 +898,7 @@ def run_stdio() -> int:
         if not line:
             continue
         msg = json.loads(line)
-        resp = handle_jsonrpc_message(msg)
+        resp = handle_jsonrpc_message(msg, transport="stdio")
         if resp is not None:
             sys.stdout.write(json.dumps(resp) + "\n")
             sys.stdout.flush()
@@ -562,10 +906,11 @@ def run_stdio() -> int:
 
 
 def main() -> int:
+    default_port = int(os.environ.get("PORT", "8080"))
     parser = argparse.ArgumentParser(description="Run hk-rules-mcp in stdio or HTTP mode.")
     parser.add_argument("--stdio", action="store_true", help="Run MCP JSON-RPC over stdin/stdout.")
     parser.add_argument("--host", default="0.0.0.0")
-    parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("--port", type=int, default=default_port)
     args = parser.parse_args()
     if args.stdio:
         return run_stdio()

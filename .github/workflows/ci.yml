@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - "feat/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fast-python-gates:
+    name: Fast Python Gates (< 1s)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Run zero-Lean fast integrity checks
+        run: bash scripts/check.sh --fast
+
+  lean4-proof-and-parity:
+    name: Lean 4.36.0 Axiom Audit & Parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Cache elan and Lean build artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.elan
+            .lake
+          key: ${{ runner.os }}-lean-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}
+
+      - name: Install elan and pinned Lean toolchain
+        run: |
+          if [ ! -x "$HOME/.elan/bin/elan" ]; then
+            curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+              | sh -s -- -y --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" show
+
+      - name: Install Python dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Run full Lean 4 kernel + Python differential parity checks
+        run: bash scripts/check.sh
+
+  container-smoke:
+    name: Container Non-Root & HTTP Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build runtime container
+        run: docker build -t hk-rules-mcp:ci .
+
+      - name: Verify non-root UID 10001
+        run: |
+          uid="$(docker run --rm --entrypoint id hk-rules-mcp:ci -u)"
+          test "$uid" = "10001"
+
+      - name: Start container and verify HTTP endpoints
+        run: |
+          docker run -d --name hk-rules-smoke -p 127.0.0.1:8080:8080 hk-rules-mcp:ci
+          trap 'docker rm -f hk-rules-smoke >/dev/null 2>&1 || true' EXIT
+          for _ in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8080/health >/dev/null; then
+              break
+            fi
+            sleep 0.5
+          done
+          curl -fsS http://127.0.0.1:8080/health
+          curl -fsS -X POST http://127.0.0.1:8080/mcp \
+            -H "Content-Type: application/json" \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' >/dev/null
+          curl -fsS http://127.0.0.1:8080/.well-known/mcp.json >/dev/null
