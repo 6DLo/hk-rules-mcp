@@ -81,6 +81,31 @@ def test_cap117_python_vs_lean_differential_parity() -> None:
             ln_res = invoke_lean(["stamp", kind, str(c), "2026-12-13", "2"])
             assert py_res["duty_cents"] == ln_res["duty_cents"], f"Mismatch on {kind}@{c}"
 
+    s1p2_thresholds = [
+        200_000_000,
+        217_647_000,
+        300_000_000,
+        329_033_000,
+        400_000_000,
+        442_858_000,
+        600_000_000,
+        672_000_000,
+        2_000_000_000,
+        2_173_913_000,
+    ]
+    s1p2_probes = [0, 100, 660_000, 660_001]
+    for b in s1p2_thresholds:
+        for delta in (-100, -1, 0, 1, 333, 334, 1_000):
+            s1p2_probes.append(b + delta)
+    s1p2_probes.append(3_000_000_000)
+
+    for c in s1p2_probes:
+        py_s1 = engine.eval_stamp("scale1_part2", c, "2026-12-13", 0)
+        ln_s1 = invoke_lean(["stamp", "scale1_part2", str(c), "2026-12-13", "0"])
+        assert py_s1["duty_cents"] == ln_s1["duty_cents"], f"Mismatch on scale1_part2@{c}"
+        assert py_s1["scale3_duty_cents"] == ln_s1["scale3_duty_cents"]
+        assert py_s1["band_explanation"] == ln_s1["band_explanation"]
+
 
 def test_cap57_468_python_vs_lean_differential_parity() -> None:
     schedules = [

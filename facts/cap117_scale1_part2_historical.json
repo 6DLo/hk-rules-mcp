@@ -1,0 +1,76 @@
+{
+  "dataset_id": "govhk-cap117-scale1-part2-historical",
+  "source_provider": "GovHK / Inland Revenue Department (Cap. 117 First Schedule Head 1(1)/(1A) Part 2 of Scale 1)",
+  "upstream_url": "https://www.gov.hk/en/residents/taxes/stamp/stamp_duty_rates.htm",
+  "retrieved_date": "2026-12-13",
+  "status": "repealed",
+  "effective_date_from": "2013-02-23",
+  "residential_effective_to": "2016-11-04",
+  "residential_replaced_on": "2016-11-05",
+  "residential_aligned_to_scale2_on": "2024-02-28",
+  "non_residential_effective_to": "2020-11-25",
+  "repealed_date": "2020-11-26",
+  "rounding_rule": "Where the stamp duty calculated includes a fraction of HK, round up the duty to the nearest HK.",
+  "brackets": [
+    {
+      "max_consideration_hkd": 2000000,
+      "rate_bps": 150,
+      "formula": "1.5%"
+    },
+    {
+      "max_consideration_hkd": 2176470,
+      "fixed_hkd": 30000,
+      "marginal_excess_over_hkd": 2000000,
+      "marginal_rate_bps": 2000
+    },
+    {
+      "max_consideration_hkd": 3000000,
+      "rate_bps": 300,
+      "formula": "3.0%"
+    },
+    {
+      "max_consideration_hkd": 3290330,
+      "fixed_hkd": 90000,
+      "marginal_excess_over_hkd": 3000000,
+      "marginal_rate_bps": 2000
+    },
+    {
+      "max_consideration_hkd": 4000000,
+      "rate_bps": 450,
+      "formula": "4.5%"
+    },
+    {
+      "max_consideration_hkd": 4428580,
+      "fixed_hkd": 180000,
+      "marginal_excess_over_hkd": 4000000,
+      "marginal_rate_bps": 2000
+    },
+    {
+      "max_consideration_hkd": 6000000,
+      "rate_bps": 600,
+      "formula": "6.0%"
+    },
+    {
+      "max_consideration_hkd": 6720000,
+      "fixed_hkd": 360000,
+      "marginal_excess_over_hkd": 6000000,
+      "marginal_rate_bps": 2000
+    },
+    {
+      "max_consideration_hkd": 20000000,
+      "rate_bps": 750,
+      "formula": "7.5%"
+    },
+    {
+      "max_consideration_hkd": 21739130,
+      "fixed_hkd": 1500000,
+      "marginal_excess_over_hkd": 20000000,
+      "marginal_rate_bps": 2000
+    },
+    {
+      "max_consideration_hkd": null,
+      "rate_bps": 850,
+      "formula": "8.5%"
+    }
+  ]
+}

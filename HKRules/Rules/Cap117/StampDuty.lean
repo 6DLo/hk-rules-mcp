@@ -489,4 +489,435 @@ theorem scale2_ge_scale3_post2026 (p : Nat) :
       rw [h3, h4, ← h2']
       exact Nat.add_le_add_right h1 39998
 
+/-- Exact cent thresholds for historical Cap. 117 First Schedule Head 1(1)/(1A) Part 2 of Scale 1 (2013-02-23 to 2016-11-04 residential / 2013-02-23 to 2020-11-25 non-residential; repealed 2020-11-26). -/
+def s1p2_2M         : Nat := 200000000
+def s1p2_2_17647M   : Nat := 217647000
+def s1p2_3M         : Nat := 300000000
+def s1p2_3_29033M   : Nat := 329033000
+def s1p2_4M         : Nat := 400000000
+def s1p2_4_42858M   : Nat := 442858000
+def s1p2_6M         : Nat := 600000000
+def s1p2_6_72M      : Nat := 672000000
+def s1p2_20M        : Nat := 2000000000
+def s1p2_21_73913M  : Nat := 2173913000
+
+/--
+  Historical Cap. 117 First Schedule Head 1(1) & Head 1(1A) Part 2 of Scale 1
+  Ad Valorem Stamp Duty rates (1.5% to 8.5%; in force 2013-02-23 to 2016-11-04
+  for residential property [replaced 2016-11-05, aligned to Scale 2 since 2024-02-28]
+  and 2013-02-23 to 2020-11-25 for non-residential property; repealed 2020-11-26).
+  Input `p` and output are in exact HK cents, rounded up to nearest HK$1 (`100` cents):
+  - Up to HK$2,000,000: `1.5%` -> `3 * p / 20000` dollars
+  - HK$2,000,001 to HK$2,176,470: `HK$30,000 + 20%` of excess over `HK$2,000,000`
+  - HK$2,176,471 to HK$3,000,000: `3.0%` -> `3 * p / 10000` dollars
+  - HK$3,000,001 to HK$3,290,330: `HK$90,000 + 20%` of excess over `HK$3,000,000`
+  - HK$3,290,331 to HK$4,000,000: `4.5%` -> `9 * p / 20000` dollars
+  - HK$4,000,001 to HK$4,428,580: `HK$180,000 + 20%` of excess over `HK$4,000,000`
+  - HK$4,428,581 to HK$6,000,000: `6.0%` -> `3 * p / 5000` dollars
+  - HK$6,000,001 to HK$6,720,000: `HK$360,000 + 20%` of excess over `HK$6,000,000`
+  - HK$6,720,001 to HK$20,000,000: `7.5%` -> `3 * p / 4000` dollars
+  - HK$20,000,001 to HK$21,739,130: `HK$1,500,000 + 20%` of excess over `HK$20,000,000`
+  - Above HK$21,739,130: `8.5%` -> `17 * p / 20000` dollars
+-/
+def evalScale1Part2 (p : Nat) : Nat :=
+  if p ≤ s1p2_2M then
+    ceilDivDollar (p * 3) 20000
+  else if p ≤ s1p2_2_17647M then
+    3000000 + ceilDivDollar (p - s1p2_2M) 500
+  else if p ≤ s1p2_3M then
+    ceilDivDollar (p * 3) 10000
+  else if p ≤ s1p2_3_29033M then
+    9000000 + ceilDivDollar (p - s1p2_3M) 500
+  else if p ≤ s1p2_4M then
+    ceilDivDollar (p * 9) 20000
+  else if p ≤ s1p2_4_42858M then
+    18000000 + ceilDivDollar (p - s1p2_4M) 500
+  else if p ≤ s1p2_6M then
+    ceilDivDollar (p * 3) 5000
+  else if p ≤ s1p2_6_72M then
+    36000000 + ceilDivDollar (p - s1p2_6M) 500
+  else if p ≤ s1p2_20M then
+    ceilDivDollar (p * 3) 4000
+  else if p ≤ s1p2_21_73913M then
+    150000000 + ceilDivDollar (p - s1p2_20M) 500
+  else
+    ceilDivDollar (p * 17) 20000
+
+def describeScale1Part2Band (p : Nat) : String :=
+  if p ≤ s1p2_2M then
+    "Up to HK$2,000,000: 1.5% rounded up to nearest HK$1"
+  else if p ≤ s1p2_2_17647M then
+    "Marginal relief HK$2,000,001 to HK$2,176,470: HK$30,000 + 20% of excess over HK$2,000,000"
+  else if p ≤ s1p2_3M then
+    "HK$2,176,471 to HK$3,000,000: 3.0% rounded up to nearest HK$1"
+  else if p ≤ s1p2_3_29033M then
+    "Marginal relief HK$3,000,001 to HK$3,290,330: HK$90,000 + 20% of excess over HK$3,000,000"
+  else if p ≤ s1p2_4M then
+    "HK$3,290,331 to HK$4,000,000: 4.5% rounded up to nearest HK$1"
+  else if p ≤ s1p2_4_42858M then
+    "Marginal relief HK$4,000,001 to HK$4,428,580: HK$180,000 + 20% of excess over HK$4,000,000"
+  else if p ≤ s1p2_6M then
+    "HK$4,428,581 to HK$6,000,000: 6.0% rounded up to nearest HK$1"
+  else if p ≤ s1p2_6_72M then
+    "Marginal relief HK$6,000,001 to HK$6,720,000: HK$360,000 + 20% of excess over HK$6,000,000"
+  else if p ≤ s1p2_20M then
+    "HK$6,720,001 to HK$20,000,000: 7.5% rounded up to nearest HK$1"
+  else if p ≤ s1p2_21_73913M then
+    "Marginal relief HK$20,000,001 to HK$21,739,130: HK$1,500,000 + 20% of excess over HK$20,000,000"
+  else
+    "Above HK$21,739,130: 8.5% rounded up to nearest HK$1"
+
+/-! ### Historical Part 2 of Scale 1 (2013-02-23 to 2020-11-25, repealed 2020-11-26) Formal Verification Theorems -/
+
+theorem scale1Part2_whole_dollar (p : Nat) :
+    evalScale1Part2 p % 100 = 0 := by
+  by_cases c1 : p ≤ s1p2_2M
+  · simp only [evalScale1Part2, c1, ↓reduceIte]; exact ceilDivDollar_mod_100 _ _
+  · by_cases c2 : p ≤ s1p2_2_17647M
+    · simp only [evalScale1Part2, c1, c2, ↓reduceIte]; exact add_mod_100_zero (by decide) (ceilDivDollar_mod_100 _ _)
+    · by_cases c3 : p ≤ s1p2_3M
+      · simp only [evalScale1Part2, c1, c2, c3, ↓reduceIte]; exact ceilDivDollar_mod_100 _ _
+      · by_cases c4 : p ≤ s1p2_3_29033M
+        · simp only [evalScale1Part2, c1, c2, c3, c4, ↓reduceIte]; exact add_mod_100_zero (by decide) (ceilDivDollar_mod_100 _ _)
+        · by_cases c5 : p ≤ s1p2_4M
+          · simp only [evalScale1Part2, c1, c2, c3, c4, c5, ↓reduceIte]; exact ceilDivDollar_mod_100 _ _
+          · by_cases c6 : p ≤ s1p2_4_42858M
+            · simp only [evalScale1Part2, c1, c2, c3, c4, c5, c6, ↓reduceIte]; exact add_mod_100_zero (by decide) (ceilDivDollar_mod_100 _ _)
+            · by_cases c7 : p ≤ s1p2_6M
+              · simp only [evalScale1Part2, c1, c2, c3, c4, c5, c6, c7, ↓reduceIte]; exact ceilDivDollar_mod_100 _ _
+              · by_cases c8 : p ≤ s1p2_6_72M
+                · simp only [evalScale1Part2, c1, c2, c3, c4, c5, c6, c7, c8, ↓reduceIte]; exact add_mod_100_zero (by decide) (ceilDivDollar_mod_100 _ _)
+                · by_cases c9 : p ≤ s1p2_20M
+                  · simp only [evalScale1Part2, c1, c2, c3, c4, c5, c6, c7, c8, c9, ↓reduceIte]; exact ceilDivDollar_mod_100 _ _
+                  · by_cases c10 : p ≤ s1p2_21_73913M
+                    · simp only [evalScale1Part2, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, ↓reduceIte]; exact add_mod_100_zero (by decide) (ceilDivDollar_mod_100 _ _)
+                    · simp only [evalScale1Part2, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, ↓reduceIte]; exact ceilDivDollar_mod_100 _ _
+
+theorem scale1Part2_govhk_schedule_benchmarks :
+    evalScale1Part2 0 = 0 ∧
+    evalScale1Part2 (hkd 2000000) = hkd 30000 ∧
+    evalScale1Part2 (hkd 2100000) = hkd 50000 ∧
+    evalScale1Part2 (hkd 2176470) = hkd 65294 ∧
+    evalScale1Part2 (hkd 3000000) = hkd 90000 ∧
+    evalScale1Part2 (hkd 3100000) = hkd 110000 ∧
+    evalScale1Part2 (hkd 4000000) = hkd 180000 ∧
+    evalScale1Part2 (hkd 4200000) = hkd 220000 ∧
+    evalScale1Part2 (hkd 6000000) = hkd 360000 ∧
+    evalScale1Part2 (hkd 6500000) = hkd 460000 ∧
+    evalScale1Part2 (hkd 20000000) = hkd 1500000 ∧
+    evalScale1Part2 (hkd 21000000) = hkd 1700000 ∧
+    evalScale1Part2 (hkd 21739130) = hkd 1847826 ∧
+    evalScale1Part2 (hkd 30000000) = hkd 2550000 := by
+  decide
+
+theorem scale1Part2_legco_rounding_1hkd_anomaly :
+    evalScale1Part2 329033000 = 14806600 ∧
+    evalScale1Part2 329033001 = 14806500 ∧
+    evalScale1Part2 329033333 = 14806500 ∧
+    evalScale1Part2 329033334 = 14806600 ∧
+    evalScale1Part2 442858000 = 26571600 ∧
+    evalScale1Part2 442858001 = 26571500 ∧
+    evalScale1Part2 442858333 = 26571500 ∧
+    evalScale1Part2 442858334 = 26571600 ∧
+    evalScale1Part2 s1p2_2M ≤ evalScale1Part2 (s1p2_2M + 1) ∧
+    evalScale1Part2 s1p2_2_17647M ≤ evalScale1Part2 (s1p2_2_17647M + 1) ∧
+    evalScale1Part2 s1p2_3M ≤ evalScale1Part2 (s1p2_3M + 1) ∧
+    evalScale1Part2 s1p2_4M ≤ evalScale1Part2 (s1p2_4M + 1) ∧
+    evalScale1Part2 s1p2_6M ≤ evalScale1Part2 (s1p2_6M + 1) ∧
+    evalScale1Part2 s1p2_6_72M ≤ evalScale1Part2 (s1p2_6_72M + 1) ∧
+    evalScale1Part2 s1p2_20M ≤ evalScale1Part2 (s1p2_20M + 1) ∧
+    evalScale1Part2 s1p2_21_73913M ≤ evalScale1Part2 (s1p2_21_73913M + 1) := by
+  decide
+
+private def s1p2_3_29033333M : Nat := 329033333
+private def s1p2_4_42858333M : Nat := 442858333
+
+private def evalScale1Part2Envelope (p : Cents) : Cents :=
+  if p ≤ s1p2_2M then
+    ceilDivDollar (p * 3) 20000
+  else if p ≤ s1p2_2_17647M then
+    3000000 + ceilDivDollar (p - s1p2_2M) 500
+  else if p ≤ s1p2_3M then
+    ceilDivDollar (p * 3) 10000
+  else if p ≤ s1p2_3_29033M then
+    9000000 + ceilDivDollar (p - s1p2_3M) 500
+  else if p ≤ s1p2_3_29033333M then
+    14806600
+  else if p ≤ s1p2_4M then
+    ceilDivDollar (p * 9) 20000
+  else if p ≤ s1p2_4_42858M then
+    18000000 + ceilDivDollar (p - s1p2_4M) 500
+  else if p ≤ s1p2_4_42858333M then
+    26571600
+  else if p ≤ s1p2_6M then
+    ceilDivDollar (p * 3) 5000
+  else if p ≤ s1p2_6_72M then
+    36000000 + ceilDivDollar (p - s1p2_6M) 500
+  else if p ≤ s1p2_20M then
+    ceilDivDollar (p * 3) 4000
+  else if p ≤ s1p2_21_73913M then
+    150000000 + ceilDivDollar (p - s1p2_20M) 500
+  else
+    ceilDivDollar (p * 17) 20000
+
+private theorem scale1Part2_le_envelope (p : Nat) :
+    evalScale1Part2 p ≤ evalScale1Part2Envelope p := by
+  by_cases c1 : p ≤ s1p2_2M
+  · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, ↓reduceIte]; exact Nat.le_refl _
+  · by_cases c2 : p ≤ s1p2_2_17647M
+    · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, ↓reduceIte]; exact Nat.le_refl _
+    · by_cases c3 : p ≤ s1p2_3M
+      · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, ↓reduceIte]; exact Nat.le_refl _
+      · by_cases c4 : p ≤ s1p2_3_29033M
+        · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, ↓reduceIte]; exact Nat.le_refl _
+        · by_cases c4p : p ≤ s1p2_3_29033333M
+          · have c5 : p ≤ s1p2_4M := Nat.le_trans c4p (by decide)
+            simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, ↓reduceIte]
+            have hUpper : ceilDivDollar (p * 9) 20000 ≤ ceilDivDollar (s1p2_3_29033333M * 9) 20000 :=
+              ceilDivDollar_monotone 20000 (Nat.mul_le_mul_right 9 c4p)
+            exact Nat.le_trans hUpper (by decide)
+          · by_cases c5 : p ≤ s1p2_4M
+            · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, ↓reduceIte]; exact Nat.le_refl _
+            · by_cases c6 : p ≤ s1p2_4_42858M
+              · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, ↓reduceIte]; exact Nat.le_refl _
+              · by_cases c6p : p ≤ s1p2_4_42858333M
+                · have c7 : p ≤ s1p2_6M := Nat.le_trans c6p (by decide)
+                  simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, c6p, c7, ↓reduceIte]
+                  have hUpper : ceilDivDollar (p * 3) 5000 ≤ ceilDivDollar (s1p2_4_42858333M * 3) 5000 :=
+                    ceilDivDollar_monotone 5000 (Nat.mul_le_mul_right 3 c6p)
+                  exact Nat.le_trans hUpper (by decide)
+                · by_cases c7 : p ≤ s1p2_6M
+                  · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, c6p, c7, ↓reduceIte]; exact Nat.le_refl _
+                  · by_cases c8 : p ≤ s1p2_6_72M
+                    · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, c6p, c7, c8, ↓reduceIte]; exact Nat.le_refl _
+                    · by_cases c9 : p ≤ s1p2_20M
+                      · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, c6p, c7, c8, c9, ↓reduceIte]; exact Nat.le_refl _
+                      · by_cases c10 : p ≤ s1p2_21_73913M
+                        · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, c6p, c7, c8, c9, c10, ↓reduceIte]; exact Nat.le_refl _
+                        · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, c6p, c7, c8, c9, c10, ↓reduceIte]; exact Nat.le_refl _
+
+private theorem envelope_le_scale1Part2_add_100 (p : Nat) :
+    evalScale1Part2Envelope p ≤ evalScale1Part2 p + 100 := by
+  by_cases c1 : p ≤ s1p2_2M
+  · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, ↓reduceIte]; exact Nat.le_add_right _ 100
+  · by_cases c2 : p ≤ s1p2_2_17647M
+    · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, ↓reduceIte]; exact Nat.le_add_right _ 100
+    · by_cases c3 : p ≤ s1p2_3M
+      · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, ↓reduceIte]; exact Nat.le_add_right _ 100
+      · by_cases c4 : p ≤ s1p2_3_29033M
+        · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, ↓reduceIte]; exact Nat.le_add_right _ 100
+        · by_cases c4p : p ≤ s1p2_3_29033333M
+          · have c5 : p ≤ s1p2_4M := Nat.le_trans c4p (by decide)
+            simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, ↓reduceIte]
+            have hp1 : s1p2_3_29033M + 1 ≤ p := Nat.succ_le_of_lt (Nat.lt_of_not_ge c4)
+            have hLower : ceilDivDollar ((s1p2_3_29033M + 1) * 9) 20000 ≤ ceilDivDollar (p * 9) 20000 :=
+              ceilDivDollar_monotone 20000 (Nat.mul_le_mul_right 9 hp1)
+            exact Nat.add_le_add_right (Nat.le_trans (by decide : 14806500 ≤ ceilDivDollar ((s1p2_3_29033M + 1) * 9) 20000) hLower) 100
+          · by_cases c5 : p ≤ s1p2_4M
+            · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, ↓reduceIte]; exact Nat.le_add_right _ 100
+            · by_cases c6 : p ≤ s1p2_4_42858M
+              · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, ↓reduceIte]; exact Nat.le_add_right _ 100
+              · by_cases c6p : p ≤ s1p2_4_42858333M
+                · have c7 : p ≤ s1p2_6M := Nat.le_trans c6p (by decide)
+                  simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, c6p, c7, ↓reduceIte]
+                  have hp1 : s1p2_4_42858M + 1 ≤ p := Nat.succ_le_of_lt (Nat.lt_of_not_ge c6)
+                  have hLower : ceilDivDollar ((s1p2_4_42858M + 1) * 3) 5000 ≤ ceilDivDollar (p * 3) 5000 :=
+                    ceilDivDollar_monotone 5000 (Nat.mul_le_mul_right 3 hp1)
+                  exact Nat.add_le_add_right (Nat.le_trans (by decide : 26571500 ≤ ceilDivDollar ((s1p2_4_42858M + 1) * 3) 5000) hLower) 100
+                · by_cases c7 : p ≤ s1p2_6M
+                  · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, c6p, c7, ↓reduceIte]; exact Nat.le_add_right _ 100
+                  · by_cases c8 : p ≤ s1p2_6_72M
+                    · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, c6p, c7, c8, ↓reduceIte]; exact Nat.le_add_right _ 100
+                    · by_cases c9 : p ≤ s1p2_20M
+                      · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, c6p, c7, c8, c9, ↓reduceIte]; exact Nat.le_add_right _ 100
+                      · by_cases c10 : p ≤ s1p2_21_73913M
+                        · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, c6p, c7, c8, c9, c10, ↓reduceIte]; exact Nat.le_add_right _ 100
+                        · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, c6p, c7, c8, c9, c10, ↓reduceIte]; exact Nat.le_add_right _ 100
+
+private theorem scale1Part2Envelope_step (p : Nat) :
+    evalScale1Part2Envelope p ≤ evalScale1Part2Envelope (p + 1) := by
+  by_cases c1 : p ≤ s1p2_2M
+  · by_cases c1' : p + 1 ≤ s1p2_2M
+    · simp only [evalScale1Part2Envelope, c1, c1', ↓reduceIte]; exact rate_step _ _ _
+    · have hp := eq_of_crossing c1 c1'; subst hp; decide
+  · have c1' : ¬(p + 1 ≤ s1p2_2M) := fun h => c1 (Nat.le_trans (Nat.le_succ p) h)
+    by_cases c2 : p ≤ s1p2_2_17647M
+    · by_cases c2' : p + 1 ≤ s1p2_2_17647M
+      · simp only [evalScale1Part2Envelope, c1, c1', c2, c2', ↓reduceIte]; exact notch1_step _ _ _ _
+      · have hp := eq_of_crossing c2 c2'; subst hp; decide
+    · have c2' : ¬(p + 1 ≤ s1p2_2_17647M) := fun h => c2 (Nat.le_trans (Nat.le_succ p) h)
+      by_cases c3 : p ≤ s1p2_3M
+      · by_cases c3' : p + 1 ≤ s1p2_3M
+        · simp only [evalScale1Part2Envelope, c1, c1', c2, c2', c3, c3', ↓reduceIte]; exact rate_step _ _ _
+        · have hp := eq_of_crossing c3 c3'; subst hp; decide
+      · have c3' : ¬(p + 1 ≤ s1p2_3M) := fun h => c3 (Nat.le_trans (Nat.le_succ p) h)
+        by_cases c4 : p ≤ s1p2_3_29033M
+        · by_cases c4' : p + 1 ≤ s1p2_3_29033M
+          · simp only [evalScale1Part2Envelope, c1, c1', c2, c2', c3, c3', c4, c4', ↓reduceIte]; exact notch1_step _ _ _ _
+          · have hp := eq_of_crossing c4 c4'; subst hp; decide
+        · have c4' : ¬(p + 1 ≤ s1p2_3_29033M) := fun h => c4 (Nat.le_trans (Nat.le_succ p) h)
+          by_cases c4p : p ≤ s1p2_3_29033333M
+          · by_cases c4p' : p + 1 ≤ s1p2_3_29033333M
+            · simp only [evalScale1Part2Envelope, c1, c1', c2, c2', c3, c3', c4, c4', c4p, c4p', ↓reduceIte]; exact Nat.le_refl _
+            · have hp := eq_of_crossing c4p c4p'; subst hp; decide
+          · have c4p' : ¬(p + 1 ≤ s1p2_3_29033333M) := fun h => c4p (Nat.le_trans (Nat.le_succ p) h)
+            by_cases c5 : p ≤ s1p2_4M
+            · by_cases c5' : p + 1 ≤ s1p2_4M
+              · simp only [evalScale1Part2Envelope, c1, c1', c2, c2', c3, c3', c4, c4', c4p, c4p', c5, c5', ↓reduceIte]; exact rate_step _ _ _
+              · have hp := eq_of_crossing c5 c5'; subst hp; decide
+            · have c5' : ¬(p + 1 ≤ s1p2_4M) := fun h => c5 (Nat.le_trans (Nat.le_succ p) h)
+              by_cases c6 : p ≤ s1p2_4_42858M
+              · by_cases c6' : p + 1 ≤ s1p2_4_42858M
+                · simp only [evalScale1Part2Envelope, c1, c1', c2, c2', c3, c3', c4, c4', c4p, c4p', c5, c5', c6, c6', ↓reduceIte]; exact notch1_step _ _ _ _
+                · have hp := eq_of_crossing c6 c6'; subst hp; decide
+              · have c6' : ¬(p + 1 ≤ s1p2_4_42858M) := fun h => c6 (Nat.le_trans (Nat.le_succ p) h)
+                by_cases c6p : p ≤ s1p2_4_42858333M
+                · by_cases c6p' : p + 1 ≤ s1p2_4_42858333M
+                  · simp only [evalScale1Part2Envelope, c1, c1', c2, c2', c3, c3', c4, c4', c4p, c4p', c5, c5', c6, c6', c6p, c6p', ↓reduceIte]; exact Nat.le_refl _
+                  · have hp := eq_of_crossing c6p c6p'; subst hp; decide
+                · have c6p' : ¬(p + 1 ≤ s1p2_4_42858333M) := fun h => c6p (Nat.le_trans (Nat.le_succ p) h)
+                  by_cases c7 : p ≤ s1p2_6M
+                  · by_cases c7' : p + 1 ≤ s1p2_6M
+                    · simp only [evalScale1Part2Envelope, c1, c1', c2, c2', c3, c3', c4, c4', c4p, c4p', c5, c5', c6, c6', c6p, c6p', c7, c7', ↓reduceIte]; exact rate_step _ _ _
+                    · have hp := eq_of_crossing c7 c7'; subst hp; decide
+                  · have c7' : ¬(p + 1 ≤ s1p2_6M) := fun h => c7 (Nat.le_trans (Nat.le_succ p) h)
+                    by_cases c8 : p ≤ s1p2_6_72M
+                    · by_cases c8' : p + 1 ≤ s1p2_6_72M
+                      · simp only [evalScale1Part2Envelope, c1, c1', c2, c2', c3, c3', c4, c4', c4p, c4p', c5, c5', c6, c6', c6p, c6p', c7, c7', c8, c8', ↓reduceIte]; exact notch1_step _ _ _ _
+                      · have hp := eq_of_crossing c8 c8'; subst hp; decide
+                    · have c8' : ¬(p + 1 ≤ s1p2_6_72M) := fun h => c8 (Nat.le_trans (Nat.le_succ p) h)
+                      by_cases c9 : p ≤ s1p2_20M
+                      · by_cases c9' : p + 1 ≤ s1p2_20M
+                        · simp only [evalScale1Part2Envelope, c1, c1', c2, c2', c3, c3', c4, c4', c4p, c4p', c5, c5', c6, c6', c6p, c6p', c7, c7', c8, c8', c9, c9', ↓reduceIte]; exact rate_step _ _ _
+                        · have hp := eq_of_crossing c9 c9'; subst hp; decide
+                      · have c9' : ¬(p + 1 ≤ s1p2_20M) := fun h => c9 (Nat.le_trans (Nat.le_succ p) h)
+                        by_cases c10 : p ≤ s1p2_21_73913M
+                        · by_cases c10' : p + 1 ≤ s1p2_21_73913M
+                          · simp only [evalScale1Part2Envelope, c1, c1', c2, c2', c3, c3', c4, c4', c4p, c4p', c5, c5', c6, c6', c6p, c6p', c7, c7', c8, c8', c9, c9', c10, c10', ↓reduceIte]; exact notch1_step _ _ _ _
+                          · have hp := eq_of_crossing c10 c10'; subst hp; decide
+                        · have c10' : ¬(p + 1 ≤ s1p2_21_73913M) := fun h => c10 (Nat.le_trans (Nat.le_succ p) h)
+                          simp only [evalScale1Part2Envelope, c1, c1', c2, c2', c3, c3', c4, c4', c4p, c4p', c5, c5', c6, c6', c6p, c6p', c7, c7', c8, c8', c9, c9', c10, c10', ↓reduceIte]
+                          exact rate_step _ _ _
+
+private theorem scale1Part2Envelope_monotone {p1 p2 : Nat} (h : p1 ≤ p2) :
+    evalScale1Part2Envelope p1 ≤ evalScale1Part2Envelope p2 :=
+  mono_of_step evalScale1Part2Envelope scale1Part2Envelope_step h
+
+theorem scale1Part2_monotone {p1 p2 : Nat} (h : p1 ≤ p2) :
+    evalScale1Part2 p1 ≤ evalScale1Part2 p2 + 100 :=
+  Nat.le_trans (scale1Part2_le_envelope p1)
+    (Nat.le_trans (scale1Part2Envelope_monotone h) (envelope_le_scale1Part2_add_100 p2))
+
+private theorem scale1Part2_eq_envelope_mul_1000 (k : Nat) :
+    evalScale1Part2 (k * 1000) = evalScale1Part2Envelope (k * 1000) := by
+  by_cases c1 : k * 1000 ≤ s1p2_2M
+  · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, ↓reduceIte]
+  · by_cases c2 : k * 1000 ≤ s1p2_2_17647M
+    · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, ↓reduceIte]
+    · by_cases c3 : k * 1000 ≤ s1p2_3M
+      · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, ↓reduceIte]
+      · by_cases c4 : k * 1000 ≤ s1p2_3_29033M
+        · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, ↓reduceIte]
+        · have c4p : ¬(k * 1000 ≤ s1p2_3_29033333M) := by
+            unfold s1p2_3_29033M at c4
+            unfold s1p2_3_29033333M
+            omega
+          by_cases c5 : k * 1000 ≤ s1p2_4M
+          · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, ↓reduceIte]
+          · by_cases c6 : k * 1000 ≤ s1p2_4_42858M
+            · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, ↓reduceIte]
+            · have c6p : ¬(k * 1000 ≤ s1p2_4_42858333M) := by
+                unfold s1p2_4_42858M at c6
+                unfold s1p2_4_42858333M
+                omega
+              by_cases c7 : k * 1000 ≤ s1p2_6M
+              · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, c6p, c7, ↓reduceIte]
+              · by_cases c8 : k * 1000 ≤ s1p2_6_72M
+                · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, c6p, c7, c8, ↓reduceIte]
+                · by_cases c9 : k * 1000 ≤ s1p2_20M
+                  · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, c6p, c7, c8, c9, ↓reduceIte]
+                  · by_cases c10 : k * 1000 ≤ s1p2_21_73913M
+                    · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, c6p, c7, c8, c9, c10, ↓reduceIte]
+                    · simp only [evalScale1Part2, evalScale1Part2Envelope, c1, c2, c3, c4, c4p, c5, c6, c6p, c7, c8, c9, c10, ↓reduceIte]
+
+theorem scale1Part2_monotone_hk10 {k1 k2 : Nat} (h : k1 ≤ k2) :
+    evalScale1Part2 (k1 * 1000) ≤ evalScale1Part2 (k2 * 1000) := by
+  rw [scale1Part2_eq_envelope_mul_1000 k1, scale1Part2_eq_envelope_mul_1000 k2]
+  exact scale1Part2Envelope_monotone (Nat.mul_le_mul_right 1000 h)
+
+theorem scale1Part2_ge_scale3_above_6600hkd {p : Nat} (hp : 660001 ≤ p) :
+    evalScale3Post2026 p ≤ evalScale1Part2 p := by
+  by_cases h2m : p ≤ 200000000
+  · have hb4 : p ≤ b4M := by unfold b4M; omega
+    have hs1 : p ≤ s1p2_2M := h2m
+    simp only [evalScale3Post2026, evalScale1Part2, hb4, hs1, ↓reduceIte]
+    have hLow : ceilDivDollar (660001 * 3) 20000 ≤ ceilDivDollar (p * 3) 20000 :=
+      ceilDivDollar_monotone 20000 (Nat.mul_le_mul_right 3 hp)
+    exact Nat.le_trans (by decide : 10000 ≤ ceilDivDollar (660001 * 3) 20000) hLow
+  · by_cases h4m : p ≤ 400000000
+    · have hs3 : evalScale3Post2026 p ≤ evalScale3Post2026 400000000 := scale3Post2026_monotone h4m
+      have hs3v : evalScale3Post2026 400000000 = 10000 := by decide
+      have hs1 : evalScale1Part2 200000000 ≤ evalScale1Part2 p + 100 :=
+        scale1Part2_monotone (by omega : 200000000 ≤ p)
+      have hs1v : evalScale1Part2 200000000 = 3000000 := by decide
+      omega
+    · by_cases h6m : p ≤ 600000000
+      · have hs3 : evalScale3Post2026 p ≤ evalScale3Post2026 600000000 := scale3Post2026_monotone h6m
+        have hs3v : evalScale3Post2026 600000000 = 13500000 := by decide
+        have hs1 : evalScale1Part2 400000000 ≤ evalScale1Part2 p + 100 :=
+          scale1Part2_monotone (by omega : 400000000 ≤ p)
+        have hs1v : evalScale1Part2 400000000 = 18000000 := by decide
+        omega
+      · by_cases h9m : p ≤ 900000000
+        · have hs3 : evalScale3Post2026 p ≤ evalScale3Post2026 900000000 := scale3Post2026_monotone h9m
+          have hs3v : evalScale3Post2026 900000000 = 27000000 := by decide
+          have hs1 : evalScale1Part2 600000000 ≤ evalScale1Part2 p + 100 :=
+            scale1Part2_monotone (by omega : 600000000 ≤ p)
+          have hs1v : evalScale1Part2 600000000 = 36000000 := by decide
+          omega
+        · by_cases h16m : p ≤ 1600000000
+          · have hs3 : evalScale3Post2026 p ≤ evalScale3Post2026 1600000000 := scale3Post2026_monotone h16m
+            have hs3v : evalScale3Post2026 1600000000 = 60000000 := by decide
+            have hs1 : evalScale1Part2 900000000 ≤ evalScale1Part2 p + 100 :=
+              scale1Part2_monotone (by omega : 900000000 ≤ p)
+            have hs1v : evalScale1Part2 900000000 = 67500000 := by decide
+            omega
+          · by_cases h21m : p ≤ 2173913000
+            · have hs3 : evalScale3Post2026 p ≤ evalScale3Post2026 2173913000 := scale3Post2026_monotone h21m
+              have hs3v : evalScale3Post2026 2173913000 = 92391400 := by decide
+              have hs1 : evalScale1Part2 1600000000 ≤ evalScale1Part2 p + 100 :=
+                scale1Part2_monotone (by omega : 1600000000 ≤ p)
+              have hs1v : evalScale1Part2 1600000000 = 120000000 := by decide
+              omega
+            · have hpTop : 2173913000 < p := Nat.lt_of_not_ge h21m
+              have b1 : ¬(p ≤ b4M) := by unfold b4M; omega
+              have b2 : ¬(p ≤ b4_32378M) := by unfold b4_32378M; omega
+              have b3 : ¬(p ≤ b4_5M) := by unfold b4_5M; omega
+              have b4 : ¬(p ≤ b4_93548M) := by unfold b4_93548M; omega
+              have b5 : ¬(p ≤ b6M) := by unfold b6M; omega
+              have b6 : ¬(p ≤ b6_64286M) := by unfold b6_64286M; omega
+              have b7 : ¬(p ≤ b9M) := by unfold b9M; omega
+              have b8 : ¬(p ≤ b10_08M) := by unfold b10_08M; omega
+              have b9 : ¬(p ≤ b20M) := by unfold b20M; omega
+              have b10 : ¬(p ≤ b21_73912M) := by unfold b21_73912M; omega
+              have s1 : ¬(p ≤ s1p2_2M) := by unfold s1p2_2M; omega
+              have s2 : ¬(p ≤ s1p2_2_17647M) := by unfold s1p2_2_17647M; omega
+              have s3 : ¬(p ≤ s1p2_3M) := by unfold s1p2_3M; omega
+              have s4 : ¬(p ≤ s1p2_3_29033M) := by unfold s1p2_3_29033M; omega
+              have s5 : ¬(p ≤ s1p2_4M) := by unfold s1p2_4M; omega
+              have s6 : ¬(p ≤ s1p2_4_42858M) := by unfold s1p2_4_42858M; omega
+              have s7 : ¬(p ≤ s1p2_6M) := by unfold s1p2_6M; omega
+              have s8 : ¬(p ≤ s1p2_6_72M) := by unfold s1p2_6_72M; omega
+              have s9 : ¬(p ≤ s1p2_20M) := by unfold s1p2_20M; omega
+              have s10 : ¬(p ≤ s1p2_21_73913M) := by unfold s1p2_21_73913M; omega
+              simp only [evalScale3Post2026, evalScale1Part2, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10,
+                s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, ↓reduceIte]
+              unfold ceilDivDollar
+              apply Nat.mul_le_mul_right
+              have h2 : (p * 17 + 19999) / 20000 = ((p * 17 + 19999) * 2) / 40000 := by
+                have hd : (40000 : Nat) = 20000 * 2 := by decide
+                rw [hd, Nat.mul_div_mul_right _ _ (by decide)]
+              rw [h2]
+              apply Nat.div_le_div_right
+              omega
 end HKRules.Rules.Cap117.StampDuty

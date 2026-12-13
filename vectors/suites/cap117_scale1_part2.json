@@ -1,0 +1,68 @@
+{
+  "vectors": [
+    {
+      "id": "cap117_scale1_part2_2m_1_5pct",
+      "tool": "hk_stamp_duty_eval",
+      "input": {
+        "instrument_type": "scale1_part2",
+        "consideration_cents": 200000000,
+        "execution_date": "2019-06-01"
+      },
+      "expect": {
+        "rule_id": "cap117.avd.scale1_part2",
+        "verification_tier": "tier3_lean4_proved",
+        "duty_cents": 3000000,
+        "duty_hkd": "HK$30000",
+        "scale3_duty_cents": 10000
+      }
+    },
+    {
+      "id": "cap117_scale1_part2_3_2m_20pct_marginal_relief",
+      "tool": "hk_stamp_duty_eval",
+      "input": {
+        "instrument_type": "scale1_part2",
+        "consideration_cents": 320000000,
+        "execution_date": "2019-06-01"
+      },
+      "expect": {
+        "rule_id": "cap117.avd.scale1_part2",
+        "verification_tier": "tier3_lean4_proved",
+        "duty_cents": 13000000,
+        "duty_hkd": "HK$130000",
+        "scale3_duty_cents": 10000
+      }
+    },
+    {
+      "id": "cap117_scale1_part2_3290330_01_legco_1hkd_rounding_dip",
+      "tool": "hk_stamp_duty_eval",
+      "input": {
+        "instrument_type": "scale1_part2",
+        "consideration_cents": 329033001,
+        "execution_date": "2019-06-01"
+      },
+      "expect": {
+        "rule_id": "cap117.avd.scale1_part2",
+        "verification_tier": "tier3_lean4_proved",
+        "duty_cents": 14806500,
+        "duty_hkd": "HK$148065",
+        "scale3_duty_cents": 10000
+      }
+    },
+    {
+      "id": "cap117_scale1_part2_25m_8_5pct",
+      "tool": "hk_stamp_duty_eval",
+      "input": {
+        "instrument_type": "scale1_part2",
+        "consideration_cents": 2500000000,
+        "execution_date": "2019-06-01"
+      },
+      "expect": {
+        "rule_id": "cap117.avd.scale1_part2",
+        "verification_tier": "tier3_lean4_proved",
+        "duty_cents": 212500000,
+        "duty_hkd": "HK$2125000",
+        "scale3_duty_cents": 106250000
+      }
+    }
+  ]
+}

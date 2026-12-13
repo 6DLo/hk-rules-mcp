@@ -235,8 +235,12 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "instrument_type": {
                     "type": "string",
-                    "enum": ["residential", "non_residential", "stock", "lease"],
-                    "description": "Cap. 117 instrument category.",
+                    "enum": ["residential", "non_residential", "scale1_part2", "stock", "lease"],
+                    "description": (
+                        "Cap. 117 instrument category ('scale1_part2' selects the historical First Schedule "
+                        "Head 1(1)/(1A) Part 2 of Scale 1 schedule, 1.5% to 8.5%, in force 2013-02-23 to "
+                        "2016-11-04 residential / 2013-02-23 to 2020-11-25 non-residential; repealed 2020-11-26)."
+                    ),
                 },
                 "consideration_cents": {
                     "type": "integer",
@@ -802,12 +806,15 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         return res
 
     if name == "hk_stamp_duty_eval":
-        kind = _req_enum(arguments, "instrument_type", ("residential", "non_residential", "stock", "lease"))
+        kind = _req_enum(arguments, "instrument_type", ("residential", "non_residential", "scale1_part2", "stock", "lease"))
         cents = _req_int(arguments, "consideration_cents")
         exec_date = _req_iso_date(arguments.get("execution_date"), "execution_date").isoformat()
         extra = _req_int(arguments, "secondary_cents_or_band", default=0)
         res = engine.eval_stamp(kind, cents, exec_date, extra)
-        res["fact_provenance"] = [fact_pin_for("facts/cap117_stamp_duty_20260226.json")]
+        if kind == "scale1_part2":
+            res["fact_provenance"] = [fact_pin_for("facts/cap117_scale1_part2_historical.json")]
+        else:
+            res["fact_provenance"] = [fact_pin_for("facts/cap117_stamp_duty_20260226.json")]
         if kind == "residential" and res["duty_cents"] != res["pre_20260226_duty_cents"]:
             diff_hkd = (res["duty_cents"] - res["pre_20260226_duty_cents"]) // 100
             res["stale_weight_warning"] = (

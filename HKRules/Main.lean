@@ -61,6 +61,29 @@ private def evalStampCli (kind : String) (cents : Nat) (dateStr : String) (extra
         jStr "HKRules.Rules.Cap117.StampDuty.scale2_ge_scale3_post2026"
       ])
     ]
+  else if kind == "scale1_part2" then
+    let duty := evalScale1Part2 cents
+    let s3Duty := evalScale3Post2026 cents
+    let band := describeScale1Part2Band cents
+    jObj [
+      ("ok", jBool true),
+      ("rule_id", jStr "cap117.avd.scale1_part2"),
+      ("effective_date_used", jStr d.toISO),
+      ("regime_applied", jStr "Historical Cap. 117 First Schedule Head 1(1)/(1A) Part 2 of Scale 1 (1.5% to 8.5%; 2013-02-23 to 2016-11-04 residential / 2013-02-23 to 2020-11-25 non-residential; repealed 2020-11-26)"),
+      ("consideration_cents", jNat cents),
+      ("duty_cents", jNat duty),
+      ("duty_hkd", jStr (formatHKD duty)),
+      ("scale3_duty_cents", jNat s3Duty),
+      ("band_explanation", jStr band),
+      ("lean_theorems", jArr [
+        jStr "HKRules.Rules.Cap117.StampDuty.scale1Part2_whole_dollar",
+        jStr "HKRules.Rules.Cap117.StampDuty.scale1Part2_govhk_schedule_benchmarks",
+        jStr "HKRules.Rules.Cap117.StampDuty.scale1Part2_legco_rounding_1hkd_anomaly",
+        jStr "HKRules.Rules.Cap117.StampDuty.scale1Part2_monotone",
+        jStr "HKRules.Rules.Cap117.StampDuty.scale1Part2_monotone_hk10",
+        jStr "HKRules.Rules.Cap117.StampDuty.scale1Part2_ge_scale3_above_6600hkd"
+      ])
+    ]
   else if kind == "stock" then
     let br := evalStockTransfer cents extraNat true
     jObj [

@@ -109,6 +109,71 @@ def eval_scale3_post2026(p: int) -> int:
     return ceil_div_dollar_cents(p * 17, 40_000)
 
 
+S1P2_2M = 200_000_000
+S1P2_2_17647M = 217_647_000
+S1P2_3M = 300_000_000
+S1P2_3_29033M = 329_033_000
+S1P2_4M = 400_000_000
+S1P2_4_42858M = 442_858_000
+S1P2_6M = 600_000_000
+S1P2_6_72M = 672_000_000
+S1P2_20M = 2_000_000_000
+S1P2_21_73913M = 2_173_913_000
+
+
+def eval_scale1_part2(p: int) -> int:
+    """Evaluate historical Cap. 117 First Schedule Head 1(1)/(1A) Part 2 of Scale 1 (1.5% to 8.5%).
+
+    In force 2013-02-23 to 2016-11-04 (residential; replaced 2016-11-05 and aligned to Scale 2
+    since 2024-02-28) and 2013-02-23 to 2020-11-25 (non-residential); repealed 2020-11-26.
+    """
+    if p <= S1P2_2M:
+        return ceil_div_dollar_cents(p * 3, 20_000)
+    if p <= S1P2_2_17647M:
+        return 3_000_000 + ceil_div_dollar_cents(p - S1P2_2M, 500)
+    if p <= S1P2_3M:
+        return ceil_div_dollar_cents(p * 3, 10_000)
+    if p <= S1P2_3_29033M:
+        return 9_000_000 + ceil_div_dollar_cents(p - S1P2_3M, 500)
+    if p <= S1P2_4M:
+        return ceil_div_dollar_cents(p * 9, 20_000)
+    if p <= S1P2_4_42858M:
+        return 18_000_000 + ceil_div_dollar_cents(p - S1P2_4M, 500)
+    if p <= S1P2_6M:
+        return ceil_div_dollar_cents(p * 3, 5_000)
+    if p <= S1P2_6_72M:
+        return 36_000_000 + ceil_div_dollar_cents(p - S1P2_6M, 500)
+    if p <= S1P2_20M:
+        return ceil_div_dollar_cents(p * 3, 4_000)
+    if p <= S1P2_21_73913M:
+        return 150_000_000 + ceil_div_dollar_cents(p - S1P2_20M, 500)
+    return ceil_div_dollar_cents(p * 17, 20_000)
+
+
+def describe_scale1_part2_band(p: int) -> str:
+    if p <= S1P2_2M:
+        return "Up to HK$2,000,000: 1.5% rounded up to nearest HK$1"
+    if p <= S1P2_2_17647M:
+        return "Marginal relief HK$2,000,001 to HK$2,176,470: HK$30,000 + 20% of excess over HK$2,000,000"
+    if p <= S1P2_3M:
+        return "HK$2,176,471 to HK$3,000,000: 3.0% rounded up to nearest HK$1"
+    if p <= S1P2_3_29033M:
+        return "Marginal relief HK$3,000,001 to HK$3,290,330: HK$90,000 + 20% of excess over HK$3,000,000"
+    if p <= S1P2_4M:
+        return "HK$3,290,331 to HK$4,000,000: 4.5% rounded up to nearest HK$1"
+    if p <= S1P2_4_42858M:
+        return "Marginal relief HK$4,000,001 to HK$4,428,580: HK$180,000 + 20% of excess over HK$4,000,000"
+    if p <= S1P2_6M:
+        return "HK$4,428,581 to HK$6,000,000: 6.0% rounded up to nearest HK$1"
+    if p <= S1P2_6_72M:
+        return "Marginal relief HK$6,000,001 to HK$6,720,000: HK$360,000 + 20% of excess over HK$6,000,000"
+    if p <= S1P2_20M:
+        return "HK$6,720,001 to HK$20,000,000: 7.5% rounded up to nearest HK$1"
+    if p <= S1P2_21_73913M:
+        return "Marginal relief HK$20,000,001 to HK$21,739,130: HK$1,500,000 + 20% of excess over HK$20,000,000"
+    return "Above HK$21,739,130: 8.5% rounded up to nearest HK$1"
+
+
 def describe_scale2_post2026_band(p: int) -> str:
     if p <= B_4M:
         return "Up to HK$4,000,000: fixed HK$100"
@@ -415,7 +480,7 @@ def eval_housing(
 
 
 def eval_stamp(kind: str, cents: int, date_str: str, extra: int = 0) -> dict[str, Any]:
-    if kind not in ("residential", "non_residential", "stock", "lease"):
+    if kind not in ("residential", "non_residential", "scale1_part2", "stock", "lease"):
         raise ValueError(f"Unsupported instrument_type: {kind!r}")
     if cents < 0 or extra < 0:
         raise ValueError("Consideration and secondary amounts must be non-negative.")
@@ -467,6 +532,42 @@ def eval_stamp(kind: str, cents: int, date_str: str, extra: int = 0) -> dict[str
                 "HKRules.Rules.Cap117.StampDuty.scale2_ge_scale3_post2026",
             ],
         }
+    if kind == "scale1_part2":
+        duty = eval_scale1_part2(cents)
+        s3_duty = eval_scale3_post2026(cents)
+        band = describe_scale1_part2_band(cents)
+        res: dict[str, Any] = {
+            "ok": True,
+            "rule_id": "cap117.avd.scale1_part2",
+            "verification_tier": "tier3_lean4_proved",
+            "effective_date_used": d_iso,
+            "regime_applied": (
+                "Historical Cap. 117 First Schedule Head 1(1)/(1A) Part 2 of Scale 1 "
+                "(1.5% to 8.5%; 2013-02-23 to 2016-11-04 residential / "
+                "2013-02-23 to 2020-11-25 non-residential; repealed 2020-11-26)"
+            ),
+            "consideration_cents": cents,
+            "duty_cents": duty,
+            "duty_hkd": format_hkd(duty),
+            "scale3_duty_cents": s3_duty,
+            "band_explanation": band,
+            "lean_theorems": [
+                "HKRules.Rules.Cap117.StampDuty.scale1Part2_whole_dollar",
+                "HKRules.Rules.Cap117.StampDuty.scale1Part2_govhk_schedule_benchmarks",
+                "HKRules.Rules.Cap117.StampDuty.scale1Part2_legco_rounding_1hkd_anomaly",
+                "HKRules.Rules.Cap117.StampDuty.scale1Part2_monotone",
+                "HKRules.Rules.Cap117.StampDuty.scale1Part2_monotone_hk10",
+                "HKRules.Rules.Cap117.StampDuty.scale1Part2_ge_scale3_above_6600hkd",
+            ],
+        }
+        if d_key >= 20201126 or d_key < 20130223:
+            res["stale_weight_warning"] = (
+                f"Part 2 of Scale 1 (Cap. 117 First Schedule Head 1(1)/(1A)) was repealed on 2020-11-26 "
+                f"(residential replaced 2016-11-05 and aligned to Scale 2 since 2024-02-28; historical in-force "
+                f"window: 2013-02-23 to 2016-11-04 residential / 2013-02-23 to 2020-11-25 non-residential); "
+                f"execution_date {d_iso} is outside its in-force period."
+            )
+        return res
     if kind == "stock":
         base = cents if cents >= extra else extra
         per_side = 0 if base == 0 else ceil_div_dollar_cents(base, 100_000)

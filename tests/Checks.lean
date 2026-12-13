@@ -14,6 +14,12 @@ import HKRules
 #print axioms HKRules.Rules.Cap117.StampDuty.scale2Post2026_monotone
 #print axioms HKRules.Rules.Cap117.StampDuty.scale3Post2026_monotone
 #print axioms HKRules.Rules.Cap117.StampDuty.scale2_ge_scale3_post2026
+#print axioms HKRules.Rules.Cap117.StampDuty.scale1Part2_whole_dollar
+#print axioms HKRules.Rules.Cap117.StampDuty.scale1Part2_govhk_schedule_benchmarks
+#print axioms HKRules.Rules.Cap117.StampDuty.scale1Part2_legco_rounding_1hkd_anomaly
+#print axioms HKRules.Rules.Cap117.StampDuty.scale1Part2_monotone
+#print axioms HKRules.Rules.Cap117.StampDuty.scale1Part2_monotone_hk10
+#print axioms HKRules.Rules.Cap117.StampDuty.scale1Part2_ge_scale3_above_6600hkd
 #print axioms HKRules.Rules.Cap57.Continuous468.legacy18h_implies_post2026_17h
 #print axioms HKRules.Rules.Cap57.Continuous468.note1_first_three_weeks_exclusion_trap
 #print axioms HKRules.Rules.Cap57.Continuous468.rule468_rescues_week4_dip

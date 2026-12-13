@@ -457,6 +457,170 @@ def test_ha_housing_prh_hos_gsh_gates_and_boundaries() -> None:
         RATE_LIMITER.configure(limit_rpm=None)
 
 
+
+def test_cap117_scale1_part2_rates_and_boundaries() -> None:
+    suite_doc = json.loads((REPO_ROOT / "vectors" / "suites" / "cap117_scale1_part2.json").read_text(encoding="utf-8"))
+    for vec in suite_doc["vectors"]:
+        actual = execute_tool(vec["tool"], vec["input"])
+        assert actual["ok"] is True
+        for k, expected_val in vec["expect"].items():
+            assert actual[k] == expected_val, f"Vector {vec['id']} key {k}: expected {expected_val}, got {actual.get(k)}"
+    from server import engine
+
+    RATE_LIMITER.configure(limit_rpm=300)
+    TELEMETRY.reset()
+    client = TestClient(app)
+    try:
+        benchmarks = [
+            (0, 0),
+            (200_000_000, 3_000_000),
+            (210_000_000, 5_000_000),
+            (217_647_000, 6_529_400),
+            (300_000_000, 9_000_000),
+            (310_000_000, 11_000_000),
+            (400_000_000, 18_000_000),
+            (420_000_000, 22_000_000),
+            (600_000_000, 36_000_000),
+            (650_000_000, 46_000_000),
+            (2_000_000_000, 150_000_000),
+            (2_100_000_000, 170_000_000),
+            (2_173_913_000, 184_782_600),
+            (3_000_000_000, 255_000_000),
+        ]
+        for cents, exp_duty in benchmarks:
+            res = execute_tool(
+                "hk_stamp_duty_eval",
+                {
+                    "instrument_type": "scale1_part2",
+                    "consideration_cents": cents,
+                    "execution_date": "2019-06-01",
+                },
+            )
+            assert res["ok"] is True
+            assert res["rule_id"] == "cap117.avd.scale1_part2"
+            assert res["verification_tier"] == "tier3_lean4_proved"
+            assert res["duty_cents"] == exp_duty
+            assert res["duty_cents"] % 100 == 0
+            assert res["scale3_duty_cents"] == engine.eval_scale3_post2026(cents)
+            assert len(res["lean_theorems"]) == 6
+            assert res["fact_provenance"][0]["file"] == "facts/cap117_scale1_part2_historical.json"
+            assert "stale_weight_warning" not in res
+
+        # Historical in-force window (2013-02-23..2020-11-25) vs repealed/pre-effective dates
+        for in_force_date in ("2013-02-23", "2019-06-01", "2020-11-25"):
+            ok_hist = execute_tool(
+                "hk_stamp_duty_eval",
+                {
+                    "instrument_type": "scale1_part2",
+                    "consideration_cents": 200_000_000,
+                    "execution_date": in_force_date,
+                },
+            )
+            assert ok_hist["fact_provenance"][0]["file"] == "facts/cap117_scale1_part2_historical.json"
+            assert "stale_weight_warning" not in ok_hist
+
+        for out_of_force_date in ("2013-02-22", "2020-11-26", "2026-12-13"):
+            warn_hist = execute_tool(
+                "hk_stamp_duty_eval",
+                {
+                    "instrument_type": "scale1_part2",
+                    "consideration_cents": 200_000_000,
+                    "execution_date": out_of_force_date,
+                },
+            )
+            assert warn_hist["fact_provenance"][0]["file"] == "facts/cap117_scale1_part2_historical.json"
+            assert "stale_weight_warning" in warn_hist
+            assert "2020-11-26" in warn_hist["stale_weight_warning"]
+            assert "2016-11-05" in warn_hist["stale_weight_warning"]
+            assert "2024-02-28" in warn_hist["stale_weight_warning"]
+
+        # Legislative rounding HK$1 (100-cent) dip at HK$3,290,330 and HK$4,428,580
+        assert engine.eval_scale1_part2(329_033_000) == 14_806_600
+        assert engine.eval_scale1_part2(329_033_001) == 14_806_500
+        assert engine.eval_scale1_part2(329_033_333) == 14_806_500
+        assert engine.eval_scale1_part2(329_033_334) == 14_806_600
+
+        assert engine.eval_scale1_part2(442_858_000) == 26_571_600
+        assert engine.eval_scale1_part2(442_858_001) == 26_571_500
+        assert engine.eval_scale1_part2(442_858_333) == 26_571_500
+        assert engine.eval_scale1_part2(442_858_334) == 26_571_600
+
+        # Zero drop at all 8 other handoffs + universal HK$1-bounded monotonicity & HK$10 grid monotonicity
+        s1p2_thresholds = [
+            engine.S1P2_2M,
+            engine.S1P2_2_17647M,
+            engine.S1P2_3M,
+            engine.S1P2_3_29033M,
+            engine.S1P2_4M,
+            engine.S1P2_4_42858M,
+            engine.S1P2_6M,
+            engine.S1P2_6_72M,
+            engine.S1P2_20M,
+            engine.S1P2_21_73913M,
+        ]
+        for b in s1p2_thresholds:
+            if b not in (engine.S1P2_3_29033M, engine.S1P2_4_42858M):
+                assert engine.eval_scale1_part2(b) <= engine.eval_scale1_part2(b + 1)
+            for delta in (-1_000, -100, -1, 0, 1, 333, 334, 1_000):
+                p = b + delta
+                d_cur = engine.eval_scale1_part2(p)
+                d_next = engine.eval_scale1_part2(p + 1)
+                assert d_cur % 100 == 0
+                assert d_cur <= d_next + 100
+                assert engine.eval_scale3_post2026(p) <= d_cur
+            k = b // 1_000
+            assert engine.eval_scale1_part2((k - 1) * 1_000) <= engine.eval_scale1_part2(k * 1_000)
+            assert engine.eval_scale1_part2(k * 1_000) <= engine.eval_scale1_part2((k + 1) * 1_000)
+
+        # Exact HK$6,600.01 (660,001 cents) crossover against Scale 3 flat HK$100 band
+        assert engine.eval_scale1_part2(660_000) == 9_900 < engine.eval_scale3_post2026(660_000) == 10_000
+        assert engine.eval_scale1_part2(660_001) == 10_000 == engine.eval_scale3_post2026(660_001)
+
+        # MCP JSON-RPC & REST round-trips + HTTP 422 bad-input checks
+        mcp_resp = client.post(
+            "/mcp",
+            json={
+                "jsonrpc": "2.0",
+                "id": 77,
+                "method": "tools/call",
+                "params": {
+                    "name": "hk_stamp_duty_eval",
+                    "arguments": {
+                        "instrument_type": "scale1_part2",
+                        "consideration_cents": 2_500_000_000,
+                        "execution_date": "2019-06-01",
+                    },
+                },
+            },
+        )
+        assert mcp_resp.status_code == 200
+        mcp_sc = mcp_resp.json()["result"]["structuredContent"]
+        assert mcp_sc["duty_cents"] == 212_500_000
+        assert "stale_weight_warning" not in mcp_sc
+
+        rest_ok = client.post(
+            "/v1/eval/hk_stamp_duty_eval",
+            json={
+                "instrument_type": "scale1_part2",
+                "consideration_cents": 320_000_000,
+                "execution_date": "2026-12-13",
+            },
+        )
+        assert rest_ok.status_code == 200
+        assert rest_ok.json()["duty_cents"] == 13_000_000
+        assert "stale_weight_warning" in rest_ok.json()
+
+        for bad_payload in (
+            {"instrument_type": "scale1_part2", "consideration_cents": -1, "execution_date": "2026-12-13"},
+            {"instrument_type": "scale1_part2", "consideration_cents": 200_000_000.5, "execution_date": "2026-12-13"},
+            {"instrument_type": "scale1_part2", "consideration_cents": True, "execution_date": "2026-12-13"},
+            {"instrument_type": "scale1_part2", "consideration_cents": 200_000_000, "execution_date": "2026-02-29"},
+        ):
+            bad_resp = client.post("/v1/eval/hk_stamp_duty_eval", json=bad_payload)
+            assert bad_resp.status_code == 422, f"Expected 422 for {bad_payload}, got {bad_resp.status_code}"
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
+
 def test_jsonrpc_batch_limits_and_rate_limit_cost(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HK_RULES_TRUST_XFF", "1")
     RATE_LIMITER.configure(limit_rpm=3)
