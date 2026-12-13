@@ -180,6 +180,12 @@ TOOLS: list[dict[str, Any]] = [
                     "minimum": 0,
                     "description": "Total personal/married/child/parent allowances in cents (e.g. basic HK$132,000 = 13200000).",
                 },
+                "qdap_cents": {"type": "integer", "minimum": 0},
+                "tvc_cents": {"type": "integer", "minimum": 0},
+                "vhis_per_person_cents": {"type": "array", "items": {"type": "integer", "minimum": 0}, "maxItems": 32},
+                "self_education_cents": {"type": "integer", "minimum": 0},
+                "domestic_rent_cents": {"type": "integer", "minimum": 0},
+                "domestic_rent_newborn": {"type": "boolean"},
                 "two_tier_elected": {
                     "type": "boolean",
                     "description": "For profits_corp: whether connected-entity two-tiered 8.25% election applies.",
@@ -591,7 +597,24 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         ded = _req_int(arguments, "other_deductions_cents", default=0)
         allow = _req_int(arguments, "allowances_cents", default=0)
         two_tier = _req_bool(arguments, "two_tier_elected", default=True)
-        return engine.eval_tax(kind, gross, mpf, ded, allow, two_tier)
+        qdap = _req_int(arguments, "qdap_cents", default=0)
+        tvc = _req_int(arguments, "tvc_cents", default=0)
+        vhis = arguments.get("vhis_per_person_cents")
+        if vhis is None:
+            vhis = []
+        if not isinstance(vhis, list):
+            raise ValueError("vhis_per_person_cents must be a list of integers.")
+        if len(vhis) > 32:
+            raise ValueError("vhis_per_person_cents list length cannot exceed 32.")
+        for x in vhis:
+            if isinstance(x, bool) or not isinstance(x, int):
+                raise ValueError("vhis_per_person_cents elements must be integers (no booleans).")
+            if x < 0 or x > MAX_INT_BOUND:
+                raise ValueError(f"vhis_per_person_cents elements out of range (0..{MAX_INT_BOUND}).")
+        self_edu = _req_int(arguments, "self_education_cents", default=0)
+        rent = _req_int(arguments, "domestic_rent_cents", default=0)
+        rent_newborn = _req_bool(arguments, "domestic_rent_newborn", default=False)
+        return engine.eval_tax(kind, gross, mpf, ded, allow, two_tier, qdap, tvc, vhis, self_edu, rent, rent_newborn)
 
     if name == "hk_visa_eval":
         scheme = _req_enum(arguments, "scheme", ("qmas", "ttps"))

@@ -9,7 +9,9 @@
         "consideration_cents": 400000000,
         "execution_date": "2026-03-01"
       },
-      "expect": { "duty_cents": 10000 }
+      "expect": {
+        "duty_cents": 10000
+      }
     },
     {
       "id": "cap117_2026_4m6_marginal_notch",
@@ -19,7 +21,9 @@
         "consideration_cents": 460000000,
         "execution_date": "2026-12-13"
       },
-      "expect": { "duty_cents": 7750000 }
+      "expect": {
+        "duty_cents": 7750000
+      }
     },
     {
       "id": "cap117_legco_brief_100m_boundary",
@@ -29,7 +33,9 @@
         "consideration_cents": 10000000000,
         "execution_date": "2026-02-26"
       },
-      "expect": { "duty_cents": 425000000 }
+      "expect": {
+        "duty_cents": 425000000
+      }
     },
     {
       "id": "cap117_legco_brief_105m_notch_30pct",
@@ -39,7 +45,10 @@
         "consideration_cents": 10500000000,
         "execution_date": "2026-02-26"
       },
-      "expect": { "duty_cents": 575000000, "pre_20260226_duty_cents": 446250000 }
+      "expect": {
+        "duty_cents": 575000000,
+        "pre_20260226_duty_cents": 446250000
+      }
     },
     {
       "id": "cap117_legco_brief_110m_6_5pct",
@@ -49,7 +58,10 @@
         "consideration_cents": 11000000000,
         "execution_date": "2026-02-26"
       },
-      "expect": { "duty_cents": 715000000, "pre_20260226_duty_cents": 467500000 }
+      "expect": {
+        "duty_cents": 715000000,
+        "pre_20260226_duty_cents": 467500000
+      }
     },
     {
       "id": "cap117_pre_20260226_110m_historical_routing",
@@ -59,7 +71,9 @@
         "consideration_cents": 11000000000,
         "execution_date": "2026-02-25"
       },
-      "expect": { "duty_cents": 467500000 }
+      "expect": {
+        "duty_cents": 467500000
+      }
     },
     {
       "id": "cap117_stock_transfer_minimum_7hkd",
@@ -70,44 +84,89 @@
         "execution_date": "2026-12-13",
         "secondary_cents_or_band": 50000
       },
-      "expect": { "duty_cents": 700, "buyer_note_cents": 100, "seller_note_cents": 100, "instrument_cents": 500 }
+      "expect": {
+        "duty_cents": 700,
+        "buyer_note_cents": 100,
+        "seller_note_cents": 100,
+        "instrument_cents": 500
+      }
     },
     {
       "id": "cap57_468_week4_rolling_rescue",
       "tool": "hk_employment_eval",
       "input": {
         "weekly_records": [
-          { "week_end_date": "2026-02-01", "hours_tenths": 200 },
-          { "week_end_date": "2026-02-08", "hours_tenths": 200 },
-          { "week_end_date": "2026-02-15", "hours_tenths": 180 },
-          { "week_end_date": "2026-02-22", "hours_tenths": 100 }
+          {
+            "week_end_date": "2026-02-01",
+            "hours_tenths": 200
+          },
+          {
+            "week_end_date": "2026-02-08",
+            "hours_tenths": 200
+          },
+          {
+            "week_end_date": "2026-02-15",
+            "hours_tenths": 180
+          },
+          {
+            "week_end_date": "2026-02-22",
+            "hours_tenths": 100
+          }
         ]
       },
-      "expect": { "is_continuous_contract": true, "legacy_418_would_qualify": false }
+      "expect": {
+        "is_continuous_contract": true,
+        "legacy_418_would_qualify": false
+      }
     },
     {
       "id": "cap57_468_note1_first_3_weeks_trap",
       "tool": "hk_employment_eval",
       "input": {
         "weekly_records": [
-          { "week_end_date": "2026-02-01", "hours_tenths": 100 },
-          { "week_end_date": "2026-02-08", "hours_tenths": 100 },
-          { "week_end_date": "2026-02-15", "hours_tenths": 500 },
-          { "week_end_date": "2026-02-22", "hours_tenths": 200 }
+          {
+            "week_end_date": "2026-02-01",
+            "hours_tenths": 100
+          },
+          {
+            "week_end_date": "2026-02-08",
+            "hours_tenths": 100
+          },
+          {
+            "week_end_date": "2026-02-15",
+            "hours_tenths": 500
+          },
+          {
+            "week_end_date": "2026-02-22",
+            "hours_tenths": 200
+          }
         ]
       },
-      "expect": { "is_continuous_contract": false }
+      "expect": {
+        "is_continuous_contract": false
+      }
     },
     {
       "id": "cap57_straddle_jan17_vs_jan18_2026",
       "tool": "hk_employment_eval",
       "input": {
         "weekly_records": [
-          { "week_end_date": "2026-01-17", "hours_tenths": 175 },
-          { "week_end_date": "2026-01-24", "hours_tenths": 175 }
+          {
+            "week_end_date": "2026-01-17",
+            "hours_tenths": 175
+          },
+          {
+            "week_end_date": "2026-01-24",
+            "hours_tenths": 175
+          }
         ]
       },
-      "expect": { "week_verdicts": [false, true] }
+      "expect": {
+        "week_verdicts": [
+          false,
+          true
+        ]
+      }
     },
     {
       "id": "ird_salaries_tax_600k_single",
@@ -119,7 +178,10 @@
         "other_deductions_cents": 0,
         "allowances_cents": 13200000
       },
-      "expect": { "tax_payable_cents": 5850000, "standard_rate_capped": false }
+      "expect": {
+        "tax_payable_cents": 5850000,
+        "standard_rate_capped": false
+      }
     },
     {
       "id": "ird_profits_tax_corp_3m_two_tier",
@@ -129,7 +191,10 @@
         "gross_or_profits_cents": 300000000,
         "two_tier_elected": true
       },
-      "expect": { "tax_payable_cents": 33000000, "two_tier_savings_cents": 16500000 }
+      "expect": {
+        "tax_payable_cents": 33000000,
+        "two_tier_savings_cents": 16500000
+      }
     },
     {
       "id": "immd_ttps_catA_2_5m_36months",
@@ -141,7 +206,11 @@
         "graduated_within_5_years": false,
         "work_experience_years": 0
       },
-      "expect": { "eligible": true, "category": "Category A", "initial_stay_months": 36 }
+      "expect": {
+        "eligible": true,
+        "category": "Category A",
+        "initial_stay_months": 36
+      }
     },
     {
       "id": "immd_qmas_6_of_12_threshold",
@@ -149,9 +218,25 @@
       "input": {
         "scheme": "qmas",
         "qmas_prerequisites_all_met": true,
-        "qmas_criteria_flags": [true, true, false, true, true, true, false, true, false, false, false, false]
+        "qmas_criteria_flags": [
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          false,
+          true,
+          false,
+          false,
+          false,
+          false
+        ]
       },
-      "expect": { "eligible": true, "criteria_met": 6 }
+      "expect": {
+        "eligible": true,
+        "criteria_met": 6
+      }
     },
     {
       "id": "cap622_nar1_saturday_does_not_extend_trap",
@@ -162,7 +247,12 @@
         "submission_date": "2026-06-15",
         "company_category": "private"
       },
-      "expect": { "raw_42d_due_date": "2026-06-13", "effective_on_time_due_date": "2026-06-13", "is_on_time": false, "fee_cents": 87000 }
+      "expect": {
+        "raw_42d_due_date": "2026-06-13",
+        "effective_on_time_due_date": "2026-06-13",
+        "is_on_time": false,
+        "fee_cents": 87000
+      }
     },
     {
       "id": "cap622_nar1_christmas_holiday_rollover_1823",
@@ -173,7 +263,101 @@
         "submission_date": "2026-12-28",
         "company_category": "private"
       },
-      "expect": { "raw_42d_due_date": "2026-12-25", "effective_on_time_due_date": "2026-12-28", "is_on_time": true, "fee_cents": 10500 }
+      "expect": {
+        "raw_42d_due_date": "2026-12-25",
+        "effective_on_time_due_date": "2026-12-28",
+        "is_on_time": true,
+        "fee_cents": 10500
+      }
+    },
+    {
+      "id": "ird_salaries_qdap_tvc_shared_cap",
+      "tool": "hk_tax_eval",
+      "input": {
+        "tax_type": "salaries",
+        "gross_or_profits_cents": 30000000,
+        "qdap_cents": 4000000,
+        "tvc_cents": 3000000,
+        "allowances_cents": 13200000
+      },
+      "expect": {
+        "tax_payable_cents": 480000
+      }
+    },
+    {
+      "id": "ird_salaries_vhis_per_person_cap",
+      "tool": "hk_tax_eval",
+      "input": {
+        "tax_type": "salaries",
+        "gross_or_profits_cents": 30000000,
+        "vhis_per_person_cents": [
+          900000,
+          700000
+        ],
+        "allowances_cents": 13200000
+      },
+      "expect": {
+        "tax_payable_cents": 942000
+      }
+    },
+    {
+      "id": "ird_salaries_self_education_cap",
+      "tool": "hk_tax_eval",
+      "input": {
+        "tax_type": "salaries",
+        "gross_or_profits_cents": 30000000,
+        "self_education_cents": 11000000,
+        "allowances_cents": 13200000
+      },
+      "expect": {
+        "tax_payable_cents": 208000
+      }
+    },
+    {
+      "id": "ird_salaries_domestic_rent_newborn_cap",
+      "tool": "hk_tax_eval",
+      "input": {
+        "tax_type": "salaries",
+        "gross_or_profits_cents": 30000000,
+        "domestic_rent_cents": 11000000,
+        "domestic_rent_newborn": true,
+        "allowances_cents": 13200000
+      },
+      "expect": {
+        "tax_payable_cents": 148000
+      }
+    },
+    {
+      "id": "ird_salaries_domestic_rent_basic_cap_clamp",
+      "tool": "hk_tax_eval",
+      "input": {
+        "tax_type": "salaries",
+        "gross_or_profits_cents": 30000000,
+        "domestic_rent_cents": 10000001,
+        "domestic_rent_newborn": false,
+        "allowances_cents": 13200000
+      },
+      "expect": {
+        "tax_payable_cents": 208000,
+        "capped_domestic_rent_cents": 10000000,
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "ird_salaries_domestic_rent_newborn_cap_clamp",
+      "tool": "hk_tax_eval",
+      "input": {
+        "tax_type": "salaries",
+        "gross_or_profits_cents": 30000000,
+        "domestic_rent_cents": 12000001,
+        "domestic_rent_newborn": true,
+        "allowances_cents": 13200000
+      },
+      "expect": {
+        "tax_payable_cents": 96000,
+        "capped_domestic_rent_cents": 12000000,
+        "verification_tier": "tier1_official_vectors"
+      }
     }
   ]
 }

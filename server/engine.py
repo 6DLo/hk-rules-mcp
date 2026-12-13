@@ -299,14 +299,29 @@ def eval_tax(
     ded: int = 0,
     allow: int = 0,
     two_tier: bool = True,
+    qdap: int = 0,
+    tvc: int = 0,
+    vhis: list[int] | None = None,
+    self_education: int = 0,
+    domestic_rent: int = 0,
+    domestic_rent_newborn: bool = False,
 ) -> dict[str, Any]:
+    if vhis is None:
+        vhis = []
     if kind not in ("salaries", "profits"):
         raise ValueError(f"Unsupported tax_type: {kind!r}")
-    if gross < 0 or mpf < 0 or ded < 0 or allow < 0:
+    if gross < 0 or mpf < 0 or ded < 0 or allow < 0 or qdap < 0 or tvc < 0 or self_education < 0 or domestic_rent < 0:
         raise ValueError("Tax income, deductions, MPF, and allowances must be non-negative.")
+    if any(v < 0 for v in vhis):
+        raise ValueError("VHIS premiums must be non-negative.")
     if kind == "salaries":
         mpf_ded = mpf if mpf <= 1_800_000 else 1_800_000
-        net_inc = max(0, gross - (mpf_ded + ded))
+        capped_qdap_tvc = min(qdap + tvc, 6_000_000)
+        capped_vhis = sum(min(v, 800_000) for v in vhis)
+        capped_self_edu = min(self_education, 10_000_000)
+        rent_cap = 12_000_000 if domestic_rent_newborn else 10_000_000
+        capped_rent = min(domestic_rent, rent_cap)
+        net_inc = max(0, gross - (mpf_ded + ded + capped_qdap_tvc + capped_vhis + capped_self_edu + capped_rent))
         nci = max(0, net_inc - allow)
         if nci <= 5_000_000:
             prog = (nci * 2) // 100
@@ -325,16 +340,24 @@ def eval_tax(
             std = 75_000_000 + ((net_inc - 500_000_000) * 16) // 100
 
         payable = prog if prog <= std else std
+        
+        is_tier1 = qdap > 0 or tvc > 0 or any(v > 0 for v in vhis) or self_education > 0 or domestic_rent > 0 or domestic_rent_newborn
+        tier = "tier1_official_vectors" if is_tier1 else "tier3_lean4_proved"
+        
         return {
             "ok": True,
             "rule_id": "ird.salaries_tax.2026_27",
-            "verification_tier": "tier3_lean4_proved",
+            "verification_tier": tier,
             "regime_applied": "IRD 2025/26 & 2026/27 Salaries Tax (lower of 2%-17% progressive vs 15%/16% standard)",
             "tax_payable_cents": payable,
             "tax_payable_hkd": format_hkd(payable),
             "progressive_cents": prog,
             "standard_rate_cents": std,
             "standard_rate_capped": std < prog,
+            "capped_qdap_tvc_cents": capped_qdap_tvc,
+            "capped_vhis_cents": capped_vhis,
+            "capped_self_education_cents": capped_self_edu,
+            "capped_domestic_rent_cents": capped_rent,
             "lean_theorems": [
                 "HKRules.Rules.IRD.Tax2026.salaries_tax_never_exceeds_standard_rate",
                 "HKRules.Rules.IRD.Tax2026.salaries_progressive_monotone",
