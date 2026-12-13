@@ -1,0 +1,15 @@
+# hk-rules-mcp: Verifiable Hong Kong Statutory Rules & Live Govt Fact Bridge
+
+> Open-source Lean 4.36.0 (`0` unproven assumptions) formalization + Model Context Protocol (MCP) server for post-2025/2026 Hong Kong statutory calculations and live DATA.GOV.HK calendar rules.
+
+## Active Post-Cutoff Regime Traps Protected
+- **Cap. 117 Stamp Duty (Effective 26 February 2026)**: Residential Scale 1 Part 1 & Scale 2 top tiers raised to 6.5% over HK$100M (with HK$4.25M + 30% excess marginal relief from HK$100,000,001 to HK$109,574,470); Non-Residential Scale 3 capped at 4.25%; HK$100 fixed band up to HK$4,000,000; ceiling rounding to nearest HK$1.
+- **Cap. 57 Employment Continuous Contract '468' Rule (Effective 18 January 2026)**: Lowered single-week threshold from 18h to 17h and added 68h 4-week rolling window, subject to Labour Dept Note 1 (468 aggregate does NOT apply during first 3 weeks of new employment) and non-retrospective pre-2026-01-18 straddle weeks.
+- **Cap. 622 / Cap. 622K Form NAR1 Annual Return Fees & Deadlines**: Escalating private/guarantee tiers (HK$105 <=42d, HK$870 <=3m, HK$1,740 <=6m, HK$2,610 <=9m, HK$3,480 >9m); Saturday 42nd-day deadline does NOT extend, whereas Sundays/gazetted holidays (51 pinned 2025-2027 DATA.GOV.HK holidays, SHA-256 `2ea44ba57078a6f2...`) roll forward.
+- **IRD 2025/26 & 2026/27 Salaries & Corporate Profits Tax**: Lower-of progressive (2%-17%) vs two-tier standard rate (15%/16%), HK$18,000 MPF deduction cap, and two-tiered corporate Profits Tax (8.25% first HK$2M / 16.5% excess).
+- **ImmD Enhanced QMAS & TTPS**: 12-criterion QMAS General Points Test (6-of-12 minimum gate) and TTPS Cat A (HK$2.5M, 36-month initial stay) vs Cat B/C (24-month stay).
+
+## Machine-Readable Endpoints & Full Reference
+- Full pre-solved boundary tables: `llms-full.txt`
+- MCP Tools (`POST /mcp` or `--stdio`): `hk_stamp_duty_eval`, `hk_employment_eval`, `hk_tax_eval`, `hk_visa_eval`, `hk_deadline_penalty_eval`, `hk_rules_manifest`
+- Source & Lean 4 proofs: https://github.com/DUCKJAIII/hk-rules-mcp

@@ -1,0 +1,219 @@
+{
+  "dataset_id": "hk-dpo-1823-public-holidays",
+  "source_provider": "Digital Policy Office / 1823 (DATA.GOV.HK)",
+  "upstream_url": "https://www.1823.gov.hk/common/ical/en.json",
+  "upstream_raw_sha256": "8d797fb380825eec3f53fe456cc85ad30e2f91635675081abb671eca3bfd757d",
+  "retrieved_date": "2026-12-13",
+  "coverage_years": [
+    2025,
+    2026,
+    2027
+  ],
+  "holiday_count": 51,
+  "holidays": [
+    {
+      "date": "2025-01-01",
+      "summary": "The first day of January"
+    },
+    {
+      "date": "2025-01-29",
+      "summary": "Lunar New Year’s Day"
+    },
+    {
+      "date": "2025-01-30",
+      "summary": "The second day of Lunar New Year"
+    },
+    {
+      "date": "2025-01-31",
+      "summary": "The third day of Lunar New Year"
+    },
+    {
+      "date": "2025-04-04",
+      "summary": "Ching Ming Festival"
+    },
+    {
+      "date": "2025-04-18",
+      "summary": "Good Friday"
+    },
+    {
+      "date": "2025-04-19",
+      "summary": "The day following Good Friday"
+    },
+    {
+      "date": "2025-04-21",
+      "summary": "Easter Monday"
+    },
+    {
+      "date": "2025-05-01",
+      "summary": "Labour Day"
+    },
+    {
+      "date": "2025-05-05",
+      "summary": "The Birthday of the Buddha"
+    },
+    {
+      "date": "2025-05-31",
+      "summary": "Tuen Ng Festival"
+    },
+    {
+      "date": "2025-07-01",
+      "summary": "Hong Kong Special Administrative Region Establishment Day"
+    },
+    {
+      "date": "2025-10-01",
+      "summary": "National Day"
+    },
+    {
+      "date": "2025-10-07",
+      "summary": "The day following the Chinese Mid-Autumn Festival"
+    },
+    {
+      "date": "2025-10-29",
+      "summary": "Chung Yeung Festival"
+    },
+    {
+      "date": "2025-12-25",
+      "summary": "Christmas Day"
+    },
+    {
+      "date": "2025-12-26",
+      "summary": "The first weekday after Christmas Day"
+    },
+    {
+      "date": "2026-01-01",
+      "summary": "The first day of January"
+    },
+    {
+      "date": "2026-02-17",
+      "summary": "Lunar New Year’s Day"
+    },
+    {
+      "date": "2026-02-18",
+      "summary": "The second day of Lunar New Year"
+    },
+    {
+      "date": "2026-02-19",
+      "summary": "The third day of Lunar New Year"
+    },
+    {
+      "date": "2026-04-03",
+      "summary": "Good Friday"
+    },
+    {
+      "date": "2026-04-04",
+      "summary": "The day following Good Friday"
+    },
+    {
+      "date": "2026-04-06",
+      "summary": "The day following Ching Ming Festival"
+    },
+    {
+      "date": "2026-04-07",
+      "summary": "The day following Easter Monday"
+    },
+    {
+      "date": "2026-05-01",
+      "summary": "Labour Day"
+    },
+    {
+      "date": "2026-05-25",
+      "summary": "The day following the Birthday of the Buddha"
+    },
+    {
+      "date": "2026-06-19",
+      "summary": "Tuen Ng Festival"
+    },
+    {
+      "date": "2026-07-01",
+      "summary": "Hong Kong Special Administrative Region Establishment Day"
+    },
+    {
+      "date": "2026-09-26",
+      "summary": "The day following the Chinese Mid-Autumn Festival"
+    },
+    {
+      "date": "2026-10-01",
+      "summary": "National Day"
+    },
+    {
+      "date": "2026-10-19",
+      "summary": "The day following Chung Yeung Festival"
+    },
+    {
+      "date": "2026-12-25",
+      "summary": "Christmas Day"
+    },
+    {
+      "date": "2026-12-26",
+      "summary": "The first weekday after Christmas Day"
+    },
+    {
+      "date": "2027-01-01",
+      "summary": "The first day of January"
+    },
+    {
+      "date": "2027-02-06",
+      "summary": "Lunar New Year's Day"
+    },
+    {
+      "date": "2027-02-08",
+      "summary": "The third day of Lunar New Year"
+    },
+    {
+      "date": "2027-02-09",
+      "summary": "The fourth day of Lunar New Year"
+    },
+    {
+      "date": "2027-03-26",
+      "summary": "Good Friday"
+    },
+    {
+      "date": "2027-03-27",
+      "summary": "The day following Good Friday"
+    },
+    {
+      "date": "2027-03-29",
+      "summary": "Easter Monday"
+    },
+    {
+      "date": "2027-04-05",
+      "summary": "Ching Ming Festival"
+    },
+    {
+      "date": "2027-05-01",
+      "summary": "Labour Day"
+    },
+    {
+      "date": "2027-05-13",
+      "summary": "The Birthday of the Buddha"
+    },
+    {
+      "date": "2027-06-09",
+      "summary": "Tuen Ng Festival"
+    },
+    {
+      "date": "2027-07-01",
+      "summary": "Hong Kong Special Administrative Region Establishment Day"
+    },
+    {
+      "date": "2027-09-16",
+      "summary": "The day following the Chinese Mid-Autumn Festival"
+    },
+    {
+      "date": "2027-10-01",
+      "summary": "National Day"
+    },
+    {
+      "date": "2027-10-08",
+      "summary": "Chung Yeung Festival"
+    },
+    {
+      "date": "2027-12-25",
+      "summary": "Christmas Day"
+    },
+    {
+      "date": "2027-12-27",
+      "summary": "The first weekday after Christmas Day"
+    }
+  ]
+}

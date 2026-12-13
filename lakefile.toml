@@ -1,0 +1,14 @@
+name = "hk-rules-mcp"
+version = "0.1.0"
+defaultTargets = ["HKRules", "Checks", "hk-rules"]
+
+[[lean_lib]]
+name = "HKRules"
+
+[[lean_lib]]
+name = "Checks"
+srcDir = "tests"
+
+[[lean_exe]]
+name = "hk-rules"
+root = "HKRules.Main"

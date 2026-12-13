@@ -1,0 +1,12 @@
+{
+  "dataset_id": "labour-cap57-continuous-contract-468-20260118",
+  "source_provider": "Labour Department (Employment (Amendment) Ordinance 2025)",
+  "upstream_url": "https://www.labour.gov.hk/eng/news/EAO2025.htm",
+  "retrieved_date": "2026-12-13",
+  "effective_date": "2026-01-18",
+  "weekly_threshold_hours": 17,
+  "four_week_aggregate_hours": 68,
+  "legacy_pre_20260118_weekly_hours": 18,
+  "first_three_weeks_468_applicable": false,
+  "retrospective": false
+}
