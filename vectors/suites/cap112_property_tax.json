@@ -1,0 +1,87 @@
+{
+  "vectors": [
+    {
+      "id": "ird_property_tax_standalone_360k_rent_vs_pa_mortgage_rescue",
+      "tool": "hk_tax_eval",
+      "input": {
+        "tax_type": "property",
+        "year_of_assessment": "2025/26",
+        "gross_rental_income_cents": 36000000,
+        "owner_paid_rates_cents": 1500000,
+        "rental_mortgage_interest_cents": 12000000,
+        "salaries_net_income_before_allowances_cents": 0,
+        "personal_allowances_cents": 13200000
+      },
+      "expect": {
+        "rule_id": "ird.property_tax.vs_pa_2026",
+        "verification_tier": "tier2_boundary_swept",
+        "year_of_assessment": "2025/26",
+        "personal_allowances_cents": 13200000,
+        "assessable_value_after_rates_cents": 34500000,
+        "statutory_20pct_repairs_allowance_cents": 6900000,
+        "net_assessable_value_cents": 27600000,
+        "standalone_property_tax_cents": 4140000,
+        "personal_assessment_total_tax_cents": 48000,
+        "recommended_election": "personal_assessment",
+        "election_savings_cents": 4092000
+      }
+    },
+    {
+      "id": "ird_property_tax_pa_mortgage_interest_clamped_to_nav",
+      "tool": "hk_tax_eval",
+      "input": {
+        "tax_type": "property",
+        "year_of_assessment": "2026/27",
+        "gross_rental_income_cents": 15000000,
+        "owner_paid_rates_cents": 0,
+        "rental_mortgage_interest_cents": 20000000,
+        "salaries_net_income_before_allowances_cents": 50000000
+      },
+      "expect": {
+        "year_of_assessment": "2026/27",
+        "personal_allowances_cents": 14500000,
+        "net_assessable_value_cents": 12000000,
+        "pa_deductible_mortgage_interest_cents": 12000000
+      }
+    },
+    {
+      "id": "ird_property_tax_high_earner_6m_separate_beats_pa_16pct",
+      "tool": "hk_tax_eval",
+      "input": {
+        "tax_type": "property",
+        "year_of_assessment": "2026/27",
+        "gross_rental_income_cents": 60000000,
+        "rental_mortgage_interest_cents": 0,
+        "salaries_net_income_before_allowances_cents": 600000000
+      },
+      "expect": {
+        "year_of_assessment": "2026/27",
+        "personal_allowances_cents": 14500000,
+        "net_assessable_value_cents": 48000000,
+        "standalone_property_tax_cents": 7200000,
+        "recommended_election": "separate_assessments",
+        "election_savings_cents": 480000
+      }
+    },
+    {
+      "id": "ird_property_tax_2025_26_default_allowance_132k",
+      "tool": "hk_tax_eval",
+      "input": {
+        "tax_type": "property",
+        "year_of_assessment": "2025/26",
+        "gross_rental_income_cents": 18000000,
+        "rental_mortgage_interest_cents": 0,
+        "salaries_net_income_before_allowances_cents": 0
+      },
+      "expect": {
+        "year_of_assessment": "2025/26",
+        "personal_allowances_cents": 13200000,
+        "net_assessable_value_cents": 14400000,
+        "standalone_property_tax_cents": 2160000,
+        "personal_assessment_total_tax_cents": 24000,
+        "recommended_election": "personal_assessment",
+        "election_savings_cents": 2136000
+      }
+    }
+  ]
+}

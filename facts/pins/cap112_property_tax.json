@@ -1,0 +1,7 @@
+{
+  "file": "facts/cap112_property_tax.json",
+  "upstream_url": "https://www.ird.gov.hk/eng/tax/ind_ppt.htm",
+  "retrieved_date": "2026-12-13",
+  "sha256": "a0cce2f68123075378d79cc789c78a75fe31523031cd1f24ada007292772d231",
+  "bytes": 1246
+}

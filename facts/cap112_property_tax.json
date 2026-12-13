@@ -1,0 +1,45 @@
+{
+  "dataset_id": "ird-cap112-property-tax-and-personal-assessment-2025-2027",
+  "ordinance": "Inland Revenue Ordinance (Cap. 112) s.5, s.5B, Part 7 s.42(1), Schedule 2 & Schedule 4",
+  "source_provider": "Inland Revenue Department (IRD)",
+  "upstream_url": "https://www.ird.gov.hk/eng/tax/ind_ppt.htm",
+  "secondary_urls": [
+    "https://www.ird.gov.hk/eng/tax/ind_pa.htm",
+    "https://www.ird.gov.hk/eng/tax/ind_str.htm",
+    "https://www.budget.gov.hk/2026/eng/budget15.html"
+  ],
+  "retrieved_date": "2026-12-13",
+  "property_tax_flat_rate_pct": 15,
+  "statutory_repairs_allowance_pct": 20,
+  "standard_rate_two_tier": {
+    "threshold_cents": 500000000,
+    "lower_rate_pct": 15,
+    "upper_rate_pct": 16
+  },
+  "progressive_tax_bands_cents": [
+    {
+      "band_width_cents": 5000000,
+      "marginal_rate_pct": 2
+    },
+    {
+      "band_width_cents": 5000000,
+      "marginal_rate_pct": 6
+    },
+    {
+      "band_width_cents": 5000000,
+      "marginal_rate_pct": 10
+    },
+    {
+      "band_width_cents": 5000000,
+      "marginal_rate_pct": 14
+    },
+    {
+      "band_width_cents": null,
+      "marginal_rate_pct": 17
+    }
+  ],
+  "basic_allowance_by_year_of_assessment_cents": {
+    "2025/26": 13200000,
+    "2026/27": 14500000
+  }
+}
