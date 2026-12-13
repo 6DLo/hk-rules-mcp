@@ -1,0 +1,96 @@
+{
+  "dataset_id": "ird-cap310-business-registration-fee-and-levy-2023-2027",
+  "ordinance": "Business Registration Ordinance (Cap. 310) Schedules 1 & 2 & Revenue (Increase of Business Registration Fees) Order 2024",
+  "source_provider": "Inland Revenue Department (IRD)",
+  "upstream_url": "https://www.ird.gov.hk/eng/tax/bre_brf.htm",
+  "secondary_urls": [
+    "https://www.ird.gov.hk/eng/pdf/brfee_table.pdf"
+  ],
+  "retrieved_date": "2026-12-13",
+  "periods": [
+    {
+      "start_date": "2023-04-01",
+      "end_date": "2024-03-31",
+      "label": "2023/24 BR Fee & PWIF Levy Schedule (01.04.2023 - 31.03.2024)",
+      "main_1yr": {
+        "fee_cents": 200000,
+        "pwif_levy_cents": 15000
+      },
+      "main_3yr": {
+        "fee_cents": 520000,
+        "pwif_levy_cents": 45000
+      },
+      "branch_1yr": {
+        "fee_cents": 7300,
+        "pwif_levy_cents": 15000
+      },
+      "branch_3yr": {
+        "fee_cents": 18900,
+        "pwif_levy_cents": 45000
+      }
+    },
+    {
+      "start_date": "2024-04-01",
+      "end_date": "2025-03-31",
+      "label": "2024/25 BR Fee Increase & 2-Year PWIF Levy Waiver Year 1 (01.04.2024 - 31.03.2025)",
+      "main_1yr": {
+        "fee_cents": 220000,
+        "pwif_levy_cents": 0
+      },
+      "main_3yr": {
+        "fee_cents": 572000,
+        "pwif_levy_cents": 15000
+      },
+      "branch_1yr": {
+        "fee_cents": 8000,
+        "pwif_levy_cents": 0
+      },
+      "branch_3yr": {
+        "fee_cents": 20800,
+        "pwif_levy_cents": 15000
+      }
+    },
+    {
+      "start_date": "2025-04-01",
+      "end_date": "2026-03-31",
+      "label": "2025/26 BR Fee & 2-Year PWIF Levy Waiver Year 2 (01.04.2025 - 31.03.2026)",
+      "main_1yr": {
+        "fee_cents": 220000,
+        "pwif_levy_cents": 0
+      },
+      "main_3yr": {
+        "fee_cents": 572000,
+        "pwif_levy_cents": 30000
+      },
+      "branch_1yr": {
+        "fee_cents": 8000,
+        "pwif_levy_cents": 0
+      },
+      "branch_3yr": {
+        "fee_cents": 20800,
+        "pwif_levy_cents": 30000
+      }
+    },
+    {
+      "start_date": "2026-04-01",
+      "end_date": null,
+      "label": "Post-1 April 2026 BR Fee & Restored PWIF Levy Schedule (effective >= 01.04.2026)",
+      "main_1yr": {
+        "fee_cents": 220000,
+        "pwif_levy_cents": 15000
+      },
+      "main_3yr": {
+        "fee_cents": 572000,
+        "pwif_levy_cents": 45000
+      },
+      "branch_1yr": {
+        "fee_cents": 8000,
+        "pwif_levy_cents": 15000
+      },
+      "branch_3yr": {
+        "fee_cents": 20800,
+        "pwif_levy_cents": 45000
+      }
+    }
+  ]
+}

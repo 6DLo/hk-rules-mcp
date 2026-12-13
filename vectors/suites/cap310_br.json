@@ -1,0 +1,56 @@
+{
+  "vectors": [
+    {
+      "id": "cap310_post_apr2026_1yr_main_levy_restored_2350",
+      "tool": "hk_business_reg_eval",
+      "input": {
+        "certificate_scope": "main",
+        "validity_years": 1,
+        "application_mode": "renewal_or_non_cr_new",
+        "commencement_date": "2026-05-01"
+      },
+      "expect": {
+        "rule_id": "cap310.br.fee_and_levy",
+        "verification_tier": "tier2_boundary_swept",
+        "governing_date_used": "2026-05-01",
+        "fee_cents": 220000,
+        "pwif_levy_cents": 15000,
+        "total_payable_cents": 235000,
+        "total_payable_hkd": "HK$2350"
+      }
+    },
+    {
+      "id": "cap310_fy2025_3yr_main_partial_levy_6020",
+      "tool": "hk_business_reg_eval",
+      "input": {
+        "certificate_scope": "main",
+        "validity_years": 3,
+        "application_mode": "renewal_or_non_cr_new",
+        "commencement_date": "2025-06-01"
+      },
+      "expect": {
+        "fee_cents": 572000,
+        "pwif_levy_cents": 30000,
+        "total_payable_cents": 602000,
+        "total_payable_hkd": "HK$6020"
+      }
+    },
+    {
+      "id": "cap310_cr_incorporation_mar2026_straddle_2200",
+      "tool": "hk_business_reg_eval",
+      "input": {
+        "certificate_scope": "main",
+        "validity_years": 1,
+        "application_mode": "simultaneous_cr_incorporation",
+        "cr_submission_date": "2026-03-28",
+        "commencement_date": "2026-04-03"
+      },
+      "expect": {
+        "governing_date_used": "2026-03-28",
+        "fee_cents": 220000,
+        "pwif_levy_cents": 0,
+        "total_payable_cents": 220000
+      }
+    }
+  ]
+}
