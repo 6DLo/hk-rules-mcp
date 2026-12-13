@@ -8,9 +8,12 @@
 
 from __future__ import annotations
 
+import json
 import os
+import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -18,7 +21,32 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from server import engine  # noqa: E402
-from server.mcp_server import invoke_lean, resolve_binary  # noqa: E402
+
+
+def resolve_binary() -> Path:
+    override = os.environ.get("HK_RULES_BIN", "").strip()
+    if override:
+        p = Path(override)
+        if p.is_file():
+            return p
+    candidate = REPO_ROOT / ".lake" / "build" / "bin" / "hk-rules"
+    if candidate.is_file():
+        return candidate
+    raise FileNotFoundError(
+        f"Compiled Lean binary not found at {candidate}. Run `lake build` first."
+    )
+
+
+def invoke_lean(args: list[str]) -> dict[str, Any]:
+    binary = resolve_binary()
+    proc = subprocess.run(
+        [str(binary), *args],
+        check=True,
+        text=True,
+        capture_output=True,
+        timeout=10,
+    )
+    return json.loads(proc.stdout)
 
 
 def _has_lean_binary() -> bool:

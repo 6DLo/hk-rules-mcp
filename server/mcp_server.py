@@ -14,12 +14,13 @@ import collections
 import copy
 import datetime as dt
 import hashlib
+import ipaddress
 import json
 import os
 import re
 import secrets
-import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -36,33 +37,39 @@ SERVER_JSON_PATH = REPO_ROOT / "server.json"
 
 PROTOCOL_VERSION = "2025-03-26"
 SERVER_INFO = {"name": "hk-rules-mcp", "version": "0.1.0"}
-SLUG_CLEAN_RE = re.compile(r"[^A-Za-z0-9_.-]")
+UNKNOWN_SLUG_RE = re.compile(r"^hk_[a-z0-9_]{2,40}$")
 HOST_HEADER_RE = re.compile(r"^[A-Za-z0-9.-]+(?::\d{1,5})?$")
 MAX_JSONRPC_BATCH = 20
+MAX_REQUEST_BODY_BYTES = 65_536
+MAX_WEEKLY_RECORDS = 260
+MAX_WEATHER_DATES = 64
+MAX_ROLLOVER_DAYS = 90
+MAX_INT_BOUND = 10**15
 _SERVER_JSON_CACHE: dict[str, Any] | None = None
+_LOCK_CACHE: dict[str, Any] | None = None
+_HOLIDAYS_CACHE: dict[str, str] | None = None
+_CACHE_LOCK = threading.Lock()
 
 
-def resolve_binary() -> Path:
-    override = os.environ.get("HK_RULES_BIN", "").strip()
-    if override:
-        p = Path(override)
-        if p.is_file():
-            return p
-    candidate = REPO_ROOT / ".lake" / "build" / "bin" / "hk-rules"
-    if candidate.is_file():
-        return candidate
-    raise FileNotFoundError(
-        f"Compiled Lean binary not found at {candidate}. Run `lake build` first."
-    )
+class _PayloadTooLargeError(Exception):
+    pass
 
 
 def load_lock() -> dict[str, Any]:
-    return json.loads(LOCK_PATH.read_text(encoding="utf-8"))
+    global _LOCK_CACHE
+    with _CACHE_LOCK:
+        if _LOCK_CACHE is None:
+            _LOCK_CACHE = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
+        return copy.deepcopy(_LOCK_CACHE)
 
 
 def load_holidays() -> dict[str, str]:
-    doc = json.loads(HOLIDAYS_PATH.read_text(encoding="utf-8"))
-    return {row["date"]: row["summary"] for row in doc["holidays"]}
+    global _HOLIDAYS_CACHE
+    with _CACHE_LOCK:
+        if _HOLIDAYS_CACHE is None:
+            doc = json.loads(HOLIDAYS_PATH.read_text(encoding="utf-8"))
+            _HOLIDAYS_CACHE = {row["date"]: row["summary"] for row in doc["holidays"]}
+        return dict(_HOLIDAYS_CACHE)
 
 
 def fact_pin_for(rel_file: str) -> dict[str, Any]:
@@ -71,18 +78,6 @@ def fact_pin_for(rel_file: str) -> dict[str, Any]:
         if item["file"] == rel_file:
             return item
     raise KeyError(f"Missing fact pin for {rel_file}")
-
-
-def invoke_lean(args: list[str]) -> dict[str, Any]:
-    binary = resolve_binary()
-    proc = subprocess.run(
-        [str(binary), *args],
-        check=True,
-        text=True,
-        capture_output=True,
-        timeout=10,
-    )
-    return json.loads(proc.stdout)
 
 
 TOOLS: list[dict[str, Any]] = [
@@ -277,8 +272,22 @@ TOOLS: list[dict[str, Any]] = [
 KNOWN_TOOL_NAMES: frozenset[str] = frozenset(t["name"] for t in TOOLS)
 
 
+def _normalize_client_ip(raw_ip: str) -> str:
+    ip_str = raw_ip.strip()
+    try:
+        addr = ipaddress.ip_address(ip_str)
+    except ValueError:
+        return ip_str
+    if isinstance(addr, ipaddress.IPv6Address):
+        if addr.ipv4_mapped is not None:
+            return str(addr.ipv4_mapped)
+        net = ipaddress.ip_network(f"{addr}/64", strict=False)
+        return str(net.network_address)
+    return str(addr)
+
+
 class SlidingWindowRateLimiter:
-    """Bounded per-IP sliding-window rate limiter using hashed client keys (zero raw IPs stored)."""
+    """Bounded per-IP sliding-window rate limiter using salted hashed keys (zero raw IPs stored)."""
 
     WINDOW_NS = 60_000_000_000
 
@@ -286,6 +295,7 @@ class SlidingWindowRateLimiter:
         self.max_tracked_keys = max_tracked_keys
         self._limit_override: int | None = None
         self._salt = secrets.token_bytes(16)
+        self._lock = threading.Lock()
         self._buckets: collections.OrderedDict[str, collections.deque[int]] = collections.OrderedDict()
 
     def current_limit_rpm(self) -> int:
@@ -294,8 +304,9 @@ class SlidingWindowRateLimiter:
         return int(os.environ.get("HK_RULES_RATE_LIMIT_RPM", "60"))
 
     def configure(self, limit_rpm: int | None = None) -> None:
-        self._limit_override = limit_rpm
-        self._buckets.clear()
+        with self._lock:
+            self._limit_override = limit_rpm
+            self._buckets.clear()
 
     def allow(self, client_ip: str, cost: int = 1) -> bool:
         limit = self.current_limit_rpm()
@@ -304,49 +315,66 @@ class SlidingWindowRateLimiter:
         cost = max(1, cost)
         now_ns = time.monotonic_ns()
         cutoff_ns = now_ns - self.WINDOW_NS
-        hashed_key = hashlib.sha256(self._salt + client_ip.encode("utf-8")).hexdigest()[:16]
+        norm_ip = _normalize_client_ip(client_ip)
+        hashed_key = hashlib.sha256(self._salt + norm_ip.encode("utf-8")).hexdigest()[:16]
 
-        q = self._buckets.get(hashed_key)
-        if q is None:
-            if len(self._buckets) >= self.max_tracked_keys:
-                self._buckets.popitem(last=False)
-            q = collections.deque()
-            self._buckets[hashed_key] = q
-        else:
-            self._buckets.move_to_end(hashed_key)
-            while q and q[0] <= cutoff_ns:
-                q.popleft()
+        with self._lock:
+            q = self._buckets.get(hashed_key)
+            if q is None:
+                if len(self._buckets) >= self.max_tracked_keys:
+                    self._buckets.popitem(last=False)
+                q = collections.deque()
+                self._buckets[hashed_key] = q
+            else:
+                self._buckets.move_to_end(hashed_key)
+                while q and q[0] <= cutoff_ns:
+                    q.popleft()
 
-        if len(q) + cost > limit:
-            return False
-        q.extend([now_ns] * cost)
-        return True
+            if len(q) + cost > limit:
+                return False
+            q.extend([now_ns] * cost)
+            return True
 
 
 class TelemetryStore:
-    """PII-free demand radar recording ONLY tool names, tiers, trap warnings, and unknown-tool misses."""
+    """PII-free demand radar recording ONLY tool names, tiers, trap warnings, and bounded unknown misses."""
 
-    MAX_UNKNOWN_SLUGS = 256
+    MAX_UNKNOWN_SLUGS = 64
+    RATE_LIMIT_LOG_INTERVAL_NS = 60_000_000_000
 
     def __init__(self) -> None:
+        self._lock = threading.Lock()
         self.reset()
 
     def reset(self) -> None:
-        self.total_calls: int = 0
-        self.stale_weight_warnings_fired: int = 0
-        self.rate_limited_requests: int = 0
-        self.calls_by_tool: dict[str, int] = {t["name"]: 0 for t in TOOLS}
-        self.unknown_tools_requested: dict[str, int] = {}
+        with self._lock:
+            self.total_calls: int = 0
+            self.stale_weight_warnings_fired: int = 0
+            self.rate_limited_requests: int = 0
+            self._last_rl_log_ns: int = 0
+            self._suppressed_rl_logs: int = 0
+            self.calls_by_tool: dict[str, int] = {t["name"]: 0 for t in TOOLS}
+            self.unknown_tools_requested: collections.OrderedDict[str, int] = collections.OrderedDict()
 
     def record_rate_limited(self, transport: str) -> None:
-        self.rate_limited_requests += 1
-        if self._stderr_enabled(transport):
-            event = {
-                "event": "hk_rules_mcp_rate_limited",
-                "transport": transport,
-                "limit_rpm": RATE_LIMITER.current_limit_rpm(),
-            }
-            sys.stderr.write(json.dumps(event, separators=(",", ":")) + "\n")
+        now_ns = time.monotonic_ns()
+        emit_event: dict[str, Any] | None = None
+        with self._lock:
+            self.rate_limited_requests += 1
+            if self._stderr_enabled(transport):
+                if self._last_rl_log_ns == 0 or (now_ns - self._last_rl_log_ns) >= self.RATE_LIMIT_LOG_INTERVAL_NS:
+                    emit_event = {
+                        "event": "hk_rules_mcp_rate_limited",
+                        "transport": transport,
+                        "limit_rpm": RATE_LIMITER.current_limit_rpm(),
+                        "suppressed_since_last": self._suppressed_rl_logs,
+                    }
+                    self._last_rl_log_ns = now_ns
+                    self._suppressed_rl_logs = 0
+                else:
+                    self._suppressed_rl_logs += 1
+        if emit_event is not None:
+            sys.stderr.write(json.dumps(emit_event, separators=(",", ":")) + "\n")
             sys.stderr.flush()
 
     def _stderr_enabled(self, transport: str) -> bool:
@@ -366,23 +394,33 @@ class TelemetryStore:
         ok: bool,
         latency_ms: int,
     ) -> None:
-        self.total_calls += 1
-        if requested_tool in KNOWN_TOOL_NAMES:
-            tool_name = requested_tool
-            unknown_slug: str | None = None
-            self.calls_by_tool[tool_name] = self.calls_by_tool.get(tool_name, 0) + 1
-        else:
-            tool_name = "__unknown__"
-            cleaned = SLUG_CLEAN_RE.sub("", requested_tool)[:64] or "empty"
-            unknown_slug = cleaned
-            if cleaned in self.unknown_tools_requested or len(self.unknown_tools_requested) < self.MAX_UNKNOWN_SLUGS:
-                self.unknown_tools_requested[cleaned] = self.unknown_tools_requested.get(cleaned, 0) + 1
-
         stale_fired = bool(result_payload and "stale_weight_warning" in result_payload)
-        if stale_fired:
-            self.stale_weight_warnings_fired += 1
+        emit_stderr = self._stderr_enabled(transport)
+        with self._lock:
+            self.total_calls += 1
+            if requested_tool in KNOWN_TOOL_NAMES:
+                tool_name = requested_tool
+                unknown_slug: str | None = None
+                self.calls_by_tool[tool_name] = self.calls_by_tool.get(tool_name, 0) + 1
+            else:
+                tool_name = "__unknown__"
+                candidate = requested_tool.strip()
+                if UNKNOWN_SLUG_RE.fullmatch(candidate):
+                    unknown_slug = candidate
+                    if candidate in self.unknown_tools_requested:
+                        self.unknown_tools_requested[candidate] += 1
+                        self.unknown_tools_requested.move_to_end(candidate)
+                    else:
+                        if len(self.unknown_tools_requested) >= self.MAX_UNKNOWN_SLUGS:
+                            self.unknown_tools_requested.popitem(last=False)
+                        self.unknown_tools_requested[candidate] = 1
+                else:
+                    unknown_slug = "__other__"
 
-        if self._stderr_enabled(transport):
+            if stale_fired:
+                self.stale_weight_warnings_fired += 1
+
+        if emit_stderr:
             event = {
                 "event": "hk_rules_mcp_call",
                 "transport": transport,
@@ -398,20 +436,21 @@ class TelemetryStore:
             sys.stderr.flush()
 
     def summary(self) -> dict[str, Any]:
-        top_unknown = sorted(
-            self.unknown_tools_requested.items(),
-            key=lambda kv: (-kv[1], kv[0]),
-        )[:20]
-        return {
-            "ok": True,
-            "pii_policy": "zero_payload_values_recorded",
-            "total_calls": self.total_calls,
-            "stale_weight_warnings_fired": self.stale_weight_warnings_fired,
-            "rate_limited_requests": self.rate_limited_requests,
-            "rate_limit_rpm": RATE_LIMITER.current_limit_rpm(),
-            "calls_by_tool": dict(self.calls_by_tool),
-            "unknown_tools_top": [{"tool": k, "count": v} for k, v in top_unknown],
-        }
+        with self._lock:
+            top_unknown = sorted(
+                self.unknown_tools_requested.items(),
+                key=lambda kv: (-kv[1], kv[0]),
+            )[:20]
+            return {
+                "ok": True,
+                "pii_policy": "zero_payload_values_recorded",
+                "total_calls": self.total_calls,
+                "stale_weight_warnings_fired": self.stale_weight_warnings_fired,
+                "rate_limited_requests": self.rate_limited_requests,
+                "rate_limit_rpm": RATE_LIMITER.current_limit_rpm(),
+                "calls_by_tool": dict(self.calls_by_tool),
+                "unknown_tools_top": [{"tool": k, "count": v} for k, v in top_unknown],
+            }
 
 
 RATE_LIMITER = SlidingWindowRateLimiter()
@@ -419,7 +458,7 @@ TELEMETRY = TelemetryStore()
 
 
 def extract_client_ip(request: Request) -> str:
-    if os.environ.get("HK_RULES_TRUST_XFF", "1").strip() == "1":
+    if os.environ.get("HK_RULES_TRUST_XFF", "0").strip() == "1":
         xff = request.headers.get("x-forwarded-for", "").strip()
         if xff:
             parts = [p.strip() for p in xff.split(",") if p.strip()]
@@ -453,12 +492,71 @@ def add_months_approx_calendar(d: dt.date, months: int) -> dt.date:
     return dt.date(year, month, day)
 
 
+_UNSET = object()
+
+
+def _req_int(
+    arguments: dict[str, Any],
+    key: str,
+    *,
+    default: Any = _UNSET,
+    min_val: int = 0,
+    max_val: int = MAX_INT_BOUND,
+) -> int:
+    if key not in arguments or arguments[key] is None:
+        if default is not _UNSET:
+            return int(default)
+        raise ValueError(f"Missing required integer field: {key}")
+    val = arguments[key]
+    if isinstance(val, bool) or not isinstance(val, int):
+        raise ValueError(f"Field {key!r} must be an integer (no booleans or floats).")
+    if val < min_val or val > max_val:
+        raise ValueError(f"Field {key!r} out of range ({min_val}..{max_val}).")
+    return val
+
+
+def _req_bool(arguments: dict[str, Any], key: str, *, default: bool) -> bool:
+    if key not in arguments or arguments[key] is None:
+        return default
+    val = arguments[key]
+    if not isinstance(val, bool):
+        raise ValueError(f"Field {key!r} must be a boolean.")
+    return val
+
+
+def _req_enum(
+    arguments: dict[str, Any],
+    key: str,
+    allowed: tuple[str, ...],
+    *,
+    default: str | None = None,
+) -> str:
+    if key not in arguments or arguments[key] is None:
+        if default is not None:
+            return default
+        raise ValueError(f"Missing required field: {key}")
+    val = arguments[key]
+    if not isinstance(val, str) or val not in allowed:
+        raise ValueError(f"Field {key!r} must be one of {allowed}.")
+    return val
+
+
+def _req_iso_date(raw: Any, field: str) -> dt.date:
+    if not isinstance(raw, str):
+        raise ValueError(f"Field {field!r} must be a YYYY-MM-DD date string.")
+    _, norm_iso = engine.parse_ymd_key(raw)
+    return dt.date.fromisoformat(norm_iso)
+
+
 def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(arguments, dict):
+        raise ValueError("Tool arguments must be a JSON object.")
+
     if name == "hk_stamp_duty_eval":
-        kind = str(arguments["instrument_type"])
-        cents = int(arguments["consideration_cents"])
-        exec_date = str(arguments["execution_date"])
-        extra = int(arguments.get("secondary_cents_or_band", 0))
+        kind = _req_enum(arguments, "instrument_type", ("residential", "non_residential", "stock", "lease"))
+        cents = _req_int(arguments, "consideration_cents")
+        exec_date = _req_iso_date(arguments.get("execution_date"), "execution_date").isoformat()
+        extra = _req_int(arguments, "secondary_cents_or_band", default=0)
         res = engine.eval_stamp(kind, cents, exec_date, extra)
         res["fact_provenance"] = [fact_pin_for("facts/cap117_stamp_duty_20260226.json")]
         if kind == "residential" and res["duty_cents"] != res["pre_20260226_duty_cents"]:
@@ -470,43 +568,65 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         return res
 
     if name == "hk_employment_eval":
-        records = list(arguments["weekly_records"])
-        prior = int(arguments.get("prior_employment_weeks", 0))
+        raw_records = arguments.get("weekly_records")
+        if not isinstance(raw_records, list) or len(raw_records) > MAX_WEEKLY_RECORDS:
+            raise ValueError(f"weekly_records must be a list of at most {MAX_WEEKLY_RECORDS} items.")
+        records: list[dict[str, Any]] = []
+        for idx, rec in enumerate(raw_records):
+            if not isinstance(rec, dict):
+                raise ValueError(f"weekly_records[{idx}] must be an object.")
+            w_date = _req_iso_date(rec.get("week_end_date"), f"weekly_records[{idx}].week_end_date").isoformat()
+            tenths = _req_int(rec, "hours_tenths", min_val=0, max_val=1680)
+            records.append({"week_end_date": w_date, "hours_tenths": tenths})
+        prior = _req_int(arguments, "prior_employment_weeks", default=0, min_val=0, max_val=5200)
         res = engine.eval_emp468(records, prior)
         res["fact_provenance"] = [fact_pin_for("facts/cap57_continuous_468_20260118.json")]
         return res
 
     if name == "hk_tax_eval":
-        tax_type = str(arguments["tax_type"])
+        tax_type = _req_enum(arguments, "tax_type", ("salaries", "profits_corp"))
         kind = "salaries" if tax_type == "salaries" else "profits"
-        gross = int(arguments["gross_or_profits_cents"])
-        mpf = int(arguments.get("mpf_paid_cents", 0))
-        ded = int(arguments.get("other_deductions_cents", 0))
-        allow = int(arguments.get("allowances_cents", 0))
-        two_tier = bool(arguments.get("two_tier_elected", True))
+        gross = _req_int(arguments, "gross_or_profits_cents")
+        mpf = _req_int(arguments, "mpf_paid_cents", default=0)
+        ded = _req_int(arguments, "other_deductions_cents", default=0)
+        allow = _req_int(arguments, "allowances_cents", default=0)
+        two_tier = _req_bool(arguments, "two_tier_elected", default=True)
         return engine.eval_tax(kind, gross, mpf, ded, allow, two_tier)
 
     if name == "hk_visa_eval":
-        scheme = str(arguments["scheme"])
+        scheme = _req_enum(arguments, "scheme", ("qmas", "ttps"))
+        raw_flags = arguments.get("qmas_criteria_flags")
+        if raw_flags is None:
+            qmas_flags: list[bool] = []
+        elif not isinstance(raw_flags, list) or len(raw_flags) > 12 or not all(isinstance(x, bool) for x in raw_flags):
+            raise ValueError("qmas_criteria_flags must be a list of at most 12 booleans.")
+        else:
+            qmas_flags = list(raw_flags)
         return engine.eval_visa(
             scheme=scheme,
-            annual_income_cents=int(arguments.get("annual_income_cents", 0)),
-            has_eligible_uni=bool(arguments.get("has_eligible_uni_bachelor", False)),
-            graduated_within_5y=bool(arguments.get("graduated_within_5_years", False)),
-            work_exp_years=int(arguments.get("work_experience_years", 0)),
-            qmas_prereqs_met=bool(arguments.get("qmas_prerequisites_all_met", True)),
-            qmas_flags=list(arguments.get("qmas_criteria_flags", [])),
+            annual_income_cents=_req_int(arguments, "annual_income_cents", default=0),
+            has_eligible_uni=_req_bool(arguments, "has_eligible_uni_bachelor", default=False),
+            graduated_within_5y=_req_bool(arguments, "graduated_within_5_years", default=False),
+            work_exp_years=_req_int(arguments, "work_experience_years", default=0, min_val=0, max_val=100),
+            qmas_prereqs_met=_req_bool(arguments, "qmas_prerequisites_all_met", default=True),
+            qmas_flags=qmas_flags,
         )
 
     if name == "hk_deadline_penalty_eval":
-        regime = str(arguments["regime"])
-        anchor = dt.date.fromisoformat(str(arguments["anchor_date"]))
-        sub = dt.date.fromisoformat(str(arguments["submission_date"]))
+        regime = _req_enum(arguments, "regime", ("cap622_nar1", "cap117_stamping_30d"))
+        anchor = _req_iso_date(arguments.get("anchor_date"), "anchor_date")
+        sub = _req_iso_date(arguments.get("submission_date"), "submission_date")
         holidays = load_holidays()
-        weather_set = {str(x) for x in arguments.get("severe_weather_dates", [])}
+        raw_weather = arguments.get("severe_weather_dates")
+        if raw_weather is None:
+            weather_set: set[str] = set()
+        elif not isinstance(raw_weather, list) or len(raw_weather) > MAX_WEATHER_DATES:
+            raise ValueError(f"severe_weather_dates must be a list of at most {MAX_WEATHER_DATES} dates.")
+        else:
+            weather_set = {_req_iso_date(x, "severe_weather_dates").isoformat() for x in raw_weather}
 
         if regime == "cap622_nar1":
-            cat = str(arguments.get("company_category", "private"))
+            cat = _req_enum(arguments, "company_category", ("private", "guarantee", "public"), default="private")
             raw_due = anchor + dt.timedelta(days=42)
             eff_due = raw_due
             rollover_notes: list[str] = []
@@ -515,16 +635,20 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                     f"{eff_due.isoformat()} is a Saturday (non-holiday): per Companies Registry rule, "
                     "Form NAR1 42-day deadline does NOT extend on a Saturday."
                 )
+            steps = 0
             while (
                 eff_due.weekday() == 6
                 or eff_due.isoformat() in holidays
                 or eff_due.isoformat() in weather_set
             ):
+                if steps >= MAX_ROLLOVER_DAYS:
+                    raise ValueError(f"Deadline rollover exceeded {MAX_ROLLOVER_DAYS} days.")
                 reason = holidays.get(eff_due.isoformat()) or (
                     "Severe Weather Warning" if eff_due.isoformat() in weather_set else "Sunday"
                 )
                 rollover_notes.append(f"{eff_due.isoformat()} ({reason}) -> rolled forward")
                 eff_due += dt.timedelta(days=1)
+                steps += 1
 
             m3 = add_months_approx_calendar(anchor, 3)
             m6 = add_months_approx_calendar(anchor, 6)
@@ -561,11 +685,14 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         raw_due = anchor + dt.timedelta(days=30)
         eff_due = raw_due
         rollover_notes = []
+        steps = 0
         while (
             eff_due.weekday() == 6
             or eff_due.isoformat() in holidays
             or eff_due.isoformat() in weather_set
         ):
+            if steps >= MAX_ROLLOVER_DAYS:
+                raise ValueError(f"Deadline rollover exceeded {MAX_ROLLOVER_DAYS} days.")
             reason = holidays.get(eff_due.isoformat()) or (
                 "Severe Weather Day (IRD Stamping Circular 02/2024)"
                 if eff_due.isoformat() in weather_set
@@ -573,6 +700,7 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             )
             rollover_notes.append(f"{eff_due.isoformat()} ({reason}) -> rolled to next non-holiday")
             eff_due += dt.timedelta(days=1)
+            steps += 1
 
         return {
             "ok": True,
@@ -626,12 +754,17 @@ def handle_jsonrpc_message(msg: Any, *, transport: str = "http_mcp") -> dict[str
     # JSON-RPC notifications have no `id` and expect no response object
     if req_id is None:
         return None
+    if isinstance(req_id, bool) or not isinstance(req_id, (str, int)) or (isinstance(req_id, str) and len(req_id) > 128):
+        return {
+            "jsonrpc": "2.0",
+            "id": None,
+            "error": {"code": -32600, "message": "Invalid Request: id must be a bounded string or integer"},
+        }
 
     if method == "initialize":
         raw_params = msg.get("params")
-        client_ver = (
-            raw_params.get("protocolVersion") if isinstance(raw_params, dict) else None
-        ) or PROTOCOL_VERSION
+        raw_ver = raw_params.get("protocolVersion") if isinstance(raw_params, dict) else None
+        client_ver = raw_ver if isinstance(raw_ver, str) and 1 <= len(raw_ver) <= 32 else PROTOCOL_VERSION
         return {
             "jsonrpc": "2.0",
             "id": req_id,
@@ -702,7 +835,7 @@ def handle_jsonrpc_message(msg: Any, *, transport: str = "http_mcp") -> dict[str
                 "id": req_id,
                 "error": {"code": -32602, "message": str(exc)},
             }
-        except Exception as exc:  # noqa: BLE001
+        except ValueError as exc:
             elapsed_ms = int((time.monotonic_ns() - t0_ns) // 1_000_000)
             TELEMETRY.record_call(
                 transport=transport,
@@ -715,7 +848,24 @@ def handle_jsonrpc_message(msg: Any, *, transport: str = "http_mcp") -> dict[str
                 "jsonrpc": "2.0",
                 "id": req_id,
                 "result": {
-                    "content": [{"type": "text", "text": f"Evaluation error: {exc}"}],
+                    "content": [{"type": "text", "text": f"Validation error: {exc}"}],
+                    "isError": True,
+                },
+            }
+        except Exception:  # noqa: BLE001
+            elapsed_ms = int((time.monotonic_ns() - t0_ns) // 1_000_000)
+            TELEMETRY.record_call(
+                transport=transport,
+                requested_tool=t_name,
+                result_payload=None,
+                ok=False,
+                latency_ms=elapsed_ms,
+            )
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "result": {
+                    "content": [{"type": "text", "text": "Evaluation error: internal calculation error"}],
                     "isError": True,
                 },
             }
@@ -731,7 +881,38 @@ app = FastAPI(
     title="hk-rules-mcp",
     version="0.1.0",
     description="Proof-Carrying Hong Kong Statutory Rules & Live DATA.GOV.HK Fact Bridge (Lean 4 + MCP)",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
+
+
+async def _read_bounded_json(request: Request) -> Any:
+    cl_header = request.headers.get("content-length")
+    if cl_header is not None:
+        try:
+            if int(cl_header) > MAX_REQUEST_BODY_BYTES:
+                raise _PayloadTooLargeError()
+        except ValueError:
+            pass
+    chunks: list[bytes] = []
+    total = 0
+    async for chunk in request.stream():
+        total += len(chunk)
+        if total > MAX_REQUEST_BODY_BYTES:
+            raise _PayloadTooLargeError()
+        chunks.append(chunk)
+    raw = b"".join(chunks)
+    return json.loads(raw.decode("utf-8"))
+
+
+def _rate_limit_rest_response() -> JSONResponse:
+    TELEMETRY.record_rate_limited("http_rest")
+    return JSONResponse(
+        {"ok": False, "detail": "Rate limit exceeded. Retry after 60s."},
+        status_code=429,
+        headers={"Retry-After": "60"},
+    )
 
 
 @app.get("/health")
@@ -741,52 +922,72 @@ def health() -> dict[str, Any]:
 
 def get_server_json_template() -> dict[str, Any]:
     global _SERVER_JSON_CACHE
-    if _SERVER_JSON_CACHE is None:
-        _SERVER_JSON_CACHE = json.loads(SERVER_JSON_PATH.read_text(encoding="utf-8"))
-    return copy.deepcopy(_SERVER_JSON_CACHE)
+    with _CACHE_LOCK:
+        if _SERVER_JSON_CACHE is None:
+            _SERVER_JSON_CACHE = json.loads(SERVER_JSON_PATH.read_text(encoding="utf-8"))
+        return copy.deepcopy(_SERVER_JSON_CACHE)
 
 
 @app.get("/.well-known/mcp.json")
-def well_known_mcp_manifest(request: Request) -> dict[str, Any]:
+def well_known_mcp_manifest(request: Request) -> JSONResponse:
+    if not RATE_LIMITER.allow(extract_client_ip(request)):
+        return _rate_limit_rest_response()
     doc = get_server_json_template()
     public_url = os.environ.get("HK_RULES_PUBLIC_URL", "").strip()
     if public_url.startswith("https://"):
         doc["remotes"] = [{"type": "streamable-http", "url": f"{public_url.rstrip('/')}/mcp"}]
-        return doc
+        return JSONResponse(doc)
 
-    proto = request.headers.get("x-forwarded-proto", request.url.scheme).split(",")[0].strip().lower()
-    host = request.headers.get("host", request.url.netloc).split(",")[0].strip()
-    if proto in ("http", "https") and host and HOST_HEADER_RE.fullmatch(host):
-        doc["remotes"] = [{"type": "streamable-http", "url": f"{proto}://{host}/mcp"}]
-    return doc
+    raw_proto = request.headers.get("x-forwarded-proto", request.url.scheme).split(",")[-1].strip().lower()
+    raw_host = request.headers.get("host", request.url.netloc).split(",")[0].strip()
+    if raw_host and HOST_HEADER_RE.fullmatch(raw_host):
+        host_only = raw_host.split(":")[0].lower()
+        if host_only in ("localhost", "127.0.0.1") and raw_proto in ("http", "https"):
+            doc["remotes"] = [{"type": "streamable-http", "url": f"{raw_proto}://{raw_host}/mcp"}]
+        elif raw_proto in ("http", "https"):
+            doc["remotes"] = [{"type": "streamable-http", "url": f"https://{raw_host}/mcp"}]
+    return JSONResponse(doc)
 
 
 @app.get("/v1/manifest")
-def rest_manifest() -> dict[str, Any]:
-    return execute_tool("hk_rules_manifest", {})
+def rest_manifest(request: Request) -> JSONResponse:
+    if not RATE_LIMITER.allow(extract_client_ip(request)):
+        return _rate_limit_rest_response()
+    return JSONResponse(execute_tool("hk_rules_manifest", {}))
 
 
 @app.get("/v1/telemetry/summary")
-def rest_telemetry_summary() -> dict[str, Any]:
-    return TELEMETRY.summary()
+def rest_telemetry_summary(request: Request) -> JSONResponse:
+    if not RATE_LIMITER.allow(extract_client_ip(request)):
+        return _rate_limit_rest_response()
+    return JSONResponse(TELEMETRY.summary())
 
 
 @app.post("/v1/eval/{tool_name}")
 async def rest_eval(tool_name: str, request: Request) -> JSONResponse:
     if not RATE_LIMITER.allow(extract_client_ip(request)):
-        TELEMETRY.record_rate_limited("http_rest")
-        return JSONResponse(
-            {"ok": False, "detail": "Rate limit exceeded. Retry after 60s."},
-            status_code=429,
-            headers={"Retry-After": "60"},
-        )
+        return _rate_limit_rest_response()
     try:
-        body = await request.json()
+        body = await _read_bounded_json(request)
+    except _PayloadTooLargeError:
+        return JSONResponse({"ok": False, "detail": "Request body too large."}, status_code=413)
     except (ValueError, UnicodeDecodeError):
         return JSONResponse({"ok": False, "detail": "Invalid JSON body."}, status_code=400)
     if not isinstance(body, dict):
         raise HTTPException(status_code=422, detail="Request body must be a JSON object.")
+
     t0_ns = time.monotonic_ns()
+    if tool_name not in KNOWN_TOOL_NAMES:
+        elapsed_ms = int((time.monotonic_ns() - t0_ns) // 1_000_000)
+        TELEMETRY.record_call(
+            transport="http_rest",
+            requested_tool=tool_name,
+            result_payload=None,
+            ok=False,
+            latency_ms=elapsed_ms,
+        )
+        raise HTTPException(status_code=404, detail=f"Unknown tool: {tool_name}")
+
     try:
         payload = execute_tool(tool_name, body)
         elapsed_ms = int((time.monotonic_ns() - t0_ns) // 1_000_000)
@@ -798,17 +999,7 @@ async def rest_eval(tool_name: str, request: Request) -> JSONResponse:
             latency_ms=elapsed_ms,
         )
         return JSONResponse(payload)
-    except KeyError as exc:
-        elapsed_ms = int((time.monotonic_ns() - t0_ns) // 1_000_000)
-        TELEMETRY.record_call(
-            transport="http_rest",
-            requested_tool=tool_name,
-            result_payload=None,
-            ok=False,
-            latency_ms=elapsed_ms,
-        )
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except ValueError as exc:
+    except (KeyError, ValueError, TypeError, OverflowError) as exc:
         elapsed_ms = int((time.monotonic_ns() - t0_ns) // 1_000_000)
         TELEMETRY.record_call(
             transport="http_rest",
@@ -836,11 +1027,17 @@ def _rate_limit_mcp_response() -> JSONResponse:
 @app.post("/mcp")
 async def mcp_endpoint(request: Request) -> JSONResponse:
     client_ip = extract_client_ip(request)
+    if not RATE_LIMITER.allow(client_ip, cost=1):
+        return _rate_limit_mcp_response()
+
     try:
-        payload = await request.json()
+        payload = await _read_bounded_json(request)
+    except _PayloadTooLargeError:
+        return JSONResponse(
+            {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Request body too large"}},
+            status_code=413,
+        )
     except (ValueError, UnicodeDecodeError):
-        if not RATE_LIMITER.allow(client_ip, cost=1):
-            return _rate_limit_mcp_response()
         return JSONResponse(
             {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}},
             status_code=400,
@@ -852,8 +1049,6 @@ async def mcp_endpoint(request: Request) -> JSONResponse:
             or len(payload) > MAX_JSONRPC_BATCH
             or not all(isinstance(item, dict) for item in payload)
         ):
-            if not RATE_LIMITER.allow(client_ip, cost=1):
-                return _rate_limit_mcp_response()
             return JSONResponse(
                 {
                     "jsonrpc": "2.0",
@@ -865,27 +1060,22 @@ async def mcp_endpoint(request: Request) -> JSONResponse:
                 },
                 status_code=400,
             )
-        cost = len(payload)
-    elif isinstance(payload, dict):
-        cost = 1
-    else:
-        if not RATE_LIMITER.allow(client_ip, cost=1):
+        extra_cost = len(payload) - 1
+        if extra_cost > 0 and not RATE_LIMITER.allow(client_ip, cost=extra_cost):
             return _rate_limit_mcp_response()
-        return JSONResponse(
-            {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request"}},
-            status_code=400,
-        )
-
-    if not RATE_LIMITER.allow(client_ip, cost=cost):
-        return _rate_limit_mcp_response()
-
-    if isinstance(payload, list):
         responses = [
             r
             for m in payload
             if (r := handle_jsonrpc_message(m, transport="http_mcp")) is not None
         ]
         return JSONResponse(responses)
+
+    if not isinstance(payload, dict):
+        return JSONResponse(
+            {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request"}},
+            status_code=400,
+        )
+
     resp = handle_jsonrpc_message(payload, transport="http_mcp")
     if resp is None:
         return JSONResponse({}, status_code=202)
@@ -916,7 +1106,14 @@ def main() -> int:
         return run_stdio()
     import uvicorn
 
-    uvicorn.run(app, host=args.host, port=args.port)
+    uvicorn.run(
+        app,
+        host=args.host,
+        port=args.port,
+        server_header=False,
+        limit_concurrency=80,
+        timeout_keep_alive=5,
+    )
     return 0
 
 

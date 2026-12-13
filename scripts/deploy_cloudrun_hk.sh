@@ -2,15 +2,9 @@
 # Zero-burn, zero-cross-region-egress GCP Cloud Run (Hong Kong asia-east2) deploy script.
 #
 # Builds & pushes the runtime container directly to Hong Kong Artifact Registry
-# (`asia-east2-docker.pkg.dev`) rather than `gcloud run deploy --source` (which
-# invokes global Cloud Build + legacy US staging buckets and triggers US->HK egress).
-#
-# Enforces strict wallet & abuse guardrails:
-#   --min-instances=0    ($0.00/month idle cost; scales to zero between calls)
-#   --max-instances=2    (hard ceiling on concurrent instances)
-#   --cpu-throttling     (vCPU billed strictly during active request execution)
-#   --memory=256Mi       (minimal container footprint for pure-Python integer engine)
-#   --timeout=15s        (bounds worst-case per-request duration)
+# (`asia-east2-docker.pkg.dev`) rather than `gcloud run deploy --source`, deploys by
+# immutable `@sha256:` image digest, and runs the service under a dedicated zero-role
+# runtime service account (`hk-rules-runtime`).
 #
 # Usage:
 #   GCP_PROJECT_ID="<your-gcp-project>" ./scripts/deploy_cloudrun_hk.sh [--stamp]
@@ -26,7 +20,7 @@ for arg in "$@"; do
   case "$arg" in
     --stamp) STAMP=1 ;;
     -h|--help)
-      sed -n '2,18p' "$0"
+      sed -n '2,12p' "$0"
       exit 0
       ;;
     *)
@@ -41,12 +35,17 @@ GCP_REGION="${GCP_REGION:-asia-east2}"
 AR_REPO="${AR_REPO:-hk-rules-mcp}"
 AR_KEEP_COUNT="${AR_KEEP_COUNT:-2}"
 SERVICE_NAME="${SERVICE_NAME:-hk-rules-mcp}"
+RUNTIME_SA_EMAIL="${RUNTIME_SA_EMAIL:-hk-rules-runtime@${GCP_PROJECT_ID}.iam.gserviceaccount.com}"
 BUILD_MODE="${BUILD_MODE:-docker}"
 MAX_INSTANCES="${MAX_INSTANCES:-2}"
 RATE_LIMIT_RPM="${RATE_LIMIT_RPM:-60}"
 IMAGE_TAG="${IMAGE_TAG:-$(git rev-parse --short HEAD 2>/dev/null || date +%Y%m%d%H%M%S)}"
 IMAGE_URI="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${AR_REPO}/${SERVICE_NAME}:${IMAGE_TAG}"
 
+if ! [[ "$GCP_PROJECT_ID" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]]; then
+  echo "FAIL: Invalid GCP_PROJECT_ID '${GCP_PROJECT_ID}'." >&2
+  exit 2
+fi
 if [ "$GCP_REGION" != "asia-east2" ] && [ "${ALLOW_NON_HK_REGION:-0}" != "1" ]; then
   echo "FAIL: Refusing non-HK region '${GCP_REGION}' to prevent cross-region egress. Set ALLOW_NON_HK_REGION=1 to override." >&2
   exit 1
@@ -110,15 +109,19 @@ case "$BUILD_MODE" in
     gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
     docker build -t "$IMAGE_URI" "$REPO_DIR"
     docker push "$IMAGE_URI"
+    DEPLOY_IMAGE="$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE_URI")"
     ;;
   cloudbuild)
-    # Regional Cloud Build + regional user-owned bucket keeps staging/logs strictly inside asia-east2
     gcloud builds submit "$REPO_DIR" \
       --project="$GCP_PROJECT_ID" \
       --region="$GCP_REGION" \
       --default-buckets-behavior=regional-user-owned-bucket \
       --tag="$IMAGE_URI" \
       --quiet
+    DEPLOY_IMAGE="$(gcloud artifacts docker images describe "$IMAGE_URI" \
+      --project="$GCP_PROJECT_ID" \
+      --format='value(image_summary.fully_qualified_digest)' \
+      --quiet)"
     ;;
   *)
     echo "FAIL: BUILD_MODE must be 'docker' or 'cloudbuild' (got '${BUILD_MODE}')." >&2
@@ -126,11 +129,17 @@ case "$BUILD_MODE" in
     ;;
 esac
 
-echo "[4/4] Deploying ${SERVICE_NAME} to Cloud Run (${GCP_REGION}, scale-to-zero, max=${MAX_INSTANCES})..."
+ENV_VARS="HK_RULES_RATE_LIMIT_RPM=${RATE_LIMIT_RPM},HK_RULES_TELEMETRY=1,HK_RULES_TRUST_XFF=1"
+if [ -n "${HK_RULES_PUBLIC_URL:-}" ]; then
+  ENV_VARS="${ENV_VARS},HK_RULES_PUBLIC_URL=${HK_RULES_PUBLIC_URL}"
+fi
+
+echo "[4/4] Deploying ${SERVICE_NAME} to Cloud Run (${GCP_REGION}, runtime SA=${RUNTIME_SA_EMAIL})..."
 gcloud run deploy "$SERVICE_NAME" \
   --project="$GCP_PROJECT_ID" \
   --region="$GCP_REGION" \
-  --image="$IMAGE_URI" \
+  --image="$DEPLOY_IMAGE" \
+  --service-account="$RUNTIME_SA_EMAIL" \
   --min-instances=0 \
   --max-instances="$MAX_INSTANCES" \
   --cpu=1 \
@@ -139,7 +148,7 @@ gcloud run deploy "$SERVICE_NAME" \
   --cpu-throttling \
   --timeout=15s \
   --ingress=all \
-  --set-env-vars="HK_RULES_RATE_LIMIT_RPM=${RATE_LIMIT_RPM},HK_RULES_TELEMETRY=1" \
+  --set-env-vars="$ENV_VARS" \
   --allow-unauthenticated \
   --quiet
 
@@ -164,7 +173,7 @@ fi
 
 cat <<EOF
 
-DEPLOYED SUCCESSFULLY (Region: ${GCP_REGION}, Image: ${IMAGE_URI}):
+DEPLOYED SUCCESSFULLY (Region: ${GCP_REGION}, Digest: ${DEPLOY_IMAGE}):
   Streamable HTTP MCP URL : ${MCP_URL}
   Telemetry Summary (agg) : ${SERVICE_URL%/}/v1/telemetry/summary
   MCP Discovery Manifest  : ${SERVICE_URL%/}/.well-known/mcp.json

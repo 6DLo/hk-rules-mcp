@@ -1,4 +1,5 @@
 *
+!requirements.lock
 !pyproject.toml
 !README.md
 !LICENSE
@@ -9,7 +10,5 @@
 !server/**
 !facts/
 !facts/**
-!vectors/
-!vectors/**
 **/__pycache__/
 **/*.pyc

@@ -8,6 +8,7 @@ kernel binary (`.lake/build/bin/hk-rules`).
 
 from __future__ import annotations
 
+import datetime as dt
 from typing import Any
 
 
@@ -23,12 +24,23 @@ def ceil_div_dollar_cents(num: int, den: int) -> int:
 
 
 def parse_ymd_key(iso_str: str) -> tuple[int, str]:
-    parts = iso_str.strip().split("-")
-    if len(parts) == 3 and all(p.isdigit() for p in parts):
-        y, m, d = int(parts[0]), int(parts[1]), int(parts[2])
-        if 1900 <= y and 1 <= m <= 12 and 1 <= d <= 31:
-            return (y * 10000 + m * 100 + d, f"{y}-{m:02d}-{d:02d}")
-    return (20260226, "2026-02-26")
+    if not isinstance(iso_str, str):
+        raise ValueError("Date must be a YYYY-MM-DD string.")
+    s = iso_str.strip()
+    parts = s.split("-")
+    if (
+        len(parts) != 3
+        or len(parts[0]) != 4
+        or len(parts[1]) != 2
+        or len(parts[2]) != 2
+        or not all(p.isascii() and p.isdigit() for p in parts)
+    ):
+        raise ValueError(f"Invalid ISO date (expected YYYY-MM-DD): {iso_str!r}")
+    y, m, d = int(parts[0]), int(parts[1]), int(parts[2])
+    if not (1900 <= y <= 2100):
+        raise ValueError(f"Date year out of supported range (1900..2100): {iso_str!r}")
+    dt.date(y, m, d)
+    return (y * 10000 + m * 100 + d, f"{y:04d}-{m:02d}-{d:02d}")
 
 
 B_4M = 400_000_000
@@ -126,6 +138,10 @@ def describe_scale2_post2026_band(p: int) -> str:
 
 
 def eval_stamp(kind: str, cents: int, date_str: str, extra: int = 0) -> dict[str, Any]:
+    if kind not in ("residential", "non_residential", "stock", "lease"):
+        raise ValueError(f"Unsupported instrument_type: {kind!r}")
+    if cents < 0 or extra < 0:
+        raise ValueError("Consideration and secondary amounts must be non-negative.")
     d_key, d_iso = parse_ymd_key(date_str)
     is_post_2026 = d_key >= 20260226
     if kind == "residential":
@@ -210,10 +226,15 @@ def eval_stamp(kind: str, cents: int, date_str: str, extra: int = 0) -> dict[str
 
 
 def eval_emp468(weekly_records: list[dict[str, Any]], prior_weeks: int = 0) -> dict[str, Any]:
+    if prior_weeks < 0:
+        raise ValueError("prior_employment_weeks must be non-negative.")
     parsed: list[tuple[int, int]] = []
     for rec in weekly_records:
         k, _ = parse_ymd_key(str(rec["week_end_date"]))
-        parsed.append((k, int(rec["hours_tenths"])))
+        tenths = int(rec["hours_tenths"])
+        if tenths < 0:
+            raise ValueError("hours_tenths must be non-negative.")
+        parsed.append((k, tenths))
 
     verdicts: list[bool] = []
     for idx, (d_key, tenths) in enumerate(parsed):
@@ -279,6 +300,10 @@ def eval_tax(
     allow: int = 0,
     two_tier: bool = True,
 ) -> dict[str, Any]:
+    if kind not in ("salaries", "profits"):
+        raise ValueError(f"Unsupported tax_type: {kind!r}")
+    if gross < 0 or mpf < 0 or ded < 0 or allow < 0:
+        raise ValueError("Tax income, deductions, MPF, and allowances must be non-negative.")
     if kind == "salaries":
         mpf_ded = mpf if mpf <= 1_800_000 else 1_800_000
         net_inc = max(0, gross - (mpf_ded + ded))
@@ -338,6 +363,10 @@ def eval_tax(
 
 
 def eval_nar1(company_category: str, band_idx: int) -> dict[str, Any]:
+    if company_category not in ("private", "guarantee", "public"):
+        raise ValueError(f"Unsupported company_category: {company_category!r}")
+    if not (0 <= band_idx <= 4):
+        raise ValueError(f"band_idx out of range 0..4: {band_idx!r}")
     if company_category == "public":
         tiers = [14_000, 120_000, 240_000, 360_000, 480_000]
     else:
@@ -368,6 +397,10 @@ def eval_visa(
     qmas_prereqs_met: bool = True,
     qmas_flags: list[bool] | None = None,
 ) -> dict[str, Any]:
+    if scheme not in ("qmas", "ttps"):
+        raise ValueError(f"Unsupported visa scheme: {scheme!r}")
+    if annual_income_cents < 0 or work_exp_years < 0:
+        raise ValueError("annual_income_cents and work_experience_years must be non-negative.")
     if scheme == "ttps":
         if annual_income_cents >= 250_000_000:
             elig, cat, months = True, "Category A", 36

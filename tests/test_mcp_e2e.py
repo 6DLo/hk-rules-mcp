@@ -197,7 +197,8 @@ def test_pii_free_telemetry_never_leaks_payload_values(capsys: pytest.CaptureFix
     assert summary["unknown_tools_top"] == [{"tool": "hk_mpf_offset_eval", "count": 1}]
 
 
-def test_per_ip_rate_limiter_enforces_429_and_exempts_health() -> None:
+def test_per_ip_rate_limiter_enforces_429_and_exempts_health(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HK_RULES_TRUST_XFF", "1")
     RATE_LIMITER.configure(limit_rpm=3)
     TELEMETRY.reset()
     client = TestClient(app)
@@ -225,7 +226,8 @@ def test_per_ip_rate_limiter_enforces_429_and_exempts_health() -> None:
     RATE_LIMITER.configure(limit_rpm=None)
 
 
-def test_jsonrpc_batch_limits_and_rate_limit_cost() -> None:
+def test_jsonrpc_batch_limits_and_rate_limit_cost(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HK_RULES_TRUST_XFF", "1")
     RATE_LIMITER.configure(limit_rpm=3)
     TELEMETRY.reset()
     client = TestClient(app)
@@ -328,6 +330,14 @@ def test_mcp_registry_manifest_and_well_known_discovery(monkeypatch: pytest.Monk
         {"type": "streamable-http", "url": "https://hk-rules-mcp.example.com/mcp"}
     ]
 
+    # Rightmost x-forwarded-proto wins and non-localhost forces https (prevents downgrade)
+    downgrade = client.get(
+        "/.well-known/mcp.json",
+        headers={"X-Forwarded-Proto": "http, https", "Host": "mcp.example.org"},
+    )
+    assert downgrade.status_code == 200
+    assert downgrade.json()["remotes"] == [{"type": "streamable-http", "url": "https://mcp.example.org/mcp"}]
+
     # HK_RULES_PUBLIC_URL overrides header-based URL derivation
     monkeypatch.setenv("HK_RULES_PUBLIC_URL", "https://hk-rules.asia-east2.run.app/")
     pinned = client.get(
@@ -338,6 +348,95 @@ def test_mcp_registry_manifest_and_well_known_discovery(monkeypatch: pytest.Monk
     assert pinned.json()["remotes"] == [
         {"type": "streamable-http", "url": "https://hk-rules.asia-east2.run.app/mcp"}
     ]
+
+
+def test_body_size_cap_and_pre_rate_limit_enforced(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HK_RULES_TRUST_XFF", "1")
+    RATE_LIMITER.configure(limit_rpm=100)
+    client = TestClient(app)
+    try:
+        oversized_payload = '{"jsonrpc":"2.0","id":1,"method":"ping","pad":"' + ("a" * 70_000) + '"}'
+        r_mcp = client.post(
+            "/mcp",
+            content=oversized_payload,
+            headers={"Content-Type": "application/json", "X-Forwarded-For": "198.51.100.201"},
+        )
+        assert r_mcp.status_code == 413
+
+        r_rest = client.post(
+            "/v1/eval/hk_stamp_duty_eval",
+            content=oversized_payload,
+            headers={"Content-Type": "application/json", "X-Forwarded-For": "198.51.100.201"},
+        )
+        assert r_rest.status_code == 413
+
+        # Pre-rate-limit blocks already-throttled client even on malformed JSON
+        RATE_LIMITER.configure(limit_rpm=1)
+        h = {"X-Forwarded-For": "198.51.100.202", "Content-Type": "application/json"}
+        assert client.post("/mcp", headers=h, json={"jsonrpc": "2.0", "id": 1, "method": "ping"}).status_code == 200
+        blocked = client.post("/mcp", headers=h, content="{broken-json")
+        assert blocked.status_code == 429
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
+
+
+def test_strict_input_validation_and_bounds() -> None:
+    RATE_LIMITER.configure(limit_rpm=100)
+    client = TestClient(app)
+    try:
+        bad_cases = [
+            ("hk_stamp_duty_eval", {"instrument_type": "residential", "consideration_cents": -100, "execution_date": "2026-03-01"}),
+            ("hk_stamp_duty_eval", {"instrument_type": "residential", "consideration_cents": 100.5, "execution_date": "2026-03-01"}),
+            ("hk_stamp_duty_eval", {"instrument_type": "crypto", "consideration_cents": 100, "execution_date": "2026-03-01"}),
+            ("hk_stamp_duty_eval", {"instrument_type": "residential", "consideration_cents": 100, "execution_date": "2026-02-31"}),
+            ("hk_stamp_duty_eval", {"instrument_type": "residential"}),
+            ("hk_tax_eval", {"tax_type": "salaries", "gross_or_profits_cents": 100, "two_tier_elected": "false"}),
+            ("hk_employment_eval", {"weekly_records": [{"week_end_date": "2026-02-01", "hours_tenths": 100}] * 261}),
+            ("hk_deadline_penalty_eval", {"regime": "cap622_nar1", "anchor_date": "2026-01-01", "submission_date": "2026-02-01", "severe_weather_dates": ["2026-02-01"] * 65}),
+        ]
+        for tool_name, payload in bad_cases:
+            resp = client.post(f"/v1/eval/{tool_name}", json=payload)
+            assert resp.status_code == 422, f"Expected 422 for {tool_name} payload={payload}, got {resp.status_code}"
+
+        assert client.post("/v1/eval/hk_nonexistent_tool", json={}).status_code == 404
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
+
+
+def test_ipv6_slash64_and_xff_default_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("HK_RULES_TRUST_XFF", raising=False)
+    RATE_LIMITER.configure(limit_rpm=2)
+    client = TestClient(app)
+    try:
+        # Without HK_RULES_TRUST_XFF=1, rotating XFF headers does not create new buckets
+        assert client.post("/mcp", headers={"X-Forwarded-For": "203.0.113.1"}, json={"jsonrpc": "2.0", "id": 1, "method": "ping"}).status_code == 200
+        assert client.post("/mcp", headers={"X-Forwarded-For": "203.0.113.2"}, json={"jsonrpc": "2.0", "id": 2, "method": "ping"}).status_code == 200
+        assert client.post("/mcp", headers={"X-Forwarded-For": "203.0.113.3"}, json={"jsonrpc": "2.0", "id": 3, "method": "ping"}).status_code == 429
+
+        # With HK_RULES_TRUST_XFF=1, IPv6 addresses in the same /64 share a single bucket
+        monkeypatch.setenv("HK_RULES_TRUST_XFF", "1")
+        RATE_LIMITER.configure(limit_rpm=2)
+        assert client.post("/mcp", headers={"X-Forwarded-For": "2001:db8:abcd:1::1"}, json={"jsonrpc": "2.0", "id": 4, "method": "ping"}).status_code == 200
+        assert client.post("/mcp", headers={"X-Forwarded-For": "2001:db8:abcd:1::2"}, json={"jsonrpc": "2.0", "id": 5, "method": "ping"}).status_code == 200
+        assert client.post("/mcp", headers={"X-Forwarded-For": "2001:db8:abcd:1::3"}, json={"jsonrpc": "2.0", "id": 6, "method": "ping"}).status_code == 429
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
+
+
+def test_docs_disabled_and_no_subprocess_in_server() -> None:
+    import ast
+
+    client = TestClient(app)
+    assert client.get("/docs").status_code == 404
+    assert client.get("/openapi.json").status_code == 404
+
+    tree = ast.parse((REPO_ROOT / "server" / "mcp_server.py").read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                assert alias.name != "subprocess"
+        if isinstance(node, ast.ImportFrom):
+            assert node.module != "subprocess"
 
 
 def test_mcp_stdio_transport() -> None:
