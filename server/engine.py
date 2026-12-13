@@ -1643,6 +1643,161 @@ def eval_visa(
     }
 
 
+DPS_ALLOWED_KINDS = (
+    "savings",
+    "current",
+    "time_deposit",
+    "structured_deposit",
+    "bearer_or_offshore",
+)
+
+
+def eval_deposit_protection(
+    accounts: list[dict[str, Any]],
+    evaluation_date: str,
+    is_scheme_member_bank: bool = True,
+) -> dict[str, Any]:
+    if not isinstance(is_scheme_member_bank, bool):
+        raise ValueError("is_scheme_member_bank must be a boolean.")
+    if not isinstance(accounts, list) or not (1 <= len(accounts) <= 64):
+        raise ValueError("accounts must be a non-empty list of 1..64 account entries.")
+    d_key, d_iso = parse_ymd_key(evaluation_date)
+    if d_key < 20110101:
+        raise ValueError(
+            f"evaluation_date {d_iso!r} precedes the HK$500,000 Cap. 581 regime effective 2011-01-01."
+        )
+    is_post_20241001 = d_key >= 20241001
+    is_post_20160324 = d_key >= 20160324
+    statutory_limit_cents = 80_000_000 if is_post_20241001 else 50_000_000
+    if is_post_20241001:
+        regime = (
+            "Cap. 581 Deposit Protection Scheme (Amendment) Ordinance 2024 "
+            "(HK$800,000 limit effective >= 2024-10-01; post-2016-03-24 gross-payout approach: "
+            "liabilities owed to bank are not set off)"
+        )
+    elif is_post_20160324:
+        regime = (
+            "Cap. 581 Deposit Protection Scheme Ordinance "
+            "(pre-2024-10-01 HK$500,000 historical limit; post-2016-03-24 gross-payout approach: "
+            "liabilities owed to bank are not set off)"
+        )
+    else:
+        regime = (
+            "Cap. 581 Deposit Protection Scheme Ordinance "
+            "(2011-01-01..2016-03-23 HK$500,000 historical limit; pre-2016-03-24 net set-off rules not modeled)"
+        )
+
+    total_eligible_cents = 0
+    excluded_deposit_cents = 0
+    breakdown: list[dict[str, Any]] = []
+
+    for idx, acc in enumerate(accounts):
+        if not isinstance(acc, dict):
+            raise ValueError(f"accounts[{idx}] must be an object.")
+        bal = acc.get("balance_cents")
+        if isinstance(bal, bool) or not isinstance(bal, int) or bal < 0:
+            raise ValueError(f"accounts[{idx}].balance_cents must be a non-negative integer.")
+        kind = acc.get("account_kind", "savings")
+        if kind is None:
+            kind = "savings"
+        if not isinstance(kind, str) or kind not in DPS_ALLOWED_KINDS:
+            raise ValueError(f"accounts[{idx}].account_kind must be one of {DPS_ALLOWED_KINDS}.")
+        term_months = acc.get("term_months", 0)
+        if term_months is None:
+            term_months = 0
+        if isinstance(term_months, bool) or not isinstance(term_months, int) or term_months < 0:
+            raise ValueError(f"accounts[{idx}].term_months must be a non-negative integer.")
+        joint_holders = acc.get("joint_holders", 1)
+        if joint_holders is None:
+            joint_holders = 1
+        if (
+            isinstance(joint_holders, bool)
+            or not isinstance(joint_holders, int)
+            or not (1 <= joint_holders <= 50)
+        ):
+            raise ValueError(f"accounts[{idx}].joint_holders must be an integer in 1..50.")
+
+        share_cents = bal // joint_holders
+        if not is_scheme_member_bank:
+            is_eligible = False
+            exclusion_reason: str | None = (
+                "Non-Scheme-member institution (Cap. 581 s.12: only Scheme member licensed banks are covered)"
+            )
+        elif kind == "structured_deposit":
+            is_eligible = False
+            exclusion_reason = "Structured deposit excluded (Cap. 581 Schedule 1 s.1(aa) & s.2A)"
+        elif kind == "bearer_or_offshore":
+            is_eligible = False
+            exclusion_reason = "Bearer instrument or offshore deposit excluded (Cap. 581 Schedule 1 s.1(c)-(d))"
+        elif kind == "time_deposit" and term_months > 60:
+            is_eligible = False
+            exclusion_reason = "Time deposit with agreed maturity > 60 months / 5 years excluded (Cap. 581 Schedule 1 s.1(a))"
+        else:
+            is_eligible = True
+            exclusion_reason = None
+
+        elig_cents = share_cents if is_eligible else 0
+        excl_cents = 0 if is_eligible else share_cents
+        total_eligible_cents += elig_cents
+        excluded_deposit_cents += excl_cents
+        breakdown.append(
+            {
+                "account_index": idx,
+                "account_kind": kind,
+                "balance_cents": bal,
+                "term_months": term_months,
+                "joint_holders": joint_holders,
+                "attributable_share_cents": share_cents,
+                "is_eligible": is_eligible,
+                "eligible_deposit_cents": elig_cents,
+                "excluded_deposit_cents": excl_cents,
+                "exclusion_reason": exclusion_reason,
+            }
+        )
+
+    protected_payout_cents = (
+        0
+        if not is_scheme_member_bank
+        else (
+            total_eligible_cents
+            if total_eligible_cents <= statutory_limit_cents
+            else statutory_limit_cents
+        )
+    )
+    uninsured_excess_cents = (
+        total_eligible_cents - protected_payout_cents
+        if is_scheme_member_bank
+        else total_eligible_cents
+    )
+    cap_binding = bool(is_scheme_member_bank and total_eligible_cents > statutory_limit_cents)
+
+    return {
+        "ok": True,
+        "rule_id": "cap581.dps.per_bank_compensation",
+        "verification_tier": "tier3_lean4_proved",
+        "regime_applied": regime,
+        "evaluation_date": d_iso,
+        "is_scheme_member_bank": is_scheme_member_bank,
+        "statutory_limit_cents": statutory_limit_cents,
+        "statutory_limit_hkd": format_hkd(statutory_limit_cents),
+        "total_eligible_cents": total_eligible_cents,
+        "excluded_deposit_cents": excluded_deposit_cents,
+        "protected_payout_cents": protected_payout_cents,
+        "protected_payout_hkd": format_hkd(protected_payout_cents),
+        "uninsured_excess_cents": uninsured_excess_cents,
+        "cap_binding": cap_binding,
+        "account_breakdown": breakdown,
+        "lean_theorems": [
+            "HKRules.Rules.Cap581.DepositProtection.dps_payout_le_statutory_limit",
+            "HKRules.Rules.Cap581.DepositProtection.dps_payout_le_eligible_principal",
+            "HKRules.Rules.Cap581.DepositProtection.dps_joint_equal_share_conservation",
+            "HKRules.Rules.Cap581.DepositProtection.dps_payout_monotone_in_eligible",
+            "HKRules.Rules.Cap581.DepositProtection.dps_over_60m_time_deposit_excluded",
+            "HKRules.Rules.Cap581.DepositProtection.dps_cutoff_2024_10_01_jump",
+        ],
+    }
+
+
 def emit_boundary_grid() -> list[dict[str, Any]]:
     prices_hkd = [
         3_000_000, 4_000_000, 4_200_000, 4_323_780, 4_500_000, 4_600_000, 4_935_480,
