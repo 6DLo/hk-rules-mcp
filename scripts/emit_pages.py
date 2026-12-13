@@ -26,7 +26,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from server import engine  # noqa: E402
-from server.mcp_server import execute_tool, load_ha_limits, load_holidays, load_lock  # noqa: E402
+from server.mcp_server import TOOLS, VALID_PACKS, execute_tool, load_ha_limits, load_holidays, load_lock  # noqa: E402
 
 DOCS_DIR = REPO_ROOT / "docs"
 ROADMAP_PATH = REPO_ROOT / "roadmap.json"
@@ -437,19 +437,30 @@ def build_roadmap_board_html() -> str:
             )
 
         if status == "live":
-            short_tier = "Tier 3" if "Tier 3" in m["tier"] else "Tier 2/3"
+            if "Tier 3" in m["tier"]:
+                short_tier = "Tier 3"
+            elif "Tier 2" in m["tier"]:
+                short_tier = "Tier 2"
+            else:
+                short_tier = "Tier 1"
             pill_html = (
                 f"<span class='status-pill status-live'>"
                 f"<span class='lang-en'>Live · {html.escape(short_tier)}</span>"
                 f"<span class='lang-zh'>已上線 · {html.escape(short_tier)}</span>"
                 f"</span>"
             )
-            actions_html = (
-                f"<button type='button' class='btn btn-ghost btn-sm' data-open-ref='{html.escape(m['ref_id'])}'>"
-                f"<span class='lang-en'>Open Schedule ↓</span><span class='lang-zh'>展開對照表 ↓</span></button>"
-                f"<button type='button' class='btn btn-primary btn-sm' data-jump-tool='{html.escape(m['tool'])}'>"
-                f"<span class='lang-en'>Calculator →</span><span class='lang-zh'>打開計算機 →</span></button>"
-            )
+            if m.get("ref_id") and m.get("tool"):
+                actions_html = (
+                    f"<button type='button' class='btn btn-ghost btn-sm' data-open-ref='{html.escape(m['ref_id'])}'>"
+                    f"<span class='lang-en'>Open Schedule ↓</span><span class='lang-zh'>展開對照表 ↓</span></button>"
+                    f"<button type='button' class='btn btn-primary btn-sm' data-jump-tool='{html.escape(m['tool'])}'>"
+                    f"<span class='lang-en'>Calculator →</span><span class='lang-zh'>打開計算機 →</span></button>"
+                )
+            else:
+                mcp_label = m.get("mcp_tool") or m["id"]
+                actions_html = (
+                    f"<code class='inline-code'>MCP · {html.escape(str(mcp_label))}</code>"
+                )
         elif status == "in_review":
             pill_html = (
                 f"<span class='status-pill status-review'>"
@@ -514,7 +525,7 @@ def build_roadmap_board_html() -> str:
                 f"## 4-Role Contribution Checklist (Unpaid MIT Open Source)\n"
                 f"- [ ] **1. Domain Vectors (No Code):** Submit 3+ official worked examples in `vectors/suites/<module>.json`\n"
                 f"- [ ] **2. Fact Pin (JSON):** Lock official rate/threshold schedule SHA-256 in `facts/pins/<module>.json`\n"
-                f"- [ ] **3. Python Dev:** Implement integer-cent evaluator in `server/engine.py` + `tests/test_mcp_e2e.py` boundary sweeps\n"
+                f"- [ ] **3. Python Dev:** Implement integer-cent evaluator in `server/rules/<module>.py` + `tests/suites/test_<module>.py` boundary sweeps\n"
                 f"- [ ] **4. Lean 4 Prover:** Formalize monotonicity theorem in `HKRules/Rules/` + parity test\n"
             )
             claim_url = f"{repo_url}/issues/new?title={quote(claim_title, safe='')}&body={quote(claim_body, safe='')}"
@@ -637,9 +648,11 @@ def build_outputs() -> dict[str, str]:
     visa_rows = build_visa_scenarios()
     deadline_rows = build_deadline_scenarios()
 
-    llms_txt = f"""# hk-rules-mcp · 香港法定規則與政府數據驗證引擎 (Verifiable HK Statutory Rules & Govt Fact Bridge)
+    tool_list_md = ", ".join(f"`{t['name']}`" for t in TOOLS)
+    packs_list_md = ", ".join(f"`{p}`" for p in VALID_PACKS)
+    llms_txt = f"""# hk-rules-mcp · 香港法定、會計及證券規則驗證引擎 (Verifiable HK Statutory, Accounting & Securities Rules Bridge)
 
-> MIT open-source Lean 4 (`0` unproven assumptions) + pure-Python integer-cent MCP server (`{PUBLIC_MCP_URL}`) + zero-backend bilingual (`繁體中文 / English`) browser verifier for post-2025/2026 Hong Kong ordinances and live `DATA.GOV.HK` (`1823`) public holidays.
+> MIT open-source Lean 4 (`0` unproven assumptions) + pure-Python integer-cent MCP server (`{PUBLIC_MCP_URL}`, supporting `?profile=compact` and `?packs=...`) + zero-backend bilingual (`繁體中文 / English`) browser verifier for post-2025/2026 Hong Kong ordinances and live `DATA.GOV.HK` (`1823`) public holidays.
 
 ## Bilingual Search Index · 中英搜尋關鍵字
 1. **香港印花稅計算機 2026 (`Cap. 117` Stamp Duty, effective `2026-02-26`)**: 買樓從價印花稅第1標準第1部及第2標準 (`Scale 1 Part 1 / Scale 2`), 1億以上豪宅新稅率 `6.5%` (HK$100M–HK$109,574,470 邊際寬減 `HK$4,250,000 + 30%`), 400萬或以下細價樓定額 `HK$100`, 非住宅工商舖第3標準 (`Scale 3` 上限 `4.25%`), 租約釐印費 (`0.25% / 0.5% / 1%`), 港股股票印花稅 (`0.1% x 2 + HK$5`), 不足 HK$1 進位至最接近 HK$1.
@@ -658,9 +671,10 @@ Browser agents can open `index.html` with query parameters to pre-compute any sc
 - **Filing Deadlines & Holiday Rollover (`NAR1` / `Cap. 117`)**: `./index.html?tool=deadline&regime=cap622_nar1&anchor=2026-05-02&sub=2026-06-15&cat=private`
 
 ## Machine-Readable Endpoints & Source
-- Live Streamable HTTP MCP (Hong Kong hosted): `{PUBLIC_MCP_URL}`
-- Full pre-solved bilingual tables (all 5 ordinances): `./llms-full.txt`
-- MCP Tools (`POST /mcp` or `--stdio`): `hk_housing_eval`, `hk_stamp_duty_eval`, `hk_employment_eval`, `hk_tax_eval`, `hk_visa_eval`, `hk_deadline_penalty_eval`, `hk_rules_manifest`
+- Live Streamable HTTP MCP (Hong Kong hosted): `{PUBLIC_MCP_URL}` (or `{PUBLIC_MCP_URL}?profile=compact` for constant-token 4-tool routing)
+- Authority Packs (`?packs=`): {packs_list_md}
+- Full pre-solved bilingual tables (verified boundary tables): `./llms-full.txt`
+- MCP Tools (`POST /mcp` or `--stdio`, {len(TOOLS)} live): {tool_list_md}
 - Source & Lean 4 proofs: https://github.com/DUCKJAIII/hk-rules-mcp
 """
 

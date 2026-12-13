@@ -1,0 +1,29 @@
+hk-rules-mcp
+Copyright (c) 2026 hk-rules-mcp contributors
+
+The MIT License in LICENSE applies exclusively to original source code,
+Lean 4 proofs, clean-room parameter schemas, synthetic test vectors, and
+original documentation authored for hk-rules-mcp.
+
+Upstream Material & Third-Party Rights
+--------------------------------------
+hk-rules-mcp is independent open-source software and is not affiliated with
+or endorsed by the HKSAR Government or any statutory, regulatory, or
+professional body. Zero verbatim upstream statutes, guidance PDFs, or
+copyrighted standards are bundled in this repository.
+
+1. HKSAR Government & Hong Kong e-Legislation (elegislation.gov.hk,
+   *.gov.hk): Ordinances and subsidiary legislation are subject to HKSAR
+   Government copyright (Cap. 528 s. 182-183). Only bare statutory rates,
+   dates, and thresholds are extracted into clean-room parameters.
+2. DATA.GOV.HK & 1823 Public Holidays (1823.gov.hk/common/ical/en.json):
+   Structured extracts include source attribution and upstream URLs per
+   DATA.GOV.HK Terms of Use; direct sale of raw Government Data is
+   prohibited and no Government endorsement is implied.
+3. Securities and Futures Commission (sfc.hk) & HKEX (hkex.com.hk):
+   Non-statutory codes, guidelines, and Listing Rules remain the intellectual
+   property of the SFC and HKEX / SEHK respectively.
+4. HKICPA & IFRS Foundation (hkicpa.org.hk, ifrs.org):
+   HKFRS, HKAS, and SME-FRS standards and XBRL taxonomies are the copyright
+   of HKICPA and the IFRS Foundation. No copyrighted standard text,
+   illustrative examples, or taxonomies are reproduced or bundled.

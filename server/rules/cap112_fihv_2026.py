@@ -8,6 +8,7 @@ from server.engine import format_hkd
 from server.rules import fact_pin_for, load_fact_json, req_bool, req_int
 
 FACT_FILE = "facts/cap112_funds_2026.json"
+PACK = "funds"
 STATUTORY_CUTOFFS = {"cap112_fihv_sch16e_reform_2026": "2025-04-01"}
 
 TOOLS: list[dict[str, Any]] = [

@@ -31,6 +31,16 @@
       "id": "public_gates",
       "name_en": "Banking, Housing & Public Gates",
       "name_zh": "銀行、房屋與公共門檻"
+    },
+    {
+      "id": "securities",
+      "name_en": "Securities & Market Rules",
+      "name_zh": "證券及市場規則"
+    },
+    {
+      "id": "accounting",
+      "name_en": "Accounting & Financial Reporting",
+      "name_zh": "會計及財務匯報"
     }
   ],
   "modules": [
@@ -53,52 +63,48 @@
       },
       "needs_roles": [],
       "ref_id": "ref-stamp",
-      "tool": "stamp",
-      "related_issues": [3, 7]
+      "tool": "stamp"
     },
     {
       "id": "cap117_scale1",
       "pillar": "property",
       "cap": "Cap. 117",
-      "effective": "2026-02-26",
-      "status": "open",
+      "effective": "2013–2020",
+      "status": "live",
       "tier": "Tier 3 · Lean 4",
-      "title_en": "Stamp Duty Scale 1 Part 2 & Multi-Property Routing",
-      "title_zh": "《印花稅條例》第 1 標準第 2 部及多重物業判定",
-      "summary_en": "Routes Scale 1 Part 1 (aligned with Scale 2) vs. Scale 1 Part 2 residential 15% rules, HKPR first-home exemptions, and closely connected exceptions.",
-      "summary_zh": "區分第 1 標準第 1 部（與第 2 標準看齊）與第 2 部 15% 住宅稅率適用條件、香港永久性居民首置豁免及近親轉讓例外。",
+      "title_en": "Stamp Duty Historical Scale 1 Part 2 (2013–2020)",
+      "title_zh": "《印花稅條例》第 1 標準第 2 部歷史稅階（2013–2020）",
+      "summary_en": "Evaluates the historical First Schedule Head 1(1)/(1A) Scale 1 Part 2 schedule (1.5%–8.5% with HK$1 rounding) for 2013-02-23 to 2020-11-25 instruments with Lean 4 proofs.",
+      "summary_zh": "計算第 1 標準第 2 部歷史印花稅階（1.5% 至 8.5%，HK$1 進位），涵蓋 2013-02-23 至 2020-11-25 期間文書並附 Lean 4 證明。",
       "stages": {
-        "vectors": "open",
+        "vectors": "done",
         "fact_pin": "done",
-        "python": "open",
-        "lean4": "open"
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": ["vectors", "python", "lean4"],
-      "issue": 7,
-      "trap_en": "LLMs routinely conflate Scale 1 Part 1 and Part 2 after the Feb 2024 abolition and misapply pre-2024 15% BSD/NRSD surcharges.",
-      "trap_zh": "大模型常混淆 2024 年 2 月撤辣後第 1 標準第 1 部與第 2 部，誤套用已廢除的 15% 買家及新住宅印花稅。"
+      "needs_roles": [],
+      "ref_id": "ref-stamp",
+      "tool": "stamp"
     },
     {
       "id": "cap116_rates",
       "pillar": "property",
       "cap": "Cap. 116",
-      "effective": "2025/26",
-      "status": "unclaimed",
-      "tier": "Tier 1 + Pin",
+      "effective": "2025-01-01",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
       "title_en": "Progressive Residential Rates (5% / 8% / 12%)",
       "title_zh": "《差餉條例》住宅物業累進差餉（5% / 8% / 12%）",
-      "summary_en": "Computes quarterly and annual domestic rates across 5% (first HK$550k), 8% (next HK$250k), and 12% (>HK$800k) rateable value bands plus concessions.",
-      "summary_zh": "按應課差餉租值計算住宅累進差餉（首 55 萬 5%、次 25 萬 8%、80 萬以上 12%），並套用年度差餉寬減上限。",
+      "summary_en": "Computes quarterly and annual domestic rates across 5% (first HK$550k), 8% (next HK$250k), and 12% (>HK$800k) rateable value bands plus concessions and 3% Government rent.",
+      "summary_zh": "按應課差餉租值計算住宅累進差餉（首 55 萬 5%、次 25 萬 8%、80 萬以上 12%），並套用年度差餉寬減上限及 3% 地租。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["vectors", "fact_pin", "python"],
-      "trap_en": "LLMs apply a flat 5% rate to luxury residential properties instead of marginal 8% and 12% tiers above HK$550,000 and HK$800,000 rateable value.",
-      "trap_zh": "大模型往往對豪宅一律套用舊制 5% 劃一差餉，忽略租值逾 55 萬及 80 萬後的 8% 與 12% 累進階梯。",
-      "source_hint": "https://www.rvd.gov.hk/en/our_services/rates.html"
+      "needs_roles": ["lean4"],
+      "mcp_tool": "hk_property_rates_eval"
     },
     {
       "id": "cap7_tenancy",
@@ -141,30 +147,27 @@
       },
       "needs_roles": [],
       "ref_id": "ref-emp468",
-      "tool": "emp468",
-      "related_issues": [2]
+      "tool": "emp468"
     },
     {
       "id": "cap57_severance",
       "pillar": "employment",
       "cap": "Cap. 57",
       "effective": "2025-05-01",
-      "status": "open",
-      "tier": "Tier 1",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
       "title_en": "Severance & LSP Post-MPF-Offset Abolition (2025-05-01)",
       "title_zh": "第 57 章遣散費及長期服務金（取消強積金對沖新制）",
-      "summary_en": "Splits pre-transition and post-transition service periods across 1 May 2025, enforcing the 2/3 × HK$22,500 monthly wage cap and HK$390,000 aggregate ceiling.",
-      "summary_zh": "以 2025 年 5 月 1 日分界計算轉制前後年資，套用月薪三分之二（上限 HK$22,500）及總額 HK$390,000 封頂規定。",
+      "summary_en": "Splits pre-transition and post-transition service periods across 1 May 2025, enforcing the 2/3 × HK$22,500 monthly wage cap, HK$390,000 ceiling, and ERMC vs ERVC isolation.",
+      "summary_zh": "以 2025 年 5 月 1 日分界計算轉制前後年資，套用月薪三分之二（上限 HK$22,500）、總額 HK$390,000 封頂及 ERMC／ERVC 嚴格分隔。",
       "stages": {
         "vectors": "done",
-        "fact_pin": "open",
-        "python": "open",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["vectors", "python", "lean4"],
-      "issue": 2,
-      "trap_en": "LLMs offset post-1 May 2025 severance/LSP against employer mandatory MPF contributions or forget the dual HK$22,500 wage cap and HK$390,000 total ceiling.",
-      "trap_zh": "大模型常將 2025 年 5 月 1 日後年資的遣散費錯誤以僱主強積金供款對沖，或遺漏 2/3 × HK$22,500 月薪上限及 HK$390,000 封頂。"
+      "needs_roles": ["lean4"],
+      "mcp_tool": "hk_severance_lsp_eval"
     },
     {
       "id": "cap485_mpf",
@@ -178,12 +181,12 @@
       "summary_en": "Evaluates 5% mandatory employer and employee contributions under HK$7,100–HK$30,000 monthly relevant income bands plus employee 30-day exemption rules.",
       "summary_zh": "按每月 HK$7,100 至 HK$30,000 有關入息上下限計算 5% 強制性供款，並處理僱員首 30 日免供款期（僱主仍須供款）。",
       "stages": {
-        "vectors": "done",
+        "vectors": "open",
         "fact_pin": "open",
         "python": "open",
         "lean4": "open"
       },
-      "needs_roles": ["python", "lean4"],
+      "needs_roles": ["vectors", "fact_pin", "python", "lean4"],
       "issue": 6,
       "trap_en": "LLMs deduct 5% employee MPF during the first 30 days of employment or forget the HK$7,100 min / HK$30,000 max relevant income cutoffs (HK$1,500 cap).",
       "trap_zh": "大模型常在僱員受僱首 30 日免供款期照扣 5% 僱員供款，或遺漏 HK$7,100 下限與 HK$30,000 上限（供款封頂 HK$1,500）。"
@@ -230,31 +233,89 @@
       "needs_roles": [],
       "ref_id": "ref-tax",
       "tool": "tax",
-      "related_issues": [4, 5]
+      "related_issues": [5]
     },
     {
       "id": "cap112_deductions",
       "pillar": "tax",
       "cap": "Cap. 112",
       "effective": "2025/26",
-      "status": "in_review",
-      "tier": "Tier 1 → 3",
+      "status": "live",
+      "tier": "Tier 1 · Official Vectors",
       "title_en": "IRD Shared-Cap Deductions (QDAP + TVC / VHIS / Domestic Rent)",
       "title_zh": "稅務局共用扣稅上限（合資格延期年金與強積金可扣稅自願性供款 / 自願醫保 / 住宅租金）",
-      "summary_en": "Computes optimal allocation under the HK$60,000 combined QDAP + TVC cap, HK$8,000 VHIS per insured person, and HK$100,000 domestic rent deductions.",
-      "summary_zh": "精算合資格延期年金及強積金可扣稅自願性供款共用 HK$60,000 上限、每位受保人 HK$8,000 自願醫保及 HK$100,000 住宅租金扣除。",
+      "summary_en": "Computes optimal allocation under the HK$60,000 combined QDAP + TVC cap, HK$8,000 VHIS per insured person, and HK$100,000/HK$120,000 domestic rent deductions.",
+      "summary_zh": "精算合資格延期年金及強積金可扣稅自願性供款共用 HK$60,000 上限、每位受保人 HK$8,000 自願醫保及住宅租金扣除。",
       "stages": {
         "vectors": "done",
         "fact_pin": "done",
-        "python": "review",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": ["lean4"],
-      "issue": 4,
-      "pr": 18,
-      "lean_issue": 5,
-      "trap_en": "LLMs double-count HK$60,000 QDAP + TVC caps separately instead of enforcing the shared HK$60,000 ceiling, or misplace VHIS per-insured-person limits.",
-      "trap_zh": "大模型常將合資格延期年金與強積金可扣稅自願性供款分開各自扣足 HK$60,000，忽略兩者共用 HK$60,000 上限。"
+      "ref_id": "ref-tax",
+      "tool": "tax",
+      "mcp_tool": "hk_tax_eval"
+    },
+    {
+      "id": "cap112_carried_interest_2026",
+      "pillar": "tax",
+      "cap": "Cap. 112 Sch. 16D",
+      "effective": "2025-04-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "Schedule 16D Pod Carried Interest & Pillar Two Delinking",
+      "title_zh": "第 112 章附表 16D 多策略分倉附帶權益及第二支柱脫鉤",
+      "summary_en": "Verifies multi-strategy hedge fund pod waterfall non-tainting and 100% employee Salaries Tax exclusion delinked from manager BEPS 2.0 Pillar Two elections (9 Dec 2026 CSA).",
+      "summary_zh": "核實多策略對沖基金分倉附帶權益不受兄弟分倉虧損影響及僱員 100% 薪俸稅豁免與第二支柱脫鉤規定（附 Lean 4 證明）。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "mcp_tool": "hk_carried_interest_eval"
+    },
+    {
+      "id": "cap112_fihv_2026",
+      "pillar": "tax",
+      "cap": "Cap. 112 Sch. 16E",
+      "effective": "2025-04-01",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "Schedule 16E FIHV Family Office & Uncapped Precious Metals",
+      "title_zh": "第 112 章附表 16E 家族投資控權工具（FIHV）及貴金屬豁免",
+      "summary_en": "Evaluates 0% Profits Tax concession across 95% family ownership, 3-year HK$240M SAVR, 2-FTE / HK$2M SFO substance, and uncapped precious-metals sleeves.",
+      "summary_zh": "評估單一家族辦公室（95% 擁有權、三年 HK$2.4 億資產、2 全職員工／HK$200 萬營運開支）及無上限貴金屬交易 0% 利得稅豁免。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "open"
+      },
+      "needs_roles": ["lean4"],
+      "mcp_tool": "hk_fihv_family_office_eval"
+    },
+    {
+      "id": "cap112_fund_roundtrip_2026",
+      "pillar": "tax",
+      "cap": "Cap. 112 s.20AX",
+      "effective": "2025-04-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "Fund Anti-Round-Tripping (20% Loan / Bullion Sleeve Overlays)",
+      "title_zh": "第 112 章第 20AX 條基金反迂迴避稅及分倉隔離規則",
+      "summary_en": "Models 30% general vs 20% loan/bullion sleeve round-tripping overlays and single-taxation sleeve union with natural-person carve-outs and Lean 4 proofs.",
+      "summary_zh": "計算 30% 一般門檻與 20% 貸款／貴金屬分倉反迂迴規則及單一徵稅並集上限，附 Lean 4 定理證明。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "mcp_tool": "hk_fund_roundtrip_eval"
     },
     {
       "id": "cap112_property_tax",
@@ -306,7 +367,7 @@
       "cap": "Cap. 622 / 117",
       "effective": "2026",
       "status": "live",
-      "tier": "Tier 2 / 3",
+      "tier": "Tier 3 · Lean 4",
       "title_en": "NAR1 & 1823 Holiday Rollovers",
       "title_zh": "第 622 章 NAR1 限期與 1823 公眾假期順延",
       "summary_en": "Calculates 42-day NAR1 deadlines (Saturday non-extension trap, 5 escalating fee tiers) and Cap. 117 30-day stamping limits across 51 1823 holidays.",
@@ -315,19 +376,18 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "partial"
+        "lean4": "done"
       },
       "needs_roles": [],
       "ref_id": "ref-deadline",
-      "tool": "deadline",
-      "related_issues": [3]
+      "tool": "deadline"
     },
     {
       "id": "cap117_rollover_lean",
       "pillar": "corporate",
       "cap": "Cap. 117",
       "effective": "2026",
-      "status": "open",
+      "status": "live",
       "tier": "Tier 3 · Lean 4",
       "title_en": "Cap. 117 30-Day Stamping Holiday Rollover (Lean 4 Upgrade)",
       "title_zh": "第 117 章 30 日打釐印公眾假期順延（Lean 4 定理升級）",
@@ -337,34 +397,32 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": ["lean4"],
-      "issue": 3,
-      "trap_en": "Python + 1823 holiday vectors are live, but Cap. 117 30-day rollover monotonicity still lacks a machine-checked Lean 4 theorem matching Cap. 622 NAR1.",
-      "trap_zh": "Python 與 1823 假期案例已上線，但第 117 章 30 日打釐印順延規則尚未補齊與第 622 章 NAR1 同級的 Lean 4 數學證明。"
+      "needs_roles": [],
+      "ref_id": "ref-deadline",
+      "tool": "deadline",
+      "mcp_tool": "hk_deadline_penalty_eval"
     },
     {
       "id": "cap310_br",
       "pillar": "corporate",
       "cap": "Cap. 310",
-      "effective": "2024–2026",
-      "status": "unclaimed",
-      "tier": "Tier 1 + Pin",
-      "title_en": "Business Registration 1-Year / 3-Year Fees & PCWFL Levy",
+      "effective": "2024–2026+",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "Business Registration 1-Year / 3-Year Fees & PWIF Levy",
       "title_zh": "《商業登記條例》一年／三年期商業登記費及破欠基金徵費",
-      "summary_en": "Evaluates post-1 Apr 2024 Business Registration fee schedules (HK$2,200 1-yr / HK$5,720 3-yr with HK$150/HK$450 levy waivers) for main and branch certificates.",
-      "summary_zh": "計算 2024 年 4 月 1 日起生效的一年期（HK$2,200）及三年期（HK$5,720）商業登記費、分行收費與破產欠薪保障基金徵費豁免。",
+      "summary_en": "Evaluates 1-yr / 3-yr Business Registration fees (HK$2,200 / HK$5,720), Apr 2026 PWIF levy resumption (HK$150/yr), and branch schedules.",
+      "summary_zh": "計算一年期（HK$2,200）及三年期（HK$5,720）商業登記費、2026 年 4 月恢復破欠基金徵費（每年 HK$150）及分行收費表。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["vectors", "fact_pin", "python"],
-      "trap_en": "LLMs still quote the waived HK$2,000 + HK$150 fee or pre-Apr 2024 HK$2,150 budget-waived figures instead of the current HK$2,200 (1-yr) / HK$5,720 (3-yr) schedule.",
-      "trap_zh": "大模型仍常引用已失效的 HK$2,000 + HK$150 舊收費或 2024 年 4 月前寬免額，誤報現行一年期 HK$2,200 及三年期 HK$5,720 費率。",
-      "source_hint": "https://www.ird.gov.hk/eng/tax/bre_brf.htm"
+      "needs_roles": ["lean4"],
+      "mcp_tool": "hk_business_reg_eval"
     },
     {
       "id": "cap622_agm",
@@ -407,30 +465,29 @@
       },
       "needs_roles": [],
       "ref_id": "ref-visa",
-      "tool": "visa",
-      "related_issues": [9]
+      "tool": "visa"
     },
     {
       "id": "immd_unis",
       "pillar": "immigration",
       "cap": "ImmD",
       "effective": "2026",
-      "status": "open",
-      "tier": "Tier 1 + Pin",
+      "status": "live",
+      "tier": "Tier 1 · Official Vectors",
       "title_en": "Eligible-University Snapshot & Extension Exclusion",
       "title_zh": "入境處合資格大學名單快照及非全日制課程排除規則",
-      "summary_en": "Pins the ImmD TTPS aggregate list of eligible universities by effective date and excludes continuing-education or non-full-time affiliates.",
-      "summary_zh": "依生效日期鎖定高才通合資格大學綜合名單，並排除持續進修學院及非全日制附屬學位資格。",
+      "summary_en": "Pins the ImmD TTPS aggregate list of 206 eligible institutions with 2026-01-01 delisting cutoffs and excludes continuing-education or non-full-time affiliates.",
+      "summary_zh": "鎖定高才通 206 間合資格大學綜合名單及 2026-01-01 除名生效日，並排除持續進修學院及非全日制附屬學位資格。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["fact_pin", "python"],
-      "issue": 9,
-      "trap_en": "LLMs treat any university ranking top-100 list as static or accept School of Continuing Education / part-time affiliate degrees excluded by ImmD TTPS rules.",
-      "trap_zh": "大模型常誤用過時百強大學名單，或錯誤接納入境處高才通明確排除的持續進修學院及非全日制附屬課程學位。"
+      "needs_roles": ["lean4"],
+      "ref_id": "ref-visa",
+      "tool": "visa",
+      "mcp_tool": "hk_visa_eval"
     },
     {
       "id": "immd_pr_7yr",
@@ -459,57 +516,72 @@
       "pillar": "public_gates",
       "cap": "Cap. 581",
       "effective": "2024-10-01",
-      "status": "open",
-      "tier": "Tier 1 → 3",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
       "title_en": "Deposit Protection (HK$800,000 Limit & Joint Accounts)",
       "title_zh": "第 581 章《存款保障計劃條例》（HK$800,000 保障額及聯名戶口分攤）",
-      "summary_en": "Computes HK$800,000 per-depositor-per-scheme-member protection limits, equal-share joint-account splitting, and multi-capacity trust aggregation.",
-      "summary_zh": "計算每名存款人於每間成員銀行 HK$800,000 保障上限，處理聯名戶口均分計算及不同身分信託戶口合計規則。",
+      "summary_en": "Computes HK$800,000 per-depositor-per-scheme-member protection limits, equal-share joint-account splitting, and Schedule 1 exclusions with Lean 4 proofs.",
+      "summary_zh": "計算每名存款人於每間成員銀行 HK$800,000 保障上限、聯名戶口均分計算及附表 1 豁除項目，並附 Lean 4 定理證明。",
       "stages": {
         "vectors": "done",
         "fact_pin": "done",
-        "python": "open",
-        "lean4": "open"
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": ["python", "lean4"],
-      "issue": 10,
-      "lean_issue": 11,
-      "trap_en": "LLMs still quote the pre-Oct 2024 HK$500,000 cap instead of HK$800,000, or forget to split joint accounts 50/50 before summing with sole accounts at the same bank.",
-      "trap_zh": "大模型仍常誤報 2024 年 10 月前的 HK$500,000 舊保障上限（現為 HK$800,000），或忘記先均分聯名戶口再與同一銀行個人戶口合併計算。"
+      "needs_roles": [],
+      "mcp_tool": "hk_deposit_protection_eval"
     },
     {
       "id": "ha_housing",
       "pillar": "public_gates",
       "cap": "Housing Authority",
-      "effective": "2026",
-      "status": "open",
-      "tier": "Tier 1 + Pin",
+      "effective": "2026-04-01",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
       "title_en": "PRH / HOS / GSH Income & Asset Gates",
       "title_zh": "房委會公屋、居屋及綠置居入息及資產限額審查",
-      "summary_en": "Hash-pins Housing Authority household-size income and net asset schedules from gov.hk and verifies PRH, White Form HOS, and GSH eligibility gates.",
-      "summary_zh": "於事實清單鎖定房委會按家庭人數劃分的入息及資產淨值表，並核實公屋、白表居屋及綠置居申請門檻。",
+      "summary_en": "Hash-pins Housing Authority household-size income and net asset schedules from gov.hk and verifies PRH (2026/27), White Form HOS/WSM, and Green Form/GSH eligibility gates.",
+      "summary_zh": "於事實清單鎖定房委會按家庭人數劃分的入息及資產淨值表，並核實 2026/27 公屋、白表居屋／白居二及綠置居門檻。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["fact_pin", "python"],
-      "issue": 8,
-      "trap_en": "LLMs mix up PRH income/asset limits with White Form HOS limits (which have higher caps and distinct 1-person vs. 2+-person family thresholds) or use stale 2023 tables.",
-      "trap_zh": "大模型常把公屋入息及資產限額與白表居屋限額混淆（一人與二人以上家庭門檻差異極大），或沿用過時舊表。"
+      "needs_roles": ["lean4"],
+      "mcp_tool": "hk_housing_eval"
     },
     {
       "id": "cap338_sct",
       "pillar": "public_gates",
-      "cap": "Cap. 338",
+      "cap": "Cap. 338 / 338B",
+      "effective": "2026",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "Small Claims Tribunal HK$75,000 Jurisdiction & 4-Tier Filing Fees",
+      "title_zh": "《小額錢債審裁處條例》HK$75,000 司法管轄權上限及四級入稟費",
+      "summary_en": "Checks the HK$75,000 claim-amount ceiling (plus split-claim & excluded-subject gates) and computes the 4 statutory filing-fee brackets (HK$20–HK$120).",
+      "summary_zh": "核對 HK$75,000 申索上限（及分拆申索與豁除項目門檻），並按申索額計算四級法定入稟費（HK$20 至 HK$120）。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "open"
+      },
+      "needs_roles": ["lean4"],
+      "mcp_tool": "hk_small_claims_eval"
+    },
+    {
+      "id": "hkex_ch14_notifiable",
+      "pillar": "securities",
+      "cap": "HKEX MB Ch. 14",
       "effective": "2026",
       "status": "unclaimed",
       "tier": "Tier 1 + Pin",
-      "title_en": "Small Claims Tribunal HK$75,000 Jurisdiction & 4-Tier Filing Fees",
-      "title_zh": "《小額錢債審裁處條例》HK$75,000 司法管轄權上限及四級入稟費",
-      "summary_en": "Checks the HK$75,000 claim-amount ceiling (plus excluded labour/land/defamation subject gates) and computes the 4 statutory filing-fee brackets (HK$20–HK$120).",
-      "summary_zh": "核對 HK$75,000 申索上限（及勞資、土地、誹謗等豁除項目門檻），並按申索額計算四級法定入稟費（HK$20 至 HK$120）。",
+      "title_en": "HKEX Chapter 14 Five-Ratio Size Tests (Notifiable Transactions)",
+      "title_zh": "港交所《上市規則》第 14 章五項百分比率規模測試",
+      "summary_en": "Computes Assets, Profits, Revenue, Consideration, and Equity Capital percentage ratios with exact integer cross-multiplication against 5%/25%/75%/100% classification thresholds.",
+      "summary_zh": "以精確整數交叉相乘計算資產、盈利、收益、代價及股本五項百分比率，並判定 5%/25%/75%/100% 須予公布交易類別。",
       "stages": {
         "vectors": "open",
         "fact_pin": "open",
@@ -517,9 +589,31 @@
         "lean4": "open"
       },
       "needs_roles": ["vectors", "fact_pin", "python"],
-      "trap_en": "LLMs still quote the legacy HK$50,000 jurisdiction limit (raised to HK$75,000 in 2018) or miscompute the 4 filing-fee brackets (<=3k / 3k-17k / 17k-33k / 33k-75k).",
-      "trap_zh": "大模型仍常誤報舊制 HK$50,000 申索上限（現為 HK$75,000），或錯算四級入稟費門檻（<=3千 / 3千-1.7萬 / 1.7萬-3.3萬 / 3.3萬-7.5萬）。",
-      "source_hint": "https://www.judiciary.hk/en/court_services_facilities/sc.html"
+      "trap_en": "LLMs conflate Major Transaction (25%), Very Substantial Disposal (75%), and Very Substantial Acquisition (100%) thresholds or misapply denominator rules; clean-room synthetic vectors only.",
+      "trap_zh": "大模型常混淆主要交易（25%）、非常重大出售（75%）及非常重大收購（100%）門檻；須採用潔淨室原創合成測試案例。",
+      "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14-equity-securities-notifiable-transactions"
+    },
+    {
+      "id": "cap622_sch3_reporting_exemption",
+      "pillar": "accounting",
+      "cap": "Cap. 622 Sch. 3 / SME-FRS",
+      "effective": "2026",
+      "status": "unclaimed",
+      "tier": "Tier 1 + Pin",
+      "title_en": "Cap. 622 Schedule 3 Reporting Exemption (SME-FRS 2-of-3 Size Gates)",
+      "title_zh": "《公司條例》附表 3 簡明報告豁免（中小企財務報告準則 3 選 2 規模測試）",
+      "summary_en": "Evaluates Cap. 622 s.359–366A & Schedule 3 two-of-three size criteria (HK$100M / HK$200M revenue & assets, 100 employees, 75% member approval) for small/eligible private and guarantee companies.",
+      "summary_zh": "依第 622 章第 359–366A 條及附表 3 評估小型／合資格私人及擔保公司簡明報告豁免（收入／資產 1 億或 2 億、員工 100 人 3 選 2 及 75% 股東批准）。",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": ["vectors", "fact_pin", "python"],
+      "trap_en": "LLMs miss the 2-consecutive-year transition rule or the distinction between Small Private (HK$100M, no member vote) and Larger Eligible Private (HK$200M, 75% approval); clean-room parameters only.",
+      "trap_zh": "大模型常忽略連續兩年過渡條款或小型私人公司（1 億門檻）與較大合資格私人公司（2 億門檻須 75% 股東批准）的分別；僅鎖定潔淨室法例參數。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap622"
     }
   ]
 }

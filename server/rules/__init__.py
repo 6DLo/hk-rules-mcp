@@ -65,6 +65,38 @@ def discover_rule_plugins(
     return tools, handlers, cutoffs
 
 
+def discover_rule_pack_metadata(
+    valid_packs: tuple[str, ...] = ("statutes", "funds", "securities", "accounting"),
+) -> dict[str, str]:
+    """Return mapping of plugin tool name -> pack name from optional module `PACK` or `TOOL_PACKS`."""
+    pack_map: dict[str, str] = {}
+    for mod_path in sorted(RULES_DIR.glob("*.py")):
+        if mod_path.name.startswith("_"):
+            continue
+        mod = importlib.import_module(f"server.rules.{mod_path.stem}")
+        mod_tools: list[dict[str, Any]] = list(getattr(mod, "TOOLS", ()))
+        raw_pack = getattr(mod, "PACK", None)
+        raw_tool_packs = getattr(mod, "TOOL_PACKS", None)
+        if raw_pack is not None:
+            if not isinstance(raw_pack, str) or raw_pack not in valid_packs:
+                raise RuntimeError(f"PACK in {mod_path.name} must be one of {valid_packs}")
+        if raw_tool_packs is not None:
+            if not isinstance(raw_tool_packs, dict):
+                raise RuntimeError(f"TOOL_PACKS in {mod_path.name} must be a dict[str, str]")
+            for t_key, p_val in raw_tool_packs.items():
+                if not isinstance(t_key, str) or not isinstance(p_val, str) or p_val not in valid_packs:
+                    raise RuntimeError(f"TOOL_PACKS entry ({t_key!r}: {p_val!r}) in {mod_path.name} invalid")
+        for schema in mod_tools:
+            tname = schema["name"]
+            if isinstance(raw_tool_packs, dict) and tname in raw_tool_packs:
+                pack_map[tname] = raw_tool_packs[tname]
+            elif isinstance(raw_pack, str):
+                pack_map[tname] = raw_pack
+            else:
+                pack_map[tname] = "statutes"
+    return pack_map
+
+
 def load_fact_json(rel_file: str) -> dict[str, Any]:
     """Load a JSON schedule from `facts/` (supporting repo checkout and bundled wheel `_data/`)."""
     from server import mcp_server

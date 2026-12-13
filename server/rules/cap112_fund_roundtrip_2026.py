@@ -8,6 +8,7 @@ from server.engine import format_hkd
 from server.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_int
 
 FACT_FILE = "facts/cap112_funds_2026.json"
+PACK = "funds"
 INVESTOR_CATEGORIES = (
     "hk_natural_person",
     "exempt_fund_or_spe",

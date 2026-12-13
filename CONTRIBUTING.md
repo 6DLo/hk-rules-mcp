@@ -1,8 +1,8 @@
 # Contributing to `hk-rules-mcp`
 
-Thank you for helping build open, verifiable Hong Kong statutory infrastructure!
+Thank you for helping build open, verifiable Hong Kong statutory, accounting, securities, and fund rules infrastructure!
 
-> **Unpaid MIT Open-Source Notice:** `hk-rules-mcp` is an independent, unfunded public-good project licensed under the [MIT License](./LICENSE). All contributions are voluntary — no monetary rewards or paid assignments are offered (`HK$` figures in issue titles refer strictly to statutory thresholds in Hong Kong ordinances).
+> **Unpaid MIT Open-Source & Clean-Room Notice:** `hk-rules-mcp` is an independent, unfunded public-good project licensed under the [MIT License](./LICENSE) (with upstream IP boundaries in [NOTICE](./NOTICE)). All contributions are voluntary — no monetary rewards or paid assignments are offered (`HK$` figures in issue titles refer strictly to statutory or regulatory thresholds).
 
 ## Four Ways to Contribute
 
@@ -91,7 +91,7 @@ Every receipt declares `"verification_tier"`:
   ./scripts/check.sh
   ```
 
-By submitting a contribution, you agree that your work is clean-room authored from publicly published Hong Kong legislation and official government schedules and is licensed under the repository's [MIT License](./LICENSE).
+By submitting a contribution, you agree that your work is clean-room authored (extracting only bare numerical thresholds, dates, and ratios — never verbatim `.gov.hk`, SFC, HKEX, or HKICPA/IFRS prose, PDFs, or official illustrative examples, per [AGENTS.md](./AGENTS.md) and [NOTICE](./NOTICE)) and is licensed under the repository's [MIT License](./LICENSE).
 
 ## Conflict-Free Parallel PR Workflow (`server/rules/`, `facts/pins/`, `vectors/suites/`, `tests/suites/`)
 
@@ -101,7 +101,7 @@ To prevent merge conflicts across concurrent contributor PRs:
    ```bash
    bash scripts/install-hooks.sh
    ```
-2. **Modular Rule Plugins (`server/rules/<module>.py`)**: Place new statutory rules in `server/rules/<module>.py` exporting `TOOLS`, `HANDLERS`, and optional `STATUTORY_CUTOFFS` (using `req_int`, `req_bool`, `req_enum`, `req_iso_date`, `load_fact_json`, and `fact_pin_for` from `server.rules`) instead of editing `server/mcp_server.py`.
+2. **Modular Rule Plugins (`server/rules/<module>.py`)**: Place new rules in `server/rules/<module>.py` exporting `TOOLS`, `HANDLERS`, optional `PACK` (`"statutes"`, `"funds"`, `"securities"`, `"accounting"`), and optional `STATUTORY_CUTOFFS` (using `req_int`, `req_bool`, `req_enum`, `req_iso_date`, `load_fact_json`, and `fact_pin_for` from `server.rules`) instead of editing `server/mcp_server.py`.
 3. **Modular Rule Tests (`tests/suites/test_<module>.py`)**: Place new rule unit, boundary-sweep, and HTTP `422` tests in `tests/suites/test_<module>.py` (auto-run by `scripts/check.sh` via `pytest ... tests/suites`) instead of appending to `tests/test_mcp_e2e.py`.
 4. **Modular SHA-256 Fact Pins**: Instead of editing `facts/lock.json`, place new fact metadata in `facts/pins/<module_id>.json` (`{"file": "facts/<name>.json", "upstream_url": "https://...", "retrieved_date": "YYYY-MM-DD", "sha256": "...", "bytes": 1234}`).
 5. **Modular Official Vector Suites**: Instead of appending to `vectors/official_test_vectors.json`, place your 3+ worked statutory vectors in `vectors/suites/<module_id>.json` (`{"vectors": [...]}`).

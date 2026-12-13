@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from server import __version__, engine
 
@@ -43,8 +44,41 @@ SERVER_JSON_PATH = (
 
 PROTOCOL_VERSION = "2025-03-26"
 SERVER_INFO = {"name": "hk-rules-mcp", "version": __version__}
+VALID_PACKS: tuple[str, ...] = ("statutes", "funds", "securities", "accounting")
+VALID_PROFILES: tuple[str, ...] = ("full", "compact")
+MAX_COMPARE_SCENARIOS = 8
+MAX_AUDIT_CLAIMS = 20
+MAX_AUDIT_FIELD_DEPTH = 4
+COMPACT_TOOL_NAMES: tuple[str, ...] = (
+    "hk_rules_manifest",
+    "hk_rules_evaluate",
+    "hk_rules_compare",
+    "hk_rules_audit_draft",
+)
+META_TOOL_NAMES: frozenset[str] = frozenset(COMPACT_TOOL_NAMES)
+_READ_ONLY_ANNOTATIONS: dict[str, bool] = {
+    "readOnlyHint": True,
+    "destructiveHint": False,
+    "idempotentHint": True,
+    "openWorldHint": False,
+}
+SERVER_INSTRUCTIONS = (
+    "Use hk-rules-mcp instead of pretraining memory for Hong Kong statutory, tax, fund, "
+    "accounting, and securities calculations. Pass monetary amounts as exact integer HK cents "
+    "(1 HKD = 100 cents), hours in integer tenths (17.5h = 175), and dates as YYYY-MM-DD. "
+    "In ?profile=compact, call hk_rules_manifest(rule_id=...) to inspect exact inputSchema before "
+    "calling hk_rules_evaluate; use hk_rules_compare for 2-8 side-by-side scenarios and "
+    "hk_rules_audit_draft to batch-verify 1-20 numeric/date/boolean draft claims. Never upgrade "
+    "verification_tier or omit stale_weight_warning from receipts."
+)
 UNKNOWN_SLUG_RE = re.compile(r"^hk_[a-z0-9_]{2,40}$")
+_AUDIT_FIELD_SEGMENT_RE = re.compile(r"^[A-Za-z0-9_]{1,64}$")
 HOST_HEADER_RE = re.compile(r"^[A-Za-z0-9.-]+(?::\d{1,5})?$")
+_TIER_RANK: dict[str, int] = {
+    "tier1_official_vectors": 1,
+    "tier2_boundary_swept": 2,
+    "tier3_lean4_proved": 3,
+}
 MAX_JSONRPC_BATCH = 20
 MAX_REQUEST_BODY_BYTES = 65_536
 MAX_WEEKLY_RECORDS = 260
@@ -52,6 +86,8 @@ MAX_WEATHER_DATES = 64
 MAX_ROLLOVER_DAYS = 90
 MAX_DPS_ACCOUNTS = 64
 MAX_INT_BOUND = 10**15
+_DEFAULT_PROFILE: str = "full"
+_DEFAULT_PACKS: frozenset[str] | None = None
 _SERVER_JSON_CACHE: dict[str, Any] | None = None
 _LOCK_CACHE: dict[str, Any] | None = None
 _HOLIDAYS_CACHE: dict[str, str] | None = None
@@ -737,11 +773,121 @@ TOOLS: list[dict[str, Any]] = [
         "name": "hk_rules_manifest",
         "description": (
             "Returns active Hong Kong statutory effective-date cutoffs, verified Lean 4 theorem inventory, "
-            "and SHA-256 provenance pins for live DATA.GOV.HK datasets."
+            "SHA-256 provenance pins for live DATA.GOV.HK datasets, authority pack catalog, and on-demand "
+            "inputSchema inspection for any registered rule tool."
         ),
         "inputSchema": {
             "type": "object",
-            "properties": {},
+            "properties": {
+                "pack": {
+                    "type": "string",
+                    "enum": list(VALID_PACKS),
+                    "description": "Optional domain/authority pack filter ('statutes', 'funds', 'securities', 'accounting').",
+                },
+                "rule_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "description": "Optional registered rule tool name to inspect full inputSchema and pack metadata.",
+                },
+            },
+        },
+    },
+    {
+        "name": "hk_rules_evaluate",
+        "description": (
+            "Progressive-disclosure router: dispatches a single evaluation against any registered "
+            "hk_* domain rule tool by rule_id (tool name) and arguments object. Call hk_rules_manifest(rule_id=...) "
+            "first when running under ?profile=compact to inspect required arguments."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "rule_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "description": "Target registered hk_* domain tool name (e.g. 'hk_stamp_duty_eval').",
+                },
+                "arguments": {
+                    "type": "object",
+                    "description": "Exact JSON object of arguments expected by the target rule tool.",
+                },
+            },
+            "required": ["rule_id", "arguments"],
+        },
+    },
+    {
+        "name": "hk_rules_compare",
+        "description": (
+            "Evaluates 2 to 8 Hong Kong rule scenarios side-by-side (e.g. Property Tax vs Personal Assessment, "
+            "pre- vs post-cutoff dates, or alternative fund structures) and summarizes shared integer-cent "
+            "min/max/spread outcomes with honest lowest verification_tier."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "scenarios": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": MAX_COMPARE_SCENARIOS,
+                    "description": f"List of 2..{MAX_COMPARE_SCENARIOS} uniquely labeled evaluation scenarios.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "label": {"type": "string", "minLength": 1, "maxLength": 80},
+                            "rule_id": {"type": "string", "minLength": 1, "maxLength": 80},
+                            "arguments": {"type": "object"},
+                        },
+                        "required": ["label", "rule_id", "arguments"],
+                    },
+                },
+            },
+            "required": ["scenarios"],
+        },
+    },
+    {
+        "name": "hk_rules_audit_draft",
+        "description": (
+            "Closed-loop batch auditor: verifies 1 to 20 numeric (exact HK cents), boolean, or string claims "
+            "extracted from a draft memo or term sheet against deterministic hk-rules-mcp receipts, returning "
+            "per-claim pass/mismatch status and total absolute cent drift."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "claims": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": MAX_AUDIT_CLAIMS,
+                    "description": f"List of 1..{MAX_AUDIT_CLAIMS} structured draft claims to verify.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "claim_id": {"type": "string", "minLength": 1, "maxLength": 64},
+                            "rule_id": {"type": "string", "minLength": 1, "maxLength": 80},
+                            "arguments": {"type": "object"},
+                            "asserted_field": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80,
+                                "description": "Dot-separated field path in receipt (depth 1..4, e.g. 'duty_cents').",
+                            },
+                            "claimed_value": {
+                                "description": "Claimed integer (exact HK cents/count), boolean, or string value.",
+                            },
+                            "tolerance_cents": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 1_000_000_000_000,
+                                "description": "Optional non-negative integer tolerance for integer claims (default 0).",
+                            },
+                        },
+                        "required": ["claim_id", "rule_id", "arguments", "asserted_field", "claimed_value"],
+                    },
+                },
+            },
+            "required": ["claims"],
         },
     },
 ]
@@ -755,15 +901,70 @@ _BUILTIN_STATUTORY_CUTOFFS: dict[str, str] = {
     "cap581_dps_800k_limit": "2024-10-01",
 }
 
-from server.rules import discover_rule_plugins  # noqa: E402
+from server.rules import discover_rule_pack_metadata, discover_rule_plugins  # noqa: E402
+
+for _builtin_tool in TOOLS:
+    _builtin_tool.setdefault("annotations", dict(_READ_ONLY_ANNOTATIONS))
 
 _BUILTIN_TOOL_NAMES: frozenset[str] = frozenset(t["name"] for t in TOOLS)
 _PLUGIN_TOOLS, _PLUGIN_HANDLERS, _PLUGIN_CUTOFFS = discover_rule_plugins(
     existing_tool_names=_BUILTIN_TOOL_NAMES,
     existing_cutoffs=frozenset(_BUILTIN_STATUTORY_CUTOFFS),
 )
-TOOLS.extend(_PLUGIN_TOOLS)
+_PLUGIN_PACK_MAP: dict[str, str] = discover_rule_pack_metadata(VALID_PACKS)
+for _ptool in _PLUGIN_TOOLS:
+    _ptool_copy = copy.deepcopy(_ptool)
+    _ptool_copy.setdefault("annotations", dict(_READ_ONLY_ANNOTATIONS))
+    TOOLS.append(_ptool_copy)
+
 KNOWN_TOOL_NAMES: frozenset[str] = frozenset(t["name"] for t in TOOLS)
+DOMAIN_TOOL_NAMES: frozenset[str] = KNOWN_TOOL_NAMES - META_TOOL_NAMES
+_TOOL_BY_NAME: dict[str, dict[str, Any]] = {t["name"]: t for t in TOOLS}
+_TOOL_PACK_MAP: dict[str, str] = {}
+for _t in TOOLS:
+    _tname = _t["name"]
+    if _tname in META_TOOL_NAMES:
+        _TOOL_PACK_MAP[_tname] = "meta"
+    elif _tname in _PLUGIN_PACK_MAP:
+        _TOOL_PACK_MAP[_tname] = _PLUGIN_PACK_MAP[_tname]
+    else:
+        _TOOL_PACK_MAP[_tname] = "statutes"
+
+
+def _parse_profile_and_packs(
+    profile_raw: str | None,
+    packs_raw: str | None,
+) -> tuple[str, frozenset[str] | None]:
+    if profile_raw is None or profile_raw == "":
+        profile = "full"
+    else:
+        profile = profile_raw.strip()
+        if profile not in VALID_PROFILES:
+            raise ValueError(f"Invalid profile {profile_raw!r}; expected one of {VALID_PROFILES}.")
+
+    if packs_raw is None or packs_raw.strip() == "":
+        return profile, None
+
+    parsed_packs: list[str] = []
+    for raw_part in packs_raw.split(","):
+        part = raw_part.strip()
+        if not part or part not in VALID_PACKS:
+            raise ValueError(f"Invalid pack {part!r} in {packs_raw!r}; expected comma-separated subset of {VALID_PACKS}.")
+        parsed_packs.append(part)
+    return profile, frozenset(parsed_packs)
+
+
+def _select_tools_for_view(
+    *,
+    profile: str = "full",
+    packs: frozenset[str] | None = None,
+) -> list[dict[str, Any]]:
+    if profile == "compact":
+        return [_TOOL_BY_NAME[name] for name in COMPACT_TOOL_NAMES]
+    if packs is None:
+        return list(TOOLS)
+    allowed_packs = packs | {"meta"}
+    return [t for t in TOOLS if _TOOL_PACK_MAP.get(t["name"]) in allowed_packs]
 
 
 def _normalize_client_ip(raw_ip: str) -> str:
@@ -1551,9 +1752,33 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         return res
 
     if name == "hk_rules_manifest":
+        raw_pack = arguments.get("pack")
+        filtered_pack: str | None = None
+        if raw_pack is not None:
+            filtered_pack = _req_enum(arguments, "pack", VALID_PACKS)
+        raw_rule_id = arguments.get("rule_id")
+        inspected_rule_id: str | None = None
+        if raw_rule_id is not None:
+            if not isinstance(raw_rule_id, str) or not (1 <= len(raw_rule_id) <= 80):
+                raise ValueError("Field 'rule_id' must be a non-empty string (1..80 chars).")
+            if raw_rule_id not in DOMAIN_TOOL_NAMES:
+                raise ValueError(
+                    f"Unknown domain rule_id {raw_rule_id!r}; expected one of {sorted(DOMAIN_TOOL_NAMES)}."
+                )
+            inspected_rule_id = raw_rule_id
+
         lock = load_lock()
         hols = load_holidays()
-        return {
+        pack_catalog = {
+            p: sorted(n for n in DOMAIN_TOOL_NAMES if _TOOL_PACK_MAP.get(n) == p)
+            for p in VALID_PACKS
+        }
+        visible_tools = (
+            [t["name"] for t in _select_tools_for_view(profile="full", packs=frozenset({filtered_pack}))]
+            if filtered_pack is not None
+            else [t["name"] for t in TOOLS]
+        )
+        manifest_res: dict[str, Any] = {
             "ok": True,
             "server": {"name": "hk-rules-mcp", "version": __version__, "runtime": "pure-python-int-cents", "lean_oracle": "4.36.0"},
             "verification_tiers_supported": [
@@ -1567,8 +1792,282 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             },
             "gazetted_holidays_loaded": len(hols),
             "fact_lock": lock,
-            "tools": [t["name"] for t in TOOLS],
+            "tools": visible_tools,
+            "profiles": list(VALID_PROFILES),
+            "compact_tools": list(COMPACT_TOOL_NAMES),
+            "packs": pack_catalog,
         }
+        if filtered_pack is not None:
+            manifest_res["filtered_pack"] = filtered_pack
+        if inspected_rule_id is not None:
+            spec = _TOOL_BY_NAME[inspected_rule_id]
+            manifest_res["rule_schema"] = {
+                "tool_name": inspected_rule_id,
+                "pack": _TOOL_PACK_MAP[inspected_rule_id],
+                "description": spec["description"],
+                "inputSchema": copy.deepcopy(spec["inputSchema"]),
+                "annotations": dict(spec.get("annotations", _READ_ONLY_ANNOTATIONS)),
+            }
+        return manifest_res
+
+    if name == "hk_rules_evaluate":
+        target_id = arguments.get("rule_id")
+        if not isinstance(target_id, str) or not (1 <= len(target_id) <= 80):
+            raise ValueError("Field 'rule_id' must be a non-empty string (1..80 chars).")
+        if target_id in META_TOOL_NAMES:
+            raise ValueError(f"Recursive dispatch to meta-tool {target_id!r} is not permitted.")
+        if target_id not in DOMAIN_TOOL_NAMES:
+            raise ValueError(
+                f"Unknown rule_id {target_id!r}; call hk_rules_manifest() to inspect available domain tools."
+            )
+        target_args = arguments.get("arguments")
+        if not isinstance(target_args, dict):
+            raise ValueError("Field 'arguments' must be a JSON object.")
+        try:
+            receipt = execute_tool(target_id, target_args)
+        except ValueError as exc:
+            req_fields = _TOOL_BY_NAME[target_id].get("inputSchema", {}).get("required", [])
+            raise ValueError(
+                f"{exc} (target rule_id={target_id!r}, required={req_fields}; "
+                "call hk_rules_manifest(rule_id=...) for full schema)"
+            ) from exc
+        return {**receipt, "dispatched_tool": target_id}
+
+    if name == "hk_rules_compare":
+        raw_scenarios = arguments.get("scenarios")
+        if not isinstance(raw_scenarios, list) or not (2 <= len(raw_scenarios) <= MAX_COMPARE_SCENARIOS):
+            raise ValueError(f"scenarios must be a list of 2..{MAX_COMPARE_SCENARIOS} scenario objects.")
+        seen_labels: set[str] = set()
+        scenario_results: list[dict[str, Any]] = []
+        tiers_seen: list[str] = []
+        warnings_seen: list[str] = []
+        for idx, item in enumerate(raw_scenarios):
+            if not isinstance(item, dict):
+                raise ValueError(f"scenarios[{idx}] must be a JSON object.")
+            label = item.get("label")
+            if not isinstance(label, str) or not (1 <= len(label.strip()) <= 80):
+                raise ValueError(f"scenarios[{idx}].label must be a non-empty string (1..80 chars).")
+            norm_label = label.strip()
+            if norm_label in seen_labels:
+                raise ValueError(f"Duplicate scenario label {norm_label!r}.")
+            seen_labels.add(norm_label)
+
+            target_id = item.get("rule_id")
+            if not isinstance(target_id, str) or not (1 <= len(target_id) <= 80):
+                raise ValueError(f"scenarios[{idx}].rule_id must be a non-empty string.")
+            if target_id in META_TOOL_NAMES or target_id not in DOMAIN_TOOL_NAMES:
+                raise ValueError(f"scenarios[{idx}].rule_id {target_id!r} is not a valid domain rule tool.")
+
+            target_args = item.get("arguments")
+            if not isinstance(target_args, dict):
+                raise ValueError(f"scenarios[{idx}].arguments must be a JSON object.")
+
+            receipt = execute_tool(target_id, target_args)
+            tier = receipt.get("verification_tier")
+            if isinstance(tier, str) and tier in _TIER_RANK:
+                tiers_seen.append(tier)
+            warn = receipt.get("stale_weight_warning")
+            if isinstance(warn, str) and warn and warn not in warnings_seen:
+                warnings_seen.append(warn)
+            scenario_results.append(
+                {
+                    "label": norm_label,
+                    "rule_id": target_id,
+                    "receipt": receipt,
+                }
+            )
+
+        lowest_tier = min(tiers_seen, key=lambda t: _TIER_RANK[t]) if tiers_seen else "tier1_official_vectors"
+        candidate_cent_keys = sorted(
+            {
+                k
+                for sr in scenario_results
+                for k, v in sr["receipt"].items()
+                if k.endswith("_cents") and isinstance(v, int) and not isinstance(v, bool)
+            }
+        )
+        comparison_summary: dict[str, dict[str, Any]] = {}
+        for ckey in candidate_cent_keys:
+            vals = [
+                (sr["label"], sr["receipt"][ckey])
+                for sr in scenario_results
+                if isinstance(sr["receipt"].get(ckey), int) and not isinstance(sr["receipt"].get(ckey), bool)
+            ]
+            if len(vals) >= 2:
+                min_lbl, min_val = min(vals, key=lambda lv: lv[1])
+                max_lbl, max_val = max(vals, key=lambda lv: lv[1])
+                comparison_summary[ckey] = {
+                    "min_cents": min_val,
+                    "max_cents": max_val,
+                    "spread_cents": max_val - min_val,
+                    "lowest_label": min_lbl,
+                    "highest_label": max_lbl,
+                }
+
+        compare_res: dict[str, Any] = {
+            "ok": True,
+            "rule_id": "hk_rules.compare",
+            "regime_applied": "hk_rules_side_by_side_comparison",
+            "verification_tier": lowest_tier,
+            "scenarios_compared": len(scenario_results),
+            "scenarios": scenario_results,
+            "comparison_summary": comparison_summary,
+        }
+        if warnings_seen:
+            compare_res["stale_weight_warning"] = " | ".join(warnings_seen)
+            compare_res["stale_weight_warnings"] = warnings_seen
+        return compare_res
+
+    if name == "hk_rules_audit_draft":
+        raw_claims = arguments.get("claims")
+        if not isinstance(raw_claims, list) or not (1 <= len(raw_claims) <= MAX_AUDIT_CLAIMS):
+            raise ValueError(f"claims must be a list of 1..{MAX_AUDIT_CLAIMS} claim objects.")
+        seen_claim_ids: set[str] = set()
+        findings: list[dict[str, Any]] = []
+        tiers_seen: list[str] = []
+        warnings_seen: list[str] = []
+        passed_count = 0
+        failed_count = 0
+        total_abs_drift_cents = 0
+
+        for idx, item in enumerate(raw_claims):
+            if not isinstance(item, dict):
+                raise ValueError(f"claims[{idx}] must be a JSON object.")
+            claim_id = item.get("claim_id")
+            if not isinstance(claim_id, str) or not (1 <= len(claim_id.strip()) <= 64):
+                raise ValueError(f"claims[{idx}].claim_id must be a non-empty string (1..64 chars).")
+            norm_claim_id = claim_id.strip()
+            if norm_claim_id in seen_claim_ids:
+                raise ValueError(f"Duplicate claim_id {norm_claim_id!r}.")
+            seen_claim_ids.add(norm_claim_id)
+
+            target_id = item.get("rule_id")
+            if not isinstance(target_id, str) or not (1 <= len(target_id) <= 80):
+                raise ValueError(f"claims[{idx}].rule_id must be a non-empty string.")
+            if target_id in META_TOOL_NAMES or target_id not in DOMAIN_TOOL_NAMES:
+                raise ValueError(f"claims[{idx}].rule_id {target_id!r} is not a valid domain rule tool.")
+
+            target_args = item.get("arguments")
+            if not isinstance(target_args, dict):
+                raise ValueError(f"claims[{idx}].arguments must be a JSON object.")
+
+            asserted_field = item.get("asserted_field")
+            if not isinstance(asserted_field, str) or not (1 <= len(asserted_field) <= 80):
+                raise ValueError(f"claims[{idx}].asserted_field must be a string (1..80 chars).")
+            segments = asserted_field.split(".")
+            if not (1 <= len(segments) <= MAX_AUDIT_FIELD_DEPTH) or not all(
+                _AUDIT_FIELD_SEGMENT_RE.fullmatch(seg) for seg in segments
+            ):
+                raise ValueError(
+                    f"claims[{idx}].asserted_field must have 1..{MAX_AUDIT_FIELD_DEPTH} alphanumeric/underscore segments."
+                )
+
+            if "claimed_value" not in item:
+                raise ValueError(f"claims[{idx}].claimed_value is required.")
+            claimed_val = item["claimed_value"]
+            if isinstance(claimed_val, bool):
+                claimed_kind = "bool"
+            elif isinstance(claimed_val, int):
+                if abs(claimed_val) > MAX_INT_BOUND:
+                    raise ValueError(f"claims[{idx}].claimed_value integer out of bounds (-{MAX_INT_BOUND}..{MAX_INT_BOUND}).")
+                claimed_kind = "int"
+            elif isinstance(claimed_val, str):
+                if len(claimed_val) > 256:
+                    raise ValueError(f"claims[{idx}].claimed_value string exceeds 256 chars.")
+                claimed_kind = "str"
+            else:
+                raise ValueError(
+                    f"claims[{idx}].claimed_value must be an integer (no floats), boolean, or string."
+                )
+
+            raw_tol = item.get("tolerance_cents")
+            if raw_tol is not None:
+                if claimed_kind != "int":
+                    raise ValueError(f"claims[{idx}].tolerance_cents is only valid for integer claims.")
+                tol = _req_int(item, "tolerance_cents", default=0, min_val=0, max_val=1_000_000_000_000)
+            else:
+                tol = 0
+
+            receipt = execute_tool(target_id, target_args)
+            tier = receipt.get("verification_tier")
+            if isinstance(tier, str) and tier in _TIER_RANK:
+                tiers_seen.append(tier)
+            warn = receipt.get("stale_weight_warning")
+            if isinstance(warn, str) and warn and warn not in warnings_seen:
+                warnings_seen.append(warn)
+
+            cur: Any = receipt
+            found = True
+            for seg in segments:
+                if isinstance(cur, dict) and seg in cur:
+                    cur = cur[seg]
+                else:
+                    found = False
+                    cur = None
+                    break
+
+            drift_cents: int | None = None
+            if not found:
+                status = "field_not_found"
+                passed = False
+                actual_out: Any = None
+            elif claimed_kind == "bool":
+                passed = isinstance(cur, bool) and (cur is claimed_val)
+                status = "pass" if passed else "mismatch"
+                actual_out = cur
+            elif claimed_kind == "int":
+                if isinstance(cur, int) and not isinstance(cur, bool):
+                    drift_cents = abs(cur - claimed_val)
+                    passed = drift_cents <= tol
+                    status = "pass" if passed else "mismatch"
+                    if not passed:
+                        total_abs_drift_cents += drift_cents
+                else:
+                    passed = False
+                    status = "mismatch"
+                actual_out = cur
+            else:
+                passed = isinstance(cur, str) and (cur == claimed_val)
+                status = "pass" if passed else "mismatch"
+                actual_out = cur
+
+            if passed:
+                passed_count += 1
+            else:
+                failed_count += 1
+
+            finding: dict[str, Any] = {
+                "claim_id": norm_claim_id,
+                "rule_id": target_id,
+                "asserted_field": asserted_field,
+                "status": status,
+                "passed": passed,
+                "claimed_value": claimed_val,
+                "actual_value": actual_out,
+                "verification_tier": tier,
+                "regime_applied": receipt.get("regime_applied"),
+            }
+            if drift_cents is not None:
+                finding["drift_cents"] = drift_cents
+            findings.append(finding)
+
+        lowest_tier = min(tiers_seen, key=lambda t: _TIER_RANK[t]) if tiers_seen else "tier1_official_vectors"
+        audit_res: dict[str, Any] = {
+            "ok": True,
+            "rule_id": "hk_rules.audit_draft",
+            "regime_applied": "hk_rules_batch_draft_audit",
+            "verification_tier": lowest_tier,
+            "claims_checked": len(findings),
+            "passed_count": passed_count,
+            "failed_count": failed_count,
+            "all_passed": failed_count == 0,
+            "total_abs_drift_cents": total_abs_drift_cents,
+            "findings": findings,
+        }
+        if warnings_seen:
+            audit_res["stale_weight_warning"] = " | ".join(warnings_seen)
+            audit_res["stale_weight_warnings"] = warnings_seen
+        return audit_res
 
     plugin_handler = _PLUGIN_HANDLERS.get(name)
     if plugin_handler is not None:
@@ -1577,7 +2076,13 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     raise KeyError(f"Unknown tool: {name}")
 
 
-def handle_jsonrpc_message(msg: Any, *, transport: str = "http_mcp") -> dict[str, Any] | None:
+def handle_jsonrpc_message(
+    msg: Any,
+    *,
+    transport: str = "http_mcp",
+    profile: str = "full",
+    packs: frozenset[str] | None = None,
+) -> dict[str, Any] | None:
     if not isinstance(msg, dict):
         return {
             "jsonrpc": "2.0",
@@ -1609,6 +2114,7 @@ def handle_jsonrpc_message(msg: Any, *, transport: str = "http_mcp") -> dict[str
                 "protocolVersion": client_ver,
                 "capabilities": {"tools": {"listChanged": False}},
                 "serverInfo": SERVER_INFO,
+                "instructions": SERVER_INSTRUCTIONS,
             },
         }
 
@@ -1616,7 +2122,11 @@ def handle_jsonrpc_message(msg: Any, *, transport: str = "http_mcp") -> dict[str
         return {"jsonrpc": "2.0", "id": req_id, "result": {}}
 
     if method == "tools/list":
-        return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": TOOLS}}
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {"tools": _select_tools_for_view(profile=profile, packs=packs)},
+        }
 
     if method == "tools/call":
         raw_params = msg.get("params")
@@ -1723,6 +2233,22 @@ app = FastAPI(
     openapi_url=None,
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=[
+        "Content-Type",
+        "Accept",
+        "Authorization",
+        "Mcp-Protocol-Version",
+        "Mcp-Session-Id",
+        "Last-Event-ID",
+    ],
+    expose_headers=["Mcp-Session-Id", "Mcp-Protocol-Version"],
+)
+
 
 async def _read_bounded_json(request: Request) -> Any:
     cl_header = request.headers.get("content-length")
@@ -1787,10 +2313,22 @@ def well_known_mcp_manifest(request: Request) -> JSONResponse:
 
 
 @app.get("/v1/manifest")
-def rest_manifest(request: Request) -> JSONResponse:
+def rest_manifest(
+    request: Request,
+    pack: str | None = None,
+    rule_id: str | None = None,
+) -> JSONResponse:
     if not RATE_LIMITER.allow(extract_client_ip(request)):
         return _rate_limit_rest_response()
-    return JSONResponse(execute_tool("hk_rules_manifest", {}))
+    manifest_args: dict[str, Any] = {}
+    if pack is not None:
+        manifest_args["pack"] = pack
+    if rule_id is not None:
+        manifest_args["rule_id"] = rule_id
+    try:
+        return JSONResponse(execute_tool("hk_rules_manifest", manifest_args))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/v1/telemetry/summary")
@@ -1867,6 +2405,20 @@ async def mcp_endpoint(request: Request) -> JSONResponse:
     if not RATE_LIMITER.allow(client_ip, cost=1):
         return _rate_limit_mcp_response()
 
+    q_profile = request.query_params.get("profile")
+    q_packs = request.query_params.get("packs")
+    try:
+        eff_profile, parsed_q_packs = _parse_profile_and_packs(
+            q_profile if q_profile is not None else _DEFAULT_PROFILE,
+            q_packs,
+        )
+        eff_packs = parsed_q_packs if q_packs is not None else _DEFAULT_PACKS
+    except ValueError as exc:
+        return JSONResponse(
+            {"jsonrpc": "2.0", "id": None, "error": {"code": -32602, "message": str(exc)}},
+            status_code=400,
+        )
+
     try:
         payload = await _read_bounded_json(request)
     except _PayloadTooLargeError:
@@ -1903,7 +2455,7 @@ async def mcp_endpoint(request: Request) -> JSONResponse:
         responses = [
             r
             for m in payload
-            if (r := handle_jsonrpc_message(m, transport="http_mcp")) is not None
+            if (r := handle_jsonrpc_message(m, transport="http_mcp", profile=eff_profile, packs=eff_packs)) is not None
         ]
         return JSONResponse(responses)
 
@@ -1913,7 +2465,7 @@ async def mcp_endpoint(request: Request) -> JSONResponse:
             status_code=400,
         )
 
-    resp = handle_jsonrpc_message(payload, transport="http_mcp")
+    resp = handle_jsonrpc_message(payload, transport="http_mcp", profile=eff_profile, packs=eff_packs)
     if resp is None:
         return JSONResponse({}, status_code=202)
     return JSONResponse(resp)
@@ -1924,7 +2476,11 @@ def _write_stdio_json(payload: Any) -> None:
     sys.stdout.flush()
 
 
-def run_stdio() -> int:
+def run_stdio(
+    *,
+    profile: str = "full",
+    packs: frozenset[str] | None = None,
+) -> int:
     for raw_line in sys.stdin:
         line = raw_line.strip()
         if not line:
@@ -1957,19 +2513,20 @@ def run_stdio() -> int:
             responses = [
                 r
                 for m in msg
-                if (r := handle_jsonrpc_message(m, transport="stdio")) is not None
+                if (r := handle_jsonrpc_message(m, transport="stdio", profile=profile, packs=packs)) is not None
             ]
             if responses:
                 _write_stdio_json(responses)
             continue
 
-        resp = handle_jsonrpc_message(msg, transport="stdio")
+        resp = handle_jsonrpc_message(msg, transport="stdio", profile=profile, packs=packs)
         if resp is not None:
             _write_stdio_json(resp)
     return 0
 
 
 def main(argv: list[str] | None = None, *, default_stdio: bool = False) -> int:
+    global _DEFAULT_PROFILE, _DEFAULT_PACKS
     parser = argparse.ArgumentParser(
         prog="hk-rules-mcp",
         description="Run hk-rules-mcp in MCP stdio or Streamable HTTP/REST mode.",
@@ -1992,11 +2549,30 @@ def main(argv: list[str] | None = None, *, default_stdio: bool = False) -> int:
     )
     parser.add_argument("--host", default=None, help="HTTP bind address (default: 0.0.0.0).")
     parser.add_argument("--port", type=int, default=None, help="HTTP bind port (default: $PORT or 8080).")
+    parser.add_argument(
+        "--profile",
+        choices=list(VALID_PROFILES),
+        default="full",
+        help="Tool exposure profile ('full' or 'compact'; default: full).",
+    )
+    parser.add_argument(
+        "--packs",
+        default=None,
+        help="Optional comma-separated authority packs filter (e.g. 'statutes,funds').",
+    )
     args = parser.parse_args(argv)
+
+    try:
+        cli_profile, cli_packs = _parse_profile_and_packs(args.profile, args.packs)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     use_http = bool(args.http or args.host is not None or args.port is not None)
     if args.stdio or (default_stdio and not use_http):
-        return run_stdio()
+        return run_stdio(profile=cli_profile, packs=cli_packs)
+
+    _DEFAULT_PROFILE = cli_profile
+    _DEFAULT_PACKS = cli_packs
 
     import uvicorn
 

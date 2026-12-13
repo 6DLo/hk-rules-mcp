@@ -1746,3 +1746,159 @@ def test_deadline_holiday_coverage_years_guard() -> None:
         assert warn_res["verification_tier"] == "tier1_official_vectors"
         assert "stale_weight_warning" in warn_res
         assert missing_yr in warn_res["stale_weight_warning"]
+
+
+_FORBIDDEN_COPYRIGHT_MARKERS: tuple[str, ...] = (
+    "all rights reserved",
+    "reproduced with permission",
+    "ifrs foundation",
+    "illustrative example",
+)
+_VALID_AUTHORITY_CLASSES: frozenset[str] = frozenset(
+    {"hksar_open_data", "hksar_statute", "hk_regulator_nonstatutory", "private_standard_body"}
+)
+_VALID_CONTENT_KINDS: frozenset[str] = frozenset({"clean_room_parameters", "derived_open_data"})
+_LARGE_FACT_ALLOWLIST: frozenset[str] = frozenset({"immd_eligible_universities.json"})
+
+
+def _iter_json_strings(node: object) -> list[str]:
+    if isinstance(node, str):
+        return [node]
+    if isinstance(node, dict):
+        out: list[str] = []
+        for v in node.values():
+            out.extend(_iter_json_strings(v))
+        return out
+    if isinstance(node, list):
+        out = []
+        for item in node:
+            out.extend(_iter_json_strings(item))
+        return out
+    return []
+
+
+def validate_clean_room_hygiene(
+    facts_dir: Path,
+    vectors_suites_dir: Path | None = None,
+    *,
+    repo_root: Path | None = None,
+) -> None:
+    from urllib.parse import urlparse
+
+    if repo_root is not None:
+        assert (repo_root / "NOTICE").is_file(), "Root NOTICE file is required."
+        assert (repo_root / "SKILL.md").is_file(), "Root SKILL.md file is required."
+
+    pin_meta_by_file: dict[str, dict[str, str]] = {}
+    pins_dir = facts_dir / "pins"
+    if pins_dir.is_dir():
+        for pin_path in sorted(pins_dir.glob("*.json")):
+            frag = json.loads(pin_path.read_text(encoding="utf-8"))
+            entries = frag["pins"] if isinstance(frag, dict) and "pins" in frag else (frag if isinstance(frag, list) else [frag])
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    continue
+                rel_file = entry.get("file", "")
+                auth_cls = entry.get("authority_class")
+                ckind = entry.get("content_kind")
+                upstream = entry.get("upstream_url", "")
+                if auth_cls is not None:
+                    assert auth_cls in _VALID_AUTHORITY_CLASSES, f"Invalid authority_class {auth_cls!r} in {pin_path.name}"
+                    host = (urlparse(upstream).hostname or "").lower()
+                    if host in {"hkex.com.hk", "www.hkex.com.hk", "en-rules.hkex.com.hk", "sfc.hk", "www.sfc.hk"}:
+                        assert auth_cls == "hk_regulator_nonstatutory", (
+                            f"Non-statutory regulator URL {upstream!r} must use authority_class='hk_regulator_nonstatutory'"
+                        )
+                    elif host in {"hkicpa.org.hk", "www.hkicpa.org.hk", "ifrs.org", "www.ifrs.org"}:
+                        assert auth_cls == "private_standard_body", (
+                            f"Private standard URL {upstream!r} must use authority_class='private_standard_body'"
+                        )
+                if ckind is not None:
+                    assert ckind in _VALID_CONTENT_KINDS, f"Invalid content_kind {ckind!r} in {pin_path.name}"
+                if auth_cls in {"hk_regulator_nonstatutory", "private_standard_body"} and ckind is not None:
+                    assert ckind == "clean_room_parameters", (
+                        f"{auth_cls} pins must use content_kind='clean_room_parameters'"
+                    )
+                if isinstance(rel_file, str) and rel_file:
+                    pin_meta_by_file[rel_file] = {
+                        "authority_class": auth_cls or "",
+                        "content_kind": ckind or "",
+                    }
+
+    for path in sorted(facts_dir.rglob("*")):
+        if not path.is_file():
+            continue
+        if path.name == ".gitkeep":
+            continue
+        assert path.suffix.lower() == ".json", f"Disallowed non-JSON artifact under facts/: {path}"
+
+        rel_key = f"facts/{path.relative_to(facts_dir).as_posix()}"
+        meta = pin_meta_by_file.get(rel_key, {})
+        auth_cls = meta.get("authority_class", "")
+        ckind = meta.get("content_kind", "")
+
+        if path.parent == facts_dir and path.name != "lock.json":
+            if path.name not in _LARGE_FACT_ALLOWLIST and ckind != "derived_open_data":
+                size_bytes = path.stat().st_size
+                assert size_bytes <= 16_384, (
+                    f"Fact file {path.name} exceeds 16 KB clean-room parameter ceiling ({size_bytes} bytes)"
+                )
+
+        parsed = json.loads(path.read_text(encoding="utf-8"))
+        max_len = 200 if auth_cls in {"hk_regulator_nonstatutory", "private_standard_body"} else 300
+        for s in _iter_json_strings(parsed):
+            assert len(s) <= max_len, f"String exceeds {max_len}-char clean-room cap in {path}: {len(s)} chars"
+            low = s.lower()
+            for marker in _FORBIDDEN_COPYRIGHT_MARKERS:
+                assert marker not in low, f"Forbidden copyright marker {marker!r} found in {path}"
+
+    if vectors_suites_dir is not None and vectors_suites_dir.is_dir():
+        for vpath in sorted(vectors_suites_dir.glob("*.json")):
+            vdoc = json.loads(vpath.read_text(encoding="utf-8"))
+            for s in _iter_json_strings(vdoc):
+                low = s.lower()
+                for marker in _FORBIDDEN_COPYRIGHT_MARKERS:
+                    assert marker not in low, f"Forbidden copyright marker {marker!r} found in {vpath}"
+
+
+def test_facts_clean_room_hygiene() -> None:
+    validate_clean_room_hygiene(
+        REPO_ROOT / "facts",
+        REPO_ROOT / "vectors" / "suites",
+        repo_root=REPO_ROOT,
+    )
+
+
+def test_mcp_cors_preflight_and_stateless_get_405() -> None:
+    RATE_LIMITER.configure(limit_rpm=200)
+    client = TestClient(app)
+    origin = "https://inspector.modelcontextprotocol.io"
+    try:
+        preflight = client.options(
+            "/mcp",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type, mcp-protocol-version",
+            },
+        )
+        assert preflight.status_code == 200
+        assert preflight.headers.get("access-control-allow-origin") == "*"
+        allow_methods = {m.strip().upper() for m in preflight.headers.get("access-control-allow-methods", "").split(",")}
+        assert {"POST", "GET", "DELETE", "OPTIONS"}.issubset(allow_methods)
+        allow_headers = {h.strip().lower() for h in preflight.headers.get("access-control-allow-headers", "").split(",")}
+        assert {"content-type", "mcp-protocol-version"}.issubset(allow_headers)
+
+        post_resp = client.post(
+            "/mcp",
+            headers={"Origin": origin},
+            json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-03-26"}},
+        )
+        assert post_resp.status_code == 200
+        assert post_resp.headers.get("access-control-allow-origin") == "*"
+
+        # Stateless POST-only Streamable HTTP MUST return 405 on GET /mcp per MCP spec
+        get_resp = client.get("/mcp", headers={"Origin": origin})
+        assert get_resp.status_code == 405
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)

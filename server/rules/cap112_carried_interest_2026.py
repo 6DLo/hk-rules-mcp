@@ -8,6 +8,7 @@ from server.engine import format_hkd, parse_ymd_key
 from server.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_int, req_iso_date
 
 FACT_FILE = "facts/cap112_funds_2026.json"
+PACK = "funds"
 WATERFALL_SCOPES = ("pod", "whole_fund")
 MAX_SIGNED_PNL_CENTS = 10_000_000_000_000_000
 STATUTORY_CUTOFFS = {"cap112_sch16d_carry_reform_2026": "2025-04-01"}

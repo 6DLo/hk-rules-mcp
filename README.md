@@ -1,17 +1,17 @@
 # hk-rules-mcp
 
-**Proof-carrying Hong Kong statutory rules and live government fact bridge in Lean 4 + Model Context Protocol (MCP).**
+**Proof-carrying Hong Kong statutory, accounting, securities, and fund rules bridge in Lean 4 + Model Context Protocol (MCP).**
 
-> **Disclaimer:** `hk-rules-mcp` is independent open-source software and is **not** affiliated with or endorsed by the HKSAR Government. Calculations are deterministic formalizations of published ordinances and government schedules for developer verification and AI-agent grounding, not legal or tax advice.
+> **Disclaimer & Clean-Room IP Notice:** `hk-rules-mcp` is independent open-source software and is **not** affiliated with or endorsed by the HKSAR Government, SFC, HKEX, or HKICPA. Calculations are deterministic clean-room formalizations of published statutory and market rules for developer verification and AI-agent grounding, not legal, tax, or investment advice. See [NOTICE](./NOTICE) for MIT scope vs. upstream IP boundaries.
 
 ## Why This Exists
 
 Existing Hong Kong open-data MCP servers are **read-only dataset pipes** — they fetch bus ETAs, restaurant snapshots, or raw ordinance text, leaving LLMs to perform fragile multi-bracket arithmetic and guess effective dates from stale pretraining weights.
 
 `hk-rules-mcp` owns the missing **verified decision layer**:
-- **Live Published Govt Facts (`facts/`)**: SHA-256-locked official snapshots, including **51 gazetted Hong Kong public holidays (`2025–2027`)** from `DATA.GOV.HK` / `1823.gov.hk` and published schedules from `GovHK`, `IRD`, `Labour Department`, `ImmD`, and `Companies Registry`.
-- **Pure Lean 4.36.0 Statutory Kernel (`HKRules/`)**: Zero `Mathlib`, zero floating-point math, zero unproven assumptions, and full compilation in **under 3 seconds**. Every bracketed schedule carries machine-checked monotonicity and notch-continuity theorems.
-- **Dual Agent Distribution (`MCP` + `GitHub Pages / llms.txt` + `Official MCP Registry`)**: A zero-dependency pure-Python integer-cent runtime (`server/engine.py`, differential-checked in CI against a 154 KB compiled Lean 4.36.0 binary) powers a **6-tool MCP & REST server** (`stdio` + Streamable HTTP `POST /mcp`) with PII-free demand telemetry and per-IP rate limiting, alongside pre-rendered **static HTML boundary tables + `llms.txt`** in `docs/`.
+- **Clean-Room Locked Rule Parameters (`facts/`)**: SHA-256-locked official schedules and thresholds, including **51 gazetted Hong Kong public holidays (`2025–2027`)** from `DATA.GOV.HK` / `1823.gov.hk`, plus published schedules from `elegislation.gov.hk`, `GovHK`, `IRD`, `Labour Department`, `ImmD`, `Companies Registry`, `HKMA / HKDPB`, `Housing Authority`, `RVD`, and `Judiciary` (ready for `SFC`, `HKEX`, and clean-room `Cap. 622 / HKICPA` rules).
+- **Pure Lean 4.36.0 Statutory Kernel (`HKRules/`)**: Zero `Mathlib`, zero floating-point math, zero unproven assumptions, and full compilation in **under 3 seconds**. Every bracketed schedule carries machine-checked monotonicity and notch-continuity theorems (`tests/Checks.lean`).
+- **Dual Agent Distribution (`MCP` + `GitHub Pages / llms.txt` + `Official MCP Registry`)**: A zero-dependency pure-Python integer-cent runtime (`server/engine.py` + `server/rules/`, differential-checked in CI against a compiled Lean 4.36.0 binary) powers an **18-tool MCP & REST server** (`stdio` + Streamable HTTP `POST /mcp`) with **constant-token `?profile=compact` progressive routing**, authority packs (`statutes`, `funds`, `securities`, `accounting`), PII-free demand telemetry, per-IP rate limiting, a portable [SKILL.md](./SKILL.md), and pre-rendered **static HTML boundary tables + `llms.txt`** in `docs/`.
 
 ## HK 2026 Statutory Benchmark (`10/10` Verified vs. `1/10` Pre-2026 Baseline)
 
@@ -39,16 +39,30 @@ python3 benchmarks/run_trap_benchmark.py --verify-remote-mcp https://hk-rules-mc
 python3 benchmarks/run_trap_benchmark.py --demo-baseline
 ```
 
-## Verified `v0.1.0` Statutory Coverage
+## Verified Coverage (18 Live MCP Tools Across Authority Packs)
 
-| MCP Tool | Statutory Domain & Post-2025/2026 Traps Protected | Kernel-Proved Invariants (`tests/Checks.lean`) |
-| :--- | :--- | :--- |
-| `hk_stamp_duty_eval` | **Cap. 117 Stamp Duty**: **26 Feb 2026** Scale 1/2 (residential up to `6.5%` above HK$100M + 6 marginal-relief notches) & Scale 3 (non-residential `4.25%` cap), lease tiers, and `0.1% + HK$5` stock transfers rounded up to HK$1 | `scale2Post2026_monotone`, `scale2Post2026_whole_dollar`, `scale2Post2026_all_12_handoffs_no_drop`, `legco_2026_brief_benchmarks` |
-| `hk_employment_eval` | **Cap. 57 Continuous Contract**: **18 Jan 2026 `"468"` Rule** (`17.0h/wk` or `68.0h` 4-week rolling sum), Labour Dept Note 1 first-3-weeks new-hire exclusion, and non-retrospective `"418"` straddle weeks | `legacy18h_implies_post2026_17h`, `note1_first_three_weeks_exclusion_trap`, `rule468_rescues_week4_dip`, `straddle_cutoff_jan_18_2026` |
-| `hk_tax_eval` | **IRD 2025/26 & 2026/27 Tax**: Salaries Tax lower-of progressive (`2%–17%`) vs. two-tier standard rate (`15%/16%`), `HK$18,000` MPF deduction cap, and Corporate Two-Tiered Profits Tax (`8.25%` first HK$2M / `16.5%` excess) | `salaries_tax_never_exceeds_standard_rate`, `salaries_progressive_monotone`, `corp_profits_two_tier_le_flat` |
-| `hk_visa_eval` | **ImmD Talent Visas**: Enhanced **QMAS 12-criterion General Points Test** (`6-of-12` gate) and **TTPS** Category A (`HK$2.5M`, 36-month stay) vs. Categories B & C (24-month stay) | `qmas_score_bounded`, `ttps_catA_grants_36m_without_degree` |
-| `hk_deadline_penalty_eval` | **Cap. 622 Form NAR1 & Cap. 117 Stamping Deadlines**: Escalating NAR1 late-fee tiers (`HK$105` to `HK$3,480` / `HK$4,800`), **Saturday non-extension trap**, and live `DATA.GOV.HK` holiday + T8/Black Rainstorm rollovers | `nar1_saturday_does_not_extend`, `nar1_private_fee_monotone`, `nar1_public_fee_monotone` |
-| `hk_rules_manifest` | Active statutory effective-date cutoffs, theorem list, and `SHA-256` live government fact pins | Verified by `facts/lock.json` & `facts/pins/*.json` integrity gate |
+| MCP Tool | Pack | Domain & Post-2025/2026 Rules Protected | Verification Tier / Kernel Theorems (`tests/Checks.lean`) |
+| :--- | :---: | :--- | :--- |
+| `hk_rules_manifest` | `meta` | Active cutoffs, SHA-256 `fact_lock`, pack catalog, and on-demand `rule_id` `inputSchema` inspection | Verified by `facts/lock.json` & `facts/pins/*.json` clean-room integrity gate |
+| `hk_rules_evaluate` | `meta` | Constant-token progressive-disclosure router dispatching any registered `hk_*` rule tool | Preserves target tool `verification_tier` & `stale_weight_warning` |
+| `hk_rules_compare` | `meta` | Side-by-side evaluator for 2–8 scenarios (elections, cutoffs, structures) with exact cent spreads | Honest lowest `verification_tier` across compared scenarios |
+| `hk_rules_audit_draft` | `meta` | Closed-loop batch auditor reconciling 1–20 numeric/date/boolean draft claims against exact receipts | Honest lowest `verification_tier` & zero-PII audit summary |
+| `hk_stamp_duty_eval` | `statutes` | **Cap. 117 Stamp Duty**: **26 Feb 2026** Scale 1/2 (`6.5%` >HK$100M + 6 notches), Scale 3 (`4.25%`), historical Scale 1 Part 2, leases, `0.1% + HK$5` stock transfers | **Tier 3**: `scale2Post2026_monotone`, `scale2Post2026_whole_dollar`, `scale2Post2026_all_12_handoffs_no_drop`, `scale1Part2_monotone` |
+| `hk_employment_eval` | `statutes` | **Cap. 57 / Cap. 608**: **18 Jan 2026 `"468"` Rule** (`17.0h/wk` or `68.0h/4-wk`), Note 1 first-3-wks exclusion, `"418"` straddle, statutory holidays/annual leave, May 2026 `HK$43.10/hr` SMW | **Tier 3** (`continuous_468`): `legacy18h_implies_post2026_17h`, `note1_first_three_weeks_exclusion_trap`, `rule468_rescues_week4_dip`, `straddle_cutoff_jan_18_2026` |
+| `hk_severance_lsp_eval` | `statutes` | **Cap. 57 SP / LSP**: **1 May 2025 MPF-offsetting abolition** two-tranche calculator (`HK$22,500` wage cap, `HK$390,000` total cap, ERMC vs ERVC isolation) | **Tier 2**: boundary-swept & `facts/pins/cap57_sp_lsp_mpf_offset_20250501.json` |
+| `hk_tax_eval` | `statutes` | **IRD Cap. 112 Tax**: Salaries Tax (`2%–17%` vs `15%/16%`), QDAP/TVC/VHIS/rent shared-cap deductions, Corporate Two-Tier Profits Tax (`8.25%/16.5%`), Property Tax & Personal Assessment | **Tier 3** (base) / **Tier 1** (deductions): `salaries_tax_never_exceeds_standard_rate`, `corp_profits_two_tier_le_flat`, `qdap_tvc_shared_cap_bounded` |
+| `hk_visa_eval` | `statutes` | **ImmD Talent & Cap. 115 PR**: Enhanced **QMAS** (`6-of-12` gate), **TTPS** Cat A (`HK$2.5M`, 36m) vs B/C (24m), Aggregate List university verification, and `pr_7yr` continuous ordinary residence | **Tier 3** (base) / **Tier 1** (uni lookup): `qmas_score_bounded`, `ttps_catA_grants_36m_without_degree` |
+| `hk_deadline_penalty_eval` | `statutes` | **Cap. 622 NAR1 & AGM / Cap. 117 Stamping**: Escalating NAR1 fees (`HK$105–HK$4,800`), Saturday non-extension trap, `1823` holiday + T8/Black Rain rollovers, Cap. 622 s.610 AGM windows | **Tier 3** (`nar1` / `stamping_30d` within 2025–2027): `nar1_saturday_does_not_extend`, `stamping_rollover_lands_on_unblocked_day` |
+| `hk_deposit_protection_eval` | `statutes` | **Cap. 581 DPS**: **1 Oct 2024 HK$800,000** per-depositor limit, joint-account equal shares, `>60m` time-deposit & structured-deposit exclusions | **Tier 3**: `dps_payout_le_statutory_limit`, `dps_joint_equal_share_conservation`, `dps_cutoff_2024_10_01_jump` |
+| `hk_housing_eval` | `statutes` | **Housing Authority**: **2026-04-01** PRH income/asset ceilings (`1–10+` persons, Remark 2 all-elderly `2x`), HOS/WSM White Form, Green Form/GSH, `5%` MPF deduction (`HK$1,500` cap) | **Tier 2**: boundary-swept & `ha_income_asset_limits.json` |
+| `hk_property_rates_eval` | `statutes` | **Cap. 116 Rates**: Progressive domestic rates (`5% / 8% / 12%` on `HK$550k / HK$800k` bands) + quarterly concessions & 3% Government rent | **Tier 2**: boundary-swept (`server/rules/cap116_rates.py`) |
+| `hk_business_reg_eval` | `statutes` | **Cap. 310 Business Registration**: 1-year / 3-year fees and **1 Apr 2026** PWIF levy resumption | **Tier 2**: boundary-swept (`server/rules/cap310_br.py`) |
+| `hk_small_claims_eval` | `statutes` | **Cap. 338 / Cap. 338B Small Claims Tribunal**: `HK$75,000` jurisdictional gate, split-claim bar, and 4-tier filing fee schedule | **Tier 2**: boundary-swept (`server/rules/cap338_sct.py`) |
+| `hk_carried_interest_eval` | `funds` | **Cap. 112 Sch. 16D (9 Dec 2026 CSA)**: Multi-strategy pod carry non-tainting & Pillar Two GMT employee 100% Salaries Tax exclusion delinking | **Tier 3**: `pod_carry_non_tainting`, `gmt_employee_salaries_delinked`, `carry_allocation_conservation` |
+| `hk_fihv_family_office_eval` | `funds` | **Cap. 112 Sch. 16E (9 Dec 2026 CSA)**: FIHV/FSPE `0%` tax concession, `>=95%` ownership, `HK$240M` 3-yr SAVR, `2-FTE / HK$2M` SFO substance, uncapped precious metals | **Tier 2**: boundary-swept (`server/rules/cap112_fihv_2026.py`) |
+| `hk_fund_roundtrip_eval` | `funds` | **Cap. 112 ss.20AX–20AY**: Anti-round-tripping `30%` general vs `20%` loan/bullion sleeve overlays and single-taxation sleeve union | **Tier 3**: `natural_person_fund_of_one_zero_general_deeming`, `roundtrip_single_taxation_upper_bound` |
+
+*(Authority packs `securities` and `accounting` are active in the router and `roadmap.json` for upcoming clean-room HKEX, SFC, and Cap. 622 Sch. 3 / HKFRS math plugins.)*
 
 ## Quick Start
 
@@ -67,33 +81,33 @@ pip install -e ".[dev]"
 
 ### 3. Connect to Claude Code / Cursor / Codex / Gemini CLI (`Remote HTTP` or `stdio`)
 
-Zero-install remote Streamable HTTP (`asia-east2` Hong Kong):
+Zero-install remote Streamable HTTP (`asia-east2` Hong Kong) — add `?profile=compact` for constant-token 4-tool routing (`manifest`, `evaluate`, `compare`, `audit_draft`) or `?packs=statutes,funds` to filter by authority pack:
 
 ```json
 {
   "mcpServers": {
     "hk-rules": {
       "type": "streamable-http",
-      "url": "https://hk-rules-mcp-2yj6tk5jxq-df.a.run.app/mcp"
+      "url": "https://hk-rules-mcp-2yj6tk5jxq-df.a.run.app/mcp?profile=compact"
     }
   }
 }
 ```
 
-Or run locally over `stdio` in one line via `uvx` (zero network calls at runtime, SHA-256 government facts bundled in the wheel):
+Or run locally over `stdio` in one line via `uvx` (zero network calls at runtime, SHA-256 facts bundled in the wheel; pass `--profile compact` or `--packs funds` as needed):
 
 ```json
 {
   "mcpServers": {
     "hk-rules": {
       "command": "uvx",
-      "args": ["hk-rules-mcp"]
+      "args": ["hk-rules-mcp", "--profile", "compact"]
     }
   }
 }
 ```
 
-From a local source checkout (`pip install -e .`), `hk-rules-mcp` (default `stdio`), `hk-rules-mcp --http`, and `python3 -m server.mcp_server --stdio` are all supported.
+Drop [SKILL.md](./SKILL.md) into Claude Code / Codex / Gemini CLI skill folders for lightweight progressive-disclosure routing. From a local source checkout (`pip install -e .`), `hk-rules-mcp` (default `stdio`), `hk-rules-mcp --http`, and `python3 -m server.mcp_server --stdio` are all supported.
 
 ### 4. Zero-Burn Cloud Run (`asia-east2` Hong Kong) + GitHub Actions OIDC + Official MCP Registry
 
