@@ -1,0 +1,33 @@
+{
+  "version": "0.1.0",
+  "pins": [
+    {
+      "file": "facts/hk_public_holidays.json",
+      "upstream_url": "https://www.1823.gov.hk/common/ical/en.json",
+      "retrieved_date": "2026-12-13",
+      "sha256": "2ea44ba57078a6f2b509a024c30601852f5a1f81be7aeed2d06a20ea7589907a",
+      "bytes": 4852
+    },
+    {
+      "file": "facts/cap117_stamp_duty_20260226.json",
+      "upstream_url": "https://www.gov.hk/en/residents/taxes/stamp/stamp_duty_rates.htm",
+      "retrieved_date": "2026-12-13",
+      "sha256": "e43402419a12f35c5f5a73c01ef95b7910ef69db218c2fad016bce648cd08dd1",
+      "bytes": 693
+    },
+    {
+      "file": "facts/cap57_continuous_468_20260118.json",
+      "upstream_url": "https://www.labour.gov.hk/eng/news/EAO2025.htm",
+      "retrieved_date": "2026-12-13",
+      "sha256": "c7f2334226fc4a82e8297594a2c1fca55e22e11c66b79cf539750e4d253a3516",
+      "bytes": 466
+    },
+    {
+      "file": "facts/cap622_nar1_fees.json",
+      "upstream_url": "https://www.cr.gov.hk/en/forms/specified-forms/details.htm",
+      "retrieved_date": "2026-12-13",
+      "sha256": "b411d92425bf0d00f94d69335015f71d14033cf88be02a23513e731639244cb8",
+      "bytes": 1065
+    }
+  ]
+}
