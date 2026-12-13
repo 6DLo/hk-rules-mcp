@@ -1,0 +1,68 @@
+{
+  "vectors": [
+    {
+      "id": "fihv_2026_uncapped_gold_and_private_credit_exempt",
+      "tool": "hk_fihv_family_office_eval",
+      "input": {
+        "family_ownership_bps": 10000,
+        "fihv_count_under_sfo": 3,
+        "current_nav_cents": 30000000000,
+        "sfo_hk_qualified_employees": 2,
+        "sfo_hk_opex_cents": 220000000,
+        "hk_managed_sch16c_non_bullion_profit_cents": 1080000000,
+        "hk_managed_precious_metals_profit_cents": 720000000
+      },
+      "expect": {
+        "rule_id": "ird.cap112.fihv_2026",
+        "verification_tier": "tier2_boundary_swept",
+        "ownership_test_passed": true,
+        "savr_240m_passed": true,
+        "sfo_substance_passed": true,
+        "fihv_cap_50_passed": true,
+        "eligible": true,
+        "fihv_exempt_profit_cents": 1800000000,
+        "bullion_roundtrip_attributed_cents": 0,
+        "net_tax_free_profit_cents": 1800000000,
+        "corporate_tax_saved_at_16_5pct_cents": 297000000
+      }
+    },
+    {
+      "id": "fihv_2026_charity_75_25_split_with_prior_year_savr_rescue",
+      "tool": "hk_fihv_family_office_eval",
+      "input": {
+        "family_ownership_bps": 7500,
+        "s88_charity_ownership_bps": 2500,
+        "current_nav_cents": 21000000000,
+        "prior_yr1_nav_cents": 25000000000,
+        "sfo_hk_qualified_employees": 3,
+        "sfo_hk_opex_cents": 300000000,
+        "hk_managed_sch16c_non_bullion_profit_cents": 1000000000
+      },
+      "expect": {
+        "ownership_test_passed": true,
+        "savr_240m_passed": true,
+        "eligible": true,
+        "fihv_exempt_profit_cents": 1000000000
+      }
+    },
+    {
+      "id": "fihv_2026_fspe_bullion_roundtrip_25pct_clawback",
+      "tool": "hk_fihv_family_office_eval",
+      "input": {
+        "family_ownership_bps": 10000,
+        "current_nav_cents": 30000000000,
+        "sfo_hk_qualified_employees": 2,
+        "sfo_hk_opex_cents": 220000000,
+        "hk_managed_sch16c_non_bullion_profit_cents": 600000000,
+        "hk_managed_precious_metals_profit_cents": 400000000,
+        "hk_bullion_dealer_interest_bps": 2500
+      },
+      "expect": {
+        "eligible": true,
+        "fihv_exempt_profit_cents": 1000000000,
+        "bullion_roundtrip_attributed_cents": 100000000,
+        "net_tax_free_profit_cents": 900000000
+      }
+    }
+  ]
+}
