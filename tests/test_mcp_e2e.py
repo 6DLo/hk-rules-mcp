@@ -91,7 +91,7 @@ def test_mcp_streamable_http_and_rest_lifecycle() -> None:
 
     list_resp = client.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
     tools = list_resp.json()["result"]["tools"]
-    assert len(tools) == len(TOOLS) == 6
+    assert len(tools) == len(TOOLS) and len(TOOLS) >= 7
 
     call_resp = client.post(
         "/mcp",
@@ -224,6 +224,208 @@ def test_per_ip_rate_limiter_enforces_429_and_exempts_health(monkeypatch: pytest
     assert client.get("/health", headers=headers).status_code == 200
     assert TELEMETRY.summary()["rate_limited_requests"] == 1
     RATE_LIMITER.configure(limit_rpm=None)
+
+
+def test_ha_housing_prh_hos_gsh_gates_and_boundaries() -> None:
+    from server import engine
+    from server.mcp_server import load_ha_limits
+
+    RATE_LIMITER.configure(limit_rpm=300)
+    TELEMETRY.reset()
+    client = TestClient(app)
+    try:
+        ha_doc = load_ha_limits()
+        assert ha_doc["effective_date"] == "2026-04-01"
+
+        # 1. Exact JSON-vs-engine table parity + +/-1 cent sweeps across all 10 PRH sizes
+        ord_rows = ha_doc["prh_ordinary_family_2026_27"]
+        assert len(ord_rows) == 10
+        for row in ord_rows:
+            sz = row["household_size"]
+            inc_lim = row["monthly_income_limit_cents"]
+            ast_lim = row["net_asset_limit_cents"]
+            eld_lim = row["all_elderly_60_plus_net_asset_limit_cents"]
+            assert engine.HA_PRH_ORDINARY_2026_27[sz] == (inc_lim, ast_lim)
+            assert eld_lim == ast_lim * 2
+
+            for delta, exp_ok in ((-1, True), (0, True), (1, False)):
+                r_inc = execute_tool(
+                    "hk_housing_eval",
+                    {
+                        "scheme": "prh",
+                        "household_size": sz,
+                        "monthly_gross_income_cents": inc_lim + delta,
+                        "net_asset_cents": ast_lim,
+                        "application_date": "2026-04-01",
+                    },
+                )
+                assert r_inc["eligible"] is exp_ok
+                assert r_inc["income_gate_passed"] is exp_ok
+
+                r_ast = execute_tool(
+                    "hk_housing_eval",
+                    {
+                        "scheme": "prh",
+                        "household_size": sz,
+                        "monthly_gross_income_cents": inc_lim,
+                        "net_asset_cents": ast_lim + delta,
+                        "application_date": "2026-04-01",
+                    },
+                )
+                assert r_ast["eligible"] is exp_ok
+                assert r_ast["asset_gate_passed"] is exp_ok
+
+                r_eld = execute_tool(
+                    "hk_housing_eval",
+                    {
+                        "scheme": "prh",
+                        "household_size": sz,
+                        "monthly_gross_income_cents": inc_lim,
+                        "net_asset_cents": eld_lim + delta,
+                        "all_elderly_60_plus": True,
+                        "application_date": "2026-04-01",
+                    },
+                )
+                assert r_eld["elderly_asset_doubled"] is True
+                assert r_eld["asset_limit_cents"] == eld_lim
+                assert r_eld["eligible"] is exp_ok
+
+        # 12-person household clamps to 10+ ceiling
+        r_12p = execute_tool(
+            "hk_housing_eval",
+            {
+                "scheme": "prh",
+                "household_size": 12,
+                "monthly_gross_income_cents": 6_915_000,
+                "net_asset_cents": 97_400_000,
+            },
+        )
+        assert r_12p["household_size_bucket"] == "10+"
+        assert r_12p["eligible"] is True
+
+        # 2. Non-related elderly schedule parity (2..10+) & no quadruple asset doubling
+        nre_rows = ha_doc["prh_non_related_elderly_2026_27"]
+        assert len(nre_rows) == 9
+        for row in nre_rows:
+            sz = row["household_size"]
+            inc_lim = row["monthly_income_limit_cents"]
+            ast_lim = row["net_asset_limit_cents"]
+            assert engine.HA_PRH_NON_RELATED_ELDERLY_2026_27[sz] == (inc_lim, ast_lim)
+            r_nre = execute_tool(
+                "hk_housing_eval",
+                {
+                    "scheme": "prh",
+                    "household_size": sz,
+                    "monthly_gross_income_cents": inc_lim,
+                    "net_asset_cents": ast_lim,
+                    "is_non_related_elderly": True,
+                    "all_elderly_60_plus": True,
+                },
+            )
+            assert r_nre["asset_limit_cents"] == ast_lim
+            assert r_nre["eligible"] is True
+
+        # 3. Statutory mandatory MPF deduction (< HK$7,100 exempt, 5% rescue, HK$1,500 cap, voluntary excluded)
+        r_low_earner = execute_tool(
+            "hk_housing_eval",
+            {
+                "scheme": "prh",
+                "household_size": 1,
+                "earner_monthly_gross_incomes_cents": [709_999],
+                "net_asset_cents": 10_000_000,
+            },
+        )
+        assert r_low_earner["deductible_mandatory_mpf_cents"] == 0
+
+        r_mpf_rescue = execute_tool(
+            "hk_housing_eval",
+            {
+                "scheme": "prh",
+                "household_size": 1,
+                "earner_monthly_gross_incomes_cents": [1_390_000],
+                "net_asset_cents": 20_000_000,
+            },
+        )
+        assert r_mpf_rescue["deductible_mandatory_mpf_cents"] == 69_500
+        assert r_mpf_rescue["assessable_monthly_income_cents"] == 1_320_500
+        assert r_mpf_rescue["eligible"] is True
+        assert "stale_weight_warning" in r_mpf_rescue
+
+        # Declared MPF + voluntary excess capped at HK$1,500 (150,000 cents) for 1-person HOS White Form
+        r_vol_capped = execute_tool(
+            "hk_housing_eval",
+            {
+                "scheme": "hos_white_form",
+                "household_size": 1,
+                "monthly_gross_income_cents": 3_150_000,
+                "mandatory_mpf_deduction_cents": 400_000,
+                "net_asset_cents": 61_500_000,
+            },
+        )
+        assert r_vol_capped["deductible_mandatory_mpf_cents"] == 150_000
+        assert r_vol_capped["assessable_monthly_income_cents"] == 3_000_000
+        assert r_vol_capped["eligible"] is True
+
+        # 4. Unborn child (>= 16 weeks pregnancy) promotes 1-person applicant to 2-person White Form / PRH tier
+        r_unborn = execute_tool(
+            "hk_housing_eval",
+            {
+                "scheme": "wsm_white_form",
+                "household_size": 1,
+                "unborn_children_16w_plus": 1,
+                "monthly_gross_income_cents": 5_500_000,
+                "net_asset_cents": 110_000_000,
+            },
+        )
+        assert r_unborn["effective_household_size"] == 2
+        assert r_unborn["income_limit_cents"] == 6_000_000
+        assert r_unborn["asset_limit_cents"] == 123_000_000
+        assert r_unborn["eligible"] is True
+
+        # 5. Green Form (HOS / GSH) income & asset exemption vs missing GFC or domestic property disqualification
+        r_gf_ok = execute_tool(
+            "hk_housing_eval",
+            {
+                "scheme": "hos_green_form",
+                "household_size": 2,
+                "monthly_gross_income_cents": 9_000_000,
+                "net_asset_cents": 300_000_000,
+                "has_valid_green_form_or_prh_tenancy": True,
+                "owns_hk_domestic_property": False,
+            },
+        )
+        assert r_gf_ok["eligible"] is True
+        assert "stale_weight_warning" in r_gf_ok
+
+        r_gf_no_tenancy = execute_tool(
+            "hk_housing_eval",
+            {
+                "scheme": "gsh_green_form",
+                "household_size": 2,
+                "has_valid_green_form_or_prh_tenancy": False,
+            },
+        )
+        assert r_gf_no_tenancy["eligible"] is False
+        assert "missing_green_form_or_prh_tenancy" in r_gf_no_tenancy["disqualification_reasons"]
+
+        # 6. HTTP 422 bad-input rejections via REST endpoint
+        bad_payloads = [
+            {"scheme": "invalid_scheme", "household_size": 2, "monthly_gross_income_cents": 100, "net_asset_cents": 100},
+            {"scheme": "prh", "household_size": 0, "monthly_gross_income_cents": 100, "net_asset_cents": 100},
+            {"scheme": "prh", "household_size": 1, "monthly_gross_income_cents": 100.5, "net_asset_cents": 100},
+            {"scheme": "prh", "household_size": 1, "monthly_gross_income_cents": -1, "net_asset_cents": 100},
+            {"scheme": "prh", "household_size": 1, "net_asset_cents": 100},
+            {"scheme": "prh", "household_size": 1, "monthly_gross_income_cents": 100},
+            {"scheme": "prh", "household_size": 1, "is_non_related_elderly": True, "monthly_gross_income_cents": 100, "net_asset_cents": 100},
+            {"scheme": "prh", "household_size": 2, "monthly_gross_income_cents": 100, "net_asset_cents": 100, "application_date": "2026-03-31"},
+            {"scheme": "prh", "household_size": 2, "earner_monthly_gross_incomes_cents": [], "net_asset_cents": 100},
+            {"scheme": "prh", "household_size": 2, "earner_monthly_gross_incomes_cents": [1_000_000], "monthly_gross_income_cents": 2_000_000, "net_asset_cents": 100},
+        ]
+        for bad in bad_payloads:
+            resp = client.post("/v1/eval/hk_housing_eval", json=bad)
+            assert resp.status_code == 422, f"Expected 422 for payload={bad}, got {resp.status_code}"
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
 
 
 def test_jsonrpc_batch_limits_and_rate_limit_cost(monkeypatch: pytest.MonkeyPatch) -> None:

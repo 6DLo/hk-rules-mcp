@@ -26,7 +26,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from server import engine  # noqa: E402
-from server.mcp_server import execute_tool, load_holidays, load_lock  # noqa: E402
+from server.mcp_server import execute_tool, load_ha_limits, load_holidays, load_lock  # noqa: E402
 
 DOCS_DIR = REPO_ROOT / "docs"
 ROADMAP_PATH = REPO_ROOT / "roadmap.json"
@@ -289,6 +289,80 @@ def build_deadline_scenarios() -> list[dict[str, Any]]:
         },
     ]
     return [{**sp, "res": execute_tool("hk_deadline_penalty_eval", sp["args"])} for sp in specs]
+
+
+def build_housing_markdown_section() -> str:
+    ha_doc = load_ha_limits()
+    nre_by_size = {
+        int(r["household_size"]): int(r["monthly_income_limit_cents"])
+        for r in ha_doc["prh_non_related_elderly_2026_27"]
+    }
+    prh_lines = [
+        "### 6A. 公屋申請每月入息及資產淨值限額表 (`PRH 2026/27`, Effective `>= 2026-04-01`)",
+        "",
+        "| 家庭人數 / Size | 一般家庭每月入息限額 (註1可扣強積金) | 一般家庭資產淨值限額 | 全長者家庭 (>=60歲) 雙倍資產限額 (註2) | 非親屬長者住戶每月入息限額 |",
+        "| :---: | ---: | ---: | ---: | ---: |",
+    ]
+    for row in ha_doc["prh_ordinary_family_2026_27"]:
+        sz = int(row["household_size"])
+        lbl = f"{row['label']} 人 ({row['label']}p)"
+        r_ord = execute_tool(
+            "hk_housing_eval",
+            {
+                "scheme": "prh",
+                "household_size": sz,
+                "monthly_gross_income_cents": int(row["monthly_income_limit_cents"]),
+                "net_asset_cents": int(row["net_asset_limit_cents"]),
+                "application_date": "2026-04-01",
+            },
+        )
+        r_eld = execute_tool(
+            "hk_housing_eval",
+            {
+                "scheme": "prh",
+                "household_size": sz,
+                "monthly_gross_income_cents": int(row["monthly_income_limit_cents"]),
+                "net_asset_cents": int(row["all_elderly_60_plus_net_asset_limit_cents"]),
+                "all_elderly_60_plus": True,
+                "application_date": "2026-04-01",
+            },
+        )
+        inc_hkd = r_ord["income_limit_cents"] // 100
+        ast_hkd = r_ord["asset_limit_cents"] // 100
+        eld_hkd = r_eld["asset_limit_cents"] // 100
+        nre_txt = f"HK${nre_by_size[sz] // 100:,}" if sz in nre_by_size else "不適用 (N/A)"
+        prh_lines.append(
+            f"| {lbl} | HK${inc_hkd:,} | HK${ast_hkd:,} | HK${eld_hkd:,} | {nre_txt} |"
+        )
+
+    wf_1p = execute_tool(
+        "hk_housing_eval",
+        {"scheme": "hos_white_form", "household_size": 1, "monthly_gross_income_cents": 3_000_000, "net_asset_cents": 61_500_000},
+    )
+    wf_2p = execute_tool(
+        "hk_housing_eval",
+        {"scheme": "hos_white_form", "household_size": 2, "monthly_gross_income_cents": 6_000_000, "net_asset_cents": 123_000_000},
+    )
+    mpf_rescue = execute_tool(
+        "hk_housing_eval",
+        {"scheme": "prh", "household_size": 1, "earner_monthly_gross_incomes_cents": [1_390_000], "net_asset_cents": 20_000_000},
+    )
+    gsh_ex = execute_tool(
+        "hk_housing_eval",
+        {"scheme": "gsh_green_form", "household_size": 4, "monthly_gross_income_cents": 8_500_000, "net_asset_cents": 250_000_000, "has_valid_green_form_or_prh_tenancy": True},
+    )
+    hos_lines = [
+        "",
+        "### 6B. 居屋白表 (`HOS 2025` / 白居二 `WSM 2025`)、綠表 (`GSH`) 及強積金扣減基準案例",
+        "",
+        "| 計劃及基準案例 / Scheme & Worked Scenario | 每月入息上限 / Income Cap | 資產淨值上限 / Asset Cap | 核實判定 / Verified Verdict |",
+        "| :--- | ---: | ---: | :--- |",
+        f"| 居屋 / 白居二白表 1 人申請者 (`hos_white_form` / `wsm_white_form`, 1p) | HK${wf_1p['income_limit_cents'] // 100:,} | HK${wf_1p['asset_limit_cents'] // 100:,} | 懷孕滿 16 週胎兒可計作額外 1 名家庭成員 (`unborn_children_16w_plus >= 1`) |",
+        f"| 居屋 / 白居二白表 2 人或以上家庭 (`hos_white_form` / `wsm_white_form`, 2p+) | HK${wf_2p['income_limit_cents'] // 100:,} | HK${wf_2p['asset_limit_cents'] // 100:,} | 申請人及家庭成員均不可擁有香港住宅物業 (`owns_hk_domestic_property = False`) |",
+        f"| 1 人公屋總月薪 HK$13,900 扣減 5% 法定強積金 HK$695 (`Remark 1` MPF Rescue) | HK${mpf_rescue['income_limit_cents'] // 100:,} | HK${mpf_rescue['asset_limit_cents'] // 100:,} | 應評稅入息 `HK${mpf_rescue['assessable_monthly_income_cents'] // 100:,}` <= 上限：**合資格 (`{mpf_rescue['eligible']}`)** |",
+        f"| 綠表居屋 / 綠置居公屋租戶或綠表資格證明書持有人 (`hos_green_form` / `gsh_green_form`) | 豁免入息上限 (`Exempt`) | 豁免資產上限 (`Exempt`) | 交還公屋或持有效綠表且無擁有香港住宅物業：**合資格 (`{gsh_ex['eligible']}`)** |",
+    ]
+    return "\n".join(prh_lines + hos_lines)
 
 
 
@@ -573,6 +647,7 @@ def build_outputs() -> dict[str, str]:
 3. **香港薪俸稅及兩級制利得稅計算機 (`IRD` 2025/26 & 2026/27 Salaries & Profits Tax)**: 累進稅率 (`2% / 6% / 10% / 14% / 17%`) 與兩級制標準稅率 (首 HK$500萬 `15%` / 餘額 `16%`) 取較低者，強積金強制性供款扣稅上限 `HK$18,000`，有限公司兩級制利得稅 (首 HK$200萬 `8.25%` / 餘額 `16.5%`，最高慳稅 `HK$165,000`)。
 4. **入境處高才通及優才計劃資格評估 (`ImmD` Enhanced `TTPS` & `QMAS`)**: 高才通 A 類年薪 `>= HK$2,500,000` 免學位首簽 **36 個月**（B / C 類 24 個月）；優才計劃新制綜合計分制 **12 項評核準則須達至少 6 項**。
 5. **公司註冊處週年申報表 `NAR1` 限期及逾期費用 + `1823` 公眾假期順延 (`Cap. 622` & `Cap. 117` Deadlines)**: 私人公司 `NAR1` 遞增註冊費 (`HK$105 / HK$870 / HK$1,740 / HK$2,610 / HK$3,480`)，**第 42 日如遇非公眾假期星期六絕不順延**（星期一交表即收 `HK$870`），星期日、憲報公眾假期（已鎖定 `{len(holidays)}` 個 `2025–2027` 政府 `1823` 假期，SHA-256 `{holiday_pin['sha256'][:16]}...`）及八號風球 / 黑雨順延。
+6. **房委會公屋 (`PRH`) / 居屋白表 (`HOS` / 白居二 `WSM`) / 綠置居 (`GSH`) 入息及資產限額審查 (`2026/27` effective `2026-04-01`)**: `1` 至 `10+` 人家庭入息及資產淨值上限（1人 `HK$13,230 / HK$295,000` 至 10人以上 `HK$69,150 / HK$974,000`）、全長者家庭（60歲或以上）資產限額**雙倍**（註2）、法定 `5%` 強制性強積金供款扣減（上限每人每月 `HK$1,500`，註1）、居屋白表 1 人 (`HK$30,000 / HK$615,000`) 及 2 人或以上 (`HK$60,000 / HK$1,230,000`，懷孕滿 16 週胎兒計入人數)，以及綠表 / 綠置居豁免入息及資產上限。
 
 ## Deterministic Browser URL Deep Links (DOM JSON Extraction via `#agent-receipt-json`)
 Browser agents can open `index.html` with query parameters to pre-compute any scenario and read the canonical JSON receipt from `<pre id="agent-receipt-json">`:
@@ -585,7 +660,7 @@ Browser agents can open `index.html` with query parameters to pre-compute any sc
 ## Machine-Readable Endpoints & Source
 - Live Streamable HTTP MCP (Hong Kong hosted): `{PUBLIC_MCP_URL}`
 - Full pre-solved bilingual tables (all 5 ordinances): `./llms-full.txt`
-- MCP Tools (`POST /mcp` or `--stdio`): `hk_stamp_duty_eval`, `hk_employment_eval`, `hk_tax_eval`, `hk_visa_eval`, `hk_deadline_penalty_eval`, `hk_rules_manifest`
+- MCP Tools (`POST /mcp` or `--stdio`): `hk_housing_eval`, `hk_stamp_duty_eval`, `hk_employment_eval`, `hk_tax_eval`, `hk_visa_eval`, `hk_deadline_penalty_eval`, `hk_rules_manifest`
 - Source & Lean 4 proofs: https://github.com/DUCKJAIII/hk-rules-mcp
 """
 
@@ -754,6 +829,8 @@ Browser agents can open `index.html` with query parameters to pre-compute any sc
         + "\n".join(visa_md)
         + "\n\n## 5. Cap. 622 週年申報表 NAR1 星期六陷阱及 1823 公眾假期順延表 · Deadlines & Rollovers\n\n"
         + "\n".join(dl_md)
+        + "\n\n## 6. 房委會公屋 (PRH) / 居屋白表 (HOS) / 綠置居 (GSH) 入息及資產限額表 · Housing Authority Eligibility Gates\n\n"
+        + build_housing_markdown_section()
         + "\n"
     )
 

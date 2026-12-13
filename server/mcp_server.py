@@ -72,6 +72,18 @@ def load_holidays() -> dict[str, str]:
         return dict(_HOLIDAYS_CACHE)
 
 
+HA_LIMITS_PATH = FACTS_DIR / "ha_income_asset_limits.json"
+_HA_LIMITS_CACHE: dict[str, Any] | None = None
+
+
+def load_ha_limits() -> dict[str, Any]:
+    global _HA_LIMITS_CACHE
+    with _CACHE_LOCK:
+        if _HA_LIMITS_CACHE is None:
+            _HA_LIMITS_CACHE = json.loads(HA_LIMITS_PATH.read_text(encoding="utf-8"))
+        return copy.deepcopy(_HA_LIMITS_CACHE)
+
+
 def fact_pin_for(rel_file: str) -> dict[str, Any]:
     lock = load_lock()
     for item in lock["pins"]:
@@ -81,6 +93,80 @@ def fact_pin_for(rel_file: str) -> dict[str, Any]:
 
 
 TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "hk_housing_eval",
+        "description": (
+            "Deterministic Hong Kong Housing Authority (HA) household income and net-asset eligibility "
+            "evaluator for Public Rental Housing (PRH 2026/27, effective >= 2026-04-01, 1 to 10+ persons, "
+            "Remark 2 all-elderly 2x asset ceiling, and non-related elderly schedule), Home Ownership Scheme "
+            "(HOS 2025) & White Form Secondary Market (WSM 2025) White Form limits, and HOS Green Form / "
+            "Green Form Subsidised Home Ownership Scheme (GSH) income & asset exemptions. Enforces statutory "
+            "5% mandatory MPF deduction (capped at HK$1,500/month per earner) and domestic property ownership disqualification."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "scheme": {
+                    "type": "string",
+                    "enum": ["prh", "hos_white_form", "wsm_white_form", "hos_green_form", "gsh_green_form"],
+                    "description": "Housing Authority scheme category.",
+                },
+                "household_size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30,
+                    "description": "Number of born household members listed on the application (1 to 30; 10+ uses 10-person or above ceiling).",
+                },
+                "monthly_gross_income_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Total monthly gross household income in exact HK cents (provide either this or earner_monthly_gross_incomes_cents).",
+                },
+                "mandatory_mpf_deduction_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Optional declared statutory mandatory MPF / recognised ORSO contribution in HK cents (voluntary contributions excluded; capped at 5% and HK$1,500 per earner).",
+                },
+                "earner_monthly_gross_incomes_cents": {
+                    "type": "array",
+                    "items": {"type": "integer", "minimum": 0},
+                    "description": "Optional list of 1..16 individual earners' monthly gross employment incomes in HK cents (automatically deducts each earner's Cap. 485 mandatory 5% MPF: 0 below HK$7,100, capped at HK$1,500).",
+                },
+                "net_asset_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Total household net asset value in exact HK cents.",
+                },
+                "application_date": {
+                    "type": "string",
+                    "description": "Application date in YYYY-MM-DD (defaults to 2026-04-01 for PRH 2026/27 schedule).",
+                },
+                "all_elderly_60_plus": {
+                    "type": "boolean",
+                    "description": "For PRH ordinary families: True if ALL members are aged >= 60 (doubles PRH net-asset limit under Remark 2).",
+                },
+                "is_non_related_elderly": {
+                    "type": "boolean",
+                    "description": "For PRH: True if applying under Non-Related Elderly Households schedule (2 to 10+ unrelated elderly persons aged >= 60).",
+                },
+                "unborn_children_16w_plus": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5,
+                    "description": "Number of unborn children with >= 16 weeks pregnancy medical certificate (counts toward effective household size).",
+                },
+                "owns_hk_domestic_property": {
+                    "type": "boolean",
+                    "description": "True if applicant or any household member owns domestic property in Hong Kong within the statutory non-ownership window.",
+                },
+                "has_valid_green_form_or_prh_tenancy": {
+                    "type": "boolean",
+                    "description": "For hos_green_form / gsh_green_form: True if holding an eligible HA/HKHS PRH tenancy or valid Green Form Certificate.",
+                },
+            },
+            "required": ["scheme", "household_size"],
+        },
+    },
     {
         "name": "hk_stamp_duty_eval",
         "description": (
@@ -558,6 +644,91 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(arguments, dict):
         raise ValueError("Tool arguments must be a JSON object.")
 
+    if name == "hk_housing_eval":
+        scheme = _req_enum(arguments, "scheme", engine.HA_SCHEMES)
+        household_size = _req_int(arguments, "household_size", min_val=1, max_val=30)
+        unborn = _req_int(arguments, "unborn_children_16w_plus", default=0, min_val=0, max_val=5)
+        raw_app_date = arguments.get("application_date")
+        app_date = (
+            _req_iso_date(raw_app_date, "application_date").isoformat()
+            if raw_app_date is not None
+            else "2026-04-01"
+        )
+        raw_earners = arguments.get("earner_monthly_gross_incomes_cents")
+        earners: list[int] | None
+        if raw_earners is None:
+            earners = None
+        elif not isinstance(raw_earners, list) or len(raw_earners) == 0 or len(raw_earners) > engine.HA_MAX_EARNERS:
+            raise ValueError(
+                f"earner_monthly_gross_incomes_cents must be a list of 1..{engine.HA_MAX_EARNERS} integers."
+            )
+        else:
+            earners = []
+            for idx, item in enumerate(raw_earners):
+                if isinstance(item, bool) or not isinstance(item, int) or item < 0 or item > MAX_INT_BOUND:
+                    raise ValueError(
+                        f"earner_monthly_gross_incomes_cents[{idx}] must be a non-negative integer."
+                    )
+                earners.append(item)
+
+        monthly_gross = (
+            _req_int(arguments, "monthly_gross_income_cents", min_val=0)
+            if arguments.get("monthly_gross_income_cents") is not None
+            else None
+        )
+        mpf_ded = (
+            _req_int(arguments, "mandatory_mpf_deduction_cents", min_val=0)
+            if arguments.get("mandatory_mpf_deduction_cents") is not None
+            else None
+        )
+        net_assets = (
+            _req_int(arguments, "net_asset_cents", min_val=0)
+            if arguments.get("net_asset_cents") is not None
+            else None
+        )
+        all_elderly = _req_bool(arguments, "all_elderly_60_plus", default=False)
+        non_rel_elderly = _req_bool(arguments, "is_non_related_elderly", default=False)
+        owns_prop = _req_bool(arguments, "owns_hk_domestic_property", default=False)
+        has_gf = _req_bool(arguments, "has_valid_green_form_or_prh_tenancy", default=False)
+
+        res = engine.eval_housing(
+            scheme=scheme,
+            household_size=household_size,
+            monthly_gross_income_cents=monthly_gross,
+            mandatory_mpf_deduction_cents=mpf_ded,
+            earner_monthly_gross_incomes_cents=earners,
+            net_asset_cents=net_assets,
+            application_date=app_date,
+            all_elderly_60_plus=all_elderly,
+            is_non_related_elderly=non_rel_elderly,
+            unborn_children_16w_plus=unborn,
+            owns_hk_domestic_property=owns_prop,
+            has_valid_green_form_or_prh_tenancy=has_gf,
+            ha_limits=load_ha_limits(),
+        )
+        res["fact_provenance"] = [fact_pin_for("facts/ha_income_asset_limits.json")]
+        wf_inc_cap, wf_asset_cap = (
+            engine.HA_WHITE_FORM_1P_LIMITS_CENTS
+            if res["effective_household_size"] == 1
+            else engine.HA_WHITE_FORM_2P_PLUS_LIMITS_CENTS
+        )
+        if res["mpf_deduction_rescued_income_gate"]:
+            res["stale_weight_warning"] = (
+                "Statutory 5% mandatory MPF deduction (Housing Authority Remark 1, capped at HK$1,500/earner) "
+                "reduced assessable monthly income within the statutory ceiling where raw gross income would falsely fail."
+            )
+        elif scheme in ("hos_green_form", "gsh_green_form") and (
+            res["total_monthly_gross_income_cents"] > wf_inc_cap
+            or res["assessable_monthly_income_cents"] > wf_inc_cap
+            or res["net_asset_cents"] > wf_asset_cap
+        ):
+            res["stale_weight_warning"] = (
+                "Green Form (HOS / GSH) applicants holding a valid PRH tenancy or Green Form Certificate are "
+                "statutorily exempt from White Form monthly income (HK$30,000 / HK$60,000) and net-asset "
+                "(HK$615,000 / HK$1,230,000) caps."
+            )
+        return res
+
     if name == "hk_stamp_duty_eval":
         kind = _req_enum(arguments, "instrument_type", ("residential", "non_residential", "stock", "lease"))
         cents = _req_int(arguments, "consideration_cents")
@@ -753,6 +924,7 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             "active_statutory_cutoffs": {
                 "cap57_continuous_contract_468": "2026-01-18",
                 "cap117_stamp_duty_budget_2026": "2026-02-26",
+                "ha_prh_income_asset_2026_27": "2026-04-01",
                 "immd_qmas_12_criteria_gpt": "2024-11-01",
             },
             "gazetted_holidays_loaded": len(hols),

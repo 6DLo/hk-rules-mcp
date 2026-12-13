@@ -1,0 +1,168 @@
+{
+  "dataset_id": "ha-prh-hos-gsh-income-asset-limits-20260401",
+  "source_provider": "Hong Kong Housing Authority and Housing Department",
+  "upstream_url": "https://www.housingauthority.gov.hk/en/flat-application/income-and-asset-limits/index.html",
+  "secondary_upstream_url": "https://www.housingauthority.gov.hk/en/home-ownership/hos-flats/eligibility/index.html",
+  "upstream_raw_sha256": "2a1835a7d276b4ad69409d58ea13c516025136089a8dc47e3d43fa23f88ab3d2",
+  "secondary_upstream_raw_sha256": "3149447ee04089abe5eca17421e4baec5250e6f075a046c5e2dfb6a7508d620a",
+  "retrieved_date": "2026-12-13",
+  "effective_date": "2026-04-01",
+  "mpf_statutory_deduction_rule": {
+    "min_relevant_income_cents": 710000,
+    "employee_mandatory_rate_bps": 500,
+    "max_monthly_deduction_per_earner_cents": 150000,
+    "voluntary_contributions_deductible": false
+  },
+  "prh_ordinary_family_2026_27": [
+    {
+      "household_size": 1,
+      "label": "1",
+      "monthly_income_limit_cents": 1323000,
+      "net_asset_limit_cents": 29500000,
+      "all_elderly_60_plus_net_asset_limit_cents": 59000000
+    },
+    {
+      "household_size": 2,
+      "label": "2",
+      "monthly_income_limit_cents": 2068000,
+      "net_asset_limit_cents": 40000000,
+      "all_elderly_60_plus_net_asset_limit_cents": 80000000
+    },
+    {
+      "household_size": 3,
+      "label": "3",
+      "monthly_income_limit_cents": 2587000,
+      "net_asset_limit_cents": 52100000,
+      "all_elderly_60_plus_net_asset_limit_cents": 104200000
+    },
+    {
+      "household_size": 4,
+      "label": "4",
+      "monthly_income_limit_cents": 3202000,
+      "net_asset_limit_cents": 60800000,
+      "all_elderly_60_plus_net_asset_limit_cents": 121600000
+    },
+    {
+      "household_size": 5,
+      "label": "5",
+      "monthly_income_limit_cents": 4015000,
+      "net_asset_limit_cents": 67500000,
+      "all_elderly_60_plus_net_asset_limit_cents": 135000000
+    },
+    {
+      "household_size": 6,
+      "label": "6",
+      "monthly_income_limit_cents": 4662000,
+      "net_asset_limit_cents": 73100000,
+      "all_elderly_60_plus_net_asset_limit_cents": 146200000
+    },
+    {
+      "household_size": 7,
+      "label": "7",
+      "monthly_income_limit_cents": 5140000,
+      "net_asset_limit_cents": 78100000,
+      "all_elderly_60_plus_net_asset_limit_cents": 156200000
+    },
+    {
+      "household_size": 8,
+      "label": "8",
+      "monthly_income_limit_cents": 5747000,
+      "net_asset_limit_cents": 81600000,
+      "all_elderly_60_plus_net_asset_limit_cents": 163200000
+    },
+    {
+      "household_size": 9,
+      "label": "9",
+      "monthly_income_limit_cents": 6338000,
+      "net_asset_limit_cents": 90400000,
+      "all_elderly_60_plus_net_asset_limit_cents": 180800000
+    },
+    {
+      "household_size": 10,
+      "label": "10+",
+      "monthly_income_limit_cents": 6915000,
+      "net_asset_limit_cents": 97400000,
+      "all_elderly_60_plus_net_asset_limit_cents": 194800000
+    }
+  ],
+  "prh_non_related_elderly_2026_27": [
+    {
+      "household_size": 2,
+      "label": "2",
+      "monthly_income_limit_cents": 2482000,
+      "net_asset_limit_cents": 80000000
+    },
+    {
+      "household_size": 3,
+      "label": "3",
+      "monthly_income_limit_cents": 3104000,
+      "net_asset_limit_cents": 104200000
+    },
+    {
+      "household_size": 4,
+      "label": "4",
+      "monthly_income_limit_cents": 3842000,
+      "net_asset_limit_cents": 121600000
+    },
+    {
+      "household_size": 5,
+      "label": "5",
+      "monthly_income_limit_cents": 4818000,
+      "net_asset_limit_cents": 135000000
+    },
+    {
+      "household_size": 6,
+      "label": "6",
+      "monthly_income_limit_cents": 5894000,
+      "net_asset_limit_cents": 146200000
+    },
+    {
+      "household_size": 7,
+      "label": "7",
+      "monthly_income_limit_cents": 6168000,
+      "net_asset_limit_cents": 156200000
+    },
+    {
+      "household_size": 8,
+      "label": "8",
+      "monthly_income_limit_cents": 6896000,
+      "net_asset_limit_cents": 163200000
+    },
+    {
+      "household_size": 9,
+      "label": "9",
+      "monthly_income_limit_cents": 7606000,
+      "net_asset_limit_cents": 180800000
+    },
+    {
+      "household_size": 10,
+      "label": "10+",
+      "monthly_income_limit_cents": 8298000,
+      "net_asset_limit_cents": 194800000
+    }
+  ],
+  "hos_wsm_white_form_2025_26": {
+    "cycle": "HOS 2025 / WSM 2025",
+    "single_person": {
+      "household_size": 1,
+      "monthly_income_limit_cents": 3000000,
+      "net_asset_limit_cents": 61500000
+    },
+    "two_or_more_persons": {
+      "min_household_size": 2,
+      "monthly_income_limit_cents": 6000000,
+      "net_asset_limit_cents": 123000000
+    },
+    "unborn_child_pregnancy_min_weeks": 16
+  },
+  "green_form_hos_and_gsh": {
+    "schemes": [
+      "hos_green_form",
+      "gsh_green_form"
+    ],
+    "income_limit_exempt": true,
+    "asset_limit_exempt": true,
+    "requires_valid_green_form_or_prh_tenancy": true,
+    "requires_no_hk_domestic_property": true
+  }
+}

@@ -8,6 +8,7 @@
 3. **香港薪俸稅及兩級制利得稅計算機 (`IRD` 2025/26 & 2026/27 Salaries & Profits Tax)**: 累進稅率 (`2% / 6% / 10% / 14% / 17%`) 與兩級制標準稅率 (首 HK$500萬 `15%` / 餘額 `16%`) 取較低者，強積金強制性供款扣稅上限 `HK$18,000`，有限公司兩級制利得稅 (首 HK$200萬 `8.25%` / 餘額 `16.5%`，最高慳稅 `HK$165,000`)。
 4. **入境處高才通及優才計劃資格評估 (`ImmD` Enhanced `TTPS` & `QMAS`)**: 高才通 A 類年薪 `>= HK$2,500,000` 免學位首簽 **36 個月**（B / C 類 24 個月）；優才計劃新制綜合計分制 **12 項評核準則須達至少 6 項**。
 5. **公司註冊處週年申報表 `NAR1` 限期及逾期費用 + `1823` 公眾假期順延 (`Cap. 622` & `Cap. 117` Deadlines)**: 私人公司 `NAR1` 遞增註冊費 (`HK$105 / HK$870 / HK$1,740 / HK$2,610 / HK$3,480`)，**第 42 日如遇非公眾假期星期六絕不順延**（星期一交表即收 `HK$870`），星期日、憲報公眾假期（已鎖定 `51` 個 `2025–2027` 政府 `1823` 假期，SHA-256 `2ea44ba57078a6f2...`）及八號風球 / 黑雨順延。
+6. **房委會公屋 (`PRH`) / 居屋白表 (`HOS` / 白居二 `WSM`) / 綠置居 (`GSH`) 入息及資產限額審查 (`2026/27` effective `2026-04-01`)**: `1` 至 `10+` 人家庭入息及資產淨值上限（1人 `HK$13,230 / HK$295,000` 至 10人以上 `HK$69,150 / HK$974,000`）、全長者家庭（60歲或以上）資產限額**雙倍**（註2）、法定 `5%` 強制性強積金供款扣減（上限每人每月 `HK$1,500`，註1）、居屋白表 1 人 (`HK$30,000 / HK$615,000`) 及 2 人或以上 (`HK$60,000 / HK$1,230,000`，懷孕滿 16 週胎兒計入人數)，以及綠表 / 綠置居豁免入息及資產上限。
 
 ## Deterministic Browser URL Deep Links (DOM JSON Extraction via `#agent-receipt-json`)
 Browser agents can open `index.html` with query parameters to pre-compute any scenario and read the canonical JSON receipt from `<pre id="agent-receipt-json">`:
@@ -20,5 +21,5 @@ Browser agents can open `index.html` with query parameters to pre-compute any sc
 ## Machine-Readable Endpoints & Source
 - Live Streamable HTTP MCP (Hong Kong hosted): `https://hk-rules-mcp-2yj6tk5jxq-df.a.run.app/mcp`
 - Full pre-solved bilingual tables (all 5 ordinances): `./llms-full.txt`
-- MCP Tools (`POST /mcp` or `--stdio`): `hk_stamp_duty_eval`, `hk_employment_eval`, `hk_tax_eval`, `hk_visa_eval`, `hk_deadline_penalty_eval`, `hk_rules_manifest`
+- MCP Tools (`POST /mcp` or `--stdio`): `hk_housing_eval`, `hk_stamp_duty_eval`, `hk_employment_eval`, `hk_tax_eval`, `hk_visa_eval`, `hk_deadline_penalty_eval`, `hk_rules_manifest`
 - Source & Lean 4 proofs: https://github.com/DUCKJAIII/hk-rules-mcp

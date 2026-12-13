@@ -2,6 +2,97 @@
   "version": "0.1.0",
   "vectors": [
     {
+      "id": "ha_prh_2026_1p_mpf_5pct_deduction_rescue",
+      "tool": "hk_housing_eval",
+      "input": {
+        "scheme": "prh",
+        "household_size": 1,
+        "earner_monthly_gross_incomes_cents": [1390000],
+        "net_asset_cents": 20000000,
+        "application_date": "2026-04-01"
+      },
+      "expect": {
+        "deductible_mandatory_mpf_cents": 69500,
+        "assessable_monthly_income_cents": 1320500,
+        "income_limit_cents": 1323000,
+        "asset_limit_cents": 29500000,
+        "mpf_deduction_rescued_income_gate": true,
+        "eligible": true
+      }
+    },
+    {
+      "id": "ha_prh_2026_2p_all_elderly_remark2_doubled_assets",
+      "tool": "hk_housing_eval",
+      "input": {
+        "scheme": "prh",
+        "household_size": 2,
+        "monthly_gross_income_cents": 1800000,
+        "net_asset_cents": 75000000,
+        "all_elderly_60_plus": true,
+        "application_date": "2026-05-01"
+      },
+      "expect": {
+        "income_limit_cents": 2068000,
+        "asset_limit_cents": 80000000,
+        "elderly_asset_doubled": true,
+        "eligible": true
+      }
+    },
+    {
+      "id": "ha_hos_2025_white_form_3p_within_caps",
+      "tool": "hk_housing_eval",
+      "input": {
+        "scheme": "hos_white_form",
+        "household_size": 3,
+        "earner_monthly_gross_incomes_cents": [3150000, 3150000],
+        "net_asset_cents": 123000000,
+        "owns_hk_domestic_property": false
+      },
+      "expect": {
+        "deductible_mandatory_mpf_cents": 300000,
+        "assessable_monthly_income_cents": 6000000,
+        "income_limit_cents": 6000000,
+        "asset_limit_cents": 123000000,
+        "mpf_deduction_rescued_income_gate": true,
+        "eligible": true
+      }
+    },
+    {
+      "id": "ha_hos_2025_white_form_3p_domestic_property_disqualified",
+      "tool": "hk_housing_eval",
+      "input": {
+        "scheme": "hos_white_form",
+        "household_size": 3,
+        "monthly_gross_income_cents": 4500000,
+        "net_asset_cents": 80000000,
+        "owns_hk_domestic_property": true
+      },
+      "expect": {
+        "income_gate_passed": true,
+        "asset_gate_passed": true,
+        "property_gate_passed": false,
+        "eligible": false
+      }
+    },
+    {
+      "id": "ha_gsh_green_form_prh_tenant_exempt_income_asset_caps",
+      "tool": "hk_housing_eval",
+      "input": {
+        "scheme": "gsh_green_form",
+        "household_size": 4,
+        "monthly_gross_income_cents": 8500000,
+        "net_asset_cents": 250000000,
+        "has_valid_green_form_or_prh_tenancy": true,
+        "owns_hk_domestic_property": false
+      },
+      "expect": {
+        "income_limit_exempt": true,
+        "asset_limit_exempt": true,
+        "green_form_gate_passed": true,
+        "eligible": true
+      }
+    },
+    {
       "id": "cap117_2026_4m_flat_100",
       "tool": "hk_stamp_duty_eval",
       "input": {

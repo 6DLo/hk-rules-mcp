@@ -2,6 +2,13 @@
   "version": "0.1.0",
   "pins": [
     {
+      "file": "facts/ha_income_asset_limits.json",
+      "upstream_url": "https://www.housingauthority.gov.hk/en/flat-application/income-and-asset-limits/index.html",
+      "retrieved_date": "2026-12-13",
+      "sha256": "8a7bb583795c78dbe2c2b369ff50955138ee2f2aea6beb6aefa14b031c9c5814",
+      "bytes": 5011
+    },
+    {
       "file": "facts/hk_public_holidays.json",
       "upstream_url": "https://www.1823.gov.hk/common/ical/en.json",
       "retrieved_date": "2026-12-13",

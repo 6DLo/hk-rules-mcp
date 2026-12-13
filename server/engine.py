@@ -137,6 +137,283 @@ def describe_scale2_post2026_band(p: int) -> str:
     return "Above HK$109,574,470: 6.5% rounded up to nearest HK$1"
 
 
+HA_SCHEMES: tuple[str, ...] = (
+    "prh",
+    "hos_white_form",
+    "wsm_white_form",
+    "hos_green_form",
+    "gsh_green_form",
+)
+HA_MPF_MIN_RELEVANT_INCOME_CENTS = 710_000
+HA_MPF_MAX_DEDUCTION_PER_EARNER_CENTS = 150_000
+HA_MAX_EARNERS = 16
+
+HA_PRH_ORDINARY_2026_27: dict[int, tuple[int, int]] = {
+    1: (1_323_000, 29_500_000),
+    2: (2_068_000, 40_000_000),
+    3: (2_587_000, 52_100_000),
+    4: (3_202_000, 60_800_000),
+    5: (4_015_000, 67_500_000),
+    6: (4_662_000, 73_100_000),
+    7: (5_140_000, 78_100_000),
+    8: (5_747_000, 81_600_000),
+    9: (6_338_000, 90_400_000),
+    10: (6_915_000, 97_400_000),
+}
+
+HA_PRH_NON_RELATED_ELDERLY_2026_27: dict[int, tuple[int, int]] = {
+    2: (2_482_000, 80_000_000),
+    3: (3_104_000, 104_200_000),
+    4: (3_842_000, 121_600_000),
+    5: (4_818_000, 135_000_000),
+    6: (5_894_000, 146_200_000),
+    7: (6_168_000, 156_200_000),
+    8: (6_896_000, 163_200_000),
+    9: (7_606_000, 180_800_000),
+    10: (8_298_000, 194_800_000),
+}
+
+HA_WHITE_FORM_1P_LIMITS_CENTS: tuple[int, int] = (3_000_000, 61_500_000)
+HA_WHITE_FORM_2P_PLUS_LIMITS_CENTS: tuple[int, int] = (6_000_000, 123_000_000)
+
+
+def calc_statutory_employee_mpf_cents(monthly_gross_cents: int) -> int:
+    if monthly_gross_cents < 0:
+        raise ValueError("Earner monthly gross income must be non-negative.")
+    if monthly_gross_cents < HA_MPF_MIN_RELEVANT_INCOME_CENTS:
+        return 0
+    ded = (monthly_gross_cents * 5 + 50) // 100
+    if ded > HA_MPF_MAX_DEDUCTION_PER_EARNER_CENTS:
+        return HA_MPF_MAX_DEDUCTION_PER_EARNER_CENTS
+    return ded
+
+
+def eval_housing(
+    scheme: str,
+    household_size: int,
+    monthly_gross_income_cents: int | None = None,
+    mandatory_mpf_deduction_cents: int | None = None,
+    earner_monthly_gross_incomes_cents: list[int] | None = None,
+    net_asset_cents: int | None = None,
+    application_date: str = "2026-04-01",
+    all_elderly_60_plus: bool = False,
+    is_non_related_elderly: bool = False,
+    unborn_children_16w_plus: int = 0,
+    owns_hk_domestic_property: bool = False,
+    has_valid_green_form_or_prh_tenancy: bool = False,
+    ha_limits: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    if scheme not in HA_SCHEMES:
+        raise ValueError(f"Unsupported housing scheme: {scheme!r}")
+    if household_size < 1:
+        raise ValueError("household_size must be at least 1.")
+    if unborn_children_16w_plus < 0:
+        raise ValueError("unborn_children_16w_plus must be non-negative.")
+
+    d_key, d_iso = parse_ymd_key(application_date)
+    if scheme == "prh" and d_key < 20260401:
+        raise ValueError("PRH 2026/27 schedule requires application_date >= 2026-04-01.")
+
+    is_green_form = scheme in ("hos_green_form", "gsh_green_form")
+    effective_size = household_size + unborn_children_16w_plus
+    size_bucket = 10 if effective_size >= 10 else effective_size
+
+    per_earner_mpf: list[int] | None = None
+    if earner_monthly_gross_incomes_cents is not None:
+        if (
+            not isinstance(earner_monthly_gross_incomes_cents, list)
+            or len(earner_monthly_gross_incomes_cents) == 0
+            or len(earner_monthly_gross_incomes_cents) > HA_MAX_EARNERS
+        ):
+            raise ValueError(f"earner_monthly_gross_incomes_cents must be a list of 1..{HA_MAX_EARNERS} integers.")
+        for g in earner_monthly_gross_incomes_cents:
+            if isinstance(g, bool) or not isinstance(g, int) or g < 0:
+                raise ValueError("Each item in earner_monthly_gross_incomes_cents must be a non-negative integer.")
+        total_gross_cents = sum(earner_monthly_gross_incomes_cents)
+        if monthly_gross_income_cents is not None and monthly_gross_income_cents != total_gross_cents:
+            raise ValueError("monthly_gross_income_cents conflicts with sum(earner_monthly_gross_incomes_cents).")
+        per_earner_mpf = [calc_statutory_employee_mpf_cents(g) for g in earner_monthly_gross_incomes_cents]
+        auto_mpf_total = sum(per_earner_mpf)
+        if mandatory_mpf_deduction_cents is None:
+            deductible_mpf_cents = auto_mpf_total
+        else:
+            if mandatory_mpf_deduction_cents < 0:
+                raise ValueError("mandatory_mpf_deduction_cents must be non-negative.")
+            deductible_mpf_cents = (
+                mandatory_mpf_deduction_cents
+                if mandatory_mpf_deduction_cents <= auto_mpf_total
+                else auto_mpf_total
+            )
+    else:
+        if monthly_gross_income_cents is None:
+            if is_green_form:
+                total_gross_cents = 0
+            else:
+                raise ValueError("Either monthly_gross_income_cents or earner_monthly_gross_incomes_cents is required.")
+        else:
+            if monthly_gross_income_cents < 0:
+                raise ValueError("monthly_gross_income_cents must be non-negative.")
+            total_gross_cents = monthly_gross_income_cents
+
+        if mandatory_mpf_deduction_cents is None:
+            deductible_mpf_cents = 0
+        else:
+            if mandatory_mpf_deduction_cents < 0:
+                raise ValueError("mandatory_mpf_deduction_cents must be non-negative.")
+            five_pct_cap = (total_gross_cents * 5 + 50) // 100
+            household_earner_cap = max(1, household_size) * HA_MPF_MAX_DEDUCTION_PER_EARNER_CENTS
+            cap = five_pct_cap if five_pct_cap <= household_earner_cap else household_earner_cap
+            deductible_mpf_cents = mandatory_mpf_deduction_cents if mandatory_mpf_deduction_cents <= cap else cap
+
+    assessable_monthly_income_cents = max(0, total_gross_cents - deductible_mpf_cents)
+
+    if net_asset_cents is None:
+        if is_green_form:
+            resolved_net_asset_cents = 0
+        else:
+            raise ValueError("Missing required integer field: net_asset_cents")
+    else:
+        if net_asset_cents < 0:
+            raise ValueError("net_asset_cents must be non-negative.")
+        resolved_net_asset_cents = net_asset_cents
+
+    income_limit_cents: int | None
+    asset_limit_cents: int | None
+    if scheme == "prh":
+        if is_non_related_elderly:
+            if effective_size < 2:
+                raise ValueError("Non-related elderly PRH households require effective household size >= 2.")
+            if ha_limits is not None:
+                nre_map = {
+                    int(r["household_size"]): (
+                        int(r["monthly_income_limit_cents"]),
+                        int(r["net_asset_limit_cents"]),
+                    )
+                    for r in ha_limits["prh_non_related_elderly_2026_27"]
+                }
+                income_limit_cents, asset_limit_cents = nre_map[size_bucket]
+            else:
+                income_limit_cents, asset_limit_cents = HA_PRH_NON_RELATED_ELDERLY_2026_27[size_bucket]
+            elderly_asset_doubled = True
+            rule_id = "ha.prh.non_related_elderly_2026_27"
+            regime_applied = (
+                "Housing Authority PRH Non-Related Elderly Household Limits (effective >= 2026-04-01)"
+            )
+        else:
+            if ha_limits is not None:
+                ord_map = {
+                    int(r["household_size"]): (
+                        int(r["monthly_income_limit_cents"]),
+                        int(r["net_asset_limit_cents"]),
+                    )
+                    for r in ha_limits["prh_ordinary_family_2026_27"]
+                }
+                income_limit_cents, base_asset_limit_cents = ord_map[size_bucket]
+            else:
+                income_limit_cents, base_asset_limit_cents = HA_PRH_ORDINARY_2026_27[size_bucket]
+            if all_elderly_60_plus:
+                asset_limit_cents = base_asset_limit_cents * 2
+                elderly_asset_doubled = True
+                regime_applied = (
+                    "Housing Authority PRH Ordinary Family Limits with Remark (2) All-Elderly 2x Asset Ceiling "
+                    "(effective >= 2026-04-01)"
+                )
+            else:
+                asset_limit_cents = base_asset_limit_cents
+                elderly_asset_doubled = False
+                regime_applied = (
+                    "Housing Authority PRH Ordinary Family Income & Net Asset Limits (effective >= 2026-04-01)"
+                )
+            rule_id = "ha.prh.ordinary_2026_27"
+    elif scheme in ("hos_white_form", "wsm_white_form"):
+        if ha_limits is not None:
+            wf_doc = ha_limits["hos_wsm_white_form_2025_26"]
+            bucket_doc = wf_doc["single_person"] if effective_size == 1 else wf_doc["two_or_more_persons"]
+            income_limit_cents = int(bucket_doc["monthly_income_limit_cents"])
+            asset_limit_cents = int(bucket_doc["net_asset_limit_cents"])
+        else:
+            income_limit_cents, asset_limit_cents = (
+                HA_WHITE_FORM_1P_LIMITS_CENTS
+                if effective_size == 1
+                else HA_WHITE_FORM_2P_PLUS_LIMITS_CENTS
+            )
+        elderly_asset_doubled = False
+        rule_id = "ha.hos.white_form_2025_26" if scheme == "hos_white_form" else "ha.wsm.white_form_2025_26"
+        regime_applied = (
+            "Housing Authority HOS 2025 White Form Income & Net Asset Limits"
+            if scheme == "hos_white_form"
+            else "Housing Authority WSM 2025 White Form Secondary Market Income & Net Asset Limits"
+        )
+    else:
+        income_limit_cents = None
+        asset_limit_cents = None
+        elderly_asset_doubled = False
+        rule_id = "ha.hos.green_form" if scheme == "hos_green_form" else "ha.gsh.green_form"
+        regime_applied = (
+            "Housing Authority HOS Green Form Eligibility (Income & Net Asset Exempt)"
+            if scheme == "hos_green_form"
+            else "Housing Authority Green Form Subsidised Home Ownership Scheme (GSH) Eligibility (Income & Net Asset Exempt)"
+        )
+
+    income_gate_passed = True if is_green_form else (assessable_monthly_income_cents <= int(income_limit_cents))
+    asset_gate_passed = True if is_green_form else (resolved_net_asset_cents <= int(asset_limit_cents))
+    property_gate_passed = not owns_hk_domestic_property
+    green_form_gate_passed = bool(has_valid_green_form_or_prh_tenancy) if is_green_form else True
+    eligible = income_gate_passed and asset_gate_passed and property_gate_passed and green_form_gate_passed
+
+    disqualifications: list[str] = []
+    if not property_gate_passed:
+        disqualifications.append("owns_hk_domestic_property")
+    if not green_form_gate_passed:
+        disqualifications.append("missing_green_form_or_prh_tenancy")
+    if not income_gate_passed:
+        disqualifications.append("assessable_income_exceeds_limit")
+    if not asset_gate_passed:
+        disqualifications.append("net_assets_exceed_limit")
+
+    mpf_rescued = (
+        not is_green_form
+        and income_limit_cents is not None
+        and total_gross_cents > income_limit_cents >= assessable_monthly_income_cents
+    )
+
+    out: dict[str, Any] = {
+        "ok": True,
+        "rule_id": rule_id,
+        "verification_tier": "tier2_boundary_swept",
+        "application_date_used": d_iso,
+        "regime_applied": regime_applied,
+        "scheme": scheme,
+        "household_size": household_size,
+        "unborn_children_16w_plus": unborn_children_16w_plus,
+        "effective_household_size": effective_size,
+        "household_size_bucket": "10+" if size_bucket == 10 else str(size_bucket),
+        "total_monthly_gross_income_cents": total_gross_cents,
+        "deductible_mandatory_mpf_cents": deductible_mpf_cents,
+        "assessable_monthly_income_cents": assessable_monthly_income_cents,
+        "assessable_monthly_income_hkd": format_hkd(assessable_monthly_income_cents),
+        "net_asset_cents": resolved_net_asset_cents,
+        "net_asset_hkd": format_hkd(resolved_net_asset_cents),
+        "income_limit_exempt": is_green_form,
+        "asset_limit_exempt": is_green_form,
+        "income_limit_cents": income_limit_cents,
+        "income_limit_hkd": format_hkd(income_limit_cents) if income_limit_cents is not None else None,
+        "asset_limit_cents": asset_limit_cents,
+        "asset_limit_hkd": format_hkd(asset_limit_cents) if asset_limit_cents is not None else None,
+        "elderly_asset_doubled": elderly_asset_doubled,
+        "mpf_deduction_rescued_income_gate": mpf_rescued,
+        "income_gate_passed": income_gate_passed,
+        "asset_gate_passed": asset_gate_passed,
+        "property_gate_passed": property_gate_passed,
+        "green_form_gate_passed": green_form_gate_passed,
+        "eligible": eligible,
+        "disqualification_reasons": disqualifications,
+    }
+    if per_earner_mpf is not None:
+        out["per_earner_mandatory_mpf_cents"] = per_earner_mpf
+    return out
+
+
 def eval_stamp(kind: str, cents: int, date_str: str, extra: int = 0) -> dict[str, Any]:
     if kind not in ("residential", "non_residential", "stock", "lease"):
         raise ValueError(f"Unsupported instrument_type: {kind!r}")
