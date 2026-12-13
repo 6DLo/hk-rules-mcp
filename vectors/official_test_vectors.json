@@ -1,0 +1,179 @@
+{
+  "version": "0.1.0",
+  "vectors": [
+    {
+      "id": "cap117_2026_4m_flat_100",
+      "tool": "hk_stamp_duty_eval",
+      "input": {
+        "instrument_type": "residential",
+        "consideration_cents": 400000000,
+        "execution_date": "2026-03-01"
+      },
+      "expect": { "duty_cents": 10000 }
+    },
+    {
+      "id": "cap117_2026_4m6_marginal_notch",
+      "tool": "hk_stamp_duty_eval",
+      "input": {
+        "instrument_type": "residential",
+        "consideration_cents": 460000000,
+        "execution_date": "2026-12-13"
+      },
+      "expect": { "duty_cents": 7750000 }
+    },
+    {
+      "id": "cap117_legco_brief_100m_boundary",
+      "tool": "hk_stamp_duty_eval",
+      "input": {
+        "instrument_type": "residential",
+        "consideration_cents": 10000000000,
+        "execution_date": "2026-02-26"
+      },
+      "expect": { "duty_cents": 425000000 }
+    },
+    {
+      "id": "cap117_legco_brief_105m_notch_30pct",
+      "tool": "hk_stamp_duty_eval",
+      "input": {
+        "instrument_type": "residential",
+        "consideration_cents": 10500000000,
+        "execution_date": "2026-02-26"
+      },
+      "expect": { "duty_cents": 575000000, "pre_20260226_duty_cents": 446250000 }
+    },
+    {
+      "id": "cap117_legco_brief_110m_6_5pct",
+      "tool": "hk_stamp_duty_eval",
+      "input": {
+        "instrument_type": "residential",
+        "consideration_cents": 11000000000,
+        "execution_date": "2026-02-26"
+      },
+      "expect": { "duty_cents": 715000000, "pre_20260226_duty_cents": 467500000 }
+    },
+    {
+      "id": "cap117_pre_20260226_110m_historical_routing",
+      "tool": "hk_stamp_duty_eval",
+      "input": {
+        "instrument_type": "residential",
+        "consideration_cents": 11000000000,
+        "execution_date": "2026-02-25"
+      },
+      "expect": { "duty_cents": 467500000 }
+    },
+    {
+      "id": "cap117_stock_transfer_minimum_7hkd",
+      "tool": "hk_stamp_duty_eval",
+      "input": {
+        "instrument_type": "stock",
+        "consideration_cents": 10000,
+        "execution_date": "2026-12-13",
+        "secondary_cents_or_band": 50000
+      },
+      "expect": { "duty_cents": 700, "buyer_note_cents": 100, "seller_note_cents": 100, "instrument_cents": 500 }
+    },
+    {
+      "id": "cap57_468_week4_rolling_rescue",
+      "tool": "hk_employment_eval",
+      "input": {
+        "weekly_records": [
+          { "week_end_date": "2026-02-01", "hours_tenths": 200 },
+          { "week_end_date": "2026-02-08", "hours_tenths": 200 },
+          { "week_end_date": "2026-02-15", "hours_tenths": 180 },
+          { "week_end_date": "2026-02-22", "hours_tenths": 100 }
+        ]
+      },
+      "expect": { "is_continuous_contract": true, "legacy_418_would_qualify": false }
+    },
+    {
+      "id": "cap57_468_note1_first_3_weeks_trap",
+      "tool": "hk_employment_eval",
+      "input": {
+        "weekly_records": [
+          { "week_end_date": "2026-02-01", "hours_tenths": 100 },
+          { "week_end_date": "2026-02-08", "hours_tenths": 100 },
+          { "week_end_date": "2026-02-15", "hours_tenths": 500 },
+          { "week_end_date": "2026-02-22", "hours_tenths": 200 }
+        ]
+      },
+      "expect": { "is_continuous_contract": false }
+    },
+    {
+      "id": "cap57_straddle_jan17_vs_jan18_2026",
+      "tool": "hk_employment_eval",
+      "input": {
+        "weekly_records": [
+          { "week_end_date": "2026-01-17", "hours_tenths": 175 },
+          { "week_end_date": "2026-01-24", "hours_tenths": 175 }
+        ]
+      },
+      "expect": { "week_verdicts": [false, true] }
+    },
+    {
+      "id": "ird_salaries_tax_600k_single",
+      "tool": "hk_tax_eval",
+      "input": {
+        "tax_type": "salaries",
+        "gross_or_profits_cents": 60000000,
+        "mpf_paid_cents": 3000000,
+        "other_deductions_cents": 0,
+        "allowances_cents": 13200000
+      },
+      "expect": { "tax_payable_cents": 5850000, "standard_rate_capped": false }
+    },
+    {
+      "id": "ird_profits_tax_corp_3m_two_tier",
+      "tool": "hk_tax_eval",
+      "input": {
+        "tax_type": "profits_corp",
+        "gross_or_profits_cents": 300000000,
+        "two_tier_elected": true
+      },
+      "expect": { "tax_payable_cents": 33000000, "two_tier_savings_cents": 16500000 }
+    },
+    {
+      "id": "immd_ttps_catA_2_5m_36months",
+      "tool": "hk_visa_eval",
+      "input": {
+        "scheme": "ttps",
+        "annual_income_cents": 250000000,
+        "has_eligible_uni_bachelor": false,
+        "graduated_within_5_years": false,
+        "work_experience_years": 0
+      },
+      "expect": { "eligible": true, "category": "Category A", "initial_stay_months": 36 }
+    },
+    {
+      "id": "immd_qmas_6_of_12_threshold",
+      "tool": "hk_visa_eval",
+      "input": {
+        "scheme": "qmas",
+        "qmas_prerequisites_all_met": true,
+        "qmas_criteria_flags": [true, true, false, true, true, true, false, true, false, false, false, false]
+      },
+      "expect": { "eligible": true, "criteria_met": 6 }
+    },
+    {
+      "id": "cap622_nar1_saturday_does_not_extend_trap",
+      "tool": "hk_deadline_penalty_eval",
+      "input": {
+        "regime": "cap622_nar1",
+        "anchor_date": "2026-05-02",
+        "submission_date": "2026-06-15",
+        "company_category": "private"
+      },
+      "expect": { "raw_42d_due_date": "2026-06-13", "effective_on_time_due_date": "2026-06-13", "is_on_time": false, "fee_cents": 87000 }
+    },
+    {
+      "id": "cap622_nar1_christmas_holiday_rollover_1823",
+      "tool": "hk_deadline_penalty_eval",
+      "input": {
+        "regime": "cap622_nar1",
+        "anchor_date": "2026-11-13",
+        "submission_date": "2026-12-28",
+        "company_category": "private"
+      },
+      "expect": { "raw_42d_due_date": "2026-12-25", "effective_on_time_due_date": "2026-12-28", "is_on_time": true, "fee_cents": 10500 }
+    }
+  ]
+}
