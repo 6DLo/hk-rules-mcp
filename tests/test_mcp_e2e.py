@@ -158,6 +158,274 @@ def test_mcp_streamable_http_and_rest_lifecycle() -> None:
     assert rest_resp.json()["is_continuous_contract"] is True
 
 
+def test_cap57_sp_lsp_mpf_offset_abolition_and_tier2_boundaries() -> None:
+    RATE_LIMITER.configure(limit_rpm=200)
+    TELEMETRY.reset()
+    client = TestClient(app)
+    try:
+        # 1. Exact HK$22,500 +- 1 cent monthly wage cap boundaries (1 year post-transition)
+        # Note: SP requires >= 24 months (2 years), so 1-year SP sets qualifying_service_met=False + note
+        for wage_cents, expected_cents in (
+            (2_249_999, 1_499_999),
+            (2_250_000, 1_500_000),
+            (2_250_001, 1_500_000),
+        ):
+            r = client.post(
+                "/v1/eval/hk_severance_lsp_eval",
+                json={
+                    "termination_date": "2026-06-01",
+                    "termination_monthly_wage_cents": wage_cents,
+                    "post_transition_years": 1,
+                },
+            )
+            assert r.status_code == 200
+            body = r.json()
+            assert body["rule_id"] == "cap57.sp_lsp.mpf_offset_abolition"
+            assert body["verification_tier"] == "tier2_boundary_swept"
+            assert body["post_transition_cents"] == expected_cents
+            assert body["total_sp_lsp_cents"] == expected_cents
+            assert body["qualifying_service_met"] is False
+            assert "qualifying_service_note" in body
+
+        # Qualifying service thresholds: SP >= 2 years, LSP >= 5 years
+        sp_ok = client.post(
+            "/v1/eval/hk_severance_lsp_eval",
+            json={
+                "payment_type": "sp",
+                "termination_date": "2027-06-01",
+                "termination_monthly_wage_cents": 2_250_000,
+                "post_transition_years": 2,
+            },
+        )
+        assert sp_ok.status_code == 200
+        assert sp_ok.json()["qualifying_service_met"] is True
+        assert "qualifying_service_note" not in sp_ok.json()
+
+        lsp_short = client.post(
+            "/v1/eval/hk_severance_lsp_eval",
+            json={
+                "payment_type": "lsp",
+                "termination_date": "2029-06-01",
+                "termination_monthly_wage_cents": 2_250_000,
+                "post_transition_years": 4,
+            },
+        )
+        assert lsp_short.status_code == 200
+        assert lsp_short.json()["qualifying_service_met"] is False
+        assert "5 years" in lsp_short.json()["qualifying_service_note"]
+
+        # 2. Exact HK$390,000 +- 1 cent aggregate ceiling with excess deducted strictly from post-transition
+        # Pre-transition fixed at 25 yrs @ HK$22,500 = HK$375,000 (37,500,000 cents)
+        cliff_cases = [
+            # 37,500,000 + 1,499,999 = 38,999,999 (HK$390,000 - 1 cent)
+            (1, 2_249_999, 1_499_999, False, 1_499_999, 38_999_999),
+            # 37,500,000 + 1,500,000 = 39,000,000 (HK$390,000 exact)
+            (1, 2_250_000, 1_500_000, False, 1_500_000, 39_000_000),
+            # 37,500,000 + 1,500,001 = 39,000_001 (HK$390,000 + 1 cent -> 1 cent deducted from post)
+            (2, 1_125_001, 1_500_001, True, 1_500_000, 39_000_000),
+        ]
+        for post_yrs, post_wage, raw_post, cap_hit, capped_post, capped_tot in cliff_cases:
+            r = client.post(
+                "/v1/eval/hk_severance_lsp_eval",
+                json={
+                    "payment_type": "lsp",
+                    "termination_date": "2027-05-01",
+                    "pre_transition_monthly_wage_cents": 2_250_000,
+                    "termination_monthly_wage_cents": post_wage,
+                    "pre_transition_years": 25,
+                    "post_transition_years": post_yrs,
+                    "employer_mandatory_mpf_cents": 40_000_000,
+                },
+            )
+            assert r.status_code == 200
+            b = r.json()
+            assert b["raw_pre_transition_cents"] == 37_500_000
+            assert b["raw_post_transition_cents"] == raw_post
+            assert b["pre_transition_cents"] == 37_500_000
+            assert b["post_transition_cents"] == capped_post
+            assert b["cap_390k_applied"] is cap_hit
+            assert b["qualifying_service_met"] is True
+            assert b["total_sp_lsp_cents"] == capped_tot
+            # ERMC (HK$400k) can ONLY offset the HK$375k pre-transition portion, leaving capped_post payable in cash
+            assert b["ermc_offset_cents"] == 37_500_000
+            assert b["net_employer_cash_payable_cents"] == capped_post
+            assert "stale_weight_warning" in b
+
+        # 3. ERMC vs ERVC offset isolation + incomplete-year pro-rata days
+        iso_resp = client.post(
+            "/v1/eval/hk_severance_lsp_eval",
+            json={
+                "payment_type": "sp",
+                "termination_date": "2028-11-01",
+                "pre_transition_monthly_wage_cents": 1_500_000,
+                "termination_monthly_wage_cents": 1_825_000,
+                "pre_transition_years": 2,
+                "pre_transition_days": 0,
+                "post_transition_years": 3,
+                "post_transition_days": 180,
+                "employer_mandatory_mpf_cents": 5_000_000,
+                "employer_voluntary_mpf_or_gratuity_cents": 1_500_000,
+            },
+        )
+        assert iso_resp.status_code == 200
+        iso = iso_resp.json()
+        # Pre: HK$15,000 * 2/3 * 2 = HK$20,000 (2,000,000)
+        # Post: HK$18,250 * 2/3 * (3 + 180/365) = 4,250,000
+        assert iso["pre_transition_cents"] == 2_000_000
+        assert iso["post_transition_cents"] == 4_250_000
+        assert iso["qualifying_service_met"] is True
+        assert iso["ermc_offset_cents"] == 2_000_000
+        assert iso["ervc_offset_cents"] == 1_500_000
+        assert iso["total_offset_cents"] == 3_500_000
+        assert iso["net_employer_cash_payable_cents"] == 2_750_000
+        assert iso["ermc_retained_by_employee_cents"] == 3_000_000
+        assert iso["fact_provenance"][0]["file"] == "facts/cap57_sp_lsp_mpf_offset_20250501.json"
+
+        # 4. Inclusive termination_date + leap-year 366 denominator + effective-date routing
+        pre_cutoff = client.post(
+            "/v1/eval/hk_severance_lsp_eval",
+            json={
+                "payment_type": "lsp",
+                "commencement_date": "2020-05-01",
+                "termination_date": "2025-04-30",
+                "termination_monthly_wage_cents": 1_800_000,
+                "employer_mandatory_mpf_cents": 7_000_000,
+            },
+        )
+        assert pre_cutoff.status_code == 200
+        pc = pre_cutoff.json()
+        assert pc["pre_transition_years"] == 5
+        assert pc["pre_transition_days"] == 0
+        assert pc["post_transition_years"] == 0
+        assert pc["post_transition_days"] == 0
+        assert pc["qualifying_service_met"] is True
+        assert pc["pre_transition_cents"] == 6_000_000
+        assert pc["post_transition_cents"] == 0
+        assert pc["ermc_offset_cents"] == 6_000_000
+        assert pc["net_employer_cash_payable_cents"] == 0
+        assert "stale_weight_warning" not in pc
+
+        post_cutoff_straddle = client.post(
+            "/v1/eval/hk_severance_lsp_eval",
+            json={
+                "payment_type": "lsp",
+                "commencement_date": "2021-05-01",
+                "termination_date": "2028-04-30",
+                "pre_transition_monthly_wage_cents": 1_500_000,
+                "termination_monthly_wage_cents": 1_800_000,
+                "employer_mandatory_mpf_cents": 6_840_000,
+            },
+        )
+        assert post_cutoff_straddle.status_code == 200
+        ps = post_cutoff_straddle.json()
+        assert ps["pre_transition_years"] == 4
+        assert ps["pre_transition_days"] == 0
+        assert ps["post_transition_years"] == 3
+        assert ps["post_transition_days"] == 0
+        assert ps["qualifying_service_met"] is True
+        assert ps["pre_transition_cents"] == 4_000_000
+        assert ps["post_transition_cents"] == 3_600_000
+        assert ps["net_employer_cash_payable_cents"] == 3_600_000
+
+        # Exact transition-day boundary: 2021-05-01..2025-05-01 -> pre=(4, 0), post=(0, 1)
+        boundary_may1 = client.post(
+            "/v1/eval/hk_severance_lsp_eval",
+            json={
+                "payment_type": "sp",
+                "commencement_date": "2021-05-01",
+                "termination_date": "2025-05-01",
+                "pre_transition_monthly_wage_cents": 1_500_000,
+                "termination_monthly_wage_cents": 1_825_000,
+            },
+        )
+        assert boundary_may1.status_code == 200
+        bm = boundary_may1.json()
+        assert (bm["pre_transition_years"], bm["pre_transition_days"]) == (4, 0)
+        assert (bm["post_transition_years"], bm["post_transition_days"]) == (0, 1)
+        assert bm["qualifying_service_met"] is True
+
+        # Post-transition inclusive 1-year: 2025-05-01..2026-04-30 -> (1, 0)
+        post_1yr = client.post(
+            "/v1/eval/hk_severance_lsp_eval",
+            json={
+                "payment_type": "sp",
+                "commencement_date": "2025-05-01",
+                "termination_date": "2026-04-30",
+                "termination_monthly_wage_cents": 1_800_000,
+            },
+        )
+        assert post_1yr.status_code == 200
+        p1 = post_1yr.json()
+        assert (p1["post_transition_years"], p1["post_transition_days"]) == (1, 0)
+        assert p1["post_transition_cents"] == 1_200_000
+        assert p1["qualifying_service_met"] is False
+
+        # Leap-year service year: 2027-05-01..2028-04-30 -> (1, 0), vs 2027-05-01..2028-04-29 -> (0, 365) / 366
+        leap_full = client.post(
+            "/v1/eval/hk_severance_lsp_eval",
+            json={
+                "payment_type": "sp",
+                "commencement_date": "2027-05-01",
+                "termination_date": "2028-04-30",
+                "termination_monthly_wage_cents": 2_196_000,
+            },
+        )
+        assert leap_full.status_code == 200
+        lf = leap_full.json()
+        assert (lf["post_transition_years"], lf["post_transition_days"]) == (1, 0)
+        assert lf["post_transition_cents"] == 1_464_000
+
+        leap_365 = client.post(
+            "/v1/eval/hk_severance_lsp_eval",
+            json={
+                "payment_type": "sp",
+                "commencement_date": "2027-05-01",
+                "termination_date": "2028-04-29",
+                "termination_monthly_wage_cents": 2_196_000,
+            },
+        )
+        assert leap_365.status_code == 200
+        l365 = leap_365.json()
+        assert (l365["post_transition_years"], l365["post_transition_days"]) == (0, 365)
+        assert l365["post_transition_cents"] == 1_460_000  # 2,196,000 * 2/3 * 365/366
+        assert l365["post_transition_cents"] < lf["post_transition_cents"]
+
+        # Straddle qualifying service check across 2025-05-01: 2023-06-01..2025-05-31 = exact 2 years
+        straddle_2y = client.post(
+            "/v1/eval/hk_severance_lsp_eval",
+            json={
+                "payment_type": "sp",
+                "commencement_date": "2023-06-01",
+                "termination_date": "2025-05-31",
+                "pre_transition_monthly_wage_cents": 1_500_000,
+                "termination_monthly_wage_cents": 1_500_000,
+            },
+        )
+        assert straddle_2y.status_code == 200
+        assert straddle_2y.json()["qualifying_service_met"] is True
+
+        # 5. Strict 422 rejection of malformed inputs
+        bad_payloads = [
+            {"termination_date": "2026-05-01", "termination_monthly_wage_cents": -1},
+            {"termination_date": "2026-05-01", "termination_monthly_wage_cents": 1500000.5},
+            {"termination_date": "2026-05-01", "termination_monthly_wage_cents": True},
+            {"termination_date": "2026-02-30", "termination_monthly_wage_cents": 1500000},
+            {"termination_date": "2026-05-01", "termination_monthly_wage_cents": 1500000, "payment_type": "bonus"},
+            {"termination_date": "2026-05-01", "termination_monthly_wage_cents": 1500000, "post_transition_days": 366},
+            {"termination_date": "2026-05-01", "termination_monthly_wage_cents": 1500000, "post_transition_years": 101},
+            {"termination_date": "2025-04-30", "termination_monthly_wage_cents": 1500000, "post_transition_years": 1},
+            {"commencement_date": "2020-05-01", "termination_date": "2025-04-30", "termination_monthly_wage_cents": 1800000, "pre_transition_monthly_wage_cents": 1500000},
+            {"commencement_date": "2027-01-01", "termination_date": "2026-05-01", "termination_monthly_wage_cents": 1500000},
+            {"commencement_date": "2025-06-01", "termination_date": "2028-06-01", "termination_monthly_wage_cents": 1500000, "pre_transition_years": 1, "pre_transition_monthly_wage_cents": 1500000},
+            {"termination_date": "2028-05-01", "termination_monthly_wage_cents": 1800000, "pre_transition_years": 4},
+        ]
+        for bad in bad_payloads:
+            bad_resp = client.post("/v1/eval/hk_severance_lsp_eval", json=bad)
+            assert bad_resp.status_code == 422, f"Expected 422 for {bad}, got {bad_resp.status_code}"
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
+
+
 def test_pii_free_telemetry_never_leaks_payload_values(capsys: pytest.CaptureFixture[str]) -> None:
     RATE_LIMITER.configure(limit_rpm=100)
     TELEMETRY.reset()
