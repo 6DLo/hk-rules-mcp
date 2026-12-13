@@ -1,0 +1,53 @@
+{
+  "vectors": [
+    {
+      "id": "cap116_domestic_550k_q1_2026_concession",
+      "tool": "hk_property_rates_eval",
+      "input": {
+        "tenement_type": "domestic",
+        "annual_rateable_value_cents": 55000000,
+        "quarter_start_date": "2026-04-01"
+      },
+      "expect": {
+        "rule_id": "cap116.rates.progressive_2025",
+        "verification_tier": "tier2_boundary_swept",
+        "gross_annual_rates_cents": 2750000,
+        "gross_quarterly_rates_cents": 687500,
+        "quarterly_concession_ceiling_cents": 50000,
+        "concession_applied_cents": 50000,
+        "net_quarterly_rates_cents": 637500
+      }
+    },
+    {
+      "id": "cap116_luxury_domestic_1_2m_q3_2026_no_concession",
+      "tool": "hk_property_rates_eval",
+      "input": {
+        "tenement_type": "domestic",
+        "annual_rateable_value_cents": 120000000,
+        "quarter_start_date": "2026-10-01"
+      },
+      "expect": {
+        "gross_annual_rates_cents": 9550000,
+        "gross_quarterly_rates_cents": 2387500,
+        "quarterly_concession_ceiling_cents": 0,
+        "concession_applied_cents": 0,
+        "net_quarterly_rates_cents": 2387500
+      }
+    },
+    {
+      "id": "cap116_non_domestic_1_2m_flat_5pct_q1_2026",
+      "tool": "hk_property_rates_eval",
+      "input": {
+        "tenement_type": "non_domestic",
+        "annual_rateable_value_cents": 120000000,
+        "quarter_start_date": "2026-04-01"
+      },
+      "expect": {
+        "gross_annual_rates_cents": 6000000,
+        "gross_quarterly_rates_cents": 1500000,
+        "concession_applied_cents": 50000,
+        "net_quarterly_rates_cents": 1450000
+      }
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "dataset_id": "rvd-cap116-progressive-rates-and-concessions-2024-2027",
+  "ordinance": "Rating Ordinance (Cap. 116) & Rating (Amendment) Ordinance 2024",
+  "source_provider": "Rating and Valuation Department (RVD)",
+  "upstream_url": "https://www.rvd.gov.hk/en/progressive_rating_system.html",
+  "secondary_urls": [
+    "https://www.rvd.gov.hk/en/our_services/rates.html",
+    "https://www.rvd.gov.hk/en/concession/index.html"
+  ],
+  "retrieved_date": "2026-12-13",
+  "progressive_domestic_effective_date": "2025-01-01",
+  "flat_rate_pct": 5,
+  "government_rent_rate_pct": 3,
+  "progressive_domestic_bands": [
+    {
+      "up_to_rv_cents": 55000000,
+      "marginal_rate_pct": 5
+    },
+    {
+      "up_to_rv_cents": 80000000,
+      "marginal_rate_pct": 8
+    },
+    {
+      "above_rv_cents": 80000000,
+      "marginal_rate_pct": 12
+    }
+  ],
+  "exempt_domestic_categories": [
+    "public_rental_housing",
+    "light_or_transitional_housing",
+    "qualified_shared_dormitory"
+  ],
+  "quarterly_concessions": [
+    {
+      "start_date": "2024-04-01",
+      "end_date": "2024-06-30",
+      "fiscal_quarter": "2024/25 Q1",
+      "ceiling_cents": 100000
+    },
+    {
+      "start_date": "2024-07-01",
+      "end_date": "2025-03-31",
+      "fiscal_quarter": "2024/25 Q2-Q4",
+      "ceiling_cents": 0
+    },
+    {
+      "start_date": "2025-04-01",
+      "end_date": "2025-06-30",
+      "fiscal_quarter": "2025/26 Q1",
+      "ceiling_cents": 50000
+    },
+    {
+      "start_date": "2025-07-01",
+      "end_date": "2026-03-31",
+      "fiscal_quarter": "2025/26 Q2-Q4",
+      "ceiling_cents": 0
+    },
+    {
+      "start_date": "2026-04-01",
+      "end_date": "2026-06-30",
+      "fiscal_quarter": "2026/27 Q1",
+      "ceiling_cents": 50000
+    },
+    {
+      "start_date": "2026-07-01",
+      "end_date": "2026-09-30",
+      "fiscal_quarter": "2026/27 Q2",
+      "ceiling_cents": 50000
+    },
+    {
+      "start_date": "2026-10-01",
+      "end_date": "2027-03-31",
+      "fiscal_quarter": "2026/27 Q3-Q4",
+      "ceiling_cents": 0
+    }
+  ]
+}
