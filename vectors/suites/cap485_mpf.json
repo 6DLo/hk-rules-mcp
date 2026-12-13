@@ -1,0 +1,72 @@
+{
+  "vectors": [
+    {
+      "id": "cap485_mpf_below_min_employer_only",
+      "tool": "hk_mpf_eval",
+      "input": {
+        "monthly_relevant_income_cents": 700000,
+        "contribution_period_start_date": "2026-03-01"
+      },
+      "expect": {
+        "rule_id": "cap485.mpfso.mandatory_contribution",
+        "verification_tier": "tier2_boundary_swept",
+        "employee_contribution_holiday": false,
+        "employee_mandatory_contribution_cents": 0,
+        "employer_mandatory_contribution_cents": 35000
+      }
+    },
+    {
+      "id": "cap485_mpf_mid_bracket_5pct_each",
+      "tool": "hk_mpf_eval",
+      "input": {
+        "monthly_relevant_income_cents": 1500000,
+        "contribution_period_start_date": "2026-03-01"
+      },
+      "expect": {
+        "employee_mandatory_contribution_cents": 75000,
+        "employer_mandatory_contribution_cents": 75000
+      }
+    },
+    {
+      "id": "cap485_mpf_above_max_capped_1500_each",
+      "tool": "hk_mpf_eval",
+      "input": {
+        "monthly_relevant_income_cents": 5000000,
+        "contribution_period_start_date": "2026-03-01"
+      },
+      "expect": {
+        "employee_mandatory_contribution_cents": 150000,
+        "employer_mandatory_contribution_cents": 150000
+      }
+    },
+    {
+      "id": "cap485_mpf_mpfa_jan16_new_hire_holiday_covers_february",
+      "tool": "hk_mpf_eval",
+      "input": {
+        "monthly_relevant_income_cents": 1500000,
+        "employment_start_date": "2026-01-16",
+        "contribution_period_start_date": "2026-02-15"
+      },
+      "expect": {
+        "employee_contribution_holiday": true,
+        "employee_contributions_resume": "2026-03-01",
+        "employee_mandatory_contribution_cents": 0,
+        "employer_mandatory_contribution_cents": 75000
+      }
+    },
+    {
+      "id": "cap485_mpf_mpfa_jan16_new_hire_resumes_march",
+      "tool": "hk_mpf_eval",
+      "input": {
+        "monthly_relevant_income_cents": 1500000,
+        "employment_start_date": "2026-01-16",
+        "contribution_period_start_date": "2026-03-01"
+      },
+      "expect": {
+        "employee_contribution_holiday": false,
+        "employee_mandatory_contribution_cents": 75000,
+        "employer_mandatory_contribution_cents": 75000
+      }
+    }
+  ]
+}
