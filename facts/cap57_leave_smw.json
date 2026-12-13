@@ -1,0 +1,78 @@
+{
+  "dataset_id": "ld-cap57-holidays-annual-leave-and-cap608-smw-2023-2030",
+  "ordinance": "Employment Ordinance (Cap. 57) s.39, s.41AA, s.49A & Minimum Wage Ordinance (Cap. 608) Schedule 3",
+  "source_provider": "Labour Department, HKSAR Government",
+  "upstream_url": "https://www.labour.gov.hk/eng/news/mwo.htm",
+  "secondary_urls": [
+    "https://www.labour.gov.hk/eng/news/EAO2021.htm",
+    "https://www.info.gov.hk/gia/general/202605/01/P2026043000261.htm"
+  ],
+  "retrieved_date": "2026-12-13",
+  "phased_statutory_holidays_by_year": [
+    {
+      "max_year": 2021,
+      "holiday_count": 12
+    },
+    {
+      "min_year": 2022,
+      "max_year": 2023,
+      "holiday_count": 13,
+      "added_holiday": "The Birthday of the Buddha"
+    },
+    {
+      "min_year": 2024,
+      "max_year": 2025,
+      "holiday_count": 14,
+      "added_holiday": "The first weekday after Christmas Day"
+    },
+    {
+      "min_year": 2026,
+      "max_year": 2027,
+      "holiday_count": 15,
+      "added_holiday": "Easter Monday"
+    },
+    {
+      "min_year": 2028,
+      "max_year": 2029,
+      "holiday_count": 16,
+      "added_holiday": "Good Friday"
+    },
+    {
+      "min_year": 2030,
+      "holiday_count": 17,
+      "added_holiday": "The day following Good Friday"
+    }
+  ],
+  "annual_leave_days_by_completed_service_years": {
+    "0": 0,
+    "1": 7,
+    "2": 7,
+    "3": 8,
+    "4": 9,
+    "5": 10,
+    "6": 11,
+    "7": 12,
+    "8": 13,
+    "9_plus": 14
+  },
+  "smw_and_recording_cap_periods": [
+    {
+      "start_date": "2023-05-01",
+      "end_date": "2025-04-30",
+      "smw_hourly_rate_cents": 4000,
+      "hours_recording_monthly_cap_cents": 1630000
+    },
+    {
+      "start_date": "2025-05-01",
+      "end_date": "2026-04-30",
+      "smw_hourly_rate_cents": 4210,
+      "hours_recording_monthly_cap_cents": 1720000
+    },
+    {
+      "start_date": "2026-05-01",
+      "end_date": null,
+      "smw_hourly_rate_cents": 4310,
+      "hours_recording_monthly_cap_cents": 1760000
+    }
+  ]
+}

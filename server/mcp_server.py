@@ -308,13 +308,40 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "hk_employment_eval",
         "description": (
-            "Deterministic Hong Kong Cap. 57 'Continuous Contract' evaluator implementing the "
-            "18 Jan 2026 '468' Rule (17.0h/week or 68.0h across a 4-week rolling window), the Labour Dept "
-            "Note 1 first-3-weeks exclusion on new hires, and non-retrospective pre-2026-01-18 ('418') straddle weeks."
+            "Deterministic Hong Kong Cap. 57 Employment Ordinance & Cap. 608 Minimum Wage evaluator: "
+            "(1) 'continuous_468' mode: 18 Jan 2026 '468' Continuous Contract rule (17.0h/wk or 68.0h/4-wk), "
+            "Note 1 first-3-weeks exclusion, and pre-2026-01-18 ('418') straddle weeks; "
+            "(2) 'leave_smw' mode: phased statutory holidays (14->15->17), 7-14d annual leave, and "
+            "1 May 2026 HK$43.10/hr SMW & HK$17,600/mo hours-recording cap."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
+                "mode": {
+                    "type": "string",
+                    "enum": ["continuous_468", "leave_smw"],
+                    "description": "Evaluation mode (defaults to 'continuous_468' when weekly_records is supplied, or 'leave_smw' when evaluation_date is supplied).",
+                },
+                "evaluation_date": {"type": "string", "description": "For leave_smw: YYYY-MM-DD evaluation date (>= 2023-05-01)."},
+                "completed_years_of_service": {"type": "integer", "minimum": 0, "maximum": 80},
+                "duty_hours_tenths": {"type": "integer", "minimum": 0, "description": "For leave_smw: on-duty working hours in tenths (200.0h = 2000)."},
+                "meal_break_hours_tenths": {"type": "integer", "minimum": 0},
+                "meal_break_on_duty_or_contractual": {"type": "boolean"},
+                "wages_payable_for_period_cents": {"type": "integer", "minimum": 0},
+                "is_monthly_wage_period": {"type": "boolean"},
+                "wage_period_days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 31,
+                    "description": (
+                        "For leave_smw when is_monthly_wage_period=false: number of days in the wage period "
+                        "(1-31) for Cap. 57 s.49A(3A) pro-rata hours-recording exemption cap."
+                    ),
+                },
+                "exemption_type": {
+                    "type": "string",
+                    "enum": ["none", "live_in_domestic_worker", "specified_student_intern"],
+                },
                 "weekly_records": {
                     "type": "array",
                     "description": "Chronological weeks with week_end_date (YYYY-MM-DD) and hours_tenths (17.5h = 175).",
@@ -333,7 +360,7 @@ TOOLS: list[dict[str, Any]] = [
                     "description": "Number of weeks already employed by the same employer prior to weekly_records[0].",
                 },
             },
-            "required": ["weekly_records"],
+            "required": [],
         },
     },
     {
@@ -1024,6 +1051,60 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         return res
 
     if name == "hk_employment_eval":
+        default_emp_mode = (
+            "leave_smw"
+            if (
+                "weekly_records" not in arguments
+                and any(
+                    k in arguments
+                    for k in (
+                        "evaluation_date",
+                        "duty_hours_tenths",
+                        "wages_payable_for_period_cents",
+                        "wage_period_days",
+                        "is_monthly_wage_period",
+                        "exemption_type",
+                    )
+                )
+            )
+            else "continuous_468"
+        )
+        emp_mode = _req_enum(arguments, "mode", ("continuous_468", "leave_smw"), default=default_emp_mode)
+        if emp_mode == "leave_smw":
+            eval_iso = _req_iso_date(arguments.get("evaluation_date"), "evaluation_date").isoformat()
+            yrs = _req_int(arguments, "completed_years_of_service", default=0, min_val=0, max_val=80)
+            duty_tenths = _req_int(arguments, "duty_hours_tenths", min_val=0, max_val=100_000)
+            meal_tenths = _req_int(arguments, "meal_break_hours_tenths", default=0, min_val=0, max_val=100_000)
+            meal_counted = _req_bool(arguments, "meal_break_on_duty_or_contractual", default=False)
+            wages_cents = _req_int(arguments, "wages_payable_for_period_cents", min_val=0)
+            is_monthly = _req_bool(arguments, "is_monthly_wage_period", default=True)
+            wage_days = (
+                _req_int(arguments, "wage_period_days", min_val=1, max_val=31)
+                if arguments.get("wage_period_days") is not None
+                else None
+            )
+            ex_type = _req_enum(arguments, "exemption_type", engine.LEAVE_SMW_EXEMPTIONS, default="none")
+            res_smw = engine.eval_leave_smw(
+                evaluation_date=eval_iso,
+                completed_years_of_service=yrs,
+                duty_hours_tenths=duty_tenths,
+                meal_break_hours_tenths=meal_tenths,
+                meal_break_on_duty_or_contractual=meal_counted,
+                wages_payable_for_period_cents=wages_cents,
+                is_monthly_wage_period=is_monthly,
+                wage_period_days=wage_days,
+                exemption_type=ex_type,
+            )
+            res_smw["fact_provenance"] = [fact_pin_for("facts/cap57_leave_smw.json")]
+            if res_smw["smw_hourly_rate_cents"] == 4310 and (
+                not res_smw["is_smw_compliant"]
+                or (is_monthly and 1_720_000 <= wages_cents < 1_760_000)
+            ):
+                res_smw["stale_weight_warning"] = (
+                    "Effective 1 May 2026, Cap. 608 SMW rose to HK$43.10/hr and Cap. 57 s.49A "
+                    "monthly hours-recording exemption cap rose from HK$17,200 to HK$17,600/month."
+                )
+            return res_smw
         raw_records = arguments.get("weekly_records")
         if not isinstance(raw_records, list) or len(raw_records) > MAX_WEEKLY_RECORDS:
             raise ValueError(f"weekly_records must be a list of at most {MAX_WEEKLY_RECORDS} items.")

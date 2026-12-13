@@ -1,0 +1,85 @@
+{
+  "vectors": [
+    {
+      "id": "cap608_may_2026_43_10_smw_and_17600_recording_cap",
+      "tool": "hk_employment_eval",
+      "input": {
+        "mode": "leave_smw",
+        "evaluation_date": "2026-06-01",
+        "completed_years_of_service": 5,
+        "duty_hours_tenths": 2000,
+        "wages_payable_for_period_cents": 1740000,
+        "is_monthly_wage_period": true
+      },
+      "expect": {
+        "rule_id": "cap57_cap608.holidays_leave_smw",
+        "verification_tier": "tier2_boundary_swept",
+        "statutory_holiday_count": 15,
+        "annual_leave_days": 10,
+        "smw_hourly_rate_cents": 4310,
+        "smw_minimum_wage_floor_cents": 862000,
+        "is_smw_compliant": true,
+        "hours_recording_monthly_cap_cents": 1760000,
+        "employer_must_record_hours": true
+      }
+    },
+    {
+      "id": "cap608_nov_2025_historical_42_10_and_14_holidays",
+      "tool": "hk_employment_eval",
+      "input": {
+        "mode": "leave_smw",
+        "evaluation_date": "2025-11-01",
+        "completed_years_of_service": 2,
+        "duty_hours_tenths": 2000,
+        "wages_payable_for_period_cents": 1740000,
+        "is_monthly_wage_period": true
+      },
+      "expect": {
+        "statutory_holiday_count": 14,
+        "annual_leave_days": 7,
+        "smw_hourly_rate_cents": 4210,
+        "smw_minimum_wage_floor_cents": 842000,
+        "hours_recording_monthly_cap_cents": 1720000,
+        "employer_must_record_hours": false
+      }
+    },
+    {
+      "id": "cap608_off_duty_meal_break_excluded_vs_shortfall",
+      "tool": "hk_employment_eval",
+      "input": {
+        "mode": "leave_smw",
+        "evaluation_date": "2026-05-15",
+        "duty_hours_tenths": 1800,
+        "meal_break_hours_tenths": 200,
+        "meal_break_on_duty_or_contractual": false,
+        "wages_payable_for_period_cents": 750000
+      },
+      "expect": {
+        "countable_hours_tenths": 1800,
+        "smw_minimum_wage_floor_cents": 775800,
+        "smw_top_up_required_cents": 25800,
+        "is_smw_compliant": false
+      }
+    },
+    {
+      "id": "cap57_s49a_non_monthly_14d_high_wage_exempt",
+      "tool": "hk_employment_eval",
+      "input": {
+        "mode": "leave_smw",
+        "evaluation_date": "2026-05-15",
+        "duty_hours_tenths": 1000,
+        "wages_payable_for_period_cents": 5000000,
+        "is_monthly_wage_period": false,
+        "wage_period_days": 14
+      },
+      "expect": {
+        "is_monthly_wage_period": false,
+        "wage_period_days": 14,
+        "hours_recording_monthly_cap_cents": 1760000,
+        "recording_cap_effective_cents": 794838,
+        "employer_must_record_hours": false,
+        "is_smw_compliant": true
+      }
+    }
+  ]
+}
