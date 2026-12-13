@@ -1,0 +1,80 @@
+{
+  "vectors": [
+    {
+      "id": "roundtrip_2026_natural_person_100pct_fund_of_one_exempt",
+      "tool": "hk_fund_roundtrip_eval",
+      "input": {
+        "investor_category": "hk_natural_person",
+        "beneficial_interest_bps": 10000,
+        "is_associate_or_controller": true,
+        "carries_on_hk_fi_insurer_or_moneylender_biz": false,
+        "carries_on_hk_bullion_trading_biz": false,
+        "fund_loan_profit_cents": 500000000,
+        "fund_precious_metal_profit_cents": 500000000,
+        "fund_other_sch16c_profit_cents": 1000000000
+      },
+      "expect": {
+        "rule_id": "ird.cap112.fund_roundtrip_2026",
+        "verification_tier": "tier3_lean4_proved",
+        "excluded_from_general_s20ax": true,
+        "general_s20ax_triggered": false,
+        "total_deemed_assessable_cents": 0,
+        "investor_exempt_share_cents": 2000000000
+      }
+    },
+    {
+      "id": "roundtrip_2026_hk_fi_25pct_loan_sleeve_only_clawback",
+      "tool": "hk_fund_roundtrip_eval",
+      "input": {
+        "investor_category": "hk_resident_corp_or_trust",
+        "beneficial_interest_bps": 2500,
+        "is_associate_or_controller": false,
+        "carries_on_hk_fi_insurer_or_moneylender_biz": true,
+        "fund_loan_profit_cents": 1000000000,
+        "fund_other_sch16c_profit_cents": 2000000000
+      },
+      "expect": {
+        "general_s20ax_triggered": false,
+        "specific_loan_triggered": true,
+        "deemed_loan_profit_cents": 250000000,
+        "deemed_other_profit_cents": 0,
+        "total_deemed_assessable_cents": 250000000,
+        "investor_exempt_share_cents": 500000000
+      }
+    },
+    {
+      "id": "roundtrip_2026_associate_bullion_corp_5pct_no_double_tax",
+      "tool": "hk_fund_roundtrip_eval",
+      "input": {
+        "investor_category": "hk_resident_corp_or_trust",
+        "beneficial_interest_bps": 500,
+        "is_associate_or_controller": true,
+        "carries_on_hk_bullion_trading_biz": true,
+        "fund_precious_metal_profit_cents": 600000000,
+        "fund_other_sch16c_profit_cents": 400000000
+      },
+      "expect": {
+        "general_s20ax_triggered": true,
+        "specific_bullion_triggered": true,
+        "deemed_bullion_profit_cents": 30000000,
+        "deemed_other_profit_cents": 20000000,
+        "total_deemed_assessable_cents": 50000000,
+        "investor_exempt_share_cents": 0
+      }
+    },
+    {
+      "id": "roundtrip_2026_resident_corp_35pct_general_s20ax",
+      "tool": "hk_fund_roundtrip_eval",
+      "input": {
+        "investor_category": "hk_resident_corp_or_trust",
+        "beneficial_interest_bps": 3500,
+        "is_associate_or_controller": false,
+        "fund_other_sch16c_profit_cents": 1000000000
+      },
+      "expect": {
+        "general_s20ax_triggered": true,
+        "total_deemed_assessable_cents": 350000000
+      }
+    }
+  ]
+}

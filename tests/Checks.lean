@@ -46,3 +46,7 @@ import HKRules
 #print axioms HKRules.Rules.Cap581.DepositProtection.dps_payout_monotone_in_eligible
 #print axioms HKRules.Rules.Cap581.DepositProtection.dps_over_60m_time_deposit_excluded
 #print axioms HKRules.Rules.Cap581.DepositProtection.dps_cutoff_2024_10_01_jump
+#print axioms HKRules.Rules.IRD.FundRoundTrip2026.natural_person_fund_of_one_zero_general_deeming
+#print axioms HKRules.Rules.IRD.FundRoundTrip2026.specific_loan_20pct_isolates_non_loan_sleeves
+#print axioms HKRules.Rules.IRD.FundRoundTrip2026.roundtrip_investor_deemed_le_share
+#print axioms HKRules.Rules.IRD.FundRoundTrip2026.roundtrip_single_taxation_upper_bound

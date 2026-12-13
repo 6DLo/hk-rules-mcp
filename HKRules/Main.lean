@@ -19,6 +19,7 @@ open HKRules.Rules.Cap622.AnnualReturn
 open HKRules.Rules.IRD.Tax2026
 open HKRules.Rules.ImmD.TalentVisas
 open HKRules.Rules.Cap581.DepositProtection
+open HKRules.Rules.IRD.FundRoundTrip2026
 
 private def evalStampCli (kind : String) (cents : Nat) (dateStr : String) (extraNat : Nat) : String :=
   let d := (parseISO dateStr).getD cap117Budget2026Cutoff
@@ -421,6 +422,48 @@ private def evalDpsCli (memberStr : String) (dateStr : String) (spec : String) :
     ])
   ]
 
+private def parseInvestorCategory (s : String) : InvestorCategory :=
+  if s == "hk_natural_person" then .hkNaturalPerson
+  else if s == "exempt_fund_or_spe" then .exemptFundOrSpe
+  else if s == "non_resident" then .nonResident
+  else .hkResidentCorpOrTrust
+
+private def evalRoundtrip2026Cli
+    (catStr : String) (bps flagsMask loanCents metalCents otherCents : Nat) : String :=
+  let fbit (k : Nat) : Bool := ((flagsMask >>> k) &&& 1) == 1
+  let inp : RoundTrip2026Input := {
+    investorCategory := parseInvestorCategory catStr
+    beneficialInterestBps := bps
+    isAssociateOrController := fbit 0
+    carriesOnHkFiInsurerOrMoneylenderBiz := fbit 1
+    carriesOnHkBullionTradingBiz := fbit 2
+    fundLoanProfitCents := loanCents
+    fundPreciousMetalProfitCents := metalCents
+    fundOtherSch16cProfitCents := otherCents
+  }
+  let r := evalFundRoundTrip2026 inp
+  jObj [
+    ("ok", jBool true),
+    ("rule_id", jStr "ird.cap112.fund_roundtrip_2026"),
+    ("verification_tier", jStr "tier3_lean4_proved"),
+    ("excluded_from_general_s20ax", jBool r.excludedFromGeneralS20ax),
+    ("general_s20ax_triggered", jBool r.generalS20axTriggered),
+    ("specific_loan_triggered", jBool r.specificLoanTriggered),
+    ("specific_bullion_triggered", jBool r.specificBullionTriggered),
+    ("deemed_loan_profit_cents", jNat r.deemedLoanProfitCents),
+    ("deemed_bullion_profit_cents", jNat r.deemedBullionProfitCents),
+    ("deemed_other_profit_cents", jNat r.deemedOtherProfitCents),
+    ("total_deemed_assessable_cents", jNat r.totalDeemedAssessableCents),
+    ("investor_total_share_cents", jNat r.investorTotalShareCents),
+    ("investor_exempt_share_cents", jNat r.investorExemptShareCents),
+    ("lean_theorems", jArr [
+      jStr "HKRules.Rules.IRD.FundRoundTrip2026.natural_person_fund_of_one_zero_general_deeming",
+      jStr "HKRules.Rules.IRD.FundRoundTrip2026.specific_loan_20pct_isolates_non_loan_sleeves",
+      jStr "HKRules.Rules.IRD.FundRoundTrip2026.roundtrip_investor_deemed_le_share",
+      jStr "HKRules.Rules.IRD.FundRoundTrip2026.roundtrip_single_taxation_upper_bound"
+    ])
+  ]
+
 private def emitBoundaryGrid : String :=
   let pricesHKD : List Nat := [
     3000000, 4000000, 4200000, 4323780, 4500000, 4600000, 4935480,
@@ -469,6 +512,9 @@ def main (args : List String) : IO UInt32 := do
   | ["dps", memberStr, dateStr, spec] =>
     IO.println (evalDpsCli memberStr dateStr spec)
     return 0
+  | ["roundtrip2026", catStr, bpsStr, flagsStr, loanStr, metalStr, otherStr] =>
+    IO.println (evalRoundtrip2026Cli catStr ((String.toNat? bpsStr).getD 0) ((String.toNat? flagsStr).getD 0) ((String.toNat? loanStr).getD 0) ((String.toNat? metalStr).getD 0) ((String.toNat? otherStr).getD 0))
+    return 0
   | ["sample-grid"] =>
     IO.println emitBoundaryGrid
     return 0
@@ -476,5 +522,5 @@ def main (args : List String) : IO UInt32 := do
     IO.println "{\"name\": \"hk-rules-mcp\", \"version\": \"0.1.0\", \"lean\": \"4.36.0\"}"
     return 0
   | _ =>
-    IO.eprintln "Usage: hk-rules <stamp|emp468|tax|nar1|visa|dps|sample-grid|version> ..."
+    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|nar1|stamping30d|visa|dps|roundtrip2026|sample-grid|version> ..."
     return 1
