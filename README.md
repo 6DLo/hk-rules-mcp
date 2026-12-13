@@ -48,7 +48,7 @@ python3 benchmarks/run_trap_benchmark.py --demo-baseline
 | `hk_tax_eval` | **IRD 2025/26 & 2026/27 Tax**: Salaries Tax lower-of progressive (`2%–17%`) vs. two-tier standard rate (`15%/16%`), `HK$18,000` MPF deduction cap, and Corporate Two-Tiered Profits Tax (`8.25%` first HK$2M / `16.5%` excess) | `salaries_tax_never_exceeds_standard_rate`, `salaries_progressive_monotone`, `corp_profits_two_tier_le_flat` |
 | `hk_visa_eval` | **ImmD Talent Visas**: Enhanced **QMAS 12-criterion General Points Test** (`6-of-12` gate) and **TTPS** Category A (`HK$2.5M`, 36-month stay) vs. Categories B & C (24-month stay) | `qmas_score_bounded`, `ttps_catA_grants_36m_without_degree` |
 | `hk_deadline_penalty_eval` | **Cap. 622 Form NAR1 & Cap. 117 Stamping Deadlines**: Escalating NAR1 late-fee tiers (`HK$105` to `HK$3,480` / `HK$4,800`), **Saturday non-extension trap**, and live `DATA.GOV.HK` holiday + T8/Black Rainstorm rollovers | `nar1_saturday_does_not_extend`, `nar1_private_fee_monotone`, `nar1_public_fee_monotone` |
-| `hk_rules_manifest` | Active statutory effective-date cutoffs, theorem list, and `SHA-256` live government fact pins | Verified by `facts/lock.json` integrity gate |
+| `hk_rules_manifest` | Active statutory effective-date cutoffs, theorem list, and `SHA-256` live government fact pins | Verified by `facts/lock.json` & `facts/pins/*.json` integrity gate |
 
 ## Quick Start
 
@@ -113,7 +113,7 @@ Once `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, and `GCP_DEPLOY_SA` are set as GitHub
 
 ### 5. Free Static Hosting via GitHub Pages (`docs/`)
 
-`docs/` contains pre-rendered HTML boundary tables, an interactive browser verifier, and `llms.txt` / `llms-full.txt` generated directly from the verified engine (`python3 scripts/emit_pages.py`). Enable for free on GitHub under **Settings → Pages → Build and deployment → Deploy from a branch (`main`, `/docs`)**.
+`docs/` contains pre-rendered HTML boundary tables, an interactive browser verifier, and `llms.txt` / `llms-full.txt` generated directly from the verified engine (`python3 scripts/emit_pages.py`). Enable for free on GitHub under **Settings → Pages → Build and deployment → Source → GitHub Actions** (deployed automatically by `.github/workflows/deploy-pages.yml` on merges to `main`).
 
 ## Contributing
 

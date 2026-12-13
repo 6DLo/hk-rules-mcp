@@ -10,12 +10,21 @@ if [ "${1:-}" = "--fast" ]; then
   FAST_ONLY=1
 fi
 
+if command -v python3 >/dev/null 2>&1 && python3 -c "import sys" >/dev/null 2>&1; then
+  PYTHON="python3"
+elif command -v python >/dev/null 2>&1 && python -c "import sys" >/dev/null 2>&1; then
+  PYTHON="python"
+else
+  echo "FAIL: Could not locate a working python3/python interpreter." >&2
+  exit 1
+fi
+
 if [ -d "$REPO_DIR/.cache/lean/bin" ]; then
   export PATH="$REPO_DIR/.cache/lean/bin:$PATH"
   export LD_LIBRARY_PATH="$REPO_DIR/.cache/lean/lib/lean:$REPO_DIR/.cache/lean/lib:${LD_LIBRARY_PATH:-}"
 fi
 
-T0="$(python3 -c 'import time; print(time.monotonic())')"
+T0="$("$PYTHON" -c 'import time; print(time.monotonic())')"
 
 if [ "$FAST_ONLY" -eq 0 ]; then
   echo "[1/4] Lean 4.36.0 kernel build & axiom audit..."
@@ -31,15 +40,15 @@ else
 fi
 
 echo "[2/4] Static GitHub Pages, llms.txt, MCP Registry server.json & 10-Prompt Benchmark check..."
-python3 scripts/emit_pages.py --check
-python3 scripts/stamp_registry_url.py --check
-python3 benchmarks/run_trap_benchmark.py --verify-ground-truth
+"$PYTHON" scripts/emit_pages.py --check
+"$PYTHON" scripts/stamp_registry_url.py --check
+"$PYTHON" benchmarks/run_trap_benchmark.py --verify-ground-truth
 
 echo "[3/4] Zero-float AST audit, SHA-256 fact lock, telemetry PII check, rate limit & MCP E2E..."
-pytest -q tests/test_mcp_e2e.py tests/test_pages_parity.py
+"$PYTHON" -m pytest -q tests/test_mcp_e2e.py tests/test_pages_parity.py
 
 echo "[4/4] Python-vs-Lean differential parity check..."
-pytest -q tests/test_lean_parity.py
+"$PYTHON" -m pytest -q tests/test_lean_parity.py
 
-T1="$(python3 -c 'import time; print(time.monotonic())')"
-python3 -c "print(f'ALL GATES PASSED in {float($T1) - float($T0):.2f}s (fast_only={$FAST_ONLY})')"
+T1="$("$PYTHON" -c 'import time; print(time.monotonic())')"
+"$PYTHON" -c "print(f'ALL GATES PASSED in {float($T1) - float($T0):.2f}s (fast_only={$FAST_ONLY})')"

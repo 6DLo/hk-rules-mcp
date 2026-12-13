@@ -43,6 +43,6 @@ body:
     id: acceptance
     attributes:
       label: Proposed Inputs, Receipt Fields & Worked Vectors
-      description: Outline integer-cent inputs, expected output fields, and 3+ official worked examples for `vectors/official_test_vectors.json`.
+      description: Outline integer-cent inputs, expected output fields, and 3+ official worked examples for `vectors/suites/<module>.json`.
     validations:
       required: true

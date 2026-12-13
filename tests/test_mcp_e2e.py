@@ -21,6 +21,7 @@ from server.mcp_server import (  # noqa: E402
     TOOLS,
     app,
     execute_tool,
+    load_lock,
 )
 
 # Construct forbidden token regex dynamically so this test file itself stays clean
@@ -46,26 +47,54 @@ def test_lean_source_hygiene_and_reachability() -> None:
 
 
 def test_fact_lock_sha256_integrity() -> None:
-    lock = json.loads((REPO_ROOT / "facts" / "lock.json").read_text(encoding="utf-8"))
+    import datetime as dt
+
+    lock = load_lock()
     assert len(lock["pins"]) >= 4
+    seen_files: set[str] = set()
     for pin in lock["pins"]:
-        fp = REPO_ROOT / pin["file"]
-        assert fp.is_file(), f"Missing locked fact file: {pin['file']}"
+        rel_file = pin["file"]
+        assert rel_file.startswith("facts/") and ".." not in Path(rel_file).parts
+        assert rel_file not in seen_files, f"Duplicate pin file: {rel_file!r}"
+        seen_files.add(rel_file)
+        dt.date.fromisoformat(pin["retrieved_date"])
+        fp = REPO_ROOT / rel_file
+        assert fp.is_file(), f"Missing locked fact file: {rel_file} (add file or update facts/pins/<module>.json)"
         raw = fp.read_bytes()
-        assert len(raw) == pin["bytes"]
-        assert hashlib.sha256(raw).hexdigest() == pin["sha256"]
+        actual_sha = hashlib.sha256(raw).hexdigest()
+        assert len(raw) == pin["bytes"], (
+            f"Byte-size drift in {rel_file}: expected {pin['bytes']}, got {len(raw)} (sha256={actual_sha})"
+        )
+        assert actual_sha == pin["sha256"], (
+            f"SHA-256 drift in {rel_file}: expected {pin['sha256']}, got {actual_sha} (bytes={len(raw)})"
+        )
         assert pin["upstream_url"].startswith("https://")
 
 
+def load_official_vectors(vectors_dir: Path = REPO_ROOT / "vectors") -> list[dict]:
+    doc = json.loads((vectors_dir / "official_test_vectors.json").read_text(encoding="utf-8"))
+    vectors = list(doc["vectors"])
+    suites_dir = vectors_dir / "suites"
+    if suites_dir.is_dir():
+        for suite_path in sorted(suites_dir.glob("*.json")):
+            suite_doc = json.loads(suite_path.read_text(encoding="utf-8"))
+            suite_vecs = suite_doc["vectors"] if isinstance(suite_doc, dict) and "vectors" in suite_doc else suite_doc
+            vectors.extend(suite_vecs)
+    return vectors
+
+
 def test_official_government_test_vectors() -> None:
-    doc = json.loads((REPO_ROOT / "vectors" / "official_test_vectors.json").read_text(encoding="utf-8"))
-    vectors = doc["vectors"]
+    vectors = load_official_vectors()
     assert len(vectors) >= 16
+    seen_ids: set[str] = set()
     for vec in vectors:
+        vid = vec["id"]
+        assert vid not in seen_ids, f"Duplicate test vector id across vector suites: {vid!r}"
+        seen_ids.add(vid)
         actual = execute_tool(vec["tool"], vec["input"])
         assert actual["ok"] is True
         for k, expected_val in vec["expect"].items():
-            assert actual[k] == expected_val, f"Vector {vec['id']} key {k}: expected {expected_val}, got {actual.get(k)}"
+            assert actual[k] == expected_val, f"Vector {vid} key {k}: expected {expected_val}, got {actual.get(k)}"
 
 
 def test_mcp_streamable_http_and_rest_lifecycle() -> None:

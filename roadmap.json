@@ -455,14 +455,14 @@
       "source_hint": "https://www.immd.gov.hk/eng/services/roa/eligible.html"
     },
     {
-      "id": "cap584_dps",
+      "id": "cap581_dps",
       "pillar": "public_gates",
-      "cap": "Cap. 584",
+      "cap": "Cap. 581",
       "effective": "2024-10-01",
       "status": "open",
       "tier": "Tier 1 → 3",
       "title_en": "Deposit Protection (HK$800,000 Limit & Joint Accounts)",
-      "title_zh": "第 584 章《存款保障計劃條例》（HK$800,000 保障額及聯名戶口分攤）",
+      "title_zh": "第 581 章《存款保障計劃條例》（HK$800,000 保障額及聯名戶口分攤）",
       "summary_en": "Computes HK$800,000 per-depositor-per-scheme-member protection limits, equal-share joint-account splitting, and multi-capacity trust aggregation.",
       "summary_zh": "計算每名存款人於每間成員銀行 HK$800,000 保障上限，處理聯名戶口均分計算及不同身分信託戶口合計規則。",
       "stages": {

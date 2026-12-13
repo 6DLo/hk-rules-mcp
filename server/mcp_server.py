@@ -55,11 +55,51 @@ class _PayloadTooLargeError(Exception):
     pass
 
 
+def _validate_pin_rel_path(rel_file: Any) -> str:
+    if not isinstance(rel_file, str) or not rel_file:
+        raise ValueError(f"Fact pin 'file' must be a non-empty string (got {rel_file!r})")
+    if "\\" in rel_file or rel_file.startswith("/"):
+        raise ValueError(f"Fact pin 'file' must be a relative POSIX path under facts/: {rel_file!r}")
+    parts = Path(rel_file).parts
+    if not parts or parts[0] != "facts" or ".." in parts:
+        raise ValueError(f"Fact pin 'file' must stay under facts/ without traversal: {rel_file!r}")
+    return rel_file
+
+
 def load_lock() -> dict[str, Any]:
     global _LOCK_CACHE
     with _CACHE_LOCK:
         if _LOCK_CACHE is None:
-            _LOCK_CACHE = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
+            base_doc = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
+            pins_by_file: dict[str, dict[str, Any]] = {}
+            for item in base_doc.get("pins", []):
+                rel_file = _validate_pin_rel_path(item.get("file"))
+                if rel_file in pins_by_file:
+                    raise ValueError(f"Duplicate fact pin entry for {rel_file!r} in facts/lock.json")
+                pins_by_file[rel_file] = item
+            pins_dir = FACTS_DIR / "pins"
+            if pins_dir.is_dir():
+                for pin_file in sorted(pins_dir.glob("*.json")):
+                    frag = json.loads(pin_file.read_text(encoding="utf-8"))
+                    if isinstance(frag, list):
+                        entries = frag
+                    elif isinstance(frag, dict) and "pins" in frag:
+                        entries = frag["pins"]
+                    elif isinstance(frag, dict):
+                        entries = [frag]
+                    else:
+                        raise ValueError(f"Unsupported pin fragment structure in {pin_file.name}")
+                    for entry in entries:
+                        if not isinstance(entry, dict):
+                            raise ValueError(f"Pin entry in {pin_file.name} must be a JSON object")
+                        rel_file = _validate_pin_rel_path(entry.get("file"))
+                        if rel_file in pins_by_file:
+                            raise ValueError(
+                                f"Duplicate fact pin entry for {rel_file!r} in facts/pins/{pin_file.name}"
+                            )
+                        pins_by_file[rel_file] = entry
+            base_doc["pins"] = list(pins_by_file.values())
+            _LOCK_CACHE = base_doc
         return copy.deepcopy(_LOCK_CACHE)
 
 
