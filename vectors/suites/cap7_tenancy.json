@@ -1,0 +1,55 @@
+{
+  "vectors": [
+    {
+      "id": "cap7_sdu_index_4_2pct_blocks_10pct_demand",
+      "tool": "hk_sdu_tenancy_eval",
+      "input": {
+        "first_term_monthly_rent_cents": 500000,
+        "rvd_rent_index_change_bps": 420,
+        "proposed_second_term_rent_cents": 550000
+      },
+      "expect": {
+        "rule_id": "cap7.part_iva.sdu_tenancy_control",
+        "verification_tier": "tier2_boundary_swept",
+        "control_percentage_bps": 420,
+        "max_permitted_second_term_rent_cents": 521000,
+        "is_rent_compliant": false,
+        "rent_excess_cents": 29000
+      }
+    },
+    {
+      "id": "cap7_sdu_index_13_5pct_clamped_at_10pct",
+      "tool": "hk_sdu_tenancy_eval",
+      "input": {
+        "first_term_monthly_rent_cents": 500000,
+        "rvd_rent_index_change_bps": 1350,
+        "proposed_second_term_rent_cents": 550000
+      },
+      "expect": {
+        "control_percentage_bps": 1000,
+        "max_permitted_second_term_rent_cents": 550000,
+        "is_rent_compliant": true,
+        "rent_excess_cents": 0
+      }
+    },
+    {
+      "id": "cap7_sdu_negative_index_mandatory_reduction_and_utility_overcharge",
+      "tool": "hk_sdu_tenancy_eval",
+      "input": {
+        "first_term_monthly_rent_cents": 600000,
+        "rvd_rent_index_change_bps": -300,
+        "proposed_second_term_rent_cents": 600000,
+        "official_utility_bill_cents": 120000,
+        "sum_apportioned_tenant_utility_cents": 150000
+      },
+      "expect": {
+        "mandatory_reduction_applies": true,
+        "max_permitted_second_term_rent_cents": 582000,
+        "is_rent_compliant": false,
+        "rent_excess_cents": 18000,
+        "is_utility_compliant": false,
+        "utility_overcharge_cents": 30000
+      }
+    }
+  ]
+}
