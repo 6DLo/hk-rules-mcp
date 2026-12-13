@@ -1407,13 +1407,19 @@ def test_docs_disabled_and_no_subprocess_in_server() -> None:
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
 
-    tree = ast.parse((REPO_ROOT / "server" / "mcp_server.py").read_text(encoding="utf-8"))
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                assert alias.name != "subprocess"
-        if isinstance(node, ast.ImportFrom):
-            assert node.module != "subprocess"
+    for src_path in sorted((REPO_ROOT / "server").rglob("*.py")):
+        rel_src = src_path.relative_to(REPO_ROOT)
+        tree = ast.parse(src_path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    assert alias.name != "subprocess" and not alias.name.startswith("subprocess."), (
+                        f"subprocess import banned in {rel_src}"
+                    )
+            if isinstance(node, ast.ImportFrom):
+                assert node.module is None or (
+                    node.module != "subprocess" and not node.module.startswith("subprocess.")
+                ), f"subprocess import banned in {rel_src}"
 
 
 def test_mcp_stdio_transport() -> None:
@@ -1452,12 +1458,19 @@ def test_python_engine_zero_float_and_tier2_boundary_sweep() -> None:
     import ast
     from server import engine
 
-    tree = ast.parse((REPO_ROOT / "server" / "engine.py").read_text(encoding="utf-8"))
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Constant) and isinstance(node.value, float):
-            raise AssertionError(f"Float literal {node.value} banned in server/engine.py")
-        if isinstance(node, ast.Name) and node.id == "float":
-            raise AssertionError("float() cast banned in server/engine.py")
+    rule_sources = [REPO_ROOT / "server" / "engine.py"]
+    rules_dir = REPO_ROOT / "server" / "rules"
+    if rules_dir.is_dir():
+        rule_sources.extend(sorted(rules_dir.rglob("*.py")))
+    for src_path in rule_sources:
+        rel_src = src_path.relative_to(REPO_ROOT)
+        tree = ast.parse(src_path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, float):
+                raise AssertionError(f"Float literal {node.value} banned in {rel_src}")
+            if isinstance(node, ast.Name) and node.id == "float":
+                raise AssertionError(f"float() cast banned in {rel_src}")
+
 
     thresholds = [
         engine.B_4M, engine.B_4_32378M, engine.B_4_5M, engine.B_4_93548M,
@@ -1472,6 +1485,7 @@ def test_python_engine_zero_float_and_tier2_boundary_sweep() -> None:
             assert d_cur % 100 == 0
             assert d_cur <= d_next, f"Monotonicity cliff at {p} -> {p + 1}"
             assert engine.eval_scale3_post2026(p) <= d_cur
+
 
 
 def test_hk_2026_statutory_trap_benchmark_suite() -> None:

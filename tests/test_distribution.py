@@ -189,6 +189,7 @@ def test_wheel_and_sdist_bundle_locked_facts_and_run_outside_repo(tmp_path: Path
 
     with zipfile.ZipFile(wheels[0]) as zf:
         wheel_names = set(zf.namelist())
+        assert "server/rules/__init__.py" in wheel_names
         assert "server/_data/server.json" in wheel_names
         assert "server/_data/facts/lock.json" in wheel_names
         assert "server/_data/stale_leftover.json" not in wheel_names

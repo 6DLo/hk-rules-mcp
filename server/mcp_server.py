@@ -582,6 +582,23 @@ TOOLS: list[dict[str, Any]] = [
     },
 ]
 
+_BUILTIN_STATUTORY_CUTOFFS: dict[str, str] = {
+    "cap57_mpf_offset_abolition": "2025-05-01",
+    "cap57_continuous_contract_468": "2026-01-18",
+    "cap117_stamp_duty_budget_2026": "2026-02-26",
+    "ha_prh_income_asset_2026_27": "2026-04-01",
+    "immd_qmas_12_criteria_gpt": "2024-11-01",
+    "cap581_dps_800k_limit": "2024-10-01",
+}
+
+from server.rules import discover_rule_plugins  # noqa: E402
+
+_BUILTIN_TOOL_NAMES: frozenset[str] = frozenset(t["name"] for t in TOOLS)
+_PLUGIN_TOOLS, _PLUGIN_HANDLERS, _PLUGIN_CUTOFFS = discover_rule_plugins(
+    existing_tool_names=_BUILTIN_TOOL_NAMES,
+    existing_cutoffs=frozenset(_BUILTIN_STATUTORY_CUTOFFS),
+)
+TOOLS.extend(_PLUGIN_TOOLS)
 KNOWN_TOOL_NAMES: frozenset[str] = frozenset(t["name"] for t in TOOLS)
 
 
@@ -1228,17 +1245,17 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                 "tier3_lean4_proved",
             ],
             "active_statutory_cutoffs": {
-                "cap57_mpf_offset_abolition": "2025-05-01",
-                "cap57_continuous_contract_468": "2026-01-18",
-                "cap117_stamp_duty_budget_2026": "2026-02-26",
-                "ha_prh_income_asset_2026_27": "2026-04-01",
-                "immd_qmas_12_criteria_gpt": "2024-11-01",
-                "cap581_dps_800k_limit": "2024-10-01",
+                **_BUILTIN_STATUTORY_CUTOFFS,
+                **_PLUGIN_CUTOFFS,
             },
             "gazetted_holidays_loaded": len(hols),
             "fact_lock": lock,
             "tools": [t["name"] for t in TOOLS],
         }
+
+    plugin_handler = _PLUGIN_HANDLERS.get(name)
+    if plugin_handler is not None:
+        return plugin_handler(arguments)
 
     raise KeyError(f"Unknown tool: {name}")
 

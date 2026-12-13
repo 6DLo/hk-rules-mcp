@@ -45,7 +45,7 @@ echo "[2/4] Static GitHub Pages, llms.txt, MCP Registry server.json & 10-Prompt 
 "$PYTHON" benchmarks/run_trap_benchmark.py --verify-ground-truth
 
 echo "[3/4] Zero-float AST audit, SHA-256 fact lock, telemetry PII check, rate limit & MCP E2E..."
-"$PYTHON" -m pytest -q tests/test_mcp_e2e.py tests/test_pages_parity.py tests/test_distribution.py
+"$PYTHON" -m pytest -q tests/test_mcp_e2e.py tests/test_pages_parity.py tests/test_distribution.py tests/suites
 
 echo "[4/4] Python-vs-Lean differential parity check..."
 "$PYTHON" -m pytest -q tests/test_lean_parity.py
