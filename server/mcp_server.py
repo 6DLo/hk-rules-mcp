@@ -353,7 +353,10 @@ TOOLS: list[dict[str, Any]] = [
                 },
                 "execution_date": {
                     "type": "string",
-                    "description": "Execution date in YYYY-MM-DD (routes pre- vs post-2026-02-26 regimes).",
+                    "description": (
+                        "Execution date in YYYY-MM-DD (routes 2025-02-26..2026-02-25 vs >= 2026-02-26 regimes; "
+                        "dates before 2025-02-26 are rejected except for instrument_type='scale1_part2')."
+                    ),
                 },
                 "secondary_cents_or_band": {
                     "type": "integer",

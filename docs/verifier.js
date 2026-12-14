@@ -81,6 +81,17 @@ function evalStampReceipt(kind, priceStr, dateStr, extraStr) {
   const p = parseHkdToCentsBig(priceStr);
   const [dKey, dIso] = parseYmdKey(dateStr);
   const isPost2026 = dKey >= 20260226;
+  if (dKey < 20250226) {
+    // Issue #112: fail closed before the 2025-02-26 schedule, matching server/engine.py.
+    return {
+      tool: "hk_stamp_duty_eval",
+      ok: false,
+      effective_date_used: dIso,
+      error: "hk_stamp_duty_eval covers instruments executed on or after 2025-02-26; execution_date " + dIso + " is earlier.",
+      duty_hkd: "—",
+      band_explanation: "只涵蓋 2025-02-26 或之後簽立的文書 · Only instruments executed on or after 2025-02-26 are covered"
+    };
+  }
   if (kind === "residential") {
     const [duty, band] = isPost2026 ? evalScale2Post2026(p) : evalScale3Post2026(p);
     const [oldDuty] = evalScale3Post2026(p);

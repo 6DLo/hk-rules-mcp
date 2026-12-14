@@ -107,6 +107,30 @@ def test_cap117_python_vs_lean_differential_parity() -> None:
         assert py_s1["band_explanation"] == ln_s1["band_explanation"]
 
 
+
+def test_cap117_pre_2025_cutoff_python_vs_lean_parity() -> None:
+    """Issue #112: both engines fail closed before 2025-02-26 and agree across both regime cutoffs."""
+    for kind in ("residential", "non_residential", "stock", "lease"):
+        for date in ("2022-06-01", "2024-06-01", "2025-02-25"):
+            with pytest.raises(ValueError, match="on or after 2025-02-26"):
+                engine.eval_stamp(kind, 350_000_000, date, 2)
+            ln_res = invoke_lean(["stamp", kind, "350000000", date, "2"])
+            assert ln_res["ok"] is False, f"Lean accepted {kind}@{date}"
+            assert "on or after 2025-02-26" in ln_res["error"]
+
+        for date in ("2025-02-26", "2026-02-25", "2026-02-26", "2026-12-13"):
+            for c in (0, 350_000_000, 400_000_000, 400_000_001, 2_000_000_000, 11_000_000_000):
+                py_res = engine.eval_stamp(kind, c, date, 2)
+                ln_res = invoke_lean(["stamp", kind, str(c), date, "2"])
+                assert py_res["duty_cents"] == ln_res["duty_cents"], f"Mismatch on {kind}@{c}@{date}"
+                assert py_res["regime_applied"] == ln_res["regime_applied"], f"Regime mismatch on {kind}@{date}"
+
+    # The historical Part 2 of Scale 1 schedule keeps accepting pre-2025 dates in both engines.
+    py_s1 = engine.eval_stamp("scale1_part2", 200_000_000, "2019-06-01", 0)
+    ln_s1 = invoke_lean(["stamp", "scale1_part2", "200000000", "2019-06-01", "0"])
+    assert ln_s1["ok"] is True
+    assert py_s1["duty_cents"] == ln_s1["duty_cents"]
+
 def test_cap57_468_python_vs_lean_differential_parity() -> None:
     schedules = [
         ([("2026-02-01", 200), ("2026-02-08", 200), ("2026-02-15", 180), ("2026-02-22", 100)], 0),
