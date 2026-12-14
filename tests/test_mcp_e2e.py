@@ -972,13 +972,12 @@ def test_mcp_registry_manifest_and_well_known_discovery(monkeypatch: pytest.Monk
     )
     assert "PASS: server.json valid" in proc.stdout
 
-    canonical_remotes = [{"type": "streamable-http", "url": "https://hk-rules-mcp-2yj6tk5jxq-df.a.run.app/mcp"}]
     RATE_LIMITER.configure(limit_rpm=200)
     client = TestClient(app)
     try:
         monkeypatch.delenv("HK_RULES_PUBLIC_URL", raising=False)
 
-        # Non-loopback Host and X-Forwarded-Proto headers must NOT override canonical server.json remotes
+        # Non-loopback Host and X-Forwarded-Proto headers must omit remotes when HK_RULES_PUBLIC_URL is unset
         wk = client.get(
             "/.well-known/mcp.json",
             headers={"X-Forwarded-Proto": "http", "Host": "attacker.example.com"},
@@ -987,15 +986,18 @@ def test_mcp_registry_manifest_and_well_known_discovery(monkeypatch: pytest.Monk
         doc = wk.json()
         assert doc["name"] == "io.github.DUCKJAIII/hk-rules-mcp"
         assert len(doc["description"]) <= 100
-        assert doc["remotes"] == canonical_remotes
+        assert "remotes" not in doc
+        assert "run.app" not in json.dumps(doc)
 
-        # Spoofed proto/host headers also fall back to canonical server.json remotes
+        # Spoofed proto/host headers also omit remotes rather than reflecting headers or hosted run.app URL
         spoofed = client.get(
             "/.well-known/mcp.json",
             headers={"X-Forwarded-Proto": "javascript", "Host": "evil.com/path#x"},
         )
         assert spoofed.status_code == 200
-        assert spoofed.json()["remotes"] == canonical_remotes
+        spoofed_doc = spoofed.json()
+        assert "remotes" not in spoofed_doc
+        assert "run.app" not in json.dumps(spoofed_doc)
 
         # Direct loopback Host header (localhost / 127.0.0.1) uses request.url.scheme + host
         local_wk = client.get(
@@ -1031,7 +1033,7 @@ def test_mcp_registry_manifest_and_well_known_discovery(monkeypatch: pytest.Monk
             {"type": "streamable-http", "url": "https://hk-rules.asia-east2.run.app/mcp"}
         ]
 
-        # Invalid HK_RULES_PUBLIC_URL values are ignored
+        # Invalid HK_RULES_PUBLIC_URL values are ignored and remotes remain omitted for non-loopback hosts
         for bad_public_url in (
             "http://insecure.example.hk",
             "https://evil.example/path?x=1",
@@ -1043,7 +1045,9 @@ def test_mcp_registry_manifest_and_well_known_discovery(monkeypatch: pytest.Monk
             monkeypatch.setenv("HK_RULES_PUBLIC_URL", bad_public_url)
             res = client.get("/.well-known/mcp.json", headers={"Host": "attacker.example.com"})
             assert res.status_code == 200
-            assert res.json()["remotes"] == canonical_remotes, f"Ignored check failed for {bad_public_url!r}"
+            res_doc = res.json()
+            assert "remotes" not in res_doc, f"Ignored check failed for {bad_public_url!r}"
+            assert "run.app" not in json.dumps(res_doc)
     finally:
         RATE_LIMITER.configure(limit_rpm=None)
 
@@ -2083,3 +2087,67 @@ def test_extract_client_ip_trusted_hops_and_uvicorn_access_log_default(monkeypat
     monkeypatch.setenv("HK_RULES_ACCESS_LOG", "1")
     assert main(["--http", "--port", "8080"]) == 0
     assert recorded_kwargs[-1]["access_log"] is True
+
+
+def test_stdio_invalid_utf8_and_bounded_line_reads() -> None:
+    import io
+    import os
+    from types import SimpleNamespace
+
+    from server.mcp_server import MAX_REQUEST_BODY_BYTES, _iter_bounded_stdio_lines
+
+    class _RecordingBinaryStream:
+        def __init__(self, data: bytes) -> None:
+            self._buf = io.BytesIO(data)
+            self.read_sizes: list[int] = []
+
+        def readline(self, size: int = -1) -> bytes:
+            self.read_sizes.append(size)
+            return self._buf.readline(size)
+
+    oversized_bin = b'{"jsonrpc":"2.0","id":2,"pad":"' + (b"a" * 200_000) + b'"}\n'
+    valid_ping = b'{"jsonrpc":"2.0","id":1,"method":"ping"}\n'
+    recorder = _RecordingBinaryStream(oversized_bin + valid_ping)
+    fake_stdin = SimpleNamespace(buffer=recorder)
+
+    chunks = list(_iter_bounded_stdio_lines(fake_stdin, max_bytes=MAX_REQUEST_BODY_BYTES))
+    assert chunks == [(None, True), (valid_ping, False)]
+    assert all(0 < sz <= MAX_REQUEST_BODY_BYTES + 1 for sz in recorder.read_sizes)
+
+    binary_stream = b"\xff\xfe\n" + oversized_bin + valid_ping
+    env = {**os.environ, "PYTHONUTF8": "1"}
+    proc = subprocess.run(
+        [sys.executable, "-m", "server.mcp_server", "--stdio"],
+        cwd=str(REPO_ROOT),
+        input=binary_stream,
+        env=env,
+        capture_output=True,
+        check=True,
+        timeout=15,
+    )
+    assert proc.stderr == b""
+    out_lines = [json.loads(ln) for ln in proc.stdout.decode("utf-8").strip().splitlines()]
+    assert len(out_lines) == 3
+    assert out_lines[0]["error"]["code"] == -32700
+    assert out_lines[1]["error"]["code"] == -32600
+    assert out_lines[2] == {"jsonrpc": "2.0", "id": 1, "result": {}}
+
+
+def test_http_startup_warns_when_public_url_unset(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import uvicorn
+
+    from server.mcp_server import main
+
+    monkeypatch.setattr(uvicorn, "run", lambda _app, **_kwargs: None)
+    monkeypatch.delenv("HK_RULES_PUBLIC_URL", raising=False)
+    assert main(["--http", "--port", "8080"]) == 0
+    captured = capsys.readouterr()
+    assert "HK_RULES_PUBLIC_URL" in captured.err
+
+    monkeypatch.setenv("HK_RULES_PUBLIC_URL", "https://mcp.example.hk")
+    assert main(["--http", "--port", "8080"]) == 0
+    captured = capsys.readouterr()
+    assert captured.err == ""

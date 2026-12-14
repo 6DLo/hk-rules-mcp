@@ -2472,6 +2472,8 @@ def well_known_mcp_manifest(request: Request) -> JSONResponse:
         host_only = raw_host.split(":")[0].lower()
         if host_only in ("localhost", "127.0.0.1") and raw_proto in ("http", "https"):
             doc["remotes"] = [{"type": "streamable-http", "url": f"{raw_proto}://{raw_host}/mcp"}]
+            return JSONResponse(doc)
+    doc.pop("remotes", None)
     return JSONResponse(doc)
 
 
@@ -2639,15 +2641,63 @@ def _write_stdio_json(payload: Any) -> None:
     sys.stdout.flush()
 
 
+def _iter_bounded_stdio_lines(
+    stream: Any,
+    *,
+    max_bytes: int = MAX_REQUEST_BODY_BYTES,
+):
+    """Yield (raw_bytes_or_str, is_oversized) per line without buffering huge lines in memory."""
+    buffer = getattr(stream, "buffer", None)
+    if buffer is not None:
+        while True:
+            chunk = buffer.readline(max_bytes + 1)
+            if not chunk:
+                break
+            if len(chunk) > max_bytes:
+                if not chunk.endswith(b"\n"):
+                    while True:
+                        rest = buffer.readline(max_bytes)
+                        if not rest or rest.endswith(b"\n"):
+                            break
+                yield (None, True)
+                continue
+            yield (chunk, False)
+        return
+
+    while True:
+        chunk_str = stream.readline(max_bytes + 1)
+        if not chunk_str:
+            break
+        if len(chunk_str) > max_bytes:
+            if not chunk_str.endswith("\n"):
+                while True:
+                    rest_str = stream.readline(max_bytes)
+                    if not rest_str or rest_str.endswith("\n"):
+                        break
+            yield (None, True)
+            continue
+        if len(chunk_str.encode("utf-8", errors="replace")) > max_bytes:
+            yield (None, True)
+            continue
+        yield (chunk_str, False)
+
+
 def run_stdio(
     *,
     profile: str = "full",
     packs: frozenset[str] | None = None,
 ) -> int:
-    for raw_line in sys.stdin:
-        if len(raw_line.encode("utf-8", errors="replace")) > MAX_REQUEST_BODY_BYTES:
+    for raw_item, is_oversized in _iter_bounded_stdio_lines(sys.stdin, max_bytes=MAX_REQUEST_BODY_BYTES):
+        if is_oversized:
             _write_stdio_json(
                 {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Request body too large"}}
+            )
+            continue
+        try:
+            raw_line = raw_item.decode("utf-8") if isinstance(raw_item, (bytes, bytearray)) else raw_item
+        except UnicodeDecodeError:
+            _write_stdio_json(
+                {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}}
             )
             continue
         line = raw_line.strip()
@@ -2743,6 +2793,14 @@ def main(argv: list[str] | None = None, *, default_stdio: bool = False) -> int:
     _DEFAULT_PACKS = cli_packs
 
     import uvicorn
+
+    if not _is_valid_public_https_url(os.environ.get("HK_RULES_PUBLIC_URL", "").strip()):
+        print(
+            "[hk-rules-mcp] WARNING: HK_RULES_PUBLIC_URL is unset or invalid; "
+            "/.well-known/mcp.json will omit remotes for non-loopback hosts. "
+            "Set HK_RULES_PUBLIC_URL=https://<your-host> for self-hosted discovery.",
+            file=sys.stderr,
+        )
 
     port = args.port if args.port is not None else int(os.environ.get("PORT") or "8080")
     uvicorn.run(
