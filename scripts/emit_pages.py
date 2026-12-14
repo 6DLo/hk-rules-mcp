@@ -30,6 +30,7 @@ from server.mcp_server import TOOLS, VALID_PACKS, execute_tool, load_ha_limits, 
 
 DOCS_DIR = REPO_ROOT / "docs"
 ROADMAP_PATH = REPO_ROOT / "roadmap.json"
+ROADMAP_ISSUES_PATH = REPO_ROOT / "roadmap_issues.json"
 PUBLIC_MCP_URL = "https://hk-rules-mcp-2yj6tk5jxq-df.a.run.app/mcp"
 
 BAND_ZH_MAP: dict[str, str] = {
@@ -366,11 +367,75 @@ def build_housing_markdown_section() -> str:
 
 
 
+def load_roadmap_issue_overlay(path: Path = ROADMAP_ISSUES_PATH) -> dict[str, dict[str, int]]:
+    if not path.is_file():
+        return {}
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"Expected JSON object in {path}")
+    issues_obj = raw.get("issues", {})
+    if not isinstance(issues_obj, dict):
+        raise ValueError(f"Expected 'issues' object in {path}")
+    overlay: dict[str, dict[str, int]] = {}
+    for mod_id, mapping in issues_obj.items():
+        if not isinstance(mod_id, str) or not isinstance(mapping, dict):
+            continue
+        clean_entry: dict[str, int] = {}
+        for key in ("issue", "lean_issue", "secondary_issue"):
+            val = mapping.get(key)
+            if isinstance(val, int) and not isinstance(val, bool) and val > 0:
+                clean_entry[key] = val
+        if clean_entry:
+            overlay[mod_id] = clean_entry
+    return overlay
+
+
+def build_lean4_claim_url(repo_url: str, m: dict[str, Any], p_info: dict[str, Any]) -> str:
+    base_url = repo_url.rstrip("/")
+    mod_id = str(m["id"])
+    target_tool = str(m.get("mcp_tool") or m.get("tool") or mod_id)
+    paired_suffix = f" (paired Python Issue #{m['issue']})" if "issue" in m else ""
+    title = f"[Help Wanted] Lean 4.36.0 Formalization & Differential Parity for {m['cap']} ({mod_id})"
+    body = (
+        f"<!-- hk-rules-backlog: {mod_id}:lean4 -->\n"
+        f"## Voluntary Unpaid MIT Open-Source Contribution\n"
+        f"All Lean proofs compile on pure `Lean 4.36.0` (`0` `Mathlib`, `0` `Float`, `0` `sorry` / `admit` / `axiom` / `native_decide`) "
+        f"under the MIT License (`CONTRIBUTING.md` / `NOTICE`).\n\n"
+        f"### Target Python Rule / MCP Tool & Paired Issue\n"
+        f"- **Chapter ID:** `{mod_id}`\n"
+        f"- **Pillar:** {p_info['name_en']} ({p_info['name_zh']})\n"
+        f"- **Target Python Rule / MCP Tool:** `{target_tool}`{paired_suffix}\n"
+        f"- **Ordinance / Effective Date:** {m['cap']} · `{m['effective']}`\n"
+        f"- **Summary:** {m['summary_en']}\n\n"
+        f"### Target Constructive Theorems (`tests/Checks.lean`)\n"
+        f"- [ ] Formalize pure `Lean 4.36.0` definitions and constructive monotonicity, ceiling-bound, conservation, or effective-date routing theorems under `HKRules/Rules/`\n"
+        f"- [ ] Register `#print axioms` verification in `tests/Checks.lean`\n\n"
+        f"### CLI Subcommand & Differential Parity Sweep (`tests/test_lean_parity.py`)\n"
+        f"- [ ] Wire a deterministic CLI subcommand in `HKRules/Main.lean` and add Python-vs-Lean differential parity sweeps in `tests/test_lean_parity.py` (or `tests/suites/test_{mod_id}_lean_parity.py`)\n"
+    )
+    return (
+        f"{base_url}/issues/new"
+        f"?labels={quote('help wanted')}"
+        f"&title={quote(title, safe='')}"
+        f"&body={quote(body, safe='')}"
+    )
+
+
 def build_roadmap_board_html() -> str:
     roadmap = json.loads(ROADMAP_PATH.read_text(encoding="utf-8"))
+    issue_overlay = load_roadmap_issue_overlay(ROADMAP_ISSUES_PATH)
     pillars = roadmap["pillars"]
     pillar_map = {p["id"]: p for p in pillars}
-    modules = roadmap["modules"]
+    modules: list[dict[str, Any]] = []
+    for raw_m in roadmap["modules"]:
+        m_copy = dict(raw_m)
+        overlay_fields = issue_overlay.get(str(m_copy.get("id", "")), {})
+        for field in ("issue", "lean_issue", "secondary_issue"):
+            if field not in m_copy and field in overlay_fields:
+                m_copy[field] = overlay_fields[field]
+        if m_copy.get("status") == "unclaimed" and "issue" in m_copy:
+            m_copy["status"] = "open"
+        modules.append(m_copy)
     repo_url = roadmap.get("repository", "https://github.com/DUCKJAIII/hk-rules-mcp").rstrip("/")
     total = len(modules)
     live_count = sum(1 for m in modules if m["status"] == "live")
@@ -449,8 +514,9 @@ def build_roadmap_board_html() -> str:
                 f"<span class='lang-zh'>已上線 · {html.escape(short_tier)}</span>"
                 f"</span>"
             )
+            action_parts: list[str] = []
             if m.get("ref_id") and m.get("tool"):
-                actions_html = (
+                action_parts.append(
                     f"<button type='button' class='btn btn-ghost btn-sm' data-open-ref='{html.escape(m['ref_id'])}'>"
                     f"<span class='lang-en'>Open Schedule ↓</span><span class='lang-zh'>展開對照表 ↓</span></button>"
                     f"<button type='button' class='btn btn-primary btn-sm' data-jump-tool='{html.escape(m['tool'])}'>"
@@ -458,9 +524,24 @@ def build_roadmap_board_html() -> str:
                 )
             else:
                 mcp_label = m.get("mcp_tool") or m["id"]
-                actions_html = (
+                action_parts.append(
                     f"<code class='inline-code'>MCP · {html.escape(str(mcp_label))}</code>"
                 )
+            if stages.get("lean4") != "done" and (stages.get("lean4") == "open" or "lean4" in needs_roles):
+                if "lean_issue" in m:
+                    action_parts.append(
+                        f"<a href='{repo_url}/issues/{m['lean_issue']}' target='_blank' rel='noopener' class='btn btn-ghost btn-sm'>"
+                        f"<span class='lang-en'>Lean 4 #{m['lean_issue']} ↗</span>"
+                        f"<span class='lang-zh'>Lean 4 #{m['lean_issue']} ↗</span></a>"
+                    )
+                else:
+                    lean_claim_url = build_lean4_claim_url(repo_url, m, p_info)
+                    action_parts.append(
+                        f"<a href='{html.escape(lean_claim_url)}' target='_blank' rel='noopener' class='btn btn-ghost btn-sm'>"
+                        f"<span class='lang-en'>Prove in Lean 4 ↗</span>"
+                        f"<span class='lang-zh'>認領 Lean 4 證明 ↗</span></a>"
+                    )
+            actions_html = "".join(action_parts)
         elif status == "in_review":
             pill_html = (
                 f"<span class='status-pill status-review'>"
@@ -513,6 +594,7 @@ def build_roadmap_board_html() -> str:
             claim_title = f"[{m['cap']}] Claim Chapter: {m['title_en']} ({m['id']})"
             source_line = m.get("source_hint") or "https://www.elegislation.gov.hk / DATA.GOV.HK"
             claim_body = (
+                f"<!-- hk-rules-backlog: {m['id']}:python -->\n"
                 f"## Chapter Metadata\n"
                 f"- **Chapter ID:** `{m['id']}`\n"
                 f"- **Pillar:** {p_info['name_en']} ({p_info['name_zh']})\n"
@@ -529,10 +611,17 @@ def build_roadmap_board_html() -> str:
                 f"- [ ] **4. Lean 4 Prover:** Formalize monotonicity theorem in `HKRules/Rules/` + parity test\n"
             )
             claim_url = f"{repo_url}/issues/new?title={quote(claim_title, safe='')}&body={quote(claim_body, safe='')}"
-            actions_html = (
+            action_parts = [
                 f"<a href='{html.escape(claim_url)}' target='_blank' rel='noopener' class='btn btn-primary btn-sm'>"
                 f"<span class='lang-en'>Claim Chapter ↗</span><span class='lang-zh'>認領章節 ↗</span></a>"
-            )
+            ]
+            if "lean_issue" in m:
+                action_parts.append(
+                    f"<a href='{repo_url}/issues/{m['lean_issue']}' target='_blank' rel='noopener' class='btn btn-ghost btn-sm'>"
+                    f"<span class='lang-en'>Lean 4 #{m['lean_issue']} ↗</span>"
+                    f"<span class='lang-zh'>Lean 4 #{m['lean_issue']} ↗</span></a>"
+                )
+            actions_html = "".join(action_parts)
 
         cards.append(
             f"<article class='roadmap-card' data-roadmap-status='{html.escape(status)}' data-roadmap-pillar='{html.escape(pillar_id)}' data-roadmap-roles='{html.escape(roles_attr)}'>"

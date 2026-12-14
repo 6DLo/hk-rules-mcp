@@ -1,0 +1,695 @@
+"""Tests for live Tier 1/Tier 2 Lean 4 Pages links, roadmap_issues.json 31-issue overlay, Wave 3 unclaimed->open auto-promotion, and idempotent backlog issue sync."""
+
+from __future__ import annotations
+
+import ast
+import copy
+import html
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, unquote, urlparse
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+import scripts.emit_pages as emit_pages  # noqa: E402
+import scripts.sync_backlog_issues as sync_backlog  # noqa: E402
+
+EXPECTED_21_LEAN_ISSUES: dict[str, int] = {
+    "mcp_progressive_router_audit": 72,
+    "cap112_fund_transition_2026": 74,
+    "cap310_br": 75,
+    "cap622_agm": 76,
+    "immd_unis": 77,
+    "cap116_rates": 78,
+    "immd_pr_7yr": 79,
+    "cap7_tenancy": 80,
+    "ha_housing": 81,
+    "cap338_sct": 82,
+    "cap57_severance": 83,
+    "hkex_ch14_notifiable": 84,
+    "cap485_mpf": 85,
+    "cap622_sch3_reporting_exemption": 86,
+    "cap57_leave_smw": 87,
+    "demand_index": 88,
+    "cap112_deductions": 89,
+    "cap112_property_tax": 90,
+    "cap112_depreciation": 91,
+    "cap112_fihv_2026": 92,
+    "cap112_ufe_2026": 93,
+}
+
+EXPECTED_10_WAVE3_PYTHON_ISSUES: dict[str, int] = {
+    "hkex_ch14a_connected": 95,
+    "cap571n_sfc_frr": 96,
+    "cap282_ec_caps": 97,
+    "cap622_consolidation_distributable": 98,
+    "cap112_beps_hkmtt_2025": 99,
+    "cap380_pwif_exgratia": 100,
+    "hkma_mortgage_ltv_dsr": 101,
+    "cap571d_pi_private_placement": 102,
+    "new_cies_2026": 103,
+    "cap91_legal_aid_means": 104,
+}
+
+
+def _extract_card_by_title(index_html: str, title_en: str) -> str:
+    escaped_title = html.escape(title_en)
+    for card in re.findall(r"<article class='roadmap-card'[^>]*>.*?</article>", index_html, flags=re.DOTALL):
+        if escaped_title in card:
+            return card
+    raise AssertionError(f"Could not find roadmap card for {title_en!r}")
+
+
+def _build_full_current_and_wave3_roadmap(base_roadmap: dict[str, Any]) -> dict[str, Any]:
+    wave_rm = copy.deepcopy(base_roadmap)
+    if not any(p["id"] == "agent_economics" for p in wave_rm["pillars"]):
+        wave_rm["pillars"].append(
+            {
+                "id": "agent_economics",
+                "name_en": "Agent Economics & Demand Index",
+                "name_zh": "智能體代幣經濟與需求指數",
+            }
+        )
+    existing_ids = {m["id"] for m in wave_rm["modules"]}
+    extra_wave_modules = [
+        ("cap112_ufe_2026", "tax", "Cap. 112 ss.20AM–20AY", "hk_ufe_fund_eval"),
+        ("cap112_fund_transition_2026", "tax", "Cap. 112 (2026 Transition)", "hk_fund_2526_transition_eval"),
+        ("mcp_progressive_router_audit", "agent_economics", "MCP Spec 2025-03-26", "hk_rules_audit_draft"),
+        ("demand_index", "agent_economics", "CC BY 4.0 Demand Index", "hk_rules_demand_index"),
+    ]
+    for mod_id, pillar, cap, tool in extra_wave_modules:
+        if mod_id not in existing_ids:
+            wave_rm["modules"].append(
+                {
+                    "id": mod_id,
+                    "pillar": pillar,
+                    "cap": cap,
+                    "effective": "2026-12",
+                    "status": "live",
+                    "tier": "Tier 2 · Boundary Swept",
+                    "title_en": f"{cap} ({mod_id})",
+                    "title_zh": f"{cap} ({mod_id})",
+                    "summary_en": f"Deterministic evaluator for {tool}.",
+                    "summary_zh": f"{tool} 評估器。",
+                    "stages": {"vectors": "done", "fact_pin": "done", "python": "done", "lean4": "open"},
+                    "needs_roles": ["lean4"],
+                    "mcp_tool": tool,
+                }
+            )
+            existing_ids.add(mod_id)
+
+    for mod in wave_rm["modules"]:
+        if mod["id"] in EXPECTED_21_LEAN_ISSUES:
+            mod["status"] = "live"
+            mod["stages"] = {"vectors": "done", "fact_pin": "done", "python": "done", "lean4": "open"}
+            mod["needs_roles"] = ["lean4"]
+
+    wave3_unclaimed_modules = [
+        ("hkex_ch14a_connected", "securities", "HKEX MB Ch. 14A", "https://en-rules.hkex.com.hk/"),
+        ("cap571n_sfc_frr", "securities", "Cap. 571N", "https://www.elegislation.gov.hk/hk/cap571N"),
+        ("cap282_ec_caps", "employment", "Cap. 282", "https://www.elegislation.gov.hk/hk/cap282"),
+        ("cap622_consolidation_distributable", "accounting", "Cap. 622 Pt. 6 & s.379", "https://www.elegislation.gov.hk/hk/cap622"),
+        ("cap112_beps_hkmtt_2025", "tax", "Cap. 112 Pt. 4AA", "https://www.ird.gov.hk/eng/tax/bus_beps.htm"),
+        ("cap380_pwif_exgratia", "employment", "Cap. 380", "https://www.elegislation.gov.hk/hk/cap380"),
+        ("hkma_mortgage_ltv_dsr", "public_gates", "HKMA / HKMC MIP", "https://www.hkma.gov.hk/eng/"),
+        ("cap571d_pi_private_placement", "securities", "Cap. 571D / Cap. 32 Sch. 17", "https://www.elegislation.gov.hk/hk/cap571D"),
+        ("new_cies_2026", "immigration", "New CIES 2026", "https://www.newcies.gov.hk/en/"),
+        ("cap91_legal_aid_means", "public_gates", "Cap. 91 / Cap. 91B", "https://www.lad.gov.hk/eng/las/overview.html"),
+    ]
+    for mod_id, pillar, cap, src in wave3_unclaimed_modules:
+        if mod_id not in existing_ids:
+            wave_rm["modules"].append(
+                {
+                    "id": mod_id,
+                    "pillar": pillar,
+                    "cap": cap,
+                    "effective": "2026",
+                    "status": "unclaimed",
+                    "tier": "Tier 2 · Boundary Swept",
+                    "title_en": f"{cap} ({mod_id})",
+                    "title_zh": f"{cap} ({mod_id})",
+                    "summary_en": f"Clean-room statutory evaluator for {mod_id}.",
+                    "summary_zh": f"{mod_id} 法例評估器。",
+                    "stages": {"vectors": "open", "fact_pin": "open", "python": "open", "lean4": "open"},
+                    "needs_roles": ["vectors", "fact_pin", "python"],
+                    "trap_en": f"Boundary threshold trap for {mod_id}.",
+                    "trap_zh": f"{mod_id} 門檻盲點。",
+                    "source_hint": src,
+                }
+            )
+            existing_ids.add(mod_id)
+
+    return wave_rm
+
+
+def test_sync_backlog_issues_ast_zero_floats_and_stdlib_only() -> None:
+    src_path = REPO_ROOT / "scripts" / "sync_backlog_issues.py"
+    tree = ast.parse(src_path.read_text(encoding="utf-8"), filename=str(src_path))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, float):
+            raise AssertionError(f"Float literal {node.value!r} found in sync_backlog_issues.py line {node.lineno}")
+        if isinstance(node, ast.Name) and node.id == "float":
+            raise AssertionError(f"float() reference found in sync_backlog_issues.py line {node.lineno}")
+
+
+def test_committed_roadmap_issues_overlay_maps_all_31_live_open_issues() -> None:
+    overlay_doc = json.loads((REPO_ROOT / "roadmap_issues.json").read_text(encoding="utf-8"))
+    assert overlay_doc["schema_version"] == "1.0.0"
+    issues_obj = overlay_doc["issues"]
+    assert len(issues_obj) == 31
+
+    actual_lean_map = {mod_id: entry["lean_issue"] for mod_id, entry in issues_obj.items() if "lean_issue" in entry}
+    actual_py_map = {mod_id: entry["issue"] for mod_id, entry in issues_obj.items() if "issue" in entry}
+    assert len(actual_lean_map) == 21
+    assert len(actual_py_map) == 10
+    assert actual_lean_map == EXPECTED_21_LEAN_ISSUES
+    assert actual_py_map == EXPECTED_10_WAVE3_PYTHON_ISSUES
+
+    base_roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
+    wave3_roadmap = _build_full_current_and_wave3_roadmap(base_roadmap)
+
+    # With all 31 active open issues mapped in roadmap_issues.json, 0 specs remain unfiled across both waves
+    remaining_specs = sync_backlog.collect_backlog_specs(wave3_roadmap, overlay_doc)
+    assert remaining_specs == []
+
+    # Without the overlay, collect_backlog_specs emits all 31 specs (21 lean4 + 10 python) and
+    # match_existing_issues reconciles all 31 open issues (#72, #74-#93, #95-#104) with 0 to_create
+    raw_wave_specs = sync_backlog.collect_backlog_specs(wave3_roadmap, {})
+    assert len(raw_wave_specs) == 31
+    for sp in raw_wave_specs:
+        sync_backlog.validate_issue_spec_hygiene(sp)
+
+    live_31_github_issues: list[dict[str, Any]] = [
+        {
+            "number": 72,
+            "state": "open",
+            "title": "[Help Wanted] Lean 4.36.0 Formal Reconciliation Proofs for hk_rules_audit_draft & hk_rules_compare",
+            "body": "Formalize `HKRules/Kernel/ClaimAudit.lean` for `hk_rules_audit_draft` and `hk_rules_compare`.",
+        }
+    ]
+    for mod_id, issue_num in sorted(EXPECTED_21_LEAN_ISSUES.items(), key=lambda kv: kv[1]):
+        if issue_num == 72:
+            continue
+        live_31_github_issues.append(
+            {
+                "number": issue_num,
+                "state": "open",
+                "title": f"[Help Wanted] Lean 4.36.0 Formalization & Parity Proofs ({mod_id})",
+                "body": f"Voluntary unpaid MIT open-source proof scope.\n\n<!-- hk-rules-backlog: {mod_id}:lean4 -->\n",
+            }
+        )
+    for mod_id, issue_num in sorted(EXPECTED_10_WAVE3_PYTHON_ISSUES.items(), key=lambda kv: kv[1]):
+        live_31_github_issues.append(
+            {
+                "number": issue_num,
+                "state": "open",
+                "title": f"[Good First Issue] Wave 3 Pure-Python Statutory Rule ({mod_id})",
+                "body": f"Voluntary unpaid MIT open-source rule scope.\n\n<!-- hk-rules-backlog: {mod_id}:python -->\n",
+            }
+        )
+
+    matched, to_create = sync_backlog.match_existing_issues(raw_wave_specs, live_31_github_issues)
+    assert to_create == []
+    assert len(matched) == 31
+    assert {mod_id: num for (mod_id, trk), num in matched.items() if trk == "lean4"} == EXPECTED_21_LEAN_ISSUES
+    assert {mod_id: num for (mod_id, trk), num in matched.items() if trk == "python"} == EXPECTED_10_WAVE3_PYTHON_ISSUES
+
+
+def test_emit_pages_auto_promotes_unclaimed_wave3_chapter_with_overlaid_issue(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    baseline_html = emit_pages.build_outputs()["index.html"]
+    base_open_match = re.search(r"Open Issues \((\d+)\)", baseline_html)
+    base_unclaimed_match = re.search(r"Unclaimed Atlas \((\d+)\)", baseline_html)
+    assert base_open_match is not None and base_unclaimed_match is not None
+    base_open_count = int(base_open_match.group(1))
+    base_unclaimed_count = int(base_unclaimed_match.group(1))
+
+    base_roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
+    wave3_roadmap = copy.deepcopy(base_roadmap)
+    wave3_roadmap["modules"].append(
+        {
+            "id": "hkex_ch14a_connected",
+            "pillar": "securities",
+            "cap": "HKEX MB Ch. 14A",
+            "effective": "2026",
+            "status": "unclaimed",
+            "tier": "Tier 2 · Boundary Swept",
+            "title_en": "HKEX Chapter 14A Connected Transactions De Minimis & Partial-Exemption Gates",
+            "title_zh": "港交所《上市規則》第 14A 章關連交易最低豁免及部分豁免門檻",
+            "summary_en": "Evaluates 0.1% / 1% / 5% connected-person & controller de minimis HK$3M/HK$10M gates.",
+            "summary_zh": "評估第 14A 章關連人士與控權人 0.1% / 1% / 5% 及 HK$300 萬／HK$1,000 萬豁免門檻。",
+            "stages": {"vectors": "open", "fact_pin": "open", "python": "open", "lean4": "open"},
+            "needs_roles": ["vectors", "fact_pin", "python"],
+            "trap_en": "LLMs miss the HK$3,000,000 de minimis floor and consideration-ratio exclusion.",
+            "trap_zh": "大模型常忽略 HK$300 萬全免門檻及代價比率豁除規定。",
+            "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14a-equity-securities-connected-transactions",
+        }
+    )
+
+    rm_file = tmp_path / "roadmap.json"
+    rm_file.write_text(json.dumps(wave3_roadmap, ensure_ascii=False, indent=2), encoding="utf-8")
+    monkeypatch.setattr(emit_pages, "ROADMAP_PATH", rm_file)
+
+    outputs = emit_pages.build_outputs()
+    emit_pages.validate_compiled_outputs(outputs)
+    rendered_html = outputs["index.html"]
+
+    card = _extract_card_by_title(
+        rendered_html,
+        "HKEX Chapter 14A Connected Transactions De Minimis & Partial-Exemption Gates",
+    )
+    assert "data-roadmap-status='open'" in card
+    assert "<span class='lang-en'>Open · #95</span><span class='lang-zh'>開放中 · #95</span>" in card
+    assert "https://github.com/DUCKJAIII/hk-rules-mcp/issues/95" in card
+    assert ">Issue #95 ↗</a>" in card
+    assert "Claim Chapter ↗" not in card
+    assert "status-unclaimed" not in card
+
+    # Progress bar and pillar dot also reflect status == "open" rather than "unclaimed"
+    assert f"Open Issues ({base_open_count + 1})" in rendered_html
+    assert f"Unclaimed Atlas ({base_unclaimed_count})" in rendered_html
+    assert "<span class='pillar-dot open' title='HKEX MB Ch. 14A'></span>" in rendered_html
+
+
+def test_emit_pages_live_tier1_tier2_lean4_links_and_tier3_exclusion(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A. Default committed roadmap + 31-issue overlay renders live Lean 4 #<N> links across mapped live cards
+    default_outputs = emit_pages.build_outputs()
+    emit_pages.validate_compiled_outputs(default_outputs)
+    default_html = default_outputs["index.html"]
+
+    rates_default = _extract_card_by_title(default_html, "Progressive Residential Rates (5% / 8% / 12%)")
+    assert "https://github.com/DUCKJAIII/hk-rules-mcp/issues/78" in rates_default
+    assert "<span class='lang-en'>Lean 4 #78 ↗</span><span class='lang-zh'>Lean 4 #78 ↗</span>" in rates_default
+
+    ded_default = _extract_card_by_title(
+        default_html,
+        "IRD Shared-Cap Deductions (QDAP + TVC / VHIS / Domestic Rent)",
+    )
+    assert "Open Schedule ↓" in ded_default
+    assert "Calculator →" in ded_default
+    assert "https://github.com/DUCKJAIII/hk-rules-mcp/issues/89" in ded_default
+    assert "<span class='lang-en'>Lean 4 #89 ↗</span><span class='lang-zh'>Lean 4 #89 ↗</span>" in ded_default
+
+    # B. Partial overlay verifies both mapped (#72) and unmapped (Prove in Lean 4 ↗) live Tier 1/2 cards + Tier 3 exclusion
+    base_roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
+    custom_roadmap = copy.deepcopy(base_roadmap)
+    if not any(p["id"] == "agent_economics" for p in custom_roadmap["pillars"]):
+        custom_roadmap["pillars"].append(
+            {
+                "id": "agent_economics",
+                "name_en": "Agent Economics & Demand Index",
+                "name_zh": "智能體代幣經濟與需求指數",
+            }
+        )
+    if not any(m["id"] == "mcp_progressive_router_audit" for m in custom_roadmap["modules"]):
+        custom_roadmap["modules"].append(
+            {
+                "id": "mcp_progressive_router_audit",
+                "pillar": "agent_economics",
+                "cap": "MCP Spec 2025-03-26",
+                "effective": "2026-12",
+                "status": "live",
+                "tier": "Tier 2 · Boundary Swept",
+                "title_en": "Progressive Compact Router (?profile=compact), Regime Comparator & Draft Auditor",
+                "title_zh": "漸進式精簡路由器（?profile=compact）、跨制度比較器及閉環草稿核實器",
+                "summary_en": "Collapses tool schemas behind 4 meta-tools, compares 2-8 elections, and audits draft claims.",
+                "summary_zh": "摺疊工具介面為 4 項元工具並核實草稿。",
+                "stages": {
+                    "vectors": "done",
+                    "fact_pin": "done",
+                    "python": "done",
+                    "lean4": "open",
+                },
+                "needs_roles": ["lean4"],
+                "mcp_tool": "hk_rules_audit_draft",
+            }
+        )
+
+    rm_file = tmp_path / "roadmap.json"
+    rm_file.write_text(json.dumps(custom_roadmap, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    overlay_file = tmp_path / "roadmap_issues.json"
+    overlay_file.write_text(
+        json.dumps(
+            {
+                "schema_version": "1.0.0",
+                "issues": {
+                    "mcp_progressive_router_audit": {"lean_issue": 72},
+                },
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(emit_pages, "ROADMAP_PATH", rm_file)
+    monkeypatch.setattr(emit_pages, "ROADMAP_ISSUES_PATH", overlay_file)
+
+    outputs = emit_pages.build_outputs()
+    emit_pages.validate_compiled_outputs(outputs)
+    rendered_html = outputs["index.html"]
+
+    # 1. Mapped live Tier 2 rule renders direct Lean 4 #72 link alongside MCP badge
+    router_card = _extract_card_by_title(
+        rendered_html,
+        "Progressive Compact Router (?profile=compact), Regime Comparator & Draft Auditor",
+    )
+    assert "MCP · hk_rules_audit_draft" in router_card
+    assert "https://github.com/DUCKJAIII/hk-rules-mcp/issues/72" in router_card
+    assert "<span class='lang-en'>Lean 4 #72 ↗</span><span class='lang-zh'>Lean 4 #72 ↗</span>" in router_card
+    assert "Prove in Lean 4 ↗" not in router_card
+
+    # 2. Unmapped live Tier 2 rule (MCP-only) renders Prove in Lean 4 claim link with marker & template sections
+    rates_card = _extract_card_by_title(rendered_html, "Progressive Residential Rates (5% / 8% / 12%)")
+    assert "MCP · hk_property_rates_eval" in rates_card
+    assert "<span class='lang-en'>Prove in Lean 4 ↗</span><span class='lang-zh'>認領 Lean 4 證明 ↗</span>" in rates_card
+    href_match = re.search(r"href='([^']+/issues/new\?[^']+)'", rates_card)
+    assert href_match is not None
+    claim_url = html.unescape(href_match.group(1))
+    assert "/issues/new?labels=help%20wanted&" in claim_url
+    parsed_qs = parse_qs(urlparse(claim_url).query)
+    assert parsed_qs["labels"] == ["help wanted"]
+    assert parsed_qs["title"] == [
+        "[Help Wanted] Lean 4.36.0 Formalization & Differential Parity for Cap. 116 (cap116_rates)"
+    ]
+    claim_body = parsed_qs["body"][0]
+    assert "<!-- hk-rules-backlog: cap116_rates:lean4 -->" in claim_body
+    assert "`hk_property_rates_eval`" in claim_body
+    assert "tests/Checks.lean" in claim_body
+    assert "tests/test_lean_parity.py" in claim_body
+
+    # 3. Unmapped live Tier 1 rule with browser calculator keeps Open Schedule + Calculator AND appends Prove in Lean 4
+    ded_card = _extract_card_by_title(
+        rendered_html,
+        "IRD Shared-Cap Deductions (QDAP + TVC / VHIS / Domestic Rent)",
+    )
+    assert "Open Schedule ↓" in ded_card
+    assert "Calculator →" in ded_card
+    assert "Prove in Lean 4 ↗" in ded_card
+    assert unquote(ded_card).count("<!-- hk-rules-backlog: cap112_deductions:lean4 -->") == 1
+
+    # 4. Live Tier 3 (lean4 == "done") rules render NO Lean 4 claim button or Lean 4 issue link
+    for tier3_title in (
+        "Stamp Duty (6.5% Residential, Scale 3, Stock & Lease)",
+        "Continuous Contract “468” Rule",
+        "IRD Salaries & Two-Tier Profits Tax",
+        "Deposit Protection (HK$800,000 Limit & Joint Accounts)",
+        "Schedule 16D Pod Carried Interest & Pillar Two Delinking",
+    ):
+        t3_card = _extract_card_by_title(rendered_html, tier3_title)
+        assert "Prove in Lean 4 ↗" not in t3_card
+        assert "認領 Lean 4 證明 ↗" not in t3_card
+        assert "Lean 4 #" not in t3_card
+
+    # 5. Missing overlay file degrades gracefully to {}
+    missing_overlay = tmp_path / "nonexistent_overlay.json"
+    assert emit_pages.load_roadmap_issue_overlay(missing_overlay) == {}
+
+
+def test_collect_backlog_specs_and_hygiene_validation(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
+    overlay = json.loads((REPO_ROOT / "roadmap_issues.json").read_text(encoding="utf-8"))
+
+    # With populated 31-issue overlay on main's roadmap.json, 0 lean4 specs remain unmapped
+    specs_with_overlay = sync_backlog.collect_backlog_specs(roadmap, overlay)
+    assert [s for s in specs_with_overlay if s["track"] == "lean4"] == []
+
+    # Without overlay, both python and lean4 specs are emitted cleanly
+    specs = sync_backlog.collect_backlog_specs(roadmap, {})
+    assert len(specs) >= 10
+    py_specs = [s for s in specs if s["track"] == "python"]
+    lean_specs = [s for s in specs if s["track"] == "lean4"]
+    assert len(py_specs) >= 1
+    assert len(lean_specs) >= 1
+
+    for sp in specs:
+        sync_backlog.validate_issue_spec_hygiene(sp)
+        if sp["track"] == "python":
+            assert sp["labels"] == ["good first issue"]
+            assert sp["title"].startswith("[Good First Issue]")
+            assert f"<!-- hk-rules-backlog: {sp['module_id']}:python -->" in sp["body"]
+        else:
+            assert sp["labels"] == ["help wanted"]
+            assert sp["title"].startswith("[Help Wanted] Lean 4.36.0")
+            assert f"<!-- hk-rules-backlog: {sp['module_id']}:lean4 -->" in sp["body"]
+
+    # CLI --dry-run with empty overlay, --track, and --limit works cleanly
+    empty_ov = tmp_path / "empty_overlay.json"
+    rc = sync_backlog.main(
+        [
+            "--roadmap",
+            str(REPO_ROOT / "roadmap.json"),
+            "--overlay",
+            str(empty_ov),
+            "--track",
+            "lean4",
+            "--limit",
+            "2",
+            "--dry-run",
+        ]
+    )
+    assert rc == 0
+    cli_out = capsys.readouterr().out
+    assert "DRY-RUN: 2 of " in cli_out
+
+    # Reject paid-reward terms
+    for bad_phrase in ("bou" + "nty", "paid reward", "cash prize"):
+        bad_paid = dict(specs[0], body=specs[0]["body"] + f"\nIncludes a {bad_phrase} for completion.")
+        with pytest.raises(ValueError, match="paid-reward"):
+            sync_backlog.validate_issue_spec_hygiene(bad_paid)
+
+    # Reject non-HTTPS source hints and plain http:// URLs
+    bad_http_hint = dict(specs[0], source_hint="http://www.ird.gov.hk/eng/tax/")
+    with pytest.raises(ValueError, match="Non-HTTPS"):
+        sync_backlog.validate_issue_spec_hygiene(bad_http_hint)
+
+    bad_http_body = dict(
+        specs[0],
+        source_hint="https://www.ird.gov.hk/",
+        body=specs[0]["body"] + "\nReference: http://www.elegislation.gov.hk/hk/cap112",
+    )
+    with pytest.raises(ValueError, match="Non-HTTPS"):
+        sync_backlog.validate_issue_spec_hygiene(bad_http_body)
+
+    # Reject missing or mismatched marker
+    bad_marker = dict(specs[0], body="## Body without HTML backlog marker\n")
+    with pytest.raises(ValueError, match="marker"):
+        sync_backlog.validate_issue_spec_hygiene(bad_marker)
+
+
+def test_match_existing_issues_idempotency_issue72_pacing_and_overlay_persistence(tmp_path: Path) -> None:
+    sample_roadmap: dict[str, Any] = {
+        "version": "0.1.0",
+        "repository": "https://github.com/DUCKJAIII/hk-rules-mcp",
+        "pillars": [
+            {"id": "property", "name_en": "Property & Conveyancing", "name_zh": "物業與轉易"},
+            {"id": "securities", "name_en": "Securities & Market Rules", "name_zh": "證券及市場規則"},
+            {"id": "accounting", "name_en": "Accounting & Financial Reporting", "name_zh": "會計及財務匯報"},
+            {"id": "agent_economics", "name_en": "Agent Economics & Demand Index", "name_zh": "智能體代幣經濟與需求指數"},
+        ],
+        "modules": [
+            {
+                "id": "mcp_progressive_router_audit",
+                "pillar": "agent_economics",
+                "cap": "MCP Spec 2025-03-26",
+                "effective": "2026-12",
+                "status": "live",
+                "tier": "Tier 2 · Boundary Swept",
+                "title_en": "Progressive Compact Router & Draft Auditor",
+                "title_zh": "漸進式精簡路由器及草稿核實器",
+                "summary_en": "Batch claim reconciliation and scenario comparator.",
+                "summary_zh": "批量核實及方案比較。",
+                "stages": {"vectors": "done", "fact_pin": "done", "python": "done", "lean4": "open"},
+                "needs_roles": ["lean4"],
+                "mcp_tool": "hk_rules_audit_draft",
+            },
+            {
+                "id": "cap116_rates",
+                "pillar": "property",
+                "cap": "Cap. 116",
+                "effective": "2025-01-01",
+                "status": "live",
+                "tier": "Tier 2 · Boundary Swept",
+                "title_en": "Progressive Residential Rates (5% / 8% / 12%)",
+                "title_zh": "住宅物業累進差餉",
+                "summary_en": "Computes domestic progressive rates.",
+                "summary_zh": "計算住宅累進差餉。",
+                "stages": {"vectors": "done", "fact_pin": "done", "python": "done", "lean4": "open"},
+                "needs_roles": ["lean4"],
+                "mcp_tool": "hk_property_rates_eval",
+            },
+            {
+                "id": "hkex_ch14_notifiable",
+                "pillar": "securities",
+                "cap": "HKEX MB Ch. 14",
+                "effective": "2026",
+                "status": "unclaimed",
+                "tier": "Tier 1 + Pin",
+                "title_en": "HKEX Chapter 14 Five-Ratio Size Tests",
+                "title_zh": "港交所第 14 章五項百分比率測試",
+                "summary_en": "Computes five notifiable transaction size ratios.",
+                "summary_zh": "計算五項百分比率。",
+                "stages": {"vectors": "open", "fact_pin": "open", "python": "open", "lean4": "open"},
+                "needs_roles": ["vectors", "fact_pin", "python"],
+                "trap_en": "LLMs conflate 25%, 75%, and 100% thresholds.",
+                "trap_zh": "混淆百分比率門檻。",
+                "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14-equity-securities-notifiable-transactions",
+            },
+            {
+                "id": "cap622_sch3_reporting_exemption",
+                "pillar": "accounting",
+                "cap": "Cap. 622 Sch. 3",
+                "effective": "2026",
+                "status": "unclaimed",
+                "tier": "Tier 1 + Pin",
+                "title_en": "Cap. 622 Schedule 3 Reporting Exemption",
+                "title_zh": "《公司條例》附表 3 簡明報告豁免",
+                "summary_en": "Evaluates 2-of-3 SME reporting exemption gates.",
+                "summary_zh": "評估簡明報告豁免。",
+                "stages": {"vectors": "open", "fact_pin": "open", "python": "open", "lean4": "open"},
+                "needs_roles": ["vectors", "fact_pin", "python"],
+                "trap_en": "LLMs miss the 2-consecutive-year transition rule.",
+                "trap_zh": "忽略連續兩年過渡條款。",
+                "source_hint": "https://www.elegislation.gov.hk/hk/cap622",
+            },
+        ],
+    }
+
+    rm_path = tmp_path / "roadmap.json"
+    ov_path = tmp_path / "roadmap_issues.json"
+    rm_path.write_text(json.dumps(sample_roadmap, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    remote_issues: list[dict[str, Any]] = [
+        {
+            "number": 70,
+            "state": "open",
+            "title": "Lean 4 & hk_rules_audit_draft PR",
+            "body": "<!-- hk-rules-backlog: hkex_ch14_notifiable:python -->",
+            "pull_request": {"url": "https://api.github.com/repos/DUCKJAIII/hk-rules-mcp/pulls/70"},
+        },
+        {
+            "number": 72,
+            "state": "open",
+            "title": "[Help Wanted] Lean 4.36.0 Formal Reconciliation Proofs for hk_rules_audit_draft & hk_rules_compare",
+            "body": "Formalize HKRules/Kernel/ClaimAudit.lean for `hk_rules_audit_draft` and `hk_rules_compare`.",
+        },
+        {
+            "number": 78,
+            "state": "closed",
+            "title": "[Help Wanted] Lean 4.36.0 Formalization & Differential Parity for Cap. 116 (cap116_rates)",
+            "body": "<!-- hk-rules-backlog: cap116_rates:lean4 -->\nCompleted in PR.",
+        },
+    ]
+
+    specs = sync_backlog.collect_backlog_specs(sample_roadmap, {})
+    matched, to_create = sync_backlog.match_existing_issues(specs, remote_issues)
+    assert matched == {
+        ("mcp_progressive_router_audit", "lean4"): 72,
+        ("cap116_rates", "lean4"): 78,
+    }
+    assert [(s["module_id"], s["track"]) for s in to_create] == [
+        ("hkex_ch14_notifiable", "python"),
+        ("cap622_sch3_reporting_exemption", "python"),
+    ]
+
+    created_payloads: list[dict[str, Any]] = []
+    sleep_calls: list[int] = []
+
+    def fake_fetch(_repo: str) -> list[dict[str, Any]]:
+        return list(remote_issues)
+
+    def fake_create(_repo: str, spec: dict[str, Any]) -> int:
+        created_payloads.append(spec)
+        new_num = 100 + len(created_payloads)
+        remote_issues.append(
+            {
+                "number": new_num,
+                "state": "open",
+                "title": spec["title"],
+                "body": spec["body"],
+            }
+        )
+        return new_num
+
+    # First --apply run matches #72 and #78, creates #101 and #102 with 2s pacing, and writes roadmap_issues.json
+    res1 = sync_backlog.run_sync(
+        roadmap_path=rm_path,
+        overlay_path=ov_path,
+        apply=True,
+        fetch_issues_fn=fake_fetch,
+        create_issue_fn=fake_create,
+        sleep_fn=sleep_calls.append,
+    )
+    assert res1["matched"] == {
+        ("mcp_progressive_router_audit", "lean4"): 72,
+        ("cap116_rates", "lean4"): 78,
+    }
+    assert res1["created"] == {
+        ("hkex_ch14_notifiable", "python"): 101,
+        ("cap622_sch3_reporting_exemption", "python"): 102,
+    }
+    assert len(created_payloads) == 2
+    assert sleep_calls == [2]
+
+    saved_overlay = json.loads(ov_path.read_text(encoding="utf-8"))
+    assert saved_overlay == {
+        "schema_version": "1.0.0",
+        "issues": {
+            "cap116_rates": {"lean_issue": 78},
+            "cap622_sch3_reporting_exemption": {"issue": 102},
+            "hkex_ch14_notifiable": {"issue": 101},
+            "mcp_progressive_router_audit": {"lean_issue": 72},
+        },
+    }
+
+    # Second --apply run is completely idempotent (0 specs pending, 0 creations)
+    res2 = sync_backlog.run_sync(
+        roadmap_path=rm_path,
+        overlay_path=ov_path,
+        apply=True,
+        fetch_issues_fn=fake_fetch,
+        create_issue_fn=fake_create,
+        sleep_fn=sleep_calls.append,
+    )
+    assert res2["specs_total"] == 0
+    assert res2["created"] == {}
+    assert len(created_payloads) == 2
+
+    # Even if roadmap_issues.json is deleted, re-running --apply matches all 4 issues remotely and creates 0 duplicates
+    ov_path.unlink()
+    res3 = sync_backlog.run_sync(
+        roadmap_path=rm_path,
+        overlay_path=ov_path,
+        apply=True,
+        write_roadmap=True,
+        fetch_issues_fn=fake_fetch,
+        create_issue_fn=fake_create,
+        sleep_fn=sleep_calls.append,
+    )
+    assert res3["created"] == {}
+    assert res3["matched"] == {
+        ("mcp_progressive_router_audit", "lean4"): 72,
+        ("cap116_rates", "lean4"): 78,
+        ("hkex_ch14_notifiable", "python"): 101,
+        ("cap622_sch3_reporting_exemption", "python"): 102,
+    }
+    updated_rm = json.loads(rm_path.read_text(encoding="utf-8"))
+    rm_by_id = {m["id"]: m for m in updated_rm["modules"]}
+    assert rm_by_id["mcp_progressive_router_audit"]["lean_issue"] == 72
+    assert rm_by_id["cap116_rates"]["lean_issue"] == 78
+    assert rm_by_id["hkex_ch14_notifiable"]["issue"] == 101
+    assert rm_by_id["hkex_ch14_notifiable"]["status"] == "open"
+    assert rm_by_id["cap622_sch3_reporting_exemption"]["issue"] == 102
+    assert rm_by_id["cap622_sch3_reporting_exemption"]["status"] == "open"

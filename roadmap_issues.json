@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.0.0",
+  "issues": {
+    "cap112_beps_hkmtt_2025": {
+      "issue": 99
+    },
+    "cap112_deductions": {
+      "lean_issue": 89
+    },
+    "cap112_depreciation": {
+      "lean_issue": 91
+    },
+    "cap112_fihv_2026": {
+      "lean_issue": 92
+    },
+    "cap112_fund_transition_2026": {
+      "lean_issue": 74
+    },
+    "cap112_property_tax": {
+      "lean_issue": 90
+    },
+    "cap112_ufe_2026": {
+      "lean_issue": 93
+    },
+    "cap116_rates": {
+      "lean_issue": 78
+    },
+    "cap282_ec_caps": {
+      "issue": 97
+    },
+    "cap310_br": {
+      "lean_issue": 75
+    },
+    "cap338_sct": {
+      "lean_issue": 82
+    },
+    "cap380_pwif_exgratia": {
+      "issue": 100
+    },
+    "cap485_mpf": {
+      "lean_issue": 85
+    },
+    "cap571d_pi_private_placement": {
+      "issue": 102
+    },
+    "cap571n_sfc_frr": {
+      "issue": 96
+    },
+    "cap57_leave_smw": {
+      "lean_issue": 87
+    },
+    "cap57_severance": {
+      "lean_issue": 83
+    },
+    "cap622_agm": {
+      "lean_issue": 76
+    },
+    "cap622_consolidation_distributable": {
+      "issue": 98
+    },
+    "cap622_sch3_reporting_exemption": {
+      "lean_issue": 86
+    },
+    "cap7_tenancy": {
+      "lean_issue": 80
+    },
+    "cap91_legal_aid_means": {
+      "issue": 104
+    },
+    "demand_index": {
+      "lean_issue": 88
+    },
+    "ha_housing": {
+      "lean_issue": 81
+    },
+    "hkex_ch14_notifiable": {
+      "lean_issue": 84
+    },
+    "hkex_ch14a_connected": {
+      "issue": 95
+    },
+    "hkma_mortgage_ltv_dsr": {
+      "issue": 101
+    },
+    "immd_pr_7yr": {
+      "lean_issue": 79
+    },
+    "immd_unis": {
+      "lean_issue": 77
+    },
+    "mcp_progressive_router_audit": {
+      "lean_issue": 72
+    },
+    "new_cies_2026": {
+      "issue": 103
+    }
+  }
+}
