@@ -351,7 +351,9 @@ private def evalTaxJointCli (yaStr s1Spec s2Spec : String) (paStr : String := "0
   let (yaLabel, basicAllow) ← resolveTaxJointYa yaStr
   let s1 ← parseSpouseSpec "spouse1" s1Spec
   let s2 ← parseSpouseSpec "spouse2" s2Spec
-  let r := evalMarriedSalariesElection basicAllow s1 s2 spouseSeparatePA
+  let maxPerCase := if yaLabel == "2025/26" then taxReduction2025MaxPerCaseCents else 0
+  let rr := evalMarriedSalariesElectionReduced basicAllow maxPerCase s1 s2 spouseSeparatePA
+  let r := rr.base
   .ok (jObj [
     ("ok", jBool true),
     ("rule_id", jStr "ird.salaries_tax.joint_qdap_2026"),
@@ -368,16 +370,24 @@ private def evalTaxJointCli (yaStr s1Spec s2Spec : String) (paStr : String := "0
     ("joint_progressive_tax_cents", jNat r.jointProgressiveTaxCents),
     ("joint_standard_tax_cents", jNat r.jointStandardTaxCents),
     ("joint_total_tax_cents", jNat r.jointTotalTaxCents),
-    ("optimal_tax_cents", jNat r.optimalTaxCents),
-    ("joint_assessment_recommended", jBool r.jointAssessmentRecommended),
-    ("election_savings_cents", jNat r.electionSavingsCents),
+    ("tax_reduction_maximum_per_case_cents", jNat maxPerCase),
+    ("spouse1_tax_reduction_cents", jNat rr.spouse1TaxReductionCents),
+    ("spouse2_tax_reduction_cents", jNat rr.spouse2TaxReductionCents),
+    ("joint_tax_reduction_cents", jNat rr.jointTaxReductionCents),
+    ("separate_total_tax_payable_cents", jNat rr.separateTotalTaxPayableCents),
+    ("joint_total_tax_payable_cents", jNat rr.jointTotalTaxPayableCents),
+    ("tax_reduction_cents", jNat rr.taxReductionCents),
+    ("optimal_tax_cents", jNat rr.optimalTaxCents),
+    ("joint_assessment_recommended", jBool rr.jointAssessmentRecommended),
+    ("election_savings_cents", jNat rr.electionSavingsCents),
     ("lean_theorems", jArr [
       jStr "HKRules.Rules.IRD.Tax2026.qdap_tvc_shared_cap_bounded",
       jStr "HKRules.Rules.IRD.Tax2026.qdap_tvc_shared_cap_monotone",
       jStr "HKRules.Rules.IRD.Tax2026.married_couple_combined_qdap_tvc_le_120k",
       jStr "HKRules.Rules.IRD.Tax2026.optimal_joint_or_separate_le_separate",
       jStr "HKRules.Rules.IRD.Tax2026.joint_net_le_sum_separate_nets",
-      jStr "HKRules.Rules.IRD.Tax2026.single_earner_separate_married_allowance_example"
+      jStr "HKRules.Rules.IRD.Tax2026.single_earner_separate_married_allowance_example",
+      jStr "HKRules.Rules.IRD.Tax2026.reduced_optimal_le_reduced_separate_and_joint"
     ])
   ])
 

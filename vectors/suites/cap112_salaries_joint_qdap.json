@@ -72,9 +72,39 @@
         "separate_total_tax_cents": 4560000,
         "joint_net_income_cents": 74400000,
         "joint_total_tax_cents": 6360000,
-        "optimal_tax_cents": 4560000,
+        "optimal_tax_cents": 3960000,
         "joint_assessment_recommended": false,
-        "election_savings_cents": 1800000
+        "election_savings_cents": 2100000,
+        "spouse1_tax_reduction_cents": 300000,
+        "spouse2_tax_reduction_cents": 300000,
+        "joint_tax_reduction_cents": 300000,
+        "separate_total_tax_payable_cents": 3960000,
+        "joint_total_tax_payable_cents": 6060000,
+        "tax_reduction_cents": 600000
+      }
+    },
+    {
+      "id": "ird_married_2025_26_one_off_reduction_removes_joint_assessment_benefit",
+      "tool": "hk_salaries_joint_qdap_eval",
+      "input": {
+        "year_of_assessment": "2025/26",
+        "spouse1_gross_income_cents": 20700000,
+        "spouse2_gross_income_cents": 5000000
+      },
+      "expect": {
+        "spouse1_separate_tax_cents": 250000,
+        "spouse2_separate_tax_cents": 0,
+        "separate_total_tax_cents": 250000,
+        "joint_total_tax_cents": 0,
+        "spouse1_tax_reduction_cents": 250000,
+        "spouse2_tax_reduction_cents": 0,
+        "joint_tax_reduction_cents": 0,
+        "separate_total_tax_payable_cents": 0,
+        "joint_total_tax_payable_cents": 0,
+        "optimal_tax_cents": 0,
+        "joint_assessment_recommended": false,
+        "election_savings_cents": 0,
+        "tax_reduction_cents": 250000
       }
     },
     {

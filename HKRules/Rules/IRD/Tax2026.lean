@@ -331,4 +331,63 @@ theorem single_earner_separate_married_allowance_example :
       (evalMarriedSalariesElection basicAllowance2026Cents s1 s2 true).electionSavingsCents = 2465000 := by
   decide
 
+/-- YA 2025/26 one-off 100% tax reduction, maximum HK$3,000 per case (gov.hk salaries tax rates page). -/
+def taxReduction2025MaxPerCaseCents : Nat := 300000
+
+/-- 100% one-off reduction of a single tax bill (case), capped at `maxPerCaseCents`. -/
+def evalOneOffReductionCents (taxCents maxPerCaseCents : Nat) : Nat :=
+  if taxCents ≤ maxPerCaseCents then taxCents else maxPerCaseCents
+
+structure ReducedMarriedSalariesElectionResult where
+  base : MarriedSalariesElectionResult
+  spouse1TaxReductionCents : Nat
+  spouse2TaxReductionCents : Nat
+  jointTaxReductionCents : Nat
+  separateTotalTaxPayableCents : Nat
+  jointTotalTaxPayableCents : Nat
+  optimalTaxCents : Nat
+  jointAssessmentRecommended : Bool
+  electionSavingsCents : Nat
+  taxReductionCents : Nat
+  deriving Repr, DecidableEq
+
+/--
+  Married election after a one-off 100% tax reduction capped at `maxPerCaseCents` per case:
+  one case per spouse under separate assessment, a single case for the couple under joint
+  assessment (`maxPerCaseCents = 0` reproduces `evalMarriedSalariesElection`).
+-/
+def evalMarriedSalariesElectionReduced
+    (basicAllowanceCents maxPerCaseCents : Nat) (s1 s2 : SpouseSalariesProfile)
+    (spouseSeparatePA : Bool := false) : ReducedMarriedSalariesElectionResult :=
+  let r := evalMarriedSalariesElection basicAllowanceCents s1 s2 spouseSeparatePA
+  let red1 := evalOneOffReductionCents r.spouse1SeparateTaxCents maxPerCaseCents
+  let red2 := evalOneOffReductionCents r.spouse2SeparateTaxCents maxPerCaseCents
+  let redJ := evalOneOffReductionCents r.jointTotalTaxCents maxPerCaseCents
+  let sepPay := (r.spouse1SeparateTaxCents - red1) + (r.spouse2SeparateTaxCents - red2)
+  let jointPay := r.jointTotalTaxCents - redJ
+  {
+    base := r
+    spouse1TaxReductionCents := red1
+    spouse2TaxReductionCents := red2
+    jointTaxReductionCents := redJ
+    separateTotalTaxPayableCents := sepPay
+    jointTotalTaxPayableCents := jointPay
+    optimalTaxCents := if jointPay < sepPay then jointPay else sepPay
+    jointAssessmentRecommended := decide (jointPay < sepPay)
+    electionSavingsCents := if jointPay < sepPay then sepPay - jointPay else jointPay - sepPay
+    taxReductionCents := if jointPay < sepPay then redJ else red1 + red2
+  }
+
+/--
+  After the one-off reduction, the recommended assessment never exceeds either the separate or the
+  joint tax payable.
+-/
+theorem reduced_optimal_le_reduced_separate_and_joint
+    (basicAllowanceCents maxPerCaseCents : Nat) (s1 s2 : SpouseSalariesProfile) (spouseSeparatePA : Bool) :
+    let r := evalMarriedSalariesElectionReduced basicAllowanceCents maxPerCaseCents s1 s2 spouseSeparatePA
+    r.optimalTaxCents ≤ r.separateTotalTaxPayableCents ∧
+      r.optimalTaxCents ≤ r.jointTotalTaxPayableCents := by
+  unfold evalMarriedSalariesElectionReduced
+  exact min_lt_bounds _ _
+
 end HKRules.Rules.IRD.Tax2026

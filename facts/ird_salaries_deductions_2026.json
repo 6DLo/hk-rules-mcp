@@ -34,6 +34,13 @@
     14,
     17
   ],
+  "one_off_tax_reduction_by_year_of_assessment": {
+    "2025/26": {
+      "reduction_pct": 100,
+      "maximum_per_case_cents": 300000,
+      "source_url": "https://www.gov.hk/en/residents/taxes/taxfiling/taxrates/salariesrates.htm"
+    }
+  },
   "standard_rate_tier1_ceiling_cents": 500000000,
   "standard_rate_tier1_pct": 15,
   "standard_rate_tier2_pct": 16

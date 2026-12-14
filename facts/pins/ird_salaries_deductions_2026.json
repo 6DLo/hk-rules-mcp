@@ -2,6 +2,6 @@
   "file": "facts/ird_salaries_deductions_2026.json",
   "upstream_url": "https://www.gov.hk/en/residents/taxes/salaries/allowances/deductions/index.htm",
   "retrieved_date": "2026-12-13",
-  "sha256": "df43a894d2afbb567e564abe2d94673d127a5b61fa2c66dd0df5147e1a2d0abb",
-  "bytes": 1213
+  "sha256": "a9f41bd4edd41f9760d96452df6f78aec4c6c0d1c567b189f9da119a34f68712",
+  "bytes": 1457
 }
