@@ -1,38 +1,45 @@
-# AGENTS.md — Contributor & Coding-Agent Contract
+# AGENTS.md — Coding-Agent & Contributor Contract
 
-`hk-rules-mcp` bridges **SHA-256-locked Hong Kong official rule parameters and open-data facts** (`DATA.GOV.HK`, `GovHK`, `elegislation.gov.hk`, `IRD`, `Labour Department`, `ImmD`, `Companies Registry`, `HKMA / HKDPB`, `Housing Authority`, `MPFA`, `RVD`, `Judiciary`, `SFC`, `HKEX`, and clean-room `HKICPA / Cap. 622` quantitative gates) with **verified statutory, accounting, securities, and fund evaluators** over MCP, REST, and static GitHub Pages (`docs/` + `llms.txt`).
+Standalone machine contract for coding agents (`Claude Code`, `Codex`, `Cursor`, `Gemini`) working in `hk-rules-mcp` (`24` live MCP tools: `12` core in `server/mcp_server.py` + `12` auto-discovered plugins in `server/rules/*.py`). See [NOTICE](./NOTICE) for MIT scope vs. upstream IP boundaries and [CONTRIBUTING.md](./CONTRIBUTING.md) for human walkthroughs.
 
-See [NOTICE](./NOTICE) for MIT scope vs. upstream IP boundaries. Read [CONTRIBUTING.md](./CONTRIBUTING.md) alongside this contract before opening an Issue or Pull Request.
+## 1. File Boundaries for New Rules (Conflict-Free Plugin Architecture)
 
-## Progressive Verification Tiers (Fast Dev Speed + Formal Proof Moat)
+- **CREATE (new rule PRs)**:
+  - `facts/<slug>.json` + `facts/pins/<slug>.json` (`SHA-256` digest + exact `bytes` + `https://` `upstream_url`).
+  - `server/rules/<slug>.py` exporting `TOOLS`, `HANDLERS`, optional `PACK` in `("statutes", "funds", "securities", "accounting")`, and optional `STATUTORY_CUTOFFS`.
+  - `vectors/suites/<slug>.json` (`{"vectors": [...]}` with `3+` worked vectors and globally unique `"id"` values across all suites).
+  - `tests/suites/test_<slug>.py` (unit tests, `threshold - 1 / threshold / threshold + 1` boundary sweeps, HTTP `422` bad-input tests, and optional `test_<slug>_lean_parity.py` honoring `HK_RULES_REQUIRE_LEAN=1`).
+- **DO NOT EDIT IN PLUGIN PRS**: Leave `server/mcp_server.py`, `server/engine.py`, `facts/lock.json`, `vectors/official_test_vectors.json`, `tests/test_mcp_e2e.py`, and compiled `docs/*` (`index.html`, `llms.txt`, `llms-full.txt`, `verifier.js`, `site.css`, `.nojekyll`) untouched unless specifically modifying a built-in core tool or Pages generator.
+- **Required Root Files & Registry Marker**: `NOTICE` and `SKILL.md` must remain at repo root (`tests/test_mcp_e2e.py`), and `README.md` must retain `<!-- mcp-name: io.github.DUCKJAIII/hk-rules-mcp -->` (`scripts/stamp_registry_url.py`, `tests/test_distribution.py`).
 
-Lean 4 proofs **never block** shipping a new Hong Kong rule or Budget-Day rate update. Every rule declares its `verification_tier` in its Proof-Carrying Receipt and graduates asynchronously:
+## 2. Progressive Verification Tiers & Honesty Rule
 
-1. **`tier1_official_vectors` (Ship in Minutes — Pure Python, Zero Lean Required)**:
-   - Implement exact integer-cent arithmetic in `server/rules/<module>.py` (exporting `TOOLS`, `HANDLERS`, optional `PACK` in `("statutes", "funds", "securities", "accounting")`, and optional `STATUTORY_CUTOFFS` for conflict-free auto-discovery, or `server/engine.py` for core rules; floating-point literals and `float()` casts are blocked by AST check) with explicit non-negative and domain `ValueError` guards.
-   - Pin clean-room official schedule parameters in `facts/pins/<module>.json` (`SHA-256` + exact byte length; legacy core pins live in `facts/lock.json`).
-   - Add at least 3 worked examples to `vectors/suites/<module>.json` (without modifying `vectors/official_test_vectors.json`) and modular tests in `tests/suites/test_<module>.py`, run `python3 scripts/emit_pages.py --check`, and verify `./scripts/check.sh --fast`.
-2. **`tier2_boundary_swept` (Automated Cliff & Monotonicity Sweep)**:
-   - Add automated bracket boundary sweeps (`threshold - 1`, `threshold`, `threshold + 1` cent/day) and HTTP `422` bad-input rejection tests in `tests/test_mcp_e2e.py`.
-3. **`tier3_lean4_proved` (Gold Badge — Async `[Help Wanted]` Lean Proof PRs)**:
-   - Formalize the rule in pure Lean `4.36.0` (zero `Mathlib`, zero `Float`, zero `sorry` / `admit` / `axiom` / `native_decide`) under `HKRules/Rules/`, import it in `HKRules.lean`, register `#print axioms` in `tests/Checks.lean`, wire `HKRules/Main.lean`, and add a differential parity test in `tests/test_lean_parity.py` proving `server/engine.py == .lake/build/bin/hk-rules` via full `./scripts/check.sh`.
+1. **`tier1_official_vectors` (Pure Python, Zero Lean)**: Exact integer-cent evaluator + `SHA-256` pin + `3+` worked vectors + modular pytest suite passing `bash scripts/check.sh --fast`.
+2. **`tier2_boundary_swept`**: Adds automated bracket cliff (`threshold - 1`, `threshold`, `threshold + 1`) and monotonicity sweeps plus HTTP `422` validation tests in `tests/suites/test_<slug>.py`.
+3. **`tier3_lean4_proved` (Lean `4.36.0` Kernel)**: Pure Lean `4.36.0` formalization under `HKRules/Rules/` (zero `Mathlib`, zero `Float`, zero `sorry` / `sorryAx` / `admit` / `axiom` / `native_decide`), imported in `HKRules.lean`, audited via `#print axioms` in `tests/Checks.lean`, wired in `HKRules/Main.lean`, and differential-tested against `.lake/build/bin/hk-rules` via full `bash scripts/check.sh`.
+- **Tier Step-Down Honesty**: Never report `"tier3_lean4_proved"` on unproved Python-only code paths; step `verification_tier` down dynamically whenever unproved optional parameters are active.
 
-> **Tier Honesty Rule:** Never report `"tier3_lean4_proved"` on unproved Python-only code paths. When extending an existing Tier 3 tool with new Python-only parameters, step `verification_tier` down dynamically whenever those unproved parameters are active.
+## 3. Hard Runtime, AST & Test Invariants
 
-## Core Invariants Enforced by `./scripts/check.sh`
+- **Zero Floating-Point Math**: `float` literals and `float()` casts are AST-banned in `server/engine.py`, `server/rules/**/*.py`, and `HKRules/**/*.lean`. Use integer HK cents (`1 HKD = 100`), integer hour tenths (`17.5h = 175`), and exact statutory time units (`term_months`, days). Raise `ValueError` on negative or invalid domain inputs.
+- **Mandatory Effective-Date Routing**: Route statutory amendments by explicit `YYYY-MM-DD` cutoffs (`2024-10-01` Cap. 581 DPS, `2025-05-01` Cap. 57 MPF offset, `2026-01-18` Cap. 57 `"468"`, `2026-02-26` Cap. 117 Stamp Duty) without overwriting historical regimes.
+- **Strict Input Validators & Teardown**:
+  - In `server/rules/<slug>.py`, import `req_int`, `req_bool`, `req_enum`, `req_iso_date`, `load_fact_json`, `fact_pin_for` from `server.rules` (never raw `int()` / `bool()` / `str()`). Note signature asymmetry: `req_int(arguments, "k")`, `req_bool(arguments, "k", default=False)`, `req_enum(arguments, "k", (...))`, vs. **`req_iso_date(arguments.get("k"), "k")`**. (Private `_req_*` helpers are only for built-in tools inside `server/mcp_server.py`.)
+  - Enforce `maxItems` in `inputSchema` and `len(items) <= MAX_*` in handlers for every list input.
+  - Never `import subprocess` in `server/**/*.py`; never log payload values or raw client IPs.
+  - Any test calling `RATE_LIMITER.configure(limit_rpm=...)` **must** reset `RATE_LIMITER.configure(limit_rpm=None)` in a `try / finally` block.
+- **4-Stage Verification Gate (`bash scripts/check.sh [--fast]`)**:
+  - `[1/4]` `lake build HKRules Checks hk-rules` + `sorryAx|ofReduceBool|ofReduceNat` axiom check (skipped in `--fast`).
+  - `[2/4]` `emit_pages.py --check`, `stamp_registry_url.py --check`, `run_trap_benchmark.py --verify-ground-truth`.
+  - `[3/4]` `pytest` across `test_mcp_e2e.py`, `test_pages_parity.py`, `test_distribution.py`, and `tests/suites`.
+  - `[4/4]` `pytest tests/test_lean_parity.py` (enforced via `HK_RULES_REQUIRE_LEAN=1` in full mode).
 
-- **Exact Integer Arithmetic Only**: Represent HKD in integer cents (`1 HKD = 100 cents`) and hours in integer tenths (`17.5h = 175`). Zero `float` in `server/engine.py`, `server/rules/**/*.py`, or `HKRules/**/*.lean`.
-- **Mandatory Effective-Date Routing**: Route statutory amendments by explicit `YYYY-MM-DD` cutoffs (such as `2024-10-01` Cap. 581 DPS, `2025-05-01` Cap. 57 MPF offset abolition, `2026-01-18` Cap. 57 `"468"`, and `2026-02-26` Cap. 117 Stamp Duty) rather than overwriting historical regimes.
-- **Strict MCP & REST Input Validation (`server/mcp_server.py`)**: Always validate tool inputs via `_req_int`, `_req_bool`, `_req_enum`, and `_req_iso_date` (never raw `int()` / `bool()` / `str()` casts), cap all list lengths (`MAX_*` + `maxItems`), never `import subprocess` in `server/`, and never log payload values or raw IPs in `TELEMETRY`.
-- **Generated Pages Sync (`docs/`)**: Never hand-edit generated marker regions in `docs/index.html`, `docs/llms.txt`, or `docs/llms-full.txt`; verify in-memory compilation via `python3 scripts/emit_pages.py --check` in PRs (GitHub Actions deploys compiled `docs/` automatically on `main`).
-- **Open-Texture Restraint & Clean-Room Sourcing**: Accept discretionary human judgments as explicit boolean inputs, verify deterministic calculations downstream, and keep every file under `facts/` and `vectors/` strictly clean-room MIT-compatible (see below).
-
-## Clean-Room Copyright & Multi-Authority Sourcing Contract
+## 4. Clean-Room Copyright & Multi-Authority Sourcing Contract
 
 Hong Kong ordinances and subsidiary legislation are subject to HKSAR Government copyright (Cap. 528 s. 182–183), and private accounting/market standards remain the copyright of their issuers even when referenced by statute. Under MIT, **zero verbatim upstream prose, PDFs, HTML snapshots, or taxonomies may be committed**:
 
 - **Zero Verbatim Upstream Content (`facts/` CI-enforced)**: Only `.json` (and `.gitkeep`) files may exist under `facts/`. All `facts/**/*.json` strings are capped at `<= 300` chars (`<= 200` chars for `hk_regulator_nonstatutory` and `private_standard_body`), `clean_room_parameters` files are capped at `<= 16 KB`, and copyright markers (`"All rights reserved"`, `"IFRS Foundation"`, `"reproduced with permission"`, `"Illustrative Example"`) are banned across `facts/` and `vectors/suites/`.
-- **HKICPA / IFRS Foundation (`hkicpa.org.hk`, `ifrs.org`)**: Implement statutory Cap. 622 Schedule 3 reporting-exemption size tests from `elegislation.gov.hk` and pure accounting math clean-room (citing standard identifiers like `"HKFRS 16"` only). Never copy HKFRS/SME-FRS prose, IASB/HKICPA Illustrative Examples, or IFRS XBRL taxonomies; all vectors must be `"source_type": "clean_room_synthetic"`.
-- **HKEX (`hkex.com.hk`, `en-rules.hkex.com.hk`) & SFC Non-Statutory Codes (`sfc.hk`)**: Extract only numerical thresholds, percentage ratios, day-counts, and short rule citations (e.g., `"MB LR 14.07"`, `"Takeovers Code r. 26.1"`). Never scrape or copy rulebook prose, Guidance Letters, or FAQ examples; use `"source_type": "clean_room_synthetic"` vectors only.
+- **HKICPA / IFRS Foundation (`hkicpa.org.hk`, `ifrs.org`)**: Implement statutory Cap. 622 Schedule 3 reporting-exemption size tests from `elegislation.gov.hk` and pure accounting math clean-room (citing standard identifiers like `"HKFRS 16"` only; `authority_class: "private_standard_body"`, `content_kind: "clean_room_parameters"`). Never copy HKFRS/SME-FRS prose, IASB/HKICPA Illustrative Examples, or IFRS XBRL taxonomies; all vectors must use `"source_type": "clean_room_synthetic"`.
+- **HKEX (`hkex.com.hk`, `en-rules.hkex.com.hk`) & SFC Non-Statutory Codes (`sfc.hk`)**: Extract only numerical thresholds, percentage ratios, day-counts, and short rule citations (e.g., `"MB LR 14.07"`, `"Takeovers Code r. 26.1"`; `authority_class: "hk_regulator_nonstatutory"`, `content_kind: "clean_room_parameters"`). Never scrape or copy rulebook prose, Guidance Letters, or FAQ examples; use `"source_type": "clean_room_synthetic"` vectors only.
 - **SFC Subsidiary Legislation (`Cap. 571D`, `Cap. 571N`) & HKSAR Statutes**: Point `upstream_url` to `elegislation.gov.hk` (or `.gov.hk` rate tables), extract bare statutory thresholds/rates only, and never paste verbatim legislative text.
 - **`DATA.GOV.HK` Open Data (`1823.gov.hk` Holidays)**: Retain `source_provider` + `upstream_url` attribution and observe `DATA.GOV.HK` Terms of Use (no direct resale of raw Government Data; no endorsement; documented in [NOTICE](./NOTICE)).

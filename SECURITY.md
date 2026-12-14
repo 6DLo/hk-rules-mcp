@@ -3,24 +3,28 @@
 ## Supported Versions
 
 | Version | Supported |
-| :--- | :--- |
+| :--- | :---: |
 | `0.1.x` (`main`) | Yes |
 
-## Security & Privacy Architecture
+## Privacy & Zero-PII Telemetry
 
-`hk-rules-mcp` is designed as stateless, zero-PII public statutory infrastructure:
+`hk-rules-mcp` operates as stateless, zero-PII public infrastructure:
 
-- **Zero Payload & Zero IP Retention**: Demand telemetry (`TelemetryStore`) records aggregate tool invocation counts and statutory trap-warning flags only. Property values, salaries, dates, account balances, and raw client IP addresses are never logged or persisted (rate-limit buckets hash client IPs with an ephemeral in-memory random salt).
-- **Strict Runtime Bounds**: HTTP endpoints enforce a `64 KB` request body ceiling (`413`), bounded JSON-RPC batches (`1..20`), per-IP sliding-window rate limiting (`429`), strict integer/boolean/enum/ISO-date validators (rejecting float truncation and `bool`-as-`int` confusion), and bounded array sizes.
-- **Hardened Container & Supply Chain**: Production containers run as non-root UID `10001` with hash-pinned dependencies (`requirements.lock`), FastAPI interactive docs disabled (`404`), zero `subprocess` imports in `server/`, and `40`-character commit-SHA pinning across all GitHub Actions workflows.
+- **Zero Payload & Zero Application IP Retention**: Application telemetry (`TelemetryStore`) maintains aggregate zero-PII in-memory counters at `GET /v1/telemetry/summary` (total calls, per-tool counts, scrubbed unknown-tool counts, rate-limit counters, and statutory trap-warning flags) and emits structured JSON event logs to `stderr` (including `verification_tier`, `regime_applied`, and `latency_ms`). Property prices, incomes, dates, draft claims, and raw client IP addresses are never stored or logged by `TelemetryStore`, and rate-limit buckets hash client IPs with an ephemeral in-memory random salt (self-hosters running `uvicorn` directly behind public ingress can also pass `--no-access-log` to suppress Uvicorn's standard HTTP socket access lines).
+- **Scrubbed Unknown-Tool Slugs & Opt-Out**: Unrecognized tool names in demand telemetry (`unknown_tools_top`, capped at `64` keys) are matched strictly against `^hk_[a-z0-9_]{2,40}$`; any non-matching string is bucketed as `"__other__"` so accidental free-text or PII in tool names is dropped. Structured JSON event logging to `stderr` defaults to off on `stdio` and can be disabled on HTTP via `HK_RULES_TELEMETRY=0`, while aggregate zero-PII in-memory counters remain served at `GET /v1/telemetry/summary`.
+
+## Runtime, Proxy & Supply-Chain Hardening
+
+- **Request, Type & Rate-Limit Bounds**: HTTP endpoints enforce a `64 KB` body ceiling (`413`), bounded JSON-RPC batches (`1..20`, charged per batch item), a `4,096`-key sliding-window rate limiter (`HK_RULES_RATE_LIMIT_RPM=60` default, IPv6 `/64` prefix normalization, `GET /health` exempt), bounded list lengths (`maxItems` + `MAX_*`), and strict integer/boolean/enum/ISO-date validators rejecting float truncation and `bool`-as-`int` confusion.
+- **Reverse-Proxy Client IP Handling (`HK_RULES_TRUST_XFF`)**: `HK_RULES_TRUST_XFF` defaults to `0` (ignoring `X-Forwarded-For` to prevent header spoofing on direct deployments). Setting `HK_RULES_TRUST_XFF=1` trusts the **rightmost** `X-Forwarded-For` hop appended by Google Cloud Run; self-hosters behind multi-hop proxies (such as Nginx or Cloudflare) should normalize client IP forwarding accordingly.
+- **Container & CI Supply Chain**: Production containers run as non-root UID `10001` with `--require-hashes` pinned dependencies (`requirements.lock`; `uvx`/PyPI resolves `pyproject.toml`), FastAPI docs disabled (`404`), zero `subprocess` imports in `server/`, and `40`-character commit-SHA pinning across all GitHub Actions workflows.
 
 ## Reporting a Vulnerability
 
-Please **do not** open a public GitHub issue for security vulnerabilities.
+- **Statutory math bugs or new Gazette amendments**: Please open a normal public issue using the **Statutory Calculation Bug or Gazette Amendment Update** template — those are domain updates, not security vulnerabilities.
+- **Security vulnerabilities**: Please **do not** open a public issue. Report privately via **[GitHub Private Vulnerability Reporting](https://github.com/DUCKJAIII/hk-rules-mcp/security/advisories/new)** with:
+  1. Affected endpoint, MCP tool, or workflow file.
+  2. Minimal reproduction payload or proof of concept.
+  3. Potential impact (e.g., DoS, validation bypass, or supply-chain exposure).
 
-Instead, report vulnerabilities privately via **[GitHub Private Vulnerability Reporting](https://github.com/DUCKJAIII/hk-rules-mcp/security/advisories/new)** on this repository, including:
-1. Affected endpoint, MCP tool, or workflow file.
-2. Minimal reproduction payload or proof of concept.
-3. Potential impact (e.g., DoS, validation bypass, supply-chain exposure).
-
-We aim to acknowledge reports within 72 hours and ship a tested fix promptly.
+We aim to acknowledge security reports within **72 hours** and ship a tested fix promptly.

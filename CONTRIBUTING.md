@@ -1,108 +1,169 @@
 # Contributing to `hk-rules-mcp`
 
-Thank you for helping build open, verifiable Hong Kong statutory, accounting, securities, and fund rules infrastructure!
+Welcome! If you know how a Hong Kong ordinance, tax deduction, regulatory threshold, or fee table works, you can ship a verified rule in **pure Python in about 10 minutes — no Lean 4 install required**.
 
-> **Unpaid MIT Open-Source & Clean-Room Notice:** `hk-rules-mcp` is an independent, unfunded public-good project licensed under the [MIT License](./LICENSE) (with upstream IP boundaries in [NOTICE](./NOTICE)). All contributions are voluntary — no monetary rewards or paid assignments are offered (`HK$` figures in issue titles refer strictly to statutory or regulatory thresholds).
+`hk-rules-mcp` is an independent, unfunded public-good project under the [MIT License](./LICENSE) (see [NOTICE](./NOTICE) for clean-room upstream IP boundaries). All contributions are voluntary (`HK$` amounts in issue titles refer strictly to statutory or regulatory thresholds).
 
-## Four Ways to Contribute
+## Pick Your Path
 
-You do **not** need Lean 4 installed to contribute statutory rules, government data pins, or worked examples. Every rule progresses through independent tiers:
+| Path | What You Touch | Lean 4 Needed? | Typical Time |
+| :--- | :--- | :---: | :---: |
+| **1. Worked Test Vectors** | `vectors/suites/<slug>.json` (`3+` worked examples) | No | ~5 min |
+| **2. Clean-Room Fact Pin** | `facts/<slug>.json` + `SHA-256` pin in `facts/pins/<slug>.json` | No | ~10 min |
+| **3. Python Rule Plugin (`Tier 1 / 2`)** | `server/rules/<slug>.py` + `tests/suites/test_<slug>.py` (+ fact pin & vectors) | No (`--fast`) | ~15 min |
+| **4. Lean `4.36.0` Proof (`Tier 3`)** | `HKRules/Rules/.../*.lean` + `tests/Checks.lean` + differential parity test | Yes | ~30 min |
 
-1. **Domain Vectors (No Code Required)**: Add official worked examples from `.gov.hk` guides, FAQs, or Legislative Council briefs to `vectors/suites/<module_id>.json`.
-2. **Official Fact Pins (`JSON` + `SHA-256`)**: Snapshot published rate tables, schedules, or holiday calendars into `facts/<slug>.json` and lock their byte size and `SHA-256` digest in `facts/pins/<module_id>.json`.
-3. **Pure-Python Statutory Evaluators (`Tier 1` / `Tier 2`, Zero Lean Required)**: Implement exact integer-cent evaluators as conflict-free plugins in `server/rules/<module>.py` (or `server/engine.py` + `server/mcp_server.py`) with modular tests in `tests/suites/test_<module>.py`, verified locally in seconds via `./scripts/check.sh --fast`.
-4. **Lean `4.36.0` Formal Proofs (`Tier 3` Gold Badge)**: Formalize pure Lean `4.36.0` modules under `HKRules/Rules/` with constructive monotonicity/conservation theorems (`tests/Checks.lean`) and Python-vs-Lean differential parity (`tests/test_lean_parity.py`).
+## Before You Start
 
-## Before You Start (Avoiding Duplicate PRs)
-
-1. **Check open Pull Requests & issue claims first**: Look at [Open Pull Requests](https://github.com/DUCKJAIII/hk-rules-mcp/pulls) and check if the target issue already has an assignee or `in-progress` label/comment so you don't duplicate active work.
-2. **Claim the Issue before coding**: Comment on the target issue stating which tier/scope you are picking up (and wait for a quick maintainer ack or assignment if unsure).
-3. **Paired Python + Lean 4 Issues**: When an ordinance has separate Python (`[Good First Issue]`) and Lean 4 (`[Help Wanted]`) issues, either wait for the Python schema to merge first so your Lean CLI matches its exact inputs/outputs, or submit both together in one unified PR.
-4. **Branch from latest `main` & install the fast pre-push hook**:
+1. **Avoid duplicate work**: Check [Open Pull Requests](https://github.com/DUCKJAIII/hk-rules-mcp/pulls) and comment on your target `[Good First Issue]` or `[Help Wanted]` issue to claim your scope. (When an ordinance has paired Python and Lean 4 issues, let the Python schema merge first or submit both in one PR.)
+2. **Branch from `main` & run the fast check**:
    ```bash
    git fetch origin
    git checkout -b feat/<short-topic-slug> origin/main
    pip install -e ".[dev]"
    bash scripts/install-hooks.sh
-   ./scripts/check.sh --fast
+   bash scripts/check.sh --fast
    ```
+   *(Seeing skipped Lean parity tests during `bash scripts/check.sh --fast` is normal — CI runs the full Lean `4.36.0` kernel automatically on your PR.)*
 
-## Engineering & Statutory Accuracy Checklist
+## 10-Minute Python Plugin Quickstart (4 Conflict-Free Files)
 
-Most review round-trips come from five recurring traps. Checking these upfront lets your PR pass CI and review on the first push:
+New rules use auto-discovered modular files so parallel contributor PRs never collide on `server/mcp_server.py`, `facts/lock.json`, `vectors/official_test_vectors.json`, or `tests/test_mcp_e2e.py`:
 
-### 1. Exact Integer Arithmetic & Statutory Precision (`server/engine.py`)
+### 1. Clean-Room Schedule & SHA-256 Pin (`facts/<slug>.json` + `facts/pins/<slug>.json`)
 
-- **Zero Floating-Point Math**: Floating-point literals (`0.05`, `1.5`) and `float()` casts are **blocked by AST audit** in `server/engine.py`, `server/rules/**/*.py`, and `HKRules/**/*.lean`.
-  - Represent HKD amounts in **exact integer cents** (`HK$22,500` = `2_250_000`).
-  - Represent hours in **exact integer tenths** (`17.5h` = `175`).
-  - Represent statutory time horizons at the ordinance's true unit granularity (for example, `term_months > 60` rather than coarse integer `term_years > 5` so a 66-month instrument is classified accurately).
-- **Rounding Fidelity**: Match the ordinance's exact rounding rule — e.g., Cap. 117 stamp duty rounds **up to the nearest `HK$1`** (`ceil_div_dollar_cents`), whereas percentage levies on sub-dollar bases should document whether statutory truncation or half-up cent rounding (`(cents * rate + 50) // 100`) applies.
-- **Per-Person vs. Pooled Caps**: Verify whether a statutory ceiling applies **per individual / per policy** (`sum(min(x, cap) for x in items)`, such as Cap. 112 s.26K VHIS `HK$8,000` per insured person) or as a **shared aggregate bucket** (`min(a + b, cap)`, such as Cap. 112 QDAP + TVC `HK$60,000`).
-- **Effective-Date Routing**: Never overwrite historical statutory regimes when a rate or threshold changes. Route explicitly by `YYYY-MM-DD` effective dates (e.g., `2024-10-01` Cap. 581 `HK$500k -> HK$800k`, `2025-05-01` Cap. 57 MPF offset transition, `2026-01-18` Cap. 57 `"468"`, `2026-02-26` Cap. 117 Stamp Duty).
-- **Direct Engine Guards**: Validate non-negative amounts and date ordering inside `server/engine.py` (`if amount_cents < 0: raise ValueError(...)`) so direct Python callers get the same safety guarantees as HTTP/MCP callers.
+Extract **bare numerical rates, thresholds, ratios, and `YYYY-MM-DD` effective dates only** (never copy verbatim `.gov.hk`, SFC, HKEX, or HKICPA/IFRS prose, PDFs, or illustrative examples; see [AGENTS.md](./AGENTS.md) and [NOTICE](./NOTICE)). Then record exact byte length and `SHA-256` in `facts/pins/<slug>.json`:
 
-### 2. Strict MCP & REST Input Validation (`server/mcp_server.py`)
+```json
+{
+  "file": "facts/<slug>.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap...",
+  "retrieved_date": "2026-12-14",
+  "sha256": "<64-hex-sha256>",
+  "bytes": 512
+}
+```
 
-Never use raw `int(...)`, `bool(...)`, or `str(...)` casts on untrusted JSON tool arguments in `execute_tool`:
-- In Python, `isinstance(True, int)` is `True` (`int(True) == 1`), `int(100.9)` silently truncates floats to `100`, `bool("false")` evaluates to `True`, and `str(arguments.get("date"))` turns JSON `null` into `"None"`.
-- Always use the repository's strict validators in `server/mcp_server.py`:
-  ```python
-  income_cents = _req_int(arguments, "monthly_income_cents", min_val=0)
-  exec_date = _req_iso_date(arguments.get("execution_date"), "execution_date").isoformat()
-  category = _req_enum(arguments, "category", ("private", "guarantee", "public"), default="private")
-  flag = _req_bool(arguments, "elected", default=False)
-  ```
-- **Bounded Arrays**: Every array parameter MUST enforce an explicit upper bound (`maxItems` in `inputSchema` and `len(items) <= MAX_*` in `execute_tool`) and validate each element's type and range (`0..MAX_INT_BOUND`, rejecting booleans and floats).
-- **No Subprocesses or PII Logging**: `import subprocess` is banned by AST audit across `server/**/*.py`, and `TELEMETRY` must never record user payload values or raw client IP addresses.
+### 2. Modular Rule Evaluator (`server/rules/<slug>.py`)
 
-### 3. Honest `verification_tier` Reporting
+Export `TOOLS`, `HANDLERS`, optional `PACK` (`"statutes"`, `"funds"`, `"securities"`, or `"accounting"`), and optional `STATUTORY_CUTOFFS`. Use exact integer cents (`HK$1 = 100`) and the strict validators from `server.rules`:
 
-Every receipt declares `"verification_tier"`:
-- `"tier1_official_vectors"`: Pure-Python rule backed by `3+` official `.gov.hk` worked examples in `vectors/suites/<module_id>.json` (or `vectors/official_test_vectors.json`) and a `SHA-256` pin in `facts/pins/<module_id>.json`.
-- `"tier2_boundary_swept"`: Includes automated `threshold - 1`, `threshold`, `threshold + 1` cliff and monotonicity sweeps in `tests/test_mcp_e2e.py`.
-- `"tier3_lean4_proved"`: Proved in Lean `4.36.0` (`HKRules/Rules/`), audited via `#print axioms` in `tests/Checks.lean`, and differential-tested against `.lake/build/bin/hk-rules` in `tests/test_lean_parity.py`.
+> **Signature heads-up:** `req_int`, `req_bool` (`default=...` required), and `req_enum` take `arguments` first, whereas `req_iso_date(arguments.get("field"), "field")` takes the raw field value directly.
 
-> **Important:** If you add new Python-only optional parameters to an existing `tier3_lean4_proved` tool (before the companion Lean 4 proof lands), dynamically step `"verification_tier"` down to `"tier1_official_vectors"` or `"tier2_boundary_swept"` whenever those unproved parameters are non-zero. Never label unproved code paths `tier3_lean4_proved`.
+```python
+from __future__ import annotations
+from typing import Any
+from server.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_int, req_iso_date
 
-### 4. Fact Locking, Generated `docs/`, and Diff Hygiene
+PACK = "statutes"
+STATUTORY_CUTOFFS = {"my_rule_cutoff": "2026-04-01"}
 
-- **Pinning Official Snapshots**: Place structured official schedules in `facts/<slug>.json`, compute exact `bytes` and `sha256`, and add an entry with an `https://` official upstream URL in a new modular file `facts/pins/<module_id>.json` (leave `facts/lock.json` untouched).
-- **Pages Validation (`emit_pages.py --check`)**: `scripts/check.sh` runs `python3 scripts/emit_pages.py --check`, which compiles and validates all 6 bilingual editorial files in memory without failing PRs on stale `docs/`; `.github/workflows/deploy-pages.yml` builds and deploys `docs/` via GitHub Pages Actions after merge to `main`.
-- **Minimal, Merge-Friendly Diffs**:
-  - Place new test vectors in `vectors/suites/<module_id>.json` (`{"vectors": [...]}`) instead of editing `vectors/official_test_vectors.json`.
-  - In `tests/test_mcp_e2e.py`, keep tool-count assertions flexible (`assert len(tools) == len(TOOLS) and len(TOOLS) >= 6`) so parallel rule PRs merge cleanly.
-  - Include HTTP `422` negative validation tests (`client.post("/v1/eval/<tool>", json=bad_payload)`) for out-of-range, float, boolean, and malformed date inputs.
+TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "hk_example_eval",
+        "description": "Deterministic evaluator for ...",
+        "inputSchema": {
+            "type": "object",
+            "required": ["amount_cents", "effective_date"],
+            "properties": {
+                "amount_cents": {"type": "integer", "minimum": 0},
+                "effective_date": {"type": "string", "description": "YYYY-MM-DD"},
+                "category": {"type": "string", "enum": ["standard", "concession"]},
+                "is_exempt": {"type": "boolean"},
+            },
+        },
+    }
+]
 
-### 5. Lean `4.36.0` Proofs (`Tier 3` Contributions)
 
-- Pure Lean `4.36.0` (`lean-toolchain`) with **zero `Mathlib`**, keeping full clean builds under 5 seconds.
-- `sorry`, `sorryAx`, `admit`, `axiom`, `native_decide`, and `Float` are blocked by `test_lean_source_hygiene_and_reachability` and `scripts/check.sh`.
-- Import every new `HKRules/Rules/<Cap>/<Module>.lean` file in `HKRules.lean`, add `#print axioms` lines for exported theorems in `tests/Checks.lean`, wire a CLI subcommand in `HKRules/Main.lean`, and add a Python-vs-Lean differential parity test in `tests/test_lean_parity.py`.
+def handle_hk_example_eval(arguments: dict[str, Any]) -> dict[str, Any]:
+    amount_cents = req_int(arguments, "amount_cents", min_val=0)
+    eff_date = req_iso_date(arguments.get("effective_date"), "effective_date").isoformat()
+    category = req_enum(arguments, "category", ("standard", "concession"), default="standard")
+    is_exempt = req_bool(arguments, "is_exempt", default=False)
+    schedule = load_fact_json("facts/<slug>.json")
+    fee_cents = 0 if is_exempt else (amount_cents * int(schedule["rate_bps"])) // 10_000
+    return {
+        "ok": True,
+        "fee_cents": fee_cents,
+        "regime_applied": "post_2026_04_01" if eff_date >= "2026-04-01" else "pre_2026_04_01",
+        "verification_tier": "tier2_boundary_swept",
+        "fact_provenance": [fact_pin_for("facts/<slug>.json")],
+    }
 
-## Running the Verification Suite Before Opening a PR
 
-- **Python / Fact-Pin PRs (`< 5s`, no Lean required)**:
+HANDLERS = {"hk_example_eval": handle_hk_example_eval}
+```
+
+### 3. Worked Vector Suite (`vectors/suites/<slug>.json`)
+
+Add `3+` worked vectors with **globally unique `id` strings** (for HKEX, SFC non-statutory codes, or HKICPA/IFRS math, use clean-room synthetic numbers and set `"source_type": "clean_room_synthetic"`):
+
+```json
+{
+  "vectors": [
+    {
+      "id": "cap000_example_standard_post2026",
+      "tool": "hk_example_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {"amount_cents": 1000000, "effective_date": "2026-05-01"},
+      "expect": {"fee_cents": 50000, "regime_applied": "post_2026_04_01"}
+    }
+  ]
+}
+```
+
+### 4. Boundary Sweeps & HTTP `422` Tests (`tests/suites/test_<slug>.py`)
+
+Sweep `threshold - 1`, `threshold`, and `threshold + 1` to qualify for `"tier2_boundary_swept"`, and test HTTP `422` rejection on bad inputs (always resetting `RATE_LIMITER` in `try / finally` if adjusted):
+
+```python
+from fastapi.testclient import TestClient
+from server.mcp_server import RATE_LIMITER, app
+
+
+def test_example_http_422_guards() -> None:
+    client = TestClient(app)
+    RATE_LIMITER.configure(limit_rpm=200)
+    try:
+        assert client.post("/v1/eval/hk_example_eval", json={"amount_cents": 12.5, "effective_date": "2026-05-01"}).status_code == 422
+        assert client.post("/v1/eval/hk_example_eval", json={"amount_cents": True, "effective_date": "2026-05-01"}).status_code == 422
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
+```
+
+## Five Precision Checks That Save Review Round-Trips
+
+1. **Zero Floats Anywhere**: `float` literals (`0.05`) and `float()` casts are AST-banned across `server/engine.py`, `server/rules/**/*.py`, and `HKRules/**/*.lean`. Use integer cents (`1 HKD = 100`), integer hour tenths (`17.5h = 175`), and exact statutory time units (`term_months > 60`, not coarse years).
+2. **Exact Statutory Rounding & Cap Scope**: Match the ordinance's exact rounding (e.g., Cap. 117 rounds **up** to `HK$1`, whereas percentage levies may truncate or round half-up) and check per-person caps (`sum(min(x, cap) ...)`, e.g., VHIS) vs. shared pooled caps (`min(a + b, cap)`, e.g., `QDAP + TVC` `HK$60,000`).
+3. **Never Overwrite Historical Regimes**: Route statutory amendments explicitly by `YYYY-MM-DD` effective dates (`2024-10-01` DPS, `2025-05-01` MPF offset, `2026-01-18` `"468"`, `2026-02-26` Stamp Duty).
+4. **Strict Validation & Array Bounds**: Never use raw `int()`, `bool()`, or `str()` on JSON inputs (`isinstance(True, int)` is `True` in Python). Use `req_*` in plugins (`_req_*` only when editing core tools in `server/mcp_server.py`), cap every array (`maxItems` + `len(items) <= MAX_*`), and never `import subprocess` in `server/`.
+5. **Honest `verification_tier` & Tier 3 Lean `4.36.0` Parity**: Report `"tier1_official_vectors"` or `"tier2_boundary_swept"` unless every active parameter path is proved in pure Lean `4.36.0` (zero `Mathlib`, zero `sorry` / `admit` / `axiom` / `native_decide` / `Float`), audited via `#print axioms` in `tests/Checks.lean`, wired in `HKRules/Main.lean`, and parity-tested in `tests/suites/test_<slug>_lean_parity.py` (or `tests/test_lean_parity.py` for core rules) via `bash scripts/check.sh`. Step `verification_tier` down dynamically whenever unproved optional parameters are active.
+
+*(Feature PRs never need manual `docs/` edits — `scripts/check.sh` runs `python3 scripts/emit_pages.py --check` in memory, and `.github/workflows/deploy-pages.yml` deploys GitHub Pages automatically after merge to `main`.)*
+
+By submitting a contribution, you confirm your work is clean-room authored per [AGENTS.md](./AGENTS.md) and [NOTICE](./NOTICE) and licensed under the [MIT License](./LICENSE).
+
+<details>
+<summary><strong>Maintainer Appendix: Cloud Run (asia-east2), PyPI OIDC & Official MCP Registry Releases</strong></summary>
+
+- **Hong Kong Cloud Run (`asia-east2`) Bootstrap & Manual Deploy**:
+  Hardened non-root containers (`Dockerfile` / `Containerfile`, UID `10001`) run strictly inside `asia-east2` (`--min-instances=0`, `--max-instances=2`, `--cpu-throttling`, `HK_RULES_RATE_LIMIT_RPM=60`, zero-PII `GET /v1/telemetry/summary`):
   ```bash
-  ./scripts/check.sh --fast
+  GCP_PROJECT_ID="<your-gcp-project-id>" bash scripts/setup_gcp_hk.sh
+  GCP_PROJECT_ID="<your-gcp-project-id>" bash scripts/deploy_cloudrun_hk.sh --stamp
   ```
-- **Lean `4.36.0` Proof & Parity PRs**:
+- **Automated Cloud Run Deploys on `main` (`.github/workflows/deploy-cloudrun-hk.yml`)**:
+  Configure **all four** required GitHub repository variables — `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`, and `GCP_RUNTIME_SA` (plus optional `HK_RULES_PUBLIC_URL`) — so merges to `main` deploy automatically via GitHub OIDC.
+- **Tagged Releases to PyPI & Official MCP Registry (`.github/workflows/release.yml`)**:
+  Keep version strings synchronized across all 4 locations (`pyproject.toml`, `server/__init__.py:__version__`, and both `version` fields in `server.json`, while preserving `<!-- mcp-name: io.github.DUCKJAIII/hk-rules-mcp -->` in `README.md`), then push a `v*` tag:
   ```bash
-  ./scripts/check.sh
+  git tag v0.1.0 && git push origin v0.1.0
+  # Or validate & publish server.json manually:
+  mcp-publisher login github
+  mcp-publisher validate server.json && mcp-publisher publish server.json
   ```
+- **Static GitHub Pages (`docs/` + `llms.txt`)**:
+  Enable under **Settings → Pages → Build and deployment → Source → GitHub Actions** (deployed automatically by `.github/workflows/deploy-pages.yml`).
 
-By submitting a contribution, you agree that your work is clean-room authored (extracting only bare numerical thresholds, dates, and ratios — never verbatim `.gov.hk`, SFC, HKEX, or HKICPA/IFRS prose, PDFs, or official illustrative examples, per [AGENTS.md](./AGENTS.md) and [NOTICE](./NOTICE)) and is licensed under the repository's [MIT License](./LICENSE).
-
-## Conflict-Free Parallel PR Workflow (`server/rules/`, `facts/pins/`, `vectors/suites/`, `tests/suites/`)
-
-To prevent merge conflicts across concurrent contributor PRs:
-
-1. **Install the 2-second pre-push check once after cloning**:
-   ```bash
-   bash scripts/install-hooks.sh
-   ```
-2. **Modular Rule Plugins (`server/rules/<module>.py`)**: Place new rules in `server/rules/<module>.py` exporting `TOOLS`, `HANDLERS`, optional `PACK` (`"statutes"`, `"funds"`, `"securities"`, `"accounting"`), and optional `STATUTORY_CUTOFFS` (using `req_int`, `req_bool`, `req_enum`, `req_iso_date`, `load_fact_json`, and `fact_pin_for` from `server.rules`) instead of editing `server/mcp_server.py`.
-3. **Modular Rule Tests (`tests/suites/test_<module>.py`)**: Place new rule unit, boundary-sweep, and HTTP `422` tests in `tests/suites/test_<module>.py` (auto-run by `scripts/check.sh` via `pytest ... tests/suites`) instead of appending to `tests/test_mcp_e2e.py`.
-4. **Modular SHA-256 Fact Pins**: Instead of editing `facts/lock.json`, place new fact metadata in `facts/pins/<module_id>.json` (`{"file": "facts/<name>.json", "upstream_url": "https://...", "retrieved_date": "YYYY-MM-DD", "sha256": "...", "bytes": 1234}`).
-5. **Modular Official Vector Suites**: Instead of appending to `vectors/official_test_vectors.json`, place your 3+ worked statutory vectors in `vectors/suites/<module_id>.json` (`{"vectors": [...]}`).
-6. **No Manual `docs/index.html` Regeneration Required in Feature PRs**: `scripts/emit_pages.py --check` validates compiled pages in memory during PR CI, and `.github/workflows/deploy-pages.yml` automatically builds and deploys GitHub Pages from `main` via GitHub Actions after merge.
+</details>
