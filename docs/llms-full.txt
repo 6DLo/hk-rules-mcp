@@ -26,7 +26,7 @@ Browser agents can open `index.html` with query parameters to pre-compute any sc
 
 ## 1. Cap. 117 香港印花稅邊界對照表 · Pre-Solved Stamp Duty Boundary Grid (>= 2026-02-26)
 
-| 樓價 / Consideration | 住宅 Scale 2 (>=2026-02-26) | 非住宅 Scale 3 / 舊制 | 2026 差額 | 法定稅階及邊際寬減 / Statutory Formula Band |
+| 樓價 / Consideration | 住宅 Scale 2 (>=2026-02-26) | 非住宅 Scale 3 / 舊制 (2025-02-26..2026-02-25) | 2026 差額 | 法定稅階及邊際寬減 / Statutory Formula Band |
 | ---: | ---: | ---: | ---: | :--- |
 | HK$3,000,000 | HK$100 | HK$100 | +HK$0 | HK$4,000,000 或以下：定額 HK$100 · Up to HK$4,000,000: fixed HK$100 |
 | HK$4,000,000 | HK$100 | HK$100 | +HK$0 | HK$4,000,000 或以下：定額 HK$100 · Up to HK$4,000,000: fixed HK$100 |

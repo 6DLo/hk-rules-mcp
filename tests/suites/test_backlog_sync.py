@@ -545,7 +545,7 @@ def test_match_existing_issues_idempotency_issue72_pacing_and_overlay_persistenc
                 "needs_roles": ["vectors", "fact_pin", "python"],
                 "trap_en": "LLMs conflate 25%, 75%, and 100% thresholds.",
                 "trap_zh": "混淆百分比率門檻。",
-                "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14-equity-securities-notifiable-transactions",
+                "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14-notifiable-transactions",
             },
             {
                 "id": "cap622_sch3_reporting_exemption",

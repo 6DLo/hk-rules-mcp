@@ -10,7 +10,7 @@
   "residential_aligned_to_scale2_on": "2024-02-28",
   "non_residential_effective_to": "2020-11-25",
   "repealed_date": "2020-11-26",
-  "rounding_rule": "Where the stamp duty calculated includes a fraction of HK, round up the duty to the nearest HK.",
+  "rounding_rule": "Where the stamp duty calculated includes a fraction of HK$1, round up the duty to the nearest HK$1.",
   "brackets": [
     {
       "max_consideration_hkd": 2000000,

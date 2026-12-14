@@ -2,7 +2,7 @@
 
 Deterministic 10-prompt evaluation suite measuring raw LLM answers against `hk-rules-mcp` Lean `4.36.0` + `DATA.GOV.HK` ground-truth receipts across post-2025/2026 Hong Kong statutory cutoffs, marginal-relief notches, rounding rules, and holiday rollovers.
 
-- **Headline Baseline (`fixtures/stale_pre2026_llm_responses.jsonl`)**: Unassisted pre-2026 LLM responses score **`1/10` (`10.0%`)** with **`HK$3,789,266`** (`378,926,600` cents) in cumulative numeric error across the monetary prompts, versus **`10/10` (`100.0%`)** when grounded through `hk-rules-mcp`.
+- **Headline Baseline (`fixtures/stale_pre2026_llm_responses.jsonl`, illustrative)**: The fixture holds example unassisted pre-2026 answers without model or date attribution. These illustrative responses score **`1/10` (`10.0%`)** with **`HK$3,789,266`** (`378,926,600` cents) in cumulative numeric error across the monetary prompts, versus **`10/10` (`100.0%`)** when grounded through `hk-rules-mcp`.
 
 ## Full 10-Scenario Scorecard
 

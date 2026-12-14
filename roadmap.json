@@ -669,7 +669,7 @@
       ],
       "trap_en": "LLMs conflate Major Transaction (25%), Very Substantial Disposal (75%), and Very Substantial Acquisition (100%) thresholds or misapply denominator rules; clean-room synthetic vectors only.",
       "trap_zh": "大模型常混淆主要交易（25%）、非常重大出售（75%）及非常重大收購（100%）門檻；須採用潔淨室原創合成測試案例。",
-      "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14-equity-securities-notifiable-transactions",
+      "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14-notifiable-transactions",
       "candidate_slugs": [
         "hk_hkex_ch14_eval",
         "hk_notifiable_tx_eval"

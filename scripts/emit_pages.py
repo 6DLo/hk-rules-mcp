@@ -768,7 +768,7 @@ Browser agents can open `index.html` with query parameters to pre-compute any sc
 """
 
     stamp_md = [
-        "| 樓價 / Consideration | 住宅 Scale 2 (>=2026-02-26) | 非住宅 Scale 3 / 舊制 | 2026 差額 | 法定稅階及邊際寬減 / Statutory Formula Band |",
+        "| 樓價 / Consideration | 住宅 Scale 2 (>=2026-02-26) | 非住宅 Scale 3 / 舊制 (2025-02-26..2026-02-25) | 2026 差額 | 法定稅階及邊際寬減 / Statutory Formula Band |",
         "| ---: | ---: | ---: | ---: | :--- |",
     ]
     stamp_html = []

@@ -2,7 +2,7 @@
   "dataset_id": "ird-cap310-business-registration-fee-and-levy-2023-2027",
   "ordinance": "Business Registration Ordinance (Cap. 310) Schedules 1 & 2 & Revenue (Increase of Business Registration Fees) Order 2024",
   "source_provider": "Inland Revenue Department (IRD)",
-  "upstream_url": "https://www.ird.gov.hk/eng/tax/bre_brf.htm",
+  "upstream_url": "https://www.ird.gov.hk/eng/tax/bre_lcc.htm",
   "secondary_urls": [
     "https://www.ird.gov.hk/eng/pdf/brfee_table.pdf"
   ],

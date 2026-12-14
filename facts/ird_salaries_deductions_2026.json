@@ -2,7 +2,7 @@
   "dataset_id": "ird-cap112-salaries-tax-allowances-and-shared-cap-deductions-2026-27",
   "ordinance": "Inland Revenue Ordinance (Cap. 112) s.10(1)-(3), s.12B(2)(b), s.26G, s.26O, s.26S & Schedules 2, 3B, 4",
   "source_provider": "Inland Revenue Department (IRD)",
-  "upstream_url": "https://www.ird.gov.hk/eng/tax/ind_ded.htm",
+  "upstream_url": "https://www.gov.hk/en/residents/taxes/salaries/allowances/deductions/index.htm",
   "secondary_urls": [
     "https://www.ird.gov.hk/eng/pdf/pam61e.pdf",
     "https://www.ird.gov.hk/eng/tax/ind_all.htm"
