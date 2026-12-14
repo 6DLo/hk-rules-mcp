@@ -7,6 +7,7 @@ from typing import Any
 from server.engine import format_hkd
 from server.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_int
 
+PACK = "funds"
 FACT_FILE = "facts/cap112_funds_2026.json"
 VEHICLE_TYPES = (
     "collective_investment_scheme",

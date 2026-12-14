@@ -41,6 +41,11 @@
       "id": "accounting",
       "name_en": "Accounting & Financial Reporting",
       "name_zh": "會計及財務匯報"
+    },
+    {
+      "id": "agent_economics",
+      "name_en": "Agent Economics & Demand Index",
+      "name_zh": "智能體代幣經濟與需求指數"
     }
   ],
   "modules": [
@@ -103,7 +108,9 @@
         "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["lean4"],
+      "needs_roles": [
+        "lean4"
+      ],
       "mcp_tool": "hk_property_rates_eval"
     },
     {
@@ -111,22 +118,25 @@
       "pillar": "property",
       "cap": "Cap. 7",
       "effective": "2022–2026",
-      "status": "unclaimed",
-      "tier": "Tier 1 + Pin",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
       "title_en": "Subdivided Unit Tenancy Control (Part IVA Rent & Utility Cap)",
       "title_zh": "《業主與租客（綜合）條例》第 IVA 部劏房租務管制",
       "summary_en": "Verifies the 10% statutory ceiling vs. RVD all-private-residential rent index change on second-term renewals and utility reimbursement limits.",
       "summary_zh": "核實劏房次期續租加租不得高於 10% 或差估署租金指數變動（取較低者）及水電費實報實銷分攤門檻。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["vectors", "fact_pin", "python"],
+      "needs_roles": [
+        "lean4"
+      ],
       "trap_en": "LLMs assume a flat 10% renewal cap, missing that the statutory ceiling is the lower of 10% or the RVD index percentage change (often < 10% or negative).",
       "trap_zh": "大模型常誤以為續租加幅上限固定為 10%，忽略法定上限須取 10% 與差估署私人住宅租金指數變動兩者之較低者。",
-      "source_hint": "https://www.rvd.gov.hk/en/our_services/tenancy_matters.html"
+      "source_hint": "https://www.rvd.gov.hk/en/our_services/tenancy_matters.html",
+      "mcp_tool": "hk_sdu_tenancy_eval"
     },
     {
       "id": "cap57_468",
@@ -166,7 +176,9 @@
         "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["lean4"],
+      "needs_roles": [
+        "lean4"
+      ],
       "mcp_tool": "hk_severance_lsp_eval"
     },
     {
@@ -174,44 +186,49 @@
       "pillar": "employment",
       "cap": "Cap. 485",
       "effective": "2026",
-      "status": "open",
-      "tier": "Tier 1",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
       "title_en": "MPF Contribution Brackets & 30-Day Exemption",
       "title_zh": "第 485 章《強制性公積金計劃條例》供款級距與首 30 日免供款期",
       "summary_en": "Evaluates 5% mandatory employer and employee contributions under HK$7,100–HK$30,000 monthly relevant income bands plus employee 30-day exemption rules.",
       "summary_zh": "按每月 HK$7,100 至 HK$30,000 有關入息上下限計算 5% 強制性供款，並處理僱員首 30 日免供款期（僱主仍須供款）。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["vectors", "fact_pin", "python", "lean4"],
-      "issue": 6,
+      "needs_roles": [
+        "lean4"
+      ],
       "trap_en": "LLMs deduct 5% employee MPF during the first 30 days of employment or forget the HK$7,100 min / HK$30,000 max relevant income cutoffs (HK$1,500 cap).",
-      "trap_zh": "大模型常在僱員受僱首 30 日免供款期照扣 5% 僱員供款，或遺漏 HK$7,100 下限與 HK$30,000 上限（供款封頂 HK$1,500）。"
+      "trap_zh": "大模型常在僱員受僱首 30 日免供款期照扣 5% 僱員供款，或遺漏 HK$7,100 下限與 HK$30,000 上限（供款封頂 HK$1,500）。",
+      "mcp_tool": "hk_mpf_eval"
     },
     {
       "id": "cap57_leave_smw",
       "pillar": "employment",
       "cap": "Cap. 57 / 608",
       "effective": "2025–2026",
-      "status": "unclaimed",
-      "tier": "Tier 1 + Pin",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
       "title_en": "Statutory Holidays (15→17), Annual Leave & Statutory Minimum Wage",
       "title_zh": "法定假日遞增（15→17 日）、有薪年假及法定最低工資",
       "summary_en": "Resolves Cap. 57 phased statutory holiday counts (14 in 2024–2025, 15 in 2026, 17 by 2030), 7–14 day annual leave accrual, and Cap. 608 SMW hourly floors.",
       "summary_zh": "按年份判定《僱傭條例》法定假日日數（2026 年增至 15 日、2030 年達 17 日）、7 至 14 日有薪年假累積及第 608 章最低工資時薪門檻。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["vectors", "fact_pin", "python"],
+      "needs_roles": [
+        "lean4"
+      ],
       "trap_en": "LLMs mix up 12-day legacy statutory holidays, 14-day (2024), 15-day (2026), and 17-day public holidays, and miscompute meal-break hours under Cap. 608.",
       "trap_zh": "大模型常混淆 12 日舊制、2024 年 14 日、2026 年 15 日與 17 日公眾假期，並錯算第 608 章膳食時間是否計入最低工資工時。",
-      "source_hint": "https://www.labour.gov.hk/eng/news/EAO2021.htm"
+      "source_hint": "https://www.labour.gov.hk/eng/news/EAO2021.htm",
+      "mcp_tool": "hk_employment_eval"
     },
     {
       "id": "cap112_tax",
@@ -233,7 +250,9 @@
       "needs_roles": [],
       "ref_id": "ref-tax",
       "tool": "tax",
-      "related_issues": [5]
+      "related_issues": [
+        5
+      ]
     },
     {
       "id": "cap112_deductions",
@@ -252,7 +271,9 @@
         "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["lean4"],
+      "needs_roles": [
+        "lean4"
+      ],
       "ref_id": "ref-tax",
       "tool": "tax",
       "mcp_tool": "hk_tax_eval"
@@ -294,7 +315,9 @@
         "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["lean4"],
+      "needs_roles": [
+        "lean4"
+      ],
       "mcp_tool": "hk_fihv_family_office_eval"
     },
     {
@@ -322,44 +345,50 @@
       "pillar": "tax",
       "cap": "Cap. 112",
       "effective": "2025/26",
-      "status": "unclaimed",
-      "tier": "Tier 1",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
       "title_en": "Property Tax (15% on 80% Net Assessable Value) vs. Personal Assessment",
       "title_zh": "《稅務條例》物業稅（淨租值 80% 按 15% 徵稅）及個人入息課稅比較",
       "summary_en": "Applies the 20% statutory repairs/outgoings allowance after rates deduction at 15% and compares against Personal Assessment with mortgage interest.",
       "summary_zh": "扣除差餉後自動扣減 20% 法定修葺及支出免稅額再按 15% 計算物業稅，並與合併按揭利息扣除的個人入息課稅作比較。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["vectors", "python"],
+      "needs_roles": [
+        "lean4"
+      ],
       "trap_en": "LLMs apply 15% directly to gross rent or deduct mortgage interest under Property Tax instead of routing mortgage interest exclusively through Personal Assessment.",
       "trap_zh": "大模型常直接對總租金徵收 15% 物業稅而漏扣 20% 法定修葺免稅額，或誤在物業稅（而非個人入息課稅）內扣除按揭利息。",
-      "source_hint": "https://www.ird.gov.hk/eng/tax/ind_ptc.htm"
+      "source_hint": "https://www.ird.gov.hk/eng/tax/ind_ptc.htm",
+      "mcp_tool": "hk_tax_eval"
     },
     {
       "id": "cap112_depreciation",
       "pillar": "tax",
       "cap": "Cap. 112",
       "effective": "2025/26",
-      "status": "unclaimed",
-      "tier": "Tier 1 + Pin",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
       "title_en": "Profits Tax Plant & Machinery Allowances (60% Initial + 10/20/30% Annual)",
       "title_zh": "《稅務條例》利得稅機械及工業裝置折舊免稅額（60% 初期 + 年度免稅額）",
       "summary_en": "Tracks Cap. 112 pooling depreciation with 60% initial allowance, 10%/20%/30% reducing-balance annual pools, and s.16G immediate prescribed fixed-asset write-offs.",
       "summary_zh": "計算第 112 章機械及裝置 60% 初期免稅額與 10%/20%/30% 餘額遞減年度免稅額總組別，並區分第 16G 條訂明固定資產即時全數撇銷。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["vectors", "fact_pin", "python"],
+      "needs_roles": [
+        "lean4"
+      ],
       "trap_en": "LLMs confuse accounting straight-line depreciation with IRD pooling (60% initial on acquisition plus annual allowance on the reduced pool value).",
       "trap_zh": "大模型常把會計直線折舊與稅局 60% 初期免稅額及遞減餘額總組別混淆，重複或漏計首年餘額折舊。",
-      "source_hint": "https://www.ird.gov.hk/eng/tax/bus_pft.htm"
+      "source_hint": "https://www.ird.gov.hk/eng/tax/bus_pft.htm",
+      "mcp_tool": "hk_depreciation_eval"
     },
     {
       "id": "cap622_deadlines",
@@ -421,7 +450,9 @@
         "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["lean4"],
+      "needs_roles": [
+        "lean4"
+      ],
       "mcp_tool": "hk_business_reg_eval"
     },
     {
@@ -429,22 +460,25 @@
       "pillar": "corporate",
       "cap": "Cap. 622",
       "effective": "2026",
-      "status": "unclaimed",
-      "tier": "Tier 1",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
       "title_en": "AGM & Financial Statement Laying Deadlines (6m / 9m Accounting Reference)",
       "title_zh": "《公司條例》周年大會及財務報表提交限期（6 個月 / 9 個月）",
       "summary_en": "Computes s.610 AGM and s.431 financial-statement laying cutoffs from accounting reference period end (9m private/guarantee vs. 6m public), including first-year 18m rules.",
       "summary_zh": "根據會計參照期完結日計算第 610 條周年大會及第 431 條財務報表限期（私人／擔保公司 9 個月、公眾公司 6 個月）及首年 18 個月規則。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["vectors", "python"],
+      "needs_roles": [
+        "lean4"
+      ],
       "trap_en": "LLMs confuse the 42-day NAR1 Companies Registry filing deadline (from anniversary date) with the 6m/9m AGM deadline (from accounting reference period end).",
       "trap_zh": "大模型常把 NAR1 由成立周年日起計 42 日與周年大會／財務報表由會計參照期完結日起計 6 或 9 個月混淆。",
-      "source_hint": "https://www.cr.gov.hk/en/companies_ordinance/faq_agm.htm"
+      "source_hint": "https://www.cr.gov.hk/en/companies_ordinance/faq_agm.htm",
+      "mcp_tool": "hk_deadline_penalty_eval"
     },
     {
       "id": "immd_visas",
@@ -484,7 +518,9 @@
         "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["lean4"],
+      "needs_roles": [
+        "lean4"
+      ],
       "ref_id": "ref-visa",
       "tool": "visa",
       "mcp_tool": "hk_visa_eval"
@@ -494,22 +530,25 @@
       "pillar": "immigration",
       "cap": "Cap. 115",
       "effective": "2026",
-      "status": "unclaimed",
-      "tier": "Tier 1",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
       "title_en": "7-Year Continuous Ordinary Residence Day-Counter & Visa Extension Window",
       "title_zh": "《入境條例》連續通常居住滿 7 年核實日數及續簽申請窗口",
       "summary_en": "Tracks continuous ordinary-residence start dates, 28-day pre-expiry extension filing windows, and absence-duration flags under Schedule 1 of Cap. 115.",
       "summary_zh": "追蹤第 115 章附表 1 連續通常居住 7 年起計日、逗留期限屆滿前 28 日內申請核實窗口，以及單次離港逾 180 日標記。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["vectors", "python"],
+      "needs_roles": [
+        "lean4"
+      ],
       "trap_en": "LLMs treat 7 years as 2,555 calendar days without checking leap-year boundaries, non-ordinary-residence periods (e.g. FDH), or 28-day application windows.",
       "trap_zh": "大模型常單純以 2,555 日推算 7 年而忽略閏年邊界、非通常居住身分（如外傭）及屆滿前 28 日遞交期限。",
-      "source_hint": "https://www.immd.gov.hk/eng/services/roa/eligible.html"
+      "source_hint": "https://www.immd.gov.hk/eng/services/roa/eligible.html",
+      "mcp_tool": "hk_visa_eval"
     },
     {
       "id": "cap581_dps",
@@ -548,7 +587,9 @@
         "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["lean4"],
+      "needs_roles": [
+        "lean4"
+      ],
       "mcp_tool": "hk_housing_eval"
     },
     {
@@ -568,7 +609,9 @@
         "python": "done",
         "lean4": "open"
       },
-      "needs_roles": ["lean4"],
+      "needs_roles": [
+        "lean4"
+      ],
       "mcp_tool": "hk_small_claims_eval"
     },
     {
@@ -588,7 +631,11 @@
         "python": "open",
         "lean4": "open"
       },
-      "needs_roles": ["vectors", "fact_pin", "python"],
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
       "trap_en": "LLMs conflate Major Transaction (25%), Very Substantial Disposal (75%), and Very Substantial Acquisition (100%) thresholds or misapply denominator rules; clean-room synthetic vectors only.",
       "trap_zh": "大模型常混淆主要交易（25%）、非常重大出售（75%）及非常重大收購（100%）門檻；須採用潔淨室原創合成測試案例。",
       "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14-equity-securities-notifiable-transactions"
@@ -610,10 +657,100 @@
         "python": "open",
         "lean4": "open"
       },
-      "needs_roles": ["vectors", "fact_pin", "python"],
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
       "trap_en": "LLMs miss the 2-consecutive-year transition rule or the distinction between Small Private (HK$100M, no member vote) and Larger Eligible Private (HK$200M, 75% approval); clean-room parameters only.",
       "trap_zh": "大模型常忽略連續兩年過渡條款或小型私人公司（1 億門檻）與較大合資格私人公司（2 億門檻須 75% 股東批准）的分別；僅鎖定潔淨室法例參數。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap622"
+    },
+    {
+      "id": "cap112_salaries_joint_qdap",
+      "pillar": "tax",
+      "cap": "Cap. 112 s.12B / 26O",
+      "effective": "2026/27",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "Shared HK$60,000 QDAP+TVC Cap & Married Joint Salaries Tax Election",
+      "title_zh": "合資格延期年金及強積金可扣稅自願性供款 HK$60,000 共用上限及夫婦合併評稅選擇",
+      "summary_en": "Proves optimal QDAP+TVC HK$60,000 shared-cap allocation and evaluates Cap. 112 s.12B(2)(b) married joint vs. separate Salaries Tax across YA 2025/26 and 2026/27.",
+      "summary_zh": "以 Lean 4 證明延期年金及可扣稅自願性供款 HK$60,000 共用上限最佳分配，並比較 2025/26 及 2026/27 課稅年度夫婦合併與分開評稅。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "mcp_tool": "hk_salaries_joint_qdap_eval"
+    },
+    {
+      "id": "cap112_ufe_2026",
+      "pillar": "tax",
+      "cap": "Cap. 112 ss.20AM–20AY",
+      "effective": "2025/26",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "2026 Unified Fund Exemption, HK$240M SAVR Fund-of-One & 100% SPE",
+      "title_zh": "2026 統一基金免稅制度、HK$2.4 億單一投資者基金及全資特定目的實體審查",
+      "summary_en": "Evaluates 9 Dec 2026 enacted Unified Fund Exemption qualifying assets (Sch. 16C), HK$240M SAVR fund-of-one gate (s.20AMB), 30% private-credit originator cap, and SPE look-through.",
+      "summary_zh": "評估 2026 年 12 月生效統一基金免稅合資格資產（附表 16C）、HK$2.4 億單一投資者門檻、30% 私募信貸上限及特定目的實體穿透比例。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "lean4"
+      ],
+      "mcp_tool": "hk_ufe_fund_eval"
+    },
+    {
+      "id": "cap112_fund_transition_2026",
+      "pillar": "tax",
+      "cap": "Cap. 112 (2026 Transition)",
+      "effective": "2025/26",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "YoA 2025/26 Fund & Carry Reform Transition, s.64 Objection & 2027/28 Substance",
+      "title_zh": "2025/26 基金與附帶權益稅改過渡申索、第 64 條反對限期及 2027/28 實質活動門檻",
+      "summary_en": "Routes retroactive YoA 2025/26 transitional elections, Cap. 112 s.64 1-month assessment objection deadlines, and deferred YoA 2027/28 HK$2M / 2-employee substance gates.",
+      "summary_zh": "判定具追溯力的 2025/26 過渡選擇、第 64 條一個月評稅反對限期，以及延至 2027/28 生效的 HK$200 萬開支與兩名員工實質門檻。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "lean4"
+      ],
+      "mcp_tool": "hk_fund_2526_transition_eval"
+    },
+    {
+      "id": "mcp_progressive_router_audit",
+      "pillar": "agent_economics",
+      "cap": "MCP Spec 2025-03-26",
+      "effective": "2026-12",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "Progressive Compact Router (?profile=compact), Regime Comparator & Draft Auditor",
+      "title_zh": "漸進式精簡路由器（?profile=compact）、跨制度比較器及閉環草稿核實器",
+      "summary_en": "Collapses 24+ tool schemas behind 4 meta-tools (?profile=compact & ?packs=...), compares 2–8 elections side by side, and catches 9/9 stale pre-2026 baseline failures (HK$3,789,266 drift).",
+      "summary_zh": "將 24 項以上工具介面摺疊為 4 項元工具（支援 ?profile=compact 及 ?packs=...），並排比較 2 至 8 個方案，於 10 題基準攔截全部 9 項舊權重錯誤。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "lean4"
+      ],
+      "mcp_tool": "hk_rules_audit_draft"
     }
   ]
 }

@@ -882,6 +882,12 @@ TOOLS: list[dict[str, Any]] = [
                                 "maximum": 1_000_000_000_000,
                                 "description": "Optional non-negative integer tolerance for integer claims (default 0).",
                             },
+                            "value_scale": {
+                                "type": "integer",
+                                "enum": [1, 100],
+                                "default": 1,
+                                "description": "1 for exact receipt units (cents/counts); 100 for whole-HKD prose figures against *_cents fields.",
+                            },
                         },
                         "required": ["claim_id", "rule_id", "arguments", "asserted_field", "claimed_value"],
                     },
@@ -1929,6 +1935,7 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         passed_count = 0
         failed_count = 0
         total_abs_drift_cents = 0
+        used_non_unit_scale = False
 
         for idx, item in enumerate(raw_claims):
             if not isinstance(item, dict):
@@ -1988,6 +1995,16 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             else:
                 tol = 0
 
+            value_scale = _req_int(item, "value_scale", default=1, min_val=1, max_val=100)
+            if value_scale not in (1, 100):
+                raise ValueError(f"claims[{idx}].value_scale must be 1 or 100.")
+            if value_scale != 1:
+                used_non_unit_scale = True
+            if value_scale == 100 and (claimed_kind != "int" or not segments[-1].endswith("_cents")):
+                raise ValueError(
+                    f"claims[{idx}].value_scale=100 is only valid for integer claims against '*_cents' fields."
+                )
+
             receipt = execute_tool(target_id, target_args)
             tier = receipt.get("verification_tier")
             if isinstance(tier, str) and tier in _TIER_RANK:
@@ -2007,6 +2024,7 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                     break
 
             drift_cents: int | None = None
+            drift_units: int | None = None
             if not found:
                 status = "field_not_found"
                 passed = False
@@ -2017,11 +2035,16 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                 actual_out = cur
             elif claimed_kind == "int":
                 if isinstance(cur, int) and not isinstance(cur, bool):
-                    drift_cents = abs(cur - claimed_val)
-                    passed = drift_cents <= tol
+                    scaled_claimed = claimed_val * value_scale
+                    abs_diff = abs(cur - scaled_claimed)
+                    passed = abs_diff <= tol
                     status = "pass" if passed else "mismatch"
-                    if not passed:
-                        total_abs_drift_cents += drift_cents
+                    if segments[-1].endswith("_cents"):
+                        drift_cents = abs_diff
+                        if not passed:
+                            total_abs_drift_cents += drift_cents
+                    else:
+                        drift_units = abs_diff
                 else:
                     passed = False
                     status = "mismatch"
@@ -2049,9 +2072,16 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             }
             if drift_cents is not None:
                 finding["drift_cents"] = drift_cents
+            if drift_units is not None:
+                finding["drift_units"] = drift_units
+            if value_scale != 1:
+                finding["value_scale"] = value_scale
             findings.append(finding)
 
-        lowest_tier = min(tiers_seen, key=lambda t: _TIER_RANK[t]) if tiers_seen else "tier1_official_vectors"
+        raw_min_rank = min((_TIER_RANK[t] for t in tiers_seen), default=1)
+        if used_non_unit_scale:
+            raw_min_rank = min(raw_min_rank, 2)
+        lowest_tier = {1: "tier1_official_vectors", 2: "tier2_boundary_swept", 3: "tier3_lean4_proved"}[raw_min_rank]
         audit_res: dict[str, Any] = {
             "ok": True,
             "rule_id": "hk_rules.audit_draft",
