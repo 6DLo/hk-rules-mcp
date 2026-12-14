@@ -31,6 +31,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from server import __version__, engine
+from server.lean_theorem_kinds import LEAN_THEOREM_KINDS
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 BUNDLED_DATA_DIR = PACKAGE_DIR / "_data"
@@ -361,7 +362,7 @@ def _apply_holiday_coverage_guard(
         return
 
     res["holiday_coverage_complete"] = False
-    if res.get("verification_tier") == "tier3_lean4_proved":
+    if res.get("verification_tier") in ("tier3_lean4_proved", "tier2_boundary_swept"):
         res["verification_tier"] = "tier1_official_vectors"
     cov_span = f"{sorted_cov[0]}–{sorted_cov[-1]}" if sorted_cov else "none"
     missing_str = ", ".join(str(y) for y in missing)
@@ -1537,7 +1538,19 @@ def _req_iso_date(raw: Any, field: str) -> dt.date:
     return dt.date.fromisoformat(norm_iso)
 
 
+def _annotate_lean_theorem_kinds(receipt: dict[str, Any]) -> dict[str, Any]:
+    """Issue #109: label each cited Lean theorem as a general property or a kernel-checked example."""
+    names = receipt.get("lean_theorems") if isinstance(receipt, dict) else None
+    if isinstance(names, list) and names and all(isinstance(n, str) for n in names):
+        receipt["lean_theorem_kinds"] = {n: LEAN_THEOREM_KINDS.get(n, "unclassified") for n in names}
+    return receipt
+
+
 def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    return _annotate_lean_theorem_kinds(_execute_tool_impl(name, arguments))
+
+
+def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(arguments, dict):
         raise ValueError("Tool arguments must be a JSON object.")
 
@@ -2021,6 +2034,13 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                         fact_pin_for("facts/cap622_nar1_fees.json"),
                         fact_pin_for("facts/hk_public_holidays.json"),
                     ],
+                    # Issue #109: Lean covers only the band -> fee table; the 42-day due date, Saturday /
+                    # holiday / weather rollover and 3/6/9-month band selection run in Python only.
+                    "verification_tier": "tier2_boundary_swept",
+                    "verification_scope_note": (
+                        "Fee per delivery band is Lean-proved (tier3); the 42-day due date, rollovers and "
+                        "3/6/9-month band selection are Python-only, so this receipt is tier2_boundary_swept."
+                    ),
                 }
             )
             _apply_holiday_coverage_guard(res, (raw_due.year, eff_due.year), load_holiday_coverage_years())

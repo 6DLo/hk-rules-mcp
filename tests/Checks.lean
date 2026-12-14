@@ -164,3 +164,13 @@ import HKRules
 #print axioms HKRules.Rules.IRD.PropertyTax2026.property_vs_pa_recommended_election_optimal
 #print axioms HKRules.Rules.IRD.PropertyTax2026.s5b_nav_and_standalone_property_tax_monotone
 #print axioms HKRules.Rules.IRD.PropertyTax2026.high_earner_5m_standard_rate_separate_dominates_zero_interest
+
+-- Public theorems previously missing from this audit (issue #109); kept in sync by scripts/lean_audit.py --checks.
+#print axioms HKRules.Kernel.EffectiveDate.cutoff_order_2025_2026
+#print axioms HKRules.Kernel.Money.ceilToDollarCents_mod_100
+#print axioms HKRules.Kernel.Money.basePlusRatioCeilDollar_whole_dollar
+#print axioms HKRules.Kernel.Money.basePlusRatioCeilDollar_monotone
+#print axioms HKRules.Rules.Cap117.StampDuty.ceilDivDollar_mod_100
+#print axioms HKRules.Rules.Cap117.StampDuty.ceilDivDollar_monotone
+#print axioms HKRules.Rules.Cap117.StampingRollover.hinnant_calendar_anchors_verified
+#print axioms HKRules.Rules.Cap581.DepositProtection.statutoryLimitCents_le_800k

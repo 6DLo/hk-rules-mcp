@@ -415,7 +415,7 @@ process.stdout.write(JSON.stringify(out));
     assert res["empWeekCap"] == 260
     assert res["visaNanQmas"] == 0
 
-    assert res["dlCovered"]["verification_tier"] == "tier3_lean4_proved"
+    assert res["dlCovered"]["verification_tier"] == "tier2_boundary_swept"
     assert res["dlCovered"]["holiday_coverage_complete"] is True
     assert "stale_weight_warning" not in res["dlCovered"]
 
@@ -425,7 +425,7 @@ process.stdout.write(JSON.stringify(out));
 
     # Weather list is capped at MAX_WEATHER_DATES (64), well under MAX_ROLLOVER_DAYS (90);
     # also test hitting MAX_ROLLOVER_DAYS directly in a 90-day stretch
-    assert res["dlWeatherCapped"]["verification_tier"] == "tier3_lean4_proved"
+    assert res["dlWeatherCapped"]["verification_tier"] == "tier2_boundary_swept"
 
     # Test hitting MAX_ROLLOVER_DAYS=90 when MAX_WEATHER_DATES (64) + Sundays exceed 90 days?
     # Since MAX_WEATHER_DATES is 64 and every 7th day is Sunday (~13 Sundays in 90 days -> 77 days < 90),

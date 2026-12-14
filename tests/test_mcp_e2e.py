@@ -1857,10 +1857,11 @@ def test_sync_1823_holidays_union_merge_and_idempotency(tmp_path: Path) -> None:
 
 
 def test_deadline_holiday_coverage_years_guard() -> None:
-    # Covered year (2026): remains tier3_lean4_proved with holiday_coverage_complete=True
-    for regime, anchor, sub in (
-        ("cap622_nar1", "2026-05-02", "2026-06-15"),
-        ("cap117_stamping_30d", "2026-05-07", "2026-06-06"),
+    # Covered year (2026): keeps its normal tier with holiday_coverage_complete=True
+    # (NAR1 calendar receipts are tier2_boundary_swept since issue #109).
+    for regime, anchor, sub, tier in (
+        ("cap622_nar1", "2026-05-02", "2026-06-15", "tier2_boundary_swept"),
+        ("cap117_stamping_30d", "2026-05-07", "2026-06-06", "tier3_lean4_proved"),
     ):
         ok_res = execute_tool(
             "hk_deadline_penalty_eval",
@@ -1868,7 +1869,7 @@ def test_deadline_holiday_coverage_years_guard() -> None:
         )
         assert ok_res["holiday_coverage_complete"] is True
         assert ok_res["holiday_coverage_years"] == [2025, 2026, 2027]
-        assert ok_res["verification_tier"] == "tier3_lean4_proved"
+        assert ok_res["verification_tier"] == tier
         assert "stale_weight_warning" not in ok_res
 
     # Out-of-range years (2024 and 2028) on both regimes step down to tier1_official_vectors + warning

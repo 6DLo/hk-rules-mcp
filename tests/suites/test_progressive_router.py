@@ -456,7 +456,16 @@ def test_hk_rules_audit_draft_10_prompt_trap_benchmark_and_value_scale() -> None
         assert gt_res["failed_count"] == 0
         assert gt_res["total_abs_drift_cents"] == 0
         assert gt_res["verification_tier"] == "tier2_boundary_swept"
-        assert all(f["verification_tier"] == "tier3_lean4_proved" for f in gt_res["findings"])
+        # Issue #109: NAR1 calendar receipts are tier2 (Lean covers only the fee table); the rest stay tier3.
+        nar1_ids = {
+            item["id"]
+            for item in prompts
+            if item["mcp_tool"] == "hk_deadline_penalty_eval" and item["mcp_args"].get("regime") == "cap622_nar1"
+        }
+        assert nar1_ids
+        for f in gt_res["findings"]:
+            expected_tier = "tier2_boundary_swept" if f["claim_id"] in nar1_ids else "tier3_lean4_proved"
+            assert f["verification_tier"] == expected_tier, f["claim_id"]
 
         # 2. Stale pre-2026 LLM baseline JSONL: 1/10 pass, 9/10 caught, 378,926,600 cents (HK$3,789,266) drift
         stale_raw = load_jsonl_responses(DEFAULT_BASELINE_PATH)

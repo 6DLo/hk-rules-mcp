@@ -144,6 +144,7 @@ private def evalStampCli (kind : String) (centsStr dateStr extraStr : String) : 
     .ok (jObj [
       ("ok", jBool true),
       ("rule_id", jStr "cap117.head2.stock_transfer"),
+      ("verification_tier", jStr "tier2_boundary_swept"),
       ("effective_date_used", jStr d.toISO),
       ("regime_applied", jStr "Cap. 117 First Schedule Head 2 (0.1% bought + 0.1% sold rounded up to HK$1 + HK$5 transfer)"),
       ("tax_base_cents", jNat br.taxBaseCents),
@@ -152,7 +153,7 @@ private def evalStampCli (kind : String) (centsStr dateStr extraStr : String) : 
       ("instrument_cents", jNat br.instrumentCents),
       ("duty_cents", jNat br.totalCents),
       ("duty_hkd", jStr (formatHKD br.totalCents)),
-      ("lean_theorems", jArr [jStr "HKRules.Kernel.Money.mulRatioCeilDollar_whole_dollar"])
+      ("lean_theorems", jArr ([] : List String))
     ])
   else
     let band :=
@@ -165,12 +166,13 @@ private def evalStampCli (kind : String) (centsStr dateStr extraStr : String) : 
     .ok (jObj [
       ("ok", jBool true),
       ("rule_id", jStr "cap117.head1.lease"),
+      ("verification_tier", jStr "tier2_boundary_swept"),
       ("effective_date_used", jStr d.toISO),
       ("regime_applied", jStr "Cap. 117 First Schedule Head 1(2) Lease Duty (0.25% / 0.5% / 1.0% rounded up to HK$1)"),
       ("rent_basis_cents", jNat cents),
       ("duty_cents", jNat duty),
       ("duty_hkd", jStr (formatHKD duty)),
-      ("lean_theorems", jArr [jStr "HKRules.Kernel.Money.mulRatioCeilDollar_whole_dollar"])
+      ("lean_theorems", jArr ([] : List String))
     ])
 
 private def parseWeekPair (tok : String) : Except String WeekRecord :=
