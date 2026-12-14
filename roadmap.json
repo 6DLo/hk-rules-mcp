@@ -136,7 +136,12 @@
       "trap_en": "LLMs assume a flat 10% renewal cap, missing that the statutory ceiling is the lower of 10% or the RVD index percentage change (often < 10% or negative).",
       "trap_zh": "大模型常誤以為續租加幅上限固定為 10%，忽略法定上限須取 10% 與差估署私人住宅租金指數變動兩者之較低者。",
       "source_hint": "https://www.rvd.gov.hk/en/our_services/tenancy_matters.html",
-      "mcp_tool": "hk_sdu_tenancy_eval"
+      "mcp_tool": "hk_sdu_tenancy_eval",
+      "candidate_slugs": [
+        "hk_tenancy_eval",
+        "hk_subdivided_unit_eval",
+        "hk_sdu_rent_eval"
+      ]
     },
     {
       "id": "cap57_468",
@@ -203,7 +208,11 @@
       ],
       "trap_en": "LLMs deduct 5% employee MPF during the first 30 days of employment or forget the HK$7,100 min / HK$30,000 max relevant income cutoffs (HK$1,500 cap).",
       "trap_zh": "大模型常在僱員受僱首 30 日免供款期照扣 5% 僱員供款，或遺漏 HK$7,100 下限與 HK$30,000 上限（供款封頂 HK$1,500）。",
-      "mcp_tool": "hk_mpf_eval"
+      "mcp_tool": "hk_mpf_eval",
+      "candidate_slugs": [
+        "hk_mpf_contribution_eval",
+        "hk_mpf_offset_eval"
+      ]
     },
     {
       "id": "cap57_leave_smw",
@@ -228,7 +237,12 @@
       "trap_en": "LLMs mix up 12-day legacy statutory holidays, 14-day (2024), 15-day (2026), and 17-day public holidays, and miscompute meal-break hours under Cap. 608.",
       "trap_zh": "大模型常混淆 12 日舊制、2024 年 14 日、2026 年 15 日與 17 日公眾假期，並錯算第 608 章膳食時間是否計入最低工資工時。",
       "source_hint": "https://www.labour.gov.hk/eng/news/EAO2021.htm",
-      "mcp_tool": "hk_employment_eval"
+      "mcp_tool": "hk_employment_eval",
+      "candidate_slugs": [
+        "hk_statutory_holiday_eval",
+        "hk_annual_leave_eval",
+        "hk_smw_eval"
+      ]
     },
     {
       "id": "cap112_tax",
@@ -363,7 +377,11 @@
       "trap_en": "LLMs apply 15% directly to gross rent or deduct mortgage interest under Property Tax instead of routing mortgage interest exclusively through Personal Assessment.",
       "trap_zh": "大模型常直接對總租金徵收 15% 物業稅而漏扣 20% 法定修葺免稅額，或誤在物業稅（而非個人入息課稅）內扣除按揭利息。",
       "source_hint": "https://www.ird.gov.hk/eng/tax/ind_ptc.htm",
-      "mcp_tool": "hk_tax_eval"
+      "mcp_tool": "hk_tax_eval",
+      "candidate_slugs": [
+        "hk_property_tax_eval",
+        "hk_personal_assessment_eval"
+      ]
     },
     {
       "id": "cap112_depreciation",
@@ -388,7 +406,11 @@
       "trap_en": "LLMs confuse accounting straight-line depreciation with IRD pooling (60% initial on acquisition plus annual allowance on the reduced pool value).",
       "trap_zh": "大模型常把會計直線折舊與稅局 60% 初期免稅額及遞減餘額總組別混淆，重複或漏計首年餘額折舊。",
       "source_hint": "https://www.ird.gov.hk/eng/tax/bus_pft.htm",
-      "mcp_tool": "hk_depreciation_eval"
+      "mcp_tool": "hk_depreciation_eval",
+      "candidate_slugs": [
+        "hk_depreciation_allowance_eval",
+        "hk_plant_machinery_eval"
+      ]
     },
     {
       "id": "cap622_deadlines",
@@ -478,7 +500,11 @@
       "trap_en": "LLMs confuse the 42-day NAR1 Companies Registry filing deadline (from anniversary date) with the 6m/9m AGM deadline (from accounting reference period end).",
       "trap_zh": "大模型常把 NAR1 由成立周年日起計 42 日與周年大會／財務報表由會計參照期完結日起計 6 或 9 個月混淆。",
       "source_hint": "https://www.cr.gov.hk/en/companies_ordinance/faq_agm.htm",
-      "mcp_tool": "hk_deadline_penalty_eval"
+      "mcp_tool": "hk_deadline_penalty_eval",
+      "candidate_slugs": [
+        "hk_agm_deadline_eval",
+        "hk_cap622_agm_eval"
+      ]
     },
     {
       "id": "immd_visas",
@@ -548,7 +574,12 @@
       "trap_en": "LLMs treat 7 years as 2,555 calendar days without checking leap-year boundaries, non-ordinary-residence periods (e.g. FDH), or 28-day application windows.",
       "trap_zh": "大模型常單純以 2,555 日推算 7 年而忽略閏年邊界、非通常居住身分（如外傭）及屆滿前 28 日遞交期限。",
       "source_hint": "https://www.immd.gov.hk/eng/services/roa/eligible.html",
-      "mcp_tool": "hk_visa_eval"
+      "mcp_tool": "hk_visa_eval",
+      "candidate_slugs": [
+        "hk_pr_eligibility_eval",
+        "hk_immd_pr_eval",
+        "hk_7yr_residence_eval"
+      ]
     },
     {
       "id": "cap581_dps",
@@ -638,7 +669,11 @@
       ],
       "trap_en": "LLMs conflate Major Transaction (25%), Very Substantial Disposal (75%), and Very Substantial Acquisition (100%) thresholds or misapply denominator rules; clean-room synthetic vectors only.",
       "trap_zh": "大模型常混淆主要交易（25%）、非常重大出售（75%）及非常重大收購（100%）門檻；須採用潔淨室原創合成測試案例。",
-      "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14-equity-securities-notifiable-transactions"
+      "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14-equity-securities-notifiable-transactions",
+      "candidate_slugs": [
+        "hk_hkex_ch14_eval",
+        "hk_notifiable_tx_eval"
+      ]
     },
     {
       "id": "cap622_sch3_reporting_exemption",
@@ -664,7 +699,11 @@
       ],
       "trap_en": "LLMs miss the 2-consecutive-year transition rule or the distinction between Small Private (HK$100M, no member vote) and Larger Eligible Private (HK$200M, 75% approval); clean-room parameters only.",
       "trap_zh": "大模型常忽略連續兩年過渡條款或小型私人公司（1 億門檻）與較大合資格私人公司（2 億門檻須 75% 股東批准）的分別；僅鎖定潔淨室法例參數。",
-      "source_hint": "https://www.elegislation.gov.hk/hk/cap622"
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap622",
+      "candidate_slugs": [
+        "hk_sme_frs_eval",
+        "hk_cap622_sch3_eval"
+      ]
     },
     {
       "id": "cap112_salaries_joint_qdap",

@@ -972,45 +972,80 @@ def test_mcp_registry_manifest_and_well_known_discovery(monkeypatch: pytest.Monk
     )
     assert "PASS: server.json valid" in proc.stdout
 
+    canonical_remotes = [{"type": "streamable-http", "url": "https://hk-rules-mcp-2yj6tk5jxq-df.a.run.app/mcp"}]
+    RATE_LIMITER.configure(limit_rpm=200)
     client = TestClient(app)
-    wk = client.get(
-        "/.well-known/mcp.json",
-        headers={"X-Forwarded-Proto": "https", "Host": "mcp.example.org"},
-    )
-    assert wk.status_code == 200
-    doc = wk.json()
-    assert doc["name"] == "io.github.DUCKJAIII/hk-rules-mcp"
-    assert len(doc["description"]) <= 100
-    assert doc["remotes"] == [{"type": "streamable-http", "url": "https://mcp.example.org/mcp"}]
+    try:
+        monkeypatch.delenv("HK_RULES_PUBLIC_URL", raising=False)
 
-    # Reject spoofed proto/host headers and fall back to server.json default
-    spoofed = client.get(
-        "/.well-known/mcp.json",
-        headers={"X-Forwarded-Proto": "javascript", "Host": "evil.com/path#x"},
-    )
-    assert spoofed.status_code == 200
-    assert spoofed.json()["remotes"] == [
-        {"type": "streamable-http", "url": "https://hk-rules-mcp-2yj6tk5jxq-df.a.run.app/mcp"}
-    ]
+        # Non-loopback Host and X-Forwarded-Proto headers must NOT override canonical server.json remotes
+        wk = client.get(
+            "/.well-known/mcp.json",
+            headers={"X-Forwarded-Proto": "http", "Host": "attacker.example.com"},
+        )
+        assert wk.status_code == 200
+        doc = wk.json()
+        assert doc["name"] == "io.github.DUCKJAIII/hk-rules-mcp"
+        assert len(doc["description"]) <= 100
+        assert doc["remotes"] == canonical_remotes
 
-    # Rightmost x-forwarded-proto wins and non-localhost forces https (prevents downgrade)
-    downgrade = client.get(
-        "/.well-known/mcp.json",
-        headers={"X-Forwarded-Proto": "http, https", "Host": "mcp.example.org"},
-    )
-    assert downgrade.status_code == 200
-    assert downgrade.json()["remotes"] == [{"type": "streamable-http", "url": "https://mcp.example.org/mcp"}]
+        # Spoofed proto/host headers also fall back to canonical server.json remotes
+        spoofed = client.get(
+            "/.well-known/mcp.json",
+            headers={"X-Forwarded-Proto": "javascript", "Host": "evil.com/path#x"},
+        )
+        assert spoofed.status_code == 200
+        assert spoofed.json()["remotes"] == canonical_remotes
 
-    # HK_RULES_PUBLIC_URL overrides header-based URL derivation
-    monkeypatch.setenv("HK_RULES_PUBLIC_URL", "https://hk-rules.asia-east2.run.app/")
-    pinned = client.get(
-        "/.well-known/mcp.json",
-        headers={"X-Forwarded-Proto": "http", "Host": "untrusted.local"},
-    )
-    assert pinned.status_code == 200
-    assert pinned.json()["remotes"] == [
-        {"type": "streamable-http", "url": "https://hk-rules.asia-east2.run.app/mcp"}
-    ]
+        # Direct loopback Host header (localhost / 127.0.0.1) uses request.url.scheme + host
+        local_wk = client.get(
+            "/.well-known/mcp.json",
+            headers={"X-Forwarded-Proto": "https", "Host": "localhost:8080"},
+        )
+        assert local_wk.status_code == 200
+        assert local_wk.json()["remotes"] == [{"type": "streamable-http", "url": "http://localhost:8080/mcp"}]
+
+        loopback_ip_wk = client.get(
+            "/.well-known/mcp.json",
+            headers={"Host": "127.0.0.1:9000"},
+        )
+        assert loopback_ip_wk.status_code == 200
+        assert loopback_ip_wk.json()["remotes"] == [{"type": "streamable-http", "url": "http://127.0.0.1:9000/mcp"}]
+
+        # Valid https:// HK_RULES_PUBLIC_URL overrides canonical remotes (even with untrusted Host)
+        monkeypatch.setenv("HK_RULES_PUBLIC_URL", "https://mcp.example.hk")
+        pinned = client.get(
+            "/.well-known/mcp.json",
+            headers={"X-Forwarded-Proto": "http", "Host": "untrusted.local"},
+        )
+        assert pinned.status_code == 200
+        assert pinned.json()["remotes"] == [{"type": "streamable-http", "url": "https://mcp.example.hk/mcp"}]
+
+        monkeypatch.setenv("HK_RULES_PUBLIC_URL", "https://hk-rules.asia-east2.run.app/")
+        pinned_slash = client.get(
+            "/.well-known/mcp.json",
+            headers={"Host": "attacker.example.com"},
+        )
+        assert pinned_slash.status_code == 200
+        assert pinned_slash.json()["remotes"] == [
+            {"type": "streamable-http", "url": "https://hk-rules.asia-east2.run.app/mcp"}
+        ]
+
+        # Invalid HK_RULES_PUBLIC_URL values are ignored
+        for bad_public_url in (
+            "http://insecure.example.hk",
+            "https://evil.example/path?x=1",
+            "https://evil.example/path#frag",
+            "https://evil.example/with space",
+            "https://evil.example/\tcontrol",
+            "https://",
+        ):
+            monkeypatch.setenv("HK_RULES_PUBLIC_URL", bad_public_url)
+            res = client.get("/.well-known/mcp.json", headers={"Host": "attacker.example.com"})
+            assert res.status_code == 200
+            assert res.json()["remotes"] == canonical_remotes, f"Ignored check failed for {bad_public_url!r}"
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
 
 
 def test_body_size_cap_and_pre_rate_limit_enforced(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1902,3 +1937,149 @@ def test_mcp_cors_preflight_and_stateless_get_405() -> None:
         assert get_resp.status_code == 405
     finally:
         RATE_LIMITER.configure(limit_rpm=None)
+
+
+def test_telemetry_allowlist_drops_unmapped_slugs_and_counts_candidates(capsys: pytest.CaptureFixture[str]) -> None:
+    RATE_LIMITER.configure(limit_rpm=200)
+    TELEMETRY.reset()
+    client = TestClient(app)
+    capsys.readouterr()
+    try:
+        secret_slug = "hk_my_secret_phone_91234567"
+        secret_resp = client.post(f"/v1/eval/{secret_slug}", json={})
+        assert secret_resp.status_code == 404
+
+        cand_resp = client.post("/v1/eval/hk_hkex_ch14_eval", json={})
+        assert cand_resp.status_code == 404
+
+        captured = capsys.readouterr()
+        assert secret_slug not in captured.err
+        assert "91234567" not in captured.err
+
+        err_lines = [json.loads(ln) for ln in captured.err.strip().splitlines() if ln.strip()]
+        assert len(err_lines) == 2
+        assert err_lines[0]["tool_name"] == "__unknown__"
+        assert err_lines[0]["unknown_tool_requested"] == "__unmapped__"
+        assert err_lines[1]["tool_name"] == "__unknown__"
+        assert err_lines[1]["unknown_tool_requested"] == "hk_hkex_ch14_eval"
+
+        summary = client.get("/v1/telemetry/summary").json()
+        assert summary["unmapped_unknown_calls"] == 1
+        assert summary["unknown_tools_top"] == [{"tool": "hk_hkex_ch14_eval", "count": 1}]
+        assert secret_slug not in json.dumps(summary)
+
+        demand = execute_tool("hk_rules_demand_index", {"pillar": "all", "top_n": 25})
+        assert demand["live_window"]["unmapped_unknown_calls"] == 1
+        assert demand["live_window"]["unmapped_unknown_slugs"] == []
+        assert demand["roadmap_demand_ranking"][0]["chapter_id"] == "hkex_ch14_notifiable"
+        assert demand["roadmap_demand_ranking"][0]["observed_unfulfilled_calls"] == 1
+        assert secret_slug not in json.dumps(demand)
+    finally:
+        TELEMETRY.reset()
+        RATE_LIMITER.configure(limit_rpm=None)
+
+
+def test_bounded_json_depth_and_oversized_int_http_resilience() -> None:
+    from server.mcp_server import _parse_bounded_json
+
+    assert _parse_bounded_json(("[" * 32) + "1" + ("]" * 32)) == [
+        [
+            [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+        ]
+    ]
+    escaped_str_payload = '{"s":"' + ("[" * 100) + '\\"\\\\' + ("]" * 100) + '"}'
+    parsed_escaped = _parse_bounded_json(escaped_str_payload)
+    assert isinstance(parsed_escaped, dict) and parsed_escaped["s"].startswith("[")
+
+    with pytest.raises(ValueError, match="depth"):
+        _parse_bounded_json(("[" * 33) + "1" + ("]" * 33))
+
+    deep_payload = ("[" * 30_000) + ("]" * 30_000)
+    big_int_payload = '{"x":' + ("9" * 5000) + "}"
+
+    RATE_LIMITER.configure(limit_rpm=200)
+    client = TestClient(app)
+    try:
+        for raw_payload in (deep_payload, big_int_payload):
+            r_rest = client.post(
+                "/v1/eval/hk_stamp_duty_eval",
+                content=raw_payload,
+                headers={"Content-Type": "application/json"},
+            )
+            assert r_rest.status_code == 400
+
+            r_mcp = client.post(
+                "/mcp",
+                content=raw_payload,
+                headers={"Content-Type": "application/json"},
+            )
+            assert r_mcp.status_code == 400
+            assert r_mcp.json()["error"]["code"] == -32700
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
+
+
+def test_stdio_bounded_json_and_line_size_resilience() -> None:
+    deep_line = ("[" * 30_000) + ("]" * 30_000)
+    big_int_line = '{"jsonrpc":"2.0","id":1,"params":{"x":' + ("9" * 5000) + "}}"
+    oversized_line = '{"jsonrpc":"2.0","id":2,"method":"ping","pad":"' + ("a" * 70_000) + '"}'
+    ping_line = json.dumps({"jsonrpc": "2.0", "id": 10, "method": "ping"})
+    tools_list_line = json.dumps({"jsonrpc": "2.0", "id": 11, "method": "tools/list"})
+
+    stdin_stream = "\n".join([deep_line, big_int_line, oversized_line, ping_line, tools_list_line]) + "\n"
+    proc = subprocess.run(
+        [sys.executable, "-m", "server.mcp_server", "--stdio"],
+        cwd=str(REPO_ROOT),
+        input=stdin_stream,
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=15,
+    )
+    assert proc.stderr == ""
+    out_lines = [json.loads(ln) for ln in proc.stdout.strip().splitlines()]
+    assert len(out_lines) == 5
+    assert out_lines[0]["error"]["code"] == -32700
+    assert out_lines[1]["error"]["code"] == -32700
+    assert out_lines[2]["error"]["code"] == -32600
+    assert out_lines[3] == {"jsonrpc": "2.0", "id": 10, "result": {}}
+    assert out_lines[4]["id"] == 11
+    assert len(out_lines[4]["result"]["tools"]) >= 24
+
+
+def test_extract_client_ip_trusted_hops_and_uvicorn_access_log_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+    import uvicorn
+
+    from server.mcp_server import extract_client_ip, main
+
+    def _fake_request(xff: str | None, client_host: str | None = "10.0.0.5") -> object:
+        headers = {"x-forwarded-for": xff} if xff is not None else {}
+        client = SimpleNamespace(host=client_host) if client_host is not None else None
+        return SimpleNamespace(headers=headers, client=client)
+
+    monkeypatch.setenv("HK_RULES_TRUST_XFF", "1")
+    monkeypatch.setenv("HK_RULES_TRUSTED_PROXY_HOPS", "2")
+    assert extract_client_ip(_fake_request("203.0.113.9, 198.51.100.2")) == "203.0.113.9"
+    assert extract_client_ip(_fake_request("[2001:db8::9]:8443, 198.51.100.2")) == "2001:db8::9"
+    assert extract_client_ip(_fake_request("203.0.113.9:8443, 198.51.100.2")) == "203.0.113.9"
+    assert extract_client_ip(_fake_request("not-an-ip, 198.51.100.2", client_host="10.0.0.5")) == "10.0.0.5"
+    assert extract_client_ip(_fake_request("[2001:db8::9]:99999, 198.51.100.2", client_host="10.0.0.5")) == "10.0.0.5"
+    assert extract_client_ip(_fake_request("bad:port, 198.51.100.2", client_host=None)) == "local"
+
+    monkeypatch.setenv("HK_RULES_TRUSTED_PROXY_HOPS", "invalid")
+    assert extract_client_ip(_fake_request("203.0.113.9, 198.51.100.2")) == "198.51.100.2"
+
+    recorded_kwargs: list[dict[str, object]] = []
+
+    def _fake_uvicorn_run(_app: object, **kwargs: object) -> None:
+        recorded_kwargs.append(kwargs)
+
+    monkeypatch.setattr(uvicorn, "run", _fake_uvicorn_run)
+    monkeypatch.delenv("HK_RULES_ACCESS_LOG", raising=False)
+    assert main(["--http", "--port", "8080"]) == 0
+    assert recorded_kwargs[-1]["access_log"] is False
+
+    monkeypatch.setenv("HK_RULES_ACCESS_LOG", "1")
+    assert main(["--http", "--port", "8080"]) == 0
+    assert recorded_kwargs[-1]["access_log"] is True

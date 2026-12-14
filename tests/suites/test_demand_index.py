@@ -13,10 +13,11 @@ from server.rules.demand_index import CANDIDATE_SLUGS_BY_CHAPTER
 
 def test_demand_index_catalog_matches_roadmap_and_no_known_collisions() -> None:
     roadmap_doc = json.loads((Path(__file__).resolve().parents[2] / "roadmap.json").read_text(encoding="utf-8"))
-    roadmap_ids = {m["id"] for m in roadmap_doc["modules"]}
-    assert set(CANDIDATE_SLUGS_BY_CHAPTER.keys()).issubset(roadmap_ids)
-    for slugs in CANDIDATE_SLUGS_BY_CHAPTER.values():
+    roadmap_modules = {m["id"]: m for m in roadmap_doc["modules"]}
+    assert set(CANDIDATE_SLUGS_BY_CHAPTER.keys()).issubset(set(roadmap_modules.keys()))
+    for cid, slugs in CANDIDATE_SLUGS_BY_CHAPTER.items():
         assert not (set(slugs) & KNOWN_TOOL_NAMES)
+        assert roadmap_modules[cid].get("candidate_slugs") == list(slugs)
 
 
 def test_demand_index_zero_call_state() -> None:
@@ -36,6 +37,7 @@ def test_demand_index_zero_call_state() -> None:
         assert res["live_window"]["stale_weight_warnings_fired"] == 0
         assert res["live_window"]["stale_trap_rate_bps"] == 0
         assert res["live_window"]["top_live_tools"] == []
+        assert res["live_window"]["unmapped_unknown_calls"] == 0
         assert res["live_window"]["unmapped_unknown_slugs"] == []
         assert len(res["roadmap_demand_ranking"]) > 0
         assert all(item["status"] != "live" for item in res["roadmap_demand_ranking"])
@@ -70,6 +72,7 @@ def test_demand_index_ranks_wedges_exact_bps_and_include_live() -> None:
         assert res["live_window"]["top_live_tools"] == [
             {"tool": "hk_stamp_duty_eval", "calls": 1, "share_bps": 1428}
         ]
+        assert res["live_window"]["unmapped_unknown_calls"] == 0
         assert res["live_window"]["unmapped_unknown_slugs"] == []
         assert res["roadmap_demand_ranking"][0]["chapter_id"] == "hkex_ch14_notifiable"
         assert res["roadmap_demand_ranking"][0]["observed_unfulfilled_calls"] == 4
@@ -102,20 +105,21 @@ def test_demand_index_pillar_isolation_and_top_n_boundaries() -> None:
         sec_res = execute_tool("hk_rules_demand_index", {"pillar": "securities", "top_n": 25})
         assert [r["chapter_id"] for r in sec_res["roadmap_demand_ranking"]] == ["hkex_ch14_notifiable"]
         assert sec_res["roadmap_demand_ranking"][0]["observed_unfulfilled_calls"] == 3
+        assert sec_res["live_window"]["unmapped_unknown_calls"] == 29
+        assert sec_res["live_window"]["unmapped_unknown_slugs"] == []
 
-        unmapped_tools = [u["tool"] for u in sec_res["live_window"]["unmapped_unknown_slugs"]]
-        assert "hk_sme_frs_eval" not in unmapped_tools
-        assert "hk_hkex_ch14_eval" not in unmapped_tools
-        assert "hk_unmapped_future_eval" in unmapped_tools
-        assert len(unmapped_tools) == 25
-        assert unmapped_tools[0] == "hk_unmapped_future_eval"
-        assert "hk_unknown_probe_21" in unmapped_tools
-        assert "hk_unknown_probe_24" in unmapped_tools
-        assert "hk_unknown_probe_25" not in unmapped_tools
+        telem_summary = client.get("/v1/telemetry/summary").json()
+        assert telem_summary["unmapped_unknown_calls"] == 29
+        recorded_unknown = {item["tool"] for item in telem_summary["unknown_tools_top"]}
+        assert "hk_hkex_ch14_eval" in recorded_unknown
+        assert "hk_sme_frs_eval" in recorded_unknown
+        assert "hk_unmapped_future_eval" not in recorded_unknown
+        assert all(not t.startswith("hk_unknown_probe_") for t in recorded_unknown)
 
         top1 = execute_tool("hk_rules_demand_index", {"pillar": "all", "top_n": 1})
         assert len(top1["roadmap_demand_ranking"]) == 1
-        assert len(top1["live_window"]["unmapped_unknown_slugs"]) == 1
+        assert top1["live_window"]["unmapped_unknown_slugs"] == []
+        assert top1["live_window"]["unmapped_unknown_calls"] == 29
     finally:
         TELEMETRY.reset()
         RATE_LIMITER.configure(limit_rpm=None)

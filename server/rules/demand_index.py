@@ -113,11 +113,7 @@ def handle_demand_index(arguments: dict[str, Any]) -> dict[str, Any]:
     stale_rate_bps = (stale_fired * 10_000) // total_calls if total_calls > 0 else 0
 
     unknown_counts = mcp_server.TELEMETRY.unknown_tool_counts_snapshot()
-    all_catalog_slugs: set[str] = {
-        slug
-        for slugs in CANDIDATE_SLUGS_BY_CHAPTER.values()
-        for slug in slugs
-    }
+    unmapped_unknown_calls = int(telem.get("unmapped_unknown_calls", 0))
 
     ranked_chapters: list[dict[str, Any]] = []
     for mod in _load_roadmap_modules():
@@ -128,7 +124,13 @@ def handle_demand_index(arguments: dict[str, Any]) -> dict[str, Any]:
             continue
         if pillar_filter != "all" and entry_pillar != pillar_filter:
             continue
-        slugs = list(CANDIDATE_SLUGS_BY_CHAPTER.get(cid, ()))
+        raw_slugs = mod.get("candidate_slugs")
+        source_slugs = raw_slugs if isinstance(raw_slugs, list) else CANDIDATE_SLUGS_BY_CHAPTER.get(cid, ())
+        slugs = [
+            s
+            for s in source_slugs
+            if isinstance(s, str) and s not in mcp_server.KNOWN_TOOL_NAMES
+        ]
         observed_hits = sum(unknown_counts.get(s, 0) for s in slugs)
         ranked_chapters.append(
             {
@@ -143,11 +145,6 @@ def handle_demand_index(arguments: dict[str, Any]) -> dict[str, Any]:
         )
 
     ranked_chapters.sort(key=lambda r: (-int(r["observed_unfulfilled_calls"]), str(r["chapter_id"])))
-    unmapped_unknown = [
-        {"tool": slug, "count": cnt}
-        for slug, cnt in sorted(unknown_counts.items(), key=lambda kv: (-kv[1], kv[0]))
-        if slug not in all_catalog_slugs
-    ][:top_n]
 
     calls_by_tool = telem.get("calls_by_tool", {})
     ranked_live_tools = [
@@ -179,7 +176,8 @@ def handle_demand_index(arguments: dict[str, Any]) -> dict[str, Any]:
             "stale_weight_warnings_fired": stale_fired,
             "stale_trap_rate_bps": stale_rate_bps,
             "top_live_tools": ranked_live_tools[:top_n],
-            "unmapped_unknown_slugs": unmapped_unknown,
+            "unmapped_unknown_calls": unmapped_unknown_calls,
+            "unmapped_unknown_slugs": [],
         },
         "roadmap_demand_ranking": ranked_chapters[:top_n],
         "fact_provenance": [],

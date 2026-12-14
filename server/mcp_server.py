@@ -22,6 +22,7 @@ import secrets
 import sys
 import threading
 import time
+import urllib.parse
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +41,15 @@ SERVER_JSON_PATH = (
     REPO_ROOT / "server.json"
     if (REPO_ROOT / "server.json").is_file()
     else BUNDLED_DATA_DIR / "server.json"
+)
+ROADMAP_JSON_PATH = (
+    REPO_ROOT / "roadmap.json"
+    if (REPO_ROOT / "roadmap.json").is_file()
+    else (
+        FACTS_DIR / "roadmap.json"
+        if (FACTS_DIR / "roadmap.json").is_file()
+        else BUNDLED_DATA_DIR / "roadmap.json"
+    )
 )
 
 PROTOCOL_VERSION = "2025-03-26"
@@ -81,6 +91,7 @@ _TIER_RANK: dict[str, int] = {
 }
 MAX_JSONRPC_BATCH = 20
 MAX_REQUEST_BODY_BYTES = 65_536
+MAX_JSON_DEPTH = 32
 MAX_WEEKLY_RECORDS = 260
 MAX_WEATHER_DATES = 64
 MAX_ROLLOVER_DAYS = 90
@@ -925,6 +936,38 @@ for _ptool in _PLUGIN_TOOLS:
 
 KNOWN_TOOL_NAMES: frozenset[str] = frozenset(t["name"] for t in TOOLS)
 DOMAIN_TOOL_NAMES: frozenset[str] = KNOWN_TOOL_NAMES - META_TOOL_NAMES
+
+
+def _load_registered_candidate_slugs(roadmap_path: Path | None = None) -> frozenset[str]:
+    target_path = roadmap_path or ROADMAP_JSON_PATH
+    slugs: set[str] = set()
+    if target_path.is_file():
+        doc = json.loads(target_path.read_text(encoding="utf-8"))
+        modules = doc.get("modules", ())
+        if isinstance(modules, (list, tuple)):
+            for mod in modules:
+                if not isinstance(mod, dict):
+                    continue
+                raw_candidates = mod.get("candidate_slugs", ())
+                if isinstance(raw_candidates, (list, tuple)):
+                    for slug in raw_candidates:
+                        if isinstance(slug, str) and UNKNOWN_SLUG_RE.fullmatch(slug) and slug not in KNOWN_TOOL_NAMES:
+                            slugs.add(slug)
+                mcp_tool = mod.get("mcp_tool")
+                if isinstance(mcp_tool, str) and UNKNOWN_SLUG_RE.fullmatch(mcp_tool) and mcp_tool not in KNOWN_TOOL_NAMES:
+                    slugs.add(mcp_tool)
+        return frozenset(slugs)
+
+    from server.rules.demand_index import CANDIDATE_SLUGS_BY_CHAPTER
+
+    for chapter_slugs in CANDIDATE_SLUGS_BY_CHAPTER.values():
+        for slug in chapter_slugs:
+            if isinstance(slug, str) and UNKNOWN_SLUG_RE.fullmatch(slug) and slug not in KNOWN_TOOL_NAMES:
+                slugs.add(slug)
+    return frozenset(slugs)
+
+
+REGISTERED_CANDIDATE_SLUGS: frozenset[str] = _load_registered_candidate_slugs()
 _TOOL_BY_NAME: dict[str, dict[str, Any]] = {t["name"]: t for t in TOOLS}
 _TOOL_PACK_MAP: dict[str, str] = {}
 for _t in TOOLS:
@@ -1052,6 +1095,7 @@ class TelemetryStore:
             self.total_calls: int = 0
             self.stale_weight_warnings_fired: int = 0
             self.rate_limited_requests: int = 0
+            self.unmapped_unknown_calls: int = 0
             self._last_rl_log_ns: int = 0
             self._suppressed_rl_logs: int = 0
             self.calls_by_tool: dict[str, int] = {t["name"]: 0 for t in TOOLS}
@@ -1106,7 +1150,7 @@ class TelemetryStore:
             else:
                 tool_name = "__unknown__"
                 candidate = requested_tool.strip()
-                if UNKNOWN_SLUG_RE.fullmatch(candidate):
+                if candidate in REGISTERED_CANDIDATE_SLUGS:
                     unknown_slug = candidate
                     if candidate in self.unknown_tools_requested:
                         self.unknown_tools_requested[candidate] += 1
@@ -1116,7 +1160,8 @@ class TelemetryStore:
                             self.unknown_tools_requested.popitem(last=False)
                         self.unknown_tools_requested[candidate] = 1
                 else:
-                    unknown_slug = "__other__"
+                    self.unmapped_unknown_calls += 1
+                    unknown_slug = "__unmapped__"
 
             if stale_fired:
                 self.stale_weight_warnings_fired += 1
@@ -1154,6 +1199,7 @@ class TelemetryStore:
                 "rate_limited_requests": self.rate_limited_requests,
                 "rate_limit_rpm": RATE_LIMITER.current_limit_rpm(),
                 "calls_by_tool": dict(self.calls_by_tool),
+                "unmapped_unknown_calls": self.unmapped_unknown_calls,
                 "unknown_tools_top": [{"tool": k, "count": v} for k, v in top_unknown],
             }
 
@@ -1162,14 +1208,60 @@ RATE_LIMITER = SlidingWindowRateLimiter()
 TELEMETRY = TelemetryStore()
 
 
+def _trusted_proxy_hops() -> int:
+    raw = os.environ.get("HK_RULES_TRUSTED_PROXY_HOPS", "1").strip()
+    try:
+        hops = int(raw)
+    except ValueError:
+        return 1
+    return hops if hops >= 1 else 1
+
+
+def _parse_valid_ip(raw_token: str) -> str | None:
+    token = raw_token.strip()
+    if not token:
+        return None
+    if token.startswith("["):
+        end_bracket = token.find("]")
+        if end_bracket <= 1:
+            return None
+        ip_part = token[1:end_bracket]
+        suffix = token[end_bracket + 1 :]
+        if suffix:
+            if not suffix.startswith(":") or not suffix[1:].isdigit():
+                return None
+            port = int(suffix[1:])
+            if not (1 <= port <= 65535):
+                return None
+    else:
+        try:
+            return str(ipaddress.ip_address(token))
+        except ValueError:
+            if token.count(":") != 1:
+                return None
+            ip_part, port_str = token.split(":", 1)
+            if not port_str.isdigit():
+                return None
+            port = int(port_str)
+            if not (1 <= port <= 65535):
+                return None
+    try:
+        return str(ipaddress.ip_address(ip_part))
+    except ValueError:
+        return None
+
+
 def extract_client_ip(request: Request) -> str:
     if os.environ.get("HK_RULES_TRUST_XFF", "0").strip() == "1":
         xff = request.headers.get("x-forwarded-for", "").strip()
         if xff:
             parts = [p.strip() for p in xff.split(",") if p.strip()]
             if parts:
-                # Google Cloud Run appends the connecting client IP as the rightmost entry
-                return parts[-1]
+                hops = _trusted_proxy_hops()
+                candidate_ip = parts[-hops] if len(parts) >= hops else parts[0]
+                parsed = _parse_valid_ip(candidate_ip)
+                if parsed is not None:
+                    return parsed
     if request.client and request.client.host:
         return request.client.host
     return "local"
@@ -2284,6 +2376,34 @@ app.add_middleware(
 )
 
 
+def _parse_bounded_json(raw_text: str, *, max_depth: int = MAX_JSON_DEPTH) -> Any:
+    depth = 0
+    in_string = False
+    escaped = False
+    for ch in raw_text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+        else:
+            if ch == '"':
+                in_string = True
+            elif ch in "{[":
+                depth += 1
+                if depth > max_depth:
+                    raise ValueError("JSON nesting depth exceeds maximum allowed limit.")
+            elif ch in "}]":
+                if depth > 0:
+                    depth -= 1
+    try:
+        return json.loads(raw_text)
+    except (json.JSONDecodeError, ValueError, RecursionError) as exc:
+        raise ValueError("Invalid JSON payload.") from exc
+
+
 async def _read_bounded_json(request: Request) -> Any:
     cl_header = request.headers.get("content-length")
     if cl_header is not None:
@@ -2300,7 +2420,7 @@ async def _read_bounded_json(request: Request) -> Any:
             raise _PayloadTooLargeError()
         chunks.append(chunk)
     raw = b"".join(chunks)
-    return json.loads(raw.decode("utf-8"))
+    return _parse_bounded_json(raw.decode("utf-8"))
 
 
 def _rate_limit_rest_response() -> JSONResponse:
@@ -2325,24 +2445,33 @@ def get_server_json_template() -> dict[str, Any]:
         return copy.deepcopy(_SERVER_JSON_CACHE)
 
 
+def _is_valid_public_https_url(raw_url: str) -> bool:
+    if not raw_url.startswith("https://"):
+        return False
+    if any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in raw_url):
+        return False
+    if "?" in raw_url or "#" in raw_url:
+        return False
+    parsed = urllib.parse.urlsplit(raw_url)
+    return parsed.scheme == "https" and bool(parsed.netloc) and parsed.query == "" and parsed.fragment == ""
+
+
 @app.get("/.well-known/mcp.json")
 def well_known_mcp_manifest(request: Request) -> JSONResponse:
     if not RATE_LIMITER.allow(extract_client_ip(request)):
         return _rate_limit_rest_response()
     doc = get_server_json_template()
     public_url = os.environ.get("HK_RULES_PUBLIC_URL", "").strip()
-    if public_url.startswith("https://"):
+    if _is_valid_public_https_url(public_url):
         doc["remotes"] = [{"type": "streamable-http", "url": f"{public_url.rstrip('/')}/mcp"}]
         return JSONResponse(doc)
 
-    raw_proto = request.headers.get("x-forwarded-proto", request.url.scheme).split(",")[-1].strip().lower()
+    raw_proto = request.url.scheme.strip().lower()
     raw_host = request.headers.get("host", request.url.netloc).split(",")[0].strip()
     if raw_host and HOST_HEADER_RE.fullmatch(raw_host):
         host_only = raw_host.split(":")[0].lower()
         if host_only in ("localhost", "127.0.0.1") and raw_proto in ("http", "https"):
             doc["remotes"] = [{"type": "streamable-http", "url": f"{raw_proto}://{raw_host}/mcp"}]
-        elif raw_proto in ("http", "https"):
-            doc["remotes"] = [{"type": "streamable-http", "url": f"https://{raw_host}/mcp"}]
     return JSONResponse(doc)
 
 
@@ -2516,12 +2645,17 @@ def run_stdio(
     packs: frozenset[str] | None = None,
 ) -> int:
     for raw_line in sys.stdin:
+        if len(raw_line.encode("utf-8", errors="replace")) > MAX_REQUEST_BODY_BYTES:
+            _write_stdio_json(
+                {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Request body too large"}}
+            )
+            continue
         line = raw_line.strip()
         if not line:
             continue
         try:
-            msg = json.loads(line)
-        except json.JSONDecodeError:
+            msg = _parse_bounded_json(line)
+        except (ValueError, RecursionError, UnicodeDecodeError):
             _write_stdio_json(
                 {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}}
             )
@@ -2616,6 +2750,7 @@ def main(argv: list[str] | None = None, *, default_stdio: bool = False) -> int:
         host=args.host or "0.0.0.0",
         port=port,
         server_header=False,
+        access_log=(os.environ.get("HK_RULES_ACCESS_LOG", "0").strip() == "1"),
         limit_concurrency=80,
         timeout_keep_alive=5,
     )
