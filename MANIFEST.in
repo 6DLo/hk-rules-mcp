@@ -5,6 +5,7 @@ include SKILL.md
 include pyproject.toml
 include setup.py
 include server.json
+include roadmap.json
 recursive-include facts *.json
 prune .cache
 prune .github

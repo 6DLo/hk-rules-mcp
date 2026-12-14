@@ -1,4 +1,4 @@
-"""Setuptools build hook bundling repo-root `facts/*.json` and `server.json` into wheels."""
+"""Setuptools build hook bundling repo-root `facts/*.json`, `server.json`, and `roadmap.json` into wheels."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from setuptools.command.build_py import build_py
 
 
 class BundleFactsBuildPy(build_py):
-    """Copy SHA-256-locked `facts/**/*.json` and `server.json` into `server/_data/` inside wheels."""
+    """Copy SHA-256-locked `facts/**/*.json`, `server.json`, and `roadmap.json` into `server/_data/` inside wheels."""
 
     def run(self) -> None:
         super().run()
@@ -37,6 +37,10 @@ class BundleFactsBuildPy(build_py):
                 shutil.copy2(src_file, dst_file)
 
         shutil.copy2(server_json_src, target_dir / "server.json")
+
+        roadmap_json_src = root / "roadmap.json"
+        if roadmap_json_src.is_file():
+            shutil.copy2(roadmap_json_src, target_dir / "roadmap.json")
 
 
 setup(cmdclass={"build_py": BundleFactsBuildPy})

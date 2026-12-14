@@ -1136,6 +1136,10 @@ class TelemetryStore:
             sys.stderr.write(json.dumps(event, separators=(",", ":")) + "\n")
             sys.stderr.flush()
 
+    def unknown_tool_counts_snapshot(self) -> dict[str, int]:
+        with self._lock:
+            return dict(self.unknown_tools_requested)
+
     def summary(self) -> dict[str, Any]:
         with self._lock:
             top_unknown = sorted(

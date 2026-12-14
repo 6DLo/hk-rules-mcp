@@ -1,0 +1,50 @@
+{
+  "vectors": [
+    {
+      "id": "demand_index_mit_all_pillars",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_rules_demand_index",
+      "input": {
+        "pillar": "all",
+        "top_n": 5
+      },
+      "expect": {
+        "license": "MIT",
+        "pii_policy": "zero_payload_values_recorded",
+        "regime_applied": "hk_agentic_statutory_demand_index_mit",
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "demand_index_mit_securities_wedge",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_rules_demand_index",
+      "input": {
+        "pillar": "securities",
+        "top_n": 5
+      },
+      "expect": {
+        "license": "MIT",
+        "pii_policy": "zero_payload_values_recorded",
+        "regime_applied": "hk_agentic_statutory_demand_index_mit",
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "demand_index_mit_accounting_wedge",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_rules_demand_index",
+      "input": {
+        "pillar": "accounting",
+        "top_n": 5,
+        "include_live": true
+      },
+      "expect": {
+        "license": "MIT",
+        "pii_policy": "zero_payload_values_recorded",
+        "regime_applied": "hk_agentic_statutory_demand_index_mit",
+        "verification_tier": "tier2_boundary_swept"
+      }
+    }
+  ]
+}
