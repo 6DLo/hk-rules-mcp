@@ -134,7 +134,9 @@ def test_ird_shared_cap_and_married_election_python_vs_lean_differential_parity(
     if binary is None:
         pytest.skip("Lean binary not built (--fast mode)")
 
-    # 1. Single-taxpayer engine.eval_tax("salaries", ..., qdap=q, tvc=t) vs Lean tax-joint (with zero spouse 2)
+    # 1. Single-taxpayer engine.eval_tax("salaries", ..., qdap=q, tvc=t) vs Lean tax-joint (with zero spouse 2).
+    #    The trailing "1" (spouse elects personal assessment separately) keeps spouse 1 on the basic allowance;
+    #    without it a zero-income spouse now gives spouse 1 the married person's allowance (issue #106).
     for ya, basic_allow in (("2025/26", 13_200_000), ("2026/27", 14_500_000)):
         for qdap in (0, 3_000_000, 5_999_999, 6_000_000, 7_000_000):
             for tvc in (0, 3_000_000, 6_000_001):
@@ -146,6 +148,7 @@ def test_ird_shared_cap_and_married_election_python_vs_lean_differential_parity(
                         ya,
                         f"50000000:2000000:{qdap}:{tvc}:0:0",
                         "0:0:0:0:0:0",
+                        "1",
                     ],
                     check=True,
                     text=True,
