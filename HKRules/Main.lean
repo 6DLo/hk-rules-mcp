@@ -277,11 +277,11 @@ private def resolveTaxJointYa (yaStr : String) : String × Nat :=
       (yaLabel, c)
     | none => ("2026/27", basicAllowance2026Cents)
 
-private def evalTaxJointCli (yaStr s1Spec s2Spec : String) : String :=
+private def evalTaxJointCli (yaStr s1Spec s2Spec : String) (spouseSeparatePA : Bool := false) : String :=
   let (yaLabel, basicAllow) := resolveTaxJointYa yaStr
   let s1 := parseSpouseSpec s1Spec
   let s2 := parseSpouseSpec s2Spec
-  let r := evalMarriedSalariesElection basicAllow s1 s2
+  let r := evalMarriedSalariesElection basicAllow s1 s2 spouseSeparatePA
   jObj [
     ("ok", jBool true),
     ("rule_id", jStr "ird.salaries_tax.joint_qdap_2026"),
@@ -306,7 +306,8 @@ private def evalTaxJointCli (yaStr s1Spec s2Spec : String) : String :=
       jStr "HKRules.Rules.IRD.Tax2026.qdap_tvc_shared_cap_monotone",
       jStr "HKRules.Rules.IRD.Tax2026.married_couple_combined_qdap_tvc_le_120k",
       jStr "HKRules.Rules.IRD.Tax2026.optimal_joint_or_separate_le_separate",
-      jStr "HKRules.Rules.IRD.Tax2026.joint_net_le_sum_separate_nets"
+      jStr "HKRules.Rules.IRD.Tax2026.joint_net_le_sum_separate_nets",
+      jStr "HKRules.Rules.IRD.Tax2026.single_earner_separate_married_allowance_example"
     ])
   ]
 
@@ -703,6 +704,9 @@ def main (args : List String) : IO UInt32 := do
     return 0
   | ["tax-joint", yaStr, s1Spec, s2Spec] =>
     IO.println (evalTaxJointCli yaStr s1Spec s2Spec)
+    return 0
+  | ["tax-joint", yaStr, s1Spec, s2Spec, paFlag] =>
+    IO.println (evalTaxJointCli yaStr s1Spec s2Spec (paFlag == "1"))
     return 0
   | ["nar1", catStr, bandStr] =>
     IO.println (evalNar1Cli catStr ((String.toNat? bandStr).getD 0))

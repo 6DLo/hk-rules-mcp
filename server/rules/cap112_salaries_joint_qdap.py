@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from server.engine import format_hkd
-from server.rules import fact_pin_for, load_fact_json, req_enum, req_int
+from server.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_int
 
 FACT_FILE = "facts/ird_salaries_deductions_2026.json"
 YEARS_OF_ASSESSMENT: tuple[str, ...] = ("2025/26", "2026/27")
@@ -17,6 +17,7 @@ LEAN_THEOREMS = [
     "HKRules.Rules.IRD.Tax2026.married_couple_combined_qdap_tvc_le_120k",
     "HKRules.Rules.IRD.Tax2026.optimal_joint_or_separate_le_separate",
     "HKRules.Rules.IRD.Tax2026.joint_net_le_sum_separate_nets",
+    "HKRules.Rules.IRD.Tax2026.single_earner_separate_married_allowance_example",
 ]
 
 TOOLS: list[dict[str, Any]] = [
@@ -100,6 +101,14 @@ TOOLS: list[dict[str, Any]] = [
                     "minimum": 0,
                     "description": "Spouse 2 additional personal allowances beyond basic allowance in HK cents (default 0).",
                 },
+                "spouse_separate_personal_assessment": {
+                    "type": "boolean",
+                    "description": (
+                        "Set true if the spouse with no salaries income elects Personal Assessment separately; "
+                        "the earning spouse then cannot claim the married person's allowance under separate "
+                        "taxation (default false)."
+                    ),
+                },
             },
             "required": ["spouse1_gross_income_cents", "spouse2_gross_income_cents"],
         },
@@ -139,6 +148,7 @@ def eval_salaries_joint_qdap(
     spouse2_tvc_cents: int = 0,
     spouse2_other_deductions_cents: int = 0,
     spouse2_extra_allowances_cents: int = 0,
+    spouse_separate_personal_assessment: bool = False,
 ) -> dict[str, Any]:
     if year_of_assessment not in YEARS_OF_ASSESSMENT:
         raise ValueError(f"Unsupported year_of_assessment {year_of_assessment!r}; expected one of {YEARS_OF_ASSESSMENT}.")
@@ -182,8 +192,13 @@ def eval_salaries_joint_qdap(
     net1 = max(0, spouse1_gross_income_cents - d1)
     net2 = max(0, spouse2_gross_income_cents - d2)
 
-    allow1 = basic_allowance_cents + spouse1_extra_allowances_cents
-    allow2 = basic_allowance_cents + spouse2_extra_allowances_cents
+    # Cap. 112 s.29(1)(b) (YA 2018/19+): under separate taxation the earning spouse may claim the married
+    # person's allowance when the other spouse has no income chargeable to salaries tax and did not elect
+    # personal assessment separately.
+    s1_married_alone = spouse2_gross_income_cents == 0 and spouse1_gross_income_cents > 0 and not spouse_separate_personal_assessment
+    s2_married_alone = spouse1_gross_income_cents == 0 and spouse2_gross_income_cents > 0 and not spouse_separate_personal_assessment
+    allow1 = (married_allowance_cents if s1_married_alone else basic_allowance_cents) + spouse1_extra_allowances_cents
+    allow2 = (married_allowance_cents if s2_married_alone else basic_allowance_cents) + spouse2_extra_allowances_cents
     tax1 = min(
         _prog_cents(max(0, net1 - allow1), prog_bands, prog_rates),
         _std_cents(net1, std_tier1_ceil, std_tier1_pct, std_tier2_pct),
@@ -218,6 +233,9 @@ def eval_salaries_joint_qdap(
         ),
         "spouse1_capped_qdap_tvc_cents": q1,
         "spouse2_capped_qdap_tvc_cents": q2,
+        "spouse1_separate_allowance_cents": allow1,
+        "spouse2_separate_allowance_cents": allow2,
+        "spouse_separate_personal_assessment": spouse_separate_personal_assessment,
         "spouse1_separate_tax_cents": tax1,
         "spouse2_separate_tax_cents": tax2,
         "separate_total_tax_cents": sep_total,
@@ -272,6 +290,7 @@ def handle_hk_salaries_joint_qdap_eval(arguments: dict[str, Any]) -> dict[str, A
         spouse2_tvc_cents=req_int(arguments, "spouse2_tvc_cents", default=0, min_val=0),
         spouse2_other_deductions_cents=req_int(arguments, "spouse2_other_deductions_cents", default=0, min_val=0),
         spouse2_extra_allowances_cents=req_int(arguments, "spouse2_extra_allowances_cents", default=0, min_val=0),
+        spouse_separate_personal_assessment=req_bool(arguments, "spouse_separate_personal_assessment", default=False),
     )
 
 
