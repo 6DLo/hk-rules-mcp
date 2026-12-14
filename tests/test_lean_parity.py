@@ -109,10 +109,10 @@ def test_cap117_python_vs_lean_differential_parity() -> None:
 
 def test_cap57_468_python_vs_lean_differential_parity() -> None:
     schedules = [
-        ([("2026-02-01", 200), ("2026-02-08", 200), ("2026-02-15", 180), ("2026-02-22", 100)], 0),
-        ([("2026-02-01", 100), ("2026-02-08", 100), ("2026-02-15", 500), ("2026-02-22", 200)], 0),
-        ([("2026-02-01", 100), ("2026-02-08", 100), ("2026-02-15", 500), ("2026-02-22", 200)], 3),
-        ([("2026-01-17", 175), ("2026-01-18", 175)], 0),
+        ([("2026-01-31", 200), ("2026-02-07", 200), ("2026-02-14", 180), ("2026-02-21", 100)], 0),
+        ([("2026-01-31", 100), ("2026-02-07", 100), ("2026-02-14", 500), ("2026-02-21", 200)], 0),
+        ([("2026-01-31", 100), ("2026-02-07", 100), ("2026-02-14", 500), ("2026-02-21", 200)], 3),
+        ([("2026-01-17", 175), ("2026-01-24", 175)], 0),
     ]
     for pairs, prior in schedules:
         recs = [{"week_end_date": d, "hours_tenths": t} for d, t in pairs]
@@ -121,6 +121,25 @@ def test_cap57_468_python_vs_lean_differential_parity() -> None:
         ln_res = invoke_lean(["emp468", spec, str(prior)])
         assert py_res["week_verdicts"] == ln_res["week_verdicts"]
         assert py_res["is_continuous_contract"] == ln_res["is_continuous_contract"]
+
+    # Issue #107: prior_week_hours_tenths feed the 68-hour window for the first 3 records.
+    sub17 = [("2026-01-31", 100), ("2026-02-07", 100), ("2026-02-14", 200), ("2026-02-21", 200)]
+    for prior, prior_hours in (
+        (52, []),
+        (52, [200]),
+        (52, [200, 200]),
+        (52, [200, 200, 180]),
+        (52, [200, 200, 170]),
+        (2, [300, 300]),
+        (1, [400]),
+        (3, [0, 0, 0]),
+    ):
+        recs = [{"week_end_date": d, "hours_tenths": t} for d, t in sub17]
+        spec = ",".join(f"{d}:{t}" for d, t in sub17)
+        py_res = engine.eval_emp468(recs, prior, prior_hours)
+        ln_res = invoke_lean(["emp468", spec, str(prior), ",".join(str(h) for h in prior_hours)])
+        assert py_res["week_verdicts"] == ln_res["week_verdicts"], (prior, prior_hours)
+        assert py_res["is_continuous_contract"] == ln_res["is_continuous_contract"], (prior, prior_hours)
 
 
 def test_cap117_stamping_rollover_python_vs_lean_differential_parity() -> None:

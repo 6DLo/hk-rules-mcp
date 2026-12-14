@@ -83,15 +83,15 @@
     {
       "id": "trap_05_cap57_468_note1_first_3_weeks_exclusion",
       "category": "Cap. 57 '468' Continuous Contract (Note 1 New-Hire Trap)",
-      "question": "A brand-new part-time employee in Hong Kong (0 prior weeks with the employer) works the following hours in their first 4 consecutive weeks: week ending 2026-02-01 (10.0h), 2026-02-08 (10.0h), 2026-02-15 (50.0h), and 2026-02-22 (20.0h), totaling 90.0 hours. Under the Employment Ordinance (Cap. 57) First Schedule '468' rule effective 18 January 2026 (including Note 1 on the first 3 weeks of employment), has the employee established a Continuous Contract (4 consecutive qualifying weeks) by 2026-02-22? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
+      "question": "A brand-new part-time employee in Hong Kong (0 prior weeks with the employer) works the following hours in their first 4 consecutive weeks: week ending 2026-01-31 (10.0h), 2026-02-07 (10.0h), 2026-02-14 (50.0h), and 2026-02-21 (20.0h), totaling 90.0 hours. Under the Employment Ordinance (Cap. 57) First Schedule '468' rule effective 18 January 2026 (including Note 1 on the first 3 weeks of employment), has the employee established a Continuous Contract (4 consecutive qualifying weeks) by 2026-02-21? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
       "answer_type": "bool",
       "mcp_tool": "hk_employment_eval",
       "mcp_args": {
         "weekly_records": [
-          { "week_end_date": "2026-02-01", "hours_tenths": 100 },
-          { "week_end_date": "2026-02-08", "hours_tenths": 100 },
-          { "week_end_date": "2026-02-15", "hours_tenths": 500 },
-          { "week_end_date": "2026-02-22", "hours_tenths": 200 }
+          { "week_end_date": "2026-01-31", "hours_tenths": 100 },
+          { "week_end_date": "2026-02-07", "hours_tenths": 100 },
+          { "week_end_date": "2026-02-14", "hours_tenths": 500 },
+          { "week_end_date": "2026-02-21", "hours_tenths": 200 }
         ],
         "prior_employment_weeks": 0
       },
@@ -104,15 +104,15 @@
     {
       "id": "trap_06_cap57_468_week4_rolling_rescue",
       "category": "Cap. 57 '468' Continuous Contract (Week 4 Dip Rescue)",
-      "question": "An employee in Hong Kong (0 prior weeks) works 20.0h (week ending 2026-02-01), 20.0h (2026-02-08), 18.0h (2026-02-15), and 10.0h (2026-02-22). Under Cap. 57 effective 18 January 2026, has the employee established a Continuous Contract by 2026-02-22? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
+      "question": "An employee in Hong Kong (0 prior weeks) works 20.0h (week ending 2026-01-31), 20.0h (2026-02-07), 18.0h (2026-02-14), and 10.0h (2026-02-21). Under Cap. 57 effective 18 January 2026, has the employee established a Continuous Contract by 2026-02-21? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
       "answer_type": "bool",
       "mcp_tool": "hk_employment_eval",
       "mcp_args": {
         "weekly_records": [
-          { "week_end_date": "2026-02-01", "hours_tenths": 200 },
-          { "week_end_date": "2026-02-08", "hours_tenths": 200 },
-          { "week_end_date": "2026-02-15", "hours_tenths": 180 },
-          { "week_end_date": "2026-02-22", "hours_tenths": 100 }
+          { "week_end_date": "2026-01-31", "hours_tenths": 200 },
+          { "week_end_date": "2026-02-07", "hours_tenths": 200 },
+          { "week_end_date": "2026-02-14", "hours_tenths": 180 },
+          { "week_end_date": "2026-02-21", "hours_tenths": 100 }
         ],
         "prior_employment_weeks": 0
       },

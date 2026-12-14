@@ -55,14 +55,14 @@ def build_emp468_scenarios() -> list[dict[str, Any]]:
         {
             "title_zh": "第 4 週工時跌至 10h（4 週共 68h 成功補救）",
             "title_en": "Week-4 dip to 10h rescued by 68.0h 4-week sum",
-            "hours_label": "20h, 20h, 18h, 10h (>= 2026-02-01)",
-            "deep_link": "?tool=emp468&weeks=20,20,18,10&end=2026-02-01&prior=0#verifier",
+            "hours_label": "20h, 20h, 18h, 10h (>= 2026-01-31)",
+            "deep_link": "?tool=emp468&weeks=20,20,18,10&end=2026-01-31&prior=0#verifier",
             "args": {
                 "weekly_records": [
-                    {"week_end_date": "2026-02-01", "hours_tenths": 200},
-                    {"week_end_date": "2026-02-08", "hours_tenths": 200},
-                    {"week_end_date": "2026-02-15", "hours_tenths": 180},
-                    {"week_end_date": "2026-02-22", "hours_tenths": 100},
+                    {"week_end_date": "2026-01-31", "hours_tenths": 200},
+                    {"week_end_date": "2026-02-07", "hours_tenths": 200},
+                    {"week_end_date": "2026-02-14", "hours_tenths": 180},
+                    {"week_end_date": "2026-02-21", "hours_tenths": 100},
                 ],
                 "prior_employment_weeks": 0,
             },
@@ -71,13 +71,13 @@ def build_emp468_scenarios() -> list[dict[str, Any]]:
             "title_zh": "新入職首 3 週「註 1」陷阱（共 90h 仍不獲追溯）",
             "title_en": "Note 1 first-3-weeks new-hire trap (90h total still fails)",
             "hours_label": "10h, 10h, 50h, 20h (prior=0)",
-            "deep_link": "?tool=emp468&weeks=10,10,50,20&end=2026-02-01&prior=0#verifier",
+            "deep_link": "?tool=emp468&weeks=10,10,50,20&end=2026-01-31&prior=0#verifier",
             "args": {
                 "weekly_records": [
-                    {"week_end_date": "2026-02-01", "hours_tenths": 100},
-                    {"week_end_date": "2026-02-08", "hours_tenths": 100},
-                    {"week_end_date": "2026-02-15", "hours_tenths": 500},
-                    {"week_end_date": "2026-02-22", "hours_tenths": 200},
+                    {"week_end_date": "2026-01-31", "hours_tenths": 100},
+                    {"week_end_date": "2026-02-07", "hours_tenths": 100},
+                    {"week_end_date": "2026-02-14", "hours_tenths": 500},
+                    {"week_end_date": "2026-02-21", "hours_tenths": 200},
                 ],
                 "prior_employment_weeks": 0,
             },
@@ -100,14 +100,14 @@ def build_emp468_scenarios() -> list[dict[str, Any]]:
         {
             "title_zh": "新制每週穩定 17.0 小時（舊 418 不合資格，新 468 合資格）",
             "title_en": "Steady 17.0h/wk post-cutoff (fails old 418, passes 468)",
-            "hours_label": "17h, 17h, 17h, 17h (>= 2026-02-01)",
-            "deep_link": "?tool=emp468&weeks=17,17,17,17&end=2026-02-01&prior=0#verifier",
+            "hours_label": "17h, 17h, 17h, 17h (>= 2026-01-31)",
+            "deep_link": "?tool=emp468&weeks=17,17,17,17&end=2026-01-31&prior=0#verifier",
             "args": {
                 "weekly_records": [
-                    {"week_end_date": "2026-02-01", "hours_tenths": 170},
-                    {"week_end_date": "2026-02-08", "hours_tenths": 170},
-                    {"week_end_date": "2026-02-15", "hours_tenths": 170},
-                    {"week_end_date": "2026-02-22", "hours_tenths": 170},
+                    {"week_end_date": "2026-01-31", "hours_tenths": 170},
+                    {"week_end_date": "2026-02-07", "hours_tenths": 170},
+                    {"week_end_date": "2026-02-14", "hours_tenths": 170},
+                    {"week_end_date": "2026-02-21", "hours_tenths": 170},
                 ],
                 "prior_employment_weeks": 0,
             },
@@ -754,7 +754,7 @@ def build_outputs() -> dict[str, str]:
 ## Deterministic Browser URL Deep Links (DOM JSON Extraction via `#agent-receipt-json`)
 Browser agents can open `index.html` with query parameters to pre-compute any scenario and read the canonical JSON receipt from `<pre id="agent-receipt-json">`:
 - **Stamp Duty (`Cap. 117`)**: `./index.html?tool=stamp&kind=residential&price=105000000&date=2026-06-15`
-- **Employment `"468"` (`Cap. 57`)**: `./index.html?tool=emp468&weeks=20,20,18,10&end=2026-02-01&prior=0`
+- **Employment `"468"` (`Cap. 57`)**: `./index.html?tool=emp468&weeks=20,20,18,10&end=2026-01-31&prior=0`
 - **Salaries & Profits Tax (`IRD`)**: `./index.html?tool=tax&type=salaries&income=600000&mpf=30000&ded=0&allow=132000`
 - **Talent Visas (`ImmD`)**: `./index.html?tool=visa&scheme=ttps&income=2800000&uni=0&grad5=0&exp=0`
 - **Filing Deadlines & Holiday Rollover (`NAR1` / `Cap. 117`)**: `./index.html?tool=deadline&regime=cap622_nar1&anchor=2026-05-02&sub=2026-06-15&cat=private`

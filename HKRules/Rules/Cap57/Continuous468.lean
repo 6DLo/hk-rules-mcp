@@ -19,7 +19,21 @@ def legacy18h : Nat := 180
 def post2026_17h : Nat := 170
 def post2026_68h : Nat := 680
 
-def weekQualifies (weeks : Array WeekRecord) (idx : Nat) (priorEmploymentWeeks : Nat := 0) : Bool :=
+/-- Sum of the last `n` entries of `xs` (all of `xs` when `n ≥ xs.size`). -/
+def sumLastN (xs : Array Nat) (n : Nat) : Nat :=
+  (xs.toList.drop (xs.size - n)).foldl (· + ·) 0
+
+/-- Sum of the first `n` weekly hours of `weeks`. -/
+def sumFirstNTenths (weeks : Array WeekRecord) (n : Nat) : Nat :=
+  ((weeks.toList.take n).map (·.tenths)).foldl (· + ·) 0
+
+/--
+  `priorWeekHours` holds the hours of up to 3 weeks immediately before `weeks[0]` (oldest first).
+  For `idx < 3`, the 68-hour four-week window reaches back into those weeks; if they are not supplied
+  the week is treated as not qualifying (the Python receipt reports it as `undetermined`).
+-/
+def weekQualifies (weeks : Array WeekRecord) (idx : Nat) (priorEmploymentWeeks : Nat := 0)
+    (priorWeekHours : Array Nat := #[]) : Bool :=
   if h : idx < weeks.size then
     let rec_i := weeks[idx]
     let isPost2026 := YMD.le cap57Rule468Cutoff rec_i.weekEndDate
@@ -38,6 +52,8 @@ def weekQualifies (weeks : Array WeekRecord) (idx : Nat) (priorEmploymentWeeks :
           let w2 := weeks[idx - 1].tenths
           let w3 := rec_i.tenths
           w0 + w1 + w2 + w3 ≥ post2026_68h
+        else if 3 - idx ≤ priorWeekHours.size then
+          sumLastN priorWeekHours (3 - idx) + sumFirstNTenths weeks idx + rec_i.tenths ≥ post2026_68h
         else
           false
   else
@@ -50,10 +66,11 @@ structure EvalSummary where
   isContinuousContract : Bool
   deriving Repr, DecidableEq
 
-def evaluateSchedule (weeks : List WeekRecord) (priorEmploymentWeeks : Nat := 0) : EvalSummary :=
+def evaluateSchedule (weeks : List WeekRecord) (priorEmploymentWeeks : Nat := 0)
+    (priorWeekHours : Array Nat := #[]) : EvalSummary :=
   let arr := weeks.toArray
   let indices := List.range arr.size
-  let verdicts := indices.map (fun i => weekQualifies arr i priorEmploymentWeeks)
+  let verdicts := indices.map (fun i => weekQualifies arr i priorEmploymentWeeks priorWeekHours)
   let (cur, best) :=
     verdicts.foldl
       (fun (cur, best) ok =>
@@ -88,10 +105,10 @@ theorem legacy18h_implies_post2026_17h (t : Nat) (h : t ≥ legacy18h) :
   omega
 
 theorem note1_first_three_weeks_exclusion_trap :
-    let d1 : YMD := { year := 2026, month := 2, day := 1 }
-    let d2 : YMD := { year := 2026, month := 2, day := 8 }
-    let d3 : YMD := { year := 2026, month := 2, day := 15 }
-    let d4 : YMD := { year := 2026, month := 2, day := 22 }
+    let d1 : YMD := { year := 2026, month := 1, day := 31 }
+    let d2 : YMD := { year := 2026, month := 2, day := 7 }
+    let d3 : YMD := { year := 2026, month := 2, day := 14 }
+    let d4 : YMD := { year := 2026, month := 2, day := 21 }
     let sched : List WeekRecord := [
       { weekEndDate := d1, tenths := 100 },
       { weekEndDate := d2, tenths := 100 },
@@ -102,10 +119,10 @@ theorem note1_first_three_weeks_exclusion_trap :
   decide
 
 theorem rule468_rescues_week4_dip :
-    let d1 : YMD := { year := 2026, month := 2, day := 1 }
-    let d2 : YMD := { year := 2026, month := 2, day := 8 }
-    let d3 : YMD := { year := 2026, month := 2, day := 15 }
-    let d4 : YMD := { year := 2026, month := 2, day := 22 }
+    let d1 : YMD := { year := 2026, month := 1, day := 31 }
+    let d2 : YMD := { year := 2026, month := 2, day := 7 }
+    let d3 : YMD := { year := 2026, month := 2, day := 14 }
+    let d4 : YMD := { year := 2026, month := 2, day := 21 }
     let sched : List WeekRecord := [
       { weekEndDate := d1, tenths := 200 },
       { weekEndDate := d2, tenths := 200 },
@@ -118,9 +135,16 @@ theorem rule468_rescues_week4_dip :
 
 theorem straddle_cutoff_jan_18_2026 :
     let pre : List WeekRecord := [{ weekEndDate := { year := 2026, month := 1, day := 17 }, tenths := 175 }]
-    let post : List WeekRecord := [{ weekEndDate := { year := 2026, month := 1, day := 18 }, tenths := 175 }]
+    let post : List WeekRecord := [{ weekEndDate := { year := 2026, month := 1, day := 24 }, tenths := 175 }]
     (evaluateSchedule pre 0).weekVerdicts = [false] ∧
       (evaluateSchedule post 0).weekVerdicts = [true] := by
+  decide
+
+theorem prior_week_hours_resolve_first_week_68h_window :
+    let sched : List WeekRecord := [{ weekEndDate := { year := 2026, month := 2, day := 7 }, tenths := 100 }]
+    (evaluateSchedule sched 52 #[200, 200, 180]).weekVerdicts = [true] ∧
+      (evaluateSchedule sched 52 #[200, 200, 170]).weekVerdicts = [false] ∧
+      (evaluateSchedule sched 52).weekVerdicts = [false] := by
   decide
 
 end HKRules.Rules.Cap57.Continuous468

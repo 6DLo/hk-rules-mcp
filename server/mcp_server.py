@@ -403,7 +403,10 @@ TOOLS: list[dict[str, Any]] = [
                 },
                 "weekly_records": {
                     "type": "array",
-                    "description": "Chronological weeks with week_end_date (YYYY-MM-DD) and hours_tenths (17.5h = 175).",
+                    "description": (
+                        "Chronological weeks with week_end_date (YYYY-MM-DD, a Saturday; consecutive weeks exactly "
+                        "7 days apart) and hours_tenths (17.5h = 175)."
+                    ),
                     "items": {
                         "type": "object",
                         "properties": {
@@ -417,6 +420,16 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "integer",
                     "minimum": 0,
                     "description": "Number of weeks already employed by the same employer prior to weekly_records[0].",
+                },
+                "prior_week_hours_tenths": {
+                    "type": "array",
+                    "items": {"type": "integer", "minimum": 0, "maximum": 1680},
+                    "maxItems": 3,
+                    "description": (
+                        "Hours (tenths) worked in up to 3 weeks immediately before weekly_records[0], oldest first, "
+                        "used for the 68-hour four-week test on the first records. Without it, a sub-17h week "
+                        "needing those weeks is reported with evaluation_status='undetermined'."
+                    ),
                 },
             },
             "required": [],
@@ -1518,7 +1531,16 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             tenths = _req_int(rec, "hours_tenths", min_val=0, max_val=1680)
             records.append({"week_end_date": w_date, "hours_tenths": tenths})
         prior = _req_int(arguments, "prior_employment_weeks", default=0, min_val=0, max_val=5200)
-        res = engine.eval_emp468(records, prior)
+        raw_prior_hours = arguments.get("prior_week_hours_tenths")
+        prior_hours: list[int] = []
+        if raw_prior_hours is not None:
+            if not isinstance(raw_prior_hours, list) or len(raw_prior_hours) > 3:
+                raise ValueError("prior_week_hours_tenths must be a list of at most 3 integers.")
+            for idx, h in enumerate(raw_prior_hours):
+                if isinstance(h, bool) or not isinstance(h, int) or not (0 <= h <= 1680):
+                    raise ValueError(f"prior_week_hours_tenths[{idx}] must be an integer in 0..1680.")
+                prior_hours.append(h)
+        res = engine.eval_emp468(records, prior, prior_hours)
         res["fact_provenance"] = [fact_pin_for("facts/cap57_continuous_468_20260118.json")]
         return res
 

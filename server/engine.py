@@ -743,33 +743,70 @@ def eval_leave_smw(
     }
 
 
-def eval_emp468(weekly_records: list[dict[str, Any]], prior_weeks: int = 0) -> dict[str, Any]:
+def _validate_468_week_dates(parsed_keys: list[tuple[int, str]]) -> None:
+    """Issue #107: week_end_date values must be Saturdays in strictly consecutive +7-day order."""
+    prev: dt.date | None = None
+    for idx, (_, iso) in enumerate(parsed_keys):
+        d = dt.date.fromisoformat(iso)
+        if d.weekday() != 5:
+            raise ValueError(f"weekly_records[{idx}].week_end_date {iso} must be a Saturday (week ending Saturday).")
+        if prev is not None and (d - prev).days != 7:
+            raise ValueError(
+                f"weekly_records[{idx}].week_end_date {iso} must be exactly 7 days after "
+                f"weekly_records[{idx - 1}].week_end_date {prev.isoformat()} (no gaps, duplicates or reordering)."
+            )
+        prev = d
+
+
+def eval_emp468(
+    weekly_records: list[dict[str, Any]],
+    prior_weeks: int = 0,
+    prior_week_hours_tenths: list[int] | None = None,
+) -> dict[str, Any]:
     if prior_weeks < 0:
         raise ValueError("prior_employment_weeks must be non-negative.")
+    prior_hours = list(prior_week_hours_tenths or [])
+    if len(prior_hours) > 3:
+        raise ValueError("prior_week_hours_tenths accepts at most 3 weeks (the 3 Saturdays before weekly_records[0]).")
+    if len(prior_hours) > prior_weeks:
+        raise ValueError("prior_week_hours_tenths cannot cover more weeks than prior_employment_weeks.")
+    if any(h < 0 for h in prior_hours):
+        raise ValueError("prior_week_hours_tenths values must be non-negative.")
     parsed: list[tuple[int, int]] = []
+    parsed_keys: list[tuple[int, str]] = []
     for rec in weekly_records:
-        k, _ = parse_ymd_key(str(rec["week_end_date"]))
+        k, iso = parse_ymd_key(str(rec["week_end_date"]))
         tenths = int(rec["hours_tenths"])
         if tenths < 0:
             raise ValueError("hours_tenths must be non-negative.")
         parsed.append((k, tenths))
+        parsed_keys.append((k, iso))
+    _validate_468_week_dates(parsed_keys)
 
+    # verdicts: pessimistic (an undetermined week counts as not qualifying), matching the Lean model.
     verdicts: list[bool] = []
+    undetermined: list[int] = []
+    n_prior = len(prior_hours)
     for idx, (d_key, tenths) in enumerate(parsed):
         if d_key < 20260118:
             verdicts.append(tenths >= 180)
         elif tenths >= 170:
             verdicts.append(True)
-        elif prior_weeks + idx < 3 or idx < 3:
+        elif prior_weeks + idx < 3:
+            # First Schedule Note 1: no 4-week window inside the first 3 weeks of employment.
             verdicts.append(False)
-        else:
-            w_sum = (
-                parsed[idx - 3][1]
-                + parsed[idx - 2][1]
-                + parsed[idx - 1][1]
-                + tenths
-            )
+        elif idx >= 3:
+            w_sum = parsed[idx - 3][1] + parsed[idx - 2][1] + parsed[idx - 1][1] + tenths
             verdicts.append(w_sum >= 680)
+        else:
+            need = 3 - idx
+            if need <= n_prior:
+                w_sum = sum(prior_hours[n_prior - need :]) + sum(t for _, t in parsed[:idx]) + tenths
+                verdicts.append(w_sum >= 680)
+            else:
+                # Employed long enough for the 68-hour test, but the preceding weeks' hours are unknown.
+                verdicts.append(False)
+                undetermined.append(idx)
 
     cur = best = 0
     for ok in verdicts:
@@ -789,7 +826,14 @@ def eval_emp468(weekly_records: list[dict[str, Any]], prior_weeks: int = 0) -> d
         else:
             leg_cur = 0
 
-    return {
+    optimistic = [True if i in undetermined else v for i, v in enumerate(verdicts)]
+    opt_cur = opt_best = 0
+    for ok in optimistic:
+        opt_cur = opt_cur + 1 if ok else 0
+        opt_best = max(opt_best, opt_cur)
+    status = "undetermined" if (best >= 4) != (opt_best >= 4) else "determined"
+
+    res: dict[str, Any] = {
         "ok": True,
         "rule_id": "cap57.continuous_contract.468",
         "verification_tier": "tier3_lean4_proved",
@@ -801,13 +845,27 @@ def eval_emp468(weekly_records: list[dict[str, Any]], prior_weeks: int = 0) -> d
         "current_consecutive_streak": cur,
         "is_continuous_contract": best >= 4,
         "legacy_418_would_qualify": leg_best >= 4,
+        "prior_week_hours_tenths": prior_hours,
+        "undetermined_week_indices": undetermined,
+        "evaluation_status": status,
         "lean_theorems": [
             "HKRules.Rules.Cap57.Continuous468.legacy18h_implies_post2026_17h",
             "HKRules.Rules.Cap57.Continuous468.note1_first_three_weeks_exclusion_trap",
             "HKRules.Rules.Cap57.Continuous468.rule468_rescues_week4_dip",
             "HKRules.Rules.Cap57.Continuous468.straddle_cutoff_jan_18_2026",
+            "HKRules.Rules.Cap57.Continuous468.prior_week_hours_resolve_first_week_68h_window",
         ],
     }
+    if status == "undetermined":
+        res["undetermined_warning"] = (
+            "The 68-hour four-week test for weekly_records "
+            f"{undetermined} needs the hours of the immediately preceding week(s), which fall before "
+            "weekly_records[0]. prior_employment_weeks shows the employee was already employed then, so the "
+            "result depends on those hours: pass prior_week_hours_tenths (up to the 3 Saturdays before "
+            "weekly_records[0], oldest first) to resolve it. is_continuous_contract is reported treating those "
+            "weeks as not qualifying."
+        )
+    return res
 
 
 SP_LSP_TRANSITION_DATE_KEY = 20250501
