@@ -239,12 +239,12 @@ def test_hk_rules_compare_side_by_side_and_bounds() -> None:
                     },
                 },
                 {
-                    "label": "tier2_rates",
-                    "rule_id": "hk_property_rates_eval",
+                    "label": "tier2_stock",
+                    "rule_id": "hk_stamp_duty_eval",
                     "arguments": {
-                        "tenement_type": "domestic",
-                        "annual_rateable_value_cents": 60_000_000,
-                        "quarter_start_date": "2026-04-01",
+                        "instrument_type": "stock",
+                        "consideration_cents": 60_000_000,
+                        "execution_date": "2026-06-15",
                     },
                 },
             ]
@@ -319,11 +319,11 @@ def test_hk_rules_audit_draft_drift_tolerance_and_pii_safety(capsys: pytest.Capt
             },
             {
                 "claim_id": "c4_missing_field",
-                "rule_id": "hk_property_rates_eval",
+                "rule_id": "hk_stamp_duty_eval",
                 "arguments": {
-                    "tenement_type": "domestic",
-                    "annual_rateable_value_cents": 60_000_000,
-                    "quarter_start_date": "2026-04-01",
+                    "instrument_type": "stock",
+                    "consideration_cents": 60_000_000,
+                    "execution_date": "2026-06-15",
                 },
                 "asserted_field": "nonexistent.nested_field",
                 "claimed_value": "anything",
