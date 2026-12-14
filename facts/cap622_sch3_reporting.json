@@ -1,0 +1,23 @@
+{
+  "module": "cap622_sch3_reporting_exemption",
+  "ordinance_ref": "Companies Ordinance (Cap. 622) ss. 359-366A & Schedule 3 ss. 1-2",
+  "mixed_group_amendment_effective": "2019-02-01",
+  "thresholds": {
+    "small_private_revenue_max_cents": 10000000000,
+    "small_private_assets_max_cents": 10000000000,
+    "small_private_employees_max": 100,
+    "eligible_private_revenue_max_cents": 20000000000,
+    "eligible_private_assets_max_cents": 20000000000,
+    "eligible_private_employees_max": 100,
+    "eligible_private_min_voting_approval_bps": 7500,
+    "small_guarantee_revenue_max_cents": 2500000000,
+    "two_of_three_min_conditions": 2,
+    "standard_financial_year_months": 12
+  },
+  "s359_4_excluded_categories": [
+    "banking_cap155",
+    "sfc_licensed_cap571_part_v",
+    "insurer_other_than_sole_agent",
+    "deposit_taking_business"
+  ]
+}

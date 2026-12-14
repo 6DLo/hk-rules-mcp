@@ -1,0 +1,135 @@
+{
+  "vectors": [
+    {
+      "id": "cap622_sch3_synth_01_small_private_2of3_high_assets_still_passes",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap622_sch3_reporting_eval",
+      "input": {
+        "entity_type": "private",
+        "annual_revenue_cents": 10000000000,
+        "total_assets_cents": 50000000000,
+        "average_employees": 100,
+        "is_first_financial_year": true
+      },
+      "expect": {
+        "eligible": true,
+        "qualification_route": "small_private_company",
+        "member_approval_required": false,
+        "small_2of3_criteria_passed": 2,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap622_sch3_synth_02_eligible_private_200m_passes_with_75pct_zero_against",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap622_sch3_reporting_eval",
+      "input": {
+        "entity_type": "private",
+        "annual_revenue_cents": 18000000000,
+        "total_assets_cents": 19000000000,
+        "average_employees": 120,
+        "member_approval_voting_bps": 7500,
+        "any_member_voted_against_or_objected": false,
+        "is_first_financial_year": true
+      },
+      "expect": {
+        "eligible": true,
+        "qualification_route": "eligible_private_company_s360",
+        "member_approval_required": true,
+        "eligible_2of3_criteria_passed": 2,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap622_sch3_synth_03_s360_85pct_approval_blocked_by_single_objection",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap622_sch3_reporting_eval",
+      "input": {
+        "entity_type": "private",
+        "annual_revenue_cents": 15000000000,
+        "total_assets_cents": 15000000000,
+        "average_employees": 80,
+        "member_approval_voting_bps": 8500,
+        "any_member_voted_against_or_objected": true,
+        "is_first_financial_year": true
+      },
+      "expect": {
+        "eligible": false,
+        "qualification_route": "disqualified",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap622_sch3_synth_04_large_standalone_private_rescued_by_s359_1_b_unanimous",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap622_sch3_reporting_eval",
+      "input": {
+        "entity_type": "private",
+        "annual_revenue_cents": 50000000000,
+        "total_assets_cents": 60000000000,
+        "average_employees": 300,
+        "unanimous_written_member_agreement": true,
+        "is_member_of_corporate_group": false
+      },
+      "expect": {
+        "eligible": true,
+        "qualification_route": "standalone_private_unanimous_s359_1_b",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap622_sch3_synth_05_large_group_subsidiary_blocked_on_s359_1_b",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap622_sch3_reporting_eval",
+      "input": {
+        "entity_type": "private",
+        "annual_revenue_cents": 50000000000,
+        "total_assets_cents": 60000000000,
+        "average_employees": 300,
+        "unanimous_written_member_agreement": true,
+        "is_member_of_corporate_group": true
+      },
+      "expect": {
+        "eligible": false,
+        "qualification_route": "disqualified",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap622_sch3_synth_06_two_year_grace_retains_exemption_after_one_spike_year",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap622_sch3_reporting_eval",
+      "input": {
+        "entity_type": "private",
+        "annual_revenue_cents": 14000000000,
+        "total_assets_cents": 14000000000,
+        "average_employees": 90,
+        "is_first_financial_year": false,
+        "prior_year_qualification_route": "small_private",
+        "prior_year_size_met_small": true
+      },
+      "expect": {
+        "eligible": true,
+        "qualification_route": "small_private_company",
+        "two_year_transition_state": "retained_under_one_year_grace",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap622_sch3_synth_07_small_guarantee_25m_exact_pass",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap622_sch3_reporting_eval",
+      "input": {
+        "entity_type": "guarantee",
+        "annual_revenue_cents": 2500000000,
+        "is_first_financial_year": true
+      },
+      "expect": {
+        "eligible": true,
+        "qualification_route": "small_guarantee_company",
+        "member_approval_required": false,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    }
+  ]
+}

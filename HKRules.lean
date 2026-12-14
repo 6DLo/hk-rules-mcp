@@ -10,6 +10,8 @@ import HKRules.Rules.IRD.Tax2026
 import HKRules.Rules.ImmD.TalentVisas
 import HKRules.Rules.Cap581.DepositProtection
 import HKRules.Rules.IRD.FundRoundTrip2026
+import HKRules.Rules.Cap622.Sch3Reporting
+import HKRules.Rules.HKEX.Ch14Notifiable
 
 /-!
   Root library entrypoint importing every verified Hong Kong statutory module.

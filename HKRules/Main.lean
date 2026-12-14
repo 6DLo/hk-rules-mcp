@@ -20,6 +20,8 @@ open HKRules.Rules.IRD.Tax2026
 open HKRules.Rules.ImmD.TalentVisas
 open HKRules.Rules.Cap581.DepositProtection
 open HKRules.Rules.IRD.FundRoundTrip2026
+open HKRules.Rules.HKEX.Ch14Notifiable
+open HKRules.Rules.Cap622.Sch3Reporting
 
 private def evalStampCli (kind : String) (cents : Nat) (dateStr : String) (extraNat : Nat) : String :=
   let d := (parseISO dateStr).getD cap117Budget2026Cutoff
@@ -521,6 +523,145 @@ private def evalRoundtrip2026Cli
     ])
   ]
 
+private def jRatioEval (r : RatioEval) : String :=
+  if r.applicable then
+    jObj [
+      ("applicable", jBool true),
+      ("numerator", jNat r.numerator),
+      ("denominator", jNat r.denominator),
+      ("ratio_bps_floor", jNat r.ratioBpsFloor),
+      ("exact_divisible_bps", jBool r.exactDivisibleBps),
+      ("ge_5pct", jBool r.ge5pct),
+      ("ge_25pct", jBool r.ge25pct),
+      ("ge_50pct", jBool r.ge50pct),
+      ("ge_75pct", jBool r.ge75pct),
+      ("ge_100pct", jBool r.ge100pct)
+    ]
+  else
+    jObj [
+      ("applicable", jBool false),
+      ("reason", jStr r.reason)
+    ]
+
+private def evalHkexCh14Cli
+    (txTypeStr dateStr : String)
+    (subjAssets issAssets cons mcap subjFv subjRev issRev : Nat)
+    (profMode subjProfNat issProfNat newSh treasSh issSh flagsMask : Nat) : String :=
+  let fbit (k : Nat) : Bool := ((flagsMask >>> k) &&& 1) == 1
+  let txType : TxType := if txTypeStr == "disposal" then .disposal else .acquisition
+  let d := (parseISO dateStr).getD treasurySharesCutoff
+  let pState : ProfitInputState :=
+    if fbit 2 then .disregardedAnomalous
+    else if profMode == 0 then .notProvided
+    else if profMode == 1 then .lossOrZero
+    else .positive subjProfNat issProfNat
+  let inp : Ch14Input := {
+    txType := txType
+    txDate := d
+    subjectAssetsCents := subjAssets
+    issuerTotalAssetsCents := issAssets
+    considerationCents := cons
+    issuerMarketCap5dAvgCents := mcap
+    subjectAssetFairValueCents := subjFv
+    hasSignificantFvDisparity := fbit 0
+    subjectRevenueCents := subjRev
+    issuerRevenueCents := issRev
+    revenueNotApplicable := fbit 1
+    profitState := pState
+    considerationSharesIssued := newSh
+    treasurySharesTransferred := treasSh
+    issuerIssuedSharesExclTreasury := issSh
+    isOrdinaryCourseRevenueNature := fbit 3
+  }
+  let r := evalCh14 inp
+  jObj [
+    ("ok", jBool true),
+    ("rule_id", jStr "hkex.mb_ch14.notifiable_size_tests"),
+    ("verification_tier", jStr "tier3_lean4_proved"),
+    ("classification", jStr r.classification.toSlug),
+    ("is_notifiable", jBool r.isNotifiable),
+    ("announcement_required", jBool r.announcementRequired),
+    ("circular_required", jBool r.circularRequired),
+    ("shareholders_approval_required", jBool r.shareholdersApprovalRequired),
+    ("effective_consideration_cents", jNat r.effectiveConsiderationCents),
+    ("fv_disparity_override_applied", jBool r.fvDisparityOverrideApplied),
+    ("highest_applicable_ratio", jStr r.highestApplicableRatio),
+    ("highest_ratio_bps_floor", jNat r.highestRatioBpsFloor),
+    ("applicable_ratio_count", jNat r.applicableRatioCount),
+    ("exchange_consultation_or_alt_test_note", jBool r.exchangeConsultationOrAltTestNote),
+    ("ratios", jObj [
+      ("assets_ratio", jRatioEval r.assetsRatio),
+      ("profits_ratio", jRatioEval r.profitsRatio),
+      ("revenue_ratio", jRatioEval r.revenueRatio),
+      ("consideration_ratio", jRatioEval r.considerationRatio),
+      ("equity_capital_ratio", jRatioEval r.equityCapitalRatio)
+    ]),
+    ("lean_theorems", jArr [
+      jStr "HKRules.Rules.HKEX.Ch14Notifiable.ch14_ratio_threshold_monotone",
+      jStr "HKRules.Rules.HKEX.Ch14Notifiable.ch14_sub5pct_rounding_immunity",
+      jStr "HKRules.Rules.HKEX.Ch14Notifiable.ch14_vsd_75pct_asymmetry_below_vsa_100pct",
+      jStr "HKRules.Rules.HKEX.Ch14Notifiable.ch14_treasury_shares_sub5pct_triggers_share_transaction",
+      jStr "HKRules.Rules.HKEX.Ch14Notifiable.ch14_fv_disparity_consideration_monotone",
+      jStr "HKRules.Rules.HKEX.Ch14Notifiable.ch14_ordinary_course_revenue_always_exempt"
+    ])
+  ]
+
+private def evalCap622Sch3Cli
+    (entStr priorRouteStr : String)
+    (rev ast emp months voteBps flagsMask : Nat) : String :=
+  let fbit (k : Nat) : Bool := ((flagsMask >>> k) &&& 1) == 1
+  let ent : Sch3EntityType :=
+    if entStr == "private" then .privateCo
+    else if entStr == "guarantee" then .guaranteeCo
+    else .publicOrOther
+  let priorRoute : PriorQualRoute :=
+    match priorRouteStr with
+    | "small_private" => .smallPrivate
+    | "eligible_private" => .eligiblePrivate
+    | "small_guarantee" => .smallGuarantee
+    | "unanimous_s359_1_b" => .unanimousS359_1_b
+    | _ => .none
+  let inp : Sch3Input := {
+    entityType := ent
+    annualRevenueCents := rev
+    totalAssetsCents := ast
+    averageEmployees := emp
+    accountingPeriodMonths := months
+    isGroup := fbit 0
+    isMemberOfCorporateGroup := fbit 1
+    isIneligibleRegulatedEntity := fbit 2
+    memberApprovalVotingBps := voteBps
+    anyMemberVotedAgainstOrObjected := fbit 3
+    unanimousWrittenMemberAgreement := fbit 4
+    isFirstFinancialYear := fbit 5
+    -- bit 6 reserved (formerly qualifiedInPriorYear, superseded by priorYearQualificationRoute)
+    priorYearQualificationRoute := priorRoute
+    priorYearSizeMetSmall := fbit 7
+    priorYearSizeMetEligible := fbit 8
+  }
+  let r := evalCap622Sch3 inp
+  jObj [
+    ("ok", jBool true),
+    ("rule_id", jStr "cap622.sch3.reporting_exemption"),
+    ("verification_tier", jStr "tier3_lean4_proved"),
+    ("eligible", jBool r.eligible),
+    ("qualification_route", jStr r.qualificationRoute),
+    ("member_approval_required", jBool r.memberApprovalRequired),
+    ("revenue_prorated_to_12m", jBool r.revenueProratedTo12m),
+    ("small_2of3_criteria_passed", jNat r.small2of3CriteriaPassed),
+    ("eligible_2of3_criteria_passed", jNat r.eligible2of3CriteriaPassed),
+    ("two_year_transition_state", jStr r.twoYearTransitionState),
+    ("lean_theorems", jArr [
+      jStr "HKRules.Rules.Cap622.Sch3Reporting.sch3_regulated_or_public_always_ineligible",
+      jStr "HKRules.Rules.Cap622.Sch3Reporting.sch3_small_private_antitone_in_metrics",
+      jStr "HKRules.Rules.Cap622.Sch3Reporting.sch3_small_size_implies_eligible_size",
+      jStr "HKRules.Rules.Cap622.Sch3Reporting.sch3_s360_single_objection_blocks_eligible_route",
+      jStr "HKRules.Rules.Cap622.Sch3Reporting.sch3_s359_1_b_blocked_for_group_members",
+      jStr "HKRules.Rules.Cap622.Sch3Reporting.sch3_two_year_grace_retains_single_spike_year",
+      jStr "HKRules.Rules.Cap622.Sch3Reporting.sch3_non_small_prior_route_requires_two_consecutive_years"
+    ])
+  ]
+
 private def emitBoundaryGrid : String :=
   let pricesHKD : List Nat := [
     3000000, 4000000, 4200000, 4323780, 4500000, 4600000, 4935480,
@@ -578,6 +719,35 @@ def main (args : List String) : IO UInt32 := do
   | ["roundtrip2026", catStr, bpsStr, flagsStr, loanStr, metalStr, otherStr] =>
     IO.println (evalRoundtrip2026Cli catStr ((String.toNat? bpsStr).getD 0) ((String.toNat? flagsStr).getD 0) ((String.toNat? loanStr).getD 0) ((String.toNat? metalStr).getD 0) ((String.toNat? otherStr).getD 0))
     return 0
+  | ["hkex-ch14", txTypeStr, dateStr, sAst, iAst, cons, mcap, sFv, sRev, iRev, pMode, sProf, iProf, nSh, tSh, iSh, flagsStr] =>
+    IO.println (evalHkexCh14Cli
+      txTypeStr dateStr
+      ((String.toNat? sAst).getD 0)
+      ((String.toNat? iAst).getD 1)
+      ((String.toNat? cons).getD 0)
+      ((String.toNat? mcap).getD 1)
+      ((String.toNat? sFv).getD 0)
+      ((String.toNat? sRev).getD 0)
+      ((String.toNat? iRev).getD 0)
+      ((String.toNat? pMode).getD 0)
+      ((String.toNat? sProf).getD 0)
+      ((String.toNat? iProf).getD 0)
+      ((String.toNat? nSh).getD 0)
+      ((String.toNat? tSh).getD 0)
+      ((String.toNat? iSh).getD 0)
+      ((String.toNat? flagsStr).getD 0))
+    return 0
+  | ["cap622-sch3", entStr, priorRouteStr, revStr, astStr, empStr, mStr, voteStr, flagsStr] =>
+    IO.println (evalCap622Sch3Cli
+      entStr
+      priorRouteStr
+      ((String.toNat? revStr).getD 0)
+      ((String.toNat? astStr).getD 0)
+      ((String.toNat? empStr).getD 0)
+      ((String.toNat? mStr).getD 12)
+      ((String.toNat? voteStr).getD 0)
+      ((String.toNat? flagsStr).getD 0))
+    return 0
   | ["sample-grid"] =>
     IO.println emitBoundaryGrid
     return 0
@@ -585,5 +755,5 @@ def main (args : List String) : IO UInt32 := do
     IO.println "{\"name\": \"hk-rules-mcp\", \"version\": \"0.1.0\", \"lean\": \"4.36.0\"}"
     return 0
   | _ =>
-    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|stamping30d|visa|dps|roundtrip2026|sample-grid|version> ..."
+    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|stamping30d|visa|dps|roundtrip2026|hkex-ch14|cap622-sch3|sample-grid|version> ..."
     return 1

@@ -55,3 +55,16 @@ import HKRules
 #print axioms HKRules.Rules.IRD.FundRoundTrip2026.specific_loan_20pct_isolates_non_loan_sleeves
 #print axioms HKRules.Rules.IRD.FundRoundTrip2026.roundtrip_investor_deemed_le_share
 #print axioms HKRules.Rules.IRD.FundRoundTrip2026.roundtrip_single_taxation_upper_bound
+#print axioms HKRules.Rules.HKEX.Ch14Notifiable.ch14_ratio_threshold_monotone
+#print axioms HKRules.Rules.HKEX.Ch14Notifiable.ch14_sub5pct_rounding_immunity
+#print axioms HKRules.Rules.HKEX.Ch14Notifiable.ch14_vsd_75pct_asymmetry_below_vsa_100pct
+#print axioms HKRules.Rules.HKEX.Ch14Notifiable.ch14_treasury_shares_sub5pct_triggers_share_transaction
+#print axioms HKRules.Rules.HKEX.Ch14Notifiable.ch14_fv_disparity_consideration_monotone
+#print axioms HKRules.Rules.HKEX.Ch14Notifiable.ch14_ordinary_course_revenue_always_exempt
+#print axioms HKRules.Rules.Cap622.Sch3Reporting.sch3_regulated_or_public_always_ineligible
+#print axioms HKRules.Rules.Cap622.Sch3Reporting.sch3_small_private_antitone_in_metrics
+#print axioms HKRules.Rules.Cap622.Sch3Reporting.sch3_small_size_implies_eligible_size
+#print axioms HKRules.Rules.Cap622.Sch3Reporting.sch3_s360_single_objection_blocks_eligible_route
+#print axioms HKRules.Rules.Cap622.Sch3Reporting.sch3_s359_1_b_blocked_for_group_members
+#print axioms HKRules.Rules.Cap622.Sch3Reporting.sch3_two_year_grace_retains_single_spike_year
+#print axioms HKRules.Rules.Cap622.Sch3Reporting.sch3_non_small_prior_route_requires_two_consecutive_years

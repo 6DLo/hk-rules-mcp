@@ -1,0 +1,128 @@
+{
+  "vectors": [
+    {
+      "id": "hkex_ch14_synth_01_sub5pct_cash_de_minimis",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch14_notifiable_eval",
+      "input": {
+        "transaction_type": "acquisition",
+        "transaction_date": "2026-09-15",
+        "subject_assets_cents": 499999999,
+        "issuer_total_assets_cents": 10000000000,
+        "consideration_cents": 400000000,
+        "issuer_market_cap_5d_avg_cents": 10000000000
+      },
+      "expect": {
+        "classification": "de_minimis_exempt",
+        "is_notifiable": false,
+        "announcement_required": false,
+        "highest_ratio_bps_floor": 499,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "hkex_ch14_synth_02_sub5pct_treasury_share_transaction",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch14_notifiable_eval",
+      "input": {
+        "transaction_type": "acquisition",
+        "transaction_date": "2026-09-15",
+        "subject_assets_cents": 300000000,
+        "issuer_total_assets_cents": 10000000000,
+        "consideration_cents": 300000000,
+        "issuer_market_cap_5d_avg_cents": 10000000000,
+        "treasury_shares_transferred": 2000000,
+        "issuer_issued_shares_excl_treasury": 100000000
+      },
+      "expect": {
+        "classification": "share_transaction",
+        "is_notifiable": true,
+        "announcement_required": true,
+        "shareholders_approval_required": false,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "hkex_ch14_synth_03_exact_5pct_discloseable",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch14_notifiable_eval",
+      "input": {
+        "transaction_type": "acquisition",
+        "transaction_date": "2026-10-01",
+        "subject_assets_cents": 500000000,
+        "issuer_total_assets_cents": 10000000000,
+        "consideration_cents": 450000000,
+        "issuer_market_cap_5d_avg_cents": 10000000000
+      },
+      "expect": {
+        "classification": "discloseable_transaction",
+        "announcement_required": true,
+        "circular_required": false,
+        "highest_ratio_bps_floor": 500,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "hkex_ch14_synth_04_80pct_acquisition_stays_major_not_vsa",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch14_notifiable_eval",
+      "input": {
+        "transaction_type": "acquisition",
+        "transaction_date": "2026-11-10",
+        "subject_assets_cents": 8000000000,
+        "issuer_total_assets_cents": 10000000000,
+        "consideration_cents": 7500000000,
+        "issuer_market_cap_5d_avg_cents": 10000000000
+      },
+      "expect": {
+        "classification": "major_transaction",
+        "circular_required": true,
+        "shareholders_approval_required": true,
+        "highest_ratio_bps_floor": 8000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "hkex_ch14_synth_05_75pct_disposal_triggers_vsd",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch14_notifiable_eval",
+      "input": {
+        "transaction_type": "disposal",
+        "transaction_date": "2026-11-10",
+        "subject_assets_cents": 7500000000,
+        "issuer_total_assets_cents": 10000000000,
+        "consideration_cents": 6000000000,
+        "issuer_market_cap_5d_avg_cents": 10000000000
+      },
+      "expect": {
+        "classification": "very_substantial_disposal",
+        "shareholders_approval_required": true,
+        "highest_ratio_bps_floor": 7500,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "hkex_ch14_synth_06_100pct_vsa_via_fv_disparity_override",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch14_notifiable_eval",
+      "input": {
+        "transaction_type": "acquisition",
+        "transaction_date": "2026-12-01",
+        "subject_assets_cents": 4000000000,
+        "issuer_total_assets_cents": 10000000000,
+        "consideration_cents": 5000000000,
+        "subject_asset_fair_value_cents": 10000000000,
+        "has_significant_fv_disparity": true,
+        "issuer_market_cap_5d_avg_cents": 10000000000
+      },
+      "expect": {
+        "classification": "very_substantial_acquisition",
+        "fv_disparity_override_applied": true,
+        "effective_consideration_cents": 10000000000,
+        "highest_applicable_ratio": "consideration_ratio",
+        "highest_ratio_bps_floor": 10000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    }
+  ]
+}

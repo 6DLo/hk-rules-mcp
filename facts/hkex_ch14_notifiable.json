@@ -1,0 +1,19 @@
+{
+  "module": "hkex_ch14_notifiable",
+  "rule_ref": "HKEX Main Board Listing Rules Ch. 14 (rr. 14.04, 14.06, 14.07, 14.15, 14.17, 14.20)",
+  "treasury_shares_effective_date": "2024-06-11",
+  "thresholds_pct": {
+    "share_or_discloseable_floor_pct": 5,
+    "major_transaction_floor_pct": 25,
+    "very_substantial_disposal_floor_pct": 75,
+    "very_substantial_acquisition_floor_pct": 100
+  },
+  "five_ratios": [
+    "assets_ratio",
+    "profits_ratio",
+    "revenue_ratio",
+    "consideration_ratio",
+    "equity_capital_ratio"
+  ],
+  "oct_2026_consultation_note": "HKEX Oct 2026 Phase 2 consultation proposed raising Major floor to 50%; 25% remains the active rulebook threshold."
+}

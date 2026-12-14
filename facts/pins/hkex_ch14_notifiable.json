@@ -1,0 +1,9 @@
+{
+  "file": "facts/hkex_ch14_notifiable.json",
+  "upstream_url": "https://en-rules.hkex.com.hk/rulebook/chapter-14-equity-securities-notifiable-transactions",
+  "authority_class": "hk_regulator_nonstatutory",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-13",
+  "sha256": "ba61a7c8b0741fc5fb020f8762ba9ac338b7a40787954da720aa7bb5518f27db",
+  "bytes": 685
+}
