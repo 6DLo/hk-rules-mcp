@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -26,7 +28,9 @@ jobs:
           cache: pip
 
       - name: Install Python dependencies
-        run: pip install -e ".[dev]"
+        run: |
+          pip install --no-cache-dir --require-hashes --no-deps -r requirements.lock -r requirements-dev.lock
+          pip install --no-cache-dir --no-build-isolation --no-deps -e .
 
       - name: Run zero-Lean fast integrity checks
         run: bash scripts/check.sh --fast
@@ -36,6 +40,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -63,7 +69,9 @@ jobs:
           "$HOME/.elan/bin/elan" show
 
       - name: Install Python dependencies
-        run: pip install -e ".[dev]"
+        run: |
+          pip install --no-cache-dir --require-hashes --no-deps -r requirements.lock -r requirements-dev.lock
+          pip install --no-cache-dir --no-build-isolation --no-deps -e .
 
       - name: Run full Lean 4 kernel + Python differential parity checks
         run: bash scripts/check.sh
@@ -73,6 +81,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Build runtime container
         run: docker build -t hk-rules-mcp:ci .

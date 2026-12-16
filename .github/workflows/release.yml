@@ -29,6 +29,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Verify tagged commit is reachable from origin/main
         if: startsWith(github.ref, 'refs/tags/')
@@ -41,9 +42,30 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      - name: Cache elan and Lean build artifacts
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.elan
+            .lake
+          key: ${{ runner.os }}-lean-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}
+
+      - name: Install elan (SHA-256 verified) and pinned Lean toolchain
+        run: |
+          if [ ! -x "$HOME/.elan/bin/elan" ]; then
+            ELAN_INIT="$(mktemp)"
+            curl -sSfL https://raw.githubusercontent.com/leanprover/elan/a39a93da45933cf1244b1cda1a300b5804366a15/elan-init.sh -o "$ELAN_INIT"
+            echo "4e745b036b1b79a11c88efd607032cf10bf81ed51eada7a8428078975cb26727  $ELAN_INIT" | sha256sum -c -
+            sh "$ELAN_INIT" -y --default-toolchain none
+            rm -f "$ELAN_INIT"
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" show
+
       - name: Install dev and packaging dependencies
         run: |
-          pip install -e ".[dev]" build==1.2.2.post1 twine==6.1.0
+          pip install --no-cache-dir --require-hashes --no-deps -r requirements.lock -r requirements-dev.lock -r requirements-release.lock
+          pip install --no-cache-dir --no-build-isolation --no-deps -e .
 
       - name: Verify tag matches pyproject.toml, server/__init__.py, and server.json
         id: check_version
@@ -74,13 +96,13 @@ jobs:
           print(f"Verified release version parity: v{ver}")
           EOF
 
-      - name: Run full Python & Registry verification gates
-        run: bash scripts/check.sh --fast
+      - name: Run full Lean 4, Python & Registry verification gates
+        run: bash scripts/check.sh
 
       - name: Build sdist and wheel distributions
         run: |
           rm -rf build dist
-          python3 -m build --sdist --wheel --outdir dist
+          python3 -m build --no-isolation --sdist --wheel --outdir dist
           twine check --strict dist/*
 
       - name: Smoke-test installed wheel in an isolated outside-repo virtualenv
@@ -89,7 +111,8 @@ jobs:
         run: |
           WHEEL_PATH="$(ls dist/*.whl)"
           python3 -m venv /tmp/hk-rules-wheel-venv
-          /tmp/hk-rules-wheel-venv/bin/pip install --no-cache-dir "$WHEEL_PATH"
+          /tmp/hk-rules-wheel-venv/bin/pip install --no-cache-dir --require-hashes --no-deps -r requirements.lock
+          /tmp/hk-rules-wheel-venv/bin/pip install --no-cache-dir --no-deps "$WHEEL_PATH"
           cd /tmp
           VER_OUT="$(/tmp/hk-rules-wheel-venv/bin/hk-rules-mcp --version)"
           echo "$VER_OUT"
@@ -142,6 +165,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Wait for PyPI metadata propagation before Registry verification
         env:
@@ -183,6 +208,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Download verified distribution artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

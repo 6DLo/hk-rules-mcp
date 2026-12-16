@@ -412,7 +412,10 @@ def test_lockfiles_pin_every_package_with_sha256_hashes_and_zero_overlap() -> No
 
     runtime_pins = parse_lockfile(REPO_ROOT / "requirements.lock")
     dev_pins = parse_lockfile(REPO_ROOT / "requirements-dev.lock")
+    release_pins = parse_lockfile(REPO_ROOT / "requirements-release.lock")
     assert not (set(runtime_pins) & set(dev_pins)), "Duplicate packages across requirements.lock and requirements-dev.lock"
+    assert not (set(runtime_pins) & set(release_pins)), "Duplicate packages across requirements.lock and requirements-release.lock"
+    assert not (set(dev_pins) & set(release_pins)), "Duplicate packages across requirements-dev.lock and requirements-release.lock"
 
     combined = set(runtime_pins) | set(dev_pins)
     name_prefix_re = re.compile(r"^\s*([A-Za-z0-9_.-]+)")
@@ -423,3 +426,56 @@ def test_lockfiles_pin_every_package_with_sha256_hashes_and_zero_overlap() -> No
         dep_name = name_prefix_re.match(dep).group(1).lower().replace("_", "-")
         assert dep_name in combined, f"Dev dependency {dep_name!r} missing from requirements-dev.lock"
     assert "build" in dev_pins
+    assert "twine" in release_pins
+
+
+def test_all_workflows_hardened_and_dependabot_configured() -> None:
+    workflows_dir = REPO_ROOT / ".github" / "workflows"
+    wf_files = sorted(workflows_dir.glob("*.yml"))
+    assert len(wf_files) >= 5
+    sha_pin_re = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}$")
+
+    for wf_path in wf_files:
+        text = wf_path.read_text(encoding="utf-8")
+        uses_targets = re.findall(r"^\s*-?\s*uses:\s*([^\s#]+)", text, re.MULTILINE)
+        for target in uses_targets:
+            assert sha_pin_re.match(target), f"Unpinned GitHub Action in {wf_path.name}: {target!r}"
+
+        # Every actions/checkout step must set persist-credentials: false.
+        lines = text.splitlines()
+        checkout_steps = 0
+        for idx, line in enumerate(lines):
+            m_checkout = re.match(r"^(\s*)-\s*uses:\s*actions/checkout@[0-9a-f]{40}\b", line)
+            if not m_checkout:
+                continue
+            checkout_steps += 1
+            base_indent = len(m_checkout.group(1))
+            step_lines = [line]
+            for follow in lines[idx + 1 :]:
+                stripped = follow.strip()
+                if not stripped or stripped.startswith("#"):
+                    step_lines.append(follow)
+                    continue
+                indent = len(follow) - len(follow.lstrip(" "))
+                if indent <= base_indent:
+                    break
+                step_lines.append(follow)
+            assert any("persist-credentials: false" in ln for ln in step_lines), (
+                f"Missing persist-credentials: false on actions/checkout in {wf_path.name} (line {idx + 1})"
+            )
+        assert checkout_steps >= 1, f"Expected actions/checkout in {wf_path.name}"
+
+        assert not re.search(r'pip install\s+-e\s+(?:\.|"\.\[dev\]")', text), (
+            f"Unpinned editable pip install remains in {wf_path.name}"
+        )
+
+    for gate_wf in ("deploy-cloudrun-hk.yml", "release.yml"):
+        gate_text = (workflows_dir / gate_wf).read_text(encoding="utf-8")
+        assert "bash scripts/check.sh\n" in gate_text or gate_text.rstrip().endswith("bash scripts/check.sh")
+        assert "check.sh --fast" not in gate_text, f"{gate_wf} must run full check.sh, not --fast"
+
+    dependabot_path = REPO_ROOT / ".github" / "dependabot.yml"
+    assert dependabot_path.is_file()
+    dependabot_text = dependabot_path.read_text(encoding="utf-8")
+    for ecosystem in ("github-actions", "docker", "pip"):
+        assert f'"{ecosystem}"' in dependabot_text or f"'{ecosystem}'" in dependabot_text or ecosystem in dependabot_text

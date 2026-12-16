@@ -6,19 +6,24 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: sync-1823-holidays
   cancel-in-progress: false
 
 jobs:
-  sync-holidays:
+  sync:
     name: Sync 1823 Public Holidays & Validate Lock
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.sync.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -38,17 +43,49 @@ jobs:
 
       - name: Install Python dependencies
         if: steps.sync.outputs.changed == 'true'
-        run: pip install -e ".[dev]"
+        run: |
+          pip install --no-cache-dir --require-hashes --no-deps -r requirements.lock -r requirements-dev.lock
+          pip install --no-cache-dir --no-build-isolation --no-deps -e .
 
       - name: Run zero-Lean fast integrity checks
         if: steps.sync.outputs.changed == 'true'
         run: bash scripts/check.sh --fast
 
-      - name: Commit and open/update PR for updated holiday snapshot
+      - name: Upload updated holiday snapshot artifact
         if: steps.sync.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: holidays-update
+          path: |
+            facts/hk_public_holidays.json
+            facts/lock.json
+          if-no-files-found: error
+
+  open-pr:
+    name: Open or Update Holiday Sync PR
+    needs: sync
+    if: needs.sync.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download updated holiday snapshot artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: holidays-update
+          path: ${{ runner.temp }}/holidays-update
+
+      - name: Commit and open/update PR for updated holiday snapshot
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          find "${{ runner.temp }}/holidays-update" -maxdepth 2 -name '*.json' -exec cp -f {} facts/ \;
+          gh auth setup-git
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B chore/sync-1823-holidays

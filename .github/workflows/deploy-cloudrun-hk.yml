@@ -9,6 +9,7 @@ on:
       - "facts/**"
       - "Dockerfile"
       - "requirements.lock"
+      - "requirements-dev.lock"
       - "pyproject.toml"
       - "server.json"
       - ".github/workflows/deploy-cloudrun-hk.yml"
@@ -29,7 +30,7 @@ env:
 
 jobs:
   verify:
-    name: Verify Python Gates (No Cloud Credentials)
+    name: Verify Full Lean 4 + Python Gates (No Cloud Credentials)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -61,6 +62,8 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.check_vars.outputs.configured == 'true'
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: steps.check_vars.outputs.configured == 'true'
@@ -68,11 +71,34 @@ jobs:
           python-version: "3.12"
           cache: pip
 
-      - name: Install Python dependencies and run fast gates
+      - name: Cache elan and Lean build artifacts
+        if: steps.check_vars.outputs.configured == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.elan
+            .lake
+          key: ${{ runner.os }}-lean-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}
+
+      - name: Install elan (SHA-256 verified) and pinned Lean toolchain
         if: steps.check_vars.outputs.configured == 'true'
         run: |
-          pip install -e ".[dev]"
-          bash scripts/check.sh --fast
+          if [ ! -x "$HOME/.elan/bin/elan" ]; then
+            ELAN_INIT="$(mktemp)"
+            curl -sSfL https://raw.githubusercontent.com/leanprover/elan/a39a93da45933cf1244b1cda1a300b5804366a15/elan-init.sh -o "$ELAN_INIT"
+            echo "4e745b036b1b79a11c88efd607032cf10bf81ed51eada7a8428078975cb26727  $ELAN_INIT" | sha256sum -c -
+            sh "$ELAN_INIT" -y --default-toolchain none
+            rm -f "$ELAN_INIT"
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" show
+
+      - name: Install Python dependencies and run full Lean 4 + Python gates
+        if: steps.check_vars.outputs.configured == 'true'
+        run: |
+          pip install --no-cache-dir --require-hashes --no-deps -r requirements.lock -r requirements-dev.lock
+          pip install --no-cache-dir --no-build-isolation --no-deps -e .
+          bash scripts/check.sh
 
   deploy-hk:
     name: Build & Deploy to asia-east2 (HK)
@@ -84,6 +110,8 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Authenticate to Google Cloud via Workload Identity OIDC
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
