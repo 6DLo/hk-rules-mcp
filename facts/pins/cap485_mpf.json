@@ -1,7 +1,7 @@
 {
   "file": "facts/cap485_mpf.json",
-  "upstream_url": "https://www.mpfa.org.hk/en/mpf-system/mandatory-contributions/employees-and-self-employed-persons",
+  "upstream_url": "https://www.mpfa.org.hk/en/mpf-system/mandatory-contributions/employees",
   "retrieved_date": "2026-12-13",
-  "sha256": "f4681f8d4aedef7b0803bb95acbe33f3d13723d9dc19dfde2d1318f11ae0c6b6",
-  "bytes": 1046
+  "sha256": "8e199548a915f7dfa5ef52c2868625443fbf1b3cf9adb211ac7d56575dbca791",
+  "bytes": 1020
 }

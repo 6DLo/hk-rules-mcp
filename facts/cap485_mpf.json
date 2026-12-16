@@ -2,7 +2,7 @@
   "dataset_id": "mpfa-cap485-mandatory-contributions-regular-employee",
   "ordinance": "Mandatory Provident Fund Schemes Ordinance (Cap. 485) s.7A(7) (enrolled regular employees), s.7AA(7) (unenrolled employees), Schedules 2 & 3",
   "source_provider": "Mandatory Provident Fund Schemes Authority (MPFA)",
-  "upstream_url": "https://www.mpfa.org.hk/en/mpf-system/mandatory-contributions/employees-and-self-employed-persons",
+  "upstream_url": "https://www.mpfa.org.hk/en/mpf-system/mandatory-contributions/employees",
   "retrieved_date": "2026-12-13",
   "scope": "regular_employee_age_18_to_64_calendar_month_wage_period",
   "minimum_relevant_income_cents": 710000,
