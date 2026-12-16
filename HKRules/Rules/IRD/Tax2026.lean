@@ -108,9 +108,12 @@ def evalSpouseNetIncomeCents (p : SpouseSalariesProfile) : Nat :=
   `14,500,000` for `2026/27`; married allowance = `2 * basicAllowanceCents`).
   Under Cap. 112 s.12B(2)(b), joint net income aggregates both spouses' assessable incomes before
   subtracting combined deductions so unabsorbed deductions of one spouse offset the other's income.
+  Under separate taxation (Cap. 112 s.29(1)(b), YA 2018/19+) the earning spouse claims the married
+  person's allowance when the other spouse has no salaries income and did not elect personal
+  assessment separately (`spouseSeparatePA = false`).
 -/
 def evalMarriedSalariesElection
-    (basicAllowanceCents : Nat) (s1 s2 : SpouseSalariesProfile) :
+    (basicAllowanceCents : Nat) (s1 s2 : SpouseSalariesProfile) (spouseSeparatePA : Bool := false) :
     MarriedSalariesElectionResult :=
   let q1 := evalCappedQdapTvcCents s1.qdapCents s1.tvcCents
   let q2 := evalCappedQdapTvcCents s2.qdapCents s2.tvcCents
@@ -119,8 +122,10 @@ def evalMarriedSalariesElection
   let net1 := s1.grossIncomeCents - d1
   let net2 := s2.grossIncomeCents - d2
   let marriedAllowanceCents := 2 * basicAllowanceCents
-  let allow1 := basicAllowanceCents + s1.extraAllowancesCents
-  let allow2 := basicAllowanceCents + s2.extraAllowancesCents
+  let s1MarriedAlone := s2.grossIncomeCents == 0 && s1.grossIncomeCents != 0 && !spouseSeparatePA
+  let s2MarriedAlone := s1.grossIncomeCents == 0 && s2.grossIncomeCents != 0 && !spouseSeparatePA
+  let allow1 := (if s1MarriedAlone then marriedAllowanceCents else basicAllowanceCents) + s1.extraAllowancesCents
+  let allow2 := (if s2MarriedAlone then marriedAllowanceCents else basicAllowanceCents) + s2.extraAllowancesCents
   let prog1 := evalSalariesProgressiveCents (net1 - allow1)
   let std1 := evalSalariesStandardCents net1
   let tax1 := if prog1 ≤ std1 then prog1 else std1
@@ -285,8 +290,8 @@ private theorem min_lt_bounds (j s : Nat) :
   · simp only [h, ↓reduceIte]; omega
 
 theorem optimal_joint_or_separate_le_separate
-    (basicAllowanceCents : Nat) (s1 s2 : SpouseSalariesProfile) :
-    let r := evalMarriedSalariesElection basicAllowanceCents s1 s2
+    (basicAllowanceCents : Nat) (s1 s2 : SpouseSalariesProfile) (spouseSeparatePA : Bool) :
+    let r := evalMarriedSalariesElection basicAllowanceCents s1 s2 spouseSeparatePA
     r.optimalTaxCents ≤ r.separateTotalTaxCents ∧
       r.optimalTaxCents ≤ r.jointTotalTaxCents := by
   unfold evalMarriedSalariesElection
@@ -303,12 +308,27 @@ private theorem nat_sub_add_le (g1 g2 d1 d2 : Nat) :
   year-of-assessment `basicAllowanceCents`.
 -/
 theorem joint_net_le_sum_separate_nets
-    (basicAllowanceCents : Nat) (s1 s2 : SpouseSalariesProfile) :
-    (evalMarriedSalariesElection basicAllowanceCents s1 s2).jointNetIncomeCents ≤
+    (basicAllowanceCents : Nat) (s1 s2 : SpouseSalariesProfile) (spouseSeparatePA : Bool) :
+    (evalMarriedSalariesElection basicAllowanceCents s1 s2 spouseSeparatePA).jointNetIncomeCents ≤
       evalSpouseNetIncomeCents s1 + evalSpouseNetIncomeCents s2 := by
   unfold evalMarriedSalariesElection evalSpouseNetIncomeCents
   dsimp only
   exact nat_sub_add_le s1.grossIncomeCents s2.grossIncomeCents
     (evalSpouseDeductionsCents s1) (evalSpouseDeductionsCents s2)
+
+/--
+  Issue #106 repro (YA 2026/27): a single-earner couple (HK$600,000 / HK$0) pays the same tax under
+  separate taxation (married person's allowance) as under joint assessment, so joint assessment is not
+  recommended; if the non-earning spouse elects personal assessment separately, joint assessment saves
+  HK$24,650.
+-/
+theorem single_earner_separate_married_allowance_example :
+    let s1 : SpouseSalariesProfile := { grossIncomeCents := 60000000 }
+    let s2 : SpouseSalariesProfile := { grossIncomeCents := 0 }
+    (evalMarriedSalariesElection basicAllowance2026Cents s1 s2).separateTotalTaxCents = 3470000 ∧
+      (evalMarriedSalariesElection basicAllowance2026Cents s1 s2).jointAssessmentRecommended = false ∧
+      (evalMarriedSalariesElection basicAllowance2026Cents s1 s2).electionSavingsCents = 0 ∧
+      (evalMarriedSalariesElection basicAllowance2026Cents s1 s2 true).electionSavingsCents = 2465000 := by
+  decide
 
 end HKRules.Rules.IRD.Tax2026

@@ -44,6 +44,7 @@ import HKRules
 #print axioms HKRules.Rules.IRD.Tax2026.married_couple_combined_qdap_tvc_le_120k
 #print axioms HKRules.Rules.IRD.Tax2026.optimal_joint_or_separate_le_separate
 #print axioms HKRules.Rules.IRD.Tax2026.joint_net_le_sum_separate_nets
+#print axioms HKRules.Rules.IRD.Tax2026.single_earner_separate_married_allowance_example
 #print axioms HKRules.Rules.ImmD.TalentVisas.qmas_score_bounded
 #print axioms HKRules.Rules.ImmD.TalentVisas.ttps_catA_grants_36m_without_degree
 #print axioms HKRules.Rules.Cap581.DepositProtection.dps_payout_le_statutory_limit

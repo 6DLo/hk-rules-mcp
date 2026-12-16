@@ -30,6 +30,26 @@
       }
     },
     {
+      "id": "ird_married_2026_27_single_earner_separate_taxation_married_allowance_issue_106",
+      "tool": "hk_salaries_joint_qdap_eval",
+      "input": {
+        "year_of_assessment": "2026/27",
+        "spouse1_gross_income_cents": 60000000,
+        "spouse2_gross_income_cents": 0
+      },
+      "expect": {
+        "spouse1_separate_allowance_cents": 29000000,
+        "spouse2_separate_allowance_cents": 14500000,
+        "spouse1_separate_tax_cents": 3470000,
+        "spouse2_separate_tax_cents": 0,
+        "separate_total_tax_cents": 3470000,
+        "joint_total_tax_cents": 3470000,
+        "optimal_tax_cents": 3470000,
+        "joint_assessment_recommended": false,
+        "election_savings_cents": 0
+      }
+    },
+    {
       "id": "ird_married_2025_26_dual_earner_450k_each_joint_backfire_prevented",
       "tool": "hk_salaries_joint_qdap_eval",
       "input": {

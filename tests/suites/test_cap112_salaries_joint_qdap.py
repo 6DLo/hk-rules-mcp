@@ -53,13 +53,35 @@ def test_ird_ya_2025_26_vs_2026_27_allowance_routing() -> None:
     assert res_default["basic_allowance_cents"] == 14_500_000
     assert res_default["married_allowance_cents"] == 29_000_000
     assert res_default["joint_total_tax_cents"] == res_2026["joint_total_tax_cents"] == 20_000  # (300k - 290k) * 2%
-    assert res_2026["spouse1_separate_tax_cents"] == 970_000  # NCI 155k: 100k + 300k + 500k + 70k
+    # Issue #106: spouse 2 has no income, so spouse 1 claims the married person's allowance under
+    # separate taxation too (NCI 10k -> 2%).
+    assert res_2026["spouse1_separate_allowance_cents"] == 29_000_000
+    assert res_2026["spouse1_separate_tax_cents"] == 20_000
+    assert res_2026["joint_assessment_recommended"] is False
+    assert res_2026["election_savings_cents"] == 0
 
     assert res_2025["year_of_assessment"] == "2025/26"
     assert res_2025["basic_allowance_cents"] == 13_200_000
     assert res_2025["married_allowance_cents"] == 26_400_000
     assert res_2025["joint_total_tax_cents"] == 72_000  # (300k - 264k) * 2%
-    assert res_2025["spouse1_separate_tax_cents"] == 1_152_000  # NCI 168k: 900k + 18k*14%
+    assert res_2025["spouse1_separate_tax_cents"] == 72_000  # married person's allowance (issue #106)
+
+    # If the non-earning spouse elects personal assessment separately, spouse 1 only gets the basic allowance.
+    pa_2026 = eval_salaries_joint_qdap(
+        year_of_assessment="2026/27",
+        spouse1_gross_income_cents=30_000_000,
+        spouse2_gross_income_cents=0,
+        spouse_separate_personal_assessment=True,
+    )
+    assert pa_2026["spouse1_separate_allowance_cents"] == 14_500_000
+    assert pa_2026["spouse1_separate_tax_cents"] == 970_000  # NCI 155k: 100k + 300k + 500k + 70k
+    pa_2025 = eval_salaries_joint_qdap(
+        year_of_assessment="2025/26",
+        spouse1_gross_income_cents=30_000_000,
+        spouse2_gross_income_cents=0,
+        spouse_separate_personal_assessment=True,
+    )
+    assert pa_2025["spouse1_separate_tax_cents"] == 1_152_000  # NCI 168k: 900k + 18k*14%
 
 
 def test_ird_s12b_unabsorbed_deductions_aggregation() -> None:
@@ -112,7 +134,9 @@ def test_ird_shared_cap_and_married_election_python_vs_lean_differential_parity(
     if binary is None:
         pytest.skip("Lean binary not built (--fast mode)")
 
-    # 1. Single-taxpayer engine.eval_tax("salaries", ..., qdap=q, tvc=t) vs Lean tax-joint (with zero spouse 2)
+    # 1. Single-taxpayer engine.eval_tax("salaries", ..., qdap=q, tvc=t) vs Lean tax-joint (with zero spouse 2).
+    #    The trailing "1" (spouse elects personal assessment separately) keeps spouse 1 on the basic allowance;
+    #    without it a zero-income spouse now gives spouse 1 the married person's allowance (issue #106).
     for ya, basic_allow in (("2025/26", 13_200_000), ("2026/27", 14_500_000)):
         for qdap in (0, 3_000_000, 5_999_999, 6_000_000, 7_000_000):
             for tvc in (0, 3_000_000, 6_000_001):
@@ -124,6 +148,7 @@ def test_ird_shared_cap_and_married_election_python_vs_lean_differential_parity(
                         ya,
                         f"50000000:2000000:{qdap}:{tvc}:0:0",
                         "0:0:0:0:0:0",
+                        "1",
                     ],
                     check=True,
                     text=True,
@@ -204,6 +229,34 @@ def test_ird_shared_cap_and_married_election_python_vs_lean_differential_parity(
                 assert py_res["optimal_tax_cents"] <= py_res["separate_total_tax_cents"]
                 assert py_res["optimal_tax_cents"] <= py_res["joint_total_tax_cents"]
 
+                # Issue #106: non-earning spouse electing personal assessment separately (CLI 5th arg).
+                py_pa = eval_salaries_joint_qdap(
+                    year_of_assessment=ya,
+                    spouse1_gross_income_cents=s1[0],
+                    spouse1_mpf_paid_cents=s1[1],
+                    spouse1_qdap_cents=s1[2],
+                    spouse1_tvc_cents=s1[3],
+                    spouse1_other_deductions_cents=s1[4],
+                    spouse1_extra_allowances_cents=s1[5],
+                    spouse2_gross_income_cents=s2[0],
+                    spouse2_mpf_paid_cents=s2[1],
+                    spouse2_qdap_cents=s2[2],
+                    spouse2_tvc_cents=s2[3],
+                    spouse2_other_deductions_cents=s2[4],
+                    spouse2_extra_allowances_cents=s2[5],
+                    spouse_separate_personal_assessment=True,
+                )
+                proc_pa = subprocess.run(
+                    [str(binary), "tax-joint", ya, ":".join(str(x) for x in s1), ":".join(str(x) for x in s2), "1"],
+                    check=True,
+                    text=True,
+                    capture_output=True,
+                    timeout=10,
+                )
+                ln_pa = json.loads(proc_pa.stdout)
+                for k in parity_keys:
+                    assert py_pa[k] == ln_pa[k], f"Mismatch on {k} for PA ({ya}, {s1}, {s2})"
+
     # 3. 2-arg CLI fallback defaults to YA 2026/27
     proc_def = subprocess.run(
         [
@@ -221,3 +274,44 @@ def test_ird_shared_cap_and_married_election_python_vs_lean_differential_parity(
     assert ln_def["year_of_assessment"] == "2026/27"
     assert ln_def["basic_allowance_cents"] == 14_500_000
     assert ln_def["optimal_tax_cents"] == 2_994_000
+
+
+def test_issue_106_single_earner_separate_taxation_gets_married_allowance() -> None:
+    res = eval_salaries_joint_qdap(
+        year_of_assessment="2026/27",
+        spouse1_gross_income_cents=60_000_000,
+        spouse2_gross_income_cents=0,
+    )
+    assert res["separate_total_tax_cents"] == 3_470_000  # was HK$59,350 with the basic allowance only
+    assert res["joint_total_tax_cents"] == 3_470_000
+    assert res["joint_assessment_recommended"] is False
+    assert res["election_savings_cents"] == 0
+
+    # Symmetric when spouse 2 is the earner.
+    mirrored = eval_salaries_joint_qdap(
+        year_of_assessment="2026/27",
+        spouse1_gross_income_cents=0,
+        spouse2_gross_income_cents=60_000_000,
+    )
+    assert mirrored["spouse2_separate_allowance_cents"] == 29_000_000
+    assert mirrored["separate_total_tax_cents"] == 3_470_000
+
+    # Both spouses with income: each keeps the basic allowance.
+    dual = eval_salaries_joint_qdap(
+        year_of_assessment="2026/27",
+        spouse1_gross_income_cents=60_000_000,
+        spouse2_gross_income_cents=1,
+    )
+    assert dual["spouse1_separate_allowance_cents"] == dual["spouse2_separate_allowance_cents"] == 14_500_000
+
+    pa = execute_tool(
+        "hk_salaries_joint_qdap_eval",
+        {
+            "spouse1_gross_income_cents": 60_000_000,
+            "spouse2_gross_income_cents": 0,
+            "spouse_separate_personal_assessment": True,
+        },
+    )
+    assert pa["separate_total_tax_cents"] == 5_935_000
+    assert pa["joint_assessment_recommended"] is True
+    assert pa["election_savings_cents"] == 2_465_000
