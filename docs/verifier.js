@@ -1,4 +1,15 @@
-const HOLIDAYS_1823 = /* BEGIN_HOLIDAYS_JSON */{"2025-01-01": "The first day of January", "2025-01-29": "Lunar New Year’s Day", "2025-01-30": "The second day of Lunar New Year", "2025-01-31": "The third day of Lunar New Year", "2025-04-04": "Ching Ming Festival", "2025-04-18": "Good Friday", "2025-04-19": "The day following Good Friday", "2025-04-21": "Easter Monday", "2025-05-01": "Labour Day", "2025-05-05": "The Birthday of the Buddha", "2025-05-31": "Tuen Ng Festival", "2025-07-01": "Hong Kong Special Administrative Region Establishment Day", "2025-10-01": "National Day", "2025-10-07": "The day following the Chinese Mid-Autumn Festival", "2025-10-29": "Chung Yeung Festival", "2025-12-25": "Christmas Day", "2025-12-26": "The first weekday after Christmas Day", "2026-01-01": "The first day of January", "2026-02-17": "Lunar New Year’s Day", "2026-02-18": "The second day of Lunar New Year", "2026-02-19": "The third day of Lunar New Year", "2026-04-03": "Good Friday", "2026-04-04": "The day following Good Friday", "2026-04-06": "The day following Ching Ming Festival", "2026-04-07": "The day following Easter Monday", "2026-05-01": "Labour Day", "2026-05-25": "The day following the Birthday of the Buddha", "2026-06-19": "Tuen Ng Festival", "2026-07-01": "Hong Kong Special Administrative Region Establishment Day", "2026-09-26": "The day following the Chinese Mid-Autumn Festival", "2026-10-01": "National Day", "2026-10-19": "The day following Chung Yeung Festival", "2026-12-25": "Christmas Day", "2026-12-26": "The first weekday after Christmas Day", "2027-01-01": "The first day of January", "2027-02-06": "Lunar New Year's Day", "2027-02-08": "The third day of Lunar New Year", "2027-02-09": "The fourth day of Lunar New Year", "2027-03-26": "Good Friday", "2027-03-27": "The day following Good Friday", "2027-03-29": "Easter Monday", "2027-04-05": "Ching Ming Festival", "2027-05-01": "Labour Day", "2027-05-13": "The Birthday of the Buddha", "2027-06-09": "Tuen Ng Festival", "2027-07-01": "Hong Kong Special Administrative Region Establishment Day", "2027-09-16": "The day following the Chinese Mid-Autumn Festival", "2027-10-01": "National Day", "2027-10-08": "Chung Yeung Festival", "2027-12-25": "Christmas Day", "2027-12-27": "The first weekday after Christmas Day"}/* END_HOLIDAYS_JSON */;
+const HOLIDAYS_1823 = /* BEGIN_HOLIDAYS_JSON */{"2025-01-01": "The first day of January", "2025-01-29": "Lunar New Year\u2019s Day", "2025-01-30": "The second day of Lunar New Year", "2025-01-31": "The third day of Lunar New Year", "2025-04-04": "Ching Ming Festival", "2025-04-18": "Good Friday", "2025-04-19": "The day following Good Friday", "2025-04-21": "Easter Monday", "2025-05-01": "Labour Day", "2025-05-05": "The Birthday of the Buddha", "2025-05-31": "Tuen Ng Festival", "2025-07-01": "Hong Kong Special Administrative Region Establishment Day", "2025-10-01": "National Day", "2025-10-07": "The day following the Chinese Mid-Autumn Festival", "2025-10-29": "Chung Yeung Festival", "2025-12-25": "Christmas Day", "2025-12-26": "The first weekday after Christmas Day", "2026-01-01": "The first day of January", "2026-02-17": "Lunar New Year\u2019s Day", "2026-02-18": "The second day of Lunar New Year", "2026-02-19": "The third day of Lunar New Year", "2026-04-03": "Good Friday", "2026-04-04": "The day following Good Friday", "2026-04-06": "The day following Ching Ming Festival", "2026-04-07": "The day following Easter Monday", "2026-05-01": "Labour Day", "2026-05-25": "The day following the Birthday of the Buddha", "2026-06-19": "Tuen Ng Festival", "2026-07-01": "Hong Kong Special Administrative Region Establishment Day", "2026-09-26": "The day following the Chinese Mid-Autumn Festival", "2026-10-01": "National Day", "2026-10-19": "The day following Chung Yeung Festival", "2026-12-25": "Christmas Day", "2026-12-26": "The first weekday after Christmas Day", "2027-01-01": "The first day of January", "2027-02-06": "Lunar New Year's Day", "2027-02-08": "The third day of Lunar New Year", "2027-02-09": "The fourth day of Lunar New Year", "2027-03-26": "Good Friday", "2027-03-27": "The day following Good Friday", "2027-03-29": "Easter Monday", "2027-04-05": "Ching Ming Festival", "2027-05-01": "Labour Day", "2027-05-13": "The Birthday of the Buddha", "2027-06-09": "Tuen Ng Festival", "2027-07-01": "Hong Kong Special Administrative Region Establishment Day", "2027-09-16": "The day following the Chinese Mid-Autumn Festival", "2027-10-01": "National Day", "2027-10-08": "Chung Yeung Festival", "2027-12-25": "Christmas Day", "2027-12-27": "The first weekday after Christmas Day"}/* END_HOLIDAYS_JSON */;
+
+const MAX_WEEKLY_RECORDS = 260;
+const MAX_WEATHER_DATES = 64;
+const MAX_ROLLOVER_DAYS = 90;
+const MAX_INT_CENTS = 1000000000000000n;
+const HOLIDAY_COVERAGE_YEARS = new Set(
+  Object.keys(HOLIDAYS_1823)
+    .map(k => Number(k.slice(0, 4)))
+    .filter(y => Number.isInteger(y))
+);
+const HOLIDAY_COVERAGE_WARNING = "Holiday coverage outside pinned 1823 calendar years; verify statutory rollover against current Gazette/1823.";
 
 function stripCommas(raw) {
   return String(raw == null ? "" : raw)
@@ -33,10 +44,13 @@ function parseHkdToCentsBig(rawStr) {
   const m = /^(\d*)(?:\.(\d*))?$/.exec(cleaned);
   if (!m) return 0n;
   if (!m[1] && !m[2]) return 0n;
-  const whole = BigInt(m[1] || "0");
+  const wholeDigits = (m[1] || "0").replace(/^0+(?=\d)/, "");
+  if (wholeDigits.length > 14) return MAX_INT_CENTS;
+  const whole = BigInt(wholeDigits || "0");
   const fracStr = ((m[2] || "") + "00").slice(0, 2);
   const frac = BigInt(fracStr);
-  return whole * 100n + frac;
+  const cents = whole * 100n + frac;
+  return cents > MAX_INT_CENTS ? MAX_INT_CENTS : cents;
 }
 
 function ceilDivDollarCents(num, den) {
@@ -53,7 +67,22 @@ function formatHkdCents(centsBig) {
 function parseYmdKey(isoStr) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoStr || "").trim());
   if (!m) return [20260226, "2026-02-26"];
-  return [Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]), m[0]];
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (y < 1900 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) {
+    return [20260226, "2026-02-26"];
+  }
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (
+    Number.isNaN(dt.getTime()) ||
+    dt.getUTCFullYear() !== y ||
+    dt.getUTCMonth() !== mo - 1 ||
+    dt.getUTCDate() !== d
+  ) {
+    return [20260226, "2026-02-26"];
+  }
+  return [y * 10000 + mo * 100 + d, m[0]];
 }
 
 function evalScale2Post2026(p) {
@@ -138,7 +167,8 @@ function evalStampReceipt(kind, priceStr, dateStr, extraStr) {
       band_explanation: "港股買賣雙方各 0.1%（進位至 HK$1）+ HK$5 轉讓書 · HK stock 0.1% per side (rounded up to HK$1) + HK$5 deed"
     };
   }
-  const bandNum = Number(stripCommas(extraStr) || "0");
+  const rawBand = Number(stripCommas(extraStr) || "0");
+  const bandNum = Number.isFinite(rawBand) ? Math.max(0, Math.trunc(rawBand)) : 0;
   const den = (bandNum === 0 || bandNum === 1) ? 40000n : (bandNum === 2 ? 20000n : 10000n);
   const duty = p === 0n ? 0n : ceilDivDollarCents(p, den);
   return {
@@ -154,18 +184,23 @@ function evalStampReceipt(kind, priceStr, dateStr, extraStr) {
 }
 
 function addDaysIso(isoStr, days) {
-  const [y, m, d] = isoStr.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  const [, validIso] = parseYmdKey(isoStr);
+  const [y, m, d] = validIso.split("-").map(Number);
+  const safeDays = Number.isFinite(days) ? Math.trunc(days) : 0;
+  const dt = new Date(Date.UTC(y, m - 1, d + safeDays));
+  if (Number.isNaN(dt.getTime())) return validIso;
   return dt.toISOString().slice(0, 10);
 }
 
 function dayOfWeekUtc(isoStr) {
-  const [y, m, d] = isoStr.split("-").map(Number);
+  const [, validIso] = parseYmdKey(isoStr);
+  const [y, m, d] = validIso.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
 
 function addMonthsCalendarIso(isoStr, months) {
-  const [y0, m0, d0] = isoStr.split("-").map(Number);
+  const [, validIso] = parseYmdKey(isoStr);
+  const [y0, m0, d0] = validIso.split("-").map(Number);
   const totalM = (m0 - 1) + months;
   const yr = y0 + Math.floor(totalM / 12);
   const mo = (totalM % 12) + 1;
@@ -176,12 +211,13 @@ function addMonthsCalendarIso(isoStr, months) {
 }
 
 function parseTenths(tok) {
-  const s = String(tok || "0").trim();
-  if (!s) return 0;
+  const s = String(tok == null ? "" : tok).trim();
+  if (!/^\d+(?:\.\d)?$/.test(s)) return 0;
   const parts = s.split(".");
-  const w = Number(parts[0] || "0");
-  const f = Number(((parts[1] || "") + "0").slice(0, 1));
-  return w * 10 + f;
+  const w = Number(parts[0]);
+  const f = Number((parts[1] || "0").slice(0, 1));
+  const total = w * 10 + f;
+  return Number.isSafeInteger(total) ? total : 0;
 }
 
 function evalEmp468Receipt(weeksCsv, firstEndIso, priorWeeks) {
@@ -199,13 +235,14 @@ function evalEmp468Receipt(weeksCsv, firstEndIso, priorWeeks) {
       legacy_418_would_qualify: false
     };
   }
-  const tokens = String(weeksCsv || "").split(",").map(s => s.trim()).filter(Boolean);
+  const tokens = String(weeksCsv || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, MAX_WEEKLY_RECORDS);
   const parsed = tokens.map((tok, i) => {
     const endIso = addDaysIso(startIso, i * 7);
     const [k] = parseYmdKey(endIso);
     return { date: endIso, key: k, tenths: parseTenths(tok) };
   });
-  const prior = Math.max(0, Number(priorWeeks || 0));
+  const rawPrior = Number(priorWeeks || 0);
+  const prior = Number.isFinite(rawPrior) ? Math.max(0, Math.trunc(rawPrior)) : 0;
   const undetermined = [];
   const verdicts = parsed.map((item, idx) => {
     if (item.key < 20260118) return item.tenths >= 180;
@@ -286,7 +323,8 @@ function evalVisaReceipt(scheme, incomeStr, uniFlag, grad5Flag, expYears, prereq
     const inc = parseHkdToCentsBig(incomeStr);
     const hasUni = String(uniFlag) === "1";
     const grad5 = String(grad5Flag) === "1";
-    const exp = Math.max(0, Number(expYears || 0));
+    const rawExp = Number(expYears || 0);
+    const exp = Number.isFinite(rawExp) ? Math.max(0, Math.trunc(rawExp)) : 0;
     let elig = false, cat = "Ineligible", months = 0;
     if (inc >= 250000000n) { elig = true; cat = "Category A"; months = 36; }
     else if (hasUni && exp >= 3) { elig = true; cat = "Category B"; months = 24; }
@@ -300,7 +338,8 @@ function evalVisaReceipt(scheme, incomeStr, uniFlag, grad5Flag, expYears, prereq
       initial_stay_months: months
     };
   }
-  const score = Math.min(12, Math.max(0, Number(qmasVal || 0)));
+  const rawQmas = Number(qmasVal || 0);
+  const score = Number.isFinite(rawQmas) ? Math.min(12, Math.max(0, Math.trunc(rawQmas))) : 0;
   const prereq = String(prereqFlag) !== "0";
   return {
     tool: "hk_visa_eval",
@@ -315,19 +354,30 @@ function evalVisaReceipt(scheme, incomeStr, uniFlag, grad5Flag, expYears, prereq
 function evalDeadlineReceipt(regime, anchorRaw, subRaw, cat, weatherCsv) {
   const [, anchorIso] = parseYmdKey(anchorRaw);
   const [, subIso] = parseYmdKey(subRaw);
-  const weatherSet = new Set(String(weatherCsv || "").split(",").map(s => s.trim()).filter(Boolean));
+  const weatherTokens = String(weatherCsv || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, MAX_WEATHER_DATES);
+  const weatherSet = new Set(weatherTokens);
+  const anchorYear = Number(anchorIso.slice(0, 4));
   if (regime === "cap622_nar1") {
     const rawDue = addDaysIso(anchorIso, 42);
     let effDue = rawDue;
     const notes = [];
-    if (dayOfWeekUtc(effDue) === 6 && !(effDue in HOLIDAYS_1823) && !weatherSet.has(effDue)) {
+    if (dayOfWeekUtc(effDue) === 6 && !Object.hasOwn(HOLIDAYS_1823, effDue) && !weatherSet.has(effDue)) {
       notes.push(effDue + " 為非假期星期六：NAR1 第 42 日限期不順延 · " + effDue + " is a non-holiday Saturday: NAR1 42-day deadline does NOT extend");
     }
-    while (dayOfWeekUtc(effDue) === 0 || (effDue in HOLIDAYS_1823) || weatherSet.has(effDue)) {
-      const reasonZh = HOLIDAYS_1823[effDue] || (weatherSet.has(effDue) ? "八號風球或黑雨警告" : "星期日");
-      const reasonEn = HOLIDAYS_1823[effDue] || (weatherSet.has(effDue) ? "T8 / Black Rainstorm warning" : "Sunday");
+    let rolloverSteps = 0;
+    let rolloverCapped = false;
+    while (dayOfWeekUtc(effDue) === 0 || Object.hasOwn(HOLIDAYS_1823, effDue) || weatherSet.has(effDue)) {
+      if (rolloverSteps >= MAX_ROLLOVER_DAYS) {
+        rolloverCapped = true;
+        notes.push("Rollover cap (" + MAX_ROLLOVER_DAYS + " days) reached · 已達順延上限（" + MAX_ROLLOVER_DAYS + " 日）");
+        break;
+      }
+      const hasHoliday = Object.hasOwn(HOLIDAYS_1823, effDue);
+      const reasonZh = hasHoliday ? HOLIDAYS_1823[effDue] : (weatherSet.has(effDue) ? "八號風球或黑雨警告" : "星期日");
+      const reasonEn = hasHoliday ? HOLIDAYS_1823[effDue] : (weatherSet.has(effDue) ? "T8 / Black Rainstorm warning" : "Sunday");
       notes.push(effDue + "（" + reasonZh + "）順延 · " + effDue + " (" + reasonEn + ") rolled over");
       effDue = addDaysIso(effDue, 1);
+      rolloverSteps += 1;
     }
     const m3 = addMonthsCalendarIso(anchorIso, 3);
     const m6 = addMonthsCalendarIso(anchorIso, 6);
@@ -339,10 +389,18 @@ function evalDeadlineReceipt(regime, anchorRaw, subRaw, cat, weatherCsv) {
     else if (subIso <= m9) bandIdx = 3;
     const tiers = cat === "public" ? [14000, 120000, 240000, 360000, 480000] : [10500, 87000, 174000, 261000, 348000];
     const fee = tiers[bandIdx];
-    return {
+    const rawYear = Number(rawDue.slice(0, 4));
+    const effYear = Number(effDue.slice(0, 4));
+    const coverageComplete =
+      !rolloverCapped &&
+      HOLIDAY_COVERAGE_YEARS.has(anchorYear) &&
+      HOLIDAY_COVERAGE_YEARS.has(rawYear) &&
+      HOLIDAY_COVERAGE_YEARS.has(effYear);
+    const receipt = {
       tool: "hk_deadline_penalty_eval",
       rule_id: "cap622k.nar1.annual_return_fee",
-      verification_tier: "tier3_lean4_proved",
+      verification_tier: coverageComplete ? "tier3_lean4_proved" : "tier1_official_vectors",
+      holiday_coverage_complete: coverageComplete,
       anchor_date: anchorIso,
       submission_date: subIso,
       raw_42d_due_date: rawDue,
@@ -353,20 +411,41 @@ function evalDeadlineReceipt(regime, anchorRaw, subRaw, cat, weatherCsv) {
       fee_hkd: formatHkdCents(BigInt(fee)),
       rollover_trace: notes
     };
+    if (!coverageComplete) {
+      receipt.stale_weight_warning = HOLIDAY_COVERAGE_WARNING;
+    }
+    return receipt;
   }
   const rawDue = addDaysIso(anchorIso, 30);
   let effDue = rawDue;
   const notes = [];
-  while (dayOfWeekUtc(effDue) === 0 || (effDue in HOLIDAYS_1823) || weatherSet.has(effDue)) {
-    const reasonZh = HOLIDAYS_1823[effDue] || (weatherSet.has(effDue) ? "惡劣天氣警告" : "星期日");
-    const reasonEn = HOLIDAYS_1823[effDue] || (weatherSet.has(effDue) ? "Severe Weather warning" : "Sunday");
+  let rolloverSteps = 0;
+  let rolloverCapped = false;
+  while (dayOfWeekUtc(effDue) === 0 || Object.hasOwn(HOLIDAYS_1823, effDue) || weatherSet.has(effDue)) {
+    if (rolloverSteps >= MAX_ROLLOVER_DAYS) {
+      rolloverCapped = true;
+      notes.push("Rollover cap (" + MAX_ROLLOVER_DAYS + " days) reached · 已達順延上限（" + MAX_ROLLOVER_DAYS + " 日）");
+      break;
+    }
+    const hasHoliday = Object.hasOwn(HOLIDAYS_1823, effDue);
+    const reasonZh = hasHoliday ? HOLIDAYS_1823[effDue] : (weatherSet.has(effDue) ? "惡劣天氣警告" : "星期日");
+    const reasonEn = hasHoliday ? HOLIDAYS_1823[effDue] : (weatherSet.has(effDue) ? "Severe Weather warning" : "Sunday");
     notes.push(effDue + "（" + reasonZh + "）順延 · " + effDue + " (" + reasonEn + ") rolled over");
     effDue = addDaysIso(effDue, 1);
+    rolloverSteps += 1;
   }
-  return {
+  const rawYear = Number(rawDue.slice(0, 4));
+  const effYear = Number(effDue.slice(0, 4));
+  const coverageComplete =
+    !rolloverCapped &&
+    HOLIDAY_COVERAGE_YEARS.has(anchorYear) &&
+    HOLIDAY_COVERAGE_YEARS.has(rawYear) &&
+    HOLIDAY_COVERAGE_YEARS.has(effYear);
+  const receipt = {
     tool: "hk_deadline_penalty_eval",
     rule_id: "cap117.stamping.30d_time_limit",
-    verification_tier: "tier3_lean4_proved",
+    verification_tier: coverageComplete ? "tier3_lean4_proved" : "tier1_official_vectors",
+    holiday_coverage_complete: coverageComplete,
     anchor_date: anchorIso,
     submission_date: subIso,
     raw_30d_due_date: rawDue,
@@ -374,6 +453,10 @@ function evalDeadlineReceipt(regime, anchorRaw, subRaw, cat, weatherCsv) {
     is_on_time: subIso <= effDue,
     rollover_trace: notes
   };
+  if (!coverageComplete) {
+    receipt.stale_weight_warning = HOLIDAY_COVERAGE_WARNING;
+  }
+  return receipt;
 }
 
 let activeTool = "stamp";
@@ -1104,7 +1187,7 @@ function formatInputWithCaret(el) {
 }
 
 function setActiveView(viewName, updateHash, scrollTargetId) {
-  const target = VIEW_ANCHOR_MAP[viewName] || "overview";
+  const target = Object.hasOwn(VIEW_ANCHOR_MAP, viewName) ? VIEW_ANCHOR_MAP[viewName] : "overview";
   activeView = target;
   document.querySelectorAll(".page-view").forEach(v => {
     v.classList.toggle("is-active", v.getAttribute("data-view") === target);
@@ -1225,7 +1308,7 @@ function applyRoadmapFilters() {
   const countEl = document.getElementById("roadmap-count");
   if (countEl) {
     const total = cards.length;
-    countEl.innerHTML = currentLang === "zh"
+    countEl.textContent = currentLang === "zh"
       ? `顯示 ${shown} / ${total} 個章節`
       : `Showing ${shown} of ${total} chapters`;
   }
@@ -1249,6 +1332,15 @@ function setActiveTab(tool) {
   });
 }
 
+function setSelectIfValid(el, val) {
+  if (!el || val == null) return;
+  const s = String(val);
+  const opts = el.options ? Array.from(el.options) : [];
+  if (opts.some(opt => opt.value === s)) {
+    el.value = s;
+  }
+}
+
 function applyQueryParamsFromSearch(searchStr) {
   const q = new URLSearchParams(searchStr);
   const langParam = q.get("lang");
@@ -1256,17 +1348,24 @@ function applyQueryParamsFromSearch(searchStr) {
   else if (langParam === "en") currentLang = "en";
   const t = q.get("tool");
   if (t) setActiveTab(t);
-  if (q.has("kind")) document.getElementById("stKind").value = q.get("kind");
-  if (q.has("instrument_type")) document.getElementById("stKind").value = q.get("instrument_type");
+  if (q.has("kind")) setSelectIfValid(document.getElementById("stKind"), q.get("kind"));
+  if (q.has("instrument_type")) setSelectIfValid(document.getElementById("stKind"), q.get("instrument_type"));
   if (q.has("price")) document.getElementById("stPrice").value = q.get("price");
-  if (q.has("consideration_cents")) document.getElementById("stPrice").value = String(Math.floor(Number(q.get("consideration_cents")) / 100));
+  if (q.has("consideration_cents")) {
+    const rawCents = String(q.get("consideration_cents") || "").trim();
+    if (/^\d{1,16}$/.test(rawCents)) {
+      let centsBig = BigInt(rawCents);
+      if (centsBig > MAX_INT_CENTS) centsBig = MAX_INT_CENTS;
+      document.getElementById("stPrice").value = (centsBig / 100n).toString();
+    }
+  }
   if (q.has("date")) document.getElementById("stDate").value = q.get("date");
   if (q.has("execution_date")) document.getElementById("stDate").value = q.get("execution_date");
   if (q.has("extra")) document.getElementById("stExtra").value = q.get("extra");
   if (q.has("weeks")) document.getElementById("empWeeks").value = q.get("weeks");
   if (q.has("end")) document.getElementById("empEnd").value = q.get("end");
   if (q.has("prior")) document.getElementById("empPrior").value = q.get("prior");
-  if (q.has("type")) document.getElementById("txType").value = q.get("type");
+  if (q.has("type")) setSelectIfValid(document.getElementById("txType"), q.get("type"));
   if (q.has("income")) {
     document.getElementById("txIncome").value = q.get("income");
     document.getElementById("vsIncome").value = q.get("income");
@@ -1274,16 +1373,16 @@ function applyQueryParamsFromSearch(searchStr) {
   if (q.has("mpf")) document.getElementById("txMpf").value = q.get("mpf");
   if (q.has("ded")) document.getElementById("txDed").value = q.get("ded");
   if (q.has("allow")) document.getElementById("txAllow").value = q.get("allow");
-  if (q.has("twotier")) document.getElementById("txTwoTier").value = q.get("twotier");
-  if (q.has("scheme")) document.getElementById("vsScheme").value = q.get("scheme");
-  if (q.has("uni")) document.getElementById("vsUni").value = q.get("uni");
-  if (q.has("grad5")) document.getElementById("vsGrad5").value = q.get("grad5");
+  if (q.has("twotier")) setSelectIfValid(document.getElementById("txTwoTier"), q.get("twotier"));
+  if (q.has("scheme")) setSelectIfValid(document.getElementById("vsScheme"), q.get("scheme"));
+  if (q.has("uni")) setSelectIfValid(document.getElementById("vsUni"), q.get("uni"));
+  if (q.has("grad5")) setSelectIfValid(document.getElementById("vsGrad5"), q.get("grad5"));
   if (q.has("exp")) document.getElementById("vsExp").value = q.get("exp");
   if (q.has("qmas")) document.getElementById("vsQmas").value = q.get("qmas");
-  if (q.has("regime")) document.getElementById("dlRegime").value = q.get("regime");
+  if (q.has("regime")) setSelectIfValid(document.getElementById("dlRegime"), q.get("regime"));
   if (q.has("anchor")) document.getElementById("dlAnchor").value = q.get("anchor");
   if (q.has("sub")) document.getElementById("dlSub").value = q.get("sub");
-  if (q.has("cat")) document.getElementById("dlCat").value = q.get("cat");
+  if (q.has("cat")) setSelectIfValid(document.getElementById("dlCat"), q.get("cat"));
   if (q.has("weather")) document.getElementById("dlWeather").value = q.get("weather");
   formatAllCommaInputs(true);
 }
@@ -1294,8 +1393,9 @@ function applyQueryParams() {
   const hashName = (window.location.hash || "").replace(/^#/, "");
   if (q.has("tool")) {
     setActiveView("verifier", false);
-  } else if (hashName && VIEW_ANCHOR_MAP[hashName]) {
-    setActiveView(VIEW_ANCHOR_MAP[hashName], false, hashName !== VIEW_ANCHOR_MAP[hashName] ? hashName : null);
+  } else if (hashName && Object.hasOwn(VIEW_ANCHOR_MAP, hashName)) {
+    const mapped = VIEW_ANCHOR_MAP[hashName];
+    setActiveView(mapped, false, hashName !== mapped ? hashName : null);
   } else {
     setActiveView("overview", false);
   }
@@ -1434,9 +1534,6 @@ function renderActiveTool(syncUrl) {
   const linkEl = document.getElementById("deepLinkAnchor");
   linkEl.href = qs + "#verifier";
   linkEl.querySelector("code").textContent = qs;
-  if (syncUrl && window.history && window.history.replaceState) {
-    try { window.history.replaceState(null, "", qs + "#verifier"); } catch (e) {}
-  }
 }
 
 document.getElementById("lang-en").addEventListener("click", () => {
@@ -1494,8 +1591,9 @@ document.querySelectorAll("input, select").forEach(el => {
 
 window.addEventListener("hashchange", () => {
   const hashName = (window.location.hash || "").replace(/^#/, "");
-  if (hashName && VIEW_ANCHOR_MAP[hashName]) {
-    setActiveView(VIEW_ANCHOR_MAP[hashName], false, hashName !== VIEW_ANCHOR_MAP[hashName] ? hashName : null);
+  if (hashName && Object.hasOwn(VIEW_ANCHOR_MAP, hashName)) {
+    const mapped = VIEW_ANCHOR_MAP[hashName];
+    setActiveView(mapped, false, hashName !== mapped ? hashName : null);
   }
 });
 
@@ -1569,7 +1667,7 @@ document.addEventListener("click", (e) => {
     const href = vLink.getAttribute("href") || "";
     const hashName = href.startsWith("#") ? href.slice(1) : "";
     const viewAttr = vLink.getAttribute("data-view");
-    const targetView = viewAttr || VIEW_ANCHOR_MAP[hashName];
+    const targetView = viewAttr || (Object.hasOwn(VIEW_ANCHOR_MAP, hashName) ? VIEW_ANCHOR_MAP[hashName] : undefined);
     if (targetView) {
       e.preventDefault();
       closeMobileDrawer();

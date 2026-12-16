@@ -26,14 +26,31 @@ sys.path.insert(0, str(REPO_ROOT))
 from server import engine  # noqa: E402
 
 
+def _is_runnable_binary(p: Path) -> bool:
+    if not p.is_file():
+        return False
+    if sys.platform == "win32":
+        try:
+            with p.open("rb") as fh:
+                if fh.read(4) == b"\x7fELF":
+                    return False
+        except OSError:
+            return False
+    return True
+
+
 def resolve_binary() -> Path:
     override = os.environ.get("HK_RULES_BIN", "").strip()
     if override:
         p = Path(override)
-        if p.is_file():
+        if _is_runnable_binary(p):
             return p
+    if sys.platform == "win32":
+        exe_candidate = REPO_ROOT / ".lake" / "build" / "bin" / "hk-rules.exe"
+        if _is_runnable_binary(exe_candidate):
+            return exe_candidate
     candidate = REPO_ROOT / ".lake" / "build" / "bin" / "hk-rules"
-    if candidate.is_file():
+    if _is_runnable_binary(candidate):
         return candidate
     raise FileNotFoundError(
         f"Compiled Lean binary not found at {candidate}. Run `lake build` first."
@@ -353,3 +370,49 @@ def test_cap581_dps_python_vs_lean_differential_parity() -> None:
         ln_res = invoke_lean(["dps", "1" if is_member else "0", eval_date, spec])
         for k in parity_keys:
             assert py_res[k] == ln_res[k], f"Mismatch on {k} for ({is_member}, {eval_date}, {accounts}): {py_res[k]} != {ln_res[k]}"
+
+
+def test_lean_cli_strict_rejection_and_rfc8259_control_escaping() -> None:
+    binary = resolve_binary()
+    invalid_cases = [
+        ["stamp", "residential", "1000000", "2026-02-30", "0"],
+        ["stamp", "residential", "1000000", "2025-02-29", "0"],
+        ["stamp", "residential", "1000000", "2026-2-6", "0"],
+        ["stamp", "residential", "abc", "2026-12-13", "0"],
+        ["stamp", "bogus", "1000000", "2026-12-13", "0"],
+        ["stamp", "lease", "1000000", "2026-12-13", "-1"],
+        ["emp468", "2026-02-01:200,badtoken", "0"],
+        ["emp468", "2026-01-31:200", "0", "200,bad"],
+        ["carry2026", "0", "bogus_scope", "100", "0", "2026-03-31", "2", "200", "0", "0"],
+        ["carry2026", "0", "pod", "--5", "0", "2026-03-31", "2", "200", "0", "0"],
+        ["tax", "bogus", "100000", "0", "0", "0", "0"],
+        ["tax", "salaries", "100000", "0", "0", "0", "2"],
+        ["tax-joint", "2024/25", "100:0:0:0:0:0", "0:0:0:0:0:0"],
+        ["tax-joint", "2026/27", "100:0:0:0:0:0", "0:0:0:0:0:0", "2"],
+        ["nar1", "bogus", "0"],
+        ["nar1", "private", "5"],
+        ["stamping30d", "2026-11-13", "2026-12-13", "2026-02-30", ""],
+        ["visa", "bogus", "0", "0", "0", "0"],
+        ["dps", "2", "2026-12-13", "none"],
+        ["dps", "1", "2026-12-13", "1000:bogus_kind:0:1"],
+        ["roundtrip2026", "bogus", "100", "0", "0", "0", "0"],
+        ["roundtrip2026", "non_resident", "10001", "0", "0", "0", "0"],
+        ["hkex-ch14", "bogus", "2026-10-15", "0", "1", "0", "1", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"],
+        ["hkex-ch14", "acquisition", "2026-10-15", "0", "1", "0", "1", "0", "0", "0", "3", "0", "0", "0", "0", "0", "0"],
+        ["cap622-sch3", "bogus", "none", "0", "0", "0", "12", "0", "0"],
+        ["cap622-sch3", "private", "none", "0", "0", "0", "0", "0", "0"],
+        # Control chars U+0000..U+001F (bell, backspace, form-feed) must be escaped per RFC 8259
+        ["stamp", "bad\x07\x08\x0c", "100", "2026-12-13", "0"],
+    ]
+    for args in invalid_cases:
+        proc = subprocess.run(
+            [str(binary), *args],
+            check=False,
+            text=True,
+            capture_output=True,
+            timeout=10,
+        )
+        assert proc.returncode == 1, f"Expected exit code 1 for {args!r}, got {proc.returncode}: {proc.stdout}"
+        parsed = json.loads(proc.stdout)
+        assert parsed["ok"] is False
+        assert isinstance(parsed.get("error"), str) and parsed["error"]

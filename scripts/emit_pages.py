@@ -20,7 +20,7 @@ import re
 import sys
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
@@ -421,6 +421,12 @@ def build_lean4_claim_url(repo_url: str, m: dict[str, Any], p_info: dict[str, An
     )
 
 
+def _req_pos_int(val: Any, field: str) -> int:
+    if isinstance(val, bool) or not isinstance(val, int) or val <= 0:
+        raise ValueError(f"Expected positive integer for roadmap field {field!r}, got {val!r}")
+    return val
+
+
 def build_roadmap_board_html() -> str:
     roadmap = json.loads(ROADMAP_PATH.read_text(encoding="utf-8"))
     issue_overlay = load_roadmap_issue_overlay(ROADMAP_ISSUES_PATH)
@@ -436,7 +442,13 @@ def build_roadmap_board_html() -> str:
         if m_copy.get("status") == "unclaimed" and "issue" in m_copy:
             m_copy["status"] = "open"
         modules.append(m_copy)
-    repo_url = roadmap.get("repository", "https://github.com/DUCKJAIII/hk-rules-mcp").rstrip("/")
+    repo_url = roadmap.get("repository", "https://github.com/DUCKJAIII/hk-rules-mcp")
+    if not isinstance(repo_url, str):
+        raise ValueError(f"Invalid repository URL in roadmap.json: {repo_url!r}")
+    repo_url = repo_url.rstrip("/")
+    if not re.fullmatch(r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo_url):
+        raise ValueError(f"Invalid repository URL in roadmap.json: {repo_url!r}")
+    safe_repo_url = html.escape(repo_url, quote=True)
     total = len(modules)
     live_count = sum(1 for m in modules if m["status"] == "live")
     review_count = sum(1 for m in modules if m["status"] == "in_review")
@@ -456,14 +468,14 @@ def build_roadmap_board_html() -> str:
         p_mods = [m for m in modules if m["pillar"] == pid]
         p_live = sum(1 for m in p_mods if m["status"] == "live")
         dots_html = "".join(
-            f"<span class='pillar-dot {html.escape(m['status'])}' title='{html.escape(m['cap'])}'></span>"
+            f"<span class='pillar-dot {html.escape(m['status'], quote=True)}' title='{html.escape(m['cap'], quote=True)}'></span>"
             for m in p_mods
         )
         pillar_tiles.append(
-            f"<button type='button' class='pillar-tile' data-roadmap-pillar='{html.escape(pid)}' aria-pressed='false'>"
+            f"<button type='button' class='pillar-tile' data-roadmap-pillar='{html.escape(pid, quote=True)}' aria-pressed='false'>"
             f"<div class='pillar-tile-top'>"
-            f"<span class='pillar-name'><span class='lang-en'>{html.escape(p['name_en'])}</span>"
-            f"<span class='lang-zh'>{html.escape(p['name_zh'])}</span></span>"
+            f"<span class='pillar-name'><span class='lang-en'>{html.escape(p['name_en'], quote=True)}</span>"
+            f"<span class='lang-zh'>{html.escape(p['name_zh'], quote=True)}</span></span>"
             f"<span class='pillar-frac'><span class='lang-en'>{p_live}/{len(p_mods)} live</span>"
             f"<span class='lang-zh'>{p_live}/{len(p_mods)} 已上線</span></span>"
             f"</div>"
@@ -484,9 +496,9 @@ def build_roadmap_board_html() -> str:
         for sk, en_lbl, zh_lbl in stage_defs:
             st_val = stages.get(sk, "open")
             stage_chips.append(
-                f"<span class='stage-chip stage-{html.escape(st_val)}'>"
-                f"<span class='lang-en'>{en_lbl}</span>"
-                f"<span class='lang-zh'>{zh_lbl}</span>"
+                f"<span class='stage-chip stage-{html.escape(st_val, quote=True)}'>"
+                f"<span class='lang-en'>{html.escape(en_lbl, quote=True)}</span>"
+                f"<span class='lang-zh'>{html.escape(zh_lbl, quote=True)}</span>"
                 f"</span>"
             )
         stage_track_html = f"<div class='stage-track' aria-label='Verification pipeline'>{''.join(stage_chips)}</div>"
@@ -496,8 +508,8 @@ def build_roadmap_board_html() -> str:
             trap_html = (
                 f"<div class='trap-callout'>"
                 f"<span class='trap-label'><span class='lang-en'>LLM Trap</span><span class='lang-zh'>模型常見盲點</span></span>"
-                f"<p class='trap-text'><span class='lang-en'>{html.escape(m['trap_en'])}</span>"
-                f"<span class='lang-zh'>{html.escape(m['trap_zh'])}</span></p>"
+                f"<p class='trap-text'><span class='lang-en'>{html.escape(m['trap_en'], quote=True)}</span>"
+                f"<span class='lang-zh'>{html.escape(m['trap_zh'], quote=True)}</span></p>"
                 f"</div>"
             )
 
@@ -510,78 +522,85 @@ def build_roadmap_board_html() -> str:
                 short_tier = "Tier 1"
             pill_html = (
                 f"<span class='status-pill status-live'>"
-                f"<span class='lang-en'>Live · {html.escape(short_tier)}</span>"
-                f"<span class='lang-zh'>已上線 · {html.escape(short_tier)}</span>"
+                f"<span class='lang-en'>Live · {html.escape(short_tier, quote=True)}</span>"
+                f"<span class='lang-zh'>已上線 · {html.escape(short_tier, quote=True)}</span>"
                 f"</span>"
             )
             action_parts: list[str] = []
             if m.get("ref_id") and m.get("tool"):
                 action_parts.append(
-                    f"<button type='button' class='btn btn-ghost btn-sm' data-open-ref='{html.escape(m['ref_id'])}'>"
+                    f"<button type='button' class='btn btn-ghost btn-sm' data-open-ref='{html.escape(m['ref_id'], quote=True)}'>"
                     f"<span class='lang-en'>Open Schedule ↓</span><span class='lang-zh'>展開對照表 ↓</span></button>"
-                    f"<button type='button' class='btn btn-primary btn-sm' data-jump-tool='{html.escape(m['tool'])}'>"
+                    f"<button type='button' class='btn btn-primary btn-sm' data-jump-tool='{html.escape(m['tool'], quote=True)}'>"
                     f"<span class='lang-en'>Calculator →</span><span class='lang-zh'>打開計算機 →</span></button>"
                 )
             else:
                 mcp_label = m.get("mcp_tool") or m["id"]
                 action_parts.append(
-                    f"<code class='inline-code'>MCP · {html.escape(str(mcp_label))}</code>"
+                    f"<code class='inline-code'>MCP · {html.escape(str(mcp_label), quote=True)}</code>"
                 )
             if stages.get("lean4") != "done" and (stages.get("lean4") == "open" or "lean4" in needs_roles):
                 if "lean_issue" in m:
+                    lean_issue_num = _req_pos_int(m["lean_issue"], "lean_issue")
                     action_parts.append(
-                        f"<a href='{repo_url}/issues/{m['lean_issue']}' target='_blank' rel='noopener' class='btn btn-ghost btn-sm'>"
-                        f"<span class='lang-en'>Lean 4 #{m['lean_issue']} ↗</span>"
-                        f"<span class='lang-zh'>Lean 4 #{m['lean_issue']} ↗</span></a>"
+                        f"<a href='{safe_repo_url}/issues/{lean_issue_num}' target='_blank' rel='noopener noreferrer' class='btn btn-ghost btn-sm'>"
+                        f"<span class='lang-en'>Lean 4 #{lean_issue_num} ↗</span>"
+                        f"<span class='lang-zh'>Lean 4 #{lean_issue_num} ↗</span></a>"
                     )
                 else:
                     lean_claim_url = build_lean4_claim_url(repo_url, m, p_info)
                     action_parts.append(
-                        f"<a href='{html.escape(lean_claim_url)}' target='_blank' rel='noopener' class='btn btn-ghost btn-sm'>"
+                        f"<a href='{html.escape(lean_claim_url, quote=True)}' target='_blank' rel='noopener noreferrer' class='btn btn-ghost btn-sm'>"
                         f"<span class='lang-en'>Prove in Lean 4 ↗</span>"
                         f"<span class='lang-zh'>認領 Lean 4 證明 ↗</span></a>"
                     )
             actions_html = "".join(action_parts)
         elif status == "in_review":
+            pr_num = _req_pos_int(m["pr"], "pr")
             pill_html = (
                 f"<span class='status-pill status-review'>"
-                f"<span class='lang-en'>In Review · PR #{m['pr']}</span>"
-                f"<span class='lang-zh'>審核中 · PR #{m['pr']}</span>"
+                f"<span class='lang-en'>In Review · PR #{pr_num}</span>"
+                f"<span class='lang-zh'>審核中 · PR #{pr_num}</span>"
                 f"</span>"
             )
             action_parts = [
-                f"<a href='{repo_url}/pull/{m['pr']}' target='_blank' rel='noopener' class='btn btn-primary btn-sm'>PR #{m['pr']} ↗</a>"
+                f"<a href='{safe_repo_url}/pull/{pr_num}' target='_blank' rel='noopener noreferrer' class='btn btn-primary btn-sm'>PR #{pr_num} ↗</a>"
             ]
             if "issue" in m:
+                issue_num = _req_pos_int(m["issue"], "issue")
                 action_parts.append(
-                    f"<a href='{repo_url}/issues/{m['issue']}' target='_blank' rel='noopener' class='btn btn-ghost btn-sm'>Issue #{m['issue']} ↗</a>"
+                    f"<a href='{safe_repo_url}/issues/{issue_num}' target='_blank' rel='noopener noreferrer' class='btn btn-ghost btn-sm'>Issue #{issue_num} ↗</a>"
                 )
             if "lean_issue" in m:
+                lean_issue_num = _req_pos_int(m["lean_issue"], "lean_issue")
                 action_parts.append(
-                    f"<a href='{repo_url}/issues/{m['lean_issue']}' target='_blank' rel='noopener' class='btn btn-ghost btn-sm'>"
-                    f"<span class='lang-en'>Lean 4 #{m['lean_issue']} ↗</span>"
-                    f"<span class='lang-zh'>Lean 4 #{m['lean_issue']} ↗</span></a>"
+                    f"<a href='{safe_repo_url}/issues/{lean_issue_num}' target='_blank' rel='noopener noreferrer' class='btn btn-ghost btn-sm'>"
+                    f"<span class='lang-en'>Lean 4 #{lean_issue_num} ↗</span>"
+                    f"<span class='lang-zh'>Lean 4 #{lean_issue_num} ↗</span></a>"
                 )
             actions_html = "".join(action_parts)
         elif status == "open":
+            issue_num = _req_pos_int(m["issue"], "issue")
             pill_html = (
                 f"<span class='status-pill status-open'>"
-                f"<span class='lang-en'>Open · #{m['issue']}</span>"
-                f"<span class='lang-zh'>開放中 · #{m['issue']}</span>"
+                f"<span class='lang-en'>Open · #{issue_num}</span>"
+                f"<span class='lang-zh'>開放中 · #{issue_num}</span>"
                 f"</span>"
             )
             action_parts = [
-                f"<a href='{repo_url}/issues/{m['issue']}' target='_blank' rel='noopener' class='btn btn-primary btn-sm'>Issue #{m['issue']} ↗</a>"
+                f"<a href='{safe_repo_url}/issues/{issue_num}' target='_blank' rel='noopener noreferrer' class='btn btn-primary btn-sm'>Issue #{issue_num} ↗</a>"
             ]
             if "lean_issue" in m:
+                lean_issue_num = _req_pos_int(m["lean_issue"], "lean_issue")
                 action_parts.append(
-                    f"<a href='{repo_url}/issues/{m['lean_issue']}' target='_blank' rel='noopener' class='btn btn-ghost btn-sm'>"
-                    f"<span class='lang-en'>Lean 4 #{m['lean_issue']} ↗</span>"
-                    f"<span class='lang-zh'>Lean 4 #{m['lean_issue']} ↗</span></a>"
+                    f"<a href='{safe_repo_url}/issues/{lean_issue_num}' target='_blank' rel='noopener noreferrer' class='btn btn-ghost btn-sm'>"
+                    f"<span class='lang-en'>Lean 4 #{lean_issue_num} ↗</span>"
+                    f"<span class='lang-zh'>Lean 4 #{lean_issue_num} ↗</span></a>"
                 )
             if "secondary_issue" in m:
+                sec_issue_num = _req_pos_int(m["secondary_issue"], "secondary_issue")
                 action_parts.append(
-                    f"<a href='{repo_url}/issues/{m['secondary_issue']}' target='_blank' rel='noopener' class='btn btn-ghost btn-sm'>Issue #{m['secondary_issue']} ↗</a>"
+                    f"<a href='{safe_repo_url}/issues/{sec_issue_num}' target='_blank' rel='noopener noreferrer' class='btn btn-ghost btn-sm'>Issue #{sec_issue_num} ↗</a>"
                 )
             actions_html = "".join(action_parts)
         else:
@@ -612,30 +631,31 @@ def build_roadmap_board_html() -> str:
             )
             claim_url = f"{repo_url}/issues/new?title={quote(claim_title, safe='')}&body={quote(claim_body, safe='')}"
             action_parts = [
-                f"<a href='{html.escape(claim_url)}' target='_blank' rel='noopener' class='btn btn-primary btn-sm'>"
+                f"<a href='{html.escape(claim_url, quote=True)}' target='_blank' rel='noopener noreferrer' class='btn btn-primary btn-sm'>"
                 f"<span class='lang-en'>Claim Chapter ↗</span><span class='lang-zh'>認領章節 ↗</span></a>"
             ]
             if "lean_issue" in m:
+                lean_issue_num = _req_pos_int(m["lean_issue"], "lean_issue")
                 action_parts.append(
-                    f"<a href='{repo_url}/issues/{m['lean_issue']}' target='_blank' rel='noopener' class='btn btn-ghost btn-sm'>"
-                    f"<span class='lang-en'>Lean 4 #{m['lean_issue']} ↗</span>"
-                    f"<span class='lang-zh'>Lean 4 #{m['lean_issue']} ↗</span></a>"
+                    f"<a href='{safe_repo_url}/issues/{lean_issue_num}' target='_blank' rel='noopener noreferrer' class='btn btn-ghost btn-sm'>"
+                    f"<span class='lang-en'>Lean 4 #{lean_issue_num} ↗</span>"
+                    f"<span class='lang-zh'>Lean 4 #{lean_issue_num} ↗</span></a>"
                 )
             actions_html = "".join(action_parts)
 
         cards.append(
-            f"<article class='roadmap-card' data-roadmap-status='{html.escape(status)}' data-roadmap-pillar='{html.escape(pillar_id)}' data-roadmap-roles='{html.escape(roles_attr)}'>"
+            f"<article class='roadmap-card' data-roadmap-status='{html.escape(status, quote=True)}' data-roadmap-pillar='{html.escape(pillar_id, quote=True)}' data-roadmap-roles='{html.escape(roles_attr, quote=True)}'>"
             f"<div class='roadmap-card-head'>"
             f"<span class='roadmap-cap'>"
-            f"<span class='lang-en'>{html.escape(p_info['name_en'])}</span>"
-            f"<span class='lang-zh'>{html.escape(p_info['name_zh'])}</span>"
-            f" · {html.escape(m['cap'])} · {html.escape(m['effective'])}</span>"
+            f"<span class='lang-en'>{html.escape(p_info['name_en'], quote=True)}</span>"
+            f"<span class='lang-zh'>{html.escape(p_info['name_zh'], quote=True)}</span>"
+            f" · {html.escape(m['cap'], quote=True)} · {html.escape(m['effective'], quote=True)}</span>"
             f"{pill_html}"
             f"</div>"
-            f"<h3 class='roadmap-title'><span class='lang-en'>{html.escape(m['title_en'])}</span>"
-            f"<span class='lang-zh'>{html.escape(m['title_zh'])}</span></h3>"
-            f"<p class='roadmap-summary'><span class='lang-en'>{html.escape(m['summary_en'])}</span>"
-            f"<span class='lang-zh'>{html.escape(m['summary_zh'])}</span></p>"
+            f"<h3 class='roadmap-title'><span class='lang-en'>{html.escape(m['title_en'], quote=True)}</span>"
+            f"<span class='lang-zh'>{html.escape(m['title_zh'], quote=True)}</span></h3>"
+            f"<p class='roadmap-summary'><span class='lang-en'>{html.escape(m['summary_en'], quote=True)}</span>"
+            f"<span class='lang-zh'>{html.escape(m['summary_zh'], quote=True)}</span></p>"
             f"{stage_track_html}"
             f"{trap_html}"
             f"<div class='roadmap-card-actions'>{actions_html}</div>"
@@ -718,6 +738,8 @@ def build_roadmap_board_html() -> str:
 
 
 def _replace_marker(doc: str, start_tag: str, end_tag: str, payload: str) -> str:
+    if start_tag in payload or end_tag in payload:
+        raise ValueError(f"Marker payload must not contain {start_tag!r} or {end_tag!r}")
     pattern = re.compile(re.escape(start_tag) + r".*?" + re.escape(end_tag), re.DOTALL)
     replacement = f"{start_tag}{payload}{end_tag}"
     updated, count = pattern.subn(lambda _: replacement, doc, count=1)
@@ -939,12 +961,20 @@ Browser agents can open `index.html` with query parameters to pre-compute any sc
 
     fact_pins_html = []
     for p in lock["pins"]:
-        host = p["upstream_url"].split("/")[2]
+        parsed_upstream = urlparse(p["upstream_url"])
+        if (
+            parsed_upstream.scheme != "https"
+            or not parsed_upstream.hostname
+            or parsed_upstream.username is not None
+            or parsed_upstream.password is not None
+        ):
+            raise ValueError(f"Invalid pin upstream_url: {p['upstream_url']!r}")
+        host = parsed_upstream.hostname
         fact_pins_html.append(
             f"<div class='pin-row'>"
-            f"<div class='pin-top'><span class='mono' style='font-size:12px'>{html.escape(p['file'])}</span>"
-            f"<span style='color:var(--gold-deep);font-size:12px'>{html.escape(host)} ({p['bytes']:,} B)</span></div>"
-            f"<div class='pin-sha'>sha256:{html.escape(p['sha256'])}</div>"
+            f"<div class='pin-top'><span class='mono' style='font-size:12px'>{html.escape(p['file'], quote=True)}</span>"
+            f"<span style='color:var(--gold-deep);font-size:12px'>{html.escape(host, quote=True)} ({p['bytes']:,} B)</span></div>"
+            f"<div class='pin-sha'>sha256:{html.escape(p['sha256'], quote=True)}</div>"
             f"</div>"
         )
 
@@ -961,12 +991,15 @@ Browser agents can open `index.html` with query parameters to pre-compute any sc
     index_html = _replace_marker(index_html, "<!-- BEGIN_VISA_ROWS -->", "<!-- END_VISA_ROWS -->", "\n" + "\n".join(visa_html) + "\n")
     index_html = _replace_marker(index_html, "<!-- BEGIN_DL_ROWS -->", "<!-- END_DL_ROWS -->", "\n" + "\n".join(dl_html) + "\n")
 
+    holidays_json = json.dumps(holidays, ensure_ascii=True, sort_keys=True)
+    if "/*" in holidays_json or "*/" in holidays_json:
+        raise ValueError("Serialized holidays JSON contains disallowed comment delimiters.")
     base_js = (DOCS_DIR / "verifier.js").read_text(encoding="utf-8")
     verifier_js = _replace_marker(
         base_js,
         "/* BEGIN_HOLIDAYS_JSON */",
         "/* END_HOLIDAYS_JSON */",
-        json.dumps(holidays, ensure_ascii=False, sort_keys=True),
+        holidays_json,
     )
     site_css = (DOCS_DIR / "site.css").read_text(encoding="utf-8")
 

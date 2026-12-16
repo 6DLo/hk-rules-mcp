@@ -5,14 +5,37 @@
 
 namespace HKRules.Kernel.Json
 
+private def hexDigit (d : Nat) : String :=
+  match d with
+  | 0 => "0"
+  | 1 => "1"
+  | 2 => "2"
+  | 3 => "3"
+  | 4 => "4"
+  | 5 => "5"
+  | 6 => "6"
+  | 7 => "7"
+  | 8 => "8"
+  | 9 => "9"
+  | 10 => "a"
+  | 11 => "b"
+  | 12 => "c"
+  | 13 => "d"
+  | 14 => "e"
+  | _ => "f"
+
 def escapeStr (s : String) : String :=
   s.foldl
     (fun acc c =>
+      let n := c.val.toNat
       if c == '"' then acc ++ "\\\""
       else if c == '\\' then acc ++ "\\\\"
-      else if c == '\n' then acc ++ "\\n"
-      else if c == '\r' then acc ++ "\\r"
-      else if c == '\t' then acc ++ "\\t"
+      else if n == 8 then acc ++ "\\b"
+      else if n == 9 then acc ++ "\\t"
+      else if n == 10 then acc ++ "\\n"
+      else if n == 12 then acc ++ "\\f"
+      else if n == 13 then acc ++ "\\r"
+      else if n < 32 then acc ++ "\\u00" ++ hexDigit (n / 16) ++ hexDigit (n % 16)
       else acc.push c)
     ""
 

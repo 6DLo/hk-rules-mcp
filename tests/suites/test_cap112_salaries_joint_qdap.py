@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -17,12 +18,29 @@ from server.rules.cap112_salaries_joint_qdap import YEARS_OF_ASSESSMENT, eval_sa
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
+def _is_runnable_binary(p: Path) -> bool:
+    if not p.is_file():
+        return False
+    if sys.platform == "win32":
+        try:
+            with p.open("rb") as fh:
+                if fh.read(4) == b"\x7fELF":
+                    return False
+        except OSError:
+            return False
+    return True
+
+
 def _resolve_lean_bin() -> Path | None:
     override = os.environ.get("HK_RULES_BIN", "").strip()
-    if override and Path(override).is_file():
+    if override and _is_runnable_binary(Path(override)):
         return Path(override)
+    if sys.platform == "win32":
+        exe_cand = REPO_ROOT / ".lake" / "build" / "bin" / "hk-rules.exe"
+        if _is_runnable_binary(exe_cand):
+            return exe_cand
     cand = REPO_ROOT / ".lake" / "build" / "bin" / "hk-rules"
-    if cand.is_file():
+    if _is_runnable_binary(cand):
         return cand
     if os.environ.get("HK_RULES_REQUIRE_LEAN") == "1":
         raise FileNotFoundError(f"Lean binary required by HK_RULES_REQUIRE_LEAN=1 but missing at {cand}")

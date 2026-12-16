@@ -25,17 +25,33 @@ private def pad2 (n : Nat) : String :=
 def YMD.toISO (d : YMD) : String :=
   s!"{d.year}-{pad2 d.month}-{pad2 d.day}"
 
-/-- Parse `YYYY-MM-DD` into `Option YMD`. -/
+/-- Leap year rule in the proleptic Gregorian calendar. -/
+def isLeapYear (y : Nat) : Bool :=
+  (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0)
+
+/-- Exact calendar day count for month `m` in year `y`. -/
+def daysInMonth (y m : Nat) : Nat :=
+  match m with
+  | 1 | 3 | 5 | 7 | 8 | 10 | 12 => 31
+  | 4 | 6 | 9 | 11 => 30
+  | 2 => if isLeapYear y then 29 else 28
+  | _ => 0
+
+/-- Parse strict `YYYY-MM-DD` (calendar-valid, 1900..2100) into `Option YMD`. -/
 def parseISO (s : String) : Option YMD :=
   match s.trimAscii.toString.splitOn "-" with
   | [yStr, mStr, dStr] =>
-    match String.toNat? yStr, String.toNat? mStr, String.toNat? dStr with
-    | some y, some m, some d =>
-      if y ≥ 1900 && m ≥ 1 && m ≤ 12 && d ≥ 1 && d ≤ 31 then
-        some { year := y, month := m, day := d }
-      else
-        none
-    | _, _, _ => none
+    if yStr.length == 4 && mStr.length == 2 && dStr.length == 2 then
+      match String.toNat? yStr, String.toNat? mStr, String.toNat? dStr with
+      | some y, some m, some d =>
+        let maxDay := daysInMonth y m
+        if y ≥ 1900 && y ≤ 2100 && m ≥ 1 && m ≤ 12 && d ≥ 1 && d ≤ maxDay then
+          some { year := y, month := m, day := d }
+        else
+          none
+      | _, _, _ => none
+    else
+      none
   | _ => none
 
 /-- Employment (Amendment) Ordinance 2025 ("468" rule) effective cutoff: 18 January 2026. -/

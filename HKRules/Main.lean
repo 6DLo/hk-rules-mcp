@@ -23,16 +23,56 @@ open HKRules.Rules.IRD.FundRoundTrip2026
 open HKRules.Rules.HKEX.Ch14Notifiable
 open HKRules.Rules.Cap622.Sch3Reporting
 
-private def evalStampCli (kind : String) (cents : Nat) (dateStr : String) (extraNat : Nat) : String :=
-  let d := (parseISO dateStr).getD cap117Budget2026Cutoff
-  let isPost2026 := YMD.le cap117Budget2026Cutoff d
-  -- Issue #112: fail closed before the 2025-02-26 schedule (historical `scale1_part2` stays available).
-  if kind != "scale1_part2" && decide (d.toKey < cap117Budget2025Cutoff.toKey) then
-    jObj [
+private def parseNatStrict (label s : String) : Except String Nat :=
+  match String.toNat? s.trimAscii.toString with
+  | some n => .ok n
+  | none => .error s!"Invalid non-negative integer for {label}: {s}"
+
+private def parseSignedIntStrict (label s : String) : Except String Int :=
+  let t := s.trimAscii.toString
+  match t.splitOn "-" with
+  | ["", magStr] =>
+    if magStr.isEmpty then
+      .error s!"Invalid signed integer for {label}: {s}"
+    else
+      match String.toNat? magStr with
+      | some n => .ok (-(Int.ofNat n))
+      | none => .error s!"Invalid signed integer for {label}: {s}"
+  | [magStr] =>
+    if magStr.isEmpty then
+      .error s!"Invalid signed integer for {label}: {s}"
+    else
+      match String.toNat? magStr with
+      | some n => .ok (Int.ofNat n)
+      | none => .error s!"Invalid signed integer for {label}: {s}"
+  | _ => .error s!"Invalid signed integer for {label}: {s}"
+
+private def parseBool01Strict (label s : String) : Except String Bool :=
+  match s.trimAscii.toString with
+  | "0" => .ok false
+  | "1" => .ok true
+  | _ => .error s!"Invalid 0/1 flag for {label}: {s}"
+
+private def parseIsoStrict (label s : String) : Except String YMD :=
+  match parseISO s with
+  | some d => .ok d
+  | none => .error s!"Invalid YYYY-MM-DD date for {label}: {s}"
+
+private def evalStampCli (kind : String) (centsStr dateStr extraStr : String) : Except String String := do
+  let cents ← parseNatStrict "cents" centsStr
+  let extraNat ← parseNatStrict "extra" extraStr
+  let d ← parseIsoStrict "effective_date" dateStr
+  if kind != "residential" && kind != "non_residential" && kind != "scale1_part2" && kind != "stock" && kind != "lease" then
+    .error s!"Invalid stamp kind: {kind}"
+  else if kind != "scale1_part2" && decide (d.toKey < cap117Budget2025Cutoff.toKey) then
+    -- Issue #112/#114: fail closed before the 2025-02-26 schedule (historical `scale1_part2` stays available).
+    .ok (jObj [
       ("ok", jBool false),
       ("error", jStr s!"hk_stamp_duty_eval covers instruments executed on or after 2025-02-26; execution_date {d.toISO} is earlier. Pre-2025-02-26 schedules (including the 22 Feb 2023 11:00 a.m. Scale 2 change, the Part 1 of Scale 1 / Scale 2 buyer-eligibility split and the pre-2023-11-17 stock duty rate) are not modelled. Use instrument_type='scale1_part2' for the historical Part 2 of Scale 1 schedule.")
-    ]
-  else if kind == "residential" then
+    ])
+  else
+  let isPost2026 := YMD.le cap117Budget2026Cutoff d
+  if kind == "residential" then
     let duty := if isPost2026 then evalScale2Post2026 cents else evalScale3Post2026 cents
     let oldDuty := evalScale3Post2026 cents
     let regime :=
@@ -41,7 +81,7 @@ private def evalStampCli (kind : String) (cents : Nat) (dateStr : String) (extra
       else
         "Cap. 117 First Schedule Scale 2 (2025-02-26 to 2026-02-25)"
     let band := if isPost2026 then describeScale2Post2026Band cents else "Pre-2026-02-26 Scale 2 (capped at 4.25%)"
-    jObj [
+    .ok (jObj [
       ("ok", jBool true),
       ("rule_id", jStr "cap117.avd.residential"),
       ("effective_date_used", jStr d.toISO),
@@ -56,10 +96,10 @@ private def evalStampCli (kind : String) (cents : Nat) (dateStr : String) (extra
         jStr "HKRules.Rules.Cap117.StampDuty.scale2Post2026_whole_dollar",
         jStr "HKRules.Rules.Cap117.StampDuty.scale2Post2026_all_12_handoffs_no_drop"
       ])
-    ]
+    ])
   else if kind == "non_residential" then
     let duty := evalScale3Post2026 cents
-    jObj [
+    .ok (jObj [
       ("ok", jBool true),
       ("rule_id", jStr "cap117.avd.scale3_non_residential"),
       ("effective_date_used", jStr d.toISO),
@@ -71,12 +111,12 @@ private def evalStampCli (kind : String) (cents : Nat) (dateStr : String) (extra
         jStr "HKRules.Rules.Cap117.StampDuty.scale3Post2026_monotone",
         jStr "HKRules.Rules.Cap117.StampDuty.scale2_ge_scale3_post2026"
       ])
-    ]
+    ])
   else if kind == "scale1_part2" then
     let duty := evalScale1Part2 cents
     let s3Duty := evalScale3Post2026 cents
     let band := describeScale1Part2Band cents
-    jObj [
+    .ok (jObj [
       ("ok", jBool true),
       ("rule_id", jStr "cap117.avd.scale1_part2"),
       ("effective_date_used", jStr d.toISO),
@@ -94,10 +134,10 @@ private def evalStampCli (kind : String) (cents : Nat) (dateStr : String) (extra
         jStr "HKRules.Rules.Cap117.StampDuty.scale1Part2_monotone_hk10",
         jStr "HKRules.Rules.Cap117.StampDuty.scale1Part2_ge_scale3_above_6600hkd"
       ])
-    ]
+    ])
   else if kind == "stock" then
     let br := evalStockTransfer cents extraNat true
-    jObj [
+    .ok (jObj [
       ("ok", jBool true),
       ("rule_id", jStr "cap117.head2.stock_transfer"),
       ("effective_date_used", jStr d.toISO),
@@ -109,7 +149,7 @@ private def evalStampCli (kind : String) (cents : Nat) (dateStr : String) (extra
       ("duty_cents", jNat br.totalCents),
       ("duty_hkd", jStr (formatHKD br.totalCents)),
       ("lean_theorems", jArr [jStr "HKRules.Kernel.Money.mulRatioCeilDollar_whole_dollar"])
-    ]
+    ])
   else
     let band :=
       match extraNat with
@@ -118,7 +158,7 @@ private def evalStampCli (kind : String) (cents : Nat) (dateStr : String) (extra
       | 2 => LeaseTermBand.over1To3Years
       | _ => LeaseTermBand.over3Years
     let duty := evalLeaseDuty band cents 0 0
-    jObj [
+    .ok (jObj [
       ("ok", jBool true),
       ("rule_id", jStr "cap117.head1.lease"),
       ("effective_date_used", jStr d.toISO),
@@ -127,26 +167,31 @@ private def evalStampCli (kind : String) (cents : Nat) (dateStr : String) (extra
       ("duty_cents", jNat duty),
       ("duty_hkd", jStr (formatHKD duty)),
       ("lean_theorems", jArr [jStr "HKRules.Kernel.Money.mulRatioCeilDollar_whole_dollar"])
-    ]
+    ])
 
-private def parseWeekPair (tok : String) : Option WeekRecord :=
-  match tok.splitOn ":" with
-  | [dStr, tStr] =>
-    match parseISO dStr, String.toNat? tStr with
-    | some d, some t => some { weekEndDate := d, tenths := t }
-    | _, _ => none
-  | _ => none
+private def parseWeekPair (tok : String) : Except String WeekRecord :=
+  match tok.trimAscii.toString.splitOn ":" with
+  | [dStr, tStr] => do
+    let d ← parseIsoStrict "week_end_date" dStr
+    let t ← parseNatStrict "hours_tenths" tStr
+    return { weekEndDate := d, tenths := t }
+  | _ => .error s!"Invalid week record (expected YYYY-MM-DD:tenths): {tok}"
 
-private def eval468Cli (spec : String) (priorWeeks : Nat) (priorHoursCsv : String := "") : String :=
+private def eval468Cli (spec : String) (priorStr : String) (priorHoursCsv : String := "") : Except String String := do
+  let priorWeeks ← parseNatStrict "prior_weeks" priorStr
   let trimmed := spec.trimAscii.toString
   let parts := if trimmed.isEmpty then [] else trimmed.splitOn ","
-  let recs := parts.filterMap parseWeekPair
+  let recs ← parts.mapM parseWeekPair
   let hTrim := priorHoursCsv.trimAscii.toString
-  let priorHours : Array Nat :=
-    (if hTrim.isEmpty then [] else (hTrim.splitOn ",").filterMap (fun t => String.toNat? t.trimAscii.toString)).toArray
+  let priorHoursList ←
+    if hTrim.isEmpty then
+      .ok []
+    else
+      (hTrim.splitOn ",").mapM (fun t => parseNatStrict "prior_week_hours_tenths" t)
+  let priorHours : Array Nat := priorHoursList.toArray
   let summary := evaluateSchedule recs priorWeeks priorHours
   let legacy := evaluateLegacy418 recs
-  jObj [
+  .ok (jObj [
     ("ok", jBool true),
     ("rule_id", jStr "cap57.continuous_contract.468"),
     ("regime_applied", jStr "Cap. 57 First Schedule ('468' Rule effective 2026-01-18; '418' prior)"),
@@ -164,49 +209,49 @@ private def eval468Cli (spec : String) (priorWeeks : Nat) (priorHoursCsv : Strin
       jStr "HKRules.Rules.Cap57.Continuous468.straddle_cutoff_jan_18_2026",
       jStr "HKRules.Rules.Cap57.Continuous468.prior_week_hours_resolve_first_week_68h_window"
     ])
-  ]
-
-private def parseSignedInt (s : String) : Int :=
-  match s.trimAscii.toString.splitOn "-" with
-  | ["", magStr] =>
-    match String.toNat? magStr with
-    | some n => - (Int.ofNat n)
-    | none => 0
-  | [magStr] =>
-    Int.ofNat ((String.toNat? magStr).getD 0)
-  | _ => 0
+  ])
 
 private def evalCarry2026Cli
-    (flagsMask : Nat) (scopeStr targetStr otherStr dateStr empStr opexStr mgrAllocStr empAllocStr : String) :
-    String :=
+    (flagsStr scopeStr targetStr otherStr dateStr empStr opexStr mgrAllocStr empAllocStr : String) :
+    Except String String := do
+  let flagsMask ← parseNatStrict "flags" flagsStr
+  let scope ←
+    if scopeStr == "whole_fund" then .ok WaterfallScope.wholeFund
+    else if scopeStr == "pod" then .ok WaterfallScope.pod
+    else .error s!"Invalid waterfall_scope: {scopeStr}"
+  let d ← parseIsoStrict "accrual_date" dateStr
+  let targetCents ← parseSignedIntStrict "target_pod_profit_cents" targetStr
+  let otherCents ← parseSignedIntStrict "other_pods_net_cents" otherStr
+  let empCount ← parseNatStrict "manager_hk_qualified_employees" empStr
+  let opexCents ← parseNatStrict "manager_hk_opex_cents" opexStr
+  let mgrAllocCents ← parseNatStrict "manager_carry_allocation_cents" mgrAllocStr
+  let empAllocCents ← parseNatStrict "employee_carry_allocation_cents" empAllocStr
   let fbit (k : Nat) : Bool := ((flagsMask >>> k) &&& 1) == 1
-  let scope := if scopeStr == "whole_fund" then WaterfallScope.wholeFund else WaterfallScope.pod
-  let d := (parseISO dateStr).getD cap112CarryReform2026Cutoff
   let inp : Carry2026Input := {
     isQualifyingFund := fbit 0
     isQualifyingPayer := fbit 1
     waterfallScope := scope
-    targetPodProfitCents := parseSignedInt targetStr
-    otherPodsNetCents := parseSignedInt otherStr
+    targetPodProfitCents := targetCents
+    otherPodsNetCents := otherCents
     hasNonDiscretionarySpecifiedRight := fbit 2
     hasSignificantNonAccrualRisk := fbit 3
     isAttributableToCapitalOrMgmtFeePool := fbit 4
     accrualDate := d
     managerIsQualifyingPerson := fbit 5
-    managerHkQualifiedEmployees := (String.toNat? empStr).getD 0
-    managerHkOpexCents := (String.toNat? opexStr).getD 0
+    managerHkQualifiedEmployees := empCount
+    managerHkOpexCents := opexCents
     managerClaimsProfitsTaxConcession := fbit 6
     employeePerformsHkImServices := fbit 7
     paidViaEmployeeOwnedEntity := fbit 8
-    managerCarryAllocationCents := (String.toNat? mgrAllocStr).getD 0
-    employeeCarryAllocationCents := (String.toNat? empAllocStr).getD 0
+    managerCarryAllocationCents := mgrAllocCents
+    employeeCarryAllocationCents := empAllocCents
   }
   let r := evalCarriedInterest2026 inp
   let reasonJson :=
     match r.disqualificationReason with
     | some s => jStr s
     | none => "null"
-  jObj [
+  .ok (jObj [
     ("ok", jBool true),
     ("rule_id", jStr "ird.cap112.sch16d_carry_2026"),
     ("verification_tier", jStr "tier3_lean4_proved"),
@@ -229,12 +274,17 @@ private def evalCarry2026Cli
       jStr "HKRules.Rules.IRD.CarriedInterest2026.carry_allocation_conservation",
       jStr "HKRules.Rules.IRD.CarriedInterest2026.employee_holdco_preserves_salaries_exclusion"
     ])
-  ]
+  ])
 
-private def evalTaxCli (kind : String) (gross mpf ded allow : Nat) (twoTier : Bool) : String :=
+private def evalTaxCli (kind gStr mStr dStr aStr twoTierStr : String) : Except String String := do
+  let gross ← parseNatStrict "gross" gStr
+  let mpf ← parseNatStrict "mpf" mStr
+  let ded ← parseNatStrict "ded" dStr
+  let allow ← parseNatStrict "allow" aStr
+  let twoTier ← parseBool01Strict "two_tier" twoTierStr
   if kind == "salaries" then
     let (payable, prog, std) := evalSalariesTaxPayableCents gross mpf ded allow
-    jObj [
+    .ok (jObj [
       ("ok", jBool true),
       ("rule_id", jStr "ird.salaries_tax.2026_27"),
       ("regime_applied", jStr "IRD 2025/26 & 2026/27 Salaries Tax (lower of 2%-17% progressive vs 15%/16% standard)"),
@@ -247,11 +297,11 @@ private def evalTaxCli (kind : String) (gross mpf ded allow : Nat) (twoTier : Bo
         jStr "HKRules.Rules.IRD.Tax2026.salaries_tax_never_exceeds_standard_rate",
         jStr "HKRules.Rules.IRD.Tax2026.salaries_progressive_monotone"
       ])
-    ]
-  else
+    ])
+  else if kind == "profits" || kind == "profits_corp" then
     let tax := evalCorpProfitsTaxCents gross twoTier
     let flatTax := evalCorpProfitsTaxCents gross false
-    jObj [
+    .ok (jObj [
       ("ok", jBool true),
       ("rule_id", jStr "ird.profits_tax.corp_two_tier"),
       ("regime_applied", jStr "IRD Corporate Two-Tiered Profits Tax (8.25% first HK$2M / 16.5% excess)"),
@@ -261,38 +311,48 @@ private def evalTaxCli (kind : String) (gross mpf ded allow : Nat) (twoTier : Bo
       ("tax_payable_hkd", jStr (formatHKD tax)),
       ("two_tier_savings_cents", jNat (flatTax - tax)),
       ("lean_theorems", jArr [jStr "HKRules.Rules.IRD.Tax2026.corp_profits_two_tier_le_flat"])
-    ]
-
-private def parseSpouseSpec (spec : String) : SpouseSalariesProfile :=
-  match spec.trimAscii.toString.splitOn ":" with
-  | [g, m, q, t, o, a] => {
-      grossIncomeCents := (String.toNat? g).getD 0
-      mpfPaidCents := (String.toNat? m).getD 0
-      qdapCents := (String.toNat? q).getD 0
-      tvcCents := (String.toNat? t).getD 0
-      otherDeductionsCents := (String.toNat? o).getD 0
-      extraAllowancesCents := (String.toNat? a).getD 0
-    }
-  | _ => { grossIncomeCents := 0 }
-
-private def resolveTaxJointYa (yaStr : String) : String × Nat :=
-  if yaStr == "2025/26" then
-    ("2025/26", basicAllowance2025Cents)
-  else if yaStr == "2026/27" then
-    ("2026/27", basicAllowance2026Cents)
+    ])
   else
-    match String.toNat? yaStr with
+    .error s!"Invalid tax kind: {kind}"
+
+private def parseSpouseSpec (label spec : String) : Except String SpouseSalariesProfile :=
+  match spec.trimAscii.toString.splitOn ":" with
+  | [g, m, q, t, o, a] => do
+    let gross ← parseNatStrict s!"{label}.gross" g
+    let mpf ← parseNatStrict s!"{label}.mpf" m
+    let qdap ← parseNatStrict s!"{label}.qdap" q
+    let tvc ← parseNatStrict s!"{label}.tvc" t
+    let other ← parseNatStrict s!"{label}.other" o
+    let extra ← parseNatStrict s!"{label}.extra" a
+    return {
+      grossIncomeCents := gross
+      mpfPaidCents := mpf
+      qdapCents := qdap
+      tvcCents := tvc
+      otherDeductionsCents := other
+      extraAllowancesCents := extra
+    }
+  | _ => .error s!"Invalid spouse spec for {label} (expected 6 colon-separated fields): {spec}"
+
+private def resolveTaxJointYa (yaStr : String) : Except String (String × Nat) :=
+  if yaStr == "2025/26" then
+    .ok ("2025/26", basicAllowance2025Cents)
+  else if yaStr == "2026/27" then
+    .ok ("2026/27", basicAllowance2026Cents)
+  else
+    match String.toNat? yaStr.trimAscii.toString with
     | some c =>
       let yaLabel := if c == basicAllowance2025Cents then "2025/26" else "2026/27"
-      (yaLabel, c)
-    | none => ("2026/27", basicAllowance2026Cents)
+      .ok (yaLabel, c)
+    | none => .error s!"Invalid year_of_assessment for tax-joint: {yaStr}"
 
-private def evalTaxJointCli (yaStr s1Spec s2Spec : String) (spouseSeparatePA : Bool := false) : String :=
-  let (yaLabel, basicAllow) := resolveTaxJointYa yaStr
-  let s1 := parseSpouseSpec s1Spec
-  let s2 := parseSpouseSpec s2Spec
+private def evalTaxJointCli (yaStr s1Spec s2Spec : String) (paStr : String := "0") : Except String String := do
+  let spouseSeparatePA ← parseBool01Strict "spouse_separate_personal_assessment" paStr
+  let (yaLabel, basicAllow) ← resolveTaxJointYa yaStr
+  let s1 ← parseSpouseSpec "spouse1" s1Spec
+  let s2 ← parseSpouseSpec "spouse2" s2Spec
   let r := evalMarriedSalariesElection basicAllow s1 s2 spouseSeparatePA
-  jObj [
+  .ok (jObj [
     ("ok", jBool true),
     ("rule_id", jStr "ird.salaries_tax.joint_qdap_2026"),
     ("verification_tier", jStr "tier3_lean4_proved"),
@@ -319,22 +379,25 @@ private def evalTaxJointCli (yaStr s1Spec s2Spec : String) (spouseSeparatePA : B
       jStr "HKRules.Rules.IRD.Tax2026.joint_net_le_sum_separate_nets",
       jStr "HKRules.Rules.IRD.Tax2026.single_earner_separate_married_allowance_example"
     ])
-  ]
+  ])
 
-private def evalNar1Cli (catStr : String) (bandIdx : Nat) : String :=
-  let cat :=
-    if catStr == "public" then CompanyCategory.publicWithShareCapital
-    else if catStr == "guarantee" then CompanyCategory.companyLimitedByGuarantee
-    else CompanyCategory.privateWithShareCapital
-  let band :=
+private def evalNar1Cli (catStr bandStr : String) : Except String String := do
+  let cat ←
+    if catStr == "public" then .ok CompanyCategory.publicWithShareCapital
+    else if catStr == "guarantee" then .ok CompanyCategory.companyLimitedByGuarantee
+    else if catStr == "private" then .ok CompanyCategory.privateWithShareCapital
+    else .error s!"Invalid NAR1 company category: {catStr}"
+  let bandIdx ← parseNatStrict "band" bandStr
+  let band ←
     match bandIdx with
-    | 0 => DeliveryBand.within42Days
-    | 1 => DeliveryBand.over42DaysTo3Months
-    | 2 => DeliveryBand.over3MonthsTo6Months
-    | 3 => DeliveryBand.over6MonthsTo9Months
-    | _ => DeliveryBand.over9Months
+    | 0 => .ok DeliveryBand.within42Days
+    | 1 => .ok DeliveryBand.over42DaysTo3Months
+    | 2 => .ok DeliveryBand.over3MonthsTo6Months
+    | 3 => .ok DeliveryBand.over6MonthsTo9Months
+    | 4 => .ok DeliveryBand.over9Months
+    | _ => .error s!"Invalid NAR1 band index (expected 0..4): {bandIdx}"
   let fee := evalNar1FeeCents cat band
-  jObj [
+  .ok (jObj [
     ("ok", jBool true),
     ("rule_id", jStr "cap622k.nar1.annual_return_fee"),
     ("regime_applied", jStr "Cap. 622 s.662 & Cap. 622K Form NAR1 escalating registration fee"),
@@ -346,47 +409,49 @@ private def evalNar1Cli (catStr : String) (bandIdx : Nat) : String :=
       jStr "HKRules.Rules.Cap622.AnnualReturn.nar1_private_fee_monotone",
       jStr "HKRules.Rules.Cap622.AnnualReturn.nar1_public_fee_monotone"
     ])
-  ]
+  ])
 
-private def parseIsoCsv (csv : String) : List YMD :=
+private def parseIsoCsv (label csv : String) : Except String (List YMD) :=
   let trimmed := csv.trimAscii.toString
   if trimmed.isEmpty || trimmed == "-" || trimmed == "none" then
-    []
+    .ok []
   else
-    (trimmed.splitOn ",").filterMap parseISO
+    (trimmed.splitOn ",").mapM (fun tok => parseIsoStrict label tok)
 
-private def evalStamping30dCli (anchorStr subStr holCsv weatherCsv : String) : String :=
-  match parseISO anchorStr, parseISO subStr with
-  | some anchor, some sub =>
-    let hols := parseIsoCsv holCsv
-    let weath := parseIsoCsv weatherCsv
-    match evalStamping30d? anchor sub hols weath 366 with
-    | some v =>
-      jObj [
-        ("ok", jBool true),
-        ("rule_id", jStr "cap117.stamping.30d_time_limit"),
-        ("verification_tier", jStr "tier3_lean4_proved"),
-        ("regime_applied", jStr "Cap. 117 s.4 / Cap. 1 s.71(1)(b) / IRD Stamping Circular No. 02/2024"),
-        ("anchor_date", jStr anchor.toISO),
-        ("submission_date", jStr sub.toISO),
-        ("raw_30d_due_date", jStr v.rawDue.toISO),
-        ("effective_due_date", jStr v.effectiveDue.toISO),
-        ("rollover_days", jNat v.rolloverDays),
-        ("is_on_time", jBool v.isOnTime),
-        ("lean_theorems", jArr [
-          jStr "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_idempotent_unblocked",
-          jStr "HKRules.Rules.Cap117.StampingRollover.stamping_saturday_non_holiday_does_not_roll",
-          jStr "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_non_regressing_and_bounded",
-          jStr "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_lands_on_unblocked_day",
-          jStr "HKRules.Rules.Cap117.StampingRollover.ird_circular_02_2024_christmas_weather_chain"
-        ])
-      ]
-    | none =>
-      jObj [("ok", jBool false), ("error", jStr "Deadline rollover exceeded 366 days.")]
-  | _, _ =>
-    jObj [("ok", jBool false), ("error", jStr "Invalid anchor_date or submission_date ISO format.")]
+private def evalStamping30dCli (anchorStr subStr holCsv weatherCsv : String) : Except String String := do
+  let anchor ← parseIsoStrict "anchor_date" anchorStr
+  let sub ← parseIsoStrict "submission_date" subStr
+  let hols ← parseIsoCsv "holidays_csv" holCsv
+  let weath ← parseIsoCsv "weather_csv" weatherCsv
+  match evalStamping30d? anchor sub hols weath 366 with
+  | some v =>
+    .ok (jObj [
+      ("ok", jBool true),
+      ("rule_id", jStr "cap117.stamping.30d_time_limit"),
+      ("verification_tier", jStr "tier3_lean4_proved"),
+      ("regime_applied", jStr "Cap. 117 s.4 / Cap. 1 s.71(1)(b) / IRD Stamping Circular No. 02/2024"),
+      ("anchor_date", jStr anchor.toISO),
+      ("submission_date", jStr sub.toISO),
+      ("raw_30d_due_date", jStr v.rawDue.toISO),
+      ("effective_due_date", jStr v.effectiveDue.toISO),
+      ("rollover_days", jNat v.rolloverDays),
+      ("is_on_time", jBool v.isOnTime),
+      ("lean_theorems", jArr [
+        jStr "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_idempotent_unblocked",
+        jStr "HKRules.Rules.Cap117.StampingRollover.stamping_saturday_non_holiday_does_not_roll",
+        jStr "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_non_regressing_and_bounded",
+        jStr "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_lands_on_unblocked_day",
+        jStr "HKRules.Rules.Cap117.StampingRollover.ird_circular_02_2024_christmas_weather_chain"
+      ])
+    ])
+  | none =>
+    .error "Deadline rollover exceeded 366 days."
 
-private def evalVisaCli (scheme : String) (a b c d : Nat) : String :=
+private def evalVisaCli (scheme aStr bStr cStr dStr : String) : Except String String := do
+  let a ← parseNatStrict "a" aStr
+  let b ← parseNatStrict "b" bStr
+  let c ← parseNatStrict "c" cStr
+  let d ← parseNatStrict "d" dStr
   if scheme == "ttps" then
     let out := evalTtps a (b == 1) (c == 1) d
     let (elig, catName, months) :=
@@ -395,7 +460,7 @@ private def evalVisaCli (scheme : String) (a b c d : Nat) : String :=
       | .categoryB_24Months => (true, "Category B", 24)
       | .categoryC_24MonthsQuotaSubject => (true, "Category C (annual quota applies)", 24)
       | .ineligible => (false, "Ineligible", 0)
-    jObj [
+    .ok (jObj [
       ("ok", jBool true),
       ("rule_id", jStr "immd.ttps.eligibility"),
       ("regime_applied", jStr "ImmD Top Talent Pass Scheme (Cat A HK$2.5M 36m / Cat B & C 24m)"),
@@ -403,8 +468,8 @@ private def evalVisaCli (scheme : String) (a b c d : Nat) : String :=
       ("category", jStr catName),
       ("initial_stay_months", jNat months),
       ("lean_theorems", jArr [jStr "HKRules.Rules.ImmD.TalentVisas.ttps_catA_grants_36m_without_degree"])
-    ]
-  else
+    ])
+  else if scheme == "qmas" then
     let bit (mask k : Nat) : Bool := ((mask >>> k) &&& 1) == 1
     let q : QmasCriteria12 := {
       c1_age18To50 := bit b 0
@@ -421,7 +486,7 @@ private def evalVisaCli (scheme : String) (a b c d : Nat) : String :=
       c12_ownsListedCompany := bit b 11
     }
     let (elig, score) := evalQmasEligible (bit a 0) (bit a 1) (bit a 2) (bit a 3) q
-    jObj [
+    .ok (jObj [
       ("ok", jBool true),
       ("rule_id", jStr "immd.qmas.gpt12"),
       ("regime_applied", jStr "ImmD Enhanced QMAS General Points Test (6-of-12 criteria threshold)"),
@@ -429,37 +494,42 @@ private def evalVisaCli (scheme : String) (a b c d : Nat) : String :=
       ("criteria_met", jNat score),
       ("criteria_required", jNat 6),
       ("lean_theorems", jArr [jStr "HKRules.Rules.ImmD.TalentVisas.qmas_score_bounded"])
-    ]
+    ])
+  else
+    .error s!"Invalid visa scheme: {scheme}"
 
-private def parseAccountKind (s : String) : AccountKind :=
-  if s == "current" then .current
-  else if s == "time_deposit" then .timeDeposit
-  else if s == "structured_deposit" then .structuredDeposit
-  else if s == "bearer_or_offshore" then .bearerOrOffshore
-  else .savings
+private def parseAccountKind (s : String) : Except String AccountKind :=
+  match s.trimAscii.toString with
+  | "savings" => .ok .savings
+  | "current" => .ok .current
+  | "time_deposit" => .ok .timeDeposit
+  | "structured_deposit" => .ok .structuredDeposit
+  | "bearer_or_offshore" => .ok .bearerOrOffshore
+  | _ => .error s!"Invalid DPS account kind: {s}"
 
-private def parseDpsAccount (tok : String) : Option AccountEntry :=
-  match tok.splitOn ":" with
-  | [balStr, kindStr, termStr, holdersStr] =>
-    match String.toNat? balStr, String.toNat? termStr, String.toNat? holdersStr with
-    | some bal, some term, some holders =>
-      some {
-        balanceCents := bal
-        kind := parseAccountKind kindStr
-        termMonths := term
-        jointHolders := holders
-      }
-    | _, _, _ => none
-  | _ => none
+private def parseDpsAccount (tok : String) : Except String AccountEntry :=
+  match tok.trimAscii.toString.splitOn ":" with
+  | [balStr, kindStr, termStr, holdersStr] => do
+    let bal ← parseNatStrict "balance_cents" balStr
+    let kind ← parseAccountKind kindStr
+    let term ← parseNatStrict "term_months" termStr
+    let holders ← parseNatStrict "joint_holders" holdersStr
+    return {
+      balanceCents := bal
+      kind := kind
+      termMonths := term
+      jointHolders := holders
+    }
+  | _ => .error s!"Invalid DPS account spec (expected bal:kind:term:holders): {tok}"
 
-private def evalDpsCli (memberStr : String) (dateStr : String) (spec : String) : String :=
-  let isMember := memberStr == "1"
-  let d := (parseISO dateStr).getD cap581Dps800kCutoff
+private def evalDpsCli (memberStr dateStr spec : String) : Except String String := do
+  let isMember ← parseBool01Strict "is_scheme_member_bank" memberStr
+  let d ← parseIsoStrict "evaluation_date" dateStr
   let isPost2024 := YMD.le cap581Dps800kCutoff d
   let isPost2016 := YMD.le { year := 2016, month := 3, day := 24 } d
   let trimmed := spec.trimAscii.toString
   let parts := if trimmed.isEmpty || trimmed == "none" then [] else trimmed.splitOn ","
-  let accounts := parts.filterMap parseDpsAccount
+  let accounts ← parts.mapM parseDpsAccount
   let summary := evalDepositProtection isMember d accounts
   let regime :=
     if isPost2024 then
@@ -468,7 +538,7 @@ private def evalDpsCli (memberStr : String) (dateStr : String) (spec : String) :
       "Cap. 581 Deposit Protection Scheme Ordinance (pre-2024-10-01 HK$500,000 historical limit; post-2016-03-24 gross-payout approach: liabilities owed to bank are not set off)"
     else
       "Cap. 581 Deposit Protection Scheme Ordinance (2011-01-01..2016-03-23 HK$500,000 historical limit; pre-2016-03-24 net set-off rules not modeled)"
-  jObj [
+  .ok (jObj [
     ("ok", jBool true),
     ("rule_id", jStr "cap581.dps.per_bank_compensation"),
     ("regime_applied", jStr regime),
@@ -490,19 +560,29 @@ private def evalDpsCli (memberStr : String) (dateStr : String) (spec : String) :
       jStr "HKRules.Rules.Cap581.DepositProtection.dps_over_60m_time_deposit_excluded",
       jStr "HKRules.Rules.Cap581.DepositProtection.dps_cutoff_2024_10_01_jump"
     ])
-  ]
+  ])
 
-private def parseInvestorCategory (s : String) : InvestorCategory :=
-  if s == "hk_natural_person" then .hkNaturalPerson
-  else if s == "exempt_fund_or_spe" then .exemptFundOrSpe
-  else if s == "non_resident" then .nonResident
-  else .hkResidentCorpOrTrust
+private def parseInvestorCategory (s : String) : Except String InvestorCategory :=
+  match s.trimAscii.toString with
+  | "hk_natural_person" => .ok .hkNaturalPerson
+  | "exempt_fund_or_spe" => .ok .exemptFundOrSpe
+  | "non_resident" => .ok .nonResident
+  | "hk_resident_corp_or_trust" => .ok .hkResidentCorpOrTrust
+  | _ => .error s!"Invalid investor_category: {s}"
 
 private def evalRoundtrip2026Cli
-    (catStr : String) (bps flagsMask loanCents metalCents otherCents : Nat) : String :=
+    (catStr bpsStr flagsStr loanStr metalStr otherStr : String) : Except String String := do
+  let cat ← parseInvestorCategory catStr
+  let bps ← parseNatStrict "beneficial_interest_bps" bpsStr
+  if bps > 10000 then
+    .error s!"beneficial_interest_bps out of range (expected 0..10000): {bps}"
+  let flagsMask ← parseNatStrict "flags" flagsStr
+  let loanCents ← parseNatStrict "fund_loan_profit_cents" loanStr
+  let metalCents ← parseNatStrict "fund_precious_metal_profit_cents" metalStr
+  let otherCents ← parseNatStrict "fund_other_sch16c_profit_cents" otherStr
   let fbit (k : Nat) : Bool := ((flagsMask >>> k) &&& 1) == 1
   let inp : RoundTrip2026Input := {
-    investorCategory := parseInvestorCategory catStr
+    investorCategory := cat
     beneficialInterestBps := bps
     isAssociateOrController := fbit 0
     carriesOnHkFiInsurerOrMoneylenderBiz := fbit 1
@@ -512,7 +592,7 @@ private def evalRoundtrip2026Cli
     fundOtherSch16cProfitCents := otherCents
   }
   let r := evalFundRoundTrip2026 inp
-  jObj [
+  .ok (jObj [
     ("ok", jBool true),
     ("rule_id", jStr "ird.cap112.fund_roundtrip_2026"),
     ("verification_tier", jStr "tier3_lean4_proved"),
@@ -532,7 +612,7 @@ private def evalRoundtrip2026Cli
       jStr "HKRules.Rules.IRD.FundRoundTrip2026.roundtrip_investor_deemed_le_share",
       jStr "HKRules.Rules.IRD.FundRoundTrip2026.roundtrip_single_taxation_upper_bound"
     ])
-  ]
+  ])
 
 private def jRatioEval (r : RatioEval) : String :=
   if r.applicable then
@@ -554,13 +634,34 @@ private def jRatioEval (r : RatioEval) : String :=
       ("reason", jStr r.reason)
     ]
 
+private def parseTxType (s : String) : Except String TxType :=
+  match s.trimAscii.toString with
+  | "acquisition" => .ok .acquisition
+  | "disposal" => .ok .disposal
+  | _ => .error s!"Invalid transaction_type: {s}"
+
 private def evalHkexCh14Cli
-    (txTypeStr dateStr : String)
-    (subjAssets issAssets cons mcap subjFv subjRev issRev : Nat)
-    (profMode subjProfNat issProfNat newSh treasSh issSh flagsMask : Nat) : String :=
+    (txTypeStr dateStr sAstStr iAstStr consStr mcapStr sFvStr sRevStr iRevStr : String)
+    (pModeStr sProfStr iProfStr nShStr tShStr iShStr flagsStr : String) : Except String String := do
+  let txType ← parseTxType txTypeStr
+  let d ← parseIsoStrict "transaction_date" dateStr
+  let subjAssets ← parseNatStrict "subject_assets_cents" sAstStr
+  let issAssets ← parseNatStrict "issuer_total_assets_cents" iAstStr
+  let cons ← parseNatStrict "consideration_cents" consStr
+  let mcap ← parseNatStrict "issuer_market_cap_5d_avg_cents" mcapStr
+  let subjFv ← parseNatStrict "subject_asset_fair_value_cents" sFvStr
+  let subjRev ← parseNatStrict "subject_revenue_cents" sRevStr
+  let issRev ← parseNatStrict "issuer_revenue_cents" iRevStr
+  let profMode ← parseNatStrict "profit_mode" pModeStr
+  if profMode > 2 then
+    .error s!"Invalid profit_mode (expected 0..2): {profMode}"
+  let subjProfNat ← parseNatStrict "subject_profits_cents" sProfStr
+  let issProfNat ← parseNatStrict "issuer_profits_cents" iProfStr
+  let newSh ← parseNatStrict "consideration_shares_issued" nShStr
+  let treasSh ← parseNatStrict "treasury_shares_transferred" tShStr
+  let issSh ← parseNatStrict "issuer_issued_shares_excl_treasury" iShStr
+  let flagsMask ← parseNatStrict "flags" flagsStr
   let fbit (k : Nat) : Bool := ((flagsMask >>> k) &&& 1) == 1
-  let txType : TxType := if txTypeStr == "disposal" then .disposal else .acquisition
-  let d := (parseISO dateStr).getD treasurySharesCutoff
   let pState : ProfitInputState :=
     if fbit 2 then .disregardedAnomalous
     else if profMode == 0 then .notProvided
@@ -585,7 +686,7 @@ private def evalHkexCh14Cli
     isOrdinaryCourseRevenueNature := fbit 3
   }
   let r := evalCh14 inp
-  jObj [
+  .ok (jObj [
     ("ok", jBool true),
     ("rule_id", jStr "hkex.mb_ch14.notifiable_size_tests"),
     ("verification_tier", jStr "tier3_lean4_proved"),
@@ -615,23 +716,39 @@ private def evalHkexCh14Cli
       jStr "HKRules.Rules.HKEX.Ch14Notifiable.ch14_fv_disparity_consideration_monotone",
       jStr "HKRules.Rules.HKEX.Ch14Notifiable.ch14_ordinary_course_revenue_always_exempt"
     ])
-  ]
+  ])
+
+private def parseSch3EntityType (s : String) : Except String Sch3EntityType :=
+  match s.trimAscii.toString with
+  | "private" => .ok .privateCo
+  | "guarantee" => .ok .guaranteeCo
+  | "public_or_other" => .ok .publicOrOther
+  | _ => .error s!"Invalid entity_type: {s}"
+
+private def parsePriorQualRoute (s : String) : Except String PriorQualRoute :=
+  match s.trimAscii.toString with
+  | "none" => .ok .none
+  | "small_private" => .ok .smallPrivate
+  | "eligible_private" => .ok .eligiblePrivate
+  | "small_guarantee" => .ok .smallGuarantee
+  | "unanimous_s359_1_b" => .ok .unanimousS359_1_b
+  | _ => .error s!"Invalid prior_year_qualification_route: {s}"
 
 private def evalCap622Sch3Cli
-    (entStr priorRouteStr : String)
-    (rev ast emp months voteBps flagsMask : Nat) : String :=
+    (entStr priorRouteStr revStr astStr empStr mStr voteStr flagsStr : String) : Except String String := do
+  let ent ← parseSch3EntityType entStr
+  let priorRoute ← parsePriorQualRoute priorRouteStr
+  let rev ← parseNatStrict "annual_revenue_cents" revStr
+  let ast ← parseNatStrict "total_assets_cents" astStr
+  let emp ← parseNatStrict "average_employees" empStr
+  let months ← parseNatStrict "accounting_period_months" mStr
+  if months == 0 || months > 18 then
+    .error s!"accounting_period_months out of range (expected 1..18): {months}"
+  let voteBps ← parseNatStrict "member_approval_voting_bps" voteStr
+  if voteBps > 10000 then
+    .error s!"member_approval_voting_bps out of range (expected 0..10000): {voteBps}"
+  let flagsMask ← parseNatStrict "flags" flagsStr
   let fbit (k : Nat) : Bool := ((flagsMask >>> k) &&& 1) == 1
-  let ent : Sch3EntityType :=
-    if entStr == "private" then .privateCo
-    else if entStr == "guarantee" then .guaranteeCo
-    else .publicOrOther
-  let priorRoute : PriorQualRoute :=
-    match priorRouteStr with
-    | "small_private" => .smallPrivate
-    | "eligible_private" => .eligiblePrivate
-    | "small_guarantee" => .smallGuarantee
-    | "unanimous_s359_1_b" => .unanimousS359_1_b
-    | _ => .none
   let inp : Sch3Input := {
     entityType := ent
     annualRevenueCents := rev
@@ -651,7 +768,7 @@ private def evalCap622Sch3Cli
     priorYearSizeMetEligible := fbit 8
   }
   let r := evalCap622Sch3 inp
-  jObj [
+  .ok (jObj [
     ("ok", jBool true),
     ("rule_id", jStr "cap622.sch3.reporting_exemption"),
     ("verification_tier", jStr "tier3_lean4_proved"),
@@ -671,7 +788,7 @@ private def evalCap622Sch3Cli
       jStr "HKRules.Rules.Cap622.Sch3Reporting.sch3_two_year_grace_retains_single_spike_year",
       jStr "HKRules.Rules.Cap622.Sch3Reporting.sch3_non_small_prior_route_requires_two_consecutive_years"
     ])
-  ]
+  ])
 
 private def emitBoundaryGrid : String :=
   let pricesHKD : List Nat := [
@@ -692,80 +809,47 @@ private def emitBoundaryGrid : String :=
     ])
   jObj [("stamp_duty_grid", jArr rows)]
 
+private def runCliResult (res : Except String String) : IO UInt32 := do
+  match res with
+  | .ok out =>
+    IO.println out
+    return 0
+  | .error err =>
+    IO.println (jObj [("ok", jBool false), ("error", jStr err)])
+    return 1
+
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["stamp", kind, centsStr, dateStr, extraStr] =>
-    let cents := (String.toNat? centsStr).getD 0
-    let extra := (String.toNat? extraStr).getD 0
-    IO.println (evalStampCli kind cents dateStr extra)
-    return 0
+    runCliResult (evalStampCli kind centsStr dateStr extraStr)
   | ["emp468", spec, priorStr] =>
-    let prior := (String.toNat? priorStr).getD 0
-    IO.println (eval468Cli spec prior)
-    return 0
+    runCliResult (eval468Cli spec priorStr)
   | ["emp468", spec, priorStr, priorHoursCsv] =>
-    let prior := (String.toNat? priorStr).getD 0
-    IO.println (eval468Cli spec prior priorHoursCsv)
-    return 0
+    runCliResult (eval468Cli spec priorStr priorHoursCsv)
   | ["carry2026", flagsStr, scopeStr, targetStr, otherStr, dateStr, empStr, opexStr, mgrAllocStr, empAllocStr] =>
-    IO.println (evalCarry2026Cli ((String.toNat? flagsStr).getD 0) scopeStr targetStr otherStr dateStr empStr opexStr mgrAllocStr empAllocStr)
-    return 0
+    runCliResult (evalCarry2026Cli flagsStr scopeStr targetStr otherStr dateStr empStr opexStr mgrAllocStr empAllocStr)
   | ["tax", kind, gStr, mStr, dStr, aStr, twoTierStr] =>
-    IO.println (evalTaxCli kind ((String.toNat? gStr).getD 0) ((String.toNat? mStr).getD 0) ((String.toNat? dStr).getD 0) ((String.toNat? aStr).getD 0) (twoTierStr == "1"))
-    return 0
+    runCliResult (evalTaxCli kind gStr mStr dStr aStr twoTierStr)
   | ["tax-joint", s1Spec, s2Spec] =>
-    IO.println (evalTaxJointCli "2026/27" s1Spec s2Spec)
-    return 0
+    runCliResult (evalTaxJointCli "2026/27" s1Spec s2Spec)
   | ["tax-joint", yaStr, s1Spec, s2Spec] =>
-    IO.println (evalTaxJointCli yaStr s1Spec s2Spec)
-    return 0
+    runCliResult (evalTaxJointCli yaStr s1Spec s2Spec)
   | ["tax-joint", yaStr, s1Spec, s2Spec, paFlag] =>
-    IO.println (evalTaxJointCli yaStr s1Spec s2Spec (paFlag == "1"))
-    return 0
+    runCliResult (evalTaxJointCli yaStr s1Spec s2Spec paFlag)
   | ["nar1", catStr, bandStr] =>
-    IO.println (evalNar1Cli catStr ((String.toNat? bandStr).getD 0))
-    return 0
+    runCliResult (evalNar1Cli catStr bandStr)
   | ["stamping30d", anchorStr, subStr, holCsv, weatherCsv] =>
-    IO.println (evalStamping30dCli anchorStr subStr holCsv weatherCsv)
-    return 0
+    runCliResult (evalStamping30dCli anchorStr subStr holCsv weatherCsv)
   | ["visa", scheme, aStr, bStr, cStr, dStr] =>
-    IO.println (evalVisaCli scheme ((String.toNat? aStr).getD 0) ((String.toNat? bStr).getD 0) ((String.toNat? cStr).getD 0) ((String.toNat? dStr).getD 0))
-    return 0
+    runCliResult (evalVisaCli scheme aStr bStr cStr dStr)
   | ["dps", memberStr, dateStr, spec] =>
-    IO.println (evalDpsCli memberStr dateStr spec)
-    return 0
+    runCliResult (evalDpsCli memberStr dateStr spec)
   | ["roundtrip2026", catStr, bpsStr, flagsStr, loanStr, metalStr, otherStr] =>
-    IO.println (evalRoundtrip2026Cli catStr ((String.toNat? bpsStr).getD 0) ((String.toNat? flagsStr).getD 0) ((String.toNat? loanStr).getD 0) ((String.toNat? metalStr).getD 0) ((String.toNat? otherStr).getD 0))
-    return 0
+    runCliResult (evalRoundtrip2026Cli catStr bpsStr flagsStr loanStr metalStr otherStr)
   | ["hkex-ch14", txTypeStr, dateStr, sAst, iAst, cons, mcap, sFv, sRev, iRev, pMode, sProf, iProf, nSh, tSh, iSh, flagsStr] =>
-    IO.println (evalHkexCh14Cli
-      txTypeStr dateStr
-      ((String.toNat? sAst).getD 0)
-      ((String.toNat? iAst).getD 1)
-      ((String.toNat? cons).getD 0)
-      ((String.toNat? mcap).getD 1)
-      ((String.toNat? sFv).getD 0)
-      ((String.toNat? sRev).getD 0)
-      ((String.toNat? iRev).getD 0)
-      ((String.toNat? pMode).getD 0)
-      ((String.toNat? sProf).getD 0)
-      ((String.toNat? iProf).getD 0)
-      ((String.toNat? nSh).getD 0)
-      ((String.toNat? tSh).getD 0)
-      ((String.toNat? iSh).getD 0)
-      ((String.toNat? flagsStr).getD 0))
-    return 0
+    runCliResult (evalHkexCh14Cli txTypeStr dateStr sAst iAst cons mcap sFv sRev iRev pMode sProf iProf nSh tSh iSh flagsStr)
   | ["cap622-sch3", entStr, priorRouteStr, revStr, astStr, empStr, mStr, voteStr, flagsStr] =>
-    IO.println (evalCap622Sch3Cli
-      entStr
-      priorRouteStr
-      ((String.toNat? revStr).getD 0)
-      ((String.toNat? astStr).getD 0)
-      ((String.toNat? empStr).getD 0)
-      ((String.toNat? mStr).getD 12)
-      ((String.toNat? voteStr).getD 0)
-      ((String.toNat? flagsStr).getD 0))
-    return 0
+    runCliResult (evalCap622Sch3Cli entStr priorRouteStr revStr astStr empStr mStr voteStr flagsStr)
   | ["sample-grid"] =>
     IO.println emitBoundaryGrid
     return 0

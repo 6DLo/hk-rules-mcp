@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -14,7 +15,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from scripts.emit_pages import build_outputs, validate_compiled_outputs  # noqa: E402
+from scripts.emit_pages import _replace_marker, build_outputs, validate_compiled_outputs  # noqa: E402
 from server.mcp_server import execute_tool  # noqa: E402
 
 
@@ -138,7 +139,8 @@ def test_modular_dropin_pins_vectors_and_decoupled_docs_check(
     facts_tmp = tmp_path / "facts"
     pins_tmp = facts_tmp / "pins"
     pins_tmp.mkdir(parents=True)
-    shutil.copy2(REPO_ROOT / "facts" / "lock.json", facts_tmp / "lock.json")
+    for fpath in (REPO_ROOT / "facts").glob("*.json"):
+        shutil.copy2(fpath, facts_tmp / fpath.name)
 
     new_fact_rel = "facts/_ci_smoke_module.json"
     raw = b'{"module":"ci_smoke"}\n'
@@ -249,3 +251,199 @@ def test_modular_dropin_pins_vectors_and_decoupled_docs_check(
     res = execute_tool(smoke_vec["tool"], smoke_vec["input"])
     assert res["ok"] is True
     assert res["duty_cents"] == smoke_vec["expect"]["duty_cents"]
+
+
+def test_emit_pages_marker_and_roadmap_hardening(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import scripts.emit_pages as emit_mod
+
+    # 1. _replace_marker rejects payloads embedding start/end marker tags
+    doc = "prefix <!-- BEGIN_X -->old<!-- END_X --> suffix"
+    with pytest.raises(ValueError, match="Marker payload"):
+        _replace_marker(doc, "<!-- BEGIN_X -->", "<!-- END_X -->", "evil <!-- END_X -->")
+    with pytest.raises(ValueError, match="Marker payload"):
+        _replace_marker(doc, "<!-- BEGIN_X -->", "<!-- END_X -->", "<!-- BEGIN_X --> evil")
+
+    # 2. build_roadmap_board_html rejects non-GitHub / javascript: URLs and non-int PR/issue
+    base_roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
+
+    bad_url_rm = json.loads(json.dumps(base_roadmap))
+    bad_url_rm["repository"] = "javascript:alert(1)"
+    bad_rm_path = tmp_path / "roadmap_bad_url.json"
+    bad_rm_path.write_text(json.dumps(bad_url_rm), encoding="utf-8")
+    monkeypatch.setattr(emit_mod, "ROADMAP_PATH", bad_rm_path)
+    with pytest.raises(ValueError, match="Invalid repository URL"):
+        emit_mod.build_roadmap_board_html()
+
+    bad_pr_rm = json.loads(json.dumps(base_roadmap))
+    target_pr_mod = next(m for m in bad_pr_rm["modules"] if m.get("status") != "live")
+    target_pr_mod["status"] = "in_review"
+    target_pr_mod["pr"] = "18' onclick='alert(1)"
+    bad_pr_path = tmp_path / "roadmap_bad_pr.json"
+    bad_pr_path.write_text(json.dumps(bad_pr_rm), encoding="utf-8")
+    monkeypatch.setattr(emit_mod, "ROADMAP_PATH", bad_pr_path)
+    with pytest.raises(ValueError, match="positive integer"):
+        emit_mod.build_roadmap_board_html()
+
+    bad_issue_rm = json.loads(json.dumps(base_roadmap))
+    target_issue_mod = next(m for m in bad_issue_rm["modules"] if m.get("status") != "live")
+    target_issue_mod["status"] = "open"
+    target_issue_mod["issue"] = True
+    bad_issue_path = tmp_path / "roadmap_bad_issue.json"
+    bad_issue_path.write_text(json.dumps(bad_issue_rm), encoding="utf-8")
+    monkeypatch.setattr(emit_mod, "ROADMAP_PATH", bad_issue_path)
+    with pytest.raises(ValueError, match="positive integer"):
+        emit_mod.build_roadmap_board_html()
+
+    # 3. Default roadmap board emits rel='noopener noreferrer' and zero bare rel='noopener'
+    monkeypatch.setattr(emit_mod, "ROADMAP_PATH", REPO_ROOT / "roadmap.json")
+    board_html = emit_mod.build_roadmap_board_html()
+    assert "rel='noopener noreferrer'" in board_html
+    assert not re.search(r"rel=['\"]noopener['\"]", board_html)
+
+
+def test_sync_1823_holidays_hardening() -> None:
+    from scripts.sync_1823_holidays import (
+        MAX_SUMMARY_LEN,
+        _Strict1823RedirectHandler,
+        _fetch_upstream_bytes,
+        parse_1823_feed,
+    )
+
+    # 1. Disallowed upstream URLs (HTTP, off-host, userinfo)
+    for bad_url in (
+        "http://www.1823.gov.hk/common/ical/en.json",
+        "https://evil.example.com/common/ical/en.json",
+        "https://user@www.1823.gov.hk/common/ical/en.json",
+    ):
+        with pytest.raises(ValueError, match="Disallowed 1823 upstream URL"):
+            _fetch_upstream_bytes(url=bad_url)
+
+    handler = _Strict1823RedirectHandler()
+    with pytest.raises(ValueError, match="Disallowed 1823 upstream URL"):
+        handler.redirect_request(None, None, 302, "Found", {}, "http://www.1823.gov.hk/x.json")
+    with pytest.raises(ValueError, match="Disallowed 1823 upstream URL"):
+        handler.redirect_request(None, None, 302, "Found", {}, "https://evil.example.com/x.json")
+
+    # 2. Oversized, control-char, and comment/HTML delimiter summaries rejected
+    base_events = [{"dtstart": [f"202601{i:02d}"], "summary": f"Holiday {i}"} for i in range(1, 13)]
+
+    def _encode(evts: list[dict[str, object]]) -> bytes:
+        return json.dumps({"vcalendar": [{"vevent": evts}]}).encode("utf-8")
+
+    too_long = list(base_events)
+    too_long[0] = {"dtstart": ["20260101"], "summary": "X" * (MAX_SUMMARY_LEN + 1)}
+    with pytest.raises(ValueError, match="exceeds"):
+        parse_1823_feed(_encode(too_long))
+
+    for bad_summary in ("Bad */ comment", "Bad /* comment", "<script>", "Ctrl\nChar"):
+        bad_evts = list(base_events)
+        bad_evts[0] = {"dtstart": ["20260101"], "summary": bad_summary}
+        with pytest.raises(ValueError):
+            parse_1823_feed(_encode(bad_evts))
+
+    out_of_range_year = list(base_events)
+    out_of_range_year[0] = {"dtstart": ["18990101"], "summary": "Ancient Day"}
+    with pytest.raises(ValueError, match="out of bounds"):
+        parse_1823_feed(_encode(out_of_range_year))
+
+
+def test_docs_html_csp_and_verifier_js_hardening(tmp_path: Path) -> None:
+    index_html = (REPO_ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    assert 'http-equiv="Content-Security-Policy"' in index_html
+    assert "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline';" in index_html
+    assert '<meta name="referrer" content="no-referrer">' in index_html
+    assert not re.search(r"rel=['\"]noopener['\"]", index_html)
+
+    node_bin = shutil.which("node")
+    if not node_bin:
+        return
+
+    verifier_js = (REPO_ROOT / "docs" / "verifier.js").read_text(encoding="utf-8")
+    verifier_tmp = tmp_path / "verifier.js"
+    verifier_tmp.write_text(verifier_js, encoding="utf-8")
+    subprocess.run([node_bin, "--check", str(verifier_tmp)], check=True, timeout=10)
+
+    # renderActiveTool must not mutate browser history on keystrokes
+    assert "function renderActiveTool" in verifier_js
+    render_block = verifier_js.split("function renderActiveTool", 1)[1].split("document.getElementById(\"lang-en\")", 1)[0]
+    assert "replaceState" not in render_block
+
+    script_body = verifier_js.split("\nlet activeTool =", 1)[0]
+    harness = (
+        script_body
+        + """
+const out = {
+  invalidDate: parseYmdKey("2026-02-30"),
+  addDaysSafe: addDaysIso("2026-02-30", 5),
+  tenthsValid: parseTenths("17.5"),
+  tenthsNeg: parseTenths("-5"),
+  tenthsSci: parseTenths("1e5"),
+  tenthsInf: parseTenths("Infinity"),
+  centsClamped: parseHkdToCentsBig("999999999999999").toString(),
+  stampNanBand: evalStampReceipt("lease", "100000", "2026-06-15", "abc").lease_band,
+  empNanPrior: evalEmp468Receipt("20,20,18,10", "2026-01-31", "NaN").prior_employment_weeks,
+  empWeekCap: evalEmp468Receipt(Array(300).fill("20").join(","), "2026-01-31", 0).week_verdicts.length,
+  visaNanQmas: evalVisaReceipt("qmas", "0", "0", "0", 0, "1", "NaN").criteria_met,
+  dlCovered: evalDeadlineReceipt("cap622_nar1", "2026-05-02", "2026-06-15", "private", ""),
+  dlUncovered: evalDeadlineReceipt("cap622_nar1", "2029-05-02", "2029-06-15", "private", ""),
+  dlWeatherCapped: evalDeadlineReceipt(
+    "cap622_nar1",
+    "2026-05-02",
+    "2026-06-15",
+    "private",
+    Array.from({ length: 100 }, (_, i) => {
+      const dt = new Date(Date.UTC(2026, 5, 13 + i));
+      return dt.toISOString().slice(0, 10);
+    }).join(",")
+  ),
+};
+process.stdout.write(JSON.stringify(out));
+"""
+    )
+    proc = subprocess.run([node_bin, "-e", harness], text=True, capture_output=True, check=True, timeout=10)
+    res = json.loads(proc.stdout)
+
+    assert res["invalidDate"] == [20260226, "2026-02-26"]
+    assert res["addDaysSafe"] == "2026-03-03"
+    assert res["tenthsValid"] == 175
+    assert res["tenthsNeg"] == 0
+    assert res["tenthsSci"] == 0
+    assert res["tenthsInf"] == 0
+    assert res["centsClamped"] == "1000000000000000"
+    assert res["stampNanBand"] == 0
+    assert res["empNanPrior"] == 0
+    assert res["empWeekCap"] == 260
+    assert res["visaNanQmas"] == 0
+
+    assert res["dlCovered"]["verification_tier"] == "tier3_lean4_proved"
+    assert res["dlCovered"]["holiday_coverage_complete"] is True
+    assert "stale_weight_warning" not in res["dlCovered"]
+
+    assert res["dlUncovered"]["verification_tier"] == "tier1_official_vectors"
+    assert res["dlUncovered"]["holiday_coverage_complete"] is False
+    assert "Holiday coverage outside pinned 1823 calendar years" in res["dlUncovered"]["stale_weight_warning"]
+
+    # Weather list is capped at MAX_WEATHER_DATES (64), well under MAX_ROLLOVER_DAYS (90);
+    # also test hitting MAX_ROLLOVER_DAYS directly in a 90-day stretch
+    assert res["dlWeatherCapped"]["verification_tier"] == "tier3_lean4_proved"
+
+    # Test hitting MAX_ROLLOVER_DAYS=90 when MAX_WEATHER_DATES (64) + Sundays exceed 90 days?
+    # Since MAX_WEATHER_DATES is 64 and every 7th day is Sunday (~13 Sundays in 90 days -> 77 days < 90),
+    # let's test the rollover cap directly by injecting 90 synthetic holidays in HOLIDAYS_1823 in Node:
+    cap_harness = (
+        script_body
+        + """
+for (let i = 0; i < 95; i++) {
+  const iso = new Date(Date.UTC(2026, 5, 13 + i)).toISOString().slice(0, 10);
+  HOLIDAYS_1823[iso] = "Synthetic Holiday";
+}
+const capped = evalDeadlineReceipt("cap622_nar1", "2026-05-02", "2026-06-15", "private", "");
+process.stdout.write(JSON.stringify(capped));
+"""
+    )
+    cap_proc = subprocess.run([node_bin, "-e", cap_harness], text=True, capture_output=True, check=True, timeout=10)
+    capped = json.loads(cap_proc.stdout)
+    assert capped["verification_tier"] == "tier1_official_vectors"
+    assert capped["holiday_coverage_complete"] is False
+    assert "stale_weight_warning" in capped
+    assert any("Rollover cap (90 days)" in t for t in capped["rollover_trace"])
