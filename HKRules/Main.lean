@@ -137,11 +137,14 @@ private def parseWeekPair (tok : String) : Option WeekRecord :=
     | _, _ => none
   | _ => none
 
-private def eval468Cli (spec : String) (priorWeeks : Nat) : String :=
+private def eval468Cli (spec : String) (priorWeeks : Nat) (priorHoursCsv : String := "") : String :=
   let trimmed := spec.trimAscii.toString
   let parts := if trimmed.isEmpty then [] else trimmed.splitOn ","
   let recs := parts.filterMap parseWeekPair
-  let summary := evaluateSchedule recs priorWeeks
+  let hTrim := priorHoursCsv.trimAscii.toString
+  let priorHours : Array Nat :=
+    (if hTrim.isEmpty then [] else (hTrim.splitOn ",").filterMap (fun t => String.toNat? t.trimAscii.toString)).toArray
+  let summary := evaluateSchedule recs priorWeeks priorHours
   let legacy := evaluateLegacy418 recs
   jObj [
     ("ok", jBool true),
@@ -158,7 +161,8 @@ private def eval468Cli (spec : String) (priorWeeks : Nat) : String :=
       jStr "HKRules.Rules.Cap57.Continuous468.legacy18h_implies_post2026_17h",
       jStr "HKRules.Rules.Cap57.Continuous468.note1_first_three_weeks_exclusion_trap",
       jStr "HKRules.Rules.Cap57.Continuous468.rule468_rescues_week4_dip",
-      jStr "HKRules.Rules.Cap57.Continuous468.straddle_cutoff_jan_18_2026"
+      jStr "HKRules.Rules.Cap57.Continuous468.straddle_cutoff_jan_18_2026",
+      jStr "HKRules.Rules.Cap57.Continuous468.prior_week_hours_resolve_first_week_68h_window"
     ])
   ]
 
@@ -697,6 +701,10 @@ def main (args : List String) : IO UInt32 := do
   | ["emp468", spec, priorStr] =>
     let prior := (String.toNat? priorStr).getD 0
     IO.println (eval468Cli spec prior)
+    return 0
+  | ["emp468", spec, priorStr, priorHoursCsv] =>
+    let prior := (String.toNat? priorStr).getD 0
+    IO.println (eval468Cli spec prior priorHoursCsv)
     return 0
   | ["carry2026", flagsStr, scopeStr, targetStr, otherStr, dateStr, empStr, opexStr, mgrAllocStr, empAllocStr] =>
     IO.println (evalCarry2026Cli ((String.toNat? flagsStr).getD 0) scopeStr targetStr otherStr dateStr empStr opexStr mgrAllocStr empAllocStr)

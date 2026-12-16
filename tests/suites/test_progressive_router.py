@@ -306,10 +306,10 @@ def test_hk_rules_audit_draft_drift_tolerance_and_pii_safety(capsys: pytest.Capt
                 "rule_id": "hk_employment_eval",
                 "arguments": {
                     "weekly_records": [
-                        {"week_end_date": "2026-01-25", "hours_tenths": 200},
-                        {"week_end_date": "2026-02-01", "hours_tenths": 200},
-                        {"week_end_date": "2026-02-08", "hours_tenths": 180},
-                        {"week_end_date": "2026-02-15", "hours_tenths": 100},
+                        {"week_end_date": "2026-01-24", "hours_tenths": 200},
+                        {"week_end_date": "2026-01-31", "hours_tenths": 200},
+                        {"week_end_date": "2026-02-07", "hours_tenths": 180},
+                        {"week_end_date": "2026-02-14", "hours_tenths": 100},
                     ],
                     "prior_employment_weeks": 4,
                 },
@@ -585,10 +585,10 @@ def test_hk_rules_audit_draft_value_scale_null_default_and_422_validation() -> N
                 "hk_employment_eval",
                 {
                     "weekly_records": [
-                        {"week_end_date": "2026-01-25", "hours_tenths": 200},
-                        {"week_end_date": "2026-02-01", "hours_tenths": 200},
-                        {"week_end_date": "2026-02-08", "hours_tenths": 180},
-                        {"week_end_date": "2026-02-15", "hours_tenths": 100},
+                        {"week_end_date": "2026-01-24", "hours_tenths": 200},
+                        {"week_end_date": "2026-01-31", "hours_tenths": 200},
+                        {"week_end_date": "2026-02-07", "hours_tenths": 180},
+                        {"week_end_date": "2026-02-14", "hours_tenths": 100},
                     ],
                     "prior_employment_weeks": 4,
                 },

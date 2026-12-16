@@ -147,10 +147,10 @@ def test_mcp_streamable_http_and_rest_lifecycle() -> None:
         "/v1/eval/hk_employment_eval",
         json={
             "weekly_records": [
-                {"week_end_date": "2026-02-01", "hours_tenths": 200},
-                {"week_end_date": "2026-02-08", "hours_tenths": 200},
-                {"week_end_date": "2026-02-15", "hours_tenths": 180},
-                {"week_end_date": "2026-02-22", "hours_tenths": 100},
+                {"week_end_date": "2026-01-31", "hours_tenths": 200},
+                {"week_end_date": "2026-02-07", "hours_tenths": 200},
+                {"week_end_date": "2026-02-14", "hours_tenths": 180},
+                {"week_end_date": "2026-02-21", "hours_tenths": 100},
             ]
         },
     )

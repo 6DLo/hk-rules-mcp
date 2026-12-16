@@ -29,6 +29,7 @@ import HKRules
 #print axioms HKRules.Rules.Cap57.Continuous468.note1_first_three_weeks_exclusion_trap
 #print axioms HKRules.Rules.Cap57.Continuous468.rule468_rescues_week4_dip
 #print axioms HKRules.Rules.Cap57.Continuous468.straddle_cutoff_jan_18_2026
+#print axioms HKRules.Rules.Cap57.Continuous468.prior_week_hours_resolve_first_week_68h_window
 #print axioms HKRules.Rules.Cap622.AnnualReturn.nar1_saturday_does_not_extend
 #print axioms HKRules.Rules.Cap622.AnnualReturn.nar1_private_fee_monotone
 #print axioms HKRules.Rules.Cap117.StampingRollover.stamping_rollover_idempotent_unblocked

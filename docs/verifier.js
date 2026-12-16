@@ -186,6 +186,19 @@ function parseTenths(tok) {
 
 function evalEmp468Receipt(weeksCsv, firstEndIso, priorWeeks) {
   const [, startIso] = parseYmdKey(firstEndIso);
+  const [sy, sm, sd] = startIso.split("-").map(Number);
+  if (new Date(Date.UTC(sy, sm - 1, sd)).getUTCDay() !== 6) {
+    // Issue #107: weeks end on Saturday, matching server/engine.py.
+    return {
+      tool: "hk_employment_eval",
+      ok: false,
+      error: "week_end_date " + startIso + " must be a Saturday (week ending Saturday).",
+      week_verdicts: [],
+      longest_consecutive_streak: 0,
+      is_continuous_contract: false,
+      legacy_418_would_qualify: false
+    };
+  }
   const tokens = String(weeksCsv || "").split(",").map(s => s.trim()).filter(Boolean);
   const parsed = tokens.map((tok, i) => {
     const endIso = addDaysIso(startIso, i * 7);
@@ -193,15 +206,21 @@ function evalEmp468Receipt(weeksCsv, firstEndIso, priorWeeks) {
     return { date: endIso, key: k, tenths: parseTenths(tok) };
   });
   const prior = Math.max(0, Number(priorWeeks || 0));
+  const undetermined = [];
   const verdicts = parsed.map((item, idx) => {
     if (item.key < 20260118) return item.tenths >= 180;
     if (item.tenths >= 170) return true;
-    if (prior + idx < 3 || idx < 3) return false;
+    if (prior + idx < 3) return false;
+    if (idx < 3) { undetermined.push(idx); return false; }
     const sum4 = parsed[idx - 3].tenths + parsed[idx - 2].tenths + parsed[idx - 1].tenths + item.tenths;
     return sum4 >= 680;
   });
-  let cur = 0, best = 0, legCur = 0, legBest = 0;
+  let cur = 0, best = 0, legCur = 0, legBest = 0, optCur = 0, optBest = 0;
   verdicts.forEach(ok => { cur = ok ? cur + 1 : 0; if (cur > best) best = cur; });
+  verdicts.forEach((ok, idx) => {
+    optCur = (ok || undetermined.includes(idx)) ? optCur + 1 : 0;
+    if (optCur > optBest) optBest = optCur;
+  });
   parsed.forEach(p => { legCur = p.tenths >= 180 ? legCur + 1 : 0; if (legCur > legBest) legBest = legCur; });
   return {
     tool: "hk_employment_eval",
@@ -211,7 +230,9 @@ function evalEmp468Receipt(weeksCsv, firstEndIso, priorWeeks) {
     week_verdicts: verdicts,
     longest_consecutive_streak: best,
     is_continuous_contract: best >= 4,
-    legacy_418_would_qualify: legBest >= 4
+    legacy_418_would_qualify: legBest >= 4,
+    undetermined_week_indices: undetermined,
+    evaluation_status: (best >= 4) === (optBest >= 4) ? "determined" : "undetermined"
   };
 }
 
@@ -984,10 +1005,10 @@ const HERO_RPC_DEMOS = [
     args: {
       prior_employment_weeks: 0,
       weekly_records: [
-        { week_end_date: "2026-02-01", hours_tenths: 200 },
-        { week_end_date: "2026-02-08", hours_tenths: 200 },
-        { week_end_date: "2026-02-15", hours_tenths: 180 },
-        { week_end_date: "2026-02-22", hours_tenths: 100 }
+        { week_end_date: "2026-01-31", hours_tenths: 200 },
+        { week_end_date: "2026-02-07", hours_tenths: 200 },
+        { week_end_date: "2026-02-14", hours_tenths: 180 },
+        { week_end_date: "2026-02-21", hours_tenths: 100 }
       ]
     },
     resEn: "→ is_continuous_contract: true · 68.0h 4-wk rescue (legacy 418: false)",

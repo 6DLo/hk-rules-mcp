@@ -188,19 +188,19 @@
       "input": {
         "weekly_records": [
           {
-            "week_end_date": "2026-02-01",
+            "week_end_date": "2026-01-31",
             "hours_tenths": 200
           },
           {
-            "week_end_date": "2026-02-08",
+            "week_end_date": "2026-02-07",
             "hours_tenths": 200
           },
           {
-            "week_end_date": "2026-02-15",
+            "week_end_date": "2026-02-14",
             "hours_tenths": 180
           },
           {
-            "week_end_date": "2026-02-22",
+            "week_end_date": "2026-02-21",
             "hours_tenths": 100
           }
         ]
@@ -216,19 +216,19 @@
       "input": {
         "weekly_records": [
           {
-            "week_end_date": "2026-02-01",
+            "week_end_date": "2026-01-31",
             "hours_tenths": 100
           },
           {
-            "week_end_date": "2026-02-08",
+            "week_end_date": "2026-02-07",
             "hours_tenths": 100
           },
           {
-            "week_end_date": "2026-02-15",
+            "week_end_date": "2026-02-14",
             "hours_tenths": 500
           },
           {
-            "week_end_date": "2026-02-22",
+            "week_end_date": "2026-02-21",
             "hours_tenths": 200
           }
         ]
