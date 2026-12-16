@@ -2,8 +2,11 @@
 
 - On fast Python-only runs (`--fast` / laptops without Lean installed), skips cleanly unless
   `HK_RULES_REQUIRE_LEAN=1` is set.
-- Whenever `.lake/build/bin/hk-rules` is present (and in the Lean CI job), asserts 100% cent-for-cent
-  and boolean-for-boolean equivalence across all Tier-3 (`tier3_lean4_proved`) rules!
+- Whenever `.lake/build/bin/hk-rules` is present (and in the Lean CI job), asserts cent-for-cent and
+  boolean-for-boolean equivalence of the kernel-level `engine.*` functions exercised below.
+- Receipts as returned by `execute_tool` (regime metadata, tiers, warnings, NAR1 band selection, QMAS,
+  every lease band, flat-rate Profits Tax, ...) are compared in `tests/suites/test_lean_parity_tool_level.py`;
+  published IRD / Labour Department worked examples are checked in `tests/suites/test_statute_oracle.py`.
 """
 
 from __future__ import annotations
