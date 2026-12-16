@@ -480,12 +480,27 @@ def eval_housing(
     return out
 
 
+CAP117_BUDGET_2025_CUTOFF_KEY = 20250226
+
+
+def stamp_pre_2025_cutoff_message(d_iso: str) -> str:
+    """Fail-closed message for instruments executed before the 2025-02-26 schedule (issue #112)."""
+    return (
+        f"hk_stamp_duty_eval covers instruments executed on or after 2025-02-26; execution_date {d_iso} "
+        "is earlier. Pre-2025-02-26 schedules (including the 22 Feb 2023 11:00 a.m. Scale 2 change, the "
+        "Part 1 of Scale 1 / Scale 2 buyer-eligibility split and the pre-2023-11-17 stock duty rate) are "
+        "not modelled. Use instrument_type='scale1_part2' for the historical Part 2 of Scale 1 schedule."
+    )
+
+
 def eval_stamp(kind: str, cents: int, date_str: str, extra: int = 0) -> dict[str, Any]:
     if kind not in ("residential", "non_residential", "scale1_part2", "stock", "lease"):
         raise ValueError(f"Unsupported instrument_type: {kind!r}")
     if cents < 0 or extra < 0:
         raise ValueError("Consideration and secondary amounts must be non-negative.")
     d_key, d_iso = parse_ymd_key(date_str)
+    if kind != "scale1_part2" and d_key < CAP117_BUDGET_2025_CUTOFF_KEY:
+        raise ValueError(stamp_pre_2025_cutoff_message(d_iso))
     is_post_2026 = d_key >= 20260226
     if kind == "residential":
         duty = eval_scale2_post2026(cents) if is_post_2026 else eval_scale3_post2026(cents)

@@ -26,7 +26,13 @@ open HKRules.Rules.Cap622.Sch3Reporting
 private def evalStampCli (kind : String) (cents : Nat) (dateStr : String) (extraNat : Nat) : String :=
   let d := (parseISO dateStr).getD cap117Budget2026Cutoff
   let isPost2026 := YMD.le cap117Budget2026Cutoff d
-  if kind == "residential" then
+  -- Issue #112: fail closed before the 2025-02-26 schedule (historical `scale1_part2` stays available).
+  if kind != "scale1_part2" && decide (d.toKey < cap117Budget2025Cutoff.toKey) then
+    jObj [
+      ("ok", jBool false),
+      ("error", jStr s!"hk_stamp_duty_eval covers instruments executed on or after 2025-02-26; execution_date {d.toISO} is earlier. Pre-2025-02-26 schedules (including the 22 Feb 2023 11:00 a.m. Scale 2 change, the Part 1 of Scale 1 / Scale 2 buyer-eligibility split and the pre-2023-11-17 stock duty rate) are not modelled. Use instrument_type='scale1_part2' for the historical Part 2 of Scale 1 schedule.")
+    ]
+  else if kind == "residential" then
     let duty := if isPost2026 then evalScale2Post2026 cents else evalScale3Post2026 cents
     let oldDuty := evalScale3Post2026 cents
     let regime :=

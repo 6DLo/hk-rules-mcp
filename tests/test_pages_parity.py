@@ -98,6 +98,8 @@ const out = {
   visa_qmas: evalVisaReceipt("qmas", "0", "0", "0", 0, "1", 6).eligible,
   dl_sat: evalDeadlineReceipt("cap622_nar1", "2026-05-02", "2026-06-15", "private", "").fee_cents,
   dl_xmas: evalDeadlineReceipt("cap622_nar1", "2026-11-13", "2026-12-28", "private", "").fee_cents,
+  stamp_pre2025_ok: evalStampReceipt("residential", "3500000", "2024-06-01", "0").ok,
+  stamp_cutoff_ok: evalStampReceipt("residential", "3500000", "2025-02-26", "0").duty_cents,
 };
 process.stdout.write(JSON.stringify(out));
 """
@@ -119,6 +121,8 @@ process.stdout.write(JSON.stringify(out));
         "visa_qmas": execute_tool("hk_visa_eval", {"scheme": "qmas", "qmas_prerequisites_all_met": True, "qmas_criteria_flags": [True] * 6 + [False] * 6})["eligible"],
         "dl_sat": execute_tool("hk_deadline_penalty_eval", {"regime": "cap622_nar1", "anchor_date": "2026-05-02", "submission_date": "2026-06-15", "company_category": "private"})["fee_cents"],
         "dl_xmas": execute_tool("hk_deadline_penalty_eval", {"regime": "cap622_nar1", "anchor_date": "2026-11-13", "submission_date": "2026-12-28", "company_category": "private"})["fee_cents"],
+        "stamp_pre2025_ok": False,
+        "stamp_cutoff_ok": execute_tool("hk_stamp_duty_eval", {"instrument_type": "residential", "consideration_cents": 350_000_000, "execution_date": "2025-02-26"})["duty_cents"],
     }
     assert js_out == expected
 
