@@ -8,6 +8,7 @@ import HKRules
 
 #print axioms HKRules.Kernel.Money.ceilToDollarCents_monotone
 #print axioms HKRules.Kernel.Money.mulRatioCeilDollar_monotone
+#print axioms HKRules.Kernel.Money.mulRatioCeilDollar_whole_dollar
 #print axioms HKRules.Rules.IRD.CarriedInterest2026.pod_carry_non_tainting
 #print axioms HKRules.Rules.IRD.CarriedInterest2026.gmt_employee_salaries_delinked
 #print axioms HKRules.Rules.IRD.CarriedInterest2026.pre_april_2025_accrual_zero
@@ -32,12 +33,14 @@ import HKRules
 #print axioms HKRules.Rules.Cap57.Continuous468.prior_week_hours_resolve_first_week_68h_window
 #print axioms HKRules.Rules.Cap622.AnnualReturn.nar1_saturday_does_not_extend
 #print axioms HKRules.Rules.Cap622.AnnualReturn.nar1_private_fee_monotone
+#print axioms HKRules.Rules.Cap622.AnnualReturn.nar1_public_fee_monotone
 #print axioms HKRules.Rules.Cap117.StampingRollover.stamping_rollover_idempotent_unblocked
 #print axioms HKRules.Rules.Cap117.StampingRollover.stamping_saturday_non_holiday_does_not_roll
 #print axioms HKRules.Rules.Cap117.StampingRollover.stamping_rollover_non_regressing_and_bounded
 #print axioms HKRules.Rules.Cap117.StampingRollover.stamping_rollover_lands_on_unblocked_day
 #print axioms HKRules.Rules.Cap117.StampingRollover.ird_circular_02_2024_christmas_weather_chain
 #print axioms HKRules.Rules.IRD.Tax2026.salaries_tax_never_exceeds_standard_rate
+#print axioms HKRules.Rules.IRD.Tax2026.salaries_progressive_monotone
 #print axioms HKRules.Rules.IRD.Tax2026.corp_profits_two_tier_le_flat
 #print axioms HKRules.Rules.IRD.Tax2026.qdap_tvc_shared_cap_bounded
 #print axioms HKRules.Rules.IRD.Tax2026.qdap_tvc_shared_cap_monotone

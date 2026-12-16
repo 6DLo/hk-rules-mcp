@@ -27,7 +27,25 @@ from server.mcp_server import (  # noqa: E402
 # Construct forbidden token regex dynamically so this test file itself stays clean
 BANNED_LEAN_RE = re.compile(
     r"\b("
-    + "|".join(["sor" + "ry", "sor" + "ryAx", "adm" + "it", "axi" + "om", "native_" + "decide", "Flo" + "at"])
+    + "|".join(
+        [
+            "sor" + "ry",
+            "sor" + "ryAx",
+            "adm" + "it",
+            "axi" + "om",
+            "native_" + "decide",
+            "Flo" + "at",
+            "uns" + "afe",
+            "implemented_" + "by",
+            "ext" + "ern",
+            "cs" + "imp",
+            "par" + "tial",
+            "opa" + "que",
+            "trust" + "Compiler",
+            "add" + "Decl",
+            "dbg_" + "trace",
+        ]
+    )
     + r")\b"
 )
 
@@ -44,6 +62,22 @@ def test_lean_source_hygiene_and_reachability() -> None:
         if lf.name != "Main.lean":
             rel_mod = ".".join(lf.relative_to(REPO_ROOT).with_suffix("").parts)
             assert f"import {rel_mod}" in root_lean, f"{rel_mod} is not imported in HKRules.lean"
+
+
+def test_lean_checks_covers_all_referenced_theorems() -> None:
+    checks_src = (REPO_ROOT / "tests" / "Checks.lean").read_text(encoding="utf-8")
+    checked_theorems = set(
+        re.findall(r"^#print\s+axioms\s+(HKRules\.[A-Za-z0-9_.]+)", checks_src, re.MULTILINE)
+    )
+    assert len(checked_theorems) >= 30
+
+    referenced: set[str] = set()
+    for path in (REPO_ROOT / "HKRules" / "Main.lean", REPO_ROOT / "server" / "engine.py"):
+        src = path.read_text(encoding="utf-8")
+        referenced.update(re.findall(r'"(HKRules\.[A-Za-z0-9_.]+\.[a-z][A-Za-z0-9_]*)"', src))
+
+    missing = sorted(referenced - checked_theorems)
+    assert not missing, f"Theorems referenced in Main.lean / engine.py missing from tests/Checks.lean: {missing}"
 
 
 def test_fact_lock_sha256_integrity() -> None:
@@ -1446,19 +1480,47 @@ def test_docs_disabled_and_no_subprocess_in_server() -> None:
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
 
+    banned_modules = {"ctypes", "pickle", "marshal", "pty", "importlib"}
+    banned_builtins = {"eval", "exec", "compile", "__import__"}
+
+    def _is_banned_os_attr(attr: str) -> bool:
+        return attr in {"system", "popen", "fork"} or attr.startswith(("exec", "spawn", "posix_spawn"))
+
     for src_path in sorted((REPO_ROOT / "server").rglob("*.py")):
         rel_src = src_path.relative_to(REPO_ROOT)
+        is_rules_init = rel_src.as_posix() == "server/rules/__init__.py"
         tree = ast.parse(src_path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
-                    assert alias.name != "subprocess" and not alias.name.startswith("subprocess."), (
-                        f"subprocess import banned in {rel_src}"
+                    root_mod = alias.name.split(".", 1)[0]
+                    assert root_mod != "subprocess", f"subprocess import banned in {rel_src}"
+                    if not is_rules_init:
+                        assert root_mod not in banned_modules, (
+                            f"Dangerous module import {alias.name!r} banned in {rel_src}"
+                        )
+            if isinstance(node, ast.ImportFrom) and node.module is not None:
+                root_mod = node.module.split(".", 1)[0]
+                assert root_mod != "subprocess", f"subprocess import banned in {rel_src}"
+                if not is_rules_init:
+                    assert root_mod not in banned_modules, (
+                        f"Dangerous module import {node.module!r} banned in {rel_src}"
                     )
-            if isinstance(node, ast.ImportFrom):
-                assert node.module is None or (
-                    node.module != "subprocess" and not node.module.startswith("subprocess.")
-                ), f"subprocess import banned in {rel_src}"
+                    if root_mod == "os":
+                        for alias in node.names:
+                            assert not _is_banned_os_attr(alias.name), (
+                                f"os.{alias.name} banned in {rel_src}"
+                            )
+            if not is_rules_init:
+                if isinstance(node, ast.Name) and node.id in banned_builtins:
+                    raise AssertionError(f"Dangerous builtin {node.id!r} banned in {rel_src}")
+                if (
+                    isinstance(node, ast.Attribute)
+                    and isinstance(node.value, ast.Name)
+                    and node.value.id == "os"
+                    and _is_banned_os_attr(node.attr)
+                ):
+                    raise AssertionError(f"os.{node.attr} banned in {rel_src}")
 
 
 def test_mcp_stdio_transport() -> None:
@@ -1497,6 +1559,15 @@ def test_python_engine_zero_float_and_tier2_boundary_sweep() -> None:
     import ast
     from server import engine
 
+    banned_numeric_modules = {"math", "cmath", "decimal", "fractions", "statistics"}
+
+    def _is_negative_expr(expr: ast.AST) -> bool:
+        if isinstance(expr, ast.UnaryOp) and isinstance(expr.op, ast.USub):
+            return True
+        if isinstance(expr, ast.Constant) and isinstance(expr.value, (int, float)) and expr.value < 0:
+            return True
+        return False
+
     rule_sources = [REPO_ROOT / "server" / "engine.py"]
     rules_dir = REPO_ROOT / "server" / "rules"
     if rules_dir.is_dir():
@@ -1507,8 +1578,39 @@ def test_python_engine_zero_float_and_tier2_boundary_sweep() -> None:
         for node in ast.walk(tree):
             if isinstance(node, ast.Constant) and isinstance(node.value, float):
                 raise AssertionError(f"Float literal {node.value} banned in {rel_src}")
-            if isinstance(node, ast.Name) and node.id == "float":
-                raise AssertionError(f"float() cast banned in {rel_src}")
+            if isinstance(node, ast.Name) and node.id in {"float", "complex", "round"}:
+                raise AssertionError(f"{node.id}() banned in {rel_src}")
+            if isinstance(node, ast.Attribute) and node.attr == "float":
+                raise AssertionError(f".float attribute access banned in {rel_src}")
+            if (
+                isinstance(node, ast.BinOp)
+                and isinstance(node.op, ast.Div)
+                and not (isinstance(node.right, ast.Constant) and isinstance(node.right.value, str))
+            ) or (isinstance(node, ast.AugAssign) and isinstance(node.op, ast.Div)):
+                raise AssertionError(f"True division (ast.Div) banned in {rel_src}")
+            if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow) and _is_negative_expr(node.right):
+                raise AssertionError(f"Negative exponent (ast.Pow) banned in {rel_src}")
+            if isinstance(node, ast.AugAssign) and isinstance(node.op, ast.Pow) and _is_negative_expr(node.value):
+                raise AssertionError(f"Negative exponent (**=) banned in {rel_src}")
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "pow"
+                and len(node.args) >= 2
+                and _is_negative_expr(node.args[1])
+            ):
+                raise AssertionError(f"Negative pow() exponent banned in {rel_src}")
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    root_mod = alias.name.split(".", 1)[0]
+                    assert root_mod not in banned_numeric_modules, (
+                        f"Numeric/float module {alias.name!r} banned in {rel_src}"
+                    )
+            if isinstance(node, ast.ImportFrom) and node.module is not None:
+                root_mod = node.module.split(".", 1)[0]
+                assert root_mod not in banned_numeric_modules, (
+                    f"Numeric/float module {node.module!r} banned in {rel_src}"
+                )
 
 
     thresholds = [
@@ -1908,7 +2010,7 @@ def test_facts_clean_room_hygiene() -> None:
     )
 
 
-def test_mcp_cors_preflight_and_stateless_get_405() -> None:
+def test_mcp_cors_preflight_and_stateless_get_405(monkeypatch: pytest.MonkeyPatch) -> None:
     RATE_LIMITER.configure(limit_rpm=200)
     client = TestClient(app)
     origin = "https://inspector.modelcontextprotocol.io"
@@ -1928,6 +2030,15 @@ def test_mcp_cors_preflight_and_stateless_get_405() -> None:
         allow_headers = {h.strip().lower() for h in preflight.headers.get("access-control-allow-headers", "").split(",")}
         assert {"content-type", "mcp-protocol-version"}.issubset(allow_headers)
 
+        # Unlisted external Origin is blocked on POST /mcp unless explicitly allowlisted
+        blocked_resp = client.post(
+            "/mcp",
+            headers={"Origin": origin},
+            json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-03-26"}},
+        )
+        assert blocked_resp.status_code == 403
+
+        monkeypatch.setenv("HK_RULES_ALLOWED_ORIGINS", origin)
         post_resp = client.post(
             "/mcp",
             headers={"Origin": origin},

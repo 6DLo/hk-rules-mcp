@@ -155,7 +155,13 @@ def _parse_yoa_year(yoa: Any) -> tuple[int, str]:
         raise ValueError("year_of_assessment must be a string in 'YYYY/YY' format.")
     cleaned = yoa.strip()
     parts = cleaned.split("/")
-    if len(parts) != 2 or len(parts[0]) != 4 or len(parts[1]) != 2 or not parts[0].isdigit() or not parts[1].isdigit():
+    if (
+        len(parts) != 2
+        or len(parts[0]) != 4
+        or len(parts[1]) != 2
+        or not (parts[0].isascii() and parts[0].isdigit())
+        or not (parts[1].isascii() and parts[1].isdigit())
+    ):
         raise ValueError(f"Invalid year_of_assessment {yoa!r}; expected 'YYYY/YY' (e.g. '2025/26').")
     y = int(parts[0])
     if y < 2025 or y > 2100 or int(parts[1]) != (y + 1) % 100:

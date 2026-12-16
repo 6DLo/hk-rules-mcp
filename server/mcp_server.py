@@ -10,6 +10,7 @@ telemetry, bounded per-IP rate limiting, and Official MCP Registry discovery.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import collections
 import copy
 import datetime as dt
@@ -22,9 +23,9 @@ import secrets
 import sys
 import threading
 import time
-import urllib.parse
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -84,6 +85,7 @@ SERVER_INSTRUCTIONS = (
 UNKNOWN_SLUG_RE = re.compile(r"^hk_[a-z0-9_]{2,40}$")
 _AUDIT_FIELD_SEGMENT_RE = re.compile(r"^[A-Za-z0-9_]{1,64}$")
 HOST_HEADER_RE = re.compile(r"^[A-Za-z0-9.-]+(?::\d{1,5})?$")
+_SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
 _TIER_RANK: dict[str, int] = {
     "tier1_official_vectors": 1,
     "tier2_boundary_swept": 2,
@@ -100,7 +102,13 @@ MAX_INT_BOUND = 10**15
 _DEFAULT_PROFILE: str = "full"
 _DEFAULT_PACKS: frozenset[str] | None = None
 _SERVER_JSON_CACHE: dict[str, Any] | None = None
+_DEFAULT_FACTS_ROOT = (REPO_ROOT / "facts").resolve()
+_BUNDLED_FACTS_ROOT = (BUNDLED_DATA_DIR / "facts").resolve()
 _LOCK_CACHE: dict[str, Any] | None = None
+_LOCK_CACHE_KEY: tuple[str, str] | None = None
+_LOCK_CACHE_OWNER_ID: int | None = None
+_LOCK_PINS_BY_FILE: dict[str, dict[str, Any]] = {}
+_FACT_JSON_CACHE: dict[tuple[str, str], Any] = {}
 _HOLIDAYS_CACHE: dict[str, str] | None = None
 _HOLIDAY_COVERAGE_YEARS_CACHE: frozenset[int] | None = None
 _CACHE_LOCK = threading.Lock()
@@ -110,73 +118,233 @@ class _PayloadTooLargeError(Exception):
     pass
 
 
+class _RequestTimeoutError(Exception):
+    pass
+
+
+class _UnknownToolError(KeyError):
+    pass
+
+
 def _validate_pin_rel_path(rel_file: Any) -> str:
     if not isinstance(rel_file, str) or not rel_file:
         raise ValueError(f"Fact pin 'file' must be a non-empty string (got {rel_file!r})")
-    if "\\" in rel_file or rel_file.startswith("/"):
+    if "\\" in rel_file or rel_file.startswith("/") or rel_file.endswith("/"):
         raise ValueError(f"Fact pin 'file' must be a relative POSIX path under facts/: {rel_file!r}")
     parts = Path(rel_file).parts
-    if not parts or parts[0] != "facts" or ".." in parts:
+    if len(parts) < 2 or parts[0] != "facts" or ".." in parts:
         raise ValueError(f"Fact pin 'file' must stay under facts/ without traversal: {rel_file!r}")
     return rel_file
 
 
+def _verify_pin_bytes(pin: dict[str, Any], rel_file: str, target: Path) -> bytes:
+    bytes_val = pin["bytes"]
+    sha256_val = pin["sha256"]
+    raw = target.read_bytes()
+    if len(raw) != bytes_val:
+        raise ValueError(
+            f"Fact pin byte-length mismatch for {rel_file!r}: expected {bytes_val}, got {len(raw)}"
+        )
+    actual_sha = hashlib.sha256(raw).hexdigest()
+    if actual_sha != sha256_val:
+        raise ValueError(
+            f"Fact pin SHA-256 mismatch for {rel_file!r}: expected {sha256_val}, got {actual_sha}"
+        )
+    return raw
+
+
+def _validate_and_verify_pin(
+    pin: dict[str, Any],
+    facts_root: Path,
+    *,
+    require_file: bool = True,
+) -> tuple[str, bytes | None]:
+    rel_file = _validate_pin_rel_path(pin.get("file"))
+    sha256_val = pin.get("sha256")
+    if not isinstance(sha256_val, str) or not _SHA256_HEX_RE.fullmatch(sha256_val):
+        raise ValueError(f"Invalid sha256 in pin for {rel_file!r}")
+    bytes_val = pin.get("bytes")
+    if isinstance(bytes_val, bool) or not isinstance(bytes_val, int) or bytes_val < 0:
+        raise ValueError(f"Invalid bytes in pin for {rel_file!r}")
+    upstream = pin.get("upstream_url")
+    if not isinstance(upstream, str) or not upstream or any(ch.isspace() for ch in upstream):
+        raise ValueError(f"Invalid upstream_url in pin for {rel_file!r}")
+    parsed_url = urlparse(upstream)
+    if (
+        parsed_url.scheme != "https"
+        or not parsed_url.hostname
+        or parsed_url.username is not None
+        or parsed_url.password is not None
+    ):
+        raise ValueError(f"Invalid upstream_url in pin for {rel_file!r}")
+    rel_subpath = rel_file.split("/", 1)[1]
+    target = facts_root.joinpath(rel_subpath).resolve()
+    if not target.is_relative_to(facts_root):
+        raise ValueError(f"Fact pin escapes facts directory: {rel_file!r}")
+    if not target.is_file():
+        if require_file:
+            raise ValueError(f"Missing pinned fact file: {rel_file!r}")
+        return rel_file, None
+    return rel_file, _verify_pin_bytes(pin, rel_file, target)
+
+
+def _load_lock_unlocked() -> dict[str, Any]:
+    global _LOCK_CACHE, _LOCK_CACHE_KEY, _LOCK_CACHE_OWNER_ID, _HOLIDAYS_CACHE, _HOLIDAY_COVERAGE_YEARS_CACHE, _IMMD_UNIS_CACHE
+    facts_root = FACTS_DIR.resolve()
+    current_key = (str(facts_root), str(LOCK_PATH.resolve()))
+    if (
+        _LOCK_CACHE is None
+        or _LOCK_CACHE_KEY != current_key
+        or id(_LOCK_CACHE) != _LOCK_CACHE_OWNER_ID
+    ):
+        _LOCK_PINS_BY_FILE.clear()
+        _FACT_JSON_CACHE.clear()
+        _HOLIDAYS_CACHE = None
+        _HOLIDAY_COVERAGE_YEARS_CACHE = None
+        _IMMD_UNIS_CACHE = None
+
+        facts_root_key = str(facts_root)
+        is_default_facts_root = facts_root in (_DEFAULT_FACTS_ROOT, _BUNDLED_FACTS_ROOT)
+        base_doc = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
+        pins_by_file: dict[str, dict[str, Any]] = {}
+        verified_json_by_file: dict[tuple[str, str], Any] = {}
+
+        def _register_pin(entry: dict[str, Any], source_label: str) -> None:
+            rel_file, raw = _validate_and_verify_pin(
+                entry,
+                facts_root,
+                require_file=is_default_facts_root,
+            )
+            if rel_file in pins_by_file:
+                raise ValueError(f"Duplicate fact pin entry for {rel_file!r} in {source_label}")
+            pins_by_file[rel_file] = entry
+            if raw is not None:
+                try:
+                    verified_json_by_file[(facts_root_key, rel_file)] = json.loads(raw.decode("utf-8"))
+                except (ValueError, UnicodeDecodeError):
+                    pass
+
+        for item in base_doc.get("pins", []):
+            if not isinstance(item, dict):
+                raise ValueError("Pin entry in facts/lock.json must be a JSON object")
+            _register_pin(item, "facts/lock.json")
+
+        pins_dir = FACTS_DIR / "pins"
+        if pins_dir.is_dir():
+            for pin_file in sorted(pins_dir.glob("*.json")):
+                frag = json.loads(pin_file.read_text(encoding="utf-8"))
+                if isinstance(frag, list):
+                    entries = frag
+                elif isinstance(frag, dict) and "pins" in frag:
+                    entries = frag["pins"]
+                elif isinstance(frag, dict):
+                    entries = [frag]
+                else:
+                    raise ValueError(f"Unsupported pin fragment structure in {pin_file.name}")
+                for entry in entries:
+                    if not isinstance(entry, dict):
+                        raise ValueError(f"Pin entry in {pin_file.name} must be a JSON object")
+                    _register_pin(entry, f"facts/pins/{pin_file.name}")
+
+        base_doc["pins"] = list(pins_by_file.values())
+        _LOCK_PINS_BY_FILE.update(pins_by_file)
+        _FACT_JSON_CACHE.update(verified_json_by_file)
+        _LOCK_CACHE = base_doc
+        _LOCK_CACHE_KEY = current_key
+        _LOCK_CACHE_OWNER_ID = id(base_doc)
+    return _LOCK_CACHE
+
+
 def load_lock() -> dict[str, Any]:
-    global _LOCK_CACHE
     with _CACHE_LOCK:
-        if _LOCK_CACHE is None:
-            base_doc = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
-            pins_by_file: dict[str, dict[str, Any]] = {}
-            for item in base_doc.get("pins", []):
-                rel_file = _validate_pin_rel_path(item.get("file"))
-                if rel_file in pins_by_file:
-                    raise ValueError(f"Duplicate fact pin entry for {rel_file!r} in facts/lock.json")
-                pins_by_file[rel_file] = item
-            pins_dir = FACTS_DIR / "pins"
-            if pins_dir.is_dir():
-                for pin_file in sorted(pins_dir.glob("*.json")):
-                    frag = json.loads(pin_file.read_text(encoding="utf-8"))
-                    if isinstance(frag, list):
-                        entries = frag
-                    elif isinstance(frag, dict) and "pins" in frag:
-                        entries = frag["pins"]
-                    elif isinstance(frag, dict):
-                        entries = [frag]
-                    else:
-                        raise ValueError(f"Unsupported pin fragment structure in {pin_file.name}")
-                    for entry in entries:
-                        if not isinstance(entry, dict):
-                            raise ValueError(f"Pin entry in {pin_file.name} must be a JSON object")
-                        rel_file = _validate_pin_rel_path(entry.get("file"))
-                        if rel_file in pins_by_file:
-                            raise ValueError(
-                                f"Duplicate fact pin entry for {rel_file!r} in facts/pins/{pin_file.name}"
-                            )
-                        pins_by_file[rel_file] = entry
-            base_doc["pins"] = list(pins_by_file.values())
-            _LOCK_CACHE = base_doc
-        return copy.deepcopy(_LOCK_CACHE)
+        return copy.deepcopy(_load_lock_unlocked())
+
+
+def _load_verified_fact_json_unlocked(rel_file: str) -> Any:
+    if not isinstance(rel_file, str) or not rel_file:
+        raise ValueError(f"Fact path must be a non-empty relative POSIX string (got {rel_file!r})")
+    if "\\" in rel_file or rel_file.startswith("/") or Path(rel_file).is_absolute() or ".." in Path(rel_file).parts:
+        raise ValueError(f"Fact path must be a relative POSIX path under facts/ without traversal: {rel_file!r}")
+    prefixed = rel_file if rel_file.startswith("facts/") else f"facts/{rel_file}"
+    normalized = _validate_pin_rel_path(prefixed)
+    name = normalized.split("/", 1)[1]
+    facts_root = FACTS_DIR.resolve()
+    target = facts_root.joinpath(name).resolve()
+    if not target.is_relative_to(facts_root):
+        raise ValueError(f"Fact path escapes facts directory: {rel_file!r}")
+
+    _load_lock_unlocked()
+    pin = _LOCK_PINS_BY_FILE.get(normalized)
+    if pin is None:
+        raise ValueError(f"Fact file {normalized!r} is not pinned in facts/lock.json or facts/pins/")
+
+    cache_key = (str(facts_root), normalized)
+    if cache_key not in _FACT_JSON_CACHE:
+        _, raw = _validate_and_verify_pin(pin, facts_root, require_file=True)
+        assert raw is not None
+        _FACT_JSON_CACHE[cache_key] = json.loads(raw.decode("utf-8"))
+    return copy.deepcopy(_FACT_JSON_CACHE[cache_key])
+
+
+def load_verified_fact_json(rel_file: str) -> Any:
+    with _CACHE_LOCK:
+        return _load_verified_fact_json_unlocked(rel_file)
+
+
+def _load_verified_fact_or_module_default(rel_file: str, default_path: Path) -> Any:
+    facts_root = FACTS_DIR.resolve()
+    subpath = rel_file.split("/", 1)[1] if rel_file.startswith("facts/") else rel_file
+    if (
+        (facts_root / subpath).is_file()
+        or facts_root in (_DEFAULT_FACTS_ROOT, _BUNDLED_FACTS_ROOT)
+    ):
+        return load_verified_fact_json(rel_file)
+    with _CACHE_LOCK:
+        _load_lock_unlocked()
+        pin = _LOCK_PINS_BY_FILE.get(rel_file)
+        if pin is None or not default_path.is_file():
+            raise ValueError(f"Missing pinned fact file: {rel_file!r}")
+        raw = _verify_pin_bytes(pin, rel_file, default_path.resolve())
+        return json.loads(raw.decode("utf-8"))
+
+
+def _populate_holidays_caches_unlocked() -> None:
+    global _HOLIDAYS_CACHE, _HOLIDAY_COVERAGE_YEARS_CACHE
+    facts_root = FACTS_DIR.resolve()
+    rel_file = "facts/hk_public_holidays.json"
+    if (
+        (facts_root / "hk_public_holidays.json").is_file()
+        or facts_root in (_DEFAULT_FACTS_ROOT, _BUNDLED_FACTS_ROOT)
+    ):
+        doc = _load_verified_fact_json_unlocked(rel_file)
+    else:
+        _load_lock_unlocked()
+        pin = _LOCK_PINS_BY_FILE.get(rel_file)
+        if pin is None or not HOLIDAYS_PATH.is_file():
+            raise ValueError(f"Missing pinned fact file: {rel_file!r}")
+        raw = _verify_pin_bytes(pin, rel_file, HOLIDAYS_PATH.resolve())
+        doc = json.loads(raw.decode("utf-8"))
+    _HOLIDAYS_CACHE = {row["date"]: row["summary"] for row in doc["holidays"]}
+    raw_years = doc.get("coverage_years")
+    if isinstance(raw_years, list) and raw_years:
+        _HOLIDAY_COVERAGE_YEARS_CACHE = frozenset(int(y) for y in raw_years)
+    else:
+        _HOLIDAY_COVERAGE_YEARS_CACHE = frozenset(int(row["date"][:4]) for row in doc["holidays"])
 
 
 def load_holidays() -> dict[str, str]:
-    global _HOLIDAYS_CACHE
     with _CACHE_LOCK:
-        if _HOLIDAYS_CACHE is None:
-            doc = json.loads(HOLIDAYS_PATH.read_text(encoding="utf-8"))
-            _HOLIDAYS_CACHE = {row["date"]: row["summary"] for row in doc["holidays"]}
+        if _LOCK_CACHE is None or _HOLIDAYS_CACHE is None:
+            _populate_holidays_caches_unlocked()
+        assert _HOLIDAYS_CACHE is not None
         return dict(_HOLIDAYS_CACHE)
 
 
 def load_holiday_coverage_years() -> frozenset[int]:
-    global _HOLIDAY_COVERAGE_YEARS_CACHE
     with _CACHE_LOCK:
-        if _HOLIDAY_COVERAGE_YEARS_CACHE is None:
-            doc = json.loads(HOLIDAYS_PATH.read_text(encoding="utf-8"))
-            raw_years = doc.get("coverage_years")
-            if isinstance(raw_years, list) and raw_years:
-                _HOLIDAY_COVERAGE_YEARS_CACHE = frozenset(int(y) for y in raw_years)
-            else:
-                _HOLIDAY_COVERAGE_YEARS_CACHE = frozenset(int(row["date"][:4]) for row in doc["holidays"])
+        if _LOCK_CACHE is None or _HOLIDAY_COVERAGE_YEARS_CACHE is None or _HOLIDAYS_CACHE is None:
+            _populate_holidays_caches_unlocked()
+        assert _HOLIDAY_COVERAGE_YEARS_CACHE is not None
         return _HOLIDAY_COVERAGE_YEARS_CACHE
 
 
@@ -205,46 +373,35 @@ def _apply_holiday_coverage_guard(
 
 
 HA_LIMITS_PATH = FACTS_DIR / "ha_income_asset_limits.json"
-_HA_LIMITS_CACHE: dict[str, Any] | None = None
 
 
 def load_ha_limits() -> dict[str, Any]:
-    global _HA_LIMITS_CACHE
-    with _CACHE_LOCK:
-        if _HA_LIMITS_CACHE is None:
-            _HA_LIMITS_CACHE = json.loads(HA_LIMITS_PATH.read_text(encoding="utf-8"))
-        return copy.deepcopy(_HA_LIMITS_CACHE)
+    return _load_verified_fact_or_module_default("facts/ha_income_asset_limits.json", HA_LIMITS_PATH)
 
 
 def fact_pin_for(rel_file: str) -> dict[str, Any]:
-    lock = load_lock()
-    for item in lock["pins"]:
-        if item["file"] == rel_file:
-            return item
-    raise KeyError(f"Missing fact pin for {rel_file}")
+    with _CACHE_LOCK:
+        _load_lock_unlocked()
+        pin = _LOCK_PINS_BY_FILE.get(rel_file)
+        if pin is None:
+            raise KeyError(f"Missing fact pin for {rel_file}")
+        return copy.deepcopy(pin)
 
 
 IMMD_UNIS_PATH = FACTS_DIR / "immd_eligible_universities.json"
 _IMMD_UNIS_CACHE: dict[str, Any] | None = None
 CAP112_PROPERTY_TAX_PATH = FACTS_DIR / "cap112_property_tax.json"
-_CAP112_PROPERTY_TAX_CACHE: dict[str, Any] | None = None
 
 
 def load_cap112_property_tax_facts() -> dict[str, Any]:
-    global _CAP112_PROPERTY_TAX_CACHE
-    with _CACHE_LOCK:
-        if _CAP112_PROPERTY_TAX_CACHE is None:
-            _CAP112_PROPERTY_TAX_CACHE = json.loads(
-                CAP112_PROPERTY_TAX_PATH.read_text(encoding="utf-8")
-            )
-        return copy.deepcopy(_CAP112_PROPERTY_TAX_CACHE)
+    return _load_verified_fact_or_module_default("facts/cap112_property_tax.json", CAP112_PROPERTY_TAX_PATH)
 
 
 def load_immd_universities() -> dict[str, Any]:
     global _IMMD_UNIS_CACHE
     with _CACHE_LOCK:
-        if _IMMD_UNIS_CACHE is None:
-            doc = json.loads(IMMD_UNIS_PATH.read_text(encoding="utf-8"))
+        if _LOCK_CACHE is None or _IMMD_UNIS_CACHE is None:
+            doc = _load_verified_fact_json_unlocked("facts/immd_eligible_universities.json")
             engine._build_immd_lookup_tables(doc)
             _IMMD_UNIS_CACHE = doc
         return _IMMD_UNIS_CACHE
@@ -1060,8 +1217,13 @@ class SlidingWindowRateLimiter:
 
     def current_limit_rpm(self) -> int:
         if self._limit_override is not None:
-            return self._limit_override
-        return int(os.environ.get("HK_RULES_RATE_LIMIT_RPM", "60"))
+            return max(1, self._limit_override)
+        raw = os.environ.get("HK_RULES_RATE_LIMIT_RPM", "60").strip()
+        try:
+            parsed = int(raw)
+        except ValueError:
+            return 60
+        return max(1, parsed)
 
     def configure(self, limit_rpm: int | None = None) -> None:
         with self._lock:
@@ -1070,8 +1232,6 @@ class SlidingWindowRateLimiter:
 
     def allow(self, client_ip: str, cost: int = 1) -> bool:
         limit = self.current_limit_rpm()
-        if limit <= 0:
-            return True
         cost = max(1, cost)
         now_ns = time.monotonic_ns()
         cutoff_ns = now_ns - self.WINDOW_NS
@@ -2224,7 +2384,7 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     if plugin_handler is not None:
         return plugin_handler(arguments)
 
-    raise KeyError(f"Unknown tool: {name}")
+    raise _UnknownToolError(f"Unknown tool: {name}")
 
 
 def handle_jsonrpc_message(
@@ -2247,11 +2407,22 @@ def handle_jsonrpc_message(
     # JSON-RPC notifications have no `id` and expect no response object
     if req_id is None:
         return None
-    if isinstance(req_id, bool) or not isinstance(req_id, (str, int)) or (isinstance(req_id, str) and len(req_id) > 128):
+    if (
+        isinstance(req_id, bool)
+        or not isinstance(req_id, (str, int))
+        or (isinstance(req_id, str) and len(req_id) > 128)
+        or (isinstance(req_id, int) and not (-(10**18) <= req_id <= 10**18))
+    ):
         return {
             "jsonrpc": "2.0",
             "id": None,
             "error": {"code": -32600, "message": "Invalid Request: id must be a bounded string or integer"},
+        }
+    if not isinstance(method, str) or not (1 <= len(method) <= 128):
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "error": {"code": -32600, "message": "Invalid Request: method must be a non-empty string (<= 128 chars)"},
         }
 
     if method == "initialize":
@@ -2287,7 +2458,14 @@ def handle_jsonrpc_message(
                 "id": req_id,
                 "error": {"code": -32602, "message": "Invalid params: expected object"},
             }
-        t_name = str(raw_params.get("name", ""))
+        raw_t_name = raw_params.get("name")
+        if not isinstance(raw_t_name, str) or not (1 <= len(raw_t_name) <= 128):
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32602, "message": "Invalid params: name must be a non-empty string (<= 128 chars)"},
+            }
+        t_name = raw_t_name
         raw_args = raw_params.get("arguments")
         if raw_args is None:
             t_args: dict[str, Any] = {}
@@ -2319,7 +2497,7 @@ def handle_jsonrpc_message(
                     "isError": False,
                 },
             }
-        except KeyError as exc:
+        except _UnknownToolError as exc:
             elapsed_ms = int((time.monotonic_ns() - t0_ns) // 1_000_000)
             TELEMETRY.record_call(
                 transport=transport,
@@ -2401,6 +2579,142 @@ app.add_middleware(
 )
 
 
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next: Any) -> Any:
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Content-Security-Policy"] = "default-src 'none'"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def _parse_valid_https_public_url() -> str | None:
+    public_url = os.environ.get("HK_RULES_PUBLIC_URL", "").strip()
+    if not _is_valid_public_https_url(public_url):
+        return None
+    return public_url
+
+
+def _is_allowed_origin(origin: str) -> bool:
+    if not isinstance(origin, str):
+        return False
+    cleaned = origin.strip()
+    if not cleaned or any(ch.isspace() for ch in cleaned):
+        return False
+    try:
+        parsed = urlparse(cleaned)
+        _ = parsed.port
+    except ValueError:
+        return False
+    if (
+        parsed.scheme not in ("http", "https")
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.path not in ("", "/")
+        or parsed.query
+        or parsed.fragment
+    ):
+        return False
+    if parsed.hostname.lower() in ("localhost", "127.0.0.1", "::1"):
+        return True
+
+    allowed_origins: set[str] = set()
+    pub_url = _parse_valid_https_public_url()
+    if pub_url is not None:
+        pub_parsed = urlparse(pub_url)
+        allowed_origins.add(f"{pub_parsed.scheme}://{pub_parsed.netloc}".lower())
+
+    extra_raw = os.environ.get("HK_RULES_ALLOWED_ORIGINS", "")
+    for entry in extra_raw.split(","):
+        item = entry.strip()
+        if not item:
+            continue
+        try:
+            ep = urlparse(item)
+            _ = ep.port
+        except ValueError:
+            continue
+        if ep.scheme in ("http", "https") and ep.hostname and ep.username is None and ep.password is None:
+            allowed_origins.add(f"{ep.scheme}://{ep.netloc}".lower())
+
+    origin_norm = f"{parsed.scheme}://{parsed.netloc}".lower()
+    return origin_norm in allowed_origins
+
+
+def _extract_request_hostname(request: Request) -> str | None:
+    raw_host = request.headers.get("host", "").strip()
+    if not raw_host:
+        host = request.url.hostname
+        return host.lower() if host else None
+    if any(ch.isspace() for ch in raw_host) or "," in raw_host or "@" in raw_host or "/" in raw_host:
+        return None
+    try:
+        parsed = urlparse(f"http://{raw_host}")
+        _ = parsed.port
+    except ValueError:
+        return None
+    if (
+        not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.path != ""
+        or parsed.query != ""
+        or parsed.fragment != ""
+    ):
+        return None
+    return parsed.hostname.lower()
+
+
+def _is_allowed_host(request: Request) -> bool:
+    hostname = _extract_request_hostname(request)
+    if not hostname:
+        return False
+    raw_allowed = os.environ.get("HK_RULES_ALLOWED_HOSTS", "").strip()
+    if raw_allowed:
+        allowed_hosts: set[str] = set()
+        for entry in raw_allowed.split(","):
+            item = entry.strip().lower()
+            if not item:
+                continue
+            if item.startswith("[") and item.endswith("]"):
+                item = item[1:-1]
+            allowed_hosts.add(item)
+        return hostname in allowed_hosts
+    if (
+        os.environ.get("HK_RULES_TRUST_XFF", "0").strip() != "1"
+        and _parse_valid_https_public_url() is None
+    ):
+        return hostname in ("localhost", "127.0.0.1", "::1", "testserver")
+    return True
+
+
+def _check_post_security(request: Request) -> JSONResponse | None:
+    if not _is_allowed_host(request):
+        return JSONResponse({"ok": False, "detail": "Host not allowed."}, status_code=403)
+    origin = request.headers.get("origin")
+    if origin is not None and not _is_allowed_origin(origin):
+        return JSONResponse({"ok": False, "detail": "Origin not allowed."}, status_code=403)
+    return None
+
+
+def _check_json_content_type(request: Request) -> JSONResponse | None:
+    raw_ct = request.headers.get("content-type", "")
+    media_type = raw_ct.split(";", 1)[0].strip().lower()
+    if media_type != "application/json":
+        return JSONResponse(
+            {"ok": False, "detail": "Content-Type must be application/json."},
+            status_code=415,
+        )
+    return None
+
+
+def _reject_json_constant(val: str) -> Any:
+    raise ValueError(f"Non-standard JSON constant {val!r} is not allowed")
+
+
 def _parse_bounded_json(raw_text: str, *, max_depth: int = MAX_JSON_DEPTH) -> Any:
     depth = 0
     in_string = False
@@ -2424,7 +2738,7 @@ def _parse_bounded_json(raw_text: str, *, max_depth: int = MAX_JSON_DEPTH) -> An
                 if depth > 0:
                     depth -= 1
     try:
-        return json.loads(raw_text)
+        return json.loads(raw_text, parse_constant=_reject_json_constant)
     except (json.JSONDecodeError, ValueError, RecursionError) as exc:
         raise ValueError("Invalid JSON payload.") from exc
 
@@ -2437,14 +2751,21 @@ async def _read_bounded_json(request: Request) -> Any:
                 raise _PayloadTooLargeError()
         except ValueError:
             pass
-    chunks: list[bytes] = []
-    total = 0
-    async for chunk in request.stream():
-        total += len(chunk)
-        if total > MAX_REQUEST_BODY_BYTES:
-            raise _PayloadTooLargeError()
-        chunks.append(chunk)
-    raw = b"".join(chunks)
+
+    async def _read_stream_bytes() -> bytes:
+        chunks: list[bytes] = []
+        total = 0
+        async for chunk in request.stream():
+            total += len(chunk)
+            if total > MAX_REQUEST_BODY_BYTES:
+                raise _PayloadTooLargeError()
+            chunks.append(chunk)
+        return b"".join(chunks)
+
+    try:
+        raw = await asyncio.wait_for(_read_stream_bytes(), timeout=10.0)
+    except asyncio.TimeoutError as exc:
+        raise _RequestTimeoutError() from exc
     return _parse_bounded_json(raw.decode("utf-8"))
 
 
@@ -2477,8 +2798,19 @@ def _is_valid_public_https_url(raw_url: str) -> bool:
         return False
     if "?" in raw_url or "#" in raw_url:
         return False
-    parsed = urllib.parse.urlsplit(raw_url)
-    return parsed.scheme == "https" and bool(parsed.netloc) and parsed.query == "" and parsed.fragment == ""
+    try:
+        parsed = urlparse(raw_url)
+        _ = parsed.port
+    except ValueError:
+        return False
+    return (
+        parsed.scheme == "https"
+        and bool(parsed.hostname)
+        and parsed.username is None
+        and parsed.password is None
+        and parsed.query == ""
+        and parsed.fragment == ""
+    )
 
 
 @app.get("/.well-known/mcp.json")
@@ -2530,13 +2862,21 @@ def rest_telemetry_summary(request: Request) -> JSONResponse:
 
 @app.post("/v1/eval/{tool_name}")
 async def rest_eval(tool_name: str, request: Request) -> JSONResponse:
+    sec_err = _check_post_security(request)
+    if sec_err is not None:
+        return sec_err
     if not RATE_LIMITER.allow(extract_client_ip(request)):
         return _rate_limit_rest_response()
+    ct_err = _check_json_content_type(request)
+    if ct_err is not None:
+        return ct_err
     try:
         body = await _read_bounded_json(request)
     except _PayloadTooLargeError:
         return JSONResponse({"ok": False, "detail": "Request body too large."}, status_code=413)
-    except (ValueError, UnicodeDecodeError):
+    except _RequestTimeoutError:
+        return JSONResponse({"ok": False, "detail": "Request body read timed out."}, status_code=408)
+    except (ValueError, UnicodeDecodeError, RecursionError):
         return JSONResponse({"ok": False, "detail": "Invalid JSON body."}, status_code=400)
     if not isinstance(body, dict):
         raise HTTPException(status_code=422, detail="Request body must be a JSON object.")
@@ -2564,7 +2904,7 @@ async def rest_eval(tool_name: str, request: Request) -> JSONResponse:
             latency_ms=elapsed_ms,
         )
         return JSONResponse(payload)
-    except (KeyError, ValueError, TypeError, OverflowError) as exc:
+    except (_UnknownToolError, ValueError, TypeError, OverflowError) as exc:
         elapsed_ms = int((time.monotonic_ns() - t0_ns) // 1_000_000)
         TELEMETRY.record_call(
             transport="http_rest",
@@ -2591,9 +2931,15 @@ def _rate_limit_mcp_response() -> JSONResponse:
 
 @app.post("/mcp")
 async def mcp_endpoint(request: Request) -> JSONResponse:
+    sec_err = _check_post_security(request)
+    if sec_err is not None:
+        return sec_err
     client_ip = extract_client_ip(request)
     if not RATE_LIMITER.allow(client_ip, cost=1):
         return _rate_limit_mcp_response()
+    ct_err = _check_json_content_type(request)
+    if ct_err is not None:
+        return ct_err
 
     q_profile = request.query_params.get("profile")
     q_packs = request.query_params.get("packs")
@@ -2616,7 +2962,12 @@ async def mcp_endpoint(request: Request) -> JSONResponse:
             {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Request body too large"}},
             status_code=413,
         )
-    except (ValueError, UnicodeDecodeError):
+    except _RequestTimeoutError:
+        return JSONResponse(
+            {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Request body read timed out"}},
+            status_code=408,
+        )
+    except (ValueError, UnicodeDecodeError, RecursionError):
         return JSONResponse(
             {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}},
             status_code=400,
@@ -2715,7 +3066,7 @@ def run_stdio(
     for raw_item, is_oversized in _iter_bounded_stdio_lines(sys.stdin, max_bytes=MAX_REQUEST_BODY_BYTES):
         if is_oversized:
             _write_stdio_json(
-                {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Request body too large"}}
+                {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Request payload too large"}}
             )
             continue
         try:
@@ -2790,7 +3141,7 @@ def main(argv: list[str] | None = None, *, default_stdio: bool = False) -> int:
         action="store_true",
         help="Run FastAPI/Uvicorn Streamable HTTP & REST server.",
     )
-    parser.add_argument("--host", default=None, help="HTTP bind address (default: 0.0.0.0).")
+    parser.add_argument("--host", default=None, help="HTTP bind address (default: 127.0.0.1).")
     parser.add_argument("--port", type=int, default=None, help="HTTP bind port (default: $PORT or 8080).")
     parser.add_argument(
         "--profile",
@@ -2830,10 +3181,11 @@ def main(argv: list[str] | None = None, *, default_stdio: bool = False) -> int:
     port = args.port if args.port is not None else int(os.environ.get("PORT") or "8080")
     uvicorn.run(
         app,
-        host=args.host or "0.0.0.0",
+        host=args.host or "127.0.0.1",
         port=port,
         server_header=False,
         access_log=(os.environ.get("HK_RULES_ACCESS_LOG", "0").strip() == "1"),
+        proxy_headers=False,
         limit_concurrency=80,
         timeout_keep_alive=5,
     )

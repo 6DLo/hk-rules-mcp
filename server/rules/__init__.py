@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime as dt
 import importlib
-import json
 from pathlib import Path
 from typing import Any, Callable
 
@@ -98,23 +97,10 @@ def discover_rule_pack_metadata(
 
 
 def load_fact_json(rel_file: str) -> dict[str, Any]:
-    """Load a JSON schedule from `facts/` (supporting repo checkout and bundled wheel `_data/`)."""
+    """Load a SHA-256-verified JSON schedule from `facts/` (supporting repo checkout and bundled wheel `_data/`)."""
     from server import mcp_server
 
-    if not isinstance(rel_file, str) or not rel_file:
-        raise ValueError(f"Fact path must be a non-empty relative POSIX string (got {rel_file!r})")
-    if "\\" in rel_file or rel_file.startswith("/") or Path(rel_file).is_absolute() or ".." in Path(rel_file).parts:
-        raise ValueError(f"Fact path must be a relative POSIX path under facts/ without traversal: {rel_file!r}")
-    prefixed = rel_file if rel_file.startswith("facts/") else f"facts/{rel_file}"
-    normalized = mcp_server._validate_pin_rel_path(prefixed)
-    name = normalized.split("/", 1)[1]
-    if not name or name.endswith("/"):
-        raise ValueError(f"Fact path must identify a file under facts/: {rel_file!r}")
-    facts_root = mcp_server.FACTS_DIR.resolve()
-    target = (facts_root / name).resolve()
-    if not target.is_relative_to(facts_root):
-        raise ValueError(f"Fact path escapes facts directory: {rel_file!r}")
-    return json.loads(target.read_text(encoding="utf-8"))
+    return mcp_server.load_verified_fact_json(rel_file)
 
 
 def fact_pin_for(rel_file: str) -> dict[str, Any]:
