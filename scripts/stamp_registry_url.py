@@ -9,6 +9,7 @@ import re
 import sys
 import tomllib
 from pathlib import Path
+from urllib.parse import urlparse
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SERVER_JSON_PATH = REPO_ROOT / "server.json"
@@ -38,6 +39,21 @@ def read_server_init_version() -> str:
     if not m:
         raise ValueError("Could not parse __version__ from server/__init__.py")
     return m.group(1)
+
+
+def _validate_remote_url(url: str) -> str | None:
+    if not url or any(ch.isspace() for ch in url):
+        return f"remotes[0].url must be https://.../mcp with no whitespace (got {url!r})"
+    parsed = urlparse(url)
+    if parsed.scheme != "https":
+        return f"remotes[0].url must use https:// scheme (got {url!r})"
+    if not parsed.hostname:
+        return f"remotes[0].url must include a non-empty hostname (got {url!r})"
+    if parsed.username is not None or parsed.password is not None:
+        return f"remotes[0].url must not embed credentials (got {url!r})"
+    if not parsed.path.endswith("/mcp"):
+        return f"remotes[0].url path must end with '/mcp' (got {url!r})"
+    return None
 
 
 def validate_manifest(doc: dict) -> list[str]:
@@ -86,8 +102,9 @@ def validate_manifest(doc: dict) -> list[str]:
         if r0.get("type") != "streamable-http":
             errors.append("remotes[0].type must be 'streamable-http'")
         url = str(r0.get("url", ""))
-        if not (url.startswith("https://") and url.endswith("/mcp")):
-            errors.append(f"remotes[0].url must be https://.../mcp (got {url!r})")
+        url_err = _validate_remote_url(url)
+        if url_err:
+            errors.append(url_err)
     return errors
 
 

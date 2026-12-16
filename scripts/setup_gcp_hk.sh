@@ -17,6 +17,8 @@ set -euo pipefail
 GCP_PROJECT_ID="${GCP_PROJECT_ID:?Set GCP_PROJECT_ID before running setup}"
 GCP_REGION="${GCP_REGION:-asia-east2}"
 GITHUB_REPO="${GITHUB_REPO:-DUCKJAIII/hk-rules-mcp}"
+GITHUB_REPO_ID="${GITHUB_REPO_ID:-}"
+GITHUB_ENVIRONMENT="${GITHUB_ENVIRONMENT:-}"
 AR_REPO="${AR_REPO:-hk-rules-mcp}"
 SERVICE_NAME="${SERVICE_NAME:-hk-rules-mcp}"
 AR_KEEP_COUNT="${AR_KEEP_COUNT:-2}"
@@ -33,6 +35,38 @@ if ! [[ "$GCP_PROJECT_ID" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]]; then
 fi
 if ! [[ "$GITHUB_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
   echo "FAIL: Invalid GITHUB_REPO '${GITHUB_REPO}'." >&2
+  exit 2
+fi
+if [ -n "$GITHUB_REPO_ID" ] && ! [[ "$GITHUB_REPO_ID" =~ ^[0-9]+$ ]]; then
+  echo "FAIL: Invalid GITHUB_REPO_ID '${GITHUB_REPO_ID}'." >&2
+  exit 2
+fi
+if [ -n "$GITHUB_ENVIRONMENT" ] && ! [[ "$GITHUB_ENVIRONMENT" =~ ^[A-Za-z0-9_.-]+$ ]]; then
+  echo "FAIL: Invalid GITHUB_ENVIRONMENT '${GITHUB_ENVIRONMENT}'." >&2
+  exit 2
+fi
+if ! [[ "$AR_REPO" =~ ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
+  echo "FAIL: Invalid AR_REPO '${AR_REPO}'." >&2
+  exit 2
+fi
+if ! [[ "$SERVICE_NAME" =~ ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
+  echo "FAIL: Invalid SERVICE_NAME '${SERVICE_NAME}'." >&2
+  exit 2
+fi
+if ! [[ "$WIF_POOL" =~ ^[a-z][a-z0-9-]{2,30}[a-z0-9]$ ]]; then
+  echo "FAIL: Invalid WIF_POOL '${WIF_POOL}'." >&2
+  exit 2
+fi
+if ! [[ "$WIF_PROVIDER" =~ ^[a-z][a-z0-9-]{2,30}[a-z0-9]$ ]]; then
+  echo "FAIL: Invalid WIF_PROVIDER '${WIF_PROVIDER}'." >&2
+  exit 2
+fi
+if ! [[ "$DEPLOY_SA_NAME" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]]; then
+  echo "FAIL: Invalid DEPLOY_SA_NAME '${DEPLOY_SA_NAME}'." >&2
+  exit 2
+fi
+if ! [[ "$RUNTIME_SA_NAME" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]]; then
+  echo "FAIL: Invalid RUNTIME_SA_NAME '${RUNTIME_SA_NAME}'." >&2
   exit 2
 fi
 if ! [[ "$AR_KEEP_COUNT" =~ ^[1-9][0-9]?$ ]]; then
@@ -125,6 +159,17 @@ if ! gcloud iam workload-identity-pools describe "$WIF_POOL" \
     --quiet
 fi
 
+ATTRIBUTE_MAPPING="google.subject=assertion.sub,attribute.actor=assertion.actor,attribute.repository=assertion.repository,attribute.repository_owner=assertion.repository_owner,attribute.ref=assertion.ref"
+ATTRIBUTE_CONDITION="assertion.repository == '${GITHUB_REPO}' && assertion.ref == 'refs/heads/main'"
+if [ -n "$GITHUB_REPO_ID" ]; then
+  ATTRIBUTE_MAPPING="${ATTRIBUTE_MAPPING},attribute.repository_id=assertion.repository_id"
+  ATTRIBUTE_CONDITION="${ATTRIBUTE_CONDITION} && assertion.repository_id == '${GITHUB_REPO_ID}'"
+fi
+if [ -n "$GITHUB_ENVIRONMENT" ]; then
+  ATTRIBUTE_MAPPING="${ATTRIBUTE_MAPPING},attribute.environment=assertion.environment"
+  ATTRIBUTE_CONDITION="${ATTRIBUTE_CONDITION} && assertion.environment == '${GITHUB_ENVIRONMENT}'"
+fi
+
 if ! gcloud iam workload-identity-pools providers describe "$WIF_PROVIDER" \
   --project="$GCP_PROJECT_ID" \
   --location=global \
@@ -136,8 +181,18 @@ if ! gcloud iam workload-identity-pools providers describe "$WIF_PROVIDER" \
     --workload-identity-pool="$WIF_POOL" \
     --display-name="GitHub OIDC" \
     --issuer-uri="https://token.actions.githubusercontent.com" \
-    --attribute-mapping="google.subject=assertion.sub,attribute.actor=assertion.actor,attribute.repository=assertion.repository,attribute.repository_owner=assertion.repository_owner,attribute.ref=assertion.ref" \
-    --attribute-condition="assertion.repository == '${GITHUB_REPO}' && assertion.ref == 'refs/heads/main'" \
+    --attribute-mapping="$ATTRIBUTE_MAPPING" \
+    --attribute-condition="$ATTRIBUTE_CONDITION" \
+    --quiet
+else
+  gcloud iam workload-identity-pools providers update-oidc "$WIF_PROVIDER" \
+    --project="$GCP_PROJECT_ID" \
+    --location=global \
+    --workload-identity-pool="$WIF_POOL" \
+    --display-name="GitHub OIDC" \
+    --issuer-uri="https://token.actions.githubusercontent.com" \
+    --attribute-mapping="$ATTRIBUTE_MAPPING" \
+    --attribute-condition="$ATTRIBUTE_CONDITION" \
     --quiet
 fi
 

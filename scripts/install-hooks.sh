@@ -10,9 +10,15 @@ fi
 HOOK_PATH="$(git rev-parse --git-path hooks/pre-push)"
 mkdir -p "$(dirname "$HOOK_PATH")"
 
-if [ -e "$HOOK_PATH" ] && ! grep -q "hk-rules-mcp pre-push" "$HOOK_PATH" && [ "$FORCE" -ne 1 ]; then
-  echo "Refusing to overwrite existing pre-push hook at $HOOK_PATH (pass --force to replace)." >&2
-  exit 1
+if ( [ -e "$HOOK_PATH" ] || [ -L "$HOOK_PATH" ] ) && [ "$FORCE" -ne 1 ]; then
+  if [ -L "$HOOK_PATH" ] || ! grep -q "hk-rules-mcp pre-push" "$HOOK_PATH"; then
+    echo "Refusing to overwrite existing pre-push hook at $HOOK_PATH (pass --force to replace)." >&2
+    exit 1
+  fi
+fi
+
+if [ -L "$HOOK_PATH" ] && [ "$FORCE" -eq 1 ]; then
+  rm -f "$HOOK_PATH"
 fi
 
 cat > "$HOOK_PATH" << 'HOOK'

@@ -14,6 +14,7 @@ import datetime as dt
 import hashlib
 import json
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,27 @@ HOLIDAYS_REL = "facts/hk_public_holidays.json"
 HOLIDAYS_PATH = REPO_ROOT / HOLIDAYS_REL
 LOCK_PATH = REPO_ROOT / "facts" / "lock.json"
 UPSTREAM_URL = "https://www.1823.gov.hk/common/ical/en.json"
+MAX_UPSTREAM_BYTES = 1_048_576
+MAX_HOLIDAY_EVENTS = 200
+MAX_SUMMARY_LEN = 120
+ALLOWED_UPSTREAM_HOST = "www.1823.gov.hk"
+
+
+def _validate_upstream_url(url: str) -> None:
+    parsed = urllib.parse.urlparse(url)
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname != ALLOWED_UPSTREAM_HOST
+        or parsed.username is not None
+        or parsed.password is not None
+    ):
+        raise ValueError(f"Disallowed 1823 upstream URL: {url!r}")
+
+
+class _Strict1823RedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _validate_upstream_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def parse_1823_feed(raw_bytes: bytes) -> list[dict[str, str]]:
@@ -53,12 +75,23 @@ def parse_1823_feed(raw_bytes: bytes) -> list[dict[str, str]]:
         if len(raw_ymd) != 8 or not raw_ymd.isdigit():
             raise ValueError(f"vevent[{idx}] invalid dtstart[0] format: {raw_ymd!r}")
         iso_date = f"{raw_ymd[:4]}-{raw_ymd[4:6]}-{raw_ymd[6:8]}"
-        dt.date.fromisoformat(iso_date)
+        parsed_date = dt.date.fromisoformat(iso_date)
+        if not (2020 <= parsed_date.year <= 2100):
+            raise ValueError(f"vevent[{idx}] date year out of bounds (2020..2100): {iso_date}.")
 
         raw_summary = event.get("summary")
         if not isinstance(raw_summary, str) or not raw_summary.strip():
             raise ValueError(f"vevent[{idx}] missing non-empty summary for {iso_date}.")
-        by_date[iso_date] = raw_summary.strip()
+        summary = raw_summary.strip()
+        if len(summary) > MAX_SUMMARY_LEN:
+            raise ValueError(f"vevent[{idx}] summary exceeds {MAX_SUMMARY_LEN} chars for {iso_date}.")
+        if any(ord(c) < 32 or ord(c) == 127 for c in summary):
+            raise ValueError(f"vevent[{idx}] summary contains control characters for {iso_date}.")
+        if any(delim in summary for delim in ("/*", "*/", "<", ">")):
+            raise ValueError(f"vevent[{idx}] summary contains disallowed delimiters for {iso_date}.")
+        by_date[iso_date] = summary
+        if len(by_date) > MAX_HOLIDAY_EVENTS:
+            raise ValueError(f"1823 feed rejected: unique holiday dates exceed {MAX_HOLIDAY_EVENTS}.")
 
     if len(by_date) < 12:
         raise ValueError(f"1823 feed rejected: expected >= 12 unique holiday dates, got {len(by_date)}.")
@@ -120,9 +153,17 @@ def update_lock_pin(lock_path: Path, rel_file: str, new_bytes: bytes, retrieved_
 
 
 def _fetch_upstream_bytes(url: str = UPSTREAM_URL, timeout: int = 20) -> bytes:
+    _validate_upstream_url(url)
+    opener = urllib.request.build_opener(_Strict1823RedirectHandler())
     req = urllib.request.Request(url, headers={"User-Agent": "hk-rules-mcp/sync-1823-holidays"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read()
+    with opener.open(req, timeout=timeout) as resp:
+        status = getattr(resp, "status", None)
+        if status is not None and status != 200:
+            raise ValueError(f"Unexpected HTTP status from 1823 upstream: {status}")
+        data = resp.read(MAX_UPSTREAM_BYTES + 1)
+    if len(data) > MAX_UPSTREAM_BYTES:
+        raise ValueError(f"1823 upstream payload exceeded {MAX_UPSTREAM_BYTES} bytes.")
+    return data
 
 
 def main(argv: list[str] | None = None) -> int:

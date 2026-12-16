@@ -22,6 +22,8 @@ import json
 import os
 import re
 import sys
+import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -38,6 +40,68 @@ DEFAULT_BASELINE_PATH = BENCH_DIR / "fixtures" / "stale_pre2026_llm_responses.js
 FINAL_ANSWER_RE = re.compile(r"FINAL_ANSWER\s*:\s*([^\n\r`]+)", re.IGNORECASE)
 INT_TOKEN_RE = re.compile(r"-?\d[\d,]*")
 BOOL_TOKEN_RE = re.compile(r"\b(true|false|yes|no)\b", re.IGNORECASE)
+MAX_RESPONSE_BYTES = 4 * 1024 * 1024  # 4 MiB
+
+
+def validate_remote_url(raw_url: str, *, flag_name: str = "URL") -> str:
+    """Allow https:// URLs, or http:// strictly for loopback (127.0.0.1 / localhost)."""
+    url = raw_url.strip()
+    if not url or any(ch.isspace() for ch in url):
+        raise ValueError(f"{flag_name} must be a non-empty URL without whitespace (got {raw_url!r})")
+    parsed = urllib.parse.urlparse(url)
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError(f"{flag_name} must not embed credentials (got {raw_url!r})")
+    hostname = (parsed.hostname or "").lower()
+    if not hostname:
+        raise ValueError(f"{flag_name} must include a non-empty hostname (got {raw_url!r})")
+    if parsed.scheme == "https":
+        return url
+    if parsed.scheme == "http" and hostname in ("127.0.0.1", "localhost"):
+        return url
+    raise ValueError(
+        f"{flag_name} must use https:// (or http://127.0.0.1 / http://localhost only), got {raw_url!r}"
+    )
+
+
+class _SameOriginRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Reject redirects that change scheme, host, or port or embed credentials."""
+
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        resolved = urllib.parse.urljoin(req.full_url, newurl)
+        orig = urllib.parse.urlparse(req.full_url)
+        dest = urllib.parse.urlparse(resolved)
+        if (
+            dest.scheme != orig.scheme
+            or (dest.hostname or "").lower() != (orig.hostname or "").lower()
+            or dest.port != orig.port
+            or dest.username is not None
+            or dest.password is not None
+        ):
+            raise urllib.error.HTTPError(
+                req.full_url,
+                code,
+                f"Blocked cross-scheme or off-host redirect to {resolved}",
+                headers,
+                fp,
+            )
+        return super().redirect_request(req, fp, code, msg, headers, resolved)
+
+
+def _open_and_read_json(req: urllib.request.Request, *, timeout: int) -> Any:
+    opener = urllib.request.build_opener(_SameOriginRedirectHandler)
+    with opener.open(req, timeout=timeout) as resp:
+        raw = resp.read(MAX_RESPONSE_BYTES + 1)
+    if len(raw) > MAX_RESPONSE_BYTES:
+        raise ValueError(f"HTTP response exceeded {MAX_RESPONSE_BYTES} byte limit")
+    return json.loads(raw.decode("utf-8"))
 
 
 def load_benchmark() -> dict[str, Any]:
@@ -74,6 +138,7 @@ def verify_ground_truth() -> list[dict[str, Any]]:
 
 
 def verify_remote_mcp_endpoint(mcp_url: str) -> list[dict[str, Any]]:
+    validated_url = validate_remote_url(mcp_url, flag_name="--verify-remote-mcp")
     bench = load_benchmark()
     prompts = bench["prompts"]
     batch_req = [
@@ -86,7 +151,7 @@ def verify_remote_mcp_endpoint(mcp_url: str) -> list[dict[str, Any]]:
         for idx, item in enumerate(prompts)
     ]
     req = urllib.request.Request(
-        mcp_url,
+        validated_url,
         data=json.dumps(batch_req).encode("utf-8"),
         headers={
             "Content-Type": "application/json",
@@ -94,8 +159,7 @@ def verify_remote_mcp_endpoint(mcp_url: str) -> list[dict[str, Any]]:
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        batch_resp = json.loads(resp.read().decode("utf-8"))
+    batch_resp = _open_and_read_json(req, timeout=20)
     by_id = {row["id"]: row["result"]["structuredContent"] for row in batch_resp}
     verified: list[dict[str, Any]] = []
     for idx, item in enumerate(prompts):
@@ -211,9 +275,10 @@ def load_jsonl_responses(path: Path) -> dict[str, str]:
 
 
 def query_live_openai_compat(model: str, base_url: str, api_key: str, out_jsonl: Path | None) -> dict[str, str]:
+    validated_base = validate_remote_url(base_url, flag_name="--base-url")
     bench = load_benchmark()
     sys_prompt = bench["system_instruction"]
-    endpoint = base_url.rstrip("/") + "/chat/completions"
+    endpoint = validated_base.rstrip("/") + "/chat/completions"
     out: dict[str, str] = {}
     saved_lines: list[str] = []
 
@@ -238,8 +303,7 @@ def query_live_openai_compat(model: str, base_url: str, api_key: str, out_jsonl:
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=45) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
+        payload = _open_and_read_json(req, timeout=45)
         content = payload["choices"][0]["message"]["content"]
         out[item["id"]] = content
         saved_lines.append(json.dumps({"id": item["id"], "model": model, "response": content}))

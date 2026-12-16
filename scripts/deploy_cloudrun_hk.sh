@@ -46,6 +46,34 @@ if ! [[ "$GCP_PROJECT_ID" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]]; then
   echo "FAIL: Invalid GCP_PROJECT_ID '${GCP_PROJECT_ID}'." >&2
   exit 2
 fi
+if ! [[ "$AR_REPO" =~ ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
+  echo "FAIL: Invalid AR_REPO '${AR_REPO}'." >&2
+  exit 2
+fi
+if ! [[ "$SERVICE_NAME" =~ ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
+  echo "FAIL: Invalid SERVICE_NAME '${SERVICE_NAME}'." >&2
+  exit 2
+fi
+if ! [[ "$AR_KEEP_COUNT" =~ ^[1-9][0-9]?$ ]]; then
+  echo "FAIL: AR_KEEP_COUNT must be 1..99 (got '${AR_KEEP_COUNT}')." >&2
+  exit 2
+fi
+if ! [[ "$MAX_INSTANCES" =~ ^[1-9][0-9]{0,2}$ ]]; then
+  echo "FAIL: MAX_INSTANCES must be 1..999 (got '${MAX_INSTANCES}')." >&2
+  exit 2
+fi
+if ! [[ "$RATE_LIMIT_RPM" =~ ^[0-9]{1,6}$ ]]; then
+  echo "FAIL: RATE_LIMIT_RPM must be an integer 0..999999 (got '${RATE_LIMIT_RPM}')." >&2
+  exit 2
+fi
+if ! [[ "$IMAGE_TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
+  echo "FAIL: Invalid IMAGE_TAG '${IMAGE_TAG}'." >&2
+  exit 2
+fi
+if [ -n "${HK_RULES_PUBLIC_URL:-}" ] && ! [[ "$HK_RULES_PUBLIC_URL" =~ ^https://[^,@[:space:]]+$ ]]; then
+  echo "FAIL: Invalid HK_RULES_PUBLIC_URL '${HK_RULES_PUBLIC_URL}'." >&2
+  exit 2
+fi
 if [ "$GCP_REGION" != "asia-east2" ] && [ "${ALLOW_NON_HK_REGION:-0}" != "1" ]; then
   echo "FAIL: Refusing non-HK region '${GCP_REGION}' to prevent cross-region egress. Set ALLOW_NON_HK_REGION=1 to override." >&2
   exit 1
@@ -110,6 +138,7 @@ case "$BUILD_MODE" in
     docker build -t "$IMAGE_URI" "$REPO_DIR"
     docker push "$IMAGE_URI"
     DEPLOY_IMAGE="$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE_URI")"
+    test -n "$DEPLOY_IMAGE"
     ;;
   cloudbuild)
     gcloud builds submit "$REPO_DIR" \
@@ -128,10 +157,11 @@ case "$BUILD_MODE" in
     exit 2
     ;;
 esac
+test -n "$DEPLOY_IMAGE"
 
-ENV_VARS="HK_RULES_RATE_LIMIT_RPM=${RATE_LIMIT_RPM},HK_RULES_TELEMETRY=1,HK_RULES_TRUST_XFF=1"
+ENV_VARS="HK_RULES_RATE_LIMIT_RPM=${RATE_LIMIT_RPM}@HK_RULES_TELEMETRY=1@HK_RULES_TRUST_XFF=1"
 if [ -n "${HK_RULES_PUBLIC_URL:-}" ]; then
-  ENV_VARS="${ENV_VARS},HK_RULES_PUBLIC_URL=${HK_RULES_PUBLIC_URL}"
+  ENV_VARS="${ENV_VARS}@HK_RULES_PUBLIC_URL=${HK_RULES_PUBLIC_URL}"
 fi
 
 echo "[4/4] Deploying ${SERVICE_NAME} to Cloud Run (${GCP_REGION}, runtime SA=${RUNTIME_SA_EMAIL})..."
@@ -148,7 +178,7 @@ gcloud run deploy "$SERVICE_NAME" \
   --cpu-throttling \
   --timeout=15s \
   --ingress=all \
-  --set-env-vars="$ENV_VARS" \
+  --set-env-vars="^@^${ENV_VARS}" \
   --allow-unauthenticated \
   --quiet
 
@@ -166,6 +196,8 @@ curl -fsS -X POST "$MCP_URL" \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' >/dev/null
 curl -fsS "${SERVICE_URL%/}/.well-known/mcp.json" >/dev/null
+docs_code="$(curl -s -o /dev/null -w '%{http_code}' "${SERVICE_URL%/}/docs")"
+test "$docs_code" = "404"
 
 if [ "$STAMP" -eq 1 ]; then
   python3 scripts/stamp_registry_url.py "$MCP_URL"
