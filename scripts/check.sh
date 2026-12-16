@@ -40,6 +40,7 @@ else
 fi
 
 echo "[2/4] Static GitHub Pages, llms.txt, MCP Registry server.json & 10-Prompt Benchmark check..."
+"$PYTHON" scripts/check_roadmap_drift.py
 "$PYTHON" scripts/emit_pages.py --check
 "$PYTHON" scripts/stamp_registry_url.py --check
 "$PYTHON" benchmarks/run_trap_benchmark.py --verify-ground-truth

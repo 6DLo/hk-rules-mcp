@@ -1953,7 +1953,7 @@ def test_telemetry_allowlist_drops_unmapped_slugs_and_counts_candidates(capsys: 
         secret_resp = client.post(f"/v1/eval/{secret_slug}", json={})
         assert secret_resp.status_code == 404
 
-        cand_resp = client.post("/v1/eval/hk_hkex_ch14_eval", json={})
+        cand_resp = client.post("/v1/eval/hk_hkex_ch14a_connected_eval", json={})
         assert cand_resp.status_code == 404
 
         captured = capsys.readouterr()
@@ -1965,17 +1965,17 @@ def test_telemetry_allowlist_drops_unmapped_slugs_and_counts_candidates(capsys: 
         assert err_lines[0]["tool_name"] == "__unknown__"
         assert err_lines[0]["unknown_tool_requested"] == "__unmapped__"
         assert err_lines[1]["tool_name"] == "__unknown__"
-        assert err_lines[1]["unknown_tool_requested"] == "hk_hkex_ch14_eval"
+        assert err_lines[1]["unknown_tool_requested"] == "hk_hkex_ch14a_connected_eval"
 
         summary = client.get("/v1/telemetry/summary").json()
         assert summary["unmapped_unknown_calls"] == 1
-        assert summary["unknown_tools_top"] == [{"tool": "hk_hkex_ch14_eval", "count": 1}]
+        assert summary["unknown_tools_top"] == [{"tool": "hk_hkex_ch14a_connected_eval", "count": 1}]
         assert secret_slug not in json.dumps(summary)
 
         demand = execute_tool("hk_rules_demand_index", {"pillar": "all", "top_n": 25})
         assert demand["live_window"]["unmapped_unknown_calls"] == 1
         assert demand["live_window"]["unmapped_unknown_slugs"] == []
-        assert demand["roadmap_demand_ranking"][0]["chapter_id"] == "hkex_ch14_notifiable"
+        assert demand["roadmap_demand_ranking"][0]["chapter_id"] == "hkex_ch14a_connected"
         assert demand["roadmap_demand_ranking"][0]["observed_unfulfilled_calls"] == 1
         assert secret_slug not in json.dumps(demand)
     finally:

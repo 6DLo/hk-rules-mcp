@@ -650,60 +650,54 @@
       "pillar": "securities",
       "cap": "HKEX MB Ch. 14",
       "effective": "2026",
-      "status": "unclaimed",
-      "tier": "Tier 1 + Pin",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
       "title_en": "HKEX Chapter 14 Five-Ratio Size Tests (Notifiable Transactions)",
       "title_zh": "港交所《上市規則》第 14 章五項百分比率規模測試",
       "summary_en": "Computes Assets, Profits, Revenue, Consideration, and Equity Capital percentage ratios with exact integer cross-multiplication against 5%/25%/75%/100% classification thresholds.",
       "summary_zh": "以精確整數交叉相乘計算資產、盈利、收益、代價及股本五項百分比率，並判定 5%/25%/75%/100% 須予公布交易類別。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
-        "lean4": "open"
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs conflate Major Transaction (25%), Very Substantial Disposal (75%), and Very Substantial Acquisition (100%) thresholds or misapply denominator rules; clean-room synthetic vectors only.",
       "trap_zh": "大模型常混淆主要交易（25%）、非常重大出售（75%）及非常重大收購（100%）門檻；須採用潔淨室原創合成測試案例。",
-      "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14-equity-securities-notifiable-transactions",
+      "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14-notifiable-transactions",
       "candidate_slugs": [
         "hk_hkex_ch14_eval",
         "hk_notifiable_tx_eval"
-      ]
+      ],
+      "mcp_tool": "hk_hkex_ch14_notifiable_eval"
     },
     {
       "id": "cap622_sch3_reporting_exemption",
       "pillar": "accounting",
       "cap": "Cap. 622 Sch. 3 / SME-FRS",
       "effective": "2026",
-      "status": "unclaimed",
-      "tier": "Tier 1 + Pin",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
       "title_en": "Cap. 622 Schedule 3 Reporting Exemption (SME-FRS 2-of-3 Size Gates)",
       "title_zh": "《公司條例》附表 3 簡明報告豁免（中小企財務報告準則 3 選 2 規模測試）",
       "summary_en": "Evaluates Cap. 622 s.359–366A & Schedule 3 two-of-three size criteria (HK$100M / HK$200M revenue & assets, 100 employees, 75% member approval) for small/eligible private and guarantee companies.",
       "summary_zh": "依第 622 章第 359–366A 條及附表 3 評估小型／合資格私人及擔保公司簡明報告豁免（收入／資產 1 億或 2 億、員工 100 人 3 選 2 及 75% 股東批准）。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
-        "lean4": "open"
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs miss the 2-consecutive-year transition rule or the distinction between Small Private (HK$100M, no member vote) and Larger Eligible Private (HK$200M, 75% approval); clean-room parameters only.",
       "trap_zh": "大模型常忽略連續兩年過渡條款或小型私人公司（1 億門檻）與較大合資格私人公司（2 億門檻須 75% 股東批准）的分別；僅鎖定潔淨室法例參數。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap622",
       "candidate_slugs": [
         "hk_sme_frs_eval",
         "hk_cap622_sch3_eval"
-      ]
+      ],
+      "mcp_tool": "hk_cap622_sch3_reporting_eval"
     },
     {
       "id": "cap112_salaries_joint_qdap",
@@ -790,6 +784,329 @@
         "lean4"
       ],
       "mcp_tool": "hk_rules_audit_draft"
+    },
+    {
+      "id": "demand_index",
+      "pillar": "agent_economics",
+      "cap": "MIT Demand Index",
+      "effective": "2026-12",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "Zero-PII Hong Kong Agentic Statutory Demand Index (MIT)",
+      "title_zh": "零個人資料香港智能體法規需求指數（MIT）",
+      "summary_en": "Aggregates process-memory MCP/REST tool-call shares, stale-weight trap rates in integer basis points, and unfulfilled hk_* slug demand rankings across roadmap chapters.",
+      "summary_zh": "匯總記憶體內 MCP／REST 工具調用佔比、舊權重陷阱觸發率（基點）及路線圖未覆蓋 hk_* 工具需求排名。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "lean4"
+      ],
+      "mcp_tool": "hk_rules_demand_index"
+    },
+    {
+      "id": "hkex_ch14a_connected",
+      "pillar": "securities",
+      "cap": "HKEX MB Ch. 14A",
+      "effective": "2024-06-11",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "HKEX Chapter 14A Connected Transactions De Minimis & Partial-Exemption Gates",
+      "title_zh": "港交所《上市規則》第 14A 章關連交易最低豁免及部分豁免門檻",
+      "summary_en": "Evaluates LR 14A.76 0.1%/1%/5%/25% non-profit size ratios, HK$3M/HK$10M consideration cliffs, LR 14A.101 subsidiary relief, and 2024-06-11 treasury-share carve-outs.",
+      "summary_zh": "以精確整數交叉相乘評估第 14A.76 條非盈利百分比率、HK$300 萬／1,000 萬代價門檻及庫存股份豁除條款。",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "trap_en": "LLMs apply the Chapter 14 profits ratio to LR 14A.76 de minimis checks or treat strict '< 5%' and '< HK$3M / HK$10M' boundaries as inclusive.",
+      "trap_zh": "大模型常誤將盈利比率套用於第 14A.76 條豁免測試，或將嚴格小於門檻誤判為包含等號。",
+      "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14a-connected-transactions",
+      "candidate_slugs": [
+        "hk_hkex_ch14a_connected_eval",
+        "hk_hkex_ch14a_eval",
+        "hk_connected_tx_eval"
+      ]
+    },
+    {
+      "id": "cap571n_sfc_frr",
+      "pillar": "securities",
+      "cap": "Cap. 571N",
+      "effective": "2026",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "Cap. 571N SFC Financial Resources Rules (FRR) Paid-Up & Liquid-Capital Floors (Types 1, 4 & 9)",
+      "title_zh": "第 571N 章《證券及期貨（財政資源）規則》繳足股本及速動資金門檻（第 1、4、9 類）",
+      "summary_en": "Computes multi-RA maximum paid-up share capital floors, variable 5% adjusted-liabilities Required Liquid Capital, and 120% SFC early-warning notification triggers.",
+      "summary_zh": "計算多牌照最高繳足股本門檻、5% 經調整負債變動速動資金要求及 120% 證監會預警申報界線。",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "trap_en": "LLMs sum paid-up and liquid-capital floors across Types 1, 4, and 9 instead of taking the statutory maximum, and miss the 5% adjusted-liabilities variable floor and 120% notification cliff.",
+      "trap_zh": "大模型常將多類受規管活動資本要求相加而非取法定最高值，並忽略 5% 負債變動速動資金及 120% 預警申報規定。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap571N",
+      "candidate_slugs": [
+        "hk_sfc_frr_capital_eval",
+        "hk_cap571n_frr_eval"
+      ]
+    },
+    {
+      "id": "cap282_ec_caps",
+      "pillar": "employment",
+      "cap": "Cap. 282",
+      "effective": "2025-04-17",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "Cap. 282 Employees' Compensation 17 Apr 2025 Ceilings, Multipliers & s.40 Insurance Cover",
+      "title_zh": "第 282 章《僱員補償條例》2025 年 4 月新制補償上限、年齡倍數及第 40 條保險投保額",
+      "summary_en": "Routes 2025-04-17 upgraded HK$38,670 monthly earnings cap, age-bracket fatal/PTI multipliers and minimum floors, uncapped s.10 sick-leave pay, and HK$100M/HK$200M s.40 cover gates.",
+      "summary_zh": "按 2025-04-17 生效新制計算 HK$38,670 月入上限、致命及永久完全殘疾年齡倍數與保底額、無上限工傷病假錢及強制保險投保額。",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "trap_en": "LLMs quote the pre-2025-04-17 HK$36,550 earnings cap or erroneously cap s.10 periodical work-injury sick-leave payments at HK$38,670.",
+      "trap_zh": "大模型常沿用 2025 年 4 月前 HK$36,550 舊上限，或誤對第 10 條按期工傷病假款項套用月入封頂。",
+      "source_hint": "https://www.labour.gov.hk/eng/news/ECO_PMCO_ODCO_Amendment_2025.htm",
+      "candidate_slugs": [
+        "hk_employees_comp_eval",
+        "hk_cap282_ec_eval"
+      ]
+    },
+    {
+      "id": "cap622_consolidation_distributable",
+      "pillar": "accounting",
+      "cap": "Cap. 622 Pt. 6 & s.379",
+      "effective": "2019-02-01",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "Cap. 622 Part 6 Distributable Profits (s.297 vs. s.298 Listed Haircut) & s.379(3) Consolidation Gates",
+      "title_zh": "《公司條例》第 6 部可供分派利潤（第 297 及 298 條淨資產扣減）及第 379(3) 條綜合報表豁免",
+      "summary_en": "Evaluates s.297 realized-profit pools, s.298 listed-company unrealized-loss net-asset haircuts, s.379(3)(a)-(c) intermediate holding consolidation exemptions, and s.447 dormancy audit dispensation.",
+      "summary_zh": "核實第 297 條已變現利潤池、第 298 條上市公司淨資產測試、第 379(3) 條中間控權公司綜合報表豁免及不活動公司審計豁免。",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "trap_en": "LLMs miss the s.298 listed-company net-asset haircut for net unrealized losses or hallucinate Schedule 3 SME size caps onto s.379(3) intermediate holding-company consolidation exemptions.",
+      "trap_zh": "大模型常忽略上市公司未變現虧損對第 298 條派息上限的扣減，或誤將附表 3 規模上限套用於第 379(3) 條綜合報表豁免。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap622",
+      "candidate_slugs": [
+        "hk_cap622_accounting_gates_eval",
+        "hk_distributable_profits_eval"
+      ]
+    },
+    {
+      "id": "cap112_beps_hkmtt_2025",
+      "pillar": "accounting",
+      "cap": "Cap. 112 Pt. 4AA",
+      "effective": "2025-01-01",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "Cap. 112 Part 4AA BEPS 2.0 Pillar Two HKMTT 15% Top-Up, CbCR Safe Harbours (16%→17%) & SBIE Ladder",
+      "title_zh": "《稅務條例》第 4AA 部第二支柱 15% 香港最低補足稅（HKMTT）、安全港（16%→17%）及實質豁除階梯",
+      "summary_en": "Evaluates EUR 750M 2-of-4 MNE scope, 2025 (16%) to 2026 (17%) Transitional CbCR Simplified ETR Safe Harbours, 2025–2033 SBIE payroll/asset carve-outs, and mandatory 6m/15m/18m filings.",
+      "summary_zh": "評估歐元 7.5 億跨國集團門檻、2025（16%）至 2026（17%）過渡國別報告安全港、2025–2033 實質收入豁除率及強制申報限期。",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "trap_en": "LLMs miss that Hong Kong's 16.5% headline tax rate passes the 16% CbCR Simplified ETR Safe Harbour in FY 2025 but fails the 17% step-up in FY 2026, and use permanent 5% SBIE rates prematurely.",
+      "trap_zh": "大模型常忽略香港 16.5% 利得稅率於 2026 課稅年度未能通過 17% 簡化有效稅率安全港，並誤用 2033 年後永久 5% 實質豁除率。",
+      "source_hint": "https://www.ird.gov.hk/eng/tax/bus_beps.htm",
+      "candidate_slugs": [
+        "hk_hkmtt_pillar2_eval",
+        "hk_beps_pillar2_eval"
+      ]
+    },
+    {
+      "id": "cap380_pwif_exgratia",
+      "pillar": "employment",
+      "cap": "Cap. 380",
+      "effective": "2025-03-21",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "Cap. 380 Protection of Wages on Insolvency Fund (PWIF) 21 Mar 2025 HK$200k+50% SP Cap & 4-Head Limits",
+      "title_zh": "第 380 章破產欠薪保障基金 2025 年 3 月新制（遣散費 HK$20 萬 + 餘額 50%）及四項特惠款項上限",
+      "summary_en": "Computes 2025-03-21 upgraded HK$200,000 + 50% severance ex-gratia cap, HK$80,000 4-month wage arrears, 1-month/HK$45,000 WILON sub-cap, HK$26,000 leave/holiday cap, and 6-month s.16(2)(f) bar.",
+      "summary_zh": "按 2025-03-21 新制計算破欠基金遣散費（首 20 萬加餘額 50%）、欠薪 8 萬、代通知金一個月或 4.5 萬、未放年假及法定假日 2.6 萬上限與 6 個月申請限期。",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "trap_en": "LLMs apply repealed HK$50k/HK$100k severance base caps, forget the 1-month wage sub-cap on WILON and Long Service Payment exclusion, or miss the hard 6-month s.16(2)(f) application bar.",
+      "trap_zh": "大模型常套用舊制 5 萬或 10 萬遣散費基數，忽略代通知金受一個月工資子上限約束、長服金不獲涵蓋及 6 個月硬性申請期限。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap380",
+      "candidate_slugs": [
+        "hk_pwif_insolvency_eval",
+        "hk_cap380_pwif_eval"
+      ]
+    },
+    {
+      "id": "hkma_mortgage_ltv_dsr",
+      "pillar": "public_gates",
+      "cap": "HKMA / HKMC MIP",
+      "effective": "2024-10-16",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "HKMA 16 Oct 2024 Uniform 70% LTV / 50% DSR Gate & HKMC MIP 80%/90% High-LTV Notches",
+      "title_zh": "金管局 2024 年 10 月劃一七成按揭／五成供款與入息比率及按證保險 80%/90% 過渡封頂帶",
+      "summary_en": "Evaluates 2024-10-16 uniform 70% bank LTV and 50% DSR ceilings (with +200 bps stress test suspended), standalone car-park 180-month tenor caps, and HKMC MIP HK$9M/HK$12M notch caps.",
+      "summary_zh": "評估金管局劃一 70% 按揭成數及 50% 供款比率（暫停 +2% 壓力測試）、獨立車位 15 年期上限及按證保險 HK$900 萬／1,200 萬過渡貸款上限。",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "trap_en": "LLMs apply repealed luxury LTV tiers, -10pp second-mortgage/investment haircuts, and +200 bps stress tests, or miss the HKMC MIP HK$9M (HK$10M–$11.25M) and HK$12M (HK$15M–$17.15M) loan-cap notches.",
+      "trap_zh": "大模型常沿用已撤銷的豪宅按揭成數扣減、二套房 -10% 扣減及 +2% 壓測，或漏計按證保險 900 萬及 1,200 萬過渡貸款封頂帶。",
+      "source_hint": "https://www.hkma.gov.hk/eng/news-and-media/press-releases/2024/10/20241016-4/",
+      "candidate_slugs": [
+        "hk_mortgage_ltv_dsr_eval",
+        "hk_hkma_ltv_eval"
+      ]
+    },
+    {
+      "id": "cap571d_pi_private_placement",
+      "pillar": "securities",
+      "cap": "Cap. 571D / Cap. 32 Sch. 17",
+      "effective": "2018-07-13",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "Cap. 571D Professional Investor Portfolio Gates (HK$8M / HK$40M) & Cap. 32 Sch. 17 Private Placement Safe Harbours",
+      "title_zh": "第 571D 章專業投資者資產組合門檻（800 萬／4,000 萬）及第 32 章附表 17 私募配售安全港",
+      "summary_en": "Computes s.5 individual HK$8M liquid portfolio attribution (100% spouse/child joint vs. pro-rata associate joint, 0% real estate), corporate/trust HK$40M gates, and Cap. 32 Sch. 17 prospectus exemptions.",
+      "summary_zh": "計算個人 HK$800 萬流動資產組合歸屬（配偶子女聯名 100%、非家庭聯名按比例、自住物業 0%）、法團／信託公司 4,000 萬門檻及私募招股章程豁免。",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "trap_en": "LLMs count residential property equity toward the HK$8M individual PI portfolio test, attribute 100% of non-family joint accounts, or apply an HK$8M portfolio limb to s.4 trust corporations.",
+      "trap_zh": "大模型常誤將物業淨值計入個人 800 萬專業投資者組合、全數計入非家庭聯名戶口，或誤以為信託法團適用 800 萬投資組合門檻。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap571D",
+      "candidate_slugs": [
+        "hk_pi_private_placement_eval",
+        "hk_professional_investor_eval"
+      ]
+    },
+    {
+      "id": "new_cies_2026",
+      "pillar": "immigration",
+      "cap": "New CIES",
+      "effective": "2026-03-01",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "New Capital Investment Entrant Scheme (New CIES) HK$30M Portfolio, Real-Estate Sub-Caps & 1 Mar 2026 FIHV Gates",
+      "title_zh": "「新資本投資者入境計劃」HK$3,000 萬投資門檻、物業淨值子上限及 2026 年 3 月 FIHV 控股規則",
+      "summary_en": "Routes all five 2024–2026 New CIES regimes across 6-month net-asset windows, mandatory HK$3M CIES Portfolio locks, HK$30M residential price floor (HK$10M/HK$15M equity sub-caps), and zero-age FIHV vehicles.",
+      "summary_zh": "涵蓋 2024–2026 五階段新資本投資者入境計劃規則：6 個月淨資產期、HK$300 萬指定組合鎖定、3,000 萬住宅成交門檻（1,000 萬／1,500 萬淨值上限）及 FIHV 免公司年資要求。",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "trap_en": "LLMs enforce the repealed 24-month net-asset window, HK$50M residential price floor, or 6-month FIHV incorporation age after 2026-03-01, or forget the mandatory HK$3M CIES Investment Portfolio lock.",
+      "trap_zh": "大模型常沿用已放寬的 24 個月資產期、5,000 萬住宅門檻或 FIHV 成立滿 6 個月限制，或遺漏必須配置 HK$300 萬「資本投資者入境計劃投資組合」。",
+      "source_hint": "https://www.familyofficehk.gov.hk/en/new-capital-investment-entrant-scheme/index.html",
+      "candidate_slugs": [
+        "hk_new_cies_eval",
+        "hk_cies_30m_eval"
+      ]
+    },
+    {
+      "id": "cap91_legal_aid_means",
+      "pillar": "public_gates",
+      "cap": "Cap. 91 / Cap. 91B",
+      "effective": "2026-12-04",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "Cap. 91 & Cap. 91B Legal Aid Financial Eligibility (4 Dec 2026 HK$461,370 OLAS / HK$2,306,830 SLAS & Age-60 Disregard)",
+      "title_zh": "第 91 及 91B 章法律援助財務資格審查（2026 年 12 月新制普通法援 HK$461,370／輔助法援 HK$2,306,830 及長者豁免）",
+      "summary_en": "Evaluates 4 Dec 2026 OLAS/SLAS financial eligibility limits, 100% primary-home exclusion, age-60+ OLAS-pegged capital disregard, reg. 7 spousal aggregation carve-outs, and <=12.5% HK$0 contribution band.",
+      "summary_zh": "按 2026-12-04 生效限額計算普通及輔助法援財務資源、自住物業全額豁除、60 歲或以上等同普通法援上限之資產豁免、配偶資產合併例外及零分擔費級距。",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "trap_en": "LLMs quote pre-2026-12-04 OLAS/SLAS limits, omit the age-60+ capital disregard equal to the OLAS limit, aggregate contrary-interest spouses, or invent an HK residency requirement.",
+      "trap_zh": "大模型常引用 2026 年 12 月前舊法援限額、漏扣 60 歲以上等同普通法援上限的資產豁免、誤合併有對立利益配偶資產，或虛構香港居留權門檻。",
+      "source_hint": "https://www.lad.gov.hk/eng/wnew/highlights_2026.html",
+      "candidate_slugs": [
+        "hk_legal_aid_means_eval",
+        "hk_olas_slas_eval"
+      ]
     }
   ]
 }

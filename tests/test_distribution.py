@@ -372,3 +372,54 @@ def test_release_workflow_supply_chain_pins_and_readme_marker() -> None:
 
     readme_text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     assert "mcp-name: io.github.DUCKJAIII/hk-rules-mcp" in readme_text
+
+
+
+def test_lockfiles_pin_every_package_with_sha256_hashes_and_zero_overlap() -> None:
+    import tomllib
+
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    req_re = re.compile(r"^([A-Za-z0-9_.-]+)==([^\s\\]+)(.*)$", re.DOTALL)
+    hash_re = re.compile(r"--hash=sha256:[0-9a-f]{64}")
+
+    def parse_lockfile(path: Path) -> dict[str, list[str]]:
+        assert path.is_file(), f"Missing lockfile: {path}"
+        logical_entries: list[str] = []
+        buf: list[str] = []
+        for raw_ln in path.read_text(encoding="utf-8").splitlines():
+            ln = raw_ln.strip()
+            if not ln or ln.startswith("#"):
+                continue
+            if ln.endswith("\\"):
+                buf.append(ln[:-1].strip())
+            else:
+                buf.append(ln)
+                logical_entries.append(" ".join(buf))
+                buf = []
+        assert not buf, f"Trailing line continuation in {path.name}"
+        assert logical_entries, f"Empty lockfile {path.name}"
+
+        pinned: dict[str, list[str]] = {}
+        for entry in logical_entries:
+            m = req_re.match(entry)
+            assert m is not None, f"Unpinned requirement in {path.name}: {entry!r}"
+            norm_name = m.group(1).lower().replace("_", "-")
+            assert norm_name not in pinned, f"Duplicate package {norm_name!r} in {path.name}"
+            hashes = hash_re.findall(m.group(3))
+            assert len(hashes) >= 1, f"Missing --hash=sha256 digest for {norm_name} in {path.name}"
+            pinned[norm_name] = hashes
+        return pinned
+
+    runtime_pins = parse_lockfile(REPO_ROOT / "requirements.lock")
+    dev_pins = parse_lockfile(REPO_ROOT / "requirements-dev.lock")
+    assert not (set(runtime_pins) & set(dev_pins)), "Duplicate packages across requirements.lock and requirements-dev.lock"
+
+    combined = set(runtime_pins) | set(dev_pins)
+    name_prefix_re = re.compile(r"^\s*([A-Za-z0-9_.-]+)")
+    for dep in pyproject["project"]["dependencies"]:
+        dep_name = name_prefix_re.match(dep).group(1).lower().replace("_", "-")
+        assert dep_name in runtime_pins, f"Runtime dependency {dep_name!r} missing from requirements.lock"
+    for dep in pyproject["project"]["optional-dependencies"]["dev"]:
+        dep_name = name_prefix_re.match(dep).group(1).lower().replace("_", "-")
+        assert dep_name in combined, f"Dev dependency {dep_name!r} missing from requirements-dev.lock"
+    assert "build" in dev_pins

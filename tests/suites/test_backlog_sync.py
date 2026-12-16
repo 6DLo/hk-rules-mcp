@@ -19,6 +19,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import scripts.emit_pages as emit_pages  # noqa: E402
+import scripts.check_roadmap_drift as roadmap_drift  # noqa: E402
 import scripts.sync_backlog_issues as sync_backlog  # noqa: E402
 
 EXPECTED_21_LEAN_ISSUES: dict[str, int] = {
@@ -225,6 +226,14 @@ def test_committed_roadmap_issues_overlay_maps_all_31_live_open_issues() -> None
 def test_emit_pages_auto_promotes_unclaimed_wave3_chapter_with_overlaid_issue(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    base_roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
+    stripped_roadmap = copy.deepcopy(base_roadmap)
+    stripped_roadmap["modules"] = [m for m in stripped_roadmap["modules"] if m["id"] != "hkex_ch14a_connected"]
+
+    stripped_file = tmp_path / "roadmap_without_ch14a.json"
+    stripped_file.write_text(json.dumps(stripped_roadmap, ensure_ascii=False, indent=2), encoding="utf-8")
+    monkeypatch.setattr(emit_pages, "ROADMAP_PATH", stripped_file)
+
     baseline_html = emit_pages.build_outputs()["index.html"]
     base_open_match = re.search(r"Open Issues \((\d+)\)", baseline_html)
     base_unclaimed_match = re.search(r"Unclaimed Atlas \((\d+)\)", baseline_html)
@@ -232,14 +241,13 @@ def test_emit_pages_auto_promotes_unclaimed_wave3_chapter_with_overlaid_issue(
     base_open_count = int(base_open_match.group(1))
     base_unclaimed_count = int(base_unclaimed_match.group(1))
 
-    base_roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
-    wave3_roadmap = copy.deepcopy(base_roadmap)
+    wave3_roadmap = copy.deepcopy(stripped_roadmap)
     wave3_roadmap["modules"].append(
         {
             "id": "hkex_ch14a_connected",
             "pillar": "securities",
             "cap": "HKEX MB Ch. 14A",
-            "effective": "2026",
+            "effective": "2024-06-11",
             "status": "unclaimed",
             "tier": "Tier 2 · Boundary Swept",
             "title_en": "HKEX Chapter 14A Connected Transactions De Minimis & Partial-Exemption Gates",
@@ -250,7 +258,7 @@ def test_emit_pages_auto_promotes_unclaimed_wave3_chapter_with_overlaid_issue(
             "needs_roles": ["vectors", "fact_pin", "python"],
             "trap_en": "LLMs miss the HK$3,000,000 de minimis floor and consideration-ratio exclusion.",
             "trap_zh": "大模型常忽略 HK$300 萬全免門檻及代價比率豁除規定。",
-            "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14a-equity-securities-connected-transactions",
+            "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14a-connected-transactions",
         }
     )
 
@@ -422,17 +430,81 @@ def test_collect_backlog_specs_and_hygiene_validation(
     roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
     overlay = json.loads((REPO_ROOT / "roadmap_issues.json").read_text(encoding="utf-8"))
 
-    # With populated 31-issue overlay on main's roadmap.json, 0 lean4 specs remain unmapped
+    # With populated 31-issue overlay on live roadmap.json, 0 python or lean4 specs remain unmapped
     specs_with_overlay = sync_backlog.collect_backlog_specs(roadmap, overlay)
-    assert [s for s in specs_with_overlay if s["track"] == "lean4"] == []
+    assert specs_with_overlay == []
 
-    # Without overlay, both python and lean4 specs are emitted cleanly
-    specs = sync_backlog.collect_backlog_specs(roadmap, {})
-    assert len(specs) >= 10
+    # Every spec emitted from live roadmap.json (without overlay) passes strict hygiene
+    for sp in sync_backlog.collect_backlog_specs(roadmap, {}):
+        sync_backlog.validate_issue_spec_hygiene(sp)
+
+    # Decoupled synthetic fixture ensures both python and lean4 track emission remain covered
+    # even when live roadmap.json eventually promotes its final unclaimed chapter to live
+    synthetic_roadmap: dict[str, Any] = {
+        "version": "0.1.0",
+        "repository": "https://github.com/DUCKJAIII/hk-rules-mcp",
+        "pillars": [
+            {"id": "securities", "name_en": "Securities & Market Rules", "name_zh": "證券及市場規則"},
+            {"id": "tax", "name_en": "Taxation & Revenue", "name_zh": "稅務與扣稅"},
+        ],
+        "modules": [
+            {
+                "id": "synth_unclaimed_rule",
+                "pillar": "securities",
+                "cap": "Cap. 571",
+                "effective": "2026",
+                "status": "unclaimed",
+                "tier": "Tier 2 · Boundary Swept",
+                "title_en": "Synthetic Unclaimed Securities Gate",
+                "title_zh": "合成未認領證券門檻",
+                "summary_en": "Clean-room synthetic evaluator fixture.",
+                "summary_zh": "潔淨室合成評估器。",
+                "stages": {"vectors": "open", "fact_pin": "open", "python": "open", "lean4": "open"},
+                "needs_roles": ["vectors", "fact_pin", "python"],
+                "trap_en": "Synthetic off-by-one boundary trap.",
+                "trap_zh": "合成邊界陷阱。",
+                "source_hint": "https://www.elegislation.gov.hk/hk/cap571",
+            },
+            {
+                "id": "synth_live_tier2_rule_a",
+                "pillar": "tax",
+                "cap": "Cap. 112",
+                "effective": "2026",
+                "status": "live",
+                "tier": "Tier 2 · Boundary Swept",
+                "title_en": "Synthetic Live Tax Rule A",
+                "title_zh": "合成已上線稅務規則 A",
+                "summary_en": "Evaluates synthetic tax bracket A.",
+                "summary_zh": "計算合成稅階 A。",
+                "stages": {"vectors": "done", "fact_pin": "done", "python": "done", "lean4": "open"},
+                "needs_roles": ["lean4"],
+                "mcp_tool": "hk_tax_eval",
+            },
+            {
+                "id": "synth_live_tier2_rule_b",
+                "pillar": "tax",
+                "cap": "Cap. 112",
+                "effective": "2026",
+                "status": "live",
+                "tier": "Tier 2 · Boundary Swept",
+                "title_en": "Synthetic Live Tax Rule B",
+                "title_zh": "合成已上線稅務規則 B",
+                "summary_en": "Evaluates synthetic tax bracket B.",
+                "summary_zh": "計算合成稅階 B。",
+                "stages": {"vectors": "done", "fact_pin": "done", "python": "done", "lean4": "open"},
+                "needs_roles": ["lean4"],
+                "mcp_tool": "hk_depreciation_eval",
+            },
+        ],
+    }
+    synth_rm_path = tmp_path / "synthetic_roadmap.json"
+    synth_rm_path.write_text(json.dumps(synthetic_roadmap, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    specs = sync_backlog.collect_backlog_specs(synthetic_roadmap, {})
     py_specs = [s for s in specs if s["track"] == "python"]
     lean_specs = [s for s in specs if s["track"] == "lean4"]
-    assert len(py_specs) >= 1
-    assert len(lean_specs) >= 1
+    assert len(py_specs) == 1
+    assert len(lean_specs) == 2
 
     for sp in specs:
         sync_backlog.validate_issue_spec_hygiene(sp)
@@ -445,12 +517,12 @@ def test_collect_backlog_specs_and_hygiene_validation(
             assert sp["title"].startswith("[Help Wanted] Lean 4.36.0")
             assert f"<!-- hk-rules-backlog: {sp['module_id']}:lean4 -->" in sp["body"]
 
-    # CLI --dry-run with empty overlay, --track, and --limit works cleanly
+    # CLI --dry-run with empty overlay, --track, and --limit works cleanly on synthetic fixture
     empty_ov = tmp_path / "empty_overlay.json"
     rc = sync_backlog.main(
         [
             "--roadmap",
-            str(REPO_ROOT / "roadmap.json"),
+            str(synth_rm_path),
             "--overlay",
             str(empty_ov),
             "--track",
@@ -462,7 +534,7 @@ def test_collect_backlog_specs_and_hygiene_validation(
     )
     assert rc == 0
     cli_out = capsys.readouterr().out
-    assert "DRY-RUN: 2 of " in cli_out
+    assert "DRY-RUN: 2 of 2" in cli_out
 
     # Reject paid-reward terms
     for bad_phrase in ("bou" + "nty", "paid reward", "cash prize"):
@@ -545,7 +617,7 @@ def test_match_existing_issues_idempotency_issue72_pacing_and_overlay_persistenc
                 "needs_roles": ["vectors", "fact_pin", "python"],
                 "trap_en": "LLMs conflate 25%, 75%, and 100% thresholds.",
                 "trap_zh": "混淆百分比率門檻。",
-                "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14-equity-securities-notifiable-transactions",
+                "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14-notifiable-transactions",
             },
             {
                 "id": "cap622_sch3_reporting_exemption",
@@ -693,3 +765,73 @@ def test_match_existing_issues_idempotency_issue72_pacing_and_overlay_persistenc
     assert rm_by_id["hkex_ch14_notifiable"]["status"] == "open"
     assert rm_by_id["cap622_sch3_reporting_exemption"]["issue"] == 102
     assert rm_by_id["cap622_sch3_reporting_exemption"]["status"] == "open"
+
+
+
+def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> None:
+    src_path = REPO_ROOT / "scripts" / "check_roadmap_drift.py"
+    tree = ast.parse(src_path.read_text(encoding="utf-8"), filename=str(src_path))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, float):
+            raise AssertionError(f"Float literal {node.value!r} found in check_roadmap_drift.py line {node.lineno}")
+        if isinstance(node, ast.Name) and node.id == "float":
+            raise AssertionError(f"float() reference found in check_roadmap_drift.py line {node.lineno}")
+
+    roadmap_doc = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
+    assert roadmap_drift.find_roadmap_drift(roadmap_doc) == []
+    assert roadmap_drift.main(["--roadmap", str(REPO_ROOT / "roadmap.json")]) == 0
+
+    rendered_html = emit_pages.build_outputs()["index.html"]
+    for tier3_title, expected_tool in (
+        ("HKEX Chapter 14 Five-Ratio Size Tests (Notifiable Transactions)", "hk_hkex_ch14_notifiable_eval"),
+        ("Cap. 622 Schedule 3 Reporting Exemption (SME-FRS 2-of-3 Size Gates)", "hk_cap622_sch3_reporting_eval"),
+    ):
+        card = _extract_card_by_title(rendered_html, tier3_title)
+        assert "Live · Tier 3" in card
+        assert f"MCP · {expected_tool}" in card
+        assert "Prove in Lean 4 ↗" not in card
+        assert "Lean 4 #" not in card
+
+    di_card = _extract_card_by_title(rendered_html, "Zero-PII Hong Kong Agentic Statutory Demand Index (MIT)")
+    assert "Live · Tier 2" in di_card
+    assert "MCP · hk_rules_demand_index" in di_card
+    assert "https://github.com/DUCKJAIII/hk-rules-mcp/issues/88" in di_card
+    assert "Lean 4 #88 ↗" in di_card
+
+    for issue_num in range(95, 105):
+        assert f"https://github.com/DUCKJAIII/hk-rules-mcp/issues/{issue_num}" in rendered_html
+        assert f"Open · #{issue_num}" in rendered_html
+
+
+def test_roadmap_drift_ci_guard_catches_unclaimed_live_tools_and_unmapped_plugins(tmp_path: Path) -> None:
+    base_roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
+
+    # 1. Stale unclaimed chapter whose plugin/mcp_tool is already live in KNOWN_TOOL_NAMES
+    stale_unclaimed = copy.deepcopy(base_roadmap)
+    for mod in stale_unclaimed["modules"]:
+        if mod["id"] == "hkex_ch14_notifiable":
+            mod["status"] = "unclaimed"
+            mod["tier"] = "Tier 1 + Pin"
+            mod["stages"] = {"vectors": "open", "fact_pin": "open", "python": "open", "lean4": "open"}
+            break
+    errs1 = roadmap_drift.find_roadmap_drift(stale_unclaimed)
+    assert any("hkex_ch14_notifiable" in e and "hk_hkex_ch14_notifiable_eval" in e for e in errs1)
+
+    stale_file = tmp_path / "stale_roadmap.json"
+    stale_file.write_text(json.dumps(stale_unclaimed), encoding="utf-8")
+    assert roadmap_drift.main(["--roadmap", str(stale_file)]) == 1
+
+    # 2. Candidate slug colliding with KNOWN_TOOL_NAMES on an unclaimed chapter
+    slug_collision = copy.deepcopy(base_roadmap)
+    for mod in slug_collision["modules"]:
+        if mod["id"] == "hkex_ch14a_connected":
+            mod["candidate_slugs"] = ["hk_stamp_duty_eval"]
+            break
+    errs2 = roadmap_drift.find_roadmap_drift(slug_collision)
+    assert any("hkex_ch14a_connected" in e and "hk_stamp_duty_eval" in e for e in errs2)
+
+    # 3. Live plugin missing from roadmap.json
+    missing_plugin = copy.deepcopy(base_roadmap)
+    missing_plugin["modules"] = [m for m in missing_plugin["modules"] if m["id"] != "demand_index"]
+    errs3 = roadmap_drift.find_roadmap_drift(missing_plugin)
+    assert any("demand_index.py" in e and "hk_rules_demand_index" in e for e in errs3)
