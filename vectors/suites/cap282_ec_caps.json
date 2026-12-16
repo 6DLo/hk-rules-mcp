@@ -1,0 +1,113 @@
+{
+  "vectors": [
+    {
+      "id": "ec_synth_01_post_2025_04_17_fatal_under40_new_38670_cap",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_employees_comp_eval",
+      "input": {
+        "accident_date": "2025-04-17",
+        "claim_type": "fatal",
+        "age_at_accident": 34,
+        "monthly_earnings_cents": 5500000,
+        "funeral_expenses_claimed_cents": 12000000,
+        "employee_headcount": 85
+      },
+      "expect": {
+        "rule_id": "labour.cap282.ec_compensation_caps",
+        "verification_tier": "tier2_boundary_swept",
+        "schedule_regime": "2025-04-17_current",
+        "age_bracket": "under_40",
+        "age_multiplier_months": 84,
+        "monthly_earnings_ceiling_cents": 3867000,
+        "effective_monthly_earnings_cents": 3867000,
+        "minimum_floor_applied": false,
+        "base_pti_compensation_cents": null,
+        "lump_sum_compensation_cents": 324828000,
+        "funeral_reimbursement_cents": 9895000,
+        "constant_attention_award_cents": 0,
+        "periodical_payment_cents": 0,
+        "s10_earnings_ceiling_applied": false,
+        "total_statutory_payable_cents": 334723000,
+        "s40_min_insurance_cover_cents": 10000000000
+      }
+    },
+    {
+      "id": "ec_synth_02_pre_2025_04_17_fatal_one_day_earlier_36550_cap",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_employees_comp_eval",
+      "input": {
+        "accident_date": "2025-04-16",
+        "claim_type": "fatal",
+        "age_at_accident": 34,
+        "monthly_earnings_cents": 5500000,
+        "funeral_expenses_claimed_cents": 12000000,
+        "employee_headcount": 85
+      },
+      "expect": {
+        "schedule_regime": "2023-04-13_to_2025-04-16",
+        "age_bracket": "under_40",
+        "age_multiplier_months": 84,
+        "monthly_earnings_ceiling_cents": 3655000,
+        "effective_monthly_earnings_cents": 3655000,
+        "minimum_floor_applied": false,
+        "lump_sum_compensation_cents": 307020000,
+        "funeral_reimbursement_cents": 9469000,
+        "total_statutory_payable_cents": 316489000,
+        "s40_min_insurance_cover_cents": 10000000000
+      }
+    },
+    {
+      "id": "ec_synth_03_post_2025_ppi_25pct_on_584220_pti_floor_and_200m_cover",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_employees_comp_eval",
+      "input": {
+        "accident_date": "2026-06-01",
+        "claim_type": "permanent_partial_incapacity",
+        "age_at_accident": 60,
+        "monthly_earnings_cents": 1000000,
+        "loss_of_earning_capacity_bps": 2500,
+        "employee_headcount": 250
+      },
+      "expect": {
+        "schedule_regime": "2025-04-17_current",
+        "age_bracket": "56_or_above",
+        "age_multiplier_months": 48,
+        "monthly_earnings_ceiling_cents": 3867000,
+        "effective_monthly_earnings_cents": 1000000,
+        "minimum_floor_applied": true,
+        "base_pti_compensation_cents": 58422000,
+        "lump_sum_compensation_cents": 14605500,
+        "total_statutory_payable_cents": 14605500,
+        "s40_min_insurance_cover_cents": 20000000000
+      }
+    },
+    {
+      "id": "ec_synth_04_s10_periodical_uncapped_80k_earner_and_exact_200_staff",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_employees_comp_eval",
+      "input": {
+        "accident_date": "2026-08-10",
+        "claim_type": "periodical_sick_leave",
+        "age_at_accident": 45,
+        "monthly_earnings_cents": 8000000,
+        "post_accident_earning_power_cents": 0,
+        "sick_leave_days": 30,
+        "employee_headcount": 200
+      },
+      "expect": {
+        "schedule_regime": "2025-04-17_current",
+        "age_bracket": "40_to_55",
+        "age_multiplier_months": 0,
+        "monthly_earnings_ceiling_cents": null,
+        "effective_monthly_earnings_cents": 8000000,
+        "minimum_floor_applied": false,
+        "base_pti_compensation_cents": null,
+        "lump_sum_compensation_cents": 0,
+        "periodical_payment_cents": 6400000,
+        "s10_earnings_ceiling_applied": false,
+        "total_statutory_payable_cents": 6400000,
+        "s40_min_insurance_cover_cents": 10000000000
+      }
+    }
+  ]
+}

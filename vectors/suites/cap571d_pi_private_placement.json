@@ -1,0 +1,115 @@
+{
+  "vectors": [
+    {
+      "id": "pi_synth_01_individual_real_estate_excluded_and_associate_1_of_3_fails_8m",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_pi_private_placement_eval",
+      "input": {
+        "assessment_date": "2026-09-01",
+        "investor_type": "individual",
+        "own_portfolio_cents": 350000000,
+        "real_estate_net_equity_cents": 2500000000,
+        "associate_joint_account_portfolio_cents": 600000000,
+        "associate_joint_holder_count": 3,
+        "non_pi_offerees_12m_count": 60,
+        "min_subscription_per_investor_cents": 20000000,
+        "total_offer_consideration_12m_cents": 1200000000
+      },
+      "expect": {
+        "rule_id": "sfc.cap571d.pi_and_cap32_sch17",
+        "verification_tier": "tier2_boundary_swept",
+        "real_estate_excluded_from_portfolio": true,
+        "counted_associate_joint_cents": 200000000,
+        "attributable_portfolio_cents": 550000000,
+        "pi_portfolio_threshold_cents": 800000000,
+        "pi_total_assets_threshold_cents": null,
+        "is_professional_investor": false,
+        "pi_qualification_limb": "none",
+        "prospectus_exempt": false,
+        "matched_sch17_safe_harbours": []
+      }
+    },
+    {
+      "id": "pi_synth_02_individual_spouse_100pct_plus_wholly_owned_ihc_passes_8m",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_pi_private_placement_eval",
+      "input": {
+        "assessment_date": "2026-09-15",
+        "investor_type": "individual",
+        "own_portfolio_cents": 250000000,
+        "family_joint_account_portfolio_cents": 400000000,
+        "wholly_owned_ihc_portfolio_cents": 200000000,
+        "non_pi_offerees_12m_count": 0,
+        "min_subscription_per_investor_cents": 100000000,
+        "total_offer_consideration_12m_cents": 2000000000
+      },
+      "expect": {
+        "rule_id": "sfc.cap571d.pi_and_cap32_sch17",
+        "verification_tier": "tier2_boundary_swept",
+        "attributable_portfolio_cents": 850000000,
+        "is_professional_investor": true,
+        "pi_qualification_limb": "cap571d_s5_individual_8m",
+        "prospectus_exempt": true,
+        "matched_sch17_safe_harbours": [
+          "pi_only",
+          "max_50_offerees",
+          "min_500k_denomination"
+        ]
+      }
+    },
+    {
+      "id": "pi_synth_03_trust_corp_20m_assets_fails_40m_vs_sch17_50_offeree_and_500k_harbours",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_pi_private_placement_eval",
+      "input": {
+        "assessment_date": "2026-10-01",
+        "investor_type": "trust_corporation",
+        "own_portfolio_cents": 2000000000,
+        "entity_total_assets_cents": 2000000000,
+        "non_pi_offerees_12m_count": 45,
+        "min_subscription_per_investor_cents": 50000000,
+        "total_offer_consideration_12m_cents": 2250000000
+      },
+      "expect": {
+        "rule_id": "sfc.cap571d.pi_and_cap32_sch17",
+        "verification_tier": "tier2_boundary_swept",
+        "pi_portfolio_threshold_cents": null,
+        "pi_total_assets_threshold_cents": 4000000000,
+        "is_professional_investor": false,
+        "pi_qualification_limb": "none",
+        "prospectus_exempt": true,
+        "matched_sch17_safe_harbours": [
+          "max_50_offerees",
+          "min_500k_denomination"
+        ]
+      }
+    },
+    {
+      "id": "pi_synth_04_corp_3m_portfolio_42m_total_assets_passes_s6_40m_limb",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_pi_private_placement_eval",
+      "input": {
+        "assessment_date": "2026-10-20",
+        "investor_type": "corporation",
+        "own_portfolio_cents": 300000000,
+        "entity_total_assets_cents": 4200000000,
+        "non_pi_offerees_12m_count": 10,
+        "min_subscription_per_investor_cents": 40000000,
+        "total_offer_consideration_12m_cents": 400000000
+      },
+      "expect": {
+        "rule_id": "sfc.cap571d.pi_and_cap32_sch17",
+        "verification_tier": "tier2_boundary_swept",
+        "pi_portfolio_threshold_cents": 800000000,
+        "pi_total_assets_threshold_cents": 4000000000,
+        "is_professional_investor": true,
+        "pi_qualification_limb": "cap571d_s6_corp_40m_assets",
+        "prospectus_exempt": true,
+        "matched_sch17_safe_harbours": [
+          "max_50_offerees",
+          "max_5m_total_offer"
+        ]
+      }
+    }
+  ]
+}

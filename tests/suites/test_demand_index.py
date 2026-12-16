@@ -105,10 +105,15 @@ def test_demand_index_pillar_isolation_and_top_n_boundaries() -> None:
         sec_res = execute_tool("hk_rules_demand_index", {"pillar": "securities", "top_n": 25})
         assert [r["chapter_id"] for r in sec_res["roadmap_demand_ranking"]] == [
             "hkex_ch14a_connected",
-            "cap571d_pi_private_placement",
-            "cap571n_sfc_frr",
         ]
         assert sec_res["roadmap_demand_ranking"][0]["observed_unfulfilled_calls"] == 3
+        sec_live_res = execute_tool(
+            "hk_rules_demand_index",
+            {"pillar": "securities", "top_n": 25, "include_live": True},
+        )
+        sec_live_by_id = {r["chapter_id"]: r for r in sec_live_res["roadmap_demand_ranking"]}
+        assert sec_live_by_id["cap571n_sfc_frr"]["status"] == "live"
+        assert sec_live_by_id["cap571d_pi_private_placement"]["status"] == "live"
         assert sec_res["live_window"]["unmapped_unknown_calls"] == 29
         assert sec_res["live_window"]["unmapped_unknown_slugs"] == []
 

@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap571d_pi_private_placement.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap571D",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-16",
+  "sha256": "1c74933c297bf9ab0a992a7f3ade98940d74a6b3a844536ea82e226919ca80a3",
+  "bytes": 1012
+}

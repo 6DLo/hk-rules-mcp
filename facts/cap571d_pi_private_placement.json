@@ -1,0 +1,31 @@
+{
+  "dataset_id": "hksar-cap571d-pi-and-cap32-sch17-private-placement",
+  "ordinance": "Cap. 571D ss.3-7 (L.N. 99 of 2018) & Cap. 32 Seventeenth Schedule Pt.1 ss.1-4",
+  "source_provider": "Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap571D",
+  "secondary_urls": [
+    "https://www.elegislation.gov.hk/hk/cap32"
+  ],
+  "retrieved_date": "2026-12-16",
+  "effective_date": "2018-07-13",
+  "portfolio_threshold_cents": 800000000,
+  "total_assets_threshold_cents": 4000000000,
+  "real_estate_included_bps": 0,
+  "family_joint_account_share_bps": 10000,
+  "wholly_owned_ihc_share_bps": 10000,
+  "sch17_max_non_pi_offerees_12m": 50,
+  "sch17_min_denomination_cents": 50000000,
+  "sch17_max_total_offer_12m_cents": 500000000,
+  "investor_types": [
+    "individual",
+    "corporation",
+    "partnership",
+    "trust_corporation"
+  ],
+  "sch17_safe_harbours": [
+    "pi_only",
+    "max_50_offerees",
+    "min_500k_denomination",
+    "max_5m_total_offer"
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "dataset_id": "labour-cap282-ec-statutory-caps",
+  "ordinance": "Employees' Compensation Ordinance (Cap. 282) ss. 6, 6E, 7, 8, 9, 10, 11(5), 40 & 4th/6th Schedules",
+  "source_provider": "Labour Department, HKSAR Government",
+  "upstream_url": "https://www.labour.gov.hk/eng/news/ECO_PMCO_ODCO_Amendment_2025.htm",
+  "secondary_url": "https://www.elegislation.gov.hk/hk/cap282",
+  "retrieved_date": "2026-12-16",
+  "minimum_supported_accident_date": "2023-04-13",
+  "upgrade_effective_date": "2025-04-17",
+  "schedules": {
+    "2025-04-17_current": {
+      "effective_from": "2025-04-17",
+      "monthly_earnings_ceiling_cents": 3867000,
+      "s11_5_min_monthly_earnings_cents": 571000,
+      "fatal_min_compensation_cents": 51451000,
+      "funeral_expenses_cap_cents": 9895000,
+      "pti_min_compensation_cents": 58422000,
+      "constant_attention_cap_cents": 70039000
+    },
+    "2023-04-13_to_2025-04-16": {
+      "effective_from": "2023-04-13",
+      "effective_to": "2025-04-16",
+      "monthly_earnings_ceiling_cents": 3655000,
+      "s11_5_min_monthly_earnings_cents": 550000,
+      "fatal_min_compensation_cents": 48630000,
+      "funeral_expenses_cap_cents": 9469000,
+      "pti_min_compensation_cents": 55219000,
+      "constant_attention_cap_cents": 66199000
+    }
+  },
+  "age_multipliers": {
+    "under_40": {
+      "max_age_inclusive": 39,
+      "fatal_months": 84,
+      "pti_months": 96
+    },
+    "40_to_55": {
+      "min_age_inclusive": 40,
+      "max_age_inclusive": 55,
+      "fatal_months": 60,
+      "pti_months": 72
+    },
+    "56_or_above": {
+      "min_age_inclusive": 56,
+      "fatal_months": 36,
+      "pti_months": 48
+    }
+  },
+  "s10_sick_leave": {
+    "numerator": 4,
+    "denominator": 5,
+    "days_per_month": 30,
+    "earnings_ceiling_applies": false
+  },
+  "s40_fourth_schedule_insurance_cents": {
+    "employee_headcount_threshold": 200,
+    "up_to_200_employees_cents": 10000000000,
+    "over_200_employees_cents": 20000000000
+  }
+}

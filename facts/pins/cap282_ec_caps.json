@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap282_ec_caps.json",
+  "upstream_url": "https://www.labour.gov.hk/eng/news/ECO_PMCO_ODCO_Amendment_2025.htm",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-16",
+  "sha256": "5182c1f984f4e980f6262891708290842ae84a4edf1c5ccc8fb849e1b7483f29",
+  "bytes": 1978
+}

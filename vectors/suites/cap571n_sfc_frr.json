@@ -1,0 +1,125 @@
+{
+  "vectors": [
+    {
+      "id": "frr_synth_01_multi_ra_type1_4_9_max_aggregation",
+      "source_type": "clean_room_synthetic",
+      "summary": "Multi-licensed Type 1+4+9 firm holding client assets: max rule yields HK$5M paid-up and HK$3M RLC; HK$6M paid-up and HK$4.5M liquid capital pass.",
+      "tool": "hk_sfc_frr_capital_eval",
+      "input": {
+        "regulated_activities": [1, 4, 9],
+        "type1_mode": "standard",
+        "holds_client_assets": true,
+        "paid_up_share_capital_cents": 600000000,
+        "liquid_capital_cents": 450000000,
+        "adjusted_liabilities_cents": 2000000000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "sfc.cap571n.frr_capital_floors",
+        "verification_tier": "tier2_boundary_swept",
+        "required_paid_up_capital_cents": 500000000,
+        "fixed_liquid_capital_floor_cents": 300000000,
+        "variable_required_liquid_capital_cents": 100000000,
+        "required_liquid_capital_cents": 300000000,
+        "governing_liquid_capital_basis": "fixed_schedule1_floor",
+        "notification_threshold_120pct_cents": 360000000,
+        "excess_liquid_capital_cents": 150000000,
+        "paid_up_capital_compliant": true,
+        "liquid_capital_compliant": true,
+        "overall_frr_compliant": true,
+        "sfc_120pct_notification_triggered": false,
+        "sfc_breach_cessation_or_notice_required": false
+      }
+    },
+    {
+      "id": "frr_synth_02_type4_9_no_client_assets_variable_5pct_and_120pct_alert",
+      "source_type": "clean_room_synthetic",
+      "summary": "Type 4+9 manager (no client assets) with HK$5M adjusted liabilities: 5% variable RLC (HK$250k) beats HK$100k floor; HK$280k liquid capital triggers 120% alert.",
+      "tool": "hk_sfc_frr_capital_eval",
+      "input": {
+        "regulated_activities": [4, 9],
+        "holds_client_assets": false,
+        "paid_up_share_capital_cents": 100,
+        "liquid_capital_cents": 28000000,
+        "adjusted_liabilities_cents": 500000000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "sfc.cap571n.frr_capital_floors",
+        "verification_tier": "tier2_boundary_swept",
+        "required_paid_up_capital_cents": 0,
+        "fixed_liquid_capital_floor_cents": 10000000,
+        "variable_required_liquid_capital_cents": 25000000,
+        "required_liquid_capital_cents": 25000000,
+        "governing_liquid_capital_basis": "variable_5pct_adjusted_liabilities",
+        "notification_threshold_120pct_cents": 30000000,
+        "excess_liquid_capital_cents": 3000000,
+        "paid_up_capital_compliant": true,
+        "liquid_capital_compliant": true,
+        "overall_frr_compliant": true,
+        "sfc_120pct_notification_triggered": true,
+        "sfc_breach_cessation_or_notice_required": false
+      }
+    },
+    {
+      "id": "frr_synth_03_type1_margin_financing_10m_paid_up_shortfall",
+      "source_type": "clean_room_synthetic",
+      "summary": "Type 1+4 securities margin financier with HK$8M paid-up and HK$5M liquid capital: fails HK$10M paid-up floor despite meeting HK$3M RLC.",
+      "tool": "hk_sfc_frr_capital_eval",
+      "input": {
+        "regulated_activities": [1, 4],
+        "type1_mode": "margin_financing_or_private_ofc_custodian",
+        "holds_client_assets": true,
+        "paid_up_share_capital_cents": 800000000,
+        "liquid_capital_cents": 500000000,
+        "adjusted_liabilities_cents": 4000000000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "sfc.cap571n.frr_capital_floors",
+        "verification_tier": "tier2_boundary_swept",
+        "required_paid_up_capital_cents": 1000000000,
+        "fixed_liquid_capital_floor_cents": 300000000,
+        "variable_required_liquid_capital_cents": 200000000,
+        "required_liquid_capital_cents": 300000000,
+        "governing_liquid_capital_basis": "fixed_schedule1_floor",
+        "paid_up_capital_compliant": false,
+        "liquid_capital_compliant": true,
+        "overall_frr_compliant": false,
+        "sfc_120pct_notification_triggered": false,
+        "sfc_breach_cessation_or_notice_required": true
+      }
+    },
+    {
+      "id": "frr_synth_04_type1_introducing_agent_exact_120pct_boundary",
+      "source_type": "clean_room_synthetic",
+      "summary": "Type 1 introducing agent (no client assets) with HK$0 paid-up, HK$4M liabilities, and exact HK$600k liquid capital (120% of HK$500k RLC): compliant, no alert.",
+      "tool": "hk_sfc_frr_capital_eval",
+      "input": {
+        "regulated_activities": [1],
+        "type1_mode": "introducing_agent_or_trader_no_client_assets",
+        "holds_client_assets": false,
+        "paid_up_share_capital_cents": 0,
+        "liquid_capital_cents": 60000000,
+        "adjusted_liabilities_cents": 400000000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "sfc.cap571n.frr_capital_floors",
+        "verification_tier": "tier2_boundary_swept",
+        "required_paid_up_capital_cents": 0,
+        "fixed_liquid_capital_floor_cents": 50000000,
+        "variable_required_liquid_capital_cents": 20000000,
+        "required_liquid_capital_cents": 50000000,
+        "governing_liquid_capital_basis": "fixed_schedule1_floor",
+        "notification_threshold_120pct_cents": 60000000,
+        "excess_liquid_capital_cents": 10000000,
+        "paid_up_capital_compliant": true,
+        "liquid_capital_compliant": true,
+        "overall_frr_compliant": true,
+        "sfc_120pct_notification_triggered": false,
+        "sfc_breach_cessation_or_notice_required": false
+      }
+    }
+  ]
+}

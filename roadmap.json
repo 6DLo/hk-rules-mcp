@@ -843,28 +843,26 @@
       "pillar": "securities",
       "cap": "Cap. 571N",
       "effective": "2026",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "title_en": "Cap. 571N SFC Financial Resources Rules (FRR) Paid-Up & Liquid-Capital Floors (Types 1, 4 & 9)",
       "title_zh": "第 571N 章《證券及期貨（財政資源）規則》繳足股本及速動資金門檻（第 1、4、9 類）",
       "summary_en": "Computes multi-RA maximum paid-up share capital floors, variable 5% adjusted-liabilities Required Liquid Capital, and 120% SFC early-warning notification triggers.",
       "summary_zh": "計算多牌照最高繳足股本門檻、5% 經調整負債變動速動資金要求及 120% 證監會預警申報界線。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "trap_en": "LLMs sum paid-up and liquid-capital floors across Types 1, 4, and 9 instead of taking the statutory maximum, and miss the 5% adjusted-liabilities variable floor and 120% notification cliff.",
       "trap_zh": "大模型常將多類受規管活動資本要求相加而非取法定最高值，並忽略 5% 負債變動速動資金及 120% 預警申報規定。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap571N",
+      "mcp_tool": "hk_sfc_frr_capital_eval",
       "candidate_slugs": [
-        "hk_sfc_frr_capital_eval",
         "hk_cap571n_frr_eval"
       ]
     },
@@ -873,28 +871,26 @@
       "pillar": "employment",
       "cap": "Cap. 282",
       "effective": "2025-04-17",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "title_en": "Cap. 282 Employees' Compensation 17 Apr 2025 Ceilings, Multipliers & s.40 Insurance Cover",
       "title_zh": "第 282 章《僱員補償條例》2025 年 4 月新制補償上限、年齡倍數及第 40 條保險投保額",
       "summary_en": "Routes 2025-04-17 upgraded HK$38,670 monthly earnings cap, age-bracket fatal/PTI multipliers and minimum floors, uncapped s.10 sick-leave pay, and HK$100M/HK$200M s.40 cover gates.",
       "summary_zh": "按 2025-04-17 生效新制計算 HK$38,670 月入上限、致命及永久完全殘疾年齡倍數與保底額、無上限工傷病假錢及強制保險投保額。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "trap_en": "LLMs quote the pre-2025-04-17 HK$36,550 earnings cap or erroneously cap s.10 periodical work-injury sick-leave payments at HK$38,670.",
       "trap_zh": "大模型常沿用 2025 年 4 月前 HK$36,550 舊上限，或誤對第 10 條按期工傷病假款項套用月入封頂。",
       "source_hint": "https://www.labour.gov.hk/eng/news/ECO_PMCO_ODCO_Amendment_2025.htm",
+      "mcp_tool": "hk_employees_comp_eval",
       "candidate_slugs": [
-        "hk_employees_comp_eval",
         "hk_cap282_ec_eval"
       ]
     },
@@ -1023,28 +1019,26 @@
       "pillar": "securities",
       "cap": "Cap. 571D / Cap. 32 Sch. 17",
       "effective": "2018-07-13",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "title_en": "Cap. 571D Professional Investor Portfolio Gates (HK$8M / HK$40M) & Cap. 32 Sch. 17 Private Placement Safe Harbours",
       "title_zh": "第 571D 章專業投資者資產組合門檻（800 萬／4,000 萬）及第 32 章附表 17 私募配售安全港",
       "summary_en": "Computes s.5 individual HK$8M liquid portfolio attribution (100% spouse/child joint vs. pro-rata associate joint, 0% real estate), corporate/trust HK$40M gates, and Cap. 32 Sch. 17 prospectus exemptions.",
       "summary_zh": "計算個人 HK$800 萬流動資產組合歸屬（配偶子女聯名 100%、非家庭聯名按比例、自住物業 0%）、法團／信託公司 4,000 萬門檻及私募招股章程豁免。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "trap_en": "LLMs count residential property equity toward the HK$8M individual PI portfolio test, attribute 100% of non-family joint accounts, or apply an HK$8M portfolio limb to s.4 trust corporations.",
       "trap_zh": "大模型常誤將物業淨值計入個人 800 萬專業投資者組合、全數計入非家庭聯名戶口，或誤以為信託法團適用 800 萬投資組合門檻。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap571D",
+      "mcp_tool": "hk_pi_private_placement_eval",
       "candidate_slugs": [
-        "hk_pi_private_placement_eval",
         "hk_professional_investor_eval"
       ]
     },
