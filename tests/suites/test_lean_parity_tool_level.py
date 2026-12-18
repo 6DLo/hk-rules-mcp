@@ -257,14 +257,22 @@ def test_salaries_tax_receipts_match_lean(lean: Any, ya: str) -> None:
                     assert py["verification_tier"] == TIER3
 
 
+@pytest.mark.parametrize("ya", ("2025/26", "2026/27"))
 @pytest.mark.parametrize("two_tier", (True, False))
-def test_profits_tax_with_and_without_two_tier_election_matches_lean(lean: Any, two_tier: bool) -> None:
-    for profits in (0, 1, 100_000_000, 199_999_999, 200_000_000, 200_000_001, 300_000_000, 10_000_000_000):
+def test_profits_tax_with_and_without_two_tier_election_matches_lean(
+    lean: Any, two_tier: bool, ya: str
+) -> None:
+    for profits in (0, 1, 1_818_181, 1_818_182, 3_636_363, 3_636_364, 3_636_376, 100_000_000, 199_999_999, 200_000_000, 200_000_001, 300_000_000, 10_000_000_000):
         py = execute_tool(
             "hk_tax_eval",
-            {"tax_type": "profits_corp", "gross_or_profits_cents": profits, "two_tier_elected": two_tier},
+            {
+                "tax_type": "profits_corp",
+                "gross_or_profits_cents": profits,
+                "two_tier_elected": two_tier,
+                "year_of_assessment": ya,
+            },
         )
-        ln = lean(["tax", "profits", str(profits), "0", "0", "0", "1" if two_tier else "0"])
+        ln = lean(["tax", "profits", str(profits), "0", "0", "0", "1" if two_tier else "0", ya])
         _assert_same(
             py,
             ln,
@@ -274,12 +282,16 @@ def test_profits_tax_with_and_without_two_tier_election_matches_lean(lean: Any, 
                 "regime_applied",
                 "assessable_profits_cents",
                 "two_tier_elected",
+                "year_of_assessment",
+                "tax_before_reduction_cents",
+                "tax_reduction_maximum_per_case_cents",
+                "tax_reduction_cents",
                 "tax_payable_cents",
                 "tax_payable_hkd",
                 "two_tier_savings_cents",
                 "lean_theorems",
             ),
-            ("profits", profits, two_tier),
+            ("profits", profits, two_tier, ya),
         )
         assert py["verification_tier"] == TIER3
 
