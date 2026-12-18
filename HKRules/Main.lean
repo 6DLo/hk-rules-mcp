@@ -1444,6 +1444,8 @@ def main (args : List String) : IO UInt32 := do
     runCliResult (HKRules.Rules.IRD.SalariesDeductions.evalTaxDeductionsCli grossStr mpfStr otherDedStr allowStr qdapStr tvcStr vhisCsvStr selfEduStr rentStr newbornStr cotenantsStr)
   | ["property-tax", yaStr, grossRentStr, irrecRentStr, ownerRatesStr, mortIntStr, salNetStr, allowStr] =>
     runCliResult (HKRules.Rules.IRD.PropertyTax2026.evalPropertyTaxCli yaStr grossRentStr irrecRentStr ownerRatesStr mortIntStr salNetStr allowStr)
+  | ["legal-aid", dateStr, ageStr, forumStr, slasStr, residentStr, homeStr, incomeStr, capitalStr, spouseStr, contraryStr, apartStr, spouseIncomeStr, spouseCapitalStr] =>
+    runCliResult (HKRules.Rules.Cap91.LegalAidMeans.evalLegalAidCli dateStr ageStr forumStr slasStr residentStr homeStr incomeStr capitalStr spouseStr contraryStr apartStr spouseIncomeStr spouseCapitalStr)
   | ["sample-grid"] =>
     IO.println emitBoundaryGrid
     return 0
@@ -1451,5 +1453,5 @@ def main (args : List String) : IO UInt32 := do
     IO.println "{\"name\": \"hk-rules-mcp\", \"version\": \"0.1.0\", \"lean\": \"4.36.0\"}"
     return 0
   | _ =>
-    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|stamping30d|visa|dps|roundtrip2026|hkex-ch14|cap622-sch3|br|sdu|sct|mpf|fund-transition-2026|depreciation|fihv2026|ufe2026|agm|housing|splsp|leave-smw|sfc-frr|ec-caps|pi-placement|visa-uni|pr7yr|tax-deductions|property-tax|sample-grid|version> ..."
+    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|stamping30d|visa|dps|roundtrip2026|hkex-ch14|cap622-sch3|br|sdu|sct|mpf|fund-transition-2026|depreciation|fihv2026|ufe2026|agm|housing|splsp|leave-smw|sfc-frr|ec-caps|pi-placement|visa-uni|pr7yr|tax-deductions|property-tax|legal-aid|sample-grid|version> ..."
     return 1

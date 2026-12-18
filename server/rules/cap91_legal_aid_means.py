@@ -10,7 +10,14 @@ from server.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_i
 PACK = "statutes"
 FACT_FILE = "facts/cap91_legal_aid_means.json"
 RULE_ID = "lad.cap91_91b.means_eligibility"
-VERIFICATION_TIER = "tier2_boundary_swept"
+VERIFICATION_TIER = "tier3_lean4_proved"
+LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap91.LegalAidMeans.olas_limit_nested_in_slas_ceiling_and_schemes_exclusive",
+    "HKRules.Rules.Cap91.LegalAidMeans.assessed_resources_monotone_in_income_and_capital",
+    "HKRules.Rules.Cap91.LegalAidMeans.elder_capital_disregard_never_increases_countable_resources",
+    "HKRules.Rules.Cap91.LegalAidMeans.excluded_dwelling_residency_and_carved_out_spouse_never_change_result",
+    "HKRules.Rules.Cap91.LegalAidMeans.limit_increase_2026_12_04_only_expands_eligibility",
+)
 STATUTORY_CUTOFFS = {"cap91_legal_aid_means_2026_12_04_upgrade": "2026-12-04"}
 
 FORUMS = (
@@ -274,6 +281,7 @@ def eval_legal_aid_means(
         "slas_eligible": slas_eligible,
         "eligible_scheme": eligible_scheme,
         "olas_zero_contribution_band": olas_zero_contribution_band,
+        "lean_theorems": list(LEAN_THEOREMS),
         "fact_provenance": [fact_pin_for(FACT_FILE)],
     }
 

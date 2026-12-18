@@ -31,6 +31,7 @@ import HKRules.Rules.ImmD.EligibleUniversities
 import HKRules.Rules.ImmD.OrdinaryResidence7Yr
 import HKRules.Rules.IRD.SalariesDeductions
 import HKRules.Rules.IRD.PropertyTax2026
+import HKRules.Rules.Cap91.LegalAidMeans
 
 /-!
   Root library entrypoint importing every verified Hong Kong statutory module.

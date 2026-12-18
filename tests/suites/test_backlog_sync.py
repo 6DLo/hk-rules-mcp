@@ -445,8 +445,8 @@ def test_collect_backlog_specs_and_hygiene_validation(
     roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
     overlay = json.loads((REPO_ROOT / "roadmap_issues.json").read_text(encoding="utf-8"))
 
-    # With the 31-issue overlay, the 3 Tier 3 Wave 3 chapters are proved, while the 7 Tier 2 Wave 3 modules
-    # (6 Wave 3A + hkex_ch14a_connected) and cap622_deadlines (#109) expose their open lean4 track.
+    # With the 31-issue overlay, the 4 Tier 3 Wave 3 chapters are proved, while the 6 Tier 2 Wave 3 modules
+    # (5 Wave 3A + hkex_ch14a_connected) and cap622_deadlines (#109) expose their open lean4 track.
     specs_with_overlay = sync_backlog.collect_backlog_specs(roadmap, overlay)
     assert {(sp["module_id"], sp["track"]) for sp in specs_with_overlay} == {
         ("cap622_deadlines", "lean4"),
@@ -456,7 +456,6 @@ def test_collect_backlog_specs_and_hygiene_validation(
         ("hkma_mortgage_ltv_dsr", "lean4"),
         ("cap380_pwif_exgratia", "lean4"),
         ("new_cies_2026", "lean4"),
-        ("cap91_legal_aid_means", "lean4"),
     }
     for sp in specs_with_overlay:
         sync_backlog.validate_issue_spec_hygiene(sp)
@@ -829,6 +828,7 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         ("Cap. 571N SFC Financial Resources Rules (FRR) Paid-Up & Liquid-Capital Floors (Types 1, 4 & 9)", "hk_sfc_frr_capital_eval"),
         ("Cap. 282 Employees' Compensation 17 Apr 2025 Ceilings, Multipliers & s.40 Insurance Cover", "hk_employees_comp_eval"),
         ("Cap. 571D Professional Investor Portfolio Gates (HK$8M / HK$40M) & Cap. 32 Sch. 17 Private Placement Safe Harbours", "hk_pi_private_placement_eval"),
+        ("Cap. 91 & Cap. 91B Legal Aid Financial Eligibility (4 Dec 2026 HK$461,370 OLAS / HK$2,306,830 SLAS & Age-60 Disregard)", "hk_legal_aid_means_eval"),
     ):
         card = _extract_card_by_title(rendered_html, tier3_wave3_title)
         assert "Live · Tier 3" in card
@@ -843,7 +843,6 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         ("HKMA 16 Oct 2024 Uniform 70% LTV / 50% DSR Gate & HKMC MIP 80%/90% High-LTV Notches", "hk_mortgage_ltv_dsr_eval"),
         ("Cap. 380 Protection of Wages on Insolvency Fund (PWIF) 21 Mar 2025 HK$200k+50% SP Cap & 4-Head Limits", "hk_pwif_insolvency_eval"),
         ("New Capital Investment Entrant Scheme (New CIES) HK$30M Portfolio, Real-Estate Sub-Caps & 1 Mar 2026 FIHV Gates", "hk_new_cies_eval"),
-        ("Cap. 91 & Cap. 91B Legal Aid Financial Eligibility (4 Dec 2026 HK$461,370 OLAS / HK$2,306,830 SLAS & Age-60 Disregard)", "hk_legal_aid_means_eval"),
     ):
         card = _extract_card_by_title(rendered_html, tier2_wave3_title)
         assert "Live · Tier 2" in card
