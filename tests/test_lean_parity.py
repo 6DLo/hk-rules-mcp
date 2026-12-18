@@ -1623,6 +1623,25 @@ def test_cap57_severance_lsp_python_vs_lean_parity() -> None:
     )
     for wage in (2_249_999, 2_250_000, 2_250_001, 5_000_000):
         _assert_splsp(term_date="2027-06-01", term_wage=wage, post_y=3, post_d=120, ermc=4_000_000)
+    # Incomplete leap service years: the same employment entered as a date or as years + days gives one amount
+    for comm, term, years, days in (
+        ("2017-06-09", "2019-12-16", 2, 191),  # leap service year, remaining days before 29 Feb 2020
+        ("2017-06-09", "2020-03-01", 2, 267),  # leap service year, remaining days include 29 Feb 2020
+        ("2017-06-09", "2021-03-01", 3, 266),  # ordinary service year
+        ("2025-06-09", "2027-12-16", 2, 191),  # post-transition, leap service year (29 Feb 2028)
+        ("2025-06-09", "2026-12-16", 1, 191),  # post-transition, ordinary service year
+    ):
+        post = comm >= "2025-05-01"
+        by_date = _assert_splsp(term_date=term, comm_date=comm, term_wage=2_250_000)
+        by_days = _assert_splsp(
+            term_date=term,
+            term_wage=2_250_000,
+            pre_y=0 if post else years,
+            pre_d=0 if post else days,
+            post_y=years if post else 0,
+            post_d=days if post else 0,
+        )
+        assert by_date["total_sp_lsp_cents"] == by_days["total_sp_lsp_cents"], (comm, term)
     # HK$390,000 ceiling clamping (26 years @ HK$22,500 * 2/3 = HK$390,000 exact)
     for pre_y, post_y in ((20, 5), (20, 6), (20, 8), (26, 2), (27, 2)):
         _assert_splsp(

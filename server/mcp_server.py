@@ -601,7 +601,7 @@ TOOLS: list[dict[str, Any]] = [
         "description": (
             "Deterministic Hong Kong Cap. 57 Severance Payment (SP) & Long Service Payment (LSP) calculator "
             "for monthly-rated employees (2/3 of last full month's wages or 12-month average per year, pro-rated "
-            "using 365 days or 366 days when spanning Feb 29) implementing the 1 May 2025 MPF offsetting abolition "
+            "by the length of the incomplete service year, 365 or 366 days) implementing the 1 May 2025 MPF offsetting abolition "
             "two-tranche regime. Enforces the HK$22,500 monthly wage cap, HK$390,000 aggregate cap with excess "
             "deducted from the post-transition portion, qualifying service checks (SP >= 2y, LSP >= 5y), and "
             "strict ERMC (pre-transition only) vs ERVC/gratuity offset isolation."

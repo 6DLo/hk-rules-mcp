@@ -23,10 +23,6 @@ open HKRules.Rules.Cap117.StampingRollover
 def spLspTransitionDate : YMD :=
   { year := 2025, month := 5, day := 1 }
 
-/-- Last calendar day of the pre-transition regime (`2025-04-30`). -/
-def spLspPreTransitionLastDate : YMD :=
-  { year := 2025, month := 4, day := 30 }
-
 /-- Monotone YYYYMMDD date key for 1 May 2025 (`20250501`). -/
 def spLspTransitionDateKey : Nat :=
   20250501
@@ -101,21 +97,17 @@ def splitServiceYearsDays (start endExclusive : YMD) : Nat × Nat × Nat :=
     let denom := clampYearDenom (toDayNum nextAnniv - toDayNum anniv)
     (years, remDays, denom)
 
-/-- Return `true` iff closed calendar interval `[startIncl, endIncl]` contains a leap day `YYYY-02-29`. -/
-def spanHasFeb29 (startIncl endIncl : YMD) : Bool :=
-  let sDay := toDayNum startIncl
-  let eDay := toDayNum endIncl
-  if eDay < sDay then
-    false
+/--
+  Day denominator of an incomplete service year given as explicit days. Counting `days` back from
+  `endExclusive` gives the start of that service year; the denominator is its full length, the same
+  rule `splitServiceYearsDays` applies to a commencement date.
+-/
+def incompleteYearDenom (endExclusive : YMD) (days : Nat) : Nat :=
+  if days == 0 then
+    spLspDaysPerYear
   else
-    let yearSpan := endIncl.year - startIncl.year + 1
-    (List.range yearSpan).any (fun offset =>
-      let yr := startIncl.year + offset
-      if isLeapYear yr then
-        let feb29Day := toDayNum { year := yr, month := 2, day := 29 }
-        decide (sDay ≤ feb29Day && feb29Day ≤ eDay)
-      else
-        false)
+    let yearStart := fromDayNum (toDayNum endExclusive - days)
+    clampYearDenom (toDayNum (anniversaryDate yearStart 1) - toDayNum yearStart)
 
 /--
   Evaluate a single tranche's SP/LSP entitlement in exact integer cents using the statutory
@@ -246,16 +238,8 @@ def resolveServiceSplit (inp : SeveranceLspInput) : ResolvedServiceSplit :=
     let postY := inp.postTransitionYears.getD 0
     let postD := inp.postTransitionDays.getD 0
     let preDenom :=
-      if preD == 0 then
-        spLspDaysPerYear
-      else
-        let preEndIncl :=
-          if termKey ≥ spLspTransitionDateKey then spLspPreTransitionLastDate else termDt
-        let preStartIncl := fromDayNum (toDayNum preEndIncl - (preD - 1))
-        if spanHasFeb29 preStartIncl preEndIncl then
-          spLspLeapDaysPerYear
-        else
-          spLspDaysPerYear
+      incompleteYearDenom
+        (if termKey ≥ spLspTransitionDateKey then spLspTransitionDate else termEndExcl) preD
     let postDenom :=
       if postD == 0 then
         spLspDaysPerYear
@@ -264,11 +248,7 @@ def resolveServiceSplit (inp : SeveranceLspInput) : ResolvedServiceSplit :=
         let postNextAnniv := anniversaryDate spLspTransitionDate (postY + 1)
         clampYearDenom (toDayNum postNextAnniv - toDayNum postAnniv)
       else
-        let postStartIncl := fromDayNum (toDayNum termDt - (postD - 1))
-        if spanHasFeb29 postStartIncl termDt then
-          spLspLeapDaysPerYear
-        else
-          spLspDaysPerYear
+        incompleteYearDenom termEndExcl postD
     let qualMet :=
       decide
         (((preY * preDenom + preD) * postDenom + (postY * postDenom + postD) * preDenom) ≥
@@ -454,14 +434,12 @@ private theorem splitServiceYearsDays_denom_pos (start endExcl : YMD) :
     0 < (splitServiceYearsDays start endExcl).2.2 :=
   ite_triple_third_pos _ _ _ _
 
-private theorem explicitPreDenom_pos (preD : Nat) (b : Bool) :
-    0 < (if preD == 0 then spLspDaysPerYear else if b then spLspLeapDaysPerYear else spLspDaysPerYear) := by
-  unfold spLspDaysPerYear spLspLeapDaysPerYear
-  cases (preD == 0)
-  · cases b
-    · exact Nat.zero_lt_succ 364
-    · exact Nat.zero_lt_succ 365
+private theorem incompleteYearDenom_pos (endExclusive : YMD) (days : Nat) :
+    0 < incompleteYearDenom endExclusive days := by
+  unfold incompleteYearDenom
+  split
   · exact Nat.zero_lt_succ 364
+  · exact clampYearDenom_pos _
 
 private theorem autoPreTriple_denom_pos (p1 p2 : Prop) [Decidable p1] [Decidable p2]
     (commDt termEndExcl : YMD) :
@@ -484,14 +462,14 @@ private theorem resolveServiceSplit_preDenom_pos (inp : SeveranceLspInput) :
   dsimp only []
   cases inp.commencementDate with
   | none =>
-    exact explicitPreDenom_pos _ _
+    exact incompleteYearDenom_pos _ _
   | some commDt =>
     cases (inp.preTransitionYears.isNone &&
         inp.preTransitionDays.isNone &&
         inp.postTransitionYears.isNone &&
         inp.postTransitionDays.isNone) with
     | false =>
-      exact explicitPreDenom_pos _ _
+      exact incompleteYearDenom_pos _ _
     | true =>
       exact autoPreTriple_denom_pos _ _ commDt (addDays inp.terminationDate 1)
 
