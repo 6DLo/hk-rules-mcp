@@ -1090,7 +1090,7 @@
       "cap": "Cap. 91 / Cap. 91B",
       "effective": "2026-12-04",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 91 & Cap. 91B Legal Aid Financial Eligibility (4 Dec 2026 HK$461,370 OLAS / HK$2,306,830 SLAS & Age-60 Disregard)",
       "title_zh": "第 91 及 91B 章法律援助財務資格審查（2026 年 12 月新制普通法援 HK$461,370／輔助法援 HK$2,306,830 及長者豁免）",
       "summary_en": "Evaluates 4 Dec 2026 OLAS/SLAS financial eligibility limits, 100% primary-home exclusion, age-60+ OLAS-pegged capital disregard, reg. 7 spousal aggregation carve-outs, and <=12.5% HK$0 contribution band.",
@@ -1099,11 +1099,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs quote pre-2026-12-04 OLAS/SLAS limits, omit the age-60+ capital disregard equal to the OLAS limit, aggregate contrary-interest spouses, or invent an HK residency requirement.",
       "trap_zh": "大模型常引用 2026 年 12 月前舊法援限額、漏扣 60 歲以上等同普通法援上限的資產豁免、誤合併有對立利益配偶資產，或虛構香港居留權門檻。",
       "source_hint": "https://www.lad.gov.hk/eng/wnew/highlights_2026.html",

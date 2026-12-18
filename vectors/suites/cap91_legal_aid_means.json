@@ -16,7 +16,7 @@
       "expect": {
         "ok": true,
         "rule_id": "lad.cap91_91b.means_eligibility",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2026-12-04_current",
         "residency_gate_applied": false,
         "forum_eligible": true,
@@ -52,7 +52,7 @@
       "expect": {
         "ok": true,
         "rule_id": "lad.cap91_91b.means_eligibility",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2026-03-27_to_2026-12-03",
         "residency_gate_applied": false,
         "forum_eligible": true,
@@ -92,7 +92,7 @@
       "expect": {
         "ok": true,
         "rule_id": "lad.cap91_91b.means_eligibility",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2026-12-04_current",
         "residency_gate_applied": false,
         "forum_eligible": true,
@@ -130,7 +130,7 @@
       "expect": {
         "ok": true,
         "rule_id": "lad.cap91_91b.means_eligibility",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2026-12-04_current",
         "residency_gate_applied": false,
         "forum_eligible": false,
@@ -169,7 +169,7 @@
       "expect": {
         "ok": true,
         "rule_id": "lad.cap91_91b.means_eligibility",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2026-12-04_current",
         "residency_gate_applied": false,
         "forum_eligible": true,
@@ -205,7 +205,7 @@
       "expect": {
         "ok": true,
         "rule_id": "lad.cap91_91b.means_eligibility",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2026-12-04_current",
         "residency_gate_applied": false,
         "forum_eligible": true,
@@ -240,7 +240,7 @@
       "expect": {
         "ok": true,
         "rule_id": "lad.cap91_91b.means_eligibility",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2026-12-04_current",
         "residency_gate_applied": false,
         "forum_eligible": false,

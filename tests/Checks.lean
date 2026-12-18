@@ -225,3 +225,8 @@ import HKRules
 #print axioms HKRules.Rules.Cap615.AmloCddGates.cap615_digital_id_s9_cutoff_20230601
 #print axioms HKRules.Rules.Cap615.AmloCddGates.cap615_retention_years_floor_five
 #print axioms HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone
+#print axioms HKRules.Rules.Cap91.LegalAidMeans.olas_limit_nested_in_slas_ceiling_and_schemes_exclusive
+#print axioms HKRules.Rules.Cap91.LegalAidMeans.assessed_resources_monotone_in_income_and_capital
+#print axioms HKRules.Rules.Cap91.LegalAidMeans.elder_capital_disregard_never_increases_countable_resources
+#print axioms HKRules.Rules.Cap91.LegalAidMeans.excluded_dwelling_residency_and_carved_out_spouse_never_change_result
+#print axioms HKRules.Rules.Cap91.LegalAidMeans.limit_increase_2026_12_04_only_expands_eligibility
