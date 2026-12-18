@@ -1,0 +1,207 @@
+{
+  "vectors": [
+    {
+      "id": "cap622_synth_01_listed_s298_unrealized_loss_haircut_blocks_6m_div",
+      "source_type": "clean_room_synthetic",
+      "summary": "Listed issuer with HK$10M capital, HK$8M realized profit, HK$3M unrealized loss, HK$15M net assets: s.298 caps dividend at HK$5M, blocking HK$6M payout.",
+      "tool": "hk_cap622_accounting_gates_eval",
+      "input": {
+        "financial_year_end_date": "2026-12-31",
+        "is_listed_company": true,
+        "called_up_share_capital_cents": 1000000000,
+        "accumulated_realized_profits_cents": 800000000,
+        "accumulated_realized_losses_cents": 0,
+        "accumulated_unrealized_losses_cents": 300000000,
+        "net_assets_cents": 1500000000,
+        "proposed_dividend_cents": 600000000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "companies.cap622.distributable_and_consolidation_gates",
+        "verification_tier": "tier2_boundary_swept",
+        "s297_realized_pool_cents": 800000000,
+        "s298_applies": true,
+        "s298_net_asset_headroom_cents": 500000000,
+        "max_distributable_dividend_cents": 500000000,
+        "governing_distribution_constraint": "s298_listed_net_assets",
+        "proposed_dividend_lawful": false,
+        "dividend_excess_over_cap_cents": 100000000
+      }
+    },
+    {
+      "id": "cap622_synth_02_private_s297_realized_pool_and_s379_3b_6m_notice",
+      "source_type": "clean_room_synthetic",
+      "summary": "Private intermediate holding company with identical HK$3M unrealized loss: s.298 inapplicable so HK$6M dividend passes s.297 HK$8M pool; s.379(3)(b) exempts consolidation.",
+      "tool": "hk_cap622_accounting_gates_eval",
+      "input": {
+        "financial_year_end_date": "2026-12-31",
+        "is_listed_company": false,
+        "called_up_share_capital_cents": 1000000000,
+        "accumulated_realized_profits_cents": 800000000,
+        "accumulated_realized_losses_cents": 0,
+        "accumulated_unrealized_losses_cents": 300000000,
+        "net_assets_cents": 1500000000,
+        "proposed_dividend_cents": 600000000,
+        "has_subsidiaries": true,
+        "parent_is_body_corporate": true,
+        "written_notice_at_least_6m_before_fye": true,
+        "member_consolidation_requests_at_3m_before_fye": 0
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "companies.cap622.distributable_and_consolidation_gates",
+        "verification_tier": "tier2_boundary_swept",
+        "s297_realized_pool_cents": 800000000,
+        "s298_applies": false,
+        "s298_net_asset_headroom_cents": null,
+        "max_distributable_dividend_cents": 800000000,
+        "governing_distribution_constraint": "s297_realized_profits",
+        "proposed_dividend_lawful": true,
+        "dividend_excess_over_cap_cents": 0,
+        "s379_3_consolidation_exempt": true,
+        "consolidation_required": false,
+        "s379_3_exemption_basis": "s379_3_b_6m_notice_zero_objection"
+      }
+    },
+    {
+      "id": "cap622_synth_03_post_2019_s379_3c_unanimous_consent_no_size_cap",
+      "source_type": "clean_room_synthetic",
+      "summary": "Large post-2019 private intermediate holding company (HK$700M net assets): s.379(3)(c) unanimous written consent exempts consolidation with no Sch. 3 size cap.",
+      "tool": "hk_cap622_accounting_gates_eval",
+      "input": {
+        "financial_year_end_date": "2026-12-31",
+        "is_listed_company": false,
+        "called_up_share_capital_cents": 50000000000,
+        "accumulated_realized_profits_cents": 20000000000,
+        "accumulated_realized_losses_cents": 0,
+        "net_assets_cents": 70000000000,
+        "has_subsidiaries": true,
+        "parent_is_body_corporate": true,
+        "is_wholly_owned_subsidiary": false,
+        "written_notice_at_least_6m_before_fye": false,
+        "all_members_agreed_in_writing_on_or_before_fye": true
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "companies.cap622.distributable_and_consolidation_gates",
+        "verification_tier": "tier2_boundary_swept",
+        "s379_3_consolidation_exempt": true,
+        "consolidation_required": false,
+        "s379_3_exemption_basis": "s379_3_c_unanimous_written_agreement"
+      }
+    },
+    {
+      "id": "cap622_synth_04_s447_dormant_audit_dispensation_and_pre2019_bar",
+      "source_type": "clean_room_synthetic",
+      "summary": "FYE 2019-01-31 dormant holding subsidiary: pre-2019-02-01 date bars s.379(3)(c) unanimous consent, while CR special resolution and 0 non-exempt tx pass s.447 dormancy.",
+      "tool": "hk_cap622_accounting_gates_eval",
+      "input": {
+        "financial_year_end_date": "2019-01-31",
+        "is_listed_company": false,
+        "called_up_share_capital_cents": 10000,
+        "accumulated_realized_profits_cents": 0,
+        "accumulated_realized_losses_cents": 0,
+        "net_assets_cents": 10000,
+        "has_subsidiaries": true,
+        "parent_is_body_corporate": true,
+        "all_members_agreed_in_writing_on_or_before_fye": true,
+        "dormant_special_resolution_delivered_to_cr": true,
+        "non_exempt_accounting_transactions_count": 0
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "companies.cap622.distributable_and_consolidation_gates",
+        "verification_tier": "tier2_boundary_swept",
+        "s379_3_consolidation_exempt": false,
+        "s379_3_exemption_basis": "none",
+        "consolidation_required": true,
+        "s447_dormant_audit_exempt": true,
+        "max_distributable_dividend_cents": 0
+      }
+    },
+    {
+      "id": "cap622_synth_05_s379_3a_wholly_owned_corporate_parent_exempt",
+      "source_type": "clean_room_synthetic",
+      "summary": "Intermediate holding company wholly owned by another body corporate qualifies for s.379(3)(a) consolidation exemption without member notice or consent.",
+      "tool": "hk_cap622_accounting_gates_eval",
+      "input": {
+        "financial_year_end_date": "2016-06-30",
+        "is_listed_company": false,
+        "called_up_share_capital_cents": 500000000,
+        "accumulated_realized_profits_cents": 300000000,
+        "accumulated_realized_losses_cents": 100000000,
+        "net_assets_cents": 700000000,
+        "proposed_dividend_cents": 200000000,
+        "has_subsidiaries": true,
+        "parent_is_body_corporate": true,
+        "is_wholly_owned_subsidiary": true
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "companies.cap622.distributable_and_consolidation_gates",
+        "verification_tier": "tier2_boundary_swept",
+        "s297_realized_pool_cents": 200000000,
+        "max_distributable_dividend_cents": 200000000,
+        "proposed_dividend_lawful": true,
+        "s379_3_consolidation_exempt": true,
+        "s379_3_exemption_basis": "s379_3_a_wholly_owned",
+        "consolidation_required": false
+      }
+    },
+    {
+      "id": "cap622_synth_06_listed_unrealized_gain_added_to_undistributable_reserves",
+      "source_type": "clean_room_synthetic",
+      "summary": "Listed issuer with HK$4M realized profit and HK$5M unrealized revaluation gain: net unrealized gain enters undistributable reserves and cannot inflate HK$4M dividend cap.",
+      "tool": "hk_cap622_accounting_gates_eval",
+      "input": {
+        "financial_year_end_date": "2026-12-31",
+        "is_listed_company": true,
+        "called_up_share_capital_cents": 1000000000,
+        "accumulated_realized_profits_cents": 400000000,
+        "accumulated_realized_losses_cents": 0,
+        "accumulated_unrealized_profits_cents": 500000000,
+        "accumulated_unrealized_losses_cents": 0,
+        "net_assets_cents": 1900000000,
+        "proposed_dividend_cents": 450000000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "companies.cap622.distributable_and_consolidation_gates",
+        "verification_tier": "tier2_boundary_swept",
+        "s297_realized_pool_cents": 400000000,
+        "undistributable_reserves_cents": 500000000,
+        "s298_net_asset_headroom_cents": 400000000,
+        "max_distributable_dividend_cents": 400000000,
+        "governing_distribution_constraint": "s297_realized_profits",
+        "proposed_dividend_lawful": false,
+        "dividend_excess_over_cap_cents": 50000000
+      }
+    },
+    {
+      "id": "cap622_synth_07_solvency_block_zeros_dividend_cap",
+      "source_type": "clean_room_synthetic",
+      "summary": "Unconfirmed post-distribution solvency forces max distributable dividend to zero and blocks proposed payout despite HK$12M realized profit pool.",
+      "tool": "hk_cap622_accounting_gates_eval",
+      "input": {
+        "financial_year_end_date": "2026-12-31",
+        "is_listed_company": false,
+        "called_up_share_capital_cents": 500000000,
+        "accumulated_realized_profits_cents": 1200000000,
+        "accumulated_realized_losses_cents": 0,
+        "net_assets_cents": 1700000000,
+        "proposed_dividend_cents": 100000000,
+        "post_distribution_solvency_confirmed": false
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "companies.cap622.distributable_and_consolidation_gates",
+        "verification_tier": "tier2_boundary_swept",
+        "s297_realized_pool_cents": 1200000000,
+        "max_distributable_dividend_cents": 0,
+        "governing_distribution_constraint": "solvency_block",
+        "proposed_dividend_lawful": false,
+        "dividend_excess_over_cap_cents": 100000000
+      }
+    }
+  ]
+}

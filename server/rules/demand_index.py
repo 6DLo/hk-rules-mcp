@@ -36,13 +36,13 @@ CANDIDATE_SLUGS_BY_CHAPTER: dict[str, tuple[str, ...]] = {
     "hkex_ch14a_connected": ("hk_hkex_ch14a_connected_eval", "hk_hkex_ch14a_eval", "hk_connected_tx_eval"),
     "cap571n_sfc_frr": ("hk_cap571n_frr_eval",),
     "cap282_ec_caps": ("hk_cap282_ec_eval",),
-    "cap622_consolidation_distributable": ("hk_cap622_accounting_gates_eval", "hk_distributable_profits_eval"),
-    "cap112_beps_hkmtt_2025": ("hk_hkmtt_pillar2_eval", "hk_beps_pillar2_eval"),
-    "cap380_pwif_exgratia": ("hk_pwif_insolvency_eval", "hk_cap380_pwif_eval"),
-    "hkma_mortgage_ltv_dsr": ("hk_mortgage_ltv_dsr_eval", "hk_hkma_ltv_eval"),
+    "cap622_consolidation_distributable": ("hk_distributable_profits_eval",),
+    "cap112_beps_hkmtt_2025": ("hk_beps_pillar2_eval",),
+    "cap380_pwif_exgratia": ("hk_cap380_pwif_eval",),
+    "hkma_mortgage_ltv_dsr": ("hk_hkma_ltv_eval",),
     "cap571d_pi_private_placement": ("hk_professional_investor_eval",),
-    "new_cies_2026": ("hk_new_cies_eval", "hk_cies_30m_eval"),
-    "cap91_legal_aid_means": ("hk_legal_aid_means_eval", "hk_olas_slas_eval"),
+    "new_cies_2026": ("hk_cies_30m_eval",),
+    "cap91_legal_aid_means": ("hk_olas_slas_eval",),
 }
 
 _ROADMAP_CACHE_LOCK = threading.Lock()

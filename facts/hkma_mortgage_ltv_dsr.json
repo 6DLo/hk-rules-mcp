@@ -1,0 +1,45 @@
+{
+  "dataset_id": "hkma-macroprudential-mortgage-ltv-dsr-hkmc-mip",
+  "regulator": "Hong Kong Monetary Authority and HKMC Insurance Limited",
+  "rule_ref": "HKMA 2024-10-16 Press Release, 2024-11-19 Circular, 2024-02-28 Stress-Test Suspension; HKMC MIP Schedule",
+  "upstream_url": "https://www.hkma.gov.hk/eng/news-and-media/press-releases/2024/10/20241016-4/",
+  "circular_url": "https://brdr.hkma.gov.hk/eng/doc-ldg/docId/getPdf/20241119-2-EN/20241119-2-EN.pdf",
+  "retrieved_date": "2026-12-17",
+  "stress_test_suspension_date": "2024-02-28",
+  "uniform_regime_effective_date": "2024-10-16",
+  "stress_test_200bps_required": false,
+  "bps_denominator": 10000,
+  "max_tenor_months": {
+    "standard": 360,
+    "standalone_car_park": 180
+  },
+  "uniform_2024_10_16": {
+    "max_ltv_bps": 7000,
+    "max_dsr_bps": 5000,
+    "multiple_mortgage_haircut_bps": 0
+  },
+  "pre_uniform_2024_02_28_to_2024_10_15": {
+    "residential_self_70pct_max_value_cents": 3000000000,
+    "residential_self_transitional_max_value_cents": 3500000000,
+    "residential_self_transitional_loan_cap_cents": 2100000000,
+    "residential_self_multi_transitional_max_value_cents": 3600000000,
+    "residential_self_multi_transitional_loan_cap_cents": 1800000000,
+    "residential_self_low_band_ltv_bps": 7000,
+    "residential_high_or_non_self_ltv_bps": 6000,
+    "non_residential_ltv_bps": 7000,
+    "net_worth_ltv_bps": 6000,
+    "multiple_mortgage_haircut_bps": 1000,
+    "dsr_self_single_bps": 5000,
+    "dsr_non_self_or_multi_bps": 4000
+  },
+  "hkmc_mip_completed_self_occupied": {
+    "first_time_90pct_max_value_cents": 1000000000,
+    "first_time_90pct_ltv_bps": 9000,
+    "first_time_9m_notch_max_value_cents": 1125000000,
+    "first_time_9m_notch_loan_cap_cents": 900000000,
+    "general_80pct_max_value_cents": 1500000000,
+    "general_80pct_ltv_bps": 8000,
+    "general_12m_notch_max_value_cents": 1715000000,
+    "general_12m_notch_loan_cap_cents": 1200000000
+  }
+}

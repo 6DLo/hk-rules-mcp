@@ -1,0 +1,86 @@
+{
+  "dataset_id": "investhk-new-cies-2024-2026-parameters",
+  "scheme": "New Capital Investment Entrant Scheme (New CIES)",
+  "source_provider": "InvestHK / Immigration Department (HKSAR Government)",
+  "upstream_url": "https://www.familyofficehk.gov.hk/en/new-capital-investment-entrant-scheme/index.html",
+  "secondary_urls": [
+    "https://www.newcies.gov.hk/media/jvkfl4uq/scheme-rule-en.pdf"
+  ],
+  "retrieved_date": "2026-12-17",
+  "launch_date": "2024-03-01",
+  "net_assets_floor_cents": 3000000000,
+  "permissible_investment_floor_cents": 3000000000,
+  "cies_portfolio_lock_floor_cents": 300000000,
+  "holding_modes": [
+    "personal",
+    "fihv_holding_company"
+  ],
+  "fihv_requirements": {
+    "statute_ref": "Cap. 112 Schedule 16E FIHV",
+    "wholly_owned_by_applicant_required": true,
+    "min_hk_full_time_employees": 2,
+    "min_annual_hk_opex_cents": 200000000
+  },
+  "regimes": [
+    {
+      "regime_id": "2024-03-01_launch",
+      "start_date": "2024-03-01",
+      "end_date": "2024-10-15",
+      "required_net_asset_months": 24,
+      "admit_family_joint_personal_share": false,
+      "residential_price_floor_cents": null,
+      "residential_equity_subcap_cents": 0,
+      "aggregate_real_estate_cap_cents": 1000000000,
+      "fihv_allowed": false,
+      "min_fihv_incorporation_months": null
+    },
+    {
+      "regime_id": "2024-10-16_res_50m",
+      "start_date": "2024-10-16",
+      "end_date": "2025-02-28",
+      "required_net_asset_months": 24,
+      "admit_family_joint_personal_share": false,
+      "residential_price_floor_cents": 5000000000,
+      "residential_equity_subcap_cents": 1000000000,
+      "aggregate_real_estate_cap_cents": 1000000000,
+      "fihv_allowed": false,
+      "min_fihv_incorporation_months": null
+    },
+    {
+      "regime_id": "2025-03-01_6m_fihv",
+      "start_date": "2025-03-01",
+      "end_date": "2025-09-16",
+      "required_net_asset_months": 6,
+      "admit_family_joint_personal_share": true,
+      "residential_price_floor_cents": 5000000000,
+      "residential_equity_subcap_cents": 1000000000,
+      "aggregate_real_estate_cap_cents": 1000000000,
+      "fihv_allowed": true,
+      "min_fihv_incorporation_months": 6
+    },
+    {
+      "regime_id": "2025-09-17_res_30m_re_15m",
+      "start_date": "2025-09-17",
+      "end_date": "2026-02-28",
+      "required_net_asset_months": 6,
+      "admit_family_joint_personal_share": true,
+      "residential_price_floor_cents": 3000000000,
+      "residential_equity_subcap_cents": 1000000000,
+      "aggregate_real_estate_cap_cents": 1500000000,
+      "fihv_allowed": true,
+      "min_fihv_incorporation_months": 6
+    },
+    {
+      "regime_id": "2026-03-01_fihv_zero_age",
+      "start_date": "2026-03-01",
+      "end_date": null,
+      "required_net_asset_months": 6,
+      "admit_family_joint_personal_share": true,
+      "residential_price_floor_cents": 3000000000,
+      "residential_equity_subcap_cents": 1000000000,
+      "aggregate_real_estate_cap_cents": 1500000000,
+      "fihv_allowed": true,
+      "min_fihv_incorporation_months": 0
+    }
+  ]
+}

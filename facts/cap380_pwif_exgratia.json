@@ -1,0 +1,40 @@
+{
+  "dataset_id": "labour-cap380-pwif-exgratia-caps",
+  "ordinance": "Protection of Wages on Insolvency Ordinance (Cap. 380) ss. 15, 16, 18",
+  "source_provider": "Department of Justice & Labour Department, HKSAR Government",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap380",
+  "secondary_url": "https://www.labour.gov.hk/common/public/pdf/wsd/PWIFB_AnnualReport20252026_tc.pdf",
+  "retrieved_date": "2026-12-17",
+  "cap57_severance_statutory_ceiling_cents": 39000000,
+  "severance_excess_rate_numerator": 1,
+  "severance_excess_rate_denominator": 2,
+  "application_time_bar_months": 6,
+  "arrears_lookback_months": 4,
+  "statutory_holidays_lookback_months": 4,
+  "wilon_max_months": 1,
+  "long_service_payment_covered": false,
+  "schedules": {
+    "2025-03-21_current": {
+      "effective_from": "2025-03-21",
+      "arrears_cap_cents": 8000000,
+      "wilon_cap_cents": 4500000,
+      "severance_base_cap_cents": 20000000,
+      "leave_holiday_cap_cents": 2600000
+    },
+    "2022-06-17_to_2025-03-20": {
+      "effective_from": "2022-06-17",
+      "effective_to": "2025-03-20",
+      "arrears_cap_cents": 8000000,
+      "wilon_cap_cents": 4500000,
+      "severance_base_cap_cents": 10000000,
+      "leave_holiday_cap_cents": 2600000
+    },
+    "pre_2022-06-17": {
+      "effective_to": "2022-06-16",
+      "arrears_cap_cents": 3600000,
+      "wilon_cap_cents": 2250000,
+      "severance_base_cap_cents": 5000000,
+      "leave_holiday_cap_cents": 1050000
+    }
+  }
+}

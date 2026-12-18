@@ -1,0 +1,35 @@
+{
+  "dataset_id": "hksar-cap622-part6-distributable-and-s379-consolidation",
+  "module": "cap622_consolidation_distributable",
+  "ordinance": "Companies Ordinance (Cap. 622) ss. 5, 290-303, 379(3), 447",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap622",
+  "retrieved_date": "2026-12-17",
+  "cutoffs": {
+    "cap622_commencement_date": "2014-03-03",
+    "s379_3_c_unanimous_consent_effective_date": "2019-02-01"
+  },
+  "distributable_profits": {
+    "s297_applies_to_all_companies": true,
+    "s298_net_asset_test_listed_only": true,
+    "solvency_confirmation_required": true
+  },
+  "s379_3_consolidation_exemption": {
+    "requires_parent_body_corporate": true,
+    "sch3_sme_size_caps_apply": false,
+    "s379_3_b_min_notice_months_before_fye": 6,
+    "s379_3_b_max_member_requests_at_3m_before_fye": 0
+  },
+  "s447_dormancy": {
+    "max_non_exempt_accounting_transactions": 0,
+    "requires_special_resolution_delivered_to_cr": true,
+    "listed_company_eligible": false,
+    "s5_7_excluded_categories": [
+      "authorized_institution_cap155",
+      "insurer_cap41",
+      "sfc_licensed_corporation_cap571",
+      "mpf_approved_trustee_cap485",
+      "associated_entity_cap571"
+    ]
+  }
+}

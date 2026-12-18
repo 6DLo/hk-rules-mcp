@@ -1,0 +1,49 @@
+{
+  "dataset_id": "lad-cap91-91b-financial-eligibility",
+  "ordinance": "Legal Aid Ordinance (Cap. 91 ss.5, 5A, Sch. 2-3) & Legal Aid (Assessment of Resources and Contributions) Regulations (Cap. 91B regs. 2A, 7, Sch. 1-3)",
+  "source_provider": "Legal Aid Department, HKSAR Government",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap91B",
+  "secondary_url": "https://www.lad.gov.hk/eng/wnew/highlights_2026.html",
+  "retrieved_date": "2026-12-17",
+  "minimum_supported_application_date": "2026-03-27",
+  "upgrade_effective_date": "2026-12-04",
+  "elder_disregard_min_age": 60,
+  "annual_income_months_multiplier": 12,
+  "olas_zero_contrib_cross_multiplier": 8,
+  "residency_prerequisite_applies": false,
+  "primary_dwelling_equity_excluded": true,
+  "eligible_forums": [
+    "court_of_first_instance",
+    "court_of_appeal",
+    "court_of_final_appeal",
+    "district_court",
+    "family_court",
+    "lands_tribunal",
+    "labour_tribunal_appeal_cfi"
+  ],
+  "excluded_forums": [
+    "small_claims_tribunal",
+    "labour_tribunal"
+  ],
+  "spousal_aggregation_carve_outs": [
+    "spouse_has_contrary_interest",
+    "living_separate_and_apart"
+  ],
+  "schedules": {
+    "2026-12-04_current": {
+      "effective_from": "2026-12-04",
+      "olas_limit_cents": 46137000,
+      "slas_limit_cents": 230683000,
+      "elder_capital_disregard_cents": 46137000,
+      "olas_zero_contrib_max_cents": 5767125
+    },
+    "2026-03-27_to_2026-12-03": {
+      "effective_from": "2026-03-27",
+      "effective_to": "2026-12-03",
+      "olas_limit_cents": 45232000,
+      "slas_limit_cents": 226160000,
+      "elder_capital_disregard_cents": 45232000,
+      "olas_zero_contrib_max_cents": 5654000
+    }
+  }
+}

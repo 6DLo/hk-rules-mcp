@@ -54,7 +54,7 @@ def test_demand_index_ranks_wedges_exact_bps_and_include_live() -> None:
         for _ in range(4):
             client.post("/v1/eval/hk_hkex_ch14a_connected_eval", json={})
         for _ in range(2):
-            client.post("/v1/eval/hk_cap622_accounting_gates_eval", json={})
+            client.post("/v1/eval/hk_distributable_profits_eval", json={})
         client.post(
             "/v1/eval/hk_stamp_duty_eval",
             json={
@@ -74,13 +74,14 @@ def test_demand_index_ranks_wedges_exact_bps_and_include_live() -> None:
         ]
         assert res["live_window"]["unmapped_unknown_calls"] == 0
         assert res["live_window"]["unmapped_unknown_slugs"] == []
-        assert res["roadmap_demand_ranking"][0]["chapter_id"] == "hkex_ch14a_connected"
+        assert [r["chapter_id"] for r in res["roadmap_demand_ranking"]] == ["hkex_ch14a_connected"]
         assert res["roadmap_demand_ranking"][0]["observed_unfulfilled_calls"] == 4
-        assert res["roadmap_demand_ranking"][1]["chapter_id"] == "cap622_consolidation_distributable"
-        assert res["roadmap_demand_ranking"][1]["observed_unfulfilled_calls"] == 2
         assert all(r["status"] != "live" for r in res["roadmap_demand_ranking"])
 
         res_live = execute_tool("hk_rules_demand_index", {"pillar": "all", "top_n": 25, "include_live": True})
+        assert res_live["roadmap_demand_ranking"][0]["chapter_id"] == "hkex_ch14a_connected"
+        assert res_live["roadmap_demand_ranking"][1]["chapter_id"] == "cap622_consolidation_distributable"
+        assert res_live["roadmap_demand_ranking"][1]["observed_unfulfilled_calls"] == 2
         assert any(r["status"] == "live" for r in res_live["roadmap_demand_ranking"])
     finally:
         TELEMETRY.reset()
@@ -95,7 +96,7 @@ def test_demand_index_pillar_isolation_and_top_n_boundaries() -> None:
         for _ in range(3):
             client.post("/v1/eval/hk_hkex_ch14a_connected_eval", json={})
         for _ in range(2):
-            client.post("/v1/eval/hk_cap622_accounting_gates_eval", json={})
+            client.post("/v1/eval/hk_distributable_profits_eval", json={})
         for _ in range(4):
             client.post("/v1/eval/hk_unmapped_future_eval", json={})
         for idx in range(1, 26):
@@ -121,7 +122,7 @@ def test_demand_index_pillar_isolation_and_top_n_boundaries() -> None:
         assert telem_summary["unmapped_unknown_calls"] == 29
         recorded_unknown = {item["tool"] for item in telem_summary["unknown_tools_top"]}
         assert "hk_hkex_ch14a_connected_eval" in recorded_unknown
-        assert "hk_cap622_accounting_gates_eval" in recorded_unknown
+        assert "hk_distributable_profits_eval" in recorded_unknown
         assert "hk_unmapped_future_eval" not in recorded_unknown
         assert all(not t.startswith("hk_unknown_probe_") for t in recorded_unknown)
 

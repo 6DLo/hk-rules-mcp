@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap112_beps_hkmtt_2025.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap112",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-17",
+  "sha256": "bce7704223dd4ba6bbbfaa3aced514ef86adf30860e8a43657710dfb62d6bbf7",
+  "bytes": 2011
+}

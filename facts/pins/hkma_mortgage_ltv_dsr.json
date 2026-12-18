@@ -1,0 +1,9 @@
+{
+  "file": "facts/hkma_mortgage_ltv_dsr.json",
+  "upstream_url": "https://www.hkma.gov.hk/eng/news-and-media/press-releases/2024/10/20241016-4/",
+  "authority_class": "hk_regulator_nonstatutory",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-17",
+  "sha256": "dba3ec19ae5a7b6163a4f01018d864a2195f89936a0beb792b497ede38cc4d00",
+  "bytes": 1953
+}

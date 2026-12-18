@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap622_consolidation_distributable.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap622",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-17",
+  "sha256": "311587ceb9f8ee32d8dcd0efc0e85843814fb6f981a419de10c8cccf4071da37",
+  "bytes": 1285
+}

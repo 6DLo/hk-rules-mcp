@@ -1,0 +1,242 @@
+{
+  "vectors": [
+    {
+      "id": "hkmtt_synth_01_fy2025_165pct_passes_16pct_cbcr_safe_harbour",
+      "source_type": "clean_room_synthetic",
+      "summary": "FY 2025 in-scope MNE (3/4 yrs >= EUR 750M) with HK$100M CbCR profit & HK$16.5M tax (16.5%): passes 2025 16% Simplified ETR Safe Harbour (HKMTT=0); 6m/18m filings stay mandatory.",
+      "tool": "hk_hkmtt_pillar2_eval",
+      "input": {
+        "fiscal_year_start_date": "2025-01-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [
+          80000000000,
+          78000000000,
+          76000000000,
+          70000000000
+        ],
+        "is_transition_year": true,
+        "cbcr_safe_harbour_elected": true,
+        "cbcr_revenue_eur_cents": 3000000000,
+        "cbcr_profit_before_tax_eur_cents": 1200000000,
+        "cbcr_profit_before_tax_hkd_cents": 10000000000,
+        "cbcr_simplified_covered_taxes_hkd_cents": 1650000000,
+        "net_globe_income_hkd_cents": 10000000000,
+        "adjusted_covered_taxes_hkd_cents": 1650000000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "ird.cap112.part4aa_hkmtt_pillar2",
+        "verification_tier": "tier2_boundary_swept",
+        "fiscal_year": 2025,
+        "years_meeting_750m_eur_threshold": 3,
+        "in_pillar2_scope": true,
+        "sbie_payroll_rate_bps": 960,
+        "sbie_tangible_asset_rate_bps": 760,
+        "cbcr_simplified_etr_threshold_bps": 1600,
+        "safe_harbour_qualified": true,
+        "safe_harbour_basis": "simplified_etr",
+        "full_globe_calculation_required": false,
+        "hkmtt_topup_tax_hkd_cents": 0,
+        "hkas12_current_topup_provision_hkd_cents": 0,
+        "utpr_in_force": false,
+        "portal_filing_mandatory": true,
+        "topup_tax_notification_due_months_after_fye": 6,
+        "topup_tax_return_due_months_after_fye": 18
+      }
+    },
+    {
+      "id": "hkmtt_synth_02_fy2026_165pct_fails_17pct_cbcr_stepup_full_globe",
+      "source_type": "clean_room_synthetic",
+      "summary": "FY 2026 identical HK$100M profit & HK$16.5M tax (16.5%): fails 2026 17% CbCR Safe Harbour step-up, forcing full GloBE compute (16.5% >= 15% min -> HKMTT=0, 15m return due).",
+      "tool": "hk_hkmtt_pillar2_eval",
+      "input": {
+        "fiscal_year_start_date": "2026-01-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [
+          82000000000,
+          80000000000,
+          78000000000,
+          76000000000
+        ],
+        "is_transition_year": false,
+        "cbcr_safe_harbour_elected": true,
+        "cbcr_revenue_eur_cents": 3000000000,
+        "cbcr_profit_before_tax_eur_cents": 1200000000,
+        "cbcr_profit_before_tax_hkd_cents": 10000000000,
+        "cbcr_simplified_covered_taxes_hkd_cents": 1650000000,
+        "net_globe_income_hkd_cents": 10000000000,
+        "adjusted_covered_taxes_hkd_cents": 1650000000,
+        "eligible_payroll_hkd_cents": 1000000000,
+        "eligible_tangible_assets_hkd_cents": 2000000000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "ird.cap112.part4aa_hkmtt_pillar2",
+        "verification_tier": "tier2_boundary_swept",
+        "fiscal_year": 2026,
+        "years_meeting_750m_eur_threshold": 4,
+        "in_pillar2_scope": true,
+        "sbie_payroll_rate_bps": 940,
+        "sbie_tangible_asset_rate_bps": 740,
+        "sbie_payroll_hkd_cents": 94000000,
+        "sbie_tangible_assets_hkd_cents": 148000000,
+        "sbie_total_hkd_cents": 242000000,
+        "cbcr_simplified_etr_threshold_bps": 1700,
+        "safe_harbour_qualified": false,
+        "safe_harbour_basis": "none",
+        "full_globe_calculation_required": true,
+        "globe_etr_floor_bps": 1650,
+        "excess_profit_hkd_cents": 9758000000,
+        "hkmtt_topup_tax_hkd_cents": 0,
+        "hkas12_current_topup_provision_hkd_cents": 0,
+        "utpr_in_force": false,
+        "portal_filing_mandatory": true,
+        "topup_tax_notification_due_months_after_fye": 6,
+        "topup_tax_return_due_months_after_fye": 15
+      }
+    },
+    {
+      "id": "hkmtt_synth_03_fy2026_10pct_etr_transitional_94_74_sbie_topup",
+      "source_type": "clean_room_synthetic",
+      "summary": "FY 2026 HK entity: HK$100M GloBE income, HK$10M tax (10% ETR), HK$50M payroll (9.4%=HK$4.7M), HK$100M assets (7.4%=HK$7.4M) -> HK$87.9M excess * 5% = HK$4,395,000 HKMTT.",
+      "tool": "hk_hkmtt_pillar2_eval",
+      "input": {
+        "fiscal_year_start_date": "2026-01-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [
+          90000000000,
+          85000000000,
+          74000000000,
+          71000000000
+        ],
+        "cbcr_safe_harbour_elected": false,
+        "net_globe_income_hkd_cents": 10000000000,
+        "adjusted_covered_taxes_hkd_cents": 1000000000,
+        "eligible_payroll_hkd_cents": 5000000000,
+        "eligible_tangible_assets_hkd_cents": 10000000000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "ird.cap112.part4aa_hkmtt_pillar2",
+        "verification_tier": "tier2_boundary_swept",
+        "fiscal_year": 2026,
+        "years_meeting_750m_eur_threshold": 2,
+        "in_pillar2_scope": true,
+        "sbie_payroll_rate_bps": 940,
+        "sbie_tangible_asset_rate_bps": 740,
+        "sbie_payroll_hkd_cents": 470000000,
+        "sbie_tangible_assets_hkd_cents": 740000000,
+        "sbie_total_hkd_cents": 1210000000,
+        "safe_harbour_qualified": false,
+        "safe_harbour_basis": "none",
+        "full_globe_calculation_required": true,
+        "globe_etr_floor_bps": 1000,
+        "excess_profit_hkd_cents": 8790000000,
+        "hkmtt_topup_tax_hkd_cents": 439500000,
+        "hkas12_current_topup_provision_hkd_cents": 439500000,
+        "utpr_in_force": false,
+        "portal_filing_mandatory": true,
+        "topup_tax_notification_due_months_after_fye": 6,
+        "topup_tax_return_due_months_after_fye": 15
+      }
+    },
+    {
+      "id": "hkmtt_synth_04_out_of_scope_only_1_of_4_preceding_years_750m",
+      "source_type": "clean_room_synthetic",
+      "summary": "MNE group with consolidated revenues >= EUR 750M in only 1 of 4 preceding FYs ([800M, 720M, 690M, 740M]): below 2-of-4 Part 4AA threshold -> out of scope, HKMTT=0, no filing.",
+      "tool": "hk_hkmtt_pillar2_eval",
+      "input": {
+        "fiscal_year_start_date": "2026-01-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [
+          80000000000,
+          72000000000,
+          69000000000,
+          74000000000
+        ],
+        "net_globe_income_hkd_cents": 5000000000,
+        "adjusted_covered_taxes_hkd_cents": 400000000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "ird.cap112.part4aa_hkmtt_pillar2",
+        "verification_tier": "tier2_boundary_swept",
+        "years_meeting_750m_eur_threshold": 1,
+        "in_pillar2_scope": false,
+        "safe_harbour_qualified": false,
+        "safe_harbour_basis": "none",
+        "full_globe_calculation_required": false,
+        "hkmtt_topup_tax_hkd_cents": 0,
+        "hkas12_current_topup_provision_hkd_cents": 0,
+        "portal_filing_mandatory": false,
+        "topup_tax_notification_due_months_after_fye": null,
+        "topup_tax_return_due_months_after_fye": null
+      }
+    },
+    {
+      "id": "hkmtt_synth_05_fy2026_cbcr_de_minimis_safe_harbour",
+      "source_type": "clean_room_synthetic",
+      "summary": "FY 2026 in-scope MNE small HK subsidiary (EUR 8M CbCR revenue < EUR 10M & EUR 600k PBT < EUR 1M, 8% tax): qualifies under De Minimis Safe Harbour (HKMTT=0); 6m/15m filings stay due.",
+      "tool": "hk_hkmtt_pillar2_eval",
+      "input": {
+        "fiscal_year_start_date": "2026-04-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [
+          85000000000,
+          81000000000,
+          70000000000,
+          68000000000
+        ],
+        "cbcr_safe_harbour_elected": true,
+        "cbcr_revenue_eur_cents": 800000000,
+        "cbcr_profit_before_tax_eur_cents": 60000000,
+        "cbcr_profit_before_tax_hkd_cents": 500000000,
+        "cbcr_simplified_covered_taxes_hkd_cents": 40000000,
+        "net_globe_income_hkd_cents": 500000000,
+        "adjusted_covered_taxes_hkd_cents": 40000000
+      },
+      "expect": {
+        "ok": true,
+        "in_pillar2_scope": true,
+        "safe_harbour_qualified": true,
+        "safe_harbour_basis": "de_minimis",
+        "full_globe_calculation_required": false,
+        "hkmtt_topup_tax_hkd_cents": 0,
+        "portal_filing_mandatory": true,
+        "topup_tax_notification_due_months_after_fye": 6,
+        "topup_tax_return_due_months_after_fye": 15
+      }
+    },
+    {
+      "id": "hkmtt_synth_06_fy2026_cbcr_routine_profits_safe_harbour",
+      "source_type": "clean_room_synthetic",
+      "summary": "FY 2026 heavy-substance HK manufacturing hub (EUR 25M rev, HK$10M CbCR PBT <= HK$12.1M 2026 SBIE, 10% tax): fails De Minimis & 17% ETR, passes Routine Profits Safe Harbour (HKMTT=0).",
+      "tool": "hk_hkmtt_pillar2_eval",
+      "input": {
+        "fiscal_year_start_date": "2026-01-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [
+          92000000000,
+          88000000000,
+          84000000000,
+          79000000000
+        ],
+        "cbcr_safe_harbour_elected": true,
+        "cbcr_revenue_eur_cents": 2500000000,
+        "cbcr_profit_before_tax_eur_cents": 120000000,
+        "cbcr_profit_before_tax_hkd_cents": 1000000000,
+        "cbcr_simplified_covered_taxes_hkd_cents": 100000000,
+        "net_globe_income_hkd_cents": 1000000000,
+        "adjusted_covered_taxes_hkd_cents": 100000000,
+        "eligible_payroll_hkd_cents": 5000000000,
+        "eligible_tangible_assets_hkd_cents": 10000000000
+      },
+      "expect": {
+        "ok": true,
+        "in_pillar2_scope": true,
+        "sbie_total_hkd_cents": 1210000000,
+        "safe_harbour_qualified": true,
+        "safe_harbour_basis": "routine_profits",
+        "full_globe_calculation_required": false,
+        "hkmtt_topup_tax_hkd_cents": 0,
+        "portal_filing_mandatory": true,
+        "topup_tax_notification_due_months_after_fye": 6,
+        "topup_tax_return_due_months_after_fye": 15
+      }
+    }
+  ]
+}

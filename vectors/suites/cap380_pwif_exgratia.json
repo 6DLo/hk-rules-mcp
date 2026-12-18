@@ -1,0 +1,169 @@
+{
+  "vectors": [
+    {
+      "id": "pwif_synth_01_post_2025_03_21_max_390k_sp_and_4_head_caps",
+      "source_type": "clean_room_synthetic",
+      "summary": "2025-03-21 layoff (HK$60k/m pay), applied 2025-05-15: HK$110k 4m arrears->HK$80k, HK$60k WILON->HK$45k, HK$390k SP->HK$295k (HK$200k+50%), HK$32k AL+SH->HK$26k; total HK$446k.",
+      "tool": "hk_pwif_insolvency_eval",
+      "input": {
+        "last_day_of_service": "2025-03-21",
+        "termination_date": "2025-03-21",
+        "application_date": "2025-05-15",
+        "one_month_wages_cents": 6000000,
+        "arrears_within_4m_prior_last_day_cents": 11000000,
+        "arrears_older_than_4m_cents": 3000000,
+        "wilon_owed_cents": 6000000,
+        "termination_entitlement_type": "severance_payment",
+        "termination_entitlement_owed_cents": 39000000,
+        "eligible_untaken_annual_leave_cents": 2200000,
+        "untaken_statutory_holidays_within_4m_cents": 1000000
+      },
+      "expect": {
+        "rule_id": "labour.cap380.pwif_exgratia_caps",
+        "verification_tier": "tier2_boundary_swept",
+        "schedule_regime": "2025-03-21_current",
+        "application_deadline_6m_date": "2025-09-21",
+        "s16_2_f_time_barred": false,
+        "lsp_excluded_from_pwif": false,
+        "severance_base_cap_cents": 20000000,
+        "pwif_arrears_of_wages_cents": 8000000,
+        "pwif_wilon_cents": 4500000,
+        "pwif_severance_payment_cents": 29500000,
+        "pwif_leave_and_holiday_cents": 2600000,
+        "total_pwif_exgratia_cents": 44600000,
+        "total_gross_owed_cents": 62200000,
+        "residual_liquidation_claim_cents": 17600000
+      }
+    },
+    {
+      "id": "pwif_synth_02_pre_2025_03_21_one_day_earlier_100k_base_sp",
+      "source_type": "clean_room_synthetic",
+      "summary": "2025-03-20 layoff (HK$30k/m pay): HK$50k 4m arrears->HK$50k, HK$60k 2m notice capped at 1m->HK$30k, HK$240k SP->HK$170k (HK$100k+50%), HK$19k AL+SH->HK$19k; total HK$269k.",
+      "tool": "hk_pwif_insolvency_eval",
+      "input": {
+        "last_day_of_service": "2025-03-20",
+        "termination_date": "2025-03-20",
+        "application_date": "2025-05-15",
+        "one_month_wages_cents": 3000000,
+        "arrears_within_4m_prior_last_day_cents": 5000000,
+        "wilon_owed_cents": 6000000,
+        "termination_entitlement_type": "severance_payment",
+        "termination_entitlement_owed_cents": 24000000,
+        "eligible_untaken_annual_leave_cents": 1500000,
+        "untaken_statutory_holidays_within_4m_cents": 400000
+      },
+      "expect": {
+        "rule_id": "labour.cap380.pwif_exgratia_caps",
+        "verification_tier": "tier2_boundary_swept",
+        "schedule_regime": "2022-06-17_to_2025-03-20",
+        "application_deadline_6m_date": "2025-09-20",
+        "s16_2_f_time_barred": false,
+        "lsp_excluded_from_pwif": false,
+        "severance_base_cap_cents": 10000000,
+        "pwif_arrears_of_wages_cents": 5000000,
+        "pwif_wilon_cents": 3000000,
+        "pwif_severance_payment_cents": 17000000,
+        "pwif_leave_and_holiday_cents": 1900000,
+        "total_pwif_exgratia_cents": 26900000,
+        "total_gross_owed_cents": 36900000,
+        "residual_liquidation_claim_cents": 10000000
+      }
+    },
+    {
+      "id": "pwif_synth_03_lsp_excluded_from_pwif_only_wages_wilon_paid",
+      "source_type": "clean_room_synthetic",
+      "summary": "2026-04-10 closure (HK$20k/m pay) with HK$180k Long Service Payment (not redundancy SP), HK$40k 4m arrears & HK$20k WILON: LSP excluded under Cap. 380 (HK$0); total PWIF HK$60k.",
+      "tool": "hk_pwif_insolvency_eval",
+      "input": {
+        "last_day_of_service": "2026-04-10",
+        "application_date": "2026-06-01",
+        "one_month_wages_cents": 2000000,
+        "arrears_within_4m_prior_last_day_cents": 4000000,
+        "wilon_owed_cents": 2000000,
+        "termination_entitlement_type": "long_service_payment",
+        "termination_entitlement_owed_cents": 18000000
+      },
+      "expect": {
+        "rule_id": "labour.cap380.pwif_exgratia_caps",
+        "verification_tier": "tier2_boundary_swept",
+        "schedule_regime": "2025-03-21_current",
+        "application_deadline_6m_date": "2026-10-10",
+        "s16_2_f_time_barred": false,
+        "lsp_excluded_from_pwif": true,
+        "severance_base_cap_cents": 20000000,
+        "pwif_arrears_of_wages_cents": 4000000,
+        "pwif_wilon_cents": 2000000,
+        "pwif_severance_payment_cents": 0,
+        "pwif_leave_and_holiday_cents": 0,
+        "total_pwif_exgratia_cents": 6000000,
+        "total_gross_owed_cents": 24000000,
+        "residual_liquidation_claim_cents": 18000000
+      }
+    },
+    {
+      "id": "pwif_synth_04_s16_2_f_over_6_month_application_time_bar",
+      "source_type": "clean_room_synthetic",
+      "summary": "Last service day 2026-01-15, PWIF application filed 2026-07-16 (6 months + 1 day later): barred by Cap. 380 s.16(2)(f) 6-month hard deadline -> HK$0 ex-gratia payout.",
+      "tool": "hk_pwif_insolvency_eval",
+      "input": {
+        "last_day_of_service": "2026-01-15",
+        "application_date": "2026-07-16",
+        "one_month_wages_cents": 3500000,
+        "arrears_within_4m_prior_last_day_cents": 7000000,
+        "wilon_owed_cents": 3500000,
+        "termination_entitlement_type": "severance_payment",
+        "termination_entitlement_owed_cents": 15000000
+      },
+      "expect": {
+        "rule_id": "labour.cap380.pwif_exgratia_caps",
+        "verification_tier": "tier2_boundary_swept",
+        "schedule_regime": "2025-03-21_current",
+        "application_deadline_6m_date": "2026-07-15",
+        "s16_2_f_time_barred": true,
+        "lsp_excluded_from_pwif": false,
+        "severance_base_cap_cents": 20000000,
+        "pwif_arrears_of_wages_cents": 0,
+        "pwif_wilon_cents": 0,
+        "pwif_severance_payment_cents": 0,
+        "pwif_leave_and_holiday_cents": 0,
+        "total_pwif_exgratia_cents": 0,
+        "total_gross_owed_cents": 25500000,
+        "residual_liquidation_claim_cents": 25500000
+      }
+    },
+    {
+      "id": "pwif_synth_05_pre_2022_06_17_historical_36k_22500_50k_10500_caps",
+      "source_type": "clean_room_synthetic",
+      "summary": "2022-06-16 layoff (pre-2022-06-17 regime): HK$50k arrears->HK$36k, HK$30k WILON->HK$22.5k, HK$150k SP->HK$100k (HK$50k+50%), HK$13k AL+SH->HK$10.5k; total HK$169k.",
+      "tool": "hk_pwif_insolvency_eval",
+      "input": {
+        "last_day_of_service": "2022-06-16",
+        "termination_date": "2022-06-16",
+        "application_date": "2022-09-01",
+        "one_month_wages_cents": 3000000,
+        "arrears_within_4m_prior_last_day_cents": 5000000,
+        "wilon_owed_cents": 3000000,
+        "termination_entitlement_type": "severance_payment",
+        "termination_entitlement_owed_cents": 15000000,
+        "eligible_untaken_annual_leave_cents": 900000,
+        "untaken_statutory_holidays_within_4m_cents": 400000
+      },
+      "expect": {
+        "rule_id": "labour.cap380.pwif_exgratia_caps",
+        "verification_tier": "tier2_boundary_swept",
+        "schedule_regime": "pre_2022-06-17",
+        "application_deadline_6m_date": "2022-12-16",
+        "s16_2_f_time_barred": false,
+        "lsp_excluded_from_pwif": false,
+        "severance_base_cap_cents": 5000000,
+        "pwif_arrears_of_wages_cents": 3600000,
+        "pwif_wilon_cents": 2250000,
+        "pwif_severance_payment_cents": 10000000,
+        "pwif_leave_and_holiday_cents": 1050000,
+        "total_pwif_exgratia_cents": 16900000,
+        "total_gross_owed_cents": 24300000,
+        "residual_liquidation_claim_cents": 7400000
+      }
+    }
+  ]
+}

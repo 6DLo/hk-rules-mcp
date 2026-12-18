@@ -1,0 +1,9 @@
+{
+  "file": "facts/new_cies_2026.json",
+  "upstream_url": "https://www.familyofficehk.gov.hk/en/new-capital-investment-entrant-scheme/index.html",
+  "authority_class": "hk_regulator_nonstatutory",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-17",
+  "sha256": "30d1efb46f9b5da5d53b4e739a0e0766699bf6ba1bd8fd02db3f0b4ac4938197",
+  "bytes": 3068
+}

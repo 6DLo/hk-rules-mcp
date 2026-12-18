@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap380_pwif_exgratia.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap380",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-17",
+  "sha256": "c870df8fd23adb15038f8c56e5d3a719d78d3f2459192a51b61b04a73b91c612",
+  "bytes": 1482
+}

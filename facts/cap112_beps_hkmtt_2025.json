@@ -1,0 +1,72 @@
+{
+  "dataset_id": "hksar-cap112-part4aa-beps-hkmtt-2025",
+  "ordinance": "Inland Revenue Ordinance (Cap. 112) Part 4AA & Schedules 61-64 (enacted 2025-06-06); HKAS 12 Pillar Two current top-up tax",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation) & Inland Revenue Department",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap112",
+  "ird_guidance_url": "https://www.ird.gov.hk/eng/tax/bus_beps.htm",
+  "retrieved_date": "2026-12-17",
+  "commencement_date": "2025-01-01",
+  "utpr_in_force": false,
+  "scope_gate": {
+    "preceding_fiscal_years_window": 4,
+    "min_qualifying_years": 2,
+    "consolidated_revenue_threshold_eur_cents": 75000000000
+  },
+  "globe_minimum_tax": {
+    "minimum_etr_bps": 1500,
+    "minimum_etr_pct": 15,
+    "bps_denominator": 10000
+  },
+  "transitional_cbcr_safe_harbour": {
+    "de_minimis_revenue_lt_eur_cents": 1000000000,
+    "de_minimis_pbt_lt_eur_cents": 100000000,
+    "simplified_etr_threshold_bps_by_year": {
+      "2025": 1600,
+      "2026": 1700
+    }
+  },
+  "filing_deadlines": {
+    "notification_due_months_after_fye": 6,
+    "return_standard_due_months_after_fye": 15,
+    "return_transition_year_due_months_after_fye": 18
+  },
+  "sbie_transitional_bps_by_year": {
+    "2025": {
+      "payroll_bps": 960,
+      "tangible_asset_bps": 760
+    },
+    "2026": {
+      "payroll_bps": 940,
+      "tangible_asset_bps": 740
+    },
+    "2027": {
+      "payroll_bps": 920,
+      "tangible_asset_bps": 720
+    },
+    "2028": {
+      "payroll_bps": 900,
+      "tangible_asset_bps": 700
+    },
+    "2029": {
+      "payroll_bps": 820,
+      "tangible_asset_bps": 660
+    },
+    "2030": {
+      "payroll_bps": 740,
+      "tangible_asset_bps": 620
+    },
+    "2031": {
+      "payroll_bps": 660,
+      "tangible_asset_bps": 580
+    },
+    "2032": {
+      "payroll_bps": 580,
+      "tangible_asset_bps": 540
+    }
+  },
+  "sbie_permanent_2033_plus_bps": {
+    "effective_from_year": 2033,
+    "payroll_bps": 500,
+    "tangible_asset_bps": 500
+  }
+}
