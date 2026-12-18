@@ -1,0 +1,82 @@
+{
+  "vectors": [
+    {
+      "id": "ird_salaries_s26z_cotenant_standard_half_ceiling",
+      "tool": "hk_tax_eval",
+      "input": {
+        "tax_type": "salaries",
+        "gross_or_profits_cents": 40000000,
+        "domestic_rent_cents": 8000000,
+        "domestic_rent_newborn": false,
+        "domestic_rent_cotenants": 2,
+        "allowances_cents": 13200000
+      },
+      "expect": {
+        "rule_id": "ird.salaries_tax.2026_27",
+        "verification_tier": "tier3_lean4_proved",
+        "capped_domestic_rent_cents": 5000000,
+        "domestic_rent_cotenants": 2,
+        "tax_payable_cents": 1906000
+      }
+    },
+    {
+      "id": "ird_salaries_s26za_newborn_three_cotenant_ceiling",
+      "tool": "hk_tax_eval",
+      "input": {
+        "tax_type": "salaries",
+        "gross_or_profits_cents": 40000000,
+        "domestic_rent_cents": 9000000,
+        "domestic_rent_newborn": true,
+        "domestic_rent_cotenants": 3,
+        "allowances_cents": 13200000
+      },
+      "expect": {
+        "rule_id": "ird.salaries_tax.2026_27",
+        "verification_tier": "tier3_lean4_proved",
+        "capped_domestic_rent_cents": 4000000,
+        "domestic_rent_cotenants": 3,
+        "tax_payable_cents": 2076000
+      }
+    },
+    {
+      "id": "ird_salaries_s26k_vhis_no_cross_person_subsidy",
+      "tool": "hk_tax_eval",
+      "input": {
+        "tax_type": "salaries",
+        "gross_or_profits_cents": 40000000,
+        "vhis_per_person_cents": [
+          900000,
+          500000,
+          800000
+        ],
+        "allowances_cents": 13200000
+      },
+      "expect": {
+        "rule_id": "ird.salaries_tax.2026_27",
+        "verification_tier": "tier3_lean4_proved",
+        "capped_vhis_cents": 2100000,
+        "tax_payable_cents": 2399000
+      }
+    },
+    {
+      "id": "ird_salaries_combined_qdap_tvc_60k_and_self_edu_100k",
+      "tool": "hk_tax_eval",
+      "input": {
+        "tax_type": "salaries",
+        "gross_or_profits_cents": 60000000,
+        "mpf_paid_cents": 1800000,
+        "qdap_cents": 4000000,
+        "tvc_cents": 3500000,
+        "self_education_cents": 12000000,
+        "allowances_cents": 14500000
+      },
+      "expect": {
+        "rule_id": "ird.salaries_tax.2026_27",
+        "verification_tier": "tier3_lean4_proved",
+        "capped_qdap_tvc_cents": 6000000,
+        "capped_self_education_cents": 10000000,
+        "tax_payable_cents": 2909000
+      }
+    }
+  ]
+}

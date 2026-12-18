@@ -337,9 +337,8 @@ def test_qmas_general_points_test_matches_lean(lean: Any) -> None:
             assert py["verification_tier"] == TIER3
 
 
-def test_visa_receipts_with_university_lookup_are_not_tier3(lean: Any) -> None:
-    # The Aggregate List lookup is Python-only, so those receipts must not claim tier 3; the category
-    # decision itself still matches Lean once the resolved university flag is fed in.
+def test_visa_receipts_with_university_lookup_match_lean_tier3(lean: Any) -> None:
+    # Issue #77 embeds the full 206-institution ImmD Aggregate List + delisting/branch exclusions in Lean 4.36.0.
     py = execute_tool(
         "hk_visa_eval",
         {
@@ -347,12 +346,28 @@ def test_visa_receipts_with_university_lookup_are_not_tier3(lean: Any) -> None:
             "annual_income_cents": 0,
             "university_name": "University of Oxford",
             "graduated_within_5_years": True,
+            "application_date": "2026-12-13",
         },
     )
-    assert py["verification_tier"] != TIER3
-    uni_flag = "1" if py["ttps_bachelor_institution_eligible"] else "0"
-    ln = lean(["visa", "ttps", "0", uni_flag, "1", "0"])
-    _assert_same(py, ln, ("eligible", "category", "initial_stay_months"), "ttps+university")
+    assert py["verification_tier"] == TIER3
+    ln = lean(["visa-uni", "ttps", "University of Oxford", "none", "0", "2026-12-13", "0", "0", "1", "0"])
+    _assert_same(
+        py,
+        ln,
+        (
+            "eligible",
+            "category",
+            "initial_stay_months",
+            "university_verified",
+            "ttps_bachelor_institution_eligible",
+            "qmas_postgrad_institution_eligible",
+            "matched_university_en",
+            "matched_university_zh",
+            "university_exclusion_reason",
+            "lean_theorems",
+        ),
+        "ttps+university",
+    )
 
 
 # --- Cap. 622 NAR1 through the deadline tool ----------------------------------------------------------

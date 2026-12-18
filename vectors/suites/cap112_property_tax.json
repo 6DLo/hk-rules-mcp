@@ -14,7 +14,7 @@
       },
       "expect": {
         "rule_id": "ird.property_tax.vs_pa_2026",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "year_of_assessment": "2025/26",
         "personal_allowances_cents": 13200000,
         "assessable_value_after_rates_cents": 34500000,

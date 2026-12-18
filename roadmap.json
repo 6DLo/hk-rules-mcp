@@ -266,7 +266,7 @@
       "cap": "Cap. 112",
       "effective": "2025/26",
       "status": "live",
-      "tier": "Tier 1 · Official Vectors",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "IRD Shared-Cap Deductions (QDAP + TVC / VHIS / Domestic Rent)",
       "title_zh": "稅務局共用扣稅上限（合資格延期年金與強積金可扣稅自願性供款 / 自願醫保 / 住宅租金）",
       "summary_en": "Computes optimal allocation under the HK$60,000 combined QDAP + TVC cap, HK$8,000 VHIS per insured person, and HK$100,000/HK$120,000 domestic rent deductions.",
@@ -275,11 +275,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "ref_id": "ref-tax",
       "tool": "tax",
       "mcp_tool": "hk_tax_eval"
@@ -350,7 +348,7 @@
       "cap": "Cap. 112",
       "effective": "2025/26",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Property Tax (15% on 80% Net Assessable Value) vs. Personal Assessment",
       "title_zh": "《稅務條例》物業稅（淨租值 80% 按 15% 徵稅）及個人入息課稅比較",
       "summary_en": "Applies the 20% statutory repairs/outgoings allowance after rates deduction at 15% and compares against Personal Assessment with mortgage interest.",
@@ -359,11 +357,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs apply 15% directly to gross rent or deduct mortgage interest under Property Tax instead of routing mortgage interest exclusively through Personal Assessment.",
       "trap_zh": "大模型常直接對總租金徵收 15% 物業稅而漏扣 20% 法定修葺免稅額，或誤在物業稅（而非個人入息課稅）內扣除按揭利息。",
       "source_hint": "https://www.ird.gov.hk/eng/tax/ind_ptc.htm",
@@ -517,7 +513,7 @@
       "cap": "ImmD",
       "effective": "2026",
       "status": "live",
-      "tier": "Tier 1 · Official Vectors",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Eligible-University Snapshot & Extension Exclusion",
       "title_zh": "入境處合資格大學名單快照及非全日制課程排除規則",
       "summary_en": "Pins the ImmD TTPS aggregate list of 206 eligible institutions with 2026-01-01 delisting cutoffs and excludes continuing-education or non-full-time affiliates.",
@@ -526,11 +522,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "ref_id": "ref-visa",
       "tool": "visa",
       "mcp_tool": "hk_visa_eval"
@@ -541,7 +535,7 @@
       "cap": "Cap. 115",
       "effective": "2026",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "7-Year Continuous Ordinary Residence Day-Counter & Visa Extension Window",
       "title_zh": "《入境條例》連續通常居住滿 7 年核實日數及續簽申請窗口",
       "summary_en": "Tracks continuous ordinary-residence start dates, 28-day pre-expiry extension filing windows, and absence-duration flags under Schedule 1 of Cap. 115.",
@@ -550,11 +544,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs treat 7 years as 2,555 calendar days without checking leap-year boundaries, non-ordinary-residence periods (e.g. FDH), or 28-day application windows.",
       "trap_zh": "大模型常單純以 2,555 日推算 7 年而忽略閏年邊界、非通常居住身分（如外傭）及屆滿前 28 日遞交期限。",
       "source_hint": "https://www.immd.gov.hk/eng/services/roa/eligible.html",

@@ -7,7 +7,9 @@
       "input": {
         "scheme": "prh",
         "household_size": 1,
-        "earner_monthly_gross_incomes_cents": [1390000],
+        "earner_monthly_gross_incomes_cents": [
+          1390000
+        ],
         "net_asset_cents": 20000000,
         "application_date": "2026-04-01"
       },
@@ -44,7 +46,10 @@
       "input": {
         "scheme": "hos_white_form",
         "household_size": 3,
-        "earner_monthly_gross_incomes_cents": [3150000, 3150000],
+        "earner_monthly_gross_incomes_cents": [
+          3150000,
+          3150000
+        ],
         "net_asset_cents": 123000000,
         "owns_hk_domestic_property": false
       },
@@ -339,7 +344,7 @@
         "application_date": "2026-12-13"
       },
       "expect": {
-        "verification_tier": "tier1_official_vectors",
+        "verification_tier": "tier3_lean4_proved",
         "eligible": true,
         "category": "Category B",
         "initial_stay_months": 24,
@@ -359,7 +364,7 @@
         "application_date": "2026-12-13"
       },
       "expect": {
-        "verification_tier": "tier1_official_vectors",
+        "verification_tier": "tier3_lean4_proved",
         "eligible": true,
         "category": "Category B",
         "initial_stay_months": 24,
@@ -380,7 +385,7 @@
         "application_date": "2026-12-13"
       },
       "expect": {
-        "verification_tier": "tier1_official_vectors",
+        "verification_tier": "tier3_lean4_proved",
         "eligible": false,
         "category": "Ineligible",
         "initial_stay_months": 0,
@@ -400,7 +405,7 @@
         "application_date": "2026-12-13"
       },
       "expect": {
-        "verification_tier": "tier1_official_vectors",
+        "verification_tier": "tier3_lean4_proved",
         "eligible": false,
         "category": "Ineligible",
         "initial_stay_months": 0,
@@ -418,7 +423,7 @@
         "application_date": "2026-03-01"
       },
       "expect": {
-        "verification_tier": "tier1_official_vectors",
+        "verification_tier": "tier3_lean4_proved",
         "eligible": false,
         "category": "Ineligible",
         "initial_stay_months": 0,
@@ -436,7 +441,7 @@
         "application_date": "2025-12-15"
       },
       "expect": {
-        "verification_tier": "tier1_official_vectors",
+        "verification_tier": "tier3_lean4_proved",
         "eligible": true,
         "category": "Category B",
         "initial_stay_months": 24,
@@ -451,11 +456,24 @@
         "scheme": "qmas",
         "university_name": "INSEAD",
         "qmas_prerequisites_all_met": true,
-        "qmas_criteria_flags": [true, true, false, true, true, true, false, true, false, false, false, false],
+        "qmas_criteria_flags": [
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          false,
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
         "application_date": "2026-12-13"
       },
       "expect": {
-        "verification_tier": "tier1_official_vectors",
+        "verification_tier": "tier3_lean4_proved",
         "eligible": true,
         "criteria_met": 6,
         "university_verified": true,
@@ -474,7 +492,7 @@
         "application_date": "2026-12-13"
       },
       "expect": {
-        "verification_tier": "tier1_official_vectors",
+        "verification_tier": "tier3_lean4_proved",
         "eligible": false,
         "category": "Ineligible",
         "initial_stay_months": 0,
@@ -637,7 +655,7 @@
       "expect": {
         "tax_payable_cents": 208000,
         "capped_domestic_rent_cents": 10000000,
-        "verification_tier": "tier1_official_vectors"
+        "verification_tier": "tier3_lean4_proved"
       }
     },
     {
@@ -653,7 +671,7 @@
       "expect": {
         "tax_payable_cents": 96000,
         "capped_domestic_rent_cents": 12000000,
-        "verification_tier": "tier1_official_vectors"
+        "verification_tier": "tier3_lean4_proved"
       }
     }
   ]

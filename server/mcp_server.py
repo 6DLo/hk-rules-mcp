@@ -739,6 +739,16 @@ TOOLS: list[dict[str, Any]] = [
                 "self_education_cents": {"type": "integer", "minimum": 0},
                 "domestic_rent_cents": {"type": "integer", "minimum": 0},
                 "domestic_rent_newborn": {"type": "boolean"},
+                "domestic_rent_cotenants": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 16,
+                    "default": 1,
+                    "description": (
+                        "For salaries: number of co-tenants sharing the domestic tenancy under Cap. 112 s.26Z(1) "
+                        "(scales the HK$100,000 / HK$120,000 ceiling to floor(base_cap / N); 1..16, default 1)."
+                    ),
+                },
                 "two_tier_elected": {
                     "type": "boolean",
                     "description": "For profits_corp: whether connected-entity two-tiered 8.25% election applies.",
@@ -1829,7 +1839,10 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         self_edu = _req_int(arguments, "self_education_cents", default=0)
         rent = _req_int(arguments, "domestic_rent_cents", default=0)
         rent_newborn = _req_bool(arguments, "domestic_rent_newborn", default=False)
-        tax_res = engine.eval_tax(kind, gross, mpf, ded, allow, two_tier, qdap, tvc, vhis, self_edu, rent, rent_newborn)
+        rent_cotenants = _req_int(arguments, "domestic_rent_cotenants", default=1, min_val=1, max_val=16)
+        tax_res = engine.eval_tax(
+            kind, gross, mpf, ded, allow, two_tier, qdap, tvc, vhis, self_edu, rent, rent_newborn, rent_cotenants
+        )
         if kind == "salaries":
             tax_res["allowances_cents"] = allow
             tax_res["default_basic_allowance_applied"] = default_allowance_ya is not None

@@ -1171,7 +1171,7 @@ def test_immd_eligible_universities_snapshot_and_exclusions() -> None:
                     "application_date": "2026-12-13",
                 },
             )
-            assert q_res["verification_tier"] == "tier1_official_vectors"
+            assert q_res["verification_tier"] == "tier3_lean4_proved"
             assert q_res["university_verified"] is True, f"False negative on QMAS official entry: {name_en}"
             assert q_res["qmas_postgrad_institution_eligible"] is True
             assert q_res["university_exclusion_reason"] is None, f"False-positive exclusion on {name_en}"
@@ -1188,7 +1188,7 @@ def test_immd_eligible_universities_snapshot_and_exclusions() -> None:
                     "application_date": "2026-12-13",
                 },
             )
-            assert t_res["verification_tier"] == "tier1_official_vectors"
+            assert t_res["verification_tier"] == "tier3_lean4_proved"
             assert t_res["matched_university_en"] == name_en
             if inst["ttps_bachelor_eligible"]:
                 assert t_res["eligible"] is True

@@ -22,7 +22,7 @@
       },
       "expect": {
         "rule_id": "cap115.sch1.ordinary_residence_7yr",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "qualifying_streak_start_date": "2019-11-01",
         "seven_year_anniversary_date": "2026-11-01",
         "has_completed_7_years": true,

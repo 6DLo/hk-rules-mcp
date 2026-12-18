@@ -1174,6 +1174,7 @@ def eval_tax(
     self_education: int = 0,
     domestic_rent: int = 0,
     domestic_rent_newborn: bool = False,
+    domestic_rent_cotenants: int = 1,
 ) -> dict[str, Any]:
     if vhis is None:
         vhis = []
@@ -1181,14 +1182,22 @@ def eval_tax(
         raise ValueError(f"Unsupported tax_type: {kind!r}")
     if gross < 0 or mpf < 0 or ded < 0 or allow < 0 or qdap < 0 or tvc < 0 or self_education < 0 or domestic_rent < 0:
         raise ValueError("Tax income, deductions, MPF, and allowances must be non-negative.")
+    if len(vhis) > 32:
+        raise ValueError("vhis_per_person_cents list length cannot exceed 32.")
     if any(v < 0 for v in vhis):
         raise ValueError("VHIS premiums must be non-negative.")
+    if (
+        isinstance(domestic_rent_cotenants, bool)
+        or not isinstance(domestic_rent_cotenants, int)
+        or not (1 <= domestic_rent_cotenants <= 16)
+    ):
+        raise ValueError("domestic_rent_cotenants must be an integer between 1 and 16.")
     if kind == "salaries":
         mpf_ded = mpf if mpf <= 1_800_000 else 1_800_000
         capped_qdap_tvc = min(qdap + tvc, 6_000_000)
         capped_vhis = sum(min(v, 800_000) for v in vhis)
         capped_self_edu = min(self_education, 10_000_000)
-        rent_cap = 12_000_000 if domestic_rent_newborn else 10_000_000
+        rent_cap = (12_000_000 if domestic_rent_newborn else 10_000_000) // domestic_rent_cotenants
         capped_rent = min(domestic_rent, rent_cap)
         net_inc = max(0, gross - (mpf_ded + ded + capped_qdap_tvc + capped_vhis + capped_self_edu + capped_rent))
         nci = max(0, net_inc - allow)
@@ -1209,14 +1218,11 @@ def eval_tax(
             std = 75_000_000 + ((net_inc - 500_000_000) * 16) // 100
 
         payable = prog if prog <= std else std
-        
-        is_tier1 = qdap > 0 or tvc > 0 or any(v > 0 for v in vhis) or self_education > 0 or domestic_rent > 0 or domestic_rent_newborn
-        tier = "tier1_official_vectors" if is_tier1 else "tier3_lean4_proved"
-        
+
         return {
             "ok": True,
             "rule_id": "ird.salaries_tax.2026_27",
-            "verification_tier": tier,
+            "verification_tier": "tier3_lean4_proved",
             "regime_applied": "IRD 2025/26 & 2026/27 Salaries Tax (lower of 2%-17% progressive vs 15%/16% standard)",
             "tax_payable_cents": payable,
             "tax_payable_hkd": format_hkd(payable),
@@ -1227,9 +1233,14 @@ def eval_tax(
             "capped_vhis_cents": capped_vhis,
             "capped_self_education_cents": capped_self_edu,
             "capped_domestic_rent_cents": capped_rent,
+            "domestic_rent_cotenants": domestic_rent_cotenants,
             "lean_theorems": [
                 "HKRules.Rules.IRD.Tax2026.salaries_tax_never_exceeds_standard_rate",
                 "HKRules.Rules.IRD.Tax2026.salaries_progressive_monotone",
+                "HKRules.Rules.IRD.SalariesDeductions.vhis_per_person_no_cross_subsidy",
+                "HKRules.Rules.IRD.SalariesDeductions.s26x_domestic_rent_newborn_and_cotenant_ceiling",
+                "HKRules.Rules.IRD.SalariesDeductions.s26za_newborn_ceiling_dominates_standard",
+                "HKRules.Rules.IRD.SalariesDeductions.concessionary_deductions_monotone_reduce_salaries_tax",
             ],
         }
 
@@ -1349,7 +1360,13 @@ def eval_property_tax(
     res: dict[str, Any] = {
         "ok": True,
         "rule_id": "ird.property_tax.vs_pa_2026",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
+        "lean_theorems": [
+            "HKRules.Rules.IRD.PropertyTax2026.s42_1_pa_mortgage_interest_clamped_to_nav",
+            "HKRules.Rules.IRD.PropertyTax2026.property_vs_pa_recommended_election_optimal",
+            "HKRules.Rules.IRD.PropertyTax2026.s5b_nav_and_standalone_property_tax_monotone",
+            "HKRules.Rules.IRD.PropertyTax2026.high_earner_5m_standard_rate_separate_dominates_zero_interest",
+        ],
         "year_of_assessment": year_of_assessment,
         "personal_allowances_cents": resolved_allowances_cents,
         "regime_applied": (
@@ -2225,7 +2242,14 @@ def eval_pr_7yr(
     res: dict[str, Any] = {
         "ok": True,
         "rule_id": "cap115.sch1.ordinary_residence_7yr",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
+        "lean_theorems": [
+            "HKRules.Rules.ImmD.OrdinaryResidence7Yr.seven_year_anniversary_exceeds_2555_days",
+            "HKRules.Rules.ImmD.OrdinaryResidence7Yr.s2_4_excluded_stays_never_contribute_or_bridge",
+            "HKRules.Rules.ImmD.OrdinaryResidence7Yr.para_2d_implies_para_2b_and_requires_immediate_precedence",
+            "HKRules.Rules.ImmD.OrdinaryResidence7Yr.rop145_flag_iff_clamped_absence_gt_180",
+            "HKRules.Rules.ImmD.OrdinaryResidence7Yr.talent_3m_window_strictly_wider_than_28d_standard",
+        ],
         "evaluation_date_used": eval_iso,
         "paragraph_mode": paragraph_mode,
         "regime_applied": (
@@ -2304,7 +2328,7 @@ def eval_visa(
             res_ttps: dict[str, Any] = {
                 "ok": True,
                 "rule_id": "immd.ttps.eligibility",
-                "verification_tier": "tier1_official_vectors",
+                "verification_tier": "tier3_lean4_proved",
                 "regime_applied": (
                     "ImmD Top Talent Pass Scheme (Cat A HK$2.5M 36m / Cat B & C 24m "
                     "+ Aggregate List & branch-arm verification)"
@@ -2319,7 +2343,13 @@ def eval_visa(
                 "matched_university_en": university_resolution["matched_university_en"],
                 "matched_university_zh": university_resolution["matched_university_zh"],
                 "university_exclusion_reason": university_resolution["ttps_exclusion_reason"],
-                "lean_theorems": ["HKRules.Rules.ImmD.TalentVisas.ttps_catA_grants_36m_without_degree"],
+                "lean_theorems": [
+                    "HKRules.Rules.ImmD.TalentVisas.ttps_catA_grants_36m_without_degree",
+                    "HKRules.Rules.ImmD.EligibleUniversities.snapshot_206_partition_invariants",
+                    "HKRules.Rules.ImmD.EligibleUniversities.honorary_and_branch_exclusions_override_active_match",
+                    "HKRules.Rules.ImmD.EligibleUniversities.delisting_2026_01_01_date_gate_soundness",
+                    "HKRules.Rules.ImmD.EligibleUniversities.qmas_ineligible_uni_clears_c2_c3_and_ttps_catA_invariance",
+                ],
             }
             if university_resolution["ttps_warning"] is not None:
                 res_ttps["stale_weight_warning"] = university_resolution["ttps_warning"]
@@ -2360,7 +2390,7 @@ def eval_visa(
         res_qmas: dict[str, Any] = {
             "ok": True,
             "rule_id": "immd.qmas.gpt12",
-            "verification_tier": "tier1_official_vectors",
+            "verification_tier": "tier3_lean4_proved",
             "regime_applied": (
                 "ImmD Enhanced QMAS General Points Test (6-of-12 criteria threshold "
                 "+ Aggregate List & branch-arm verification)"
@@ -2376,7 +2406,13 @@ def eval_visa(
             "matched_university_zh": university_resolution["matched_university_zh"],
             "university_exclusion_reason": university_resolution["qmas_exclusion_reason"],
             "qmas_academic_criteria_overridden": overridden,
-            "lean_theorems": ["HKRules.Rules.ImmD.TalentVisas.qmas_score_bounded"],
+            "lean_theorems": [
+                "HKRules.Rules.ImmD.TalentVisas.qmas_score_bounded",
+                "HKRules.Rules.ImmD.EligibleUniversities.snapshot_206_partition_invariants",
+                "HKRules.Rules.ImmD.EligibleUniversities.honorary_and_branch_exclusions_override_active_match",
+                "HKRules.Rules.ImmD.EligibleUniversities.delisting_2026_01_01_date_gate_soundness",
+                "HKRules.Rules.ImmD.EligibleUniversities.qmas_ineligible_uni_clears_c2_c3_and_ttps_catA_invariance",
+            ],
         }
         qmas_warn = university_resolution["qmas_warning"]
         if qmas_warn is None and overridden:

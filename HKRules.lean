@@ -27,6 +27,10 @@ import HKRules.Rules.Cap57.LeaveAndSmw
 import HKRules.Rules.SFC.FrrCapital
 import HKRules.Rules.Cap282.EmployeesComp
 import HKRules.Rules.SFC.PiPrivatePlacement
+import HKRules.Rules.ImmD.EligibleUniversities
+import HKRules.Rules.ImmD.OrdinaryResidence7Yr
+import HKRules.Rules.IRD.SalariesDeductions
+import HKRules.Rules.IRD.PropertyTax2026
 
 /-!
   Root library entrypoint importing every verified Hong Kong statutory module.

@@ -310,12 +310,18 @@ def test_emit_pages_live_tier1_tier2_lean4_links_and_tier3_exclusion(
     )
     assert "Open Schedule ↓" in ded_default
     assert "Calculator →" in ded_default
-    assert "https://github.com/DUCKJAIII/hk-rules-mcp/issues/89" in ded_default
-    assert "<span class='lang-en'>Lean 4 #89 ↗</span><span class='lang-zh'>Lean 4 #89 ↗</span>" in ded_default
+    assert "Live · Tier 3" in ded_default
+    assert "Prove in Lean 4 ↗" not in ded_default
+    assert "Lean 4 #" not in ded_default
 
     # B. Partial overlay verifies both mapped (#72) and unmapped (Prove in Lean 4 ↗) live Tier 1/2 cards + Tier 3 exclusion
     base_roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
     custom_roadmap = copy.deepcopy(base_roadmap)
+    for m in custom_roadmap["modules"]:
+        if m["id"] == "cap112_deductions":
+            m["tier"] = "Tier 1 · Official Vectors"
+            m["stages"]["lean4"] = "open"
+            m["needs_roles"] = ["lean4"]
     if not any(p["id"] == "agent_economics" for p in custom_roadmap["pillars"]):
         custom_roadmap["pillars"].append(
             {

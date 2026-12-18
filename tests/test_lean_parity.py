@@ -2033,3 +2033,401 @@ def test_cap571d_pi_private_placement_python_vs_lean_parity() -> None:
                     min_sub=min_sub,
                     total_offer=tot,
                 )
+
+
+def test_immd_unis_python_vs_lean_parity() -> None:
+    facts_doc = json.loads((REPO_ROOT / "facts" / "immd_eligible_universities.json").read_text(encoding="utf-8"))
+
+    def _assert_uni_visa(
+        *,
+        scheme: str,
+        uni_name: str | None = None,
+        unit: str | None = None,
+        is_branch: bool = False,
+        app_date: str = "2026-12-13",
+        income: int = 0,
+        has_uni_flag: bool = False,
+        grad_5y: bool = False,
+        work_exp: int = 4,
+        qmas_prereqs: bool = True,
+        qmas_flags: list[bool] | None = None,
+    ) -> dict[str, Any]:
+        flags = list(qmas_flags) if qmas_flags is not None else [True] * 6 + [False] * 6
+        uni_res = engine.resolve_immd_university(
+            facts_doc,
+            university_name=uni_name,
+            awarding_unit_or_campus=unit,
+            is_continuing_ed_or_branch_arm=is_branch,
+            application_date=app_date,
+        )
+        py = engine.eval_visa(
+            scheme,
+            annual_income_cents=income,
+            has_eligible_uni=has_uni_flag,
+            graduated_within_5y=grad_5y,
+            work_exp_years=work_exp,
+            qmas_prereqs_met=qmas_prereqs,
+            qmas_flags=flags,
+            university_resolution=uni_res,
+        )
+        py.pop("fact_provenance", None)
+
+        uni_arg = uni_name if uni_name is not None else "none"
+        unit_arg = unit if unit is not None else "none"
+        br_arg = "1" if is_branch else "0"
+        if scheme == "ttps":
+            a_s, b_s, c_s, d_s = (
+                str(income),
+                "1" if has_uni_flag else "0",
+                "1" if grad_5y else "0",
+                str(work_exp),
+            )
+        else:
+            mask = sum((1 << idx) for idx, bit in enumerate(flags[:12]) if bit)
+            a_s, b_s, c_s, d_s = ("1" if qmas_prereqs else "0", str(mask), "0", "0")
+
+        ln = invoke_lean(["visa-uni", scheme, uni_arg, unit_arg, br_arg, app_date, a_s, b_s, c_s, d_s])
+        assert py == ln, (scheme, uni_name, unit, is_branch, app_date, income, flags)
+        assert py["verification_tier"] == "tier3_lean4_proved"
+        return ln
+
+    # 1. All 206 active institutions (English, optional Chinese, "The " prefix, and QMAS-only schools on both ttps & qmas)
+    for idx, inst in enumerate(facts_doc["institutions"]):
+        _assert_uni_visa(scheme="ttps", uni_name=inst["name_en"], work_exp=4)
+        if inst.get("name_zh"):
+            _assert_uni_visa(scheme="qmas", uni_name=inst["name_zh"])
+        if idx < 12 or not inst["ttps_bachelor_eligible"]:
+            _assert_uni_visa(scheme="ttps", uni_name=f"The {inst['name_en']}", grad_5y=True, work_exp=1)
+            _assert_uni_visa(scheme="qmas", uni_name=inst["name_en"])
+
+    # 2. Every canonical alias in engine.IMMD_CANONICAL_ALIASES
+    for alias in sorted(engine.IMMD_CANONICAL_ALIASES.keys()):
+        _assert_uni_visa(scheme="ttps", uni_name=alias, work_exp=3)
+
+    # 3. All 4 delisted institutions across 2025-12-31 vs 2026-01-01 and 2026-12-14
+    for d_inst in facts_doc["delisted_institutions"]:
+        for app_dt in ("2025-12-31", "2026-01-01", "2026-12-14"):
+            _assert_uni_visa(scheme="ttps", uni_name=d_inst["name_en"], app_date=app_dt, work_exp=4)
+            _assert_uni_visa(scheme="qmas", uni_name=d_inst.get("name_zh") or d_inst["name_en"], app_date=app_dt)
+
+    # 4. All 8 official university vectors in vectors/official_test_vectors.json
+    off_doc = json.loads((REPO_ROOT / "vectors" / "official_test_vectors.json").read_text(encoding="utf-8"))
+    for vec in off_doc["vectors"]:
+        inp = vec["input"]
+        if vec["tool"] == "hk_visa_eval" and (
+            "university_name" in inp
+            or "awarding_unit_or_campus" in inp
+            or "is_continuing_ed_or_branch_arm" in inp
+        ):
+            ln_v = _assert_uni_visa(
+                scheme=inp["scheme"],
+                uni_name=inp.get("university_name"),
+                unit=inp.get("awarding_unit_or_campus"),
+                is_branch=inp.get("is_continuing_ed_or_branch_arm", False),
+                app_date=inp.get("application_date", "2026-12-13"),
+                income=inp.get("annual_income_cents", 0),
+                has_uni_flag=inp.get("has_eligible_uni_bachelor", False),
+                grad_5y=inp.get("graduated_within_5_years", False),
+                work_exp=inp.get("work_experience_years", 0),
+                qmas_prereqs=inp.get("qmas_prerequisites_all_met", True),
+                qmas_flags=inp.get("qmas_criteria_flags"),
+            )
+            for ek, ev in vec["expect"].items():
+                assert ln_v[ek] == ev, (vec["id"], ek)
+
+    # 5. Honorary vs branch-arm precedence, Cat A invariance, and QMAS c2/c3 score override (7->5 vs 8->6)
+    for unit_trap in (
+        "HKU SPACE",
+        "CUSCS",
+        "PolyU SPEED",
+        "CityU SCOPE",
+        "Harvard Extension School",
+        "專業進修學院",
+        "深圳分校",
+        "函授學位",
+        "Doctor of Laws honoris causa",
+        "榮譽博士",
+        "名誉硕士",
+    ):
+        _assert_uni_visa(scheme="ttps", uni_name="University of Hong Kong", unit=unit_trap, work_exp=5)
+        _assert_uni_visa(
+            scheme="ttps",
+            uni_name="University of Hong Kong",
+            unit=unit_trap,
+            income=250_000_000,
+            work_exp=0,
+        )
+    # QMAS c2 + c3 academic criteria overridden when institution is ineligible: 7->5 (ineligible) vs 8->6 (eligible)
+    flags_7 = [True, True, True, True, True, True, True, False, False, False, False, False]
+    flags_8 = [True, True, True, True, True, True, True, True, False, False, False, False]
+    r7 = _assert_uni_visa(scheme="qmas", uni_name="Unlisted Metro College", qmas_flags=flags_7)
+    assert r7["criteria_met"] == 5 and r7["eligible"] is False and r7["qmas_academic_criteria_overridden"] is True
+    r8 = _assert_uni_visa(scheme="qmas", uni_name="Unlisted Metro College", qmas_flags=flags_8)
+    assert r8["criteria_met"] == 6 and r8["eligible"] is True and r8["qmas_academic_criteria_overridden"] is True
+
+
+def test_immd_pr_7yr_python_vs_lean_parity() -> None:
+    def _assert_pr7yr(
+        *,
+        paragraph_mode: str = "para_2b_chinese_citizen",
+        evaluation_date_iso: str,
+        residence_periods: list[dict[str, str]],
+        absence_periods: list[dict[str, str]] | None = None,
+        expiry_iso: str | None = None,
+    ) -> dict[str, Any]:
+        abs_list = list(absence_periods) if absence_periods is not None else []
+        py = engine.eval_pr_7yr(
+            residence_periods=residence_periods,
+            absence_periods=abs_list,
+            evaluation_date=evaluation_date_iso,
+            current_limit_of_stay_expiry=expiry_iso,
+            paragraph_mode=paragraph_mode,
+        )
+        res_csv = ",".join(f"{p['start_date']}:{p['end_date']}:{p['stay_category']}" for p in residence_periods)
+        abs_csv = ",".join(f"{a['departure_date']}:{a['return_date']}" for a in abs_list) if abs_list else "none"
+        exp_arg = expiry_iso if expiry_iso is not None else "none"
+        ln = invoke_lean(["pr7yr", paragraph_mode, evaluation_date_iso, res_csv, abs_csv, exp_arg])
+        assert py == ln, (paragraph_mode, evaluation_date_iso, residence_periods, abs_list, expiry_iso)
+        assert py["verification_tier"] == "tier3_lean4_proved"
+        return ln
+
+    # 1. All 4 official vectors in vectors/suites/immd_pr_7yr.json
+    suite = json.loads((REPO_ROOT / "vectors" / "suites" / "immd_pr_7yr.json").read_text(encoding="utf-8"))
+    for vec in suite["vectors"]:
+        inp = vec["input"]
+        ln_v = _assert_pr7yr(
+            paragraph_mode=inp.get("paragraph_mode", "para_2d_non_chinese"),
+            evaluation_date_iso=inp["evaluation_date"],
+            residence_periods=inp["residence_periods"],
+            absence_periods=inp.get("absence_periods"),
+            expiry_iso=inp.get("current_limit_of_stay_expiry"),
+        )
+        for ek, ev in vec["expect"].items():
+            assert ln_v[ek] == ev, (vec["id"], ek)
+
+    # 2. 2555 vs 2556 vs 2557 calendar-day leap-year cliffs (including Feb 29 -> Feb 28 clamping)
+    for start_iso, end_dates in (
+        ("2020-02-29", ("2027-02-27", "2027-02-28", "2027-03-01")),
+        ("2019-03-01", ("2026-02-27", "2026-02-28", "2026-03-01")),
+        ("2018-01-01", ("2024-12-30", "2024-12-31", "2025-01-01")),
+    ):
+        for eval_dt in end_dates:
+            _assert_pr7yr(
+                evaluation_date_iso=eval_dt,
+                residence_periods=[{"start_date": start_iso, "end_date": eval_dt, "stay_category": "ttps"}],
+            )
+
+    # 3. Adjacent (+1d) vs gapped (+2d) vs s.2(4)-interrupted spans under Para 2(b) vs Para 2(d)
+    for para in ("para_2b_chinese_citizen", "para_2d_non_chinese"):
+        # Adjacent spans merge
+        _assert_pr7yr(
+            paragraph_mode=para,
+            evaluation_date_iso="2026-06-01",
+            residence_periods=[
+                {"start_date": "2019-05-01", "end_date": "2022-05-01", "stay_category": "student"},
+                {"start_date": "2022-05-02", "end_date": "2026-05-15", "stay_category": "iang"},
+            ],
+        )
+        # 2-day gap bridged by s.2(4) visitor/FDH does NOT merge
+        for s24_cat in ("foreign_domestic_helper", "imported_worker", "visitor", "consular"):
+            _assert_pr7yr(
+                paragraph_mode=para,
+                evaluation_date_iso="2026-06-01",
+                residence_periods=[
+                    {"start_date": "2019-01-01", "end_date": "2022-05-01", "stay_category": "gep"},
+                    {"start_date": "2022-05-02", "end_date": "2022-06-01", "stay_category": s24_cat},
+                    {"start_date": "2022-06-02", "end_date": "2026-06-01", "stay_category": "qmas"},
+                ],
+            )
+
+    # 4. ROP145 179d / 180d / 181d clamped absence boundaries & 3-month vs 28-day extension windows
+    for ret_iso in ("2023-06-29", "2023-06-30", "2023-07-01"):  # from 2023-01-01: 179d, 180d, 181d
+        _assert_pr7yr(
+            evaluation_date_iso="2026-11-01",
+            residence_periods=[{"start_date": "2019-11-01", "end_date": "2026-11-01", "stay_category": "ttps"}],
+            absence_periods=[{"departure_date": "2023-01-01", "return_date": ret_iso}],
+        )
+    for cat in ("ttps", "qmas", "student", "dependant"):
+        for eval_dt in ("2024-10-31", "2024-11-01", "2026-08-31", "2026-09-01", "2026-11-02", "2026-11-30", "2026-12-01"):
+            _assert_pr7yr(
+                evaluation_date_iso=eval_dt,
+                residence_periods=[{"start_date": "2022-12-01", "end_date": "2026-11-30", "stay_category": cat}],
+                expiry_iso="2026-11-30",
+            )
+
+
+def test_cap112_deductions_python_vs_lean_parity() -> None:
+    def _assert_ded(
+        *,
+        gross: int,
+        mpf: int = 0,
+        ded: int = 0,
+        allow: int = 13_200_000,
+        qdap: int = 0,
+        tvc: int = 0,
+        vhis: list[int] | None = None,
+        self_edu: int = 0,
+        rent: int = 0,
+        newborn: bool = False,
+        cotenants: int = 1,
+    ) -> dict[str, Any]:
+        vhis_list = list(vhis) if vhis is not None else []
+        py = engine.eval_tax(
+            "salaries",
+            gross,
+            mpf,
+            ded,
+            allow,
+            True,
+            qdap,
+            tvc,
+            vhis_list,
+            self_edu,
+            rent,
+            newborn,
+            cotenants,
+        )
+        vhis_csv = ",".join(str(v) for v in vhis_list) if vhis_list else "none"
+        ln = invoke_lean(
+            [
+                "tax-deductions",
+                str(gross),
+                str(mpf),
+                str(ded),
+                str(allow),
+                str(qdap),
+                str(tvc),
+                vhis_csv,
+                str(self_edu),
+                str(rent),
+                "1" if newborn else "0",
+                str(cotenants),
+            ]
+        )
+        assert py == ln, (gross, mpf, ded, allow, qdap, tvc, vhis_list, self_edu, rent, newborn, cotenants)
+        assert py["verification_tier"] == "tier3_lean4_proved"
+        return ln
+
+    # 1. Modular suite vectors
+    suite = json.loads((REPO_ROOT / "vectors" / "suites" / "cap112_deductions.json").read_text(encoding="utf-8"))
+    for vec in suite["vectors"]:
+        inp = vec["input"]
+        ln_v = _assert_ded(
+            gross=inp["gross_or_profits_cents"],
+            mpf=inp.get("mpf_paid_cents", 0),
+            ded=inp.get("other_deductions_cents", 0),
+            allow=inp.get("allowances_cents", 0),
+            qdap=inp.get("qdap_cents", 0),
+            tvc=inp.get("tvc_cents", 0),
+            vhis=inp.get("vhis_per_person_cents"),
+            self_edu=inp.get("self_education_cents", 0),
+            rent=inp.get("domestic_rent_cents", 0),
+            newborn=inp.get("domestic_rent_newborn", False),
+            cotenants=inp.get("domestic_rent_cotenants", 1),
+        )
+        for ek, ev in vec["expect"].items():
+            assert ln_v[ek] == ev, (vec["id"], ek)
+
+    # 2. Multi-person VHIS lists (no cross-subsidy), 6-person family, QDAP+TVC 60k +/- 1c, self-edu 100k +/- 1c
+    for vhis_case in (
+        [],
+        [799_999],
+        [800_000],
+        [800_001],
+        [900_000, 700_000],
+        [1_200_000, 800_000, 400_000, 800_001, 0, 799_999],
+    ):
+        _assert_ded(gross=55_000_000, mpf=1_800_000, vhis=vhis_case, allow=14_500_000)
+
+    for qdap, tvc in ((3_000_000, 2_999_999), (3_000_000, 3_000_000), (4_000_000, 2_000_001)):
+        for self_edu in (0, 9_999_999, 10_000_000, 10_000_001):
+            _assert_ded(gross=80_000_000, qdap=qdap, tvc=tvc, self_edu=self_edu, allow=13_200_000)
+
+    # 3. s.26X / s.26Z(1) / s.26ZA domestic rent across 100k +/- 1c, 120k +/- 1c, and cotenants in {1, 2, 3, 4, 16}
+    for newborn in (False, True):
+        for cotenants in (1, 2, 3, 4, 16):
+            base_cap = (12_000_000 if newborn else 10_000_000) // cotenants
+            for rent in (0, base_cap - 1, base_cap, base_cap + 1, 15_000_000):
+                _assert_ded(
+                    gross=45_000_000,
+                    mpf=1_800_000,
+                    rent=rent,
+                    newborn=newborn,
+                    cotenants=cotenants,
+                    allow=13_200_000,
+                )
+
+
+def test_cap112_property_tax_python_vs_lean_parity() -> None:
+    facts_doc = json.loads((REPO_ROOT / "facts" / "cap112_property_tax.json").read_text(encoding="utf-8"))
+
+    def _assert_prop_tax(
+        *,
+        ya: str = "2026/27",
+        gross_rent: int,
+        irrec_rent: int = 0,
+        owner_rates: int = 0,
+        mort_int: int = 0,
+        sal_net: int = 0,
+        allow: int | None = None,
+    ) -> dict[str, Any]:
+        py = engine.eval_property_tax(
+            gross_rental_income_cents=gross_rent,
+            irrecoverable_rent_cents=irrec_rent,
+            owner_paid_rates_cents=owner_rates,
+            rental_mortgage_interest_cents=mort_int,
+            salaries_net_income_before_allowances_cents=sal_net,
+            personal_allowances_cents=allow,
+            year_of_assessment=ya,
+            facts=facts_doc,
+        )
+        py.pop("fact_provenance", None)
+        allow_arg = "default" if allow is None else str(allow)
+        ln = invoke_lean(
+            [
+                "property-tax",
+                ya,
+                str(gross_rent),
+                str(irrec_rent),
+                str(owner_rates),
+                str(mort_int),
+                str(sal_net),
+                allow_arg,
+            ]
+        )
+        assert py == ln, (ya, gross_rent, irrec_rent, owner_rates, mort_int, sal_net, allow)
+        assert py["verification_tier"] == "tier3_lean4_proved"
+        return ln
+
+    # 1. All 4 official vectors in vectors/suites/cap112_property_tax.json
+    suite = json.loads((REPO_ROOT / "vectors" / "suites" / "cap112_property_tax.json").read_text(encoding="utf-8"))
+    for vec in suite["vectors"]:
+        inp = vec["input"]
+        ln_v = _assert_prop_tax(
+            ya=inp.get("year_of_assessment", "2026/27"),
+            gross_rent=inp["gross_rental_income_cents"],
+            irrec_rent=inp.get("irrecoverable_rent_cents", 0),
+            owner_rates=inp.get("owner_paid_rates_cents", 0),
+            mort_int=inp.get("rental_mortgage_interest_cents", 0),
+            sal_net=inp.get("salaries_net_income_before_allowances_cents", 0),
+            allow=inp.get("personal_allowances_cents"),
+        )
+        for ek, ev in vec["expect"].items():
+            assert ln_v[ek] == ev, (vec["id"], ek)
+
+    # 2. YoA 2025/26 (13.2M) vs 2026/27 (14.5M) default allowances & sub-dollar 20% repairs / 15% tax truncation
+    for ya in ("2025/26", "2026/27"):
+        for gross_rent in (0, 1, 5, 7, 99, 100, 101, 36_000_003):
+            _assert_prop_tax(ya=ya, gross_rent=gross_rent, irrec_rent=2, owner_rates=1, allow=None)
+
+    # 3. Mortgage interest straddling NAV +/- 1c, progressive 17% crossover, and HK$5M +/- 1c 16% standard-rate cliff
+    nav_sample = 28_800_000  # 80% of 36,000,000
+    for mort_int in (0, nav_sample - 1, nav_sample, nav_sample + 1, 50_000_000):
+        for sal_net in (0, 35_000_000, 120_000_000, 499_999_999, 500_000_000, 500_000_001, 600_000_000):
+            _assert_prop_tax(
+                ya="2026/27",
+                gross_rent=36_000_000,
+                mort_int=mort_int,
+                sal_net=sal_net,
+                allow=None,
+            )
