@@ -1,7 +1,7 @@
 """Python-vs-Lean 4.36.0 differential parity for Cap. 116 progressive rates (#78).
 
 Compares the whole `hk_property_rates_eval` output (every field except the Python-only
-`stale_weight_warning`, `fact_provenance` and `lean_theorem_kinds`) with `hk-rules rates ...` across the band
+`fact_provenance` and `lean_theorem_kinds`) with `hk-rules rates ...` across the band
 boundaries, odd-cent remainders, every tenement / exemption combination, both Government-rent
 settings, and the first and last day of every pinned concession row in `facts/cap116_rates.json`.
 """
@@ -22,7 +22,7 @@ from server.rules.cap116_rates import DOMESTIC_EXEMPTIONS, LEAN_THEOREMS, TENEME
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 TOOL = "hk_property_rates_eval"
-PYTHON_ONLY_KEYS = {"stale_weight_warning", "fact_provenance", "lean_theorem_kinds"}
+PYTHON_ONLY_KEYS = {"fact_provenance", "lean_theorem_kinds"}
 
 
 def _resolve_lean_bin() -> Path | None:

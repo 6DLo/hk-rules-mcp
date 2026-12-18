@@ -1371,7 +1371,13 @@ private def evalRatesCli (tStr rvStr dateStr exStr govStr : String) : Except Str
     includeGovRent := gov
   }
   let r := evalRates inp
-  return jObj [
+  let flatAnnual := flatAnnualCents rv
+  let warning :=
+    if r.usesProgressive && r.grossAnnualCents > flatAnnual then
+      let deltaHkd := HKRules.Rules.Cap57.SeveranceLsp.formatNatWithCommas ((r.grossAnnualCents - flatAnnual) / 100)
+      [("stale_weight_warning", jStr s!"1 Jan 2025 Cap. 116 progressive domestic rates (8% / 12% above HK$550k / HK$800k RV) added HK${deltaHkd}/year over legacy flat 5% estimates.")]
+    else []
+  return jObj ([
     ("ok", jBool true),
     ("rule_id", jStr "cap116.rates.progressive_2025"),
     ("verification_tier", jStr "tier3_lean4_proved"),
@@ -1398,7 +1404,7 @@ private def evalRatesCli (tStr rvStr dateStr exStr govStr : String) : Except Str
       jStr "HKRules.Rules.Cap116.ProgressiveRates.pre_2025_or_exempt_domestic_uses_flat_5pct",
       jStr "HKRules.Rules.Cap116.ProgressiveRates.post_2025_nonexempt_domestic_uses_progressive"
     ])
-  ]
+  ] ++ warning)
 
 private def emitBoundaryGrid : String :=
   let pricesHKD : List Nat := [
