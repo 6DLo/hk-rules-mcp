@@ -1,0 +1,234 @@
+{
+  "vectors": [
+    {
+      "id": "ch14a_synth_01_profits_18pct_ignored_fully_exempt_14a76_1c",
+      "source_type": "clean_room_synthetic",
+      "summary": "Issuer-level cash connected deal on 2026-09-15: 2.4% assets, HK$2.8M consideration, 18% profits; profits ratio excluded so LR 14A.76(1)(c) full exemption holds.",
+      "tool": "hk_hkex_ch14a_connected_eval",
+      "input": {
+        "transaction_date": "2026-09-15",
+        "connected_level": "issuer_level",
+        "is_normal_commercial_terms_or_better": true,
+        "subject_assets_cents": 240000000,
+        "issuer_total_assets_cents": 10000000000,
+        "consideration_cents": 280000000,
+        "issuer_market_cap_5d_avg_cents": 20000000000,
+        "subject_profits_cents": 180000000,
+        "issuer_profits_cents": 1000000000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "hkex.mb_ch14a.connected_de_minimis",
+        "verification_tier": "tier2_boundary_swept",
+        "regime_applied": "2024-06-11_treasury_shares",
+        "lr14a_76_de_minimis_eligible": true,
+        "ineligibility_reason": null,
+        "profits_ratio_excluded_under_14a76": true,
+        "exemption_status": "fully_exempt",
+        "exemption_limb": "lr_14a_76_1_c",
+        "highest_applicable_ratio": "assets_ratio",
+        "highest_ratio_bps_floor": 240,
+        "reporting_and_announcement_required": false,
+        "annual_review_required": false,
+        "circular_and_ifa_required": false,
+        "independent_shareholders_approval_required": false
+      }
+    },
+    {
+      "id": "ch14a_synth_02_12pct_under_10m_partially_exempt_14a76_2b",
+      "source_type": "clean_room_synthetic",
+      "summary": "Issuer-level cash acquisition on 2026-10-01: 12% max non-profit ratio and HK$8.5M consideration (< HK$10M); partially exempt under LR 14A.76(2)(b).",
+      "tool": "hk_hkex_ch14a_connected_eval",
+      "input": {
+        "transaction_date": "2026-10-01",
+        "connected_level": "issuer_level",
+        "is_normal_commercial_terms_or_better": true,
+        "subject_assets_cents": 1200000000,
+        "issuer_total_assets_cents": 10000000000,
+        "consideration_cents": 850000000,
+        "issuer_market_cap_5d_avg_cents": 10000000000,
+        "revenue_not_applicable": true
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "hkex.mb_ch14a.connected_de_minimis",
+        "verification_tier": "tier2_boundary_swept",
+        "lr14a_76_de_minimis_eligible": true,
+        "exemption_status": "partially_exempt",
+        "exemption_limb": "lr_14a_76_2_b",
+        "highest_applicable_ratio": "assets_ratio",
+        "highest_ratio_bps_floor": 1200,
+        "reporting_and_announcement_required": true,
+        "annual_review_required": false,
+        "circular_and_ifa_required": false,
+        "independent_shareholders_approval_required": false
+      }
+    },
+    {
+      "id": "ch14a_synth_03_exact_5pct_and_10m_cliffs_fail_strict_lt",
+      "source_type": "clean_room_synthetic",
+      "summary": "Issuer-level deal on 2026-10-15 at exact 5.00% assets ratio and exact HK$10.0M consideration; fails strict '< 5%' and '< HK$10M' gates, triggering non-exempt approval.",
+      "tool": "hk_hkex_ch14a_connected_eval",
+      "input": {
+        "transaction_date": "2026-10-15",
+        "connected_level": "issuer_level",
+        "is_normal_commercial_terms_or_better": true,
+        "subject_assets_cents": 500000000,
+        "issuer_total_assets_cents": 10000000000,
+        "consideration_cents": 1000000000,
+        "issuer_market_cap_5d_avg_cents": 25000000000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "hkex.mb_ch14a.connected_de_minimis",
+        "verification_tier": "tier2_boundary_swept",
+        "lr14a_76_de_minimis_eligible": true,
+        "exemption_status": "non_exempt",
+        "exemption_limb": "none",
+        "highest_ratio_bps_floor": 500,
+        "reporting_and_announcement_required": true,
+        "circular_and_ifa_required": true,
+        "independent_shareholders_approval_required": true
+      }
+    },
+    {
+      "id": "ch14a_synth_04_post_2024_06_11_treasury_shares_carved_out",
+      "source_type": "clean_room_synthetic",
+      "summary": "Post-2024-06-11 issuer-level deal transferring 50,000 treasury shares at 0.05% max ratio and HK$200k value; ineligible for LR 14A.76 under treasury-share carve-out.",
+      "tool": "hk_hkex_ch14a_connected_eval",
+      "input": {
+        "transaction_date": "2026-11-01",
+        "connected_level": "issuer_level",
+        "is_normal_commercial_terms_or_better": true,
+        "consideration_cents": 20000000,
+        "issuer_market_cap_5d_avg_cents": 50000000000,
+        "subject_assets_cents": 20000000,
+        "issuer_total_assets_cents": 50000000000,
+        "treasury_shares_transferred": 50000,
+        "issuer_issued_shares_excl_treasury": 100000000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "hkex.mb_ch14a.connected_de_minimis",
+        "verification_tier": "tier2_boundary_swept",
+        "regime_applied": "2024-06-11_treasury_shares",
+        "lr14a_76_de_minimis_eligible": false,
+        "ineligibility_reason": "post_2024_06_11_treasury_share_transfer",
+        "exemption_status": "non_exempt",
+        "exemption_limb": "none",
+        "highest_applicable_ratio": "equity_capital_ratio",
+        "highest_ratio_bps_floor": 5,
+        "reporting_and_announcement_required": true,
+        "circular_and_ifa_required": true,
+        "independent_shareholders_approval_required": true
+      }
+    },
+    {
+      "id": "ch14a_synth_05_sub_0_1pct_over_3m_fully_exempt_14a76_1a",
+      "source_type": "clean_room_synthetic",
+      "summary": "Large-cap issuer-level deal with HK$4.5M consideration (> HK$3M) but 0.09% max non-profit ratio (< 0.1%); fully exempt unconditionally under LR 14A.76(1)(a).",
+      "tool": "hk_hkex_ch14a_connected_eval",
+      "input": {
+        "transaction_date": "2026-11-10",
+        "connected_level": "issuer_level",
+        "is_normal_commercial_terms_or_better": true,
+        "is_continuing": true,
+        "consideration_cents": 450000000,
+        "issuer_market_cap_5d_avg_cents": 500000000000,
+        "subject_assets_cents": 400000000,
+        "issuer_total_assets_cents": 500000000000,
+        "subject_revenue_cents": 450000000,
+        "issuer_revenue_cents": 500000000000
+      },
+      "expect": {
+        "ok": true,
+        "exemption_status": "fully_exempt",
+        "exemption_limb": "lr_14a_76_1_a",
+        "highest_ratio_bps_floor": 9,
+        "reporting_and_announcement_required": false,
+        "annual_review_required": false,
+        "circular_and_ifa_required": false,
+        "independent_shareholders_approval_required": false
+      }
+    },
+    {
+      "id": "ch14a_synth_06_subsidiary_sub_1pct_over_3m_fully_exempt_14a76_1b",
+      "source_type": "clean_room_synthetic",
+      "summary": "Subsidiary-only connected deal with HK$6M consideration (> HK$3M) and 0.80% max non-profit ratio (< 1%); fully exempt under LR 14A.76(1)(b).",
+      "tool": "hk_hkex_ch14a_connected_eval",
+      "input": {
+        "transaction_date": "2026-11-15",
+        "connected_level": "subsidiary_only",
+        "is_normal_commercial_terms_or_better": true,
+        "consideration_cents": 600000000,
+        "issuer_market_cap_5d_avg_cents": 100000000000,
+        "subject_assets_cents": 800000000,
+        "issuer_total_assets_cents": 100000000000
+      },
+      "expect": {
+        "ok": true,
+        "exemption_status": "fully_exempt",
+        "exemption_limb": "lr_14a_76_1_b",
+        "highest_ratio_bps_floor": 80,
+        "reporting_and_announcement_required": false,
+        "annual_review_required": false,
+        "circular_and_ifa_required": false,
+        "independent_shareholders_approval_required": false
+      }
+    },
+    {
+      "id": "ch14a_synth_07_continuing_3pct_over_10m_partially_exempt_14a76_2a",
+      "source_type": "clean_room_synthetic",
+      "summary": "Continuing issuer-level supply cap of HK$15M (>= HK$10M) at 3.00% max non-profit ratio (< 5%); partially exempt under LR 14A.76(2)(a) with annual review required.",
+      "tool": "hk_hkex_ch14a_connected_eval",
+      "input": {
+        "transaction_date": "2026-11-20",
+        "connected_level": "issuer_level",
+        "is_normal_commercial_terms_or_better": true,
+        "is_continuing": true,
+        "consideration_cents": 1500000000,
+        "issuer_market_cap_5d_avg_cents": 50000000000,
+        "subject_assets_cents": 1000000000,
+        "issuer_total_assets_cents": 50000000000,
+        "subject_revenue_cents": 1500000000,
+        "issuer_revenue_cents": 50000000000
+      },
+      "expect": {
+        "ok": true,
+        "exemption_status": "partially_exempt",
+        "exemption_limb": "lr_14a_76_2_a",
+        "highest_ratio_bps_floor": 300,
+        "reporting_and_announcement_required": true,
+        "annual_review_required": true,
+        "circular_and_ifa_required": false,
+        "independent_shareholders_approval_required": false
+      }
+    },
+    {
+      "id": "ch14a_synth_08_subsidiary_30pct_board_ined_partially_exempt_14a101",
+      "source_type": "clean_room_synthetic",
+      "summary": "Subsidiary-only connected acquisition at 30% assets ratio and HK$30M value with board approval and INED fairness confirmation; partially exempt under LR 14A.101.",
+      "tool": "hk_hkex_ch14a_connected_eval",
+      "input": {
+        "transaction_date": "2026-12-01",
+        "connected_level": "subsidiary_only",
+        "is_normal_commercial_terms_or_better": true,
+        "board_and_ined_fairness_confirmed": true,
+        "consideration_cents": 3000000000,
+        "issuer_market_cap_5d_avg_cents": 10000000000,
+        "subject_assets_cents": 3000000000,
+        "issuer_total_assets_cents": 10000000000
+      },
+      "expect": {
+        "ok": true,
+        "exemption_status": "partially_exempt",
+        "exemption_limb": "lr_14a_101",
+        "highest_ratio_bps_floor": 3000,
+        "reporting_and_announcement_required": true,
+        "annual_review_required": false,
+        "circular_and_ifa_required": false,
+        "independent_shareholders_approval_required": false
+      }
+    }
+  ]
+}

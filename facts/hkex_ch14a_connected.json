@@ -1,0 +1,36 @@
+{
+  "module": "hkex_ch14a_connected",
+  "rule_ref": "HKEX Main Board Listing Rules Ch. 14A (rr. 14A.07, 14A.24(6), 14A.73, 14A.76(1)-(2), 14A.101)",
+  "treasury_shares_effective_date": "2024-06-11",
+  "consideration_caps_cents": {
+    "lr_14a_76_1_c_full_exempt_lt_cents": 300000000,
+    "lr_14a_76_2_b_partial_exempt_lt_cents": 1000000000
+  },
+  "strict_lt_ratio_gates": {
+    "sub_0_1pct": {
+      "num_multiplier": 1000,
+      "den_multiplier": 1
+    },
+    "sub_1pct": {
+      "num_multiplier": 100,
+      "den_multiplier": 1
+    },
+    "sub_5pct": {
+      "num_multiplier": 100,
+      "den_multiplier": 5
+    },
+    "sub_25pct": {
+      "num_multiplier": 100,
+      "den_multiplier": 25
+    }
+  },
+  "applicable_non_profit_ratios": [
+    "assets_ratio",
+    "revenue_ratio",
+    "consideration_ratio",
+    "equity_capital_ratio"
+  ],
+  "excluded_ratios_under_14a_76": [
+    "profits_ratio"
+  ]
+}

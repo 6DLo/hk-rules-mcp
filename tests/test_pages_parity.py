@@ -275,7 +275,7 @@ def test_emit_pages_marker_and_roadmap_hardening(tmp_path: Path, monkeypatch: py
         emit_mod.build_roadmap_board_html()
 
     bad_pr_rm = json.loads(json.dumps(base_roadmap))
-    target_pr_mod = next(m for m in bad_pr_rm["modules"] if m.get("status") != "live")
+    target_pr_mod = next((m for m in bad_pr_rm["modules"] if m.get("status") != "live"), bad_pr_rm["modules"][-1])
     target_pr_mod["status"] = "in_review"
     target_pr_mod["pr"] = "18' onclick='alert(1)"
     bad_pr_path = tmp_path / "roadmap_bad_pr.json"
@@ -285,7 +285,7 @@ def test_emit_pages_marker_and_roadmap_hardening(tmp_path: Path, monkeypatch: py
         emit_mod.build_roadmap_board_html()
 
     bad_issue_rm = json.loads(json.dumps(base_roadmap))
-    target_issue_mod = next(m for m in bad_issue_rm["modules"] if m.get("status") != "live")
+    target_issue_mod = next((m for m in bad_issue_rm["modules"] if m.get("status") != "live"), bad_issue_rm["modules"][-1])
     target_issue_mod["status"] = "open"
     target_issue_mod["issue"] = True
     bad_issue_path = tmp_path / "roadmap_bad_issue.json"

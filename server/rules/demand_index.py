@@ -33,7 +33,7 @@ CANDIDATE_SLUGS_BY_CHAPTER: dict[str, tuple[str, ...]] = {
     "immd_pr_7yr": ("hk_pr_eligibility_eval", "hk_immd_pr_eval", "hk_7yr_residence_eval"),
     "hkex_ch14_notifiable": ("hk_hkex_ch14_eval", "hk_notifiable_tx_eval"),
     "cap622_sch3_reporting_exemption": ("hk_sme_frs_eval", "hk_cap622_sch3_eval"),
-    "hkex_ch14a_connected": ("hk_hkex_ch14a_connected_eval", "hk_hkex_ch14a_eval", "hk_connected_tx_eval"),
+    "hkex_ch14a_connected": ("hk_hkex_ch14a_eval", "hk_connected_tx_eval"),
     "cap571n_sfc_frr": ("hk_cap571n_frr_eval",),
     "cap282_ec_caps": ("hk_cap282_ec_eval",),
     "cap622_consolidation_distributable": ("hk_distributable_profits_eval",),

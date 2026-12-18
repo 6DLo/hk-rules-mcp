@@ -780,31 +780,29 @@
       "pillar": "securities",
       "cap": "HKEX MB Ch. 14A",
       "effective": "2024-06-11",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "title_en": "HKEX Chapter 14A Connected Transactions De Minimis & Partial-Exemption Gates",
       "title_zh": "港交所《上市規則》第 14A 章關連交易最低豁免及部分豁免門檻",
       "summary_en": "Evaluates LR 14A.76 0.1%/1%/5%/25% non-profit size ratios, HK$3M/HK$10M consideration cliffs, LR 14A.101 subsidiary relief, and 2024-06-11 treasury-share carve-outs.",
       "summary_zh": "以精確整數交叉相乘評估第 14A.76 條非盈利百分比率、HK$300 萬／1,000 萬代價門檻及庫存股份豁除條款。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "trap_en": "LLMs apply the Chapter 14 profits ratio to LR 14A.76 de minimis checks or treat strict '< 5%' and '< HK$3M / HK$10M' boundaries as inclusive.",
       "trap_zh": "大模型常誤將盈利比率套用於第 14A.76 條豁免測試，或將嚴格小於門檻誤判為包含等號。",
       "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14a-connected-transactions",
       "candidate_slugs": [
-        "hk_hkex_ch14a_connected_eval",
         "hk_hkex_ch14a_eval",
         "hk_connected_tx_eval"
-      ]
+      ],
+      "mcp_tool": "hk_hkex_ch14a_connected_eval"
     },
     {
       "id": "cap571n_sfc_frr",

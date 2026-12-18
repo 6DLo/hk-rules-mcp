@@ -441,14 +441,15 @@ def test_collect_backlog_specs_and_hygiene_validation(
     roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
     overlay = json.loads((REPO_ROOT / "roadmap_issues.json").read_text(encoding="utf-8"))
 
-    # With the 31-issue overlay, the 3 Tier 3 Wave 3 chapters are proved, and the 6 Wave 3A Tier 2 modules
-    # still expose their open lean4 track.
+    # With the 31-issue overlay, the 3 Tier 3 Wave 3 chapters are proved, and the 7 Tier 2 Wave 3 modules
+    # (6 Wave 3A + hkex_ch14a_connected) still expose their open lean4 track.
     specs_with_overlay = sync_backlog.collect_backlog_specs(roadmap, overlay)
     assert {(sp["module_id"], sp["track"]) for sp in specs_with_overlay} == {
+        ("hkex_ch14a_connected", "lean4"),
         ("cap622_consolidation_distributable", "lean4"),
         ("cap112_beps_hkmtt_2025", "lean4"),
-        ("cap380_pwif_exgratia", "lean4"),
         ("hkma_mortgage_ltv_dsr", "lean4"),
+        ("cap380_pwif_exgratia", "lean4"),
         ("new_cies_2026", "lean4"),
         ("cap91_legal_aid_means", "lean4"),
     }
@@ -831,10 +832,11 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert "Lean 4 #" not in card
 
     for tier2_wave3_title, expected_tool in (
+        ("HKEX Chapter 14A Connected Transactions De Minimis & Partial-Exemption Gates", "hk_hkex_ch14a_connected_eval"),
         ("Cap. 622 Part 6 Distributable Profits (s.297 vs. s.298 Listed Haircut) & s.379(3) Consolidation Gates", "hk_cap622_accounting_gates_eval"),
         ("Cap. 112 Part 4AA BEPS 2.0 Pillar Two HKMTT 15% Top-Up, CbCR Safe Harbours (16%→17%) & SBIE Ladder", "hk_hkmtt_pillar2_eval"),
-        ("Cap. 380 Protection of Wages on Insolvency Fund (PWIF) 21 Mar 2025 HK$200k+50% SP Cap & 4-Head Limits", "hk_pwif_insolvency_eval"),
         ("HKMA 16 Oct 2024 Uniform 70% LTV / 50% DSR Gate & HKMC MIP 80%/90% High-LTV Notches", "hk_mortgage_ltv_dsr_eval"),
+        ("Cap. 380 Protection of Wages on Insolvency Fund (PWIF) 21 Mar 2025 HK$200k+50% SP Cap & 4-Head Limits", "hk_pwif_insolvency_eval"),
         ("New Capital Investment Entrant Scheme (New CIES) HK$30M Portfolio, Real-Estate Sub-Caps & 1 Mar 2026 FIHV Gates", "hk_new_cies_eval"),
         ("Cap. 91 & Cap. 91B Legal Aid Financial Eligibility (4 Dec 2026 HK$461,370 OLAS / HK$2,306,830 SLAS & Age-60 Disregard)", "hk_legal_aid_means_eval"),
     ):
@@ -843,9 +845,8 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert f"MCP · {expected_tool}" in card
         assert "Prove in Lean 4 ↗" in card
 
-    for issue_num in (95,):
-        assert f"https://github.com/DUCKJAIII/hk-rules-mcp/issues/{issue_num}" in rendered_html
-        assert f"Open · #{issue_num}" in rendered_html
+    for issue_num in (95, 98, 99, 100, 101, 103, 104):
+        assert f"Open · #{issue_num}" not in rendered_html
 
 
 def test_roadmap_drift_ci_guard_catches_unclaimed_live_tools_and_unmapped_plugins(tmp_path: Path) -> None:

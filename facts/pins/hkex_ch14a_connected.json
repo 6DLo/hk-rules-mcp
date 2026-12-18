@@ -1,0 +1,9 @@
+{
+  "file": "facts/hkex_ch14a_connected.json",
+  "upstream_url": "https://en-rules.hkex.com.hk/rulebook/chapter-14a-equity-securities-connected-transactions",
+  "authority_class": "hk_regulator_nonstatutory",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-17",
+  "sha256": "a40447ab4bcf0a9bdfc8db198c8237443e553de12586ee0e5be4c66cd210131b",
+  "bytes": 901
+}

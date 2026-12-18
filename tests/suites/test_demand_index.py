@@ -39,8 +39,11 @@ def test_demand_index_zero_call_state() -> None:
         assert res["live_window"]["top_live_tools"] == []
         assert res["live_window"]["unmapped_unknown_calls"] == 0
         assert res["live_window"]["unmapped_unknown_slugs"] == []
-        assert len(res["roadmap_demand_ranking"]) > 0
-        assert all(item["status"] != "live" for item in res["roadmap_demand_ranking"])
+        assert res["roadmap_demand_ranking"] == []
+
+        res_live = execute_tool("hk_rules_demand_index", {"pillar": "all", "top_n": 10, "include_live": True})
+        assert len(res_live["roadmap_demand_ranking"]) == 10
+        assert all(item["status"] == "live" for item in res_live["roadmap_demand_ranking"])
     finally:
         TELEMETRY.reset()
         RATE_LIMITER.configure(limit_rpm=None)
@@ -52,7 +55,7 @@ def test_demand_index_ranks_wedges_exact_bps_and_include_live() -> None:
     client = TestClient(app)
     try:
         for _ in range(4):
-            client.post("/v1/eval/hk_hkex_ch14a_connected_eval", json={})
+            client.post("/v1/eval/hk_hkex_ch14a_eval", json={})
         for _ in range(2):
             client.post("/v1/eval/hk_distributable_profits_eval", json={})
         client.post(
@@ -74,15 +77,14 @@ def test_demand_index_ranks_wedges_exact_bps_and_include_live() -> None:
         ]
         assert res["live_window"]["unmapped_unknown_calls"] == 0
         assert res["live_window"]["unmapped_unknown_slugs"] == []
-        assert [r["chapter_id"] for r in res["roadmap_demand_ranking"]] == ["hkex_ch14a_connected"]
-        assert res["roadmap_demand_ranking"][0]["observed_unfulfilled_calls"] == 4
-        assert all(r["status"] != "live" for r in res["roadmap_demand_ranking"])
+        assert res["roadmap_demand_ranking"] == []
 
         res_live = execute_tool("hk_rules_demand_index", {"pillar": "all", "top_n": 25, "include_live": True})
         assert res_live["roadmap_demand_ranking"][0]["chapter_id"] == "hkex_ch14a_connected"
+        assert res_live["roadmap_demand_ranking"][0]["observed_unfulfilled_calls"] == 4
         assert res_live["roadmap_demand_ranking"][1]["chapter_id"] == "cap622_consolidation_distributable"
         assert res_live["roadmap_demand_ranking"][1]["observed_unfulfilled_calls"] == 2
-        assert any(r["status"] == "live" for r in res_live["roadmap_demand_ranking"])
+        assert all(r["status"] == "live" for r in res_live["roadmap_demand_ranking"])
     finally:
         TELEMETRY.reset()
         RATE_LIMITER.configure(limit_rpm=None)
@@ -94,9 +96,9 @@ def test_demand_index_pillar_isolation_and_top_n_boundaries() -> None:
     client = TestClient(app)
     try:
         for _ in range(3):
-            client.post("/v1/eval/hk_hkex_ch14a_connected_eval", json={})
+            client.post("/v1/eval/hk_hkex_ch14a_eval", json={})
         for _ in range(2):
-            client.post("/v1/eval/hk_distributable_profits_eval", json={})
+            client.post("/v1/eval/hk_cap380_pwif_eval", json={})
         for _ in range(4):
             client.post("/v1/eval/hk_unmapped_future_eval", json={})
         for idx in range(1, 26):
@@ -104,15 +106,15 @@ def test_demand_index_pillar_isolation_and_top_n_boundaries() -> None:
             client.post(f"/v1/eval/{slug}", json={})
 
         sec_res = execute_tool("hk_rules_demand_index", {"pillar": "securities", "top_n": 25})
-        assert [r["chapter_id"] for r in sec_res["roadmap_demand_ranking"]] == [
-            "hkex_ch14a_connected",
-        ]
-        assert sec_res["roadmap_demand_ranking"][0]["observed_unfulfilled_calls"] == 3
+        assert sec_res["roadmap_demand_ranking"] == []
+
         sec_live_res = execute_tool(
             "hk_rules_demand_index",
             {"pillar": "securities", "top_n": 25, "include_live": True},
         )
         sec_live_by_id = {r["chapter_id"]: r for r in sec_live_res["roadmap_demand_ranking"]}
+        assert sec_live_by_id["hkex_ch14a_connected"]["status"] == "live"
+        assert sec_live_by_id["hkex_ch14a_connected"]["observed_unfulfilled_calls"] == 3
         assert sec_live_by_id["cap571n_sfc_frr"]["status"] == "live"
         assert sec_live_by_id["cap571d_pi_private_placement"]["status"] == "live"
         assert sec_res["live_window"]["unmapped_unknown_calls"] == 29
@@ -121,13 +123,14 @@ def test_demand_index_pillar_isolation_and_top_n_boundaries() -> None:
         telem_summary = client.get("/v1/telemetry/summary").json()
         assert telem_summary["unmapped_unknown_calls"] == 29
         recorded_unknown = {item["tool"] for item in telem_summary["unknown_tools_top"]}
-        assert "hk_hkex_ch14a_connected_eval" in recorded_unknown
-        assert "hk_distributable_profits_eval" in recorded_unknown
+        assert "hk_hkex_ch14a_eval" in recorded_unknown
+        assert "hk_cap380_pwif_eval" in recorded_unknown
         assert "hk_unmapped_future_eval" not in recorded_unknown
         assert all(not t.startswith("hk_unknown_probe_") for t in recorded_unknown)
 
-        top1 = execute_tool("hk_rules_demand_index", {"pillar": "all", "top_n": 1})
+        top1 = execute_tool("hk_rules_demand_index", {"pillar": "all", "top_n": 1, "include_live": True})
         assert len(top1["roadmap_demand_ranking"]) == 1
+        assert top1["roadmap_demand_ranking"][0]["chapter_id"] == "hkex_ch14a_connected"
         assert top1["live_window"]["unmapped_unknown_slugs"] == []
         assert top1["live_window"]["unmapped_unknown_calls"] == 29
     finally:
