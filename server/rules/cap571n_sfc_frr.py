@@ -9,7 +9,7 @@ from server.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_i
 PACK = "securities"
 FACT_FILE = "facts/cap571n_sfc_frr.json"
 RULE_ID = "sfc.cap571n.frr_capital_floors"
-VERIFICATION_TIER = "tier2_boundary_swept"
+VERIFICATION_TIER = "tier3_lean4_proved"
 
 SUPPORTED_RAS = (1, 4, 9)
 MAX_RA_ITEMS = 9
@@ -188,6 +188,13 @@ def eval_sfc_frr_capital(
         "ok": True,
         "rule_id": RULE_ID,
         "verification_tier": VERIFICATION_TIER,
+        "lean_theorems": [
+            "HKRules.Rules.SFC.FrrCapital.frr_multi_ra_floors_monotone_under_superset",
+            "HKRules.Rules.SFC.FrrCapital.frr_variable_5pct_rlc_monotone_and_dominates_fixed_floor",
+            "HKRules.Rules.SFC.FrrCapital.frr_no_client_assets_lowers_ra4_ra9_fixed_floor_to_100k",
+            "HKRules.Rules.SFC.FrrCapital.frr_s55_120pct_early_warning_buffer_strictly_between_breach_and_safe",
+            "HKRules.Rules.SFC.FrrCapital.frr_excess_liquid_capital_sign_characterizes_compliance",
+        ],
         "evaluation_date": evaluation_date,
         "regulated_activities": normalized_ras,
         "holds_client_assets": holds_client_assets,

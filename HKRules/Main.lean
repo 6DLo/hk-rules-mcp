@@ -1424,6 +1424,12 @@ def main (args : List String) : IO UInt32 := do
     runCliResult (HKRules.Rules.Cap57.SeveranceLsp.evalSplspCli payTypeStr termDateStr commDateStr preWageStr termWageStr splitSpec ermcStr ervcStr)
   | ["leave-smw", evalDateStr, serviceYearsStr, dutyTenthsStr, mealTenthsStr, mealCountedStr, wagesCentsStr, isMonthlyStr, wageDaysStr, exemptionStr] =>
     runCliResult (HKRules.Rules.Cap57.LeaveAndSmw.evalLeaveSmwCli evalDateStr serviceYearsStr dutyTenthsStr mealTenthsStr mealCountedStr wagesCentsStr isMonthlyStr wageDaysStr exemptionStr)
+  | ["sfc-frr", rasCsv, holdsAssetsStr, type1ModeStr, paidUpStr, liquidCapSignedStr, adjLiabStr, evalDateStr] =>
+    runCliResult (HKRules.Rules.SFC.FrrCapital.evalSfcFrrCli rasCsv holdsAssetsStr type1ModeStr paidUpStr liquidCapSignedStr adjLiabStr evalDateStr)
+  | ["ec-caps", accDateStr, claimTypeStr, ageStr, earningsStr, funeralStr, attnStr, bpsStr, postEarnStr, sickDaysStr, headcountStr] =>
+    runCliResult (HKRules.Rules.Cap282.EmployeesComp.evalEmployeesCompCli accDateStr claimTypeStr ageStr earningsStr funeralStr attnStr bpsStr postEarnStr sickDaysStr headcountStr)
+  | ["pi-placement", dateStr, invTypeStr, ownStr, reStr, famStr, assocStr, holdersStr, writtenBpsStr, ihcStr, assetsStr, flagsStr, nonPiCntStr, minSubStr, totalOfferStr] =>
+    runCliResult (HKRules.Rules.SFC.PiPrivatePlacement.evalPiPlacementCli dateStr invTypeStr ownStr reStr famStr assocStr holdersStr writtenBpsStr ihcStr assetsStr flagsStr nonPiCntStr minSubStr totalOfferStr)
   | ["sample-grid"] =>
     IO.println emitBoundaryGrid
     return 0
@@ -1431,5 +1437,5 @@ def main (args : List String) : IO UInt32 := do
     IO.println "{\"name\": \"hk-rules-mcp\", \"version\": \"0.1.0\", \"lean\": \"4.36.0\"}"
     return 0
   | _ =>
-    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|stamping30d|visa|dps|roundtrip2026|hkex-ch14|cap622-sch3|br|sdu|sct|mpf|fund-transition-2026|depreciation|fihv2026|ufe2026|agm|housing|splsp|leave-smw|sample-grid|version> ..."
+    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|stamping30d|visa|dps|roundtrip2026|hkex-ch14|cap622-sch3|br|sdu|sct|mpf|fund-transition-2026|depreciation|fihv2026|ufe2026|agm|housing|splsp|leave-smw|sfc-frr|ec-caps|pi-placement|sample-grid|version> ..."
     return 1

@@ -17,7 +17,7 @@
       },
       "expect": {
         "rule_id": "sfc.cap571d.pi_and_cap32_sch17",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "real_estate_excluded_from_portfolio": true,
         "counted_associate_joint_cents": 200000000,
         "attributable_portfolio_cents": 550000000,
@@ -45,7 +45,7 @@
       },
       "expect": {
         "rule_id": "sfc.cap571d.pi_and_cap32_sch17",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "attributable_portfolio_cents": 850000000,
         "is_professional_investor": true,
         "pi_qualification_limb": "cap571d_s5_individual_8m",
@@ -72,7 +72,7 @@
       },
       "expect": {
         "rule_id": "sfc.cap571d.pi_and_cap32_sch17",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "pi_portfolio_threshold_cents": null,
         "pi_total_assets_threshold_cents": 4000000000,
         "is_professional_investor": false,
@@ -99,7 +99,7 @@
       },
       "expect": {
         "rule_id": "sfc.cap571d.pi_and_cap32_sch17",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "pi_portfolio_threshold_cents": 800000000,
         "pi_total_assets_threshold_cents": 4000000000,
         "is_professional_investor": true,

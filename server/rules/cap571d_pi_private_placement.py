@@ -17,7 +17,7 @@ from server.rules import (
 PACK = "funds"
 FACT_FILE = "facts/cap571d_pi_private_placement.json"
 RULE_ID = "sfc.cap571d.pi_and_cap32_sch17"
-VERIFICATION_TIER = "tier2_boundary_swept"
+VERIFICATION_TIER = "tier3_lean4_proved"
 STATUTORY_CUTOFFS = {"cap571d_pi_expanded_aggregation": "2018-07-13"}
 CUTOFF_DATE = dt.date(2018, 7, 13)
 BPS_DENOMINATOR = 10_000
@@ -255,6 +255,13 @@ def eval_pi_private_placement(
         "ok": True,
         "rule_id": RULE_ID,
         "verification_tier": VERIFICATION_TIER,
+        "lean_theorems": [
+            "HKRules.Rules.SFC.PiPrivatePlacement.pi_real_estate_equity_strictly_excluded",
+            "HKRules.Rules.SFC.PiPrivatePlacement.pi_s5_individual_aggregation_monotone_and_associate_bounded",
+            "HKRules.Rules.SFC.PiPrivatePlacement.pi_s4_trust_corporation_requires_40m_assets_not_8m_portfolio",
+            "HKRules.Rules.SFC.PiPrivatePlacement.pi_s6_pi_owned_ihc_qualifies_below_8m_and_40m",
+            "HKRules.Rules.SFC.PiPrivatePlacement.cap32_sch17_pi_only_implies_max50_and_zero_offer_excluded",
+        ],
         "assessment_date": assessment_date.isoformat(),
         "investor_type": investor_type,
         "real_estate_excluded_from_portfolio": True,

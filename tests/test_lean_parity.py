@@ -1732,3 +1732,304 @@ def test_cap57_leave_smw_python_vs_lean_parity() -> None:
                 is_monthly=False,
                 wage_days=w_days,
             )
+
+
+def test_cap571n_sfc_frr_python_vs_lean_parity() -> None:
+    from server.rules.cap571n_sfc_frr import TYPE1_MODES, eval_sfc_frr_capital
+
+    def _assert_frr(
+        *,
+        ras: list[int],
+        holds_assets: bool,
+        type1_mode: str = "standard",
+        paid_up: int,
+        liquid_cap: int,
+        adj_liab: int,
+        eval_date: str = "2026-12-14",
+    ) -> dict[str, Any]:
+        py = dict(
+            eval_sfc_frr_capital(
+                regulated_activities=ras,
+                holds_client_assets=holds_assets,
+                type1_mode=type1_mode,
+                paid_up_share_capital_cents=paid_up,
+                liquid_capital_cents=liquid_cap,
+                adjusted_liabilities_cents=adj_liab,
+                evaluation_date=eval_date,
+            )
+        )
+        py.pop("fact_provenance", None)
+        ln = invoke_lean(
+            [
+                "sfc-frr",
+                ",".join(str(x) for x in ras),
+                "1" if holds_assets else "0",
+                type1_mode,
+                str(paid_up),
+                str(liquid_cap),
+                str(adj_liab),
+                eval_date,
+            ]
+        )
+        assert py == ln, (ras, holds_assets, type1_mode, paid_up, liquid_cap, adj_liab)
+        assert py["verification_tier"] == "tier3_lean4_proved"
+        return ln
+
+    # 1. Official suite vectors
+    suite = json.loads((REPO_ROOT / "vectors" / "suites" / "cap571n_sfc_frr.json").read_text(encoding="utf-8"))
+    for vec in suite["vectors"]:
+        inp = vec["input"]
+        ln_vec = _assert_frr(
+            ras=inp["regulated_activities"],
+            holds_assets=inp["holds_client_assets"],
+            type1_mode=inp.get("type1_mode", "standard"),
+            paid_up=inp["paid_up_share_capital_cents"],
+            liquid_cap=inp["liquid_capital_cents"],
+            adj_liab=inp["adjusted_liabilities_cents"],
+            eval_date=inp.get("evaluation_date", "2026-12-14"),
+        )
+        for ek, ev in vec["expect"].items():
+            assert ln_vec[ek] == ev, (vec["id"], ek)
+
+    # 2. All RA combinations, unsorted/duplicate normalization, 5% variable RLC & 120% s.55 notification cliffs, deficits
+    ra_combos = ([1], [4], [9], [1, 4], [1, 9], [4, 9], [9, 1, 4, 1])
+    for ras in ra_combos:
+        for holds in (False, True):
+            for mode in TYPE1_MODES:
+                if mode == "introducing_agent_or_trader_no_client_assets" and holds:
+                    continue
+                _assert_frr(
+                    ras=ras,
+                    holds_assets=holds,
+                    type1_mode=mode,
+                    paid_up=500_000_000,
+                    liquid_cap=359_999_999,
+                    adj_liab=6_000_000_001,
+                )
+    for lc in (-25_000_000, 0, 299_999_999, 300_000_000, 359_999_999, 360_000_000):
+        _assert_frr(ras=[1, 9], holds_assets=True, paid_up=1_000_000_000, liquid_cap=lc, adj_liab=100)
+
+
+def test_cap282_ec_caps_python_vs_lean_parity() -> None:
+    from server.rules.cap282_ec_caps import CLAIM_TYPES, eval_employees_comp
+
+    def _assert_ec(
+        *,
+        acc_date: str,
+        claim_type: str,
+        age: int,
+        earnings: int,
+        funeral: int = 0,
+        attn: int = 0,
+        bps: int = 0,
+        post_earn: int = 0,
+        sick_days: int = 0,
+        headcount: int = 1,
+    ) -> dict[str, Any]:
+        py = dict(
+            eval_employees_comp(
+                accident_date=acc_date,
+                claim_type=claim_type,
+                age_at_accident=age,
+                monthly_earnings_cents=earnings,
+                funeral_expenses_claimed_cents=funeral,
+                constant_attention_claimed_cents=attn,
+                loss_of_earning_capacity_bps=bps,
+                post_accident_earning_power_cents=post_earn,
+                sick_leave_days=sick_days,
+                employee_headcount=headcount,
+            )
+        )
+        py.pop("fact_provenance", None)
+        ln = invoke_lean(
+            [
+                "ec-caps",
+                acc_date,
+                claim_type,
+                str(age),
+                str(earnings),
+                str(funeral),
+                str(attn),
+                str(bps),
+                str(post_earn),
+                str(sick_days),
+                str(headcount),
+            ]
+        )
+        assert py == ln, (acc_date, claim_type, age, earnings, funeral, attn, bps, post_earn, sick_days, headcount)
+        assert py["verification_tier"] == "tier3_lean4_proved"
+        return ln
+
+    # 1. Official suite vectors
+    suite = json.loads((REPO_ROOT / "vectors" / "suites" / "cap282_ec_caps.json").read_text(encoding="utf-8"))
+    for vec in suite["vectors"]:
+        inp = vec["input"]
+        ln_vec = _assert_ec(
+            acc_date=inp["accident_date"],
+            claim_type=inp["claim_type"],
+            age=inp["age_at_accident"],
+            earnings=inp["monthly_earnings_cents"],
+            funeral=inp.get("funeral_expenses_claimed_cents", 0),
+            attn=inp.get("constant_attention_claimed_cents", 0),
+            bps=inp.get("loss_of_earning_capacity_bps", 0),
+            post_earn=inp.get("post_accident_earning_power_cents", 0),
+            sick_days=inp.get("sick_leave_days", 0),
+            headcount=inp.get("employee_headcount", 1),
+        )
+        for ek, ev in vec["expect"].items():
+            assert ln_vec[ek] == ev, (vec["id"], ek)
+
+    # 2. 2025-04-16 vs 2025-04-17 schedule cutoff across age brackets (39, 40, 55, 56), claim types, s.10 uncapped, s.40 200/201
+    for acc_date in ("2023-04-13", "2025-04-16", "2025-04-17", "2026-12-01"):
+        for age in (39, 40, 55, 56):
+            for ct in CLAIM_TYPES:
+                for earn in (0, 571_000, 3_655_000, 3_867_000, 8_000_000):
+                    _assert_ec(
+                        acc_date=acc_date,
+                        claim_type=ct,
+                        age=age,
+                        earnings=earn,
+                        funeral=12_000_000,
+                        attn=80_000_000,
+                        bps=3500 if ct == "permanent_partial_incapacity" else 0,
+                        post_earn=200_000,
+                        sick_days=45,
+                        headcount=200 if age < 50 else 201,
+                    )
+
+
+def test_cap571d_pi_private_placement_python_vs_lean_parity() -> None:
+    import datetime as dt
+    from server.rules.cap571d_pi_private_placement import INVESTOR_TYPES, eval_pi_private_placement
+
+    def _assert_pi(
+        *,
+        date_iso: str = "2026-06-15",
+        inv_type: str,
+        own: int = 0,
+        re_eq: int = 0,
+        fam: int = 0,
+        assoc: int = 0,
+        holders: int = 2,
+        has_written: bool = False,
+        written_bps: int = 0,
+        ihc: int = 0,
+        assets: int = 0,
+        is_ihc: bool = False,
+        wholly_pi: bool = False,
+        parent_sub_pi: bool = False,
+        eval_pp: bool = True,
+        non_pi_cnt: int = 0,
+        min_sub: int = 0,
+        total_offer: int = 0,
+    ) -> dict[str, Any]:
+        py = dict(
+            eval_pi_private_placement(
+                assessment_date=dt.date.fromisoformat(date_iso),
+                investor_type=inv_type,
+                own_portfolio_cents=own,
+                real_estate_net_equity_cents=re_eq,
+                family_joint_account_portfolio_cents=fam,
+                associate_joint_account_portfolio_cents=assoc,
+                associate_joint_holder_count=holders,
+                has_associate_written_share_agreement=has_written,
+                associate_written_share_bps=written_bps,
+                wholly_owned_ihc_portfolio_cents=ihc,
+                entity_total_assets_cents=assets,
+                is_principal_investment_holding_corp=is_ihc,
+                wholly_owned_by_qualified_pis=wholly_pi,
+                wholly_owns_parent_or_sub_of_qualified_corp_pi=parent_sub_pi,
+                evaluate_private_placement=eval_pp,
+                non_pi_offerees_12m_count=non_pi_cnt,
+                min_subscription_per_investor_cents=min_sub,
+                total_offer_consideration_12m_cents=total_offer,
+            )
+        )
+        py.pop("fact_provenance", None)
+        flags = (
+            (1 if has_written else 0)
+            | (2 if is_ihc else 0)
+            | (4 if wholly_pi else 0)
+            | (8 if parent_sub_pi else 0)
+            | (16 if eval_pp else 0)
+        )
+        ln = invoke_lean(
+            [
+                "pi-placement",
+                date_iso,
+                inv_type,
+                str(own),
+                str(re_eq),
+                str(fam),
+                str(assoc),
+                str(holders),
+                str(written_bps),
+                str(ihc),
+                str(assets),
+                str(flags),
+                str(non_pi_cnt),
+                str(min_sub),
+                str(total_offer),
+            ]
+        )
+        assert py == ln, (inv_type, own, re_eq, fam, assoc, holders, flags, non_pi_cnt, min_sub, total_offer)
+        assert py["verification_tier"] == "tier3_lean4_proved"
+        return ln
+
+    # 1. Official suite vectors
+    suite = json.loads(
+        (REPO_ROOT / "vectors" / "suites" / "cap571d_pi_private_placement.json").read_text(encoding="utf-8")
+    )
+    for vec in suite["vectors"]:
+        inp = vec["input"]
+        ln_vec = _assert_pi(
+            date_iso=inp["assessment_date"],
+            inv_type=inp["investor_type"],
+            own=inp.get("own_portfolio_cents", 0),
+            re_eq=inp.get("real_estate_net_equity_cents", 0),
+            fam=inp.get("family_joint_account_portfolio_cents", 0),
+            assoc=inp.get("associate_joint_account_portfolio_cents", 0),
+            holders=inp.get("associate_joint_holder_count", 2),
+            has_written=inp.get("has_associate_written_share_agreement", False),
+            written_bps=inp.get("associate_written_share_bps", 0),
+            ihc=inp.get("wholly_owned_ihc_portfolio_cents", 0),
+            assets=inp.get("entity_total_assets_cents", 0),
+            is_ihc=inp.get("is_principal_investment_holding_corp", False),
+            wholly_pi=inp.get("wholly_owned_by_qualified_pis", False),
+            parent_sub_pi=inp.get("wholly_owns_parent_or_sub_of_qualified_corp_pi", False),
+            eval_pp=inp.get("evaluate_private_placement", True),
+            non_pi_cnt=inp.get("non_pi_offerees_12m_count", 0),
+            min_sub=inp.get("min_subscription_per_investor_cents", 0),
+            total_offer=inp.get("total_offer_consideration_12m_cents", 0),
+        )
+        for ek, ev in vec["expect"].items():
+            assert ln_vec[ek] == ev, (vec["id"], ek)
+
+    # 2. All 4 investor types across HK$8M / HK$40M +/- 1c boundaries, real-estate invariance, associate sharing, and Sch. 17 harbours
+    for inv in INVESTOR_TYPES:
+        for own in (0, 799_999_999, 800_000_000):
+            for assets in (0, 3_999_999_999, 4_000_000_000):
+                _assert_pi(inv_type=inv, own=own, re_eq=5_000_000_000, assets=assets)
+    for holders, has_w, bps in ((2, False, 0), (3, False, 0), (3, True, 7500)):
+        _assert_pi(
+            inv_type="individual",
+            own=200_000_000,
+            fam=300_000_000,
+            assoc=400_000_000,
+            holders=holders,
+            has_written=has_w,
+            written_bps=bps,
+            ihc=100_000_000,
+        )
+    for is_ihc, wholly_pi, psub in ((True, True, False), (True, False, False), (False, False, True)):
+        _assert_pi(inv_type="corporation", is_ihc=is_ihc, wholly_pi=wholly_pi, parent_sub_pi=psub)
+    for non_pi in (0, 1, 50, 51):
+        for min_sub in (49_999_999, 50_000_000):
+            for tot in (0, 1, 500_000_000, 500_000_001):
+                _assert_pi(
+                    inv_type="individual",
+                    own=800_000_000,
+                    non_pi_cnt=non_pi,
+                    min_sub=min_sub,
+                    total_offer=tot,
+                )

@@ -14,7 +14,7 @@
       },
       "expect": {
         "rule_id": "labour.cap282.ec_compensation_caps",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2025-04-17_current",
         "age_bracket": "under_40",
         "age_multiplier_months": 84,

@@ -435,14 +435,10 @@ def test_collect_backlog_specs_and_hygiene_validation(
     roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
     overlay = json.loads((REPO_ROOT / "roadmap_issues.json").read_text(encoding="utf-8"))
 
-    # With the 31-issue overlay on live roadmap.json, only the 3 newly-live Wave 3
-    # Tier 2 chapters awaiting Lean 4 follow-up issues remain unmapped (0 python specs).
+    # With the 31-issue overlay and the 3 live Wave 3 chapters proved at Tier 3,
+    # zero unmapped python or lean4 backlog specs remain on live roadmap.json.
     specs_with_overlay = sync_backlog.collect_backlog_specs(roadmap, overlay)
-    assert {(sp["module_id"], sp["track"]) for sp in specs_with_overlay} == {
-        ("cap571n_sfc_frr", "lean4"),
-        ("cap282_ec_caps", "lean4"),
-        ("cap571d_pi_private_placement", "lean4"),
-    }
+    assert specs_with_overlay == []
     for sp in specs_with_overlay:
         sync_backlog.validate_issue_spec_hygiene(sp)
 
@@ -810,15 +806,16 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
     assert "https://github.com/DUCKJAIII/hk-rules-mcp/issues/88" in di_card
     assert "Lean 4 #88 ↗" in di_card
 
-    for tier2_title, expected_tool in (
+    for tier3_wave3_title, expected_tool in (
         ("Cap. 571N SFC Financial Resources Rules (FRR) Paid-Up & Liquid-Capital Floors (Types 1, 4 & 9)", "hk_sfc_frr_capital_eval"),
         ("Cap. 282 Employees' Compensation 17 Apr 2025 Ceilings, Multipliers & s.40 Insurance Cover", "hk_employees_comp_eval"),
         ("Cap. 571D Professional Investor Portfolio Gates (HK$8M / HK$40M) & Cap. 32 Sch. 17 Private Placement Safe Harbours", "hk_pi_private_placement_eval"),
     ):
-        card = _extract_card_by_title(rendered_html, tier2_title)
-        assert "Live · Tier 2" in card
+        card = _extract_card_by_title(rendered_html, tier3_wave3_title)
+        assert "Live · Tier 3" in card
         assert f"MCP · {expected_tool}" in card
-        assert "Prove in Lean 4 ↗" in card
+        assert "Prove in Lean 4 ↗" not in card
+        assert "Lean 4 #" not in card
 
     for issue_num in (95, 98, 99, 100, 101, 103, 104):
         assert f"https://github.com/DUCKJAIII/hk-rules-mcp/issues/{issue_num}" in rendered_html

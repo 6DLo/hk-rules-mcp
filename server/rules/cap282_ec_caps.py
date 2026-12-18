@@ -228,7 +228,14 @@ def eval_employees_comp(
     return {
         "ok": True,
         "rule_id": "labour.cap282.ec_compensation_caps",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
+        "lean_theorems": [
+            "HKRules.Rules.Cap282.EmployeesComp.ec_2025_04_17_schedule_dominates_prior_schedule",
+            "HKRules.Rules.Cap282.EmployeesComp.ec_age_multiplier_antitone_and_pti_exceeds_fatal",
+            "HKRules.Rules.Cap282.EmployeesComp.ec_lump_sum_bounded_by_floor_and_ceiling",
+            "HKRules.Rules.Cap282.EmployeesComp.ec_s10_periodical_pay_uncapped_above_monthly_ceiling",
+            "HKRules.Rules.Cap282.EmployeesComp.ec_s40_compulsory_insurance_step_at_200_headcount",
+        ],
         "schedule_regime": schedule_regime,
         "claim_type": claim_type,
         "age_bracket": age_bracket,
