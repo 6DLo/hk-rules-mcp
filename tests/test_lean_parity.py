@@ -412,6 +412,21 @@ def test_lean_cli_strict_rejection_and_rfc8259_control_escaping() -> None:
         ["sct", "100000", "debt", "0", "101"],
         ["mpf", "1500000", "2026-01-15", "2026-02-01"],
         ["mpf", "-1", "2026-03-01", "none"],
+        ["fund-transition-2026", "bogus", "2025/26", "2025-12-31", "0", "none", "2026-12-20", "2", "200000000"],
+        ["fund-transition-2026", "ufe", "2025/27", "2025-12-31", "0", "none", "2026-12-20", "2", "200000000"],
+        ["fund-transition-2026", "ufe", "2025/26", "2025-12-31", "2", "2026-12-01", "2026-12-20", "2", "200000000"],
+        ["fund-transition-2026", "ufe", "2025/26", "2025-12-31", "3", "none", "2026-12-20", "2", "200000000"],
+        ["fund-transition-2026", "ufe", "2025/26", "2025-12-31", "3", "2026-12-25", "2026-12-20", "2", "200000000"],
+        ["depreciation", "pool_25pct", "0", "30", "0", "1000", "0"],
+        ["depreciation", "s16g_prescribed_fixed_asset", "1", "15", "0", "1000", "0"],
+        ["depreciation", "s16g_prescribed_fixed_asset", "0", "30", "100", "1000", "0"],
+        ["fihv2026", "10001", "0", "1", "24000000000", "0", "0", "2", "200000000", "500000000", "0", "0", "0", "0"],
+        ["fihv2026", "8000", "2500", "1", "24000000000", "0", "0", "2", "200000000", "500000000", "0", "0", "0", "0"],
+        ["fihv2026", "9500", "0", "0", "24000000000", "0", "0", "2", "200000000", "500000000", "0", "0", "0", "0"],
+        ["ufe2026", "family_trust", "2", "2025/26", "0", "0", "10000", "0", "0", "0", "0", "0", "0", "100000000", "0", "0", "0", "0", "0", "0"],
+        ["ufe2026", "ofc", "2", "2024/25", "0", "0", "10000", "0", "0", "0", "0", "0", "0", "100000000", "0", "0", "0", "0", "0", "0"],
+        ["ufe2026", "ofc", "2", "2025/26", "0", "0", "10001", "0", "0", "0", "0", "0", "0", "100000000", "0", "0", "0", "0", "0", "0"],
+        ["ufe2026", "ofc", "2", "2025/26", "0", "0", "10000", "0", "0", "0", "0", "0", "0", "100000000", "0", "500", "400", "0", "0", "0"],
         # Control chars U+0000..U+001F (bell, backspace, form-feed) must be escaped per RFC 8259
         ["stamp", "bad\x07\x08\x0c", "100", "2026-12-13", "0"],
     ]
@@ -775,3 +790,528 @@ def test_cap485_mpf_python_vs_lean_parity() -> None:
         for start_iso in start_dates:
             for period_iso in eval_periods:
                 _assert_mpf_parity(1_500_010, period_iso, start_iso)
+
+
+def test_cap112_fund_transition_2026_python_vs_lean_parity() -> None:
+    from server.rules.cap112_fund_transition_2026 import eval_fund_2526_transition
+
+    parity_keys = (
+        "ok",
+        "rule_id",
+        "verification_tier",
+        "regime_applied",
+        "regime",
+        "year_of_assessment",
+        "accrual_date",
+        "evaluation_date",
+        "pre_commencement_excluded",
+        "substance_enforced_for_yoa",
+        "substance_satisfied",
+        "hk_qualified_employees",
+        "hk_annual_opex_cents",
+        "hk_annual_opex_hkd",
+        "ird_reporting_required",
+        "s64_objection_deadline_date",
+        "within_s64_objection_window",
+        "recommended_action",
+        "lean_theorems",
+    )
+
+    def _assert_transition_parity(
+        regime: str,
+        yoa: str,
+        accrual_iso: str,
+        return_filed: bool,
+        assessment_issued: bool,
+        eval_iso: str,
+        notice_iso: str | None = None,
+        emps: int = 0,
+        opex_cents: int = 0,
+    ) -> dict[str, Any]:
+        py_res = eval_fund_2526_transition(
+            regime=regime,
+            year_of_assessment=yoa,
+            accrual_date=accrual_iso,
+            return_filed=return_filed,
+            assessment_issued=assessment_issued,
+            assessment_notice_date=notice_iso,
+            evaluation_date=eval_iso,
+            hk_qualified_employees=emps,
+            hk_annual_opex_cents=opex_cents,
+        )
+        fmask = (1 if return_filed else 0) | (2 if assessment_issued else 0)
+        ln_res = invoke_lean(
+            [
+                "fund-transition-2026",
+                regime,
+                yoa,
+                accrual_iso,
+                str(fmask),
+                notice_iso if notice_iso is not None else "none",
+                eval_iso,
+                str(emps),
+                str(opex_cents),
+            ]
+        )
+        ctx = (regime, yoa, accrual_iso, return_filed, assessment_issued, notice_iso, eval_iso, emps, opex_cents)
+        for k in parity_keys:
+            assert py_res[k] == ln_res[k], f"Mismatch on {k} for {ctx}: py={py_res[k]!r} vs lean={ln_res[k]!r}"
+        assert ("stale_weight_warning" in py_res) == ("stale_weight_warning" in ln_res)
+        assert py_res.get("stale_weight_warning") == ln_res.get("stale_weight_warning")
+        return ln_res
+
+    suite_doc = json.loads(
+        (REPO_ROOT / "vectors" / "suites" / "cap112_fund_transition_2026.json").read_text(encoding="utf-8")
+    )
+    for vec in suite_doc["vectors"]:
+        inp = vec["input"]
+        ln_vec = _assert_transition_parity(
+            regime=inp["regime"],
+            yoa=inp["year_of_assessment"],
+            accrual_iso=inp["accrual_date"],
+            return_filed=inp["return_filed"],
+            assessment_issued=inp["assessment_issued"],
+            eval_iso=inp["evaluation_date"],
+            notice_iso=inp.get("assessment_notice_date"),
+            emps=inp.get("hk_qualified_employees", 0),
+            opex_cents=inp.get("hk_annual_opex_cents", 0),
+        )
+        for ek, ev in vec["expect"].items():
+            assert ln_vec[ek] == ev, (vec["id"], ek)
+
+    # 1. Accrual cutoff cliff 2025-03-31 vs 2025-04-01 across all 3 regimes & 4 YoAs
+    for regime in ("ufe", "carried_interest", "fihv"):
+        for yoa in ("2024/25", "2025/26", "2026/27", "2027/28"):
+            for accrual_iso in ("2025-03-31", "2025-04-01"):
+                for filed, assessed in ((False, False), (True, False)):
+                    _assert_transition_parity(
+                        regime, yoa, accrual_iso, filed, assessed, "2026-12-20", None, 2, 200_000_000
+                    )
+
+    # 2. Month-end Cap. 112 s.64(1) 1-month clamping boundaries at deadline - 1d, deadline, deadline + 1d
+    for notice_iso, eval_dates in (
+        ("2026-01-31", ("2026-02-27", "2026-02-28", "2026-03-01")),
+        ("2028-01-31", ("2028-02-28", "2028-02-29", "2028-03-01")),
+        ("2026-03-31", ("2026-04-29", "2026-04-30", "2026-05-01")),
+        ("2026-12-15", ("2027-01-14", "2027-01-15", "2027-01-16")),
+    ):
+        for eval_iso in eval_dates:
+            _assert_transition_parity(
+                "ufe", "2025/26", "2025-12-31", True, True, eval_iso, notice_iso, 2, 200_000_000
+            )
+
+    # 3. Substance boundary grid across regimes & YoAs
+    for regime in ("ufe", "carried_interest", "fihv"):
+        for yoa in ("2025/26", "2027/28"):
+            for emps in (0, 1, 2, 3):
+                for opex in (0, 199_999_999, 200_000_000, 200_000_001):
+                    _assert_transition_parity(
+                        regime, yoa, "2025-06-01", False, False, "2027-06-01", None, emps, opex
+                    )
+
+
+def test_cap112_depreciation_python_vs_lean_parity() -> None:
+    from server.rules.cap112_depreciation import ASSET_TREATMENTS, eval_depreciation
+
+    parity_keys = (
+        "ok",
+        "rule_id",
+        "verification_tier",
+        "regime_applied",
+        "asset_treatment",
+        "is_leased_out",
+        "pool_rate_applied_pct",
+        "immediate_writeoff_cents",
+        "initial_allowance_cents",
+        "annual_allowance_cents",
+        "total_deductible_allowance_cents",
+        "total_deductible_allowance_hkd",
+        "balancing_charge_cents",
+        "closing_wdv_cents",
+        "closing_wdv_hkd",
+        "lean_theorems",
+    )
+
+    def _assert_dep_parity(
+        treatment: str,
+        leased: bool,
+        fb_rate: int,
+        open_wdv: int,
+        additions: int,
+        disposal: int,
+    ) -> dict[str, Any]:
+        py_res = eval_depreciation(
+            asset_treatment=treatment,
+            is_leased_out=leased,
+            fallback_pool_rate_pct=fb_rate,
+            opening_wdv_cents=open_wdv,
+            qualifying_additions_cents=additions,
+            disposal_proceeds_cents=disposal,
+        )
+        ln_res = invoke_lean(
+            [
+                "depreciation",
+                treatment,
+                "1" if leased else "0",
+                str(fb_rate),
+                str(open_wdv),
+                str(additions),
+                str(disposal),
+            ]
+        )
+        ctx = (treatment, leased, fb_rate, open_wdv, additions, disposal)
+        for k in parity_keys:
+            assert py_res[k] == ln_res[k], f"Mismatch on {k} for {ctx}: py={py_res[k]!r} vs lean={ln_res[k]!r}"
+        assert ("stale_weight_warning" in py_res) == ("stale_weight_warning" in ln_res)
+        assert py_res.get("stale_weight_warning") == ln_res.get("stale_weight_warning")
+        return ln_res
+
+    suite_doc = json.loads((REPO_ROOT / "vectors" / "suites" / "cap112_depreciation.json").read_text(encoding="utf-8"))
+    for vec in suite_doc["vectors"]:
+        inp = vec["input"]
+        ln_vec = _assert_dep_parity(
+            treatment=inp["asset_treatment"],
+            leased=inp.get("is_leased_out", False),
+            fb_rate=inp.get("fallback_pool_rate_pct", 30),
+            open_wdv=inp.get("opening_wdv_cents", 0),
+            additions=inp["qualifying_additions_cents"],
+            disposal=inp.get("disposal_proceeds_cents", 0),
+        )
+        for ek, ev in vec["expect"].items():
+            assert ln_vec[ek] == ev, (vec["id"], ek)
+
+    for treatment in ASSET_TREATMENTS:
+        for leased in (False, True):
+            for fb_rate in (10, 20, 30):
+                open_candidates = (0,) if (treatment in ("s16g_prescribed_fixed_asset", "s16i_environmental") and not leased) else (0, 2_000_000)
+                for open_wdv in open_candidates:
+                    for additions in (0, 1, 3, 99, 100, 10_000_007):
+                        ia = (additions * 60) // 100
+                        pool_after_ia = open_wdv + (additions - ia)
+                        disposals = sorted({0, max(0, pool_after_ia - 1), pool_after_ia, pool_after_ia + 1})
+                        for disp in disposals:
+                            _assert_dep_parity(treatment, leased, fb_rate, open_wdv, additions, disp)
+
+
+def test_cap112_fihv_2026_python_vs_lean_parity() -> None:
+    from server.rules.cap112_fihv_2026 import eval_fihv_family_office
+
+    parity_keys = (
+        "ok",
+        "rule_id",
+        "verification_tier",
+        "regime_applied",
+        "ownership_test_passed",
+        "savr_240m_passed",
+        "savr_3yr_max_nav_cents",
+        "sfo_substance_passed",
+        "fihv_cap_50_passed",
+        "eligible",
+        "fihv_exempt_profit_cents",
+        "fihv_exempt_profit_hkd",
+        "overseas_non_exempt_sleeve_cents",
+        "bullion_roundtrip_attributed_cents",
+        "net_tax_free_profit_cents",
+        "net_tax_free_profit_hkd",
+        "corporate_tax_saved_at_16_5pct_cents",
+        "corporate_tax_saved_at_16_5pct_hkd",
+        "lean_theorems",
+    )
+
+    def _assert_fihv_parity(
+        fam_bps: int = 9500,
+        char_bps: int = 0,
+        fihv_cnt: int = 1,
+        curr_nav: int = 24_000_000_000,
+        p1_nav: int = 0,
+        p2_nav: int = 0,
+        emps: int = 2,
+        opex: int = 200_000_000,
+        non_bul_prof: int = 600_000_000,
+        bul_prof: int = 400_000_000,
+        ov_prof: int = 100_000_000,
+        bul_bps: int = 0,
+        bul_assoc: bool = False,
+    ) -> dict[str, Any]:
+        py_res = eval_fihv_family_office(
+            family_ownership_bps=fam_bps,
+            s88_charity_ownership_bps=char_bps,
+            fihv_count_under_sfo=fihv_cnt,
+            current_nav_cents=curr_nav,
+            prior_yr1_nav_cents=p1_nav,
+            prior_yr2_nav_cents=p2_nav,
+            sfo_hk_qualified_employees=emps,
+            sfo_hk_opex_cents=opex,
+            hk_managed_sch16c_non_bullion_profit_cents=non_bul_prof,
+            hk_managed_precious_metals_profit_cents=bul_prof,
+            overseas_managed_sleeve_profit_cents=ov_prof,
+            hk_bullion_dealer_interest_bps=bul_bps,
+            hk_bullion_dealer_is_associate_or_controller=bul_assoc,
+        )
+        ln_res = invoke_lean(
+            [
+                "fihv2026",
+                str(fam_bps),
+                str(char_bps),
+                str(fihv_cnt),
+                str(curr_nav),
+                str(p1_nav),
+                str(p2_nav),
+                str(emps),
+                str(opex),
+                str(non_bul_prof),
+                str(bul_prof),
+                str(ov_prof),
+                str(bul_bps),
+                "1" if bul_assoc else "0",
+            ]
+        )
+        ctx = (fam_bps, char_bps, fihv_cnt, curr_nav, p1_nav, p2_nav, emps, opex, bul_bps, bul_assoc)
+        for k in parity_keys:
+            assert py_res[k] == ln_res[k], f"Mismatch on {k} for {ctx}: py={py_res[k]!r} vs lean={ln_res[k]!r}"
+        assert ("stale_weight_warning" in py_res) == ("stale_weight_warning" in ln_res)
+        assert py_res.get("stale_weight_warning") == ln_res.get("stale_weight_warning")
+        return ln_res
+
+    suite_doc = json.loads((REPO_ROOT / "vectors" / "suites" / "cap112_fihv_2026.json").read_text(encoding="utf-8"))
+    for vec in suite_doc["vectors"]:
+        inp = vec["input"]
+        ln_vec = _assert_fihv_parity(
+            fam_bps=inp["family_ownership_bps"],
+            char_bps=inp.get("s88_charity_ownership_bps", 0),
+            fihv_cnt=inp.get("fihv_count_under_sfo", 1),
+            curr_nav=inp["current_nav_cents"],
+            p1_nav=inp.get("prior_yr1_nav_cents", 0),
+            p2_nav=inp.get("prior_yr2_nav_cents", 0),
+            emps=inp["sfo_hk_qualified_employees"],
+            opex=inp["sfo_hk_opex_cents"],
+            non_bul_prof=inp["hk_managed_sch16c_non_bullion_profit_cents"],
+            bul_prof=inp.get("hk_managed_precious_metals_profit_cents", 0),
+            ov_prof=inp.get("overseas_managed_sleeve_profit_cents", 0),
+            bul_bps=inp.get("hk_bullion_dealer_interest_bps", 0),
+            bul_assoc=inp.get("hk_bullion_dealer_is_associate_or_controller", False),
+        )
+        for ek, ev in vec["expect"].items():
+            assert ln_vec[ek] == ev, (vec["id"], ek)
+
+    # Ownership cliffs
+    for fam_bps, char_bps in (
+        (7499, 2500),
+        (7500, 1999),
+        (7500, 2000),
+        (7500, 2500),
+        (7000, 2600),
+        (9499, 0),
+        (9500, 0),
+        (9500, 500),
+    ):
+        _assert_fihv_parity(fam_bps=fam_bps, char_bps=char_bps)
+
+    # SAVR HK$240M +/- 1 cent across all 3 lookback years
+    for curr, p1, p2 in (
+        (23_999_999_999, 0, 0),
+        (24_000_000_000, 0, 0),
+        (20_000_000_000, 23_999_999_999, 0),
+        (20_000_000_000, 24_000_000_000, 0),
+        (20_000_000_000, 0, 23_999_999_999),
+        (20_000_000_000, 0, 24_000_000_000),
+    ):
+        _assert_fihv_parity(curr_nav=curr, p1_nav=p1, p2_nav=p2, bul_prof=0)
+
+    # SFO substance & 50-FIHV cap cliffs
+    for fihv_cnt in (1, 50, 51):
+        for emps in (1, 2):
+            for opex in (199_999_999, 200_000_000):
+                _assert_fihv_parity(fihv_cnt=fihv_cnt, emps=emps, opex=opex)
+
+    # Bullion round-tripping sweeps
+    for bul_bps in (0, 1, 1999, 2000, 2500, 10000):
+        for bul_assoc in (False, True):
+            _assert_fihv_parity(bul_bps=bul_bps, bul_assoc=bul_assoc, bul_prof=400_000_003)
+
+
+def test_cap112_ufe_2026_python_vs_lean_parity() -> None:
+    from server.rules.cap112_ufe_2026 import VEHICLE_TYPES, eval_ufe_fund
+
+    parity_keys = (
+        "ok",
+        "rule_id",
+        "verification_tier",
+        "regime_applied",
+        "vehicle_type",
+        "year_of_assessment",
+        "is_valid_fund",
+        "is_excepted_fund",
+        "savr_effective_nav_cents",
+        "savr_passed",
+        "substance_required",
+        "substance_passed",
+        "incidental_commodity_15pct_passed",
+        "ufe_eligible",
+        "fund_exempt_profit_cents",
+        "fund_exempt_profit_hkd",
+        "spe_exempt_profit_cents",
+        "spe_exempt_profit_hkd",
+        "non_exempt_profit_cents",
+        "disqualification_reason",
+        "lean_theorems",
+    )
+
+    def _assert_ufe_parity(
+        vehicle_type: str = "ofc",
+        inv_ctrl: bool = False,
+        sfo_mgr: bool = True,
+        yoa: str = "2025/26",
+        direct_nav: int = 0,
+        spe_nav: int = 0,
+        spe_bps: int = 10_000,
+        prior2y_nav: int = 0,
+        qif_inv: int = 0,
+        qif_ext_bps: int = 0,
+        orig_bps: int = 0,
+        emps: int = 0,
+        opex: int = 0,
+        core_prof: int = 1_000_000_000,
+        comm_prof: int = 0,
+        comm_vol: int = 0,
+        tot_comm_vol: int = 0,
+        hk_prop_prof: int = 0,
+        ov_prof: int = 0,
+        spe_prof: int = 0,
+        spe_ctrl: bool = False,
+    ) -> dict[str, Any]:
+        py_res = eval_ufe_fund(
+            vehicle_type=vehicle_type,
+            investors_have_day_to_day_control=inv_ctrl,
+            managed_by_sfo_specified_person=sfo_mgr,
+            year_of_assessment=yoa,
+            direct_sch16c_nav_cents=direct_nav,
+            spe_sch16c_nav_cents=spe_nav,
+            fund_spe_ownership_bps=spe_bps,
+            prior_2yr_max_savr_nav_cents=prior2y_nav,
+            perpetual_24m_investor_count=qif_inv,
+            perpetual_24m_external_commitment_bps=qif_ext_bps,
+            originator_net_proceeds_bps=orig_bps,
+            hk_qualified_employees=emps,
+            hk_annual_opex_cents=opex,
+            hk_managed_core_sch16c_profit_cents=core_prof,
+            physical_commodity_profit_cents=comm_prof,
+            physical_commodity_volume_cents=comm_vol,
+            total_commodity_and_deriv_volume_cents=tot_comm_vol,
+            hk_property_trading_profit_cents=hk_prop_prof,
+            overseas_managed_sleeve_profit_cents=ov_prof,
+            spe_hk_sch16c_profit_cents=spe_prof,
+            spe_coinvestors_have_day_to_day_control=spe_ctrl,
+        )
+        fmask = (1 if inv_ctrl else 0) | (2 if sfo_mgr else 0) | (4 if spe_ctrl else 0)
+        ln_res = invoke_lean(
+            [
+                "ufe2026",
+                vehicle_type,
+                str(fmask),
+                yoa,
+                str(direct_nav),
+                str(spe_nav),
+                str(spe_bps),
+                str(prior2y_nav),
+                str(qif_inv),
+                str(qif_ext_bps),
+                str(orig_bps),
+                str(emps),
+                str(opex),
+                str(core_prof),
+                str(comm_prof),
+                str(comm_vol),
+                str(tot_comm_vol),
+                str(hk_prop_prof),
+                str(ov_prof),
+                str(spe_prof),
+            ]
+        )
+        ctx = (vehicle_type, inv_ctrl, sfo_mgr, yoa, direct_nav, spe_nav, spe_bps, orig_bps, comm_vol)
+        for k in parity_keys:
+            assert py_res[k] == ln_res[k], f"Mismatch on {k} for {ctx}: py={py_res[k]!r} vs lean={ln_res[k]!r}"
+        assert ("stale_weight_warning" in py_res) == ("stale_weight_warning" in ln_res)
+        assert py_res.get("stale_weight_warning") == ln_res.get("stale_weight_warning")
+        return ln_res
+
+    suite_doc = json.loads((REPO_ROOT / "vectors" / "suites" / "cap112_ufe_2026.json").read_text(encoding="utf-8"))
+    for vec in suite_doc["vectors"]:
+        inp = vec["input"]
+        ln_vec = _assert_ufe_parity(
+            vehicle_type=inp["vehicle_type"],
+            inv_ctrl=inp["investors_have_day_to_day_control"],
+            sfo_mgr=inp["managed_by_sfo_specified_person"],
+            yoa=inp["year_of_assessment"],
+            direct_nav=inp.get("direct_sch16c_nav_cents", 0),
+            spe_nav=inp.get("spe_sch16c_nav_cents", 0),
+            spe_bps=inp.get("fund_spe_ownership_bps", 10_000),
+            prior2y_nav=inp.get("prior_2yr_max_savr_nav_cents", 0),
+            qif_inv=inp.get("perpetual_24m_investor_count", 0),
+            qif_ext_bps=inp.get("perpetual_24m_external_commitment_bps", 0),
+            orig_bps=inp.get("originator_net_proceeds_bps", 0),
+            emps=inp.get("hk_qualified_employees", 0),
+            opex=inp.get("hk_annual_opex_cents", 0),
+            core_prof=inp["hk_managed_core_sch16c_profit_cents"],
+            comm_prof=inp.get("physical_commodity_profit_cents", 0),
+            comm_vol=inp.get("physical_commodity_volume_cents", 0),
+            tot_comm_vol=inp.get("total_commodity_and_deriv_volume_cents", 0),
+            hk_prop_prof=inp.get("hk_property_trading_profit_cents", 0),
+            ov_prof=inp.get("overseas_managed_sleeve_profit_cents", 0),
+            spe_prof=inp.get("spe_hk_sch16c_profit_cents", 0),
+            spe_ctrl=inp.get("spe_coinvestors_have_day_to_day_control", False),
+        )
+        for ek, ev in vec["expect"].items():
+            assert ln_vec[ek] == ev, (vec["id"], ek)
+
+    # All 6 vehicle types across YoA 2025/26, 2026/27, 2027/28 & substance gates
+    for vtype in VEHICLE_TYPES:
+        for inv_ctrl in (False, True):
+            for sfo_mgr in (False, True):
+                for yoa, emps, opex in (("2025/26", 0, 0), ("2026/27", 1, 0), ("2027/28", 1, 200_000_000), ("2027/28", 2, 200_000_000)):
+                    _assert_ufe_parity(vehicle_type=vtype, inv_ctrl=inv_ctrl, sfo_mgr=sfo_mgr, yoa=yoa, emps=emps, opex=opex)
+
+    # SAVR HK$240M +/- 1 cent SPE look-through combinations on fund_of_one
+    for direct_nav, spe_nav, spe_bps, prior2y in (
+        (19_999_999_999, 10_000_000_000, 4000, 0),
+        (20_000_000_000, 10_000_000_000, 4000, 0),
+        (10_000_000_000, 0, 10000, 23_999_999_999),
+        (10_000_000_000, 0, 10000, 24_000_000_000),
+    ):
+        _assert_ufe_parity(
+            vehicle_type="fund_of_one",
+            sfo_mgr=False,
+            direct_nav=direct_nav,
+            spe_nav=spe_nav,
+            spe_bps=spe_bps,
+            prior2y_nav=prior2y,
+        )
+
+    # Perpetual QIF s.20AN(6) 30% originator cap & investor/commitment boundaries
+    for qif_inv in (4, 5):
+        for qif_ext in (9000, 9001):
+            for orig_bps in (2999, 3000, 3001):
+                _assert_ufe_parity(
+                    vehicle_type="perpetual_qif",
+                    sfo_mgr=False,
+                    qif_inv=qif_inv,
+                    qif_ext_bps=qif_ext,
+                    orig_bps=orig_bps,
+                )
+
+    # 15% physical commodity cross-multiplication & minority SPE co-investment 100% exemption
+    for comm_vol in (1499, 1500, 1501):
+        for spe_bps in (0, 1, 4000, 10000):
+            for spe_ctrl in (False, True):
+                _assert_ufe_parity(
+                    vehicle_type="collective_investment_scheme",
+                    sfo_mgr=True,
+                    spe_bps=spe_bps,
+                    comm_prof=200_000_000,
+                    comm_vol=comm_vol,
+                    tot_comm_vol=10000,
+                    hk_prop_prof=50_000_000,
+                    ov_prof=75_000_000,
+                    spe_prof=300_000_000,
+                    spe_ctrl=spe_ctrl,
+                )

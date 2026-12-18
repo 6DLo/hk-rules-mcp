@@ -177,7 +177,14 @@ def eval_fund_2526_transition(
     res: dict[str, Any] = {
         "ok": True,
         "rule_id": "ird.cap112.fund_transition_2026",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
+        "lean_theorems": [
+            "HKRules.Rules.IRD.FundTransition2026.pre_april_2025_carry_accrual_excluded",
+            "HKRules.Rules.IRD.FundTransition2026.ufe_substance_deferred_until_yoa_2027_28",
+            "HKRules.Rules.IRD.FundTransition2026.carry_and_fihv_substance_active_from_yoa_2025_26",
+            "HKRules.Rules.IRD.FundTransition2026.s64_one_month_clamped_deadline_routing",
+            "HKRules.Rules.IRD.FundTransition2026.transition_action_partition_exhaustive",
+        ],
         "regime_applied": (
             "Cap. 112 2026 Fund, FIHV & Carried Interest Amendment Ordinance Transitional Rules "
             "(retroactive from YoA 2025/26 / 2025-04-01; UFR fund-level substance deferred to YoA 2027/28; "

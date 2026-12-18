@@ -314,7 +314,7 @@
       "cap": "Cap. 112 Sch. 16E",
       "effective": "2025-04-01",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4",
       "title_en": "Schedule 16E FIHV Family Office & Uncapped Precious Metals",
       "title_zh": "第 112 章附表 16E 家族投資控權工具（FIHV）及貴金屬豁免",
       "summary_en": "Evaluates 0% Profits Tax concession across 95% family ownership, 3-year HK$240M SAVR, 2-FTE / HK$2M SFO substance, and uncapped precious-metals sleeves.",
@@ -323,11 +323,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "mcp_tool": "hk_fihv_family_office_eval"
     },
     {
@@ -385,7 +383,7 @@
       "cap": "Cap. 112",
       "effective": "2025/26",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4",
       "title_en": "Profits Tax Plant & Machinery Allowances (60% Initial + 10/20/30% Annual)",
       "title_zh": "《稅務條例》利得稅機械及工業裝置折舊免稅額（60% 初期 + 年度免稅額）",
       "summary_en": "Tracks Cap. 112 pooling depreciation with 60% initial allowance, 10%/20%/30% reducing-balance annual pools, and s.16G immediate prescribed fixed-asset write-offs.",
@@ -394,11 +392,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs confuse accounting straight-line depreciation with IRD pooling (60% initial on acquisition plus annual allowance on the reduced pool value).",
       "trap_zh": "大模型常把會計直線折舊與稅局 60% 初期免稅額及遞減餘額總組別混淆，重複或漏計首年餘額折舊。",
       "source_hint": "https://www.ird.gov.hk/eng/tax/bus_pft.htm",
@@ -717,7 +713,7 @@
       "cap": "Cap. 112 ss.20AM–20AY",
       "effective": "2025/26",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4",
       "title_en": "2026 Unified Fund Exemption, HK$240M SAVR Fund-of-One & 100% SPE",
       "title_zh": "2026 統一基金免稅制度、HK$2.4 億單一投資者基金及全資特定目的實體審查",
       "summary_en": "Evaluates 9 Dec 2026 enacted Unified Fund Exemption qualifying assets (Sch. 16C), HK$240M SAVR fund-of-one gate (s.20AMB), 30% private-credit originator cap, and SPE look-through.",
@@ -726,11 +722,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "mcp_tool": "hk_ufe_fund_eval"
     },
     {
@@ -739,7 +733,7 @@
       "cap": "Cap. 112 (2026 Transition)",
       "effective": "2025/26",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4",
       "title_en": "YoA 2025/26 Fund & Carry Reform Transition, s.64 Objection & 2027/28 Substance",
       "title_zh": "2025/26 基金與附帶權益稅改過渡申索、第 64 條反對限期及 2027/28 實質活動門檻",
       "summary_en": "Routes retroactive YoA 2025/26 transitional elections, Cap. 112 s.64 1-month assessment objection deadlines, and deferred YoA 2027/28 HK$2M / 2-employee substance gates.",
@@ -748,11 +742,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "mcp_tool": "hk_fund_2526_transition_eval"
     },
     {

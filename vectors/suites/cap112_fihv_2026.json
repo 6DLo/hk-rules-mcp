@@ -14,7 +14,7 @@
       },
       "expect": {
         "rule_id": "ird.cap112.fihv_2026",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "ownership_test_passed": true,
         "savr_240m_passed": true,
         "sfo_substance_passed": true,

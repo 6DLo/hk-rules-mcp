@@ -15,7 +15,7 @@
       },
       "expect": {
         "rule_id": "ird.cap112.fund_transition_2026",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "pre_commencement_excluded": false,
         "substance_enforced_for_yoa": true,
         "substance_satisfied": true,

@@ -163,7 +163,13 @@ def eval_depreciation(
     res: dict[str, Any] = {
         "ok": True,
         "rule_id": "cap112.part6.machinery_depreciation",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
+        "lean_theorems": [
+            "HKRules.Rules.IRD.MachineryDepreciation.depreciation_pool_basis_conservation",
+            "HKRules.Rules.IRD.MachineryDepreciation.year1_reducing_balance_64_68_72_never_additive",
+            "HKRules.Rules.IRD.MachineryDepreciation.balancing_charge_and_closing_wdv_complementary",
+            "HKRules.Rules.IRD.MachineryDepreciation.s16g_s16i_leased_out_routes_to_part6_pool",
+        ],
         "regime_applied": regime_applied,
         "asset_treatment": asset_treatment,
         "is_leased_out": is_leased_out,

@@ -10,7 +10,7 @@
       },
       "expect": {
         "rule_id": "cap112.part6.machinery_depreciation",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "immediate_writeoff_cents": 0,
         "initial_allowance_cents": 6000000,
         "annual_allowance_cents": 1200000,

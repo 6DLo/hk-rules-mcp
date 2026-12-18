@@ -303,7 +303,14 @@ def eval_ufe_fund(
     res: dict[str, Any] = {
         "ok": True,
         "rule_id": "ird.cap112.ufe_2026",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
+        "lean_theorems": [
+            "HKRules.Rules.IRD.Ufe2026.ufe_profit_partition_conservation",
+            "HKRules.Rules.IRD.Ufe2026.s20amb_fund_of_one_savr_spe_lookthrough_gate",
+            "HKRules.Rules.IRD.Ufe2026.s20an6_perpetual_qif_originator_30pct_cap_enforced",
+            "HKRules.Rules.IRD.Ufe2026.ufe_spe_100pct_exemption_without_equity_proration",
+            "HKRules.Rules.IRD.Ufe2026.ufe_core_sleeve_isolated_from_commodity_property_overseas",
+        ],
         "regime_applied": (
             "Cap. 112 ss.20AM-20AY (s.20AMB HK$240M SAVR) & Schedule 16C Unified Fund Exemption "
             "(9 Dec 2026 Amendment Ordinance, retroactive from YoA 2025/26; 100% SPE exemption; "

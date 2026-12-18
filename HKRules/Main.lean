@@ -1034,6 +1034,312 @@ private def evalMpfCli (incomeStr periodStr startStr : String) : Except String S
     | none => baseFields
   .ok (jObj allFields)
 
+
+private def jOptNat (opt : Option Nat) : String :=
+  match opt with
+  | some n => jNat n
+  | none => "null"
+
+open HKRules.Rules.IRD.FundTransition2026 in
+private def evalFundTransition2026Cli
+    (regimeStr yoaStr accrualStr flagsStr noticeStr evalStr empsStr opexStr : String) :
+    Except String String := do
+  let regime ←
+    match parseTransitionRegime regimeStr with
+    | some r => .ok r
+    | none => .error s!"Unsupported regime: {regimeStr}"
+  let (yoaStart, yoaNorm) ←
+    match parseYoaStartYear yoaStr with
+    | some pair => .ok pair
+    | none => .error s!"Invalid year_of_assessment: {yoaStr}"
+  let accrualDt ← parseIsoStrict "accrual_date" accrualStr
+  let flags ← parseNatStrict "flags_mask" flagsStr
+  if flags > 3 then
+    .error s!"flags_mask out of range (expected 0..3): {flags}"
+  let returnFiled := (flags &&& 1) != 0
+  let assessmentIssued := (flags &&& 2) != 0
+  if assessmentIssued && !returnFiled then
+    .error "assessment_issued cannot be True when return_filed is False."
+  let evalDt ← parseIsoStrict "evaluation_date" evalStr
+  let nTrim := noticeStr.trimAscii.toString
+  let noticeOpt ←
+    if nTrim.isEmpty || nTrim == "none" || nTrim == "null" || nTrim == "-" then
+      .ok none
+    else
+      (parseIsoStrict "assessment_notice_date" nTrim).map some
+  if assessmentIssued then
+    match noticeOpt with
+    | none => .error "assessment_notice_date is required when assessment_issued is True."
+    | some nDt =>
+      if evalDt.toKey < nDt.toKey then
+        .error "evaluation_date cannot precede assessment_notice_date."
+      else
+        pure ()
+  let emps ← parseNatStrict "hk_qualified_employees" empsStr
+  let opex ← parseNatStrict "hk_annual_opex_cents" opexStr
+  let r := evalFundTransition2026 {
+    regime := regime
+    yoaStart := yoaStart
+    yoaStr := yoaNorm
+    accrualDate := accrualDt
+    returnFiled := returnFiled
+    assessmentIssued := assessmentIssued
+    assessmentNoticeDate := noticeOpt
+    evaluationDate := evalDt
+    hkQualifiedEmployees := emps
+    hkAnnualOpexCents := opex
+  }
+  let baseFields : List (String × String) := [
+    ("ok", jBool true),
+    ("rule_id", jStr "ird.cap112.fund_transition_2026"),
+    ("verification_tier", jStr "tier3_lean4_proved"),
+    ("lean_theorems", jArr [
+      jStr "HKRules.Rules.IRD.FundTransition2026.pre_april_2025_carry_accrual_excluded",
+      jStr "HKRules.Rules.IRD.FundTransition2026.ufe_substance_deferred_until_yoa_2027_28",
+      jStr "HKRules.Rules.IRD.FundTransition2026.carry_and_fihv_substance_active_from_yoa_2025_26",
+      jStr "HKRules.Rules.IRD.FundTransition2026.s64_one_month_clamped_deadline_routing",
+      jStr "HKRules.Rules.IRD.FundTransition2026.transition_action_partition_exhaustive"
+    ]),
+    ("regime_applied", jStr r.regimeApplied),
+    ("regime", jStr r.regime.toSlug),
+    ("year_of_assessment", jStr r.yearOfAssessment),
+    ("accrual_date", jStr r.accrualDate.toISO),
+    ("evaluation_date", jStr r.evaluationDate.toISO),
+    ("pre_commencement_excluded", jBool r.preCommencementExcluded),
+    ("substance_enforced_for_yoa", jBool r.substanceEnforcedForYoa),
+    ("substance_satisfied", jBool r.substanceSatisfied),
+    ("hk_qualified_employees", jNat r.hkQualifiedEmployees),
+    ("hk_annual_opex_cents", jNat r.hkAnnualOpexCents),
+    ("hk_annual_opex_hkd", jStr r.hkAnnualOpexHkd),
+    ("ird_reporting_required", jBool r.irdReportingRequired),
+    ("s64_objection_deadline_date", jOptStr (r.s64ObjectionDeadlineDate.map YMD.toISO)),
+    ("within_s64_objection_window", jBool r.withinS64ObjectionWindow),
+    ("recommended_action", jStr r.recommendedAction.toSlug)
+  ]
+  let allFields :=
+    match r.staleWeightWarning with
+    | some w => baseFields ++ [("stale_weight_warning", jStr w)]
+    | none => baseFields
+  .ok (jObj allFields)
+
+open HKRules.Rules.IRD.MachineryDepreciation in
+private def evalDepreciationCli
+    (treatStr leasedStr fbRateStr openWdvStr additionsStr disposalStr : String) :
+    Except String String := do
+  let treat ←
+    match parseAssetTreatment treatStr with
+    | some t => .ok t
+    | none => .error s!"Unsupported asset_treatment: {treatStr}"
+  let leased ← parseBool01Strict "is_leased_out" leasedStr
+  let fbRateNat ← parseNatStrict "fallback_pool_rate_pct" fbRateStr
+  let fbRate ←
+    match parsePoolRatePct fbRateNat with
+    | some r => .ok r
+    | none => .error "fallback_pool_rate_pct must be one of (10, 20, 30)."
+  let openWdv ← parseNatStrict "opening_wdv_cents" openWdvStr
+  let additions ← parseNatStrict "qualifying_additions_cents" additionsStr
+  let disposal ← parseNatStrict "disposal_proceeds_cents" disposalStr
+  let inp : DepreciationInput := {
+    assetTreatment := treat
+    isLeasedOut := leased
+    fallbackPoolRate := fbRate
+    openingWdvCents := openWdv
+    qualifyingAdditionsCents := additions
+    disposalProceedsCents := disposal
+  }
+  validateDepreciationInput inp
+  let r := evalDepreciation inp
+  let baseFields : List (String × String) := [
+    ("ok", jBool true),
+    ("rule_id", jStr "cap112.part6.machinery_depreciation"),
+    ("verification_tier", jStr "tier3_lean4_proved"),
+    ("lean_theorems", jArr [
+      jStr "HKRules.Rules.IRD.MachineryDepreciation.depreciation_pool_basis_conservation",
+      jStr "HKRules.Rules.IRD.MachineryDepreciation.year1_reducing_balance_64_68_72_never_additive",
+      jStr "HKRules.Rules.IRD.MachineryDepreciation.balancing_charge_and_closing_wdv_complementary",
+      jStr "HKRules.Rules.IRD.MachineryDepreciation.s16g_s16i_leased_out_routes_to_part6_pool"
+    ]),
+    ("regime_applied", jStr r.regimeApplied),
+    ("asset_treatment", jStr r.assetTreatment.toSlug),
+    ("is_leased_out", jBool r.isLeasedOut),
+    ("pool_rate_applied_pct", jOptNat r.poolRateAppliedPct),
+    ("immediate_writeoff_cents", jNat r.immediateWriteoffCents),
+    ("initial_allowance_cents", jNat r.initialAllowanceCents),
+    ("annual_allowance_cents", jNat r.annualAllowanceCents),
+    ("total_deductible_allowance_cents", jNat r.totalDeductibleAllowanceCents),
+    ("total_deductible_allowance_hkd", jStr (formatHKD r.totalDeductibleAllowanceCents)),
+    ("balancing_charge_cents", jNat r.balancingChargeCents),
+    ("closing_wdv_cents", jNat r.closingWdvCents),
+    ("closing_wdv_hkd", jStr (formatHKD r.closingWdvCents))
+  ]
+  let allFields :=
+    match r.staleWeightWarning with
+    | some w => baseFields ++ [("stale_weight_warning", jStr w)]
+    | none => baseFields
+  .ok (jObj allFields)
+
+open HKRules.Rules.IRD.Fihv2026 in
+private def evalFihv2026Cli
+    (famBpsStr charBpsStr fihvCntStr currNavStr p1NavStr p2NavStr empsStr opexStr nonBulProfStr bulProfStr ovProfStr bulBpsStr bulAssocStr : String) :
+    Except String String := do
+  let famBps ← parseNatStrict "family_ownership_bps" famBpsStr
+  let charBps ← parseNatStrict "s88_charity_ownership_bps" charBpsStr
+  let fihvCnt ← parseNatStrict "fihv_count_under_sfo" fihvCntStr
+  let currNav ← parseNatStrict "current_nav_cents" currNavStr
+  let p1Nav ← parseNatStrict "prior_yr1_nav_cents" p1NavStr
+  let p2Nav ← parseNatStrict "prior_yr2_nav_cents" p2NavStr
+  let emps ← parseNatStrict "sfo_hk_qualified_employees" empsStr
+  let opex ← parseNatStrict "sfo_hk_opex_cents" opexStr
+  let nonBulProf ← parseNatStrict "hk_managed_sch16c_non_bullion_profit_cents" nonBulProfStr
+  let bulProf ← parseNatStrict "hk_managed_precious_metals_profit_cents" bulProfStr
+  let ovProf ← parseNatStrict "overseas_managed_sleeve_profit_cents" ovProfStr
+  let bulBps ← parseNatStrict "hk_bullion_dealer_interest_bps" bulBpsStr
+  let bulAssoc ← parseBool01Strict "hk_bullion_dealer_is_associate_or_controller" bulAssocStr
+  let inp : Fihv2026Input := {
+    familyOwnershipBps := famBps
+    s88CharityOwnershipBps := charBps
+    fihvCountUnderSfo := fihvCnt
+    currentNavCents := currNav
+    priorYr1NavCents := p1Nav
+    priorYr2NavCents := p2Nav
+    sfoHkQualifiedEmployees := emps
+    sfoHkOpexCents := opex
+    hkManagedSch16cNonBullionProfitCents := nonBulProf
+    hkManagedPreciousMetalsProfitCents := bulProf
+    overseasManagedSleeveProfitCents := ovProf
+    hkBullionDealerInterestBps := bulBps
+    hkBullionDealerIsAssociateOrController := bulAssoc
+  }
+  validateFihv2026Input inp
+  let r := evalFihv2026 inp
+  let baseFields : List (String × String) := [
+    ("ok", jBool true),
+    ("rule_id", jStr "ird.cap112.fihv_2026"),
+    ("verification_tier", jStr "tier3_lean4_proved"),
+    ("lean_theorems", jArr [
+      jStr "HKRules.Rules.IRD.Fihv2026.fihv_uncapped_precious_metals_and_no_5pct_taint_cliff",
+      jStr "HKRules.Rules.IRD.Fihv2026.fihv_savr_3yr_lookback_rescues_drawdown",
+      jStr "HKRules.Rules.IRD.Fihv2026.fihv_bullion_roundtrip_isolates_non_bullion_sleeve",
+      jStr "HKRules.Rules.IRD.Fihv2026.fihv_overseas_sleeve_non_tainting",
+      jStr "HKRules.Rules.IRD.Fihv2026.fihv_s88_charity_75_25_carveout_sound"
+    ]),
+    ("regime_applied", jStr fihvRegimeApplied),
+    ("ownership_test_passed", jBool r.ownershipTestPassed),
+    ("savr_240m_passed", jBool r.savr240mPassed),
+    ("savr_3yr_max_nav_cents", jNat r.savr3yrMaxNavCents),
+    ("sfo_substance_passed", jBool r.sfoSubstancePassed),
+    ("fihv_cap_50_passed", jBool r.fihvCap50Passed),
+    ("eligible", jBool r.eligible),
+    ("fihv_exempt_profit_cents", jNat r.fihvExemptProfitCents),
+    ("fihv_exempt_profit_hkd", jStr (formatHKD r.fihvExemptProfitCents)),
+    ("overseas_non_exempt_sleeve_cents", jNat r.overseasNonExemptSleeveCents),
+    ("bullion_roundtrip_attributed_cents", jNat r.bullionRoundtripAttributedCents),
+    ("net_tax_free_profit_cents", jNat r.netTaxFreeProfitCents),
+    ("net_tax_free_profit_hkd", jStr (formatHKD r.netTaxFreeProfitCents)),
+    ("corporate_tax_saved_at_16_5pct_cents", jNat r.corporateTaxSavedAt165pctCents),
+    ("corporate_tax_saved_at_16_5pct_hkd", jStr (formatHKD r.corporateTaxSavedAt165pctCents))
+  ]
+  let allFields :=
+    match r.staleWeightWarning with
+    | some w => baseFields ++ [("stale_weight_warning", jStr w)]
+    | none => baseFields
+  .ok (jObj allFields)
+
+open HKRules.Rules.IRD.Ufe2026 in
+private def evalUfe2026Cli
+    (vehStr flagsStr yoaStr directNavStr speNavStr speBpsStr prior2yNavStr qifInvStr qifExtBpsStr origBpsStr empsStr opexStr coreProfStr commProfStr commVolStr totCommVolStr hkPropProfStr ovProfStr speProfStr : String) :
+    Except String String := do
+  let veh ←
+    match parseVehicleType vehStr with
+    | some v => .ok v
+    | none => .error s!"Unsupported vehicle_type: {vehStr}"
+  let flags ← parseNatStrict "flags_mask" flagsStr
+  if flags > 7 then
+    .error s!"flags_mask out of range (expected 0..7): {flags}"
+  let invCtrl := (flags &&& 1) != 0
+  let sfoMgr := (flags &&& 2) != 0
+  let speCtrl := (flags &&& 4) != 0
+  let (yoaStart, yoaNorm) ←
+    match parseUfeYoaYear yoaStr with
+    | some pair => .ok pair
+    | none => .error s!"Invalid year_of_assessment: {yoaStr}"
+  let directNav ← parseNatStrict "direct_sch16c_nav_cents" directNavStr
+  let speNav ← parseNatStrict "spe_sch16c_nav_cents" speNavStr
+  let speBps ← parseNatStrict "fund_spe_ownership_bps" speBpsStr
+  let prior2yNav ← parseNatStrict "prior_2yr_max_savr_nav_cents" prior2yNavStr
+  let qifInv ← parseNatStrict "perpetual_24m_investor_count" qifInvStr
+  let qifExtBps ← parseNatStrict "perpetual_24m_external_commitment_bps" qifExtBpsStr
+  let origBps ← parseNatStrict "originator_net_proceeds_bps" origBpsStr
+  let emps ← parseNatStrict "hk_qualified_employees" empsStr
+  let opex ← parseNatStrict "hk_annual_opex_cents" opexStr
+  let coreProf ← parseNatStrict "hk_managed_core_sch16c_profit_cents" coreProfStr
+  let commProf ← parseNatStrict "physical_commodity_profit_cents" commProfStr
+  let commVol ← parseNatStrict "physical_commodity_volume_cents" commVolStr
+  let totCommVol ← parseNatStrict "total_commodity_and_deriv_volume_cents" totCommVolStr
+  let hkPropProf ← parseNatStrict "hk_property_trading_profit_cents" hkPropProfStr
+  let ovProf ← parseNatStrict "overseas_managed_sleeve_profit_cents" ovProfStr
+  let speProf ← parseNatStrict "spe_hk_sch16c_profit_cents" speProfStr
+  let inp : Ufe2026Input := {
+    vehicleType := veh
+    investorsHaveDayToDayControl := invCtrl
+    managedBySfoSpecifiedPerson := sfoMgr
+    yoaStart := yoaStart
+    yoaStr := yoaNorm
+    directSch16cNavCents := directNav
+    speSch16cNavCents := speNav
+    fundSpeOwnershipBps := speBps
+    prior2yrMaxSavrNavCents := prior2yNav
+    perpetual24mInvestorCount := qifInv
+    perpetual24mExternalCommitmentBps := qifExtBps
+    originatorNetProceedsBps := origBps
+    hkQualifiedEmployees := emps
+    hkAnnualOpexCents := opex
+    hkManagedCoreSch16cProfitCents := coreProf
+    physicalCommodityProfitCents := commProf
+    physicalCommodityVolumeCents := commVol
+    totalCommodityAndDerivVolumeCents := totCommVol
+    hkPropertyTradingProfitCents := hkPropProf
+    overseasManagedSleeveProfitCents := ovProf
+    speHkSch16cProfitCents := speProf
+    speCoinvestorsHaveDayToDayControl := speCtrl
+  }
+  validateUfe2026Input inp
+  let r := evalUfe2026 inp
+  let baseFields : List (String × String) := [
+    ("ok", jBool true),
+    ("rule_id", jStr "ird.cap112.ufe_2026"),
+    ("verification_tier", jStr "tier3_lean4_proved"),
+    ("lean_theorems", jArr [
+      jStr "HKRules.Rules.IRD.Ufe2026.ufe_profit_partition_conservation",
+      jStr "HKRules.Rules.IRD.Ufe2026.s20amb_fund_of_one_savr_spe_lookthrough_gate",
+      jStr "HKRules.Rules.IRD.Ufe2026.s20an6_perpetual_qif_originator_30pct_cap_enforced",
+      jStr "HKRules.Rules.IRD.Ufe2026.ufe_spe_100pct_exemption_without_equity_proration",
+      jStr "HKRules.Rules.IRD.Ufe2026.ufe_core_sleeve_isolated_from_commodity_property_overseas"
+    ]),
+    ("regime_applied", jStr r.regimeApplied),
+    ("vehicle_type", jStr r.vehicleType.toSlug),
+    ("year_of_assessment", jStr r.yearOfAssessment),
+    ("is_valid_fund", jBool r.isValidFund),
+    ("is_excepted_fund", jBool r.isExceptedFund),
+    ("savr_effective_nav_cents", jNat r.savrEffectiveNavCents),
+    ("savr_passed", jBool r.savrPassed),
+    ("substance_required", jBool r.substanceRequired),
+    ("substance_passed", jBool r.substancePassed),
+    ("incidental_commodity_15pct_passed", jBool r.incidentalCommodity15pctPassed),
+    ("ufe_eligible", jBool r.ufeEligible),
+    ("fund_exempt_profit_cents", jNat r.fundExemptProfitCents),
+    ("fund_exempt_profit_hkd", jStr r.fundExemptProfitHkd),
+    ("spe_exempt_profit_cents", jNat r.speExemptProfitCents),
+    ("spe_exempt_profit_hkd", jStr r.speExemptProfitHkd),
+    ("non_exempt_profit_cents", jNat r.nonExemptProfitCents),
+    ("disqualification_reason", jOptStr (r.disqualificationReason.map UfeDisqualification.toSlug))
+  ]
+  let allFields :=
+    match r.staleWeightWarning with
+    | some w => baseFields ++ [("stale_weight_warning", jStr w)]
+    | none => baseFields
+  .ok (jObj allFields)
+
 private def emitBoundaryGrid : String :=
   let pricesHKD : List Nat := [
     3000000, 4000000, 4200000, 4323780, 4500000, 4600000, 4935480,
@@ -1102,6 +1408,14 @@ def main (args : List String) : IO UInt32 := do
     runCliResult (evalSctCli claimStr causeStr flagsStr witnessStr)
   | ["mpf", incomeStr, periodStr, startStr] =>
     runCliResult (evalMpfCli incomeStr periodStr startStr)
+  | ["fund-transition-2026", regimeStr, yoaStr, accrualStr, flagsStr, noticeStr, evalStr, empsStr, opexStr] =>
+    runCliResult (evalFundTransition2026Cli regimeStr yoaStr accrualStr flagsStr noticeStr evalStr empsStr opexStr)
+  | ["depreciation", treatStr, leasedStr, fbRateStr, openWdvStr, additionsStr, disposalStr] =>
+    runCliResult (evalDepreciationCli treatStr leasedStr fbRateStr openWdvStr additionsStr disposalStr)
+  | ["fihv2026", famBpsStr, charBpsStr, fihvCntStr, currNavStr, p1NavStr, p2NavStr, empsStr, opexStr, nonBulProfStr, bulProfStr, ovProfStr, bulBpsStr, bulAssocStr] =>
+    runCliResult (evalFihv2026Cli famBpsStr charBpsStr fihvCntStr currNavStr p1NavStr p2NavStr empsStr opexStr nonBulProfStr bulProfStr ovProfStr bulBpsStr bulAssocStr)
+  | ["ufe2026", vehStr, flagsStr, yoaStr, directNavStr, speNavStr, speBpsStr, prior2yNavStr, qifInvStr, qifExtBpsStr, origBpsStr, empsStr, opexStr, coreProfStr, commProfStr, commVolStr, totCommVolStr, hkPropProfStr, ovProfStr, speProfStr] =>
+    runCliResult (evalUfe2026Cli vehStr flagsStr yoaStr directNavStr speNavStr speBpsStr prior2yNavStr qifInvStr qifExtBpsStr origBpsStr empsStr opexStr coreProfStr commProfStr commVolStr totCommVolStr hkPropProfStr ovProfStr speProfStr)
   | ["sample-grid"] =>
     IO.println emitBoundaryGrid
     return 0
@@ -1109,5 +1423,5 @@ def main (args : List String) : IO UInt32 := do
     IO.println "{\"name\": \"hk-rules-mcp\", \"version\": \"0.1.0\", \"lean\": \"4.36.0\"}"
     return 0
   | _ =>
-    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|stamping30d|visa|dps|roundtrip2026|hkex-ch14|cap622-sch3|br|sdu|sct|mpf|sample-grid|version> ..."
+    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|stamping30d|visa|dps|roundtrip2026|hkex-ch14|cap622-sch3|br|sdu|sct|mpf|fund-transition-2026|depreciation|fihv2026|ufe2026|sample-grid|version> ..."
     return 1

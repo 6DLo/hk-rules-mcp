@@ -191,7 +191,14 @@ def eval_fihv_family_office(
     res: dict[str, Any] = {
         "ok": True,
         "rule_id": "ird.cap112.fihv_2026",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
+        "lean_theorems": [
+            "HKRules.Rules.IRD.Fihv2026.fihv_uncapped_precious_metals_and_no_5pct_taint_cliff",
+            "HKRules.Rules.IRD.Fihv2026.fihv_savr_3yr_lookback_rescues_drawdown",
+            "HKRules.Rules.IRD.Fihv2026.fihv_bullion_roundtrip_isolates_non_bullion_sleeve",
+            "HKRules.Rules.IRD.Fihv2026.fihv_overseas_sleeve_non_tainting",
+            "HKRules.Rules.IRD.Fihv2026.fihv_s88_charity_75_25_carveout_sound",
+        ],
         "regime_applied": (
             "Cap. 112 ss.40AV-40AW & Schedule 16E FIHV/FSPE 0% Profits Tax Concession "
             "(9 Dec 2026 Amendment Ordinance: 21 Schedule 16C classes, uncapped precious metals, "

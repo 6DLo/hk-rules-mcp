@@ -16,6 +16,10 @@ import HKRules.Rules.Cap310.BusinessRegistration
 import HKRules.Rules.Cap7.SduTenancy
 import HKRules.Rules.Cap338.SmallClaims
 import HKRules.Rules.Cap485.MpfContribution
+import HKRules.Rules.IRD.FundTransition2026
+import HKRules.Rules.IRD.MachineryDepreciation
+import HKRules.Rules.IRD.Fihv2026
+import HKRules.Rules.IRD.Ufe2026
 
 /-!
   Root library entrypoint importing every verified Hong Kong statutory module.
