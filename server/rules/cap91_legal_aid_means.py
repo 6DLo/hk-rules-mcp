@@ -17,6 +17,8 @@ LEAN_THEOREMS: tuple[str, ...] = (
     "HKRules.Rules.Cap91.LegalAidMeans.elder_capital_disregard_never_increases_countable_resources",
     "HKRules.Rules.Cap91.LegalAidMeans.excluded_dwelling_residency_and_carved_out_spouse_never_change_result",
     "HKRules.Rules.Cap91.LegalAidMeans.limit_increase_2026_12_04_only_expands_eligibility",
+    "HKRules.Rules.Cap91.LegalAidMeans.olas_contribution_monotone_and_zero_exactly_in_nil_band",
+    "HKRules.Rules.Cap91.LegalAidMeans.slas_interim_contributions_monotone_and_never_below_olas_maximum",
 )
 STATUTORY_CUTOFFS = {"cap91_legal_aid_means_2026_12_04_upgrade": "2026-12-04"}
 
@@ -38,6 +40,8 @@ MAX_AGE = 150
 ELDER_DISREGARD_MIN_AGE = 60
 ANNUAL_INCOME_MONTHS = 12
 ZERO_CONTRIB_CROSS_MULTIPLIER = 8
+BPS_DENOMINATOR = 10_000
+CENTS_PER_HKD = 100
 SIGNED_INCOME_BOUND = 10**15
 MAX_CAPITAL_BOUND = 10**15
 
@@ -51,7 +55,11 @@ TOOLS: list[dict[str, Any]] = [
             "<= 12.5% HK$57,671.25 nil-contribution cliff) and 2026-03-27..2026-12-03 limits (OLAS "
             "HK$452,320, SLAS HK$2,261,600), excludes self-occupied primary home equity and contrary-"
             "interest or separated spouses, enforces zero HK residency bar, and flags excluded Small "
-            "Claims Tribunal and original Labour Tribunal forums."
+            "Claims Tribunal and original Labour Tribunal forums. Also returns the contribution in whole "
+            "dollars: the OLAS maximum (0%-25% of financial resources), or the SLAS interim contribution for "
+            "Type I (personal injury or death, employees' compensation, Labour Tribunal appeals) and Type II "
+            "(professional negligence, insurance, first-hand property and derivatives claims) proceedings. "
+            "Contribution fields are null when the scheme does not apply."
         ),
         "inputSchema": {
             "type": "object",
@@ -156,6 +164,25 @@ def _check_strict_bool(val: Any, name: str) -> bool:
     return val
 
 
+def _contribution_cents(resources_cents: int, rate_bps: int) -> int:
+    """Percentage of all financial resources, rounded half up to a whole dollar.
+
+    Cap. 91B Sch. 3 gives only the percentage; the rounding is the one in LAD's published tables.
+    """
+    step = BPS_DENOMINATOR * CENTS_PER_HKD
+    return (resources_cents * rate_bps + step // 2) // step * CENTS_PER_HKD
+
+
+def _olas_contribution_rate_bps(
+    resources_cents: int, olas_limit_cents: int, bands: list[dict[str, int]]
+) -> int:
+    """Cap. 91B Sch. 3 Pt 1 Table 1 rate. Bands are eighths (12.5%) of the OLAS limit."""
+    for band in bands:
+        if 8 * resources_cents <= int(band["max_eighths_of_olas_limit"]) * olas_limit_cents:
+            return int(band["rate_bps"])
+    raise ValueError("Financial resources exceed the OLAS limit.")
+
+
 def eval_legal_aid_means(
     *,
     application_date: str,
@@ -172,7 +199,7 @@ def eval_legal_aid_means(
     spouse_monthly_disposable_income_cents: int = 0,
     spouse_disposable_capital_excl_primary_home_cents: int = 0,
 ) -> dict[str, Any]:
-    """Evaluate Cap. 91 & Cap. 91B OLAS and SLAS financial eligibility in exact HKD cents."""
+    """Evaluate Cap. 91 & Cap. 91B OLAS and SLAS financial eligibility and contributions in HKD cents."""
     app_date = req_iso_date(application_date, "application_date")
     if app_date < MIN_SUPPORTED_DATE:
         raise ValueError(
@@ -260,6 +287,28 @@ def eval_legal_aid_means(
         zero_contrib_mult * assessed_financial_resources_cents <= olas_limit_cents
     )
 
+    bands = fact_data["olas_contribution_bands"]
+    olas_rate_bps: int | None = None
+    olas_max_contribution_cents: int | None = None
+    if olas_eligible:
+        olas_rate_bps = _olas_contribution_rate_bps(assessed_financial_resources_cents, olas_limit_cents, bands)
+        olas_max_contribution_cents = _contribution_cents(assessed_financial_resources_cents, olas_rate_bps)
+
+    # Cap. 91B reg. 14(1)(a): the OLAS maximum for resources equal to the OLAS limit.
+    # Reg. 14(2)(a): 10% of the applicant's own resources if that is higher.
+    slas_type_1_cents: int | None = None
+    slas_type_2_cents: int | None = None
+    if slas_eligible:
+        slas_type_1_cents = _contribution_cents(
+            olas_limit_cents, _olas_contribution_rate_bps(olas_limit_cents, olas_limit_cents, bands)
+        )
+        slas_type_2_cents = max(
+            slas_type_1_cents,
+            _contribution_cents(
+                assessed_financial_resources_cents, int(fact_data["slas_type_2_interim_contribution_rate_bps"])
+            ),
+        )
+
     return {
         "ok": True,
         "rule_id": RULE_ID,
@@ -281,6 +330,10 @@ def eval_legal_aid_means(
         "slas_eligible": slas_eligible,
         "eligible_scheme": eligible_scheme,
         "olas_zero_contribution_band": olas_zero_contribution_band,
+        "olas_contribution_rate_bps": olas_rate_bps,
+        "olas_max_contribution_cents": olas_max_contribution_cents,
+        "slas_type_1_interim_contribution_cents": slas_type_1_cents,
+        "slas_type_2_interim_contribution_cents": slas_type_2_cents,
         "lean_theorems": list(LEAN_THEOREMS),
         "fact_provenance": [fact_pin_for(FACT_FILE)],
     }

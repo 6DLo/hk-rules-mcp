@@ -1033,8 +1033,8 @@
       "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 91 & Cap. 91B Legal Aid Financial Eligibility (4 Dec 2026 HK$461,370 OLAS / HK$2,306,830 SLAS & Age-60 Disregard)",
       "title_zh": "第 91 及 91B 章法律援助財務資格審查（2026 年 12 月新制普通法援 HK$461,370／輔助法援 HK$2,306,830 及長者豁免）",
-      "summary_en": "Evaluates 4 Dec 2026 OLAS/SLAS financial eligibility limits, 100% primary-home exclusion, age-60+ OLAS-pegged capital disregard, reg. 7 spousal aggregation carve-outs, and <=12.5% HK$0 contribution band.",
-      "summary_zh": "按 2026-12-04 生效限額計算普通及輔助法援財務資源、自住物業全額豁除、60 歲或以上等同普通法援上限之資產豁免、配偶資產合併例外及零分擔費級距。",
+      "summary_en": "Evaluates 4 Dec 2026 OLAS/SLAS financial eligibility limits, 100% primary-home exclusion, age-60+ OLAS-pegged capital disregard, reg. 7 spousal aggregation carve-outs, OLAS maximum contributions (0%–25%), and SLAS interim contributions.",
+      "summary_zh": "按 2026-12-04 生效限額計算普通及輔助法援財務資源、自住物業全額豁除、60 歲或以上等同普通法援上限之資產豁免、配偶資產合併例外、普通法援最高分擔費（0%–25%）及輔助法援中期分擔費。",
       "stages": {
         "vectors": "done",
         "fact_pin": "done",

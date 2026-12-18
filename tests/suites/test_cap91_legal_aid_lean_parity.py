@@ -97,11 +97,11 @@ def test_cap91_tier3_metadata() -> None:
 
 
 def test_cap91_parity_on_vectors_and_published_examples(lean_bin: Path) -> None:
-    suite = json.loads((REPO_ROOT / "vectors/suites/cap91_legal_aid_means.json").read_text(encoding="utf-8"))
-    oracle = json.loads(
-        (REPO_ROOT / "vectors/statute_oracle/lad_means_test_examples.json").read_text(encoding="utf-8")
-    )
-    for vec in [*suite["vectors"], *oracle["examples"]]:
+    vectors = REPO_ROOT / "vectors"
+    cases = json.loads((vectors / "suites/cap91_legal_aid_means.json").read_text(encoding="utf-8"))["vectors"]
+    for name in ("lad_means_test_examples.json", "lad_contribution_table.json"):
+        cases += json.loads((vectors / "statute_oracle" / name).read_text(encoding="utf-8"))["examples"]
+    for vec in cases:
         # The vectors rely on the tool's own default for this flag, which is False.
         _assert_parity(lean_bin, **{"is_slas_covered_proceeding": False, **vec["input"]})
 

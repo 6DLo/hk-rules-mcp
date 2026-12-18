@@ -179,3 +179,5 @@ import HKRules
 #print axioms HKRules.Rules.Cap91.LegalAidMeans.elder_capital_disregard_never_increases_countable_resources
 #print axioms HKRules.Rules.Cap91.LegalAidMeans.excluded_dwelling_residency_and_carved_out_spouse_never_change_result
 #print axioms HKRules.Rules.Cap91.LegalAidMeans.limit_increase_2026_12_04_only_expands_eligibility
+#print axioms HKRules.Rules.Cap91.LegalAidMeans.olas_contribution_monotone_and_zero_exactly_in_nil_band
+#print axioms HKRules.Rules.Cap91.LegalAidMeans.slas_interim_contributions_monotone_and_never_below_olas_maximum

@@ -1,6 +1,6 @@
 /-
   HKRules.Rules.Cap91.LegalAidMeans
-  Clean-room formalization of the civil legal aid means test, mirroring
+  Clean-room formalization of the civil legal aid means test and contributions, mirroring
   `eval_legal_aid_means` in `server/rules/cap91_legal_aid_means.py`:
   - Cap. 91 s.5(1) Ordinary Legal Aid Scheme (OLAS) and s.5A Supplementary Legal Aid Scheme
     (SLAS) limits, routed by application date (2026-12-04 and 2026-03-27 schedules)
@@ -8,7 +8,8 @@
   - Cap. 91B reg. 7 spouse aggregation, except for a contrary interest or living apart
   - Cap. 91B Schedule 2 rule 8(1) main dwelling exclusion and rule 14 age-60 capital
     disregard equal to the OLAS limit
-  - Cap. 91B Schedule 3 Part 1(a) HK$0 contribution at or below 12.5% of the OLAS limit
+  - Cap. 91B Schedule 3 Part 1 OLAS maximum contribution (HK$0 at or below 12.5% of the OLAS
+    limit, then 2% to 25% of all financial resources) and reg. 14 SLAS interim contributions
 
   Every exported theorem is stated about `evalLegalAidMeans`, the function the
   `hk-rules legal-aid` CLI calls.
@@ -132,6 +133,37 @@ def countedCapitalCents (inp : LegalAidInput) : Nat :=
 def assessedResourcesCents (inp : LegalAidInput) : Nat :=
   annualIncomeMonths * countedMonthlyIncomeCents inp + countedCapitalCents inp
 
+/-! ## Contributions -/
+
+/-- Cap. 91B Schedule 3 Part 1 Table 1: rate in basis points, by eighths (12.5%) of the OLAS limit. -/
+def olasRateBps (olasLimit resources : Nat) : Nat :=
+  if 8 * resources ≤ olasLimit then 0
+  else if 8 * resources ≤ 2 * olasLimit then 200
+  else if 8 * resources ≤ 3 * olasLimit then 250
+  else if 8 * resources ≤ 4 * olasLimit then 500
+  else if 8 * resources ≤ 5 * olasLimit then 1000
+  else if 8 * resources ≤ 6 * olasLimit then 1500
+  else if 8 * resources ≤ 7 * olasLimit then 2000
+  else 2500
+
+/--
+  A percentage of all financial resources, rounded half up to a whole dollar. Schedule 3 gives
+  only the percentage; the rounding is the one in the Legal Aid Department's published tables.
+-/
+def contributionCents (resources rateBps : Nat) : Nat :=
+  (resources * rateBps + 500000) / 1000000 * 100
+
+def olasContributionCents (olasLimit resources : Nat) : Nat :=
+  contributionCents resources (olasRateBps olasLimit resources)
+
+/-- Reg. 14(1)(a) (Type I): the OLAS maximum for resources equal to the OLAS limit. -/
+def slasType1InterimCents (olasLimit : Nat) : Nat :=
+  olasContributionCents olasLimit olasLimit
+
+/-- Reg. 14(2)(a) (Type II): 10% of the resources, or the Type I amount if higher. -/
+def slasType2InterimCents (olasLimit resources : Nat) : Nat :=
+  max (slasType1InterimCents olasLimit) (contributionCents resources 1000)
+
 /-! ## Evaluator -/
 
 inductive EligibleScheme where
@@ -161,6 +193,10 @@ structure LegalAidResult where
   slasEligible : Bool
   eligibleScheme : EligibleScheme
   olasZeroContributionBand : Bool
+  olasContributionRateBps : Option Nat
+  olasMaxContributionCents : Option Nat
+  slasType1InterimCents : Option Nat
+  slasType2InterimCents : Option Nat
   deriving Repr, DecidableEq
 
 def evalLegalAidMeans (inp : LegalAidInput) : LegalAidResult :=
@@ -189,6 +225,10 @@ def evalLegalAidMeans (inp : LegalAidInput) : LegalAidResult :=
     slasEligible := slasOk
     eligibleScheme := if olasOk then .olas else if slasOk then .slas else .ineligible
     olasZeroContributionBand := olasOk && decide (8 * resources ≤ olasLimit)
+    olasContributionRateBps := if olasOk then some (olasRateBps olasLimit resources) else none
+    olasMaxContributionCents := if olasOk then some (olasContributionCents olasLimit resources) else none
+    slasType1InterimCents := if slasOk then some (slasType1InterimCents olasLimit) else none
+    slasType2InterimCents := if slasOk then some (slasType2InterimCents olasLimit resources) else none
   }
 
 /-! ## Private lemmas -/
@@ -287,6 +327,51 @@ private theorem olas_carries_over {a b : LegalAidInput}
   · rintro ⟨⟨hOk, hWithin⟩, hBand⟩
     exact ⟨⟨hOk, Nat.le_trans hResources (Nat.le_trans hWithin hOlas)⟩,
       Nat.le_trans (Nat.mul_le_mul_left 8 hResources) (Nat.le_trans hBand hOlas)⟩
+
+/-- Higher resources never lower the rate, and a higher limit never raises it. -/
+private theorem olas_rate_monotone {l1 l2 r1 r2 : Nat} (hLimit : l2 ≤ l1) (h : r1 ≤ r2) :
+    olasRateBps l1 r1 ≤ olasRateBps l2 r2 := by
+  unfold olasRateBps
+  repeat' split
+  all_goals omega
+
+private theorem contribution_monotone {r1 r2 b1 b2 : Nat} (hr : r1 ≤ r2) (hb : b1 ≤ b2) :
+    contributionCents r1 b1 ≤ contributionCents r2 b2 :=
+  Nat.mul_le_mul_right 100
+    (Nat.div_le_div_right (Nat.add_le_add_right (Nat.mul_le_mul hr hb) 500000))
+
+private theorem olas_contribution_monotone {l1 l2 r1 r2 : Nat} (hLimit : l2 ≤ l1) (h : r1 ≤ r2) :
+    olasContributionCents l1 r1 ≤ olasContributionCents l2 r2 :=
+  contribution_monotone h (olas_rate_monotone hLimit h)
+
+/-- Within a pinned schedule the OLAS contribution is HK$0 exactly at or below 12.5% of the limit. -/
+private theorem olas_contribution_zero_iff (regime : ScheduleRegime) (resources : Nat) :
+    olasContributionCents (olasLimitCents regime) resources = 0 ↔
+      8 * resources ≤ olasLimitCents regime := by
+  constructor
+  · intro hZero
+    apply Decidable.byContradiction
+    intro hAbove
+    have hResources : 5654001 ≤ resources := by
+      cases regime <;> simp only [olasLimitCents] at hAbove <;> omega
+    have hRate : 200 ≤ olasRateBps (olasLimitCents regime) resources := by
+      unfold olasRateBps
+      repeat' split
+      all_goals omega
+    have hPositive : 113100 ≤ olasContributionCents (olasLimitCents regime) resources :=
+      Nat.le_trans (by decide) (contribution_monotone hResources hRate)
+    omega
+  · intro hBand
+    simp only [olasContributionCents, olasRateBps, hBand, ite_true, contributionCents, Nat.mul_zero]
+
+private theorem isSome_iff_flag (ok : Bool) (amount : Nat) :
+    (if ok then some amount else none).isSome = ok := by
+  cases ok <;> rfl
+
+private theorem some_zero_iff_band (ok : Bool) {amount : Nat} {band : Prop} [Decidable band]
+    (h : amount = 0 ↔ band) :
+    (if ok then some amount else none) = some 0 ↔ (ok && decide band) = true := by
+  cases ok <;> simp [h]
 
 /-! ## Exported theorems (cited by `hk_legal_aid_means_eval`) -/
 
@@ -421,6 +506,59 @@ theorem limit_increase_2026_12_04_only_expands_eligibility
   exact ⟨hLimits.1, hLimits.2, hResources, hOlas.1, hOlas.2,
     scheme_carries_over rfl rfl hLimits.1 hLimits.2 hResources⟩
 
+/--
+  An OLAS maximum contribution is reported exactly for OLAS-eligible applicants, and it is HK$0
+  exactly in the nil band. If `a` has no more resources than `b` and no lower an OLAS limit, `a`
+  pays no more than `b`: contributions never fall as resources rise, and the higher limits from
+  2026-12-04 never raise a contribution.
+-/
+theorem olas_contribution_monotone_and_zero_exactly_in_nil_band (a b : LegalAidInput) :
+    let ra := evalLegalAidMeans a
+    let rb := evalLegalAidMeans b
+    ra.olasMaxContributionCents.isSome = ra.olasEligible ∧
+      (ra.olasMaxContributionCents = some 0 ↔ ra.olasZeroContributionBand = true) ∧
+      (rb.olasLimitCents ≤ ra.olasLimitCents →
+        ra.assessedResourcesCents ≤ rb.assessedResourcesCents →
+        ∀ ca cb, ra.olasMaxContributionCents = some ca → rb.olasMaxContributionCents = some cb →
+          ca ≤ cb) := by
+  refine ⟨isSome_iff_flag _ _, some_zero_iff_band _ (olas_contribution_zero_iff _ _), ?_⟩
+  intro hLimit hResources ca cb ha hb
+  simp only [evalLegalAidMeans, Option.ite_none_right_eq_some, Option.some.injEq] at ha hb
+  rw [← ha.2, ← hb.2]
+  exact olas_contribution_monotone hLimit hResources
+
+/--
+  Under the same schedule no OLAS maximum exceeds the Type I SLAS interim contribution, Type II is
+  never below Type I, and Type II never falls as resources rise. Both are reported exactly for
+  SLAS-eligible applicants.
+-/
+theorem slas_interim_contributions_monotone_and_never_below_olas_maximum (a b : LegalAidInput) :
+    let ra := evalLegalAidMeans a
+    let rb := evalLegalAidMeans b
+    ra.slasType1InterimCents.isSome = ra.slasEligible ∧
+      ra.slasType2InterimCents.isSome = ra.slasEligible ∧
+      (∀ t1 t2, ra.slasType1InterimCents = some t1 → ra.slasType2InterimCents = some t2 → t1 ≤ t2) ∧
+      (ra.scheduleRegime = rb.scheduleRegime →
+        (∀ c t1, ra.olasMaxContributionCents = some c → rb.slasType1InterimCents = some t1 → c ≤ t1) ∧
+          (ra.assessedResourcesCents ≤ rb.assessedResourcesCents →
+            ∀ ta tb, ra.slasType2InterimCents = some ta → rb.slasType2InterimCents = some tb →
+              ta ≤ tb)) := by
+  refine ⟨isSome_iff_flag _ _, isSome_iff_flag _ _, ?_⟩
+  simp only [evalLegalAidMeans, Option.ite_none_right_eq_some, Option.some.injEq]
+  refine ⟨?_, ?_⟩
+  · rintro t1 t2 ⟨_, rfl⟩ ⟨_, rfl⟩
+    exact Nat.le_max_left _ _
+  · intro hRegime
+    rw [hRegime]
+    refine ⟨?_, ?_⟩
+    · rintro c t1 ⟨hOlas, rfl⟩ ⟨_, rfl⟩
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hOlas
+      exact olas_contribution_monotone (Nat.le_refl _) hOlas.2
+    · rintro hResources ta tb ⟨_, rfl⟩ ⟨_, rfl⟩
+      have hTen := contribution_monotone hResources (Nat.le_refl 1000)
+      simp only [slasType2InterimCents]
+      omega
+
 /-! ## CLI (`hk-rules legal-aid ...`) -/
 
 def legalAidLeanTheorems : List String := [
@@ -428,7 +566,9 @@ def legalAidLeanTheorems : List String := [
   "HKRules.Rules.Cap91.LegalAidMeans.assessed_resources_monotone_in_income_and_capital",
   "HKRules.Rules.Cap91.LegalAidMeans.elder_capital_disregard_never_increases_countable_resources",
   "HKRules.Rules.Cap91.LegalAidMeans.excluded_dwelling_residency_and_carved_out_spouse_never_change_result",
-  "HKRules.Rules.Cap91.LegalAidMeans.limit_increase_2026_12_04_only_expands_eligibility"
+  "HKRules.Rules.Cap91.LegalAidMeans.limit_increase_2026_12_04_only_expands_eligibility",
+  "HKRules.Rules.Cap91.LegalAidMeans.olas_contribution_monotone_and_zero_exactly_in_nil_band",
+  "HKRules.Rules.Cap91.LegalAidMeans.slas_interim_contributions_monotone_and_never_below_olas_maximum"
 ]
 
 /-- Same bounds as `MAX_AGE`, `MAX_CAPITAL_BOUND` and `SIGNED_INCOME_BOUND` in the Python rule. -/
@@ -445,6 +585,10 @@ private def parseIntWithin (label : String) (bound : Nat) (s : String) : Except 
   match s.toList with
   | '-' :: digits => (parseNatUpTo label bound (String.ofList digits)).map (fun n => -Int.ofNat n)
   | _ => (parseNatUpTo label bound s).map Int.ofNat
+
+private def jOptNat : Option Nat → String
+  | some n => jNat n
+  | none => "null"
 
 private def parseFlag (label s : String) : Except String Bool :=
   match s with
@@ -509,6 +653,10 @@ def evalLegalAidCli
     ("slas_eligible", jBool r.slasEligible),
     ("eligible_scheme", jStr r.eligibleScheme.toSlug),
     ("olas_zero_contribution_band", jBool r.olasZeroContributionBand),
+    ("olas_contribution_rate_bps", jOptNat r.olasContributionRateBps),
+    ("olas_max_contribution_cents", jOptNat r.olasMaxContributionCents),
+    ("slas_type_1_interim_contribution_cents", jOptNat r.slasType1InterimCents),
+    ("slas_type_2_interim_contribution_cents", jOptNat r.slasType2InterimCents),
     ("lean_theorems", jArr (legalAidLeanTheorems.map jStr))
   ]
 
