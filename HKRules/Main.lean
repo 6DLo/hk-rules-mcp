@@ -320,16 +320,25 @@ private def evalTaxCli (kind gStr mStr dStr aStr twoTierStr : String) (yaStr : S
   else if kind == "profits" || kind == "profits_corp" then
     let tax := evalCorpProfitsTaxCents gross twoTier
     let flatTax := evalCorpProfitsTaxCents gross false
+    let payable := evalTaxAfterReductionCents tax maxReduction
+    let flatPayable := evalTaxAfterReductionCents flatTax maxReduction
     .ok (jObj [
       ("ok", jBool true),
       ("rule_id", jStr "ird.profits_tax.corp_two_tier"),
       ("regime_applied", jStr "IRD Corporate Two-Tiered Profits Tax (8.25% first HK$2M / 16.5% excess)"),
       ("assessable_profits_cents", jNat gross),
       ("two_tier_elected", jBool twoTier),
-      ("tax_payable_cents", jNat tax),
-      ("tax_payable_hkd", jStr (formatHKD tax)),
-      ("two_tier_savings_cents", jNat (flatTax - tax)),
-      ("lean_theorems", jArr [jStr "HKRules.Rules.IRD.Tax2026.corp_profits_two_tier_le_flat"])
+      ("year_of_assessment", jStr yaStr),
+      ("tax_before_reduction_cents", jNat tax),
+      ("tax_reduction_maximum_per_case_cents", jNat maxReduction),
+      ("tax_reduction_cents", jNat (evalOneOffReductionCents tax maxReduction)),
+      ("tax_payable_cents", jNat payable),
+      ("tax_payable_hkd", jStr (formatHKD payable)),
+      ("two_tier_savings_cents", jNat (flatPayable - payable)),
+      ("lean_theorems", jArr [
+        jStr "HKRules.Rules.IRD.Tax2026.corp_profits_two_tier_le_flat",
+        jStr "HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone"
+      ])
     ])
   else
     .error s!"Invalid tax kind: {kind}"

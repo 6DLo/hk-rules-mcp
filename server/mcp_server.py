@@ -676,8 +676,8 @@ TOOLS: list[dict[str, Any]] = [
             "Deterministic Hong Kong 2025/26 & 2026/27 Salaries Tax and Corporate Profits Tax calculator "
             "from published IRD schedules. Computes lower-of progressive (2%-17%) vs two-tiered standard rate "
             "(15%/16%), HK$18,000 mandatory MPF deduction cap, and two-tiered Profits Tax (8.25% first HK$2M / 16.5% excess). "
-            "For year_of_assessment '2025/26', Salaries Tax and Personal Assessment totals are after the one-off 100% tax "
-            "reduction (maximum HK$3,000 per case; not available for Property Tax)."
+            "For year_of_assessment '2025/26', Salaries Tax, Profits Tax and Personal Assessment totals are after the "
+            "one-off 100% tax reduction (maximum HK$3,000 per case; not available for Property Tax)."
         ),
         "inputSchema": {
             "type": "object",

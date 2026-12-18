@@ -1280,6 +1280,9 @@ def eval_tax(
         tax = (gross * 825) // 10_000
     else:
         tax = 16_500_000 + ((gross - 200_000_000) * 165) // 1_000
+    reduction = min(tax, reduction_max)
+    payable = tax - reduction
+    flat_payable = flat_tax - min(flat_tax, reduction_max)
     return {
         "ok": True,
         "rule_id": "ird.profits_tax.corp_two_tier",
@@ -1287,10 +1290,17 @@ def eval_tax(
         "regime_applied": "IRD Corporate Two-Tiered Profits Tax (8.25% first HK$2M / 16.5% excess)",
         "assessable_profits_cents": gross,
         "two_tier_elected": two_tier,
-        "tax_payable_cents": tax,
-        "tax_payable_hkd": format_hkd(tax),
-        "two_tier_savings_cents": flat_tax - tax,
-        "lean_theorems": ["HKRules.Rules.IRD.Tax2026.corp_profits_two_tier_le_flat"],
+        "year_of_assessment": year_of_assessment,
+        "tax_before_reduction_cents": tax,
+        "tax_reduction_maximum_per_case_cents": reduction_max,
+        "tax_reduction_cents": reduction,
+        "tax_payable_cents": payable,
+        "tax_payable_hkd": format_hkd(payable),
+        "two_tier_savings_cents": flat_payable - payable,
+        "lean_theorems": [
+            "HKRules.Rules.IRD.Tax2026.corp_profits_two_tier_le_flat",
+            "HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone",
+        ],
     }
 
 def _ird_progressive_and_std_tax_cents(net_income_cents: int, allowances_cents: int) -> tuple[int, int, int]:

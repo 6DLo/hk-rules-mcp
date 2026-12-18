@@ -100,3 +100,25 @@ def test_reduction_can_change_the_recommended_election() -> None:
     assert reduced["personal_assessment_total_tax_cents"] == 14_900_000
     assert reduced["recommended_election"] == "personal_assessment"
     assert reduced["election_savings_cents"] == 100_000
+
+
+def test_profits_tax_reduction_and_two_tier_savings_after_it() -> None:
+    def profits(amount: int, year: str) -> dict:
+        return execute_tool(
+            "hk_tax_eval",
+            {"tax_type": "profits_corp", "gross_or_profits_cents": amount, "year_of_assessment": year},
+        )
+
+    # HK$3,000,000: HK$165,000 + 16.5% x HK$1,000,000 = HK$330,000
+    large = profits(300_000_000, "2025/26")
+    assert large["tax_before_reduction_cents"] == 33_000_000
+    assert large["tax_payable_cents"] == 32_700_000
+    assert large["two_tier_savings_cents"] == 16_500_000
+
+    # HK$20,000: HK$1,650 two-tier vs HK$3,300 flat, so after the reduction HK$0 vs HK$300
+    small = profits(2_000_000, "2025/26")
+    assert small["tax_payable_cents"] == 0
+    assert small["tax_reduction_cents"] == 165_000
+    assert small["two_tier_savings_cents"] == 30_000
+
+    assert profits(300_000_000, "2026/27")["tax_payable_cents"] == 33_000_000
