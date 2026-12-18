@@ -10,7 +10,7 @@
       },
       "expect": {
         "rule_id": "cap7.part_iva.sdu_tenancy_control",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "control_percentage_bps": 420,
         "max_permitted_second_term_rent_cents": 521000,
         "is_rent_compliant": false,

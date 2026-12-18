@@ -105,7 +105,14 @@ def eval_business_reg(
     res: dict[str, Any] = {
         "ok": True,
         "rule_id": "cap310.br.fee_and_levy",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
+        "lean_theorems": [
+            "HKRules.Rules.Cap310.BusinessRegistration.br_total_payable_conservation_and_branch_le_main",
+            "HKRules.Rules.Cap310.BusinessRegistration.pwif_levy_restored_2026_04_01_step",
+            "HKRules.Rules.Cap310.BusinessRegistration.pwif_3yr_waiver_step_monotonicity",
+            "HKRules.Rules.Cap310.BusinessRegistration.one_stop_cr_submission_date_straddle",
+            "HKRules.Rules.Cap310.BusinessRegistration.three_year_certificate_strict_savings_vs_3x_one_year",
+        ],
         "regime_applied": str(matched_row["label"]),
         "certificate_scope": certificate_scope,
         "validity_years": validity_years,

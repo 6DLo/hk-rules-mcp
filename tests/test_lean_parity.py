@@ -401,6 +401,17 @@ def test_lean_cli_strict_rejection_and_rfc8259_control_escaping() -> None:
         ["hkex-ch14", "acquisition", "2026-10-15", "0", "1", "0", "1", "0", "0", "0", "3", "0", "0", "0", "0", "0", "0"],
         ["cap622-sch3", "bogus", "none", "0", "0", "0", "12", "0", "0"],
         ["cap622-sch3", "private", "none", "0", "0", "0", "0", "0", "0"],
+        ["br", "bogus", "1", "renewal_or_non_cr_new", "2026-05-01", "none"],
+        ["br", "main", "2", "renewal_or_non_cr_new", "2026-05-01", "none"],
+        ["br", "main", "1", "renewal_or_non_cr_new", "2023-03-31", "none"],
+        ["br", "main", "1", "simultaneous_cr_incorporation", "2026-04-03", "none"],
+        ["sdu", "500000", "-10001", "500000", "0", "0", "0", "none"],
+        ["sdu", "500000", "420", "500000", "0", "0", "0", "2022-01-21"],
+        ["sct", "0", "debt", "0", "0"],
+        ["sct", "100000", "bogus_cause", "0", "0"],
+        ["sct", "100000", "debt", "0", "101"],
+        ["mpf", "1500000", "2026-01-15", "2026-02-01"],
+        ["mpf", "-1", "2026-03-01", "none"],
         # Control chars U+0000..U+001F (bell, backspace, form-feed) must be escaped per RFC 8259
         ["stamp", "bad\x07\x08\x0c", "100", "2026-12-13", "0"],
     ]
@@ -416,3 +427,351 @@ def test_lean_cli_strict_rejection_and_rfc8259_control_escaping() -> None:
         parsed = json.loads(proc.stdout)
         assert parsed["ok"] is False
         assert isinstance(parsed.get("error"), str) and parsed["error"]
+
+
+def test_cap310_br_python_vs_lean_parity() -> None:
+    from server.rules.cap310_br import eval_business_reg
+
+    parity_keys = (
+        "ok",
+        "rule_id",
+        "verification_tier",
+        "regime_applied",
+        "certificate_scope",
+        "validity_years",
+        "application_mode",
+        "governing_date_used",
+        "fee_cents",
+        "pwif_levy_cents",
+        "total_payable_cents",
+        "total_payable_hkd",
+        "lean_theorems",
+    )
+
+    def assert_br_parity(
+        scope: str,
+        years: int,
+        mode: str,
+        comm_iso: str,
+        cr_sub_iso: str | None = None,
+    ) -> dict[str, Any]:
+        py_res = eval_business_reg(
+            certificate_scope=scope,
+            validity_years=years,
+            application_mode=mode,
+            commencement_date=comm_iso,
+            cr_submission_date=cr_sub_iso,
+        )
+        ln_res = invoke_lean(
+            [
+                "br",
+                scope,
+                str(years),
+                mode,
+                comm_iso,
+                cr_sub_iso if cr_sub_iso is not None else "none",
+            ]
+        )
+        for k in parity_keys:
+            assert py_res[k] == ln_res[k], (
+                f"Cap. 310 parity mismatch on {k} for "
+                f"({scope}, {years}, {mode}, {comm_iso}, {cr_sub_iso}): "
+                f"py={py_res[k]!r} vs lean={ln_res[k]!r}"
+            )
+        assert ("stale_weight_warning" in py_res) == ("stale_weight_warning" in ln_res)
+        assert py_res.get("stale_weight_warning") == ln_res.get("stale_weight_warning")
+        return py_res
+
+    suite_doc = json.loads((REPO_ROOT / "vectors" / "suites" / "cap310_br.json").read_text(encoding="utf-8"))
+    for vec in suite_doc["vectors"]:
+        inp = vec["input"]
+        py_out = assert_br_parity(
+            inp["certificate_scope"],
+            int(inp["validity_years"]),
+            inp.get("application_mode", "renewal_or_non_cr_new"),
+            inp["commencement_date"],
+            inp.get("cr_submission_date"),
+        )
+        for k, expected_val in vec["expect"].items():
+            assert py_out[k] == expected_val, f"Vector {vec['id']} mismatch on {k}"
+
+    boundary_dates = (
+        "2023-04-01",
+        "2024-03-31",
+        "2024-04-01",
+        "2025-03-31",
+        "2025-04-01",
+        "2026-03-31",
+        "2026-04-01",
+        "2026-12-14",
+    )
+    for d_iso in boundary_dates:
+        for scope in ("main", "branch"):
+            for years in (1, 3):
+                assert_br_parity(scope, years, "renewal_or_non_cr_new", d_iso, None)
+                assert_br_parity(scope, years, "simultaneous_cr_incorporation", d_iso, d_iso)
+
+    cr_straddles = (
+        ("2024-03-31", "2024-04-01"),
+        ("2025-03-31", "2025-04-01"),
+        ("2026-03-31", "2026-04-01"),
+        ("2026-03-31", "2026-04-15"),
+        ("2025-03-15", "2026-04-15"),
+    )
+    for sub_iso, comm_iso in cr_straddles:
+        for scope in ("main", "branch"):
+            for years in (1, 3):
+                assert_br_parity(scope, years, "simultaneous_cr_incorporation", comm_iso, sub_iso)
+
+
+def test_cap7_sdu_tenancy_python_vs_lean_parity() -> None:
+    from server.rules.cap7_tenancy import eval_sdu_tenancy
+
+    parity_keys = (
+        "ok",
+        "rule_id",
+        "verification_tier",
+        "regime_applied",
+        "first_term_monthly_rent_cents",
+        "rvd_rent_index_change_bps",
+        "control_percentage_bps",
+        "mandatory_reduction_applies",
+        "max_permitted_second_term_rent_cents",
+        "max_permitted_second_term_rent_hkd",
+        "proposed_second_term_rent_cents",
+        "is_rent_compliant",
+        "rent_excess_cents",
+        "is_utility_compliant",
+        "utility_overcharge_cents",
+        "ar2_notice_due_date",
+        "lean_theorems",
+    )
+
+    def _assert_sdu_parity(
+        first_rent: int,
+        index_bps: int,
+        proposed_rent: int,
+        official_bill: int = 0,
+        tenant_sum: int = 0,
+        non_perm: int = 0,
+        comm_iso: str | None = None,
+    ) -> dict[str, Any]:
+        py_res = eval_sdu_tenancy(
+            first_term_monthly_rent_cents=first_rent,
+            rvd_rent_index_change_bps=index_bps,
+            proposed_second_term_rent_cents=proposed_rent,
+            official_utility_bill_cents=official_bill,
+            sum_apportioned_tenant_utility_cents=tenant_sum,
+            non_permitted_charges_cents=non_perm,
+            tenancy_commencement_date=comm_iso,
+        )
+        ln_res = invoke_lean(
+            [
+                "sdu",
+                str(first_rent),
+                str(index_bps),
+                str(proposed_rent),
+                str(official_bill),
+                str(tenant_sum),
+                str(non_perm),
+                comm_iso if comm_iso is not None else "none",
+            ]
+        )
+        ctx = (first_rent, index_bps, proposed_rent, official_bill, tenant_sum, non_perm, comm_iso)
+        for k in parity_keys:
+            assert py_res[k] == ln_res[k], f"Mismatch on {k} for {ctx}: py={py_res[k]!r} vs lean={ln_res[k]!r}"
+        assert ("stale_weight_warning" in py_res) == ("stale_weight_warning" in ln_res)
+        assert py_res.get("stale_weight_warning") == ln_res.get("stale_weight_warning")
+        return ln_res
+
+    suite_doc = json.loads((REPO_ROOT / "vectors" / "suites" / "cap7_tenancy.json").read_text(encoding="utf-8"))
+    for vec in suite_doc["vectors"]:
+        inp = vec["input"]
+        ln_vec = _assert_sdu_parity(
+            first_rent=inp["first_term_monthly_rent_cents"],
+            index_bps=inp["rvd_rent_index_change_bps"],
+            proposed_rent=inp["proposed_second_term_rent_cents"],
+            official_bill=inp.get("official_utility_bill_cents", 0),
+            tenant_sum=inp.get("sum_apportioned_tenant_utility_cents", 0),
+            non_perm=inp.get("non_permitted_charges_cents", 0),
+            comm_iso=inp.get("tenancy_commencement_date"),
+        )
+        for ek, ev in vec["expect"].items():
+            assert ln_vec[ek] == ev, (vec["id"], ek)
+
+    for first_rent in (0, 1, 9999, 10001, 500000, 600003):
+        flat_10pct = (first_rent * 11000) // 10000
+        for index_bps in (-10000, -300, -1, 0, 1, 420, 999, 1000, 1001, 1350):
+            ctrl_bps = min(index_bps, 1000)
+            max_perm = (first_rent * max(0, 10000 + ctrl_bps)) // 10000
+            for proposed_rent in sorted({max_perm, max_perm + 1, first_rent, flat_10pct + 1}):
+                _assert_sdu_parity(first_rent, index_bps, proposed_rent)
+
+    for official_bill, tenant_sum, non_perm in (
+        (120000, 120000, 0),
+        (120000, 120001, 0),
+        (80000, 80000, 1),
+        (100000, 125000, 5000),
+    ):
+        _assert_sdu_parity(500000, 420, 521000, official_bill, tenant_sum, non_perm)
+
+    for comm_iso, due_iso in (
+        ("2022-01-22", "2022-03-23"),
+        ("2024-01-22", "2024-03-22"),
+        ("2024-02-29", "2024-04-29"),
+        ("2026-01-15", "2026-03-16"),
+        (None, None),
+    ):
+        ln_ar2 = _assert_sdu_parity(500000, 420, 521000, comm_iso=comm_iso)
+        assert ln_ar2["ar2_notice_due_date"] == due_iso
+
+
+def test_cap338_sct_python_vs_lean_parity() -> None:
+    from server.rules.cap338_sct import ALL_CAUSES, eval_small_claims
+
+    parity_keys = (
+        "ok",
+        "rule_id",
+        "verification_tier",
+        "regime_applied",
+        "within_jurisdiction",
+        "disqualification_reason",
+        "claim_amount_cents",
+        "effective_claim_cents",
+        "abandoned_excess_cents",
+        "filing_fee_cents",
+        "filing_fee_hkd",
+        "witness_summons_fee_cents",
+        "total_initial_fee_cents",
+        "total_initial_fee_hkd",
+        "legal_representation_permitted",
+        "lean_theorems",
+    )
+
+    def _assert_sct_parity(
+        claim_cents: int,
+        cause: str,
+        abandon: bool = False,
+        split: bool = False,
+        witnesses: int = 0,
+    ) -> dict[str, Any]:
+        py_res = eval_small_claims(
+            claim_amount_cents=claim_cents,
+            cause_of_action=cause,
+            abandon_excess_to_75k=abandon,
+            is_split_from_larger_cause=split,
+            witness_summons_count=witnesses,
+        )
+        fmask = (1 if abandon else 0) | (2 if split else 0)
+        ln_res = invoke_lean(["sct", str(claim_cents), cause, str(fmask), str(witnesses)])
+        ctx = (claim_cents, cause, abandon, split, witnesses)
+        for k in parity_keys:
+            assert py_res[k] == ln_res[k], f"Mismatch on {k} for {ctx}: py={py_res[k]!r} vs lean={ln_res[k]!r}"
+        assert ("stale_weight_warning" in py_res) == ("stale_weight_warning" in ln_res)
+        assert py_res.get("stale_weight_warning") == ln_res.get("stale_weight_warning")
+        return ln_res
+
+    suite_doc = json.loads((REPO_ROOT / "vectors" / "suites" / "cap338_sct.json").read_text(encoding="utf-8"))
+    for vec in suite_doc["vectors"]:
+        inp = vec["input"]
+        ln_vec = _assert_sct_parity(
+            claim_cents=inp["claim_amount_cents"],
+            cause=inp["cause_of_action"],
+            abandon=inp.get("abandon_excess_to_75k", False),
+            split=inp.get("is_split_from_larger_cause", False),
+            witnesses=inp.get("witness_summons_count", 0),
+        )
+        for ek, ev in vec["expect"].items():
+            assert ln_vec[ek] == ev, (vec["id"], ek)
+
+    thresholds = (
+        1,
+        300_000,
+        300_001,
+        500_000,
+        500_001,
+        1_700_000,
+        1_700_001,
+        2_500_000,
+        2_500_001,
+        3_300_000,
+        3_300_001,
+        5_000_000,
+        5_000_001,
+        7_500_000,
+        7_500_001,
+        9_000_000,
+    )
+    for c in thresholds:
+        for abandon in (False, True):
+            for split in (False, True):
+                _assert_sct_parity(c, "debt", abandon=abandon, split=split, witnesses=1)
+
+    for cause in ALL_CAUSES:
+        for abandon in (False, True):
+            for split in (False, True):
+                for witnesses in (0, 1, 3, 100):
+                    _assert_sct_parity(7_500_001, cause, abandon=abandon, split=split, witnesses=witnesses)
+
+
+def test_cap485_mpf_python_vs_lean_parity() -> None:
+    from server.rules.cap485_mpf import eval_mpf
+
+    parity_keys = (
+        "ok",
+        "rule_id",
+        "verification_tier",
+        "regime_applied",
+        "relevant_income_cents",
+        "employment_start_date",
+        "contribution_period",
+        "employee_contribution_holiday",
+        "employee_contributions_resume",
+        "employee_mandatory_contribution_cents",
+        "employer_mandatory_contribution_cents",
+        "total_mandatory_contribution_cents",
+        "employee_mandatory_contribution_hkd",
+        "employer_mandatory_contribution_hkd",
+        "lean_theorems",
+    )
+
+    def _assert_mpf_parity(inc: int, period_iso: str, start_iso: str | None) -> dict[str, Any]:
+        py_res = eval_mpf(
+            monthly_relevant_income_cents=inc,
+            contribution_period_start_date=period_iso,
+            employment_start_date=start_iso,
+        )
+        ln_res = invoke_lean(["mpf", str(inc), period_iso, start_iso if start_iso is not None else "none"])
+        ctx = (inc, period_iso, start_iso)
+        for k in parity_keys:
+            assert py_res[k] == ln_res[k], f"Mismatch on {k} for {ctx}: py={py_res[k]!r} vs lean={ln_res[k]!r}"
+        assert ("stale_weight_warning" in py_res) == ("stale_weight_warning" in ln_res)
+        assert py_res.get("stale_weight_warning") == ln_res.get("stale_weight_warning")
+        return ln_res
+
+    suite_doc = json.loads((REPO_ROOT / "vectors" / "suites" / "cap485_mpf.json").read_text(encoding="utf-8"))
+    for vec in suite_doc["vectors"]:
+        inp = vec["input"]
+        ln_vec = _assert_mpf_parity(
+            inp["monthly_relevant_income_cents"],
+            inp["contribution_period_start_date"],
+            inp.get("employment_start_date"),
+        )
+        for ek, ev in vec["expect"].items():
+            assert ln_vec[ek] == ev, (vec["id"], ek)
+
+    for inc in (0, 9, 10, 709_999, 710_000, 710_001, 1_500_010, 2_999_999, 3_000_000, 3_000_001, 5_000_000):
+        _assert_mpf_parity(inc, "2026-03-15", None)
+        _assert_mpf_parity(inc, "2026-02-15", "2026-01-16")
+        _assert_mpf_parity(inc, "2026-03-01", "2026-01-16")
+
+    month_hire_matrix = (
+        (("2026-02-01", "2026-02-02", "2026-02-03", "2026-02-16", "2026-02-28"), ("2026-02-28", "2026-03-01", "2026-04-01")),
+        (("2024-02-01", "2024-02-02", "2024-02-03", "2024-02-16", "2024-02-29"), ("2024-02-29", "2024-03-01", "2024-04-01")),
+        (("2026-04-01", "2026-04-02", "2026-04-03", "2026-04-16", "2026-04-30"), ("2026-04-30", "2026-05-01", "2026-06-01")),
+        (("2026-01-01", "2026-01-02", "2026-01-03", "2026-01-16", "2026-01-31"), ("2026-01-31", "2026-02-01", "2026-03-01")),
+    )
+    for start_dates, eval_periods in month_hire_matrix:
+        for start_iso in start_dates:
+            for period_iso in eval_periods:
+                _assert_mpf_parity(1_500_010, period_iso, start_iso)

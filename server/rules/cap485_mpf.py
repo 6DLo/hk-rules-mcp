@@ -106,7 +106,14 @@ def eval_mpf(
     res: dict[str, Any] = {
         "ok": True,
         "rule_id": "cap485.mpfso.mandatory_contribution",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
+        "lean_theorems": [
+            "HKRules.Rules.Cap485.MpfContribution.mpf_contributions_bounded_by_1500_hkd",
+            "HKRules.Rules.Cap485.MpfContribution.mpf_employer_and_employee_monotone_in_income",
+            "HKRules.Rules.Cap485.MpfContribution.mpf_below_7100_exempts_employee_not_employer",
+            "HKRules.Rules.Cap485.MpfContribution.s7a7_30day_holiday_asymmetrical_employer_unaffected",
+            "HKRules.Rules.Cap485.MpfContribution.mpfa_jan16_vs_jan02_calendar_month_boundary",
+        ],
         "regime_applied": (
             "Cap. 485 MPFSO Mandatory Contributions for Regular Employees (aged 18-64, calendar-month "
             "wage period: HK$7,100 min / HK$30,000 max RI, 5% each capped at HK$1,500; s.7A(7) (enrolled) "

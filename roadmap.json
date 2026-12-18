@@ -119,7 +119,7 @@
       "cap": "Cap. 7",
       "effective": "2022–2026",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4",
       "title_en": "Subdivided Unit Tenancy Control (Part IVA Rent & Utility Cap)",
       "title_zh": "《業主與租客（綜合）條例》第 IVA 部劏房租務管制",
       "summary_en": "Verifies the 10% statutory ceiling vs. RVD all-private-residential rent index change on second-term renewals and utility reimbursement limits.",
@@ -128,11 +128,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs assume a flat 10% renewal cap, missing that the statutory ceiling is the lower of 10% or the RVD index percentage change (often < 10% or negative).",
       "trap_zh": "大模型常誤以為續租加幅上限固定為 10%，忽略法定上限須取 10% 與差估署私人住宅租金指數變動兩者之較低者。",
       "source_hint": "https://www.rvd.gov.hk/en/our_services/tenancy_matters.html",
@@ -192,7 +190,7 @@
       "cap": "Cap. 485",
       "effective": "2026",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4",
       "title_en": "MPF Contribution Brackets & 30-Day Exemption",
       "title_zh": "第 485 章《強制性公積金計劃條例》供款級距與首 30 日免供款期",
       "summary_en": "Evaluates 5% mandatory employer and employee contributions under HK$7,100–HK$30,000 monthly relevant income bands plus employee 30-day exemption rules.",
@@ -201,11 +199,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs deduct 5% employee MPF during the first 30 days of employment or forget the HK$7,100 min / HK$30,000 max relevant income cutoffs (HK$1,500 cap).",
       "trap_zh": "大模型常在僱員受僱首 30 日免供款期照扣 5% 僱員供款，或遺漏 HK$7,100 下限與 HK$30,000 上限（供款封頂 HK$1,500）。",
       "mcp_tool": "hk_mpf_eval",
@@ -461,7 +457,7 @@
       "cap": "Cap. 310",
       "effective": "2024–2026+",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4",
       "title_en": "Business Registration 1-Year / 3-Year Fees & PWIF Levy",
       "title_zh": "《商業登記條例》一年／三年期商業登記費及破欠基金徵費",
       "summary_en": "Evaluates 1-yr / 3-yr Business Registration fees (HK$2,200 / HK$5,720), Apr 2026 PWIF levy resumption (HK$150/yr), and branch schedules.",
@@ -470,11 +466,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "mcp_tool": "hk_business_reg_eval"
     },
     {
@@ -629,7 +623,7 @@
       "cap": "Cap. 338 / 338B",
       "effective": "2026",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4",
       "title_en": "Small Claims Tribunal HK$75,000 Jurisdiction & 4-Tier Filing Fees",
       "title_zh": "《小額錢債審裁處條例》HK$75,000 司法管轄權上限及四級入稟費",
       "summary_en": "Checks the HK$75,000 claim-amount ceiling (plus split-claim & excluded-subject gates) and computes the 4 statutory filing-fee brackets (HK$20–HK$120).",
@@ -638,11 +632,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "mcp_tool": "hk_small_claims_eval"
     },
     {

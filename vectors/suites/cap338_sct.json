@@ -9,7 +9,7 @@
       },
       "expect": {
         "rule_id": "cap338.sct.jurisdiction_and_fees",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "within_jurisdiction": true,
         "disqualification_reason": null,
         "effective_claim_cents": 400000,

@@ -22,6 +22,10 @@ open HKRules.Rules.Cap581.DepositProtection
 open HKRules.Rules.IRD.FundRoundTrip2026
 open HKRules.Rules.HKEX.Ch14Notifiable
 open HKRules.Rules.Cap622.Sch3Reporting
+open HKRules.Rules.Cap310.BusinessRegistration
+open HKRules.Rules.Cap7.SduTenancy
+open HKRules.Rules.Cap338.SmallClaims
+open HKRules.Rules.Cap485.MpfContribution
 
 private def parseNatStrict (label s : String) : Except String Nat :=
   match String.toNat? s.trimAscii.toString with
@@ -800,6 +804,236 @@ private def evalCap622Sch3Cli
     ])
   ])
 
+private def jInt (z : Int) : String :=
+  toString z
+
+private def jOptStr (opt : Option String) : String :=
+  match opt with
+  | some s => jStr s
+  | none => "null"
+
+private def evalBrCli
+    (scopeStr yearsStr modeStr commStr crSubStr : String) : Except String String := do
+  let scope ←
+    match scopeStr.trimAscii.toString with
+    | "main" => .ok CertificateScope.main
+    | "branch" => .ok CertificateScope.branch
+    | _ => .error s!"Unsupported certificate_scope: {scopeStr}"
+  let yearsNat ← parseNatStrict "validity_years" yearsStr
+  let term ←
+    match yearsNat with
+    | 1 => .ok ValidityTerm.oneYear
+    | 3 => .ok ValidityTerm.threeYears
+    | _ => .error "validity_years must be 1 or 3."
+  let mode ←
+    match modeStr.trimAscii.toString with
+    | "renewal_or_non_cr_new" => .ok ApplicationMode.renewalOrNonCrNew
+    | "simultaneous_cr_incorporation" => .ok ApplicationMode.simultaneousCrIncorporation
+    | _ => .error s!"Unsupported application_mode: {modeStr}"
+  let commDate ← parseIsoStrict "commencement_date" commStr
+  let crSubTrim := crSubStr.trimAscii.toString
+  let crSubOpt ←
+    if crSubTrim == "none" || crSubTrim.isEmpty then
+      .ok none
+    else
+      (parseIsoStrict "cr_submission_date" crSubTrim).map some
+  if mode == .simultaneousCrIncorporation then
+    match crSubOpt with
+    | none => .error "cr_submission_date is required for simultaneous_cr_incorporation."
+    | some subDate =>
+      if subDate.toKey > commDate.toKey then
+        .error "cr_submission_date cannot be later than commencement_date."
+      else
+        pure ()
+  let r := evalBusinessReg scope term mode commDate crSubOpt
+  if r.governingDateUsed.toKey < 20230401 then
+    .error "Pinned Cap. 310 BR fee table covers governing dates >= 2023-04-01."
+  let baseFields : List (String × String) := [
+    ("ok", jBool true),
+    ("rule_id", jStr "cap310.br.fee_and_levy"),
+    ("verification_tier", jStr "tier3_lean4_proved"),
+    ("regime_applied", jStr r.regimeApplied),
+    ("certificate_scope", jStr r.certificateScope.toSlug),
+    ("validity_years", jNat r.validityTerm.toYears),
+    ("application_mode", jStr r.applicationMode.toSlug),
+    ("governing_date_used", jStr r.governingDateUsed.toISO),
+    ("fee_cents", jNat r.feeCents),
+    ("pwif_levy_cents", jNat r.pwifLevyCents),
+    ("total_payable_cents", jNat r.totalPayableCents),
+    ("total_payable_hkd", jStr (formatHKD r.totalPayableCents))
+  ]
+  let warnFields : List (String × String) :=
+    match r.staleWeightWarning with
+    | some w => [("stale_weight_warning", jStr w)]
+    | none => []
+  let thmFields : List (String × String) := [
+    ("lean_theorems", jArr [
+      jStr "HKRules.Rules.Cap310.BusinessRegistration.br_total_payable_conservation_and_branch_le_main",
+      jStr "HKRules.Rules.Cap310.BusinessRegistration.pwif_levy_restored_2026_04_01_step",
+      jStr "HKRules.Rules.Cap310.BusinessRegistration.pwif_3yr_waiver_step_monotonicity",
+      jStr "HKRules.Rules.Cap310.BusinessRegistration.one_stop_cr_submission_date_straddle",
+      jStr "HKRules.Rules.Cap310.BusinessRegistration.three_year_certificate_strict_savings_vs_3x_one_year"
+    ])
+  ]
+  .ok (jObj (baseFields ++ warnFields ++ thmFields))
+
+private def evalSduCli
+    (firstRentStr indexBpsStr proposedRentStr officialBillStr tenantSumStr nonPermStr commStr : String) :
+    Except String String := do
+  let firstRent ← parseNatStrict "first_term_monthly_rent_cents" firstRentStr
+  let indexBps ← parseSignedIntStrict "rvd_rent_index_change_bps" indexBpsStr
+  if decide (indexBps < -10000) || decide (indexBps > 100000) then
+    .error s!"rvd_rent_index_change_bps out of range (-10000..100000): {indexBps}"
+  let proposedRent ← parseNatStrict "proposed_second_term_rent_cents" proposedRentStr
+  let officialBill ← parseNatStrict "official_utility_bill_cents" officialBillStr
+  let tenantSum ← parseNatStrict "sum_apportioned_tenant_utility_cents" tenantSumStr
+  let nonPerm ← parseNatStrict "non_permitted_charges_cents" nonPermStr
+  let cTrim := commStr.trimAscii.toString
+  let commOpt ←
+    if cTrim.isEmpty || cTrim == "none" || cTrim == "-" then
+      .ok none
+    else do
+      let d ← parseIsoStrict "tenancy_commencement_date" cTrim
+      if decide (d.toKey < cap7PartIvaCommencement.toKey) then
+        .error "Cap. 7 Part IVA regulated SDU tenancies commenced on 2022-01-22."
+      else
+        .ok (some d)
+  let inp : SduTenancyInput := {
+    firstTermMonthlyRentCents := firstRent
+    rvdRentIndexChangeBps := indexBps
+    proposedSecondTermRentCents := proposedRent
+    officialUtilityBillCents := officialBill
+    sumApportionedTenantUtilityCents := tenantSum
+    nonPermittedChargesCents := nonPerm
+    tenancyCommencementDate := commOpt
+  }
+  let r := evalSduTenancy inp
+  let baseFields : List (String × String) := [
+    ("ok", jBool true),
+    ("rule_id", jStr "cap7.part_iva.sdu_tenancy_control"),
+    ("verification_tier", jStr "tier3_lean4_proved"),
+    ("regime_applied", jStr "Cap. 7 Part IVA Regulated Subdivided Unit Tenancy Control (s.120AAZE min(RVD index, +10%) rent cap, s.120AAZL prohibited fees & s.120AAZM zero-markup utility rule)"),
+    ("first_term_monthly_rent_cents", jNat firstRent),
+    ("rvd_rent_index_change_bps", jInt indexBps),
+    ("control_percentage_bps", jInt r.controlPercentageBps),
+    ("mandatory_reduction_applies", jBool r.mandatoryReductionApplies),
+    ("max_permitted_second_term_rent_cents", jNat r.maxPermittedSecondTermRentCents),
+    ("max_permitted_second_term_rent_hkd", jStr (formatHKD r.maxPermittedSecondTermRentCents)),
+    ("proposed_second_term_rent_cents", jNat proposedRent),
+    ("is_rent_compliant", jBool r.isRentCompliant),
+    ("rent_excess_cents", jNat r.rentExcessCents),
+    ("is_utility_compliant", jBool r.isUtilityCompliant),
+    ("utility_overcharge_cents", jNat r.utilityOverchargeCents),
+    ("ar2_notice_due_date", jOptStr (r.ar2NoticeDueDate.map YMD.toISO)),
+    ("lean_theorems", jArr [
+      jStr "HKRules.Rules.Cap7.SduTenancy.s120aaze_second_term_rent_never_exceeds_plus_10pct",
+      jStr "HKRules.Rules.Cap7.SduTenancy.s120aaze_negative_index_mandates_rent_reduction",
+      jStr "HKRules.Rules.Cap7.SduTenancy.s120aaze_max_rent_monotone_in_first_rent_and_index",
+      jStr "HKRules.Rules.Cap7.SduTenancy.s120aazl_s120aazm_zero_markup_utility_compliance_iff",
+      jStr "HKRules.Rules.Cap7.SduTenancy.s120aazt_ar2_deadline_exact_60_days"
+    ])
+  ]
+  let fields :=
+    match r.staleWeightWarning with
+    | some w => baseFields ++ [("stale_weight_warning", jStr w)]
+    | none => baseFields
+  .ok (jObj fields)
+
+private def evalSctCli
+    (claimStr causeStr flagsStr witnessStr : String) : Except String String := do
+  let claimCents ← parseNatStrict "claim_amount_cents" claimStr
+  if claimCents == 0 then
+    .error "claim_amount_cents must be a positive integer."
+  let cause ←
+    match parseCauseOfAction causeStr with
+    | some c => .ok c
+    | none => .error s!"Unsupported cause_of_action: {causeStr}"
+  let flags ← parseNatStrict "flags_mask" flagsStr
+  let witnessCount ← parseNatStrict "witness_summons_count" witnessStr
+  if witnessCount > 100 then
+    .error "witness_summons_count must be in 0..100."
+  let abandon := (flags &&& 1) != 0
+  let isSplit := (flags &&& 2) != 0
+  let r := evalSmallClaims {
+    claimAmountCents := claimCents
+    causeOfAction := cause
+    abandonExcessTo75k := abandon
+    isSplitFromLargerCause := isSplit
+    witnessSummonsCount := witnessCount
+  }
+  let baseFields : List (String × String) := [
+    ("ok", jBool true),
+    ("rule_id", jStr "cap338.sct.jurisdiction_and_fees"),
+    ("verification_tier", jStr "tier3_lean4_proved"),
+    ("regime_applied", jStr sctRegimeApplied),
+    ("within_jurisdiction", jBool r.withinJurisdiction),
+    ("disqualification_reason", jOptStr r.disqualificationReason),
+    ("claim_amount_cents", jNat r.claimAmountCents),
+    ("effective_claim_cents", jNat r.effectiveClaimCents),
+    ("abandoned_excess_cents", jNat r.abandonedExcessCents),
+    ("filing_fee_cents", jNat r.filingFeeCents),
+    ("filing_fee_hkd", jStr (formatHKD r.filingFeeCents)),
+    ("witness_summons_fee_cents", jNat r.witnessSummonsFeeCents),
+    ("total_initial_fee_cents", jNat r.totalInitialFeeCents),
+    ("total_initial_fee_hkd", jStr (formatHKD r.totalInitialFeeCents)),
+    ("legal_representation_permitted", jBool r.legalRepresentationPermitted),
+    ("lean_theorems", jArr [
+      jStr "HKRules.Rules.Cap338.SmallClaims.sct_claim_conservation_and_75k_ceiling",
+      jStr "HKRules.Rules.Cap338.SmallClaims.s8_anti_splitting_overrides_s9_abandonment",
+      jStr "HKRules.Rules.Cap338.SmallClaims.cap338b_filing_fee_monotone_and_bounded",
+      jStr "HKRules.Rules.Cap338.SmallClaims.s9_abandonment_rescues_over_75k_at_max_tier",
+      jStr "HKRules.Rules.Cap338.SmallClaims.s19_legal_representation_unconditionally_false"
+    ])
+  ]
+  let fields :=
+    match r.staleWeightWarning with
+    | some w => baseFields ++ [("stale_weight_warning", jStr w)]
+    | none => baseFields
+  .ok (jObj fields)
+
+private def evalMpfCli (incomeStr periodStr startStr : String) : Except String String := do
+  let incomeCents ← parseNatStrict "monthly_relevant_income_cents" incomeStr
+  let periodDt ← parseIsoStrict "contribution_period_start_date" periodStr
+  let trimmedStart := startStr.trimAscii.toString
+  let startOpt ←
+    if trimmedStart.isEmpty || trimmedStart == "none" || trimmedStart == "null" || trimmedStart == "-" then
+      .ok none
+    else do
+      let d ← parseIsoStrict "employment_start_date" trimmedStart
+      if !YMD.le (periodMonthStart d) (periodMonthStart periodDt) then
+        .error "contribution_period_start_date cannot precede employment_start_date's calendar month."
+      else
+        .ok (some d)
+  let r := evalMpf incomeCents periodDt startOpt
+  let baseFields : List (String × String) := [
+    ("ok", jBool true),
+    ("rule_id", jStr "cap485.mpfso.mandatory_contribution"),
+    ("verification_tier", jStr "tier3_lean4_proved"),
+    ("regime_applied", jStr mpfRegimeApplied),
+    ("relevant_income_cents", jNat r.relevantIncomeCents),
+    ("employment_start_date", jOptStr (r.employmentStartDate.map YMD.toISO)),
+    ("contribution_period", jStr r.contributionPeriod.toISO),
+    ("employee_contribution_holiday", jBool r.employeeContributionHoliday),
+    ("employee_contributions_resume", jOptStr (r.employeeContributionsResume.map YMD.toISO)),
+    ("employee_mandatory_contribution_cents", jNat r.employeeMandatoryContributionCents),
+    ("employer_mandatory_contribution_cents", jNat r.employerMandatoryContributionCents),
+    ("total_mandatory_contribution_cents", jNat r.totalMandatoryContributionCents),
+    ("employee_mandatory_contribution_hkd", jStr (formatHKD r.employeeMandatoryContributionCents)),
+    ("employer_mandatory_contribution_hkd", jStr (formatHKD r.employerMandatoryContributionCents)),
+    ("lean_theorems", jArr [
+      jStr "HKRules.Rules.Cap485.MpfContribution.mpf_contributions_bounded_by_1500_hkd",
+      jStr "HKRules.Rules.Cap485.MpfContribution.mpf_employer_and_employee_monotone_in_income",
+      jStr "HKRules.Rules.Cap485.MpfContribution.mpf_below_7100_exempts_employee_not_employer",
+      jStr "HKRules.Rules.Cap485.MpfContribution.s7a7_30day_holiday_asymmetrical_employer_unaffected",
+      jStr "HKRules.Rules.Cap485.MpfContribution.mpfa_jan16_vs_jan02_calendar_month_boundary"
+    ])
+  ]
+  let allFields :=
+    match r.staleWeightWarning with
+    | some w => baseFields ++ [("stale_weight_warning", jStr w)]
+    | none => baseFields
+  .ok (jObj allFields)
+
 private def emitBoundaryGrid : String :=
   let pricesHKD : List Nat := [
     3000000, 4000000, 4200000, 4323780, 4500000, 4600000, 4935480,
@@ -860,6 +1094,14 @@ def main (args : List String) : IO UInt32 := do
     runCliResult (evalHkexCh14Cli txTypeStr dateStr sAst iAst cons mcap sFv sRev iRev pMode sProf iProf nSh tSh iSh flagsStr)
   | ["cap622-sch3", entStr, priorRouteStr, revStr, astStr, empStr, mStr, voteStr, flagsStr] =>
     runCliResult (evalCap622Sch3Cli entStr priorRouteStr revStr astStr empStr mStr voteStr flagsStr)
+  | ["br", scopeStr, yearsStr, modeStr, commStr, crSubStr] =>
+    runCliResult (evalBrCli scopeStr yearsStr modeStr commStr crSubStr)
+  | ["sdu", firstRentStr, indexBpsStr, proposedRentStr, officialBillStr, tenantSumStr, nonPermStr, commStr] =>
+    runCliResult (evalSduCli firstRentStr indexBpsStr proposedRentStr officialBillStr tenantSumStr nonPermStr commStr)
+  | ["sct", claimStr, causeStr, flagsStr, witnessStr] =>
+    runCliResult (evalSctCli claimStr causeStr flagsStr witnessStr)
+  | ["mpf", incomeStr, periodStr, startStr] =>
+    runCliResult (evalMpfCli incomeStr periodStr startStr)
   | ["sample-grid"] =>
     IO.println emitBoundaryGrid
     return 0
@@ -867,5 +1109,5 @@ def main (args : List String) : IO UInt32 := do
     IO.println "{\"name\": \"hk-rules-mcp\", \"version\": \"0.1.0\", \"lean\": \"4.36.0\"}"
     return 0
   | _ =>
-    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|stamping30d|visa|dps|roundtrip2026|hkex-ch14|cap622-sch3|sample-grid|version> ..."
+    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|stamping30d|visa|dps|roundtrip2026|hkex-ch14|cap622-sch3|br|sdu|sct|mpf|sample-grid|version> ..."
     return 1

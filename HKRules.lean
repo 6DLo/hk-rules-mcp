@@ -12,6 +12,10 @@ import HKRules.Rules.Cap581.DepositProtection
 import HKRules.Rules.IRD.FundRoundTrip2026
 import HKRules.Rules.Cap622.Sch3Reporting
 import HKRules.Rules.HKEX.Ch14Notifiable
+import HKRules.Rules.Cap310.BusinessRegistration
+import HKRules.Rules.Cap7.SduTenancy
+import HKRules.Rules.Cap338.SmallClaims
+import HKRules.Rules.Cap485.MpfContribution
 
 /-!
   Root library entrypoint importing every verified Hong Kong statutory module.

@@ -9,7 +9,7 @@
       },
       "expect": {
         "rule_id": "cap485.mpfso.mandatory_contribution",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "employee_contribution_holiday": false,
         "employee_mandatory_contribution_cents": 0,
         "employer_mandatory_contribution_cents": 35000

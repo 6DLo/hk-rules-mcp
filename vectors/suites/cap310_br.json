@@ -11,7 +11,7 @@
       },
       "expect": {
         "rule_id": "cap310.br.fee_and_levy",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "governing_date_used": "2026-05-01",
         "fee_cents": 220000,
         "pwif_levy_cents": 15000,

@@ -122,7 +122,14 @@ def eval_small_claims(
     res: dict[str, Any] = {
         "ok": True,
         "rule_id": "cap338.sct.jurisdiction_and_fees",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
+        "lean_theorems": [
+            "HKRules.Rules.Cap338.SmallClaims.sct_claim_conservation_and_75k_ceiling",
+            "HKRules.Rules.Cap338.SmallClaims.s8_anti_splitting_overrides_s9_abandonment",
+            "HKRules.Rules.Cap338.SmallClaims.cap338b_filing_fee_monotone_and_bounded",
+            "HKRules.Rules.Cap338.SmallClaims.s9_abandonment_rescues_over_75k_at_max_tier",
+            "HKRules.Rules.Cap338.SmallClaims.s19_legal_representation_unconditionally_false",
+        ],
         "regime_applied": (
             "Cap. 338 Small Claims Tribunal HK$75,000 Jurisdiction & Cap. 338B 4-Tier Filing Fees "
             "(5k / 25k / 50k / 75k -> HK$20 / HK$40 / HK$70 / HK$120)"

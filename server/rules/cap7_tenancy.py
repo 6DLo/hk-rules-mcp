@@ -119,7 +119,14 @@ def eval_sdu_tenancy(
     res: dict[str, Any] = {
         "ok": True,
         "rule_id": "cap7.part_iva.sdu_tenancy_control",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
+        "lean_theorems": [
+            "HKRules.Rules.Cap7.SduTenancy.s120aaze_second_term_rent_never_exceeds_plus_10pct",
+            "HKRules.Rules.Cap7.SduTenancy.s120aaze_negative_index_mandates_rent_reduction",
+            "HKRules.Rules.Cap7.SduTenancy.s120aaze_max_rent_monotone_in_first_rent_and_index",
+            "HKRules.Rules.Cap7.SduTenancy.s120aazl_s120aazm_zero_markup_utility_compliance_iff",
+            "HKRules.Rules.Cap7.SduTenancy.s120aazt_ar2_deadline_exact_60_days",
+        ],
         "regime_applied": (
             "Cap. 7 Part IVA Regulated Subdivided Unit Tenancy Control "
             "(s.120AAZE min(RVD index, +10%) rent cap, s.120AAZL prohibited fees & s.120AAZM zero-markup utility rule)"
