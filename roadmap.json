@@ -58,8 +58,8 @@
       "tier": "Tier 3 · Lean 4",
       "title_en": "Stamp Duty (6.5% Residential, Scale 3, Stock & Lease)",
       "title_zh": "《印花稅條例》（住宅 6.5% 新制、非住宅、股票及租約）",
-      "summary_en": "Evaluates 26 Feb 2026 Scale 2 (6.5% luxury tier and 6 marginal-relief notches), Scale 3 commercial 4.25%, stock transfers, and leases with HK$1 ceiling rounding.",
-      "summary_zh": "按 2026 年 2 月 26 日生效第 2 標準（1 億以上 6.5% 及六個邊際寬減帶）、非住宅第 3 標準 4.25%、港股及租約計稅，並執行 HK$1 進位。",
+      "summary_en": "Evaluates 26 Feb 2026 Scale 2 (6.5% luxury tier and 6 marginal-relief notches) and Scale 3 commercial 4.25% at Lean 4 Tier 3, plus stock transfers and leases at Tier 2 Boundary Swept with HK$1 ceiling rounding.",
+      "summary_zh": "以 Lean 4 第 3 級評估 2026 年 2 月 26 日生效第 2 標準（1 億以上 6.5% 及六個邊際寬減帶）及第 3 標準非住宅 4.25%，並以第 2 級邊界掃描計算港股及租約 HK$1 進位印花稅。",
       "stages": {
         "vectors": "done",
         "fact_pin": "done",
@@ -402,7 +402,7 @@
       "cap": "Cap. 622 / 117",
       "effective": "2026",
       "status": "live",
-      "tier": "Tier 3 · Lean 4",
+      "tier": "Tier 2 · Boundary Swept",
       "title_en": "NAR1 & 1823 Holiday Rollovers",
       "title_zh": "第 622 章 NAR1 限期與 1823 公眾假期順延",
       "summary_en": "Calculates 42-day NAR1 deadlines (Saturday non-extension trap, 5 escalating fee tiers) and Cap. 117 30-day stamping limits across 51 1823 holidays.",
@@ -411,9 +411,11 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "done"
+        "lean4": "open"
       },
-      "needs_roles": [],
+      "needs_roles": [
+        "lean4"
+      ],
       "ref_id": "ref-deadline",
       "tool": "deadline"
     },

@@ -34,12 +34,24 @@ if [ "$FAST_ONLY" -eq 0 ]; then
     echo "FAIL: Non-kernel or unproven axiom detected in Checks output" >&2
     exit 1
   fi
+  # Re-elaborate Checks.lean directly (a cached `lake build` may not replay its messages) and require
+  # every audited theorem to depend only on propext / Classical.choice / Quot.sound.
+  set +e
+  CHECKS_OUT="$(lake env lean tests/Checks.lean 2>&1)"
+  CHECKS_RC=$?
+  set -e
+  if [ "$CHECKS_RC" -ne 0 ]; then
+    printf '%s\n' "$CHECKS_OUT" >&2
+    exit "$CHECKS_RC"
+  fi
+  printf '%s\n' "$CHECKS_OUT" | "$PYTHON" scripts/lean_audit.py --axioms-log -
   export HK_RULES_REQUIRE_LEAN=1
 else
   echo "[1/4] --fast mode: skipping Lean 4 build (running zero-Lean Python engine gates)..."
 fi
 
 echo "[2/4] Static GitHub Pages, llms.txt, MCP Registry server.json & 10-Prompt Benchmark check..."
+"$PYTHON" scripts/lean_audit.py --source --checks --kinds
 "$PYTHON" scripts/check_roadmap_drift.py
 "$PYTHON" scripts/emit_pages.py --check
 "$PYTHON" scripts/stamp_registry_url.py --check

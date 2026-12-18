@@ -599,7 +599,8 @@ def eval_stamp(kind: str, cents: int, date_str: str, extra: int = 0) -> dict[str
         return {
             "ok": True,
             "rule_id": "cap117.head2.stock_transfer",
-            "verification_tier": "tier3_lean4_proved",
+            # Issue #109: no Lean theorem covers evalStockTransfer yet.
+            "verification_tier": "tier2_boundary_swept",
             "effective_date_used": d_iso,
             "regime_applied": "Cap. 117 First Schedule Head 2 (0.1% bought + 0.1% sold rounded up to HK$1 + HK$5 transfer)",
             "tax_base_cents": base,
@@ -608,7 +609,7 @@ def eval_stamp(kind: str, cents: int, date_str: str, extra: int = 0) -> dict[str
             "instrument_cents": inst,
             "duty_cents": tot,
             "duty_hkd": format_hkd(tot),
-            "lean_theorems": ["HKRules.Kernel.Money.mulRatioCeilDollar_whole_dollar"],
+            "lean_theorems": [],
         }
     den_map = {0: 40_000, 1: 40_000, 2: 20_000}
     den = den_map.get(extra, 10_000)
@@ -616,13 +617,14 @@ def eval_stamp(kind: str, cents: int, date_str: str, extra: int = 0) -> dict[str
     return {
         "ok": True,
         "rule_id": "cap117.head1.lease",
-        "verification_tier": "tier3_lean4_proved",
+        # Issue #109: no Lean theorem covers evalLeaseDuty yet.
+        "verification_tier": "tier2_boundary_swept",
         "effective_date_used": d_iso,
         "regime_applied": "Cap. 117 First Schedule Head 1(2) Lease Duty (0.25% / 0.5% / 1.0% rounded up to HK$1)",
         "rent_basis_cents": cents,
         "duty_cents": duty,
         "duty_hkd": format_hkd(duty),
-        "lean_theorems": ["HKRules.Kernel.Money.mulRatioCeilDollar_whole_dollar"],
+        "lean_theorems": [],
     }
 
 

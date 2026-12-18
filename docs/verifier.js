@@ -157,7 +157,7 @@ function evalStampReceipt(kind, priceStr, dateStr, extraStr) {
     return {
       tool: "hk_stamp_duty_eval",
       rule_id: "cap117.head2.stock_transfer",
-      verification_tier: "tier3_lean4_proved",
+      verification_tier: "tier2_boundary_swept",
       tax_base_cents: Number(base),
       buyer_note_cents: Number(perSide),
       seller_note_cents: Number(perSide),
@@ -174,7 +174,7 @@ function evalStampReceipt(kind, priceStr, dateStr, extraStr) {
   return {
     tool: "hk_stamp_duty_eval",
     rule_id: "cap117.head1.lease",
-    verification_tier: "tier3_lean4_proved",
+    verification_tier: "tier2_boundary_swept",
     rent_basis_cents: Number(p),
     lease_band: bandNum,
     duty_cents: Number(duty),
@@ -399,7 +399,7 @@ function evalDeadlineReceipt(regime, anchorRaw, subRaw, cat, weatherCsv) {
     const receipt = {
       tool: "hk_deadline_penalty_eval",
       rule_id: "cap622k.nar1.annual_return_fee",
-      verification_tier: coverageComplete ? "tier3_lean4_proved" : "tier1_official_vectors",
+      verification_tier: coverageComplete ? "tier2_boundary_swept" : "tier1_official_vectors",
       holiday_coverage_complete: coverageComplete,
       anchor_date: anchorIso,
       submission_date: subIso,
