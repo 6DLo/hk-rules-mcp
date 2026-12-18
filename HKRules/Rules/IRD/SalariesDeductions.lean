@@ -11,6 +11,7 @@
     co-tenant ceiling reduction across `1..16` co-tenants
   - Combined Salaries Tax progressive (2%-17%) vs. two-tier standard-rate (15%/16%)
     monotonicity across MPF, s.26O/s.26S QDAP+TVC, VHIS, self-education, and domestic rent
+  - YA 2025/26 one-off 100% tax reduction (maximum HK$3,000 per case) on the final tax
 -/
 
 import HKRules.Kernel.Money
@@ -91,6 +92,7 @@ structure SalariesWithDeductionsInput where
   rent : Nat := 0
   newborn : Bool := false
   cotenants : Nat := 1
+  taxReductionMaxPerCaseCents : Nat := 0
   deriving Repr, DecidableEq
 
 /-- Deterministic output record for Salaries Tax evaluation with Part 4A concessionary deductions. -/
@@ -106,6 +108,8 @@ structure SalariesWithDeductionsResult where
   netChargeableIncomeCents : Nat
   progressiveCents : Nat
   standardRateCents : Nat
+  taxBeforeReductionCents : Nat
+  taxReductionCents : Nat
   taxPayableCents : Nat
   standardRateCapped : Bool
   deriving Repr, DecidableEq
@@ -114,6 +118,7 @@ structure SalariesWithDeductionsResult where
   Evaluate 2025/26 & 2026/27 Hong Kong Salaries Tax after mandatory MPF (`HK$18,000`),
   other statutory deductions, shared `QDAP + TVC` (`HK$60,000`), per-person `VHIS` (`HK$8,000` each),
   self-education (`HK$100,000`), and co-tenant-adjusted domestic rent (`HK$100,000 / N` or `HK$120,000 / N`).
+  `taxPayableCents` is the final tax after the one-off reduction (`taxReductionMaxPerCaseCents = 0` for none).
 -/
 def evalSalariesWithDeductions (inp : SalariesWithDeductionsInput) :
     SalariesWithDeductionsResult :=
@@ -129,7 +134,7 @@ def evalSalariesWithDeductions (inp : SalariesWithDeductionsInput) :
   let nci := netInc - inp.allow
   let prog := evalSalariesProgressiveCents nci
   let std := evalSalariesStandardCents netInc
-  let payable := if prog ≤ std then prog else std
+  let assessed := if prog ≤ std then prog else std
   let standardRateCapped := decide (std < prog)
   {
     mpfDedCents := mpfDed
@@ -143,7 +148,9 @@ def evalSalariesWithDeductions (inp : SalariesWithDeductionsInput) :
     netChargeableIncomeCents := nci
     progressiveCents := prog
     standardRateCents := std
-    taxPayableCents := payable
+    taxBeforeReductionCents := assessed
+    taxReductionCents := evalOneOffReductionCents assessed inp.taxReductionMaxPerCaseCents
+    taxPayableCents := evalTaxAfterReductionCents assessed inp.taxReductionMaxPerCaseCents
     standardRateCapped := standardRateCapped
   }
 
@@ -353,9 +360,9 @@ theorem s26za_newborn_ceiling_dominates_standard
   Theorem 4 (`concessionary_deductions_monotone_reduce_salaries_tax`):
   Pointwise non-decreasing VHIS schedules (`List.Forall₂ (· ≤ ·) xs ys`) monotonically increase
   `evalCappedVhisCents`, and for any two taxpayer profiles `inp1` and `inp2` sharing the same
-  `gross`, `mpf`, `otherDed`, `allow`, and `cotenants ≥ 1`, increasing any combination of `qdap`,
+  `gross`, `mpf`, `otherDed`, `allow`, one-off reduction maximum, and `cotenants ≥ 1`, increasing any combination of `qdap`,
   `tvc`, allowable `vhis`, `selfEdu`, `rent`, or `newborn` eligibility monotonically reduces (never
-  increases) final `taxPayableCents` across both progressive (`2%-17%`) and standard (`15%/16%`) regimes.
+  increases) final `taxPayableCents` (after any one-off reduction) across both progressive (`2%-17%`) and standard (`15%/16%`) regimes.
 -/
 theorem concessionary_deductions_monotone_reduce_salaries_tax
     (inp1 inp2 : SalariesWithDeductionsInput)
@@ -363,6 +370,7 @@ theorem concessionary_deductions_monotone_reduce_salaries_tax
     (hMpf : inp1.mpf = inp2.mpf)
     (hOther : inp1.otherDed = inp2.otherDed)
     (hAllow : inp1.allow = inp2.allow)
+    (hReduction : inp1.taxReductionMaxPerCaseCents = inp2.taxReductionMaxPerCaseCents)
     (hCotEq : inp1.cotenants = inp2.cotenants)
     (hCotGe : 1 ≤ inp1.cotenants)
     (hQdap : inp1.qdap ≤ inp2.qdap)
@@ -434,7 +442,8 @@ theorem concessionary_deductions_monotone_reduce_salaries_tax
     exact Nat.sub_le_sub_right hNetLe inp1.allow
   have hProgLe := salaries_progressive_monotone hNciLe
   have hStdLe := salaries_standard_monotone hNetLe
-  exact min_ite_monotone hProgLe hStdLe
+  rw [← hReduction]
+  exact (one_off_reduction_capped_and_final_tax_monotone _ (min_ite_monotone hProgLe hStdLe)).2.2
 
 private def parseNatStrict (label s : String) : Except String Nat :=
   match String.toNat? s.trimAscii.toString with
@@ -462,6 +471,7 @@ private def parseVhisCsvStrict (vhisCsvStr : String) : Except String (List Nat) 
 def salariesDeductionsLeanTheorems : List String := [
   "HKRules.Rules.IRD.Tax2026.salaries_tax_never_exceeds_standard_rate",
   "HKRules.Rules.IRD.Tax2026.salaries_progressive_monotone",
+  "HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone",
   "HKRules.Rules.IRD.SalariesDeductions.vhis_per_person_no_cross_subsidy",
   "HKRules.Rules.IRD.SalariesDeductions.s26x_domestic_rent_newborn_and_cotenant_ceiling",
   "HKRules.Rules.IRD.SalariesDeductions.s26za_newborn_ceiling_dominates_standard",
@@ -470,13 +480,15 @@ def salariesDeductionsLeanTheorems : List String := [
 
 /--
   CLI evaluator matching:
-  `hk-rules tax-deductions <gross> <mpf> <other_ded> <allow> <qdap> <tvc> <vhis_csv_or_none> <self_edu> <rent> <newborn_0_or_1> <cotenants>`
+  `hk-rules tax-deductions <gross> <mpf> <other_ded> <allow> <qdap> <tvc> <vhis_csv_or_none> <self_edu> <rent> <newborn_0_or_1> <cotenants> [<year_of_assessment>]`
   Validating `vhis.length ≤ 32` and `1 ≤ cotenants ≤ 16`.
 -/
 def evalTaxDeductionsCli
     (grossStr mpfStr otherDedStr allowStr qdapStr tvcStr vhisCsvStr selfEduStr rentStr newbornStr cotenantsStr :
-      String) :
+      String) (yaStr : String := "2026/27") :
     Except String String := do
+  let some maxReduction := taxReductionMaxPerCaseForYear? yaStr
+    | throw s!"Unsupported year_of_assessment: {yaStr}"
   let gross ← parseNatStrict "gross_income_cents" grossStr
   let mpf ← parseNatStrict "mpf_paid_cents" mpfStr
   let otherDed ← parseNatStrict "other_deductions_cents" otherDedStr
@@ -503,12 +515,17 @@ def evalTaxDeductionsCli
       rent := rent
       newborn := newborn
       cotenants := cotenants
+      taxReductionMaxPerCaseCents := maxReduction
     }
     .ok (jObj [
       ("ok", jBool true),
       ("rule_id", jStr salariesDeductionsRuleId),
       ("verification_tier", jStr "tier3_lean4_proved"),
       ("regime_applied", jStr salariesDeductionsRegimeApplied),
+      ("year_of_assessment", jStr yaStr),
+      ("tax_before_reduction_cents", jNat r.taxBeforeReductionCents),
+      ("tax_reduction_maximum_per_case_cents", jNat maxReduction),
+      ("tax_reduction_cents", jNat r.taxReductionCents),
       ("tax_payable_cents", jNat r.taxPayableCents),
       ("tax_payable_hkd", jStr (formatHKD r.taxPayableCents)),
       ("progressive_cents", jNat r.progressiveCents),

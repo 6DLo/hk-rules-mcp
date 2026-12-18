@@ -224,3 +224,4 @@ import HKRules
 #print axioms HKRules.Rules.Cap615.AmloCddGates.cap615_former_pep_relief_cutoff_20230601
 #print axioms HKRules.Rules.Cap615.AmloCddGates.cap615_digital_id_s9_cutoff_20230601
 #print axioms HKRules.Rules.Cap615.AmloCddGates.cap615_retention_years_floor_five
+#print axioms HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone

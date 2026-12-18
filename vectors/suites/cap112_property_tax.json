@@ -21,9 +21,10 @@
         "statutory_20pct_repairs_allowance_cents": 6900000,
         "net_assessable_value_cents": 27600000,
         "standalone_property_tax_cents": 4140000,
-        "personal_assessment_total_tax_cents": 48000,
+        "pa_tax_reduction_cents": 48000,
+        "personal_assessment_total_tax_cents": 0,
         "recommended_election": "personal_assessment",
-        "election_savings_cents": 4092000
+        "election_savings_cents": 4140000
       }
     },
     {
@@ -78,9 +79,10 @@
         "personal_allowances_cents": 13200000,
         "net_assessable_value_cents": 14400000,
         "standalone_property_tax_cents": 2160000,
-        "personal_assessment_total_tax_cents": 24000,
+        "pa_tax_reduction_cents": 24000,
+        "personal_assessment_total_tax_cents": 0,
         "recommended_election": "personal_assessment",
-        "election_savings_cents": 2136000
+        "election_savings_cents": 2160000
       }
     }
   ]

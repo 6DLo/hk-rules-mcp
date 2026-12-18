@@ -283,18 +283,26 @@ private def evalCarry2026Cli
     ])
   ])
 
-private def evalTaxCli (kind gStr mStr dStr aStr twoTierStr : String) : Except String String := do
+private def evalTaxCli (kind gStr mStr dStr aStr twoTierStr : String) (yaStr : String := "2026/27") :
+    Except String String := do
+  let some maxReduction := taxReductionMaxPerCaseForYear? yaStr
+    | throw s!"Unsupported year_of_assessment: {yaStr}"
   let gross ← parseNatStrict "gross" gStr
   let mpf ← parseNatStrict "mpf" mStr
   let ded ← parseNatStrict "ded" dStr
   let allow ← parseNatStrict "allow" aStr
   let twoTier ← parseBool01Strict "two_tier" twoTierStr
   if kind == "salaries" then
-    let (payable, prog, std) := evalSalariesTaxPayableCents gross mpf ded allow
+    let (assessed, prog, std) := evalSalariesTaxPayableCents gross mpf ded allow
+    let payable := evalTaxAfterReductionCents assessed maxReduction
     .ok (jObj [
       ("ok", jBool true),
       ("rule_id", jStr "ird.salaries_tax.2026_27"),
       ("regime_applied", jStr "IRD 2025/26 & 2026/27 Salaries Tax (lower of 2%-17% progressive vs 15%/16% standard)"),
+      ("year_of_assessment", jStr yaStr),
+      ("tax_before_reduction_cents", jNat assessed),
+      ("tax_reduction_maximum_per_case_cents", jNat maxReduction),
+      ("tax_reduction_cents", jNat (evalOneOffReductionCents assessed maxReduction)),
       ("tax_payable_cents", jNat payable),
       ("tax_payable_hkd", jStr (formatHKD payable)),
       ("progressive_cents", jNat prog),
@@ -303,6 +311,7 @@ private def evalTaxCli (kind gStr mStr dStr aStr twoTierStr : String) : Except S
       ("lean_theorems", jArr [
         jStr "HKRules.Rules.IRD.Tax2026.salaries_tax_never_exceeds_standard_rate",
         jStr "HKRules.Rules.IRD.Tax2026.salaries_progressive_monotone",
+        jStr "HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone",
         jStr "HKRules.Rules.IRD.SalariesDeductions.vhis_per_person_no_cross_subsidy",
         jStr "HKRules.Rules.IRD.SalariesDeductions.s26x_domestic_rent_newborn_and_cotenant_ceiling",
         jStr "HKRules.Rules.IRD.SalariesDeductions.s26za_newborn_ceiling_dominates_standard",
@@ -1446,6 +1455,8 @@ def main (args : List String) : IO UInt32 := do
     runCliResult (evalCarry2026Cli flagsStr scopeStr targetStr otherStr dateStr empStr opexStr mgrAllocStr empAllocStr)
   | ["tax", kind, gStr, mStr, dStr, aStr, twoTierStr] =>
     runCliResult (evalTaxCli kind gStr mStr dStr aStr twoTierStr)
+  | ["tax", kind, gStr, mStr, dStr, aStr, twoTierStr, yaStr] =>
+    runCliResult (evalTaxCli kind gStr mStr dStr aStr twoTierStr yaStr)
   | ["tax-joint", s1Spec, s2Spec] =>
     runCliResult (evalTaxJointCli "2026/27" s1Spec s2Spec)
   | ["tax-joint", yaStr, s1Spec, s2Spec] =>
@@ -1502,6 +1513,8 @@ def main (args : List String) : IO UInt32 := do
     runCliResult (HKRules.Rules.ImmD.OrdinaryResidence7Yr.evalPr7YrCli paraModeStr evalIso residencesCsv absencesCsv expiryStr)
   | ["tax-deductions", grossStr, mpfStr, otherDedStr, allowStr, qdapStr, tvcStr, vhisCsvStr, selfEduStr, rentStr, newbornStr, cotenantsStr] =>
     runCliResult (HKRules.Rules.IRD.SalariesDeductions.evalTaxDeductionsCli grossStr mpfStr otherDedStr allowStr qdapStr tvcStr vhisCsvStr selfEduStr rentStr newbornStr cotenantsStr)
+  | ["tax-deductions", grossStr, mpfStr, otherDedStr, allowStr, qdapStr, tvcStr, vhisCsvStr, selfEduStr, rentStr, newbornStr, cotenantsStr, yaStr] =>
+    runCliResult (HKRules.Rules.IRD.SalariesDeductions.evalTaxDeductionsCli grossStr mpfStr otherDedStr allowStr qdapStr tvcStr vhisCsvStr selfEduStr rentStr newbornStr cotenantsStr yaStr)
   | ["property-tax", yaStr, grossRentStr, irrecRentStr, ownerRatesStr, mortIntStr, salNetStr, allowStr] =>
     runCliResult (HKRules.Rules.IRD.PropertyTax2026.evalPropertyTaxCli yaStr grossRentStr irrecRentStr ownerRatesStr mortIntStr salNetStr allowStr)
   | ["claim-audit", claimsSpec] =>
