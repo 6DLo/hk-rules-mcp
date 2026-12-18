@@ -141,6 +141,7 @@ LEAN_THEOREM_KINDS: dict[str, str] = {
     "HKRules.Rules.IRD.Tax2026.corp_profits_two_tier_le_flat": GENERAL_PROPERTY,
     "HKRules.Rules.IRD.Tax2026.joint_net_le_sum_separate_nets": GENERAL_PROPERTY,
     "HKRules.Rules.IRD.Tax2026.married_couple_combined_qdap_tvc_le_120k": GENERAL_PROPERTY,
+    "HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone": GENERAL_PROPERTY,
     "HKRules.Rules.IRD.Tax2026.optimal_joint_or_separate_le_separate": GENERAL_PROPERTY,
     "HKRules.Rules.IRD.Tax2026.qdap_tvc_shared_cap_bounded": GENERAL_PROPERTY,
     "HKRules.Rules.IRD.Tax2026.qdap_tvc_shared_cap_monotone": GENERAL_PROPERTY,

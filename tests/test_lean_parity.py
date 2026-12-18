@@ -2270,6 +2270,7 @@ def test_cap112_deductions_python_vs_lean_parity() -> None:
         rent: int = 0,
         newborn: bool = False,
         cotenants: int = 1,
+        ya: str = "2026/27",
     ) -> dict[str, Any]:
         vhis_list = list(vhis) if vhis is not None else []
         py = engine.eval_tax(
@@ -2286,6 +2287,7 @@ def test_cap112_deductions_python_vs_lean_parity() -> None:
             rent,
             newborn,
             cotenants,
+            ya,
         )
         vhis_csv = ",".join(str(v) for v in vhis_list) if vhis_list else "none"
         ln = invoke_lean(
@@ -2302,9 +2304,10 @@ def test_cap112_deductions_python_vs_lean_parity() -> None:
                 str(rent),
                 "1" if newborn else "0",
                 str(cotenants),
+                ya,
             ]
         )
-        assert py == ln, (gross, mpf, ded, allow, qdap, tvc, vhis_list, self_edu, rent, newborn, cotenants)
+        assert py == ln, (gross, mpf, ded, allow, qdap, tvc, vhis_list, self_edu, rent, newborn, cotenants, ya)
         assert py["verification_tier"] == "tier3_lean4_proved"
         return ln
 
@@ -2324,6 +2327,7 @@ def test_cap112_deductions_python_vs_lean_parity() -> None:
             rent=inp.get("domestic_rent_cents", 0),
             newborn=inp.get("domestic_rent_newborn", False),
             cotenants=inp.get("domestic_rent_cotenants", 1),
+            ya=inp.get("year_of_assessment", "2026/27"),
         )
         for ek, ev in vec["expect"].items():
             assert ln_v[ek] == ev, (vec["id"], ek)
@@ -2356,6 +2360,13 @@ def test_cap112_deductions_python_vs_lean_parity() -> None:
                     cotenants=cotenants,
                     allow=13_200_000,
                 )
+
+    # 4. YA 2025/26 one-off reduction: assessed tax 0, just below, at and above the HK$3,000 maximum
+    #    (HK$3,000 of progressive tax = HK$83,333.33 net chargeable income), with and without deductions
+    for ya in ("2025/26", "2026/27"):
+        for nci in (0, 1, 50, 8_333_316, 8_333_317, 8_333_333, 8_333_334, 8_333_350, 36_800_000, 700_000_000):
+            for rent in (0, 2_000_000):
+                _assert_ded(gross=13_200_000 + nci, rent=rent, allow=13_200_000, ya=ya)
 
 
 def test_cap112_property_tax_python_vs_lean_parity() -> None:
@@ -2424,10 +2435,11 @@ def test_cap112_property_tax_python_vs_lean_parity() -> None:
     nav_sample = 28_800_000  # 80% of 36,000,000
     for mort_int in (0, nav_sample - 1, nav_sample, nav_sample + 1, 50_000_000):
         for sal_net in (0, 35_000_000, 120_000_000, 499_999_999, 500_000_000, 500_000_001, 600_000_000):
-            _assert_prop_tax(
-                ya="2026/27",
-                gross_rent=36_000_000,
-                mort_int=mort_int,
-                sal_net=sal_net,
-                allow=None,
-            )
+            for ya in ("2025/26", "2026/27"):
+                _assert_prop_tax(
+                    ya=ya,
+                    gross_rent=36_000_000,
+                    mort_int=mort_int,
+                    sal_net=sal_net,
+                    allow=None,
+                )

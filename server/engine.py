@@ -1163,6 +1163,24 @@ def eval_severance_lsp(
     return res
 
 
+# YA 2025/26 one-off reduction of salaries tax, tax under personal assessment and profits tax: 100%,
+# maximum HK$3,000 per case (never property tax). Kept equal to facts/ird_salaries_deductions_2026.json
+# by tests/suites/test_cap112_one_off_reduction.py.
+TAX_REDUCTION_MAX_PER_CASE_CENTS_BY_YEAR: dict[str, int] = {
+    "2025/26": 300_000,
+    "2026/27": 0,
+}
+
+
+def _tax_reduction_max_per_case_cents(year_of_assessment: str) -> int:
+    if year_of_assessment not in TAX_REDUCTION_MAX_PER_CASE_CENTS_BY_YEAR:
+        raise ValueError(
+            f"Unsupported year_of_assessment: {year_of_assessment!r} "
+            f"(expected one of {tuple(TAX_REDUCTION_MAX_PER_CASE_CENTS_BY_YEAR)})."
+        )
+    return TAX_REDUCTION_MAX_PER_CASE_CENTS_BY_YEAR[year_of_assessment]
+
+
 def eval_tax(
     kind: str,
     gross: int,
@@ -1177,9 +1195,11 @@ def eval_tax(
     domestic_rent: int = 0,
     domestic_rent_newborn: bool = False,
     domestic_rent_cotenants: int = 1,
+    year_of_assessment: str = "2026/27",
 ) -> dict[str, Any]:
     if vhis is None:
         vhis = []
+    reduction_max = _tax_reduction_max_per_case_cents(year_of_assessment)
     if kind not in ("salaries", "profits"):
         raise ValueError(f"Unsupported tax_type: {kind!r}")
     if gross < 0 or mpf < 0 or ded < 0 or allow < 0 or qdap < 0 or tvc < 0 or self_education < 0 or domestic_rent < 0:
@@ -1219,13 +1239,19 @@ def eval_tax(
         else:
             std = 75_000_000 + ((net_inc - 500_000_000) * 16) // 100
 
-        payable = prog if prog <= std else std
+        assessed = prog if prog <= std else std
+        reduction = min(assessed, reduction_max)
+        payable = assessed - reduction
 
         return {
             "ok": True,
             "rule_id": "ird.salaries_tax.2026_27",
             "verification_tier": "tier3_lean4_proved",
             "regime_applied": "IRD 2025/26 & 2026/27 Salaries Tax (lower of 2%-17% progressive vs 15%/16% standard)",
+            "year_of_assessment": year_of_assessment,
+            "tax_before_reduction_cents": assessed,
+            "tax_reduction_maximum_per_case_cents": reduction_max,
+            "tax_reduction_cents": reduction,
             "tax_payable_cents": payable,
             "tax_payable_hkd": format_hkd(payable),
             "progressive_cents": prog,
@@ -1239,6 +1265,7 @@ def eval_tax(
             "lean_theorems": [
                 "HKRules.Rules.IRD.Tax2026.salaries_tax_never_exceeds_standard_rate",
                 "HKRules.Rules.IRD.Tax2026.salaries_progressive_monotone",
+                "HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone",
                 "HKRules.Rules.IRD.SalariesDeductions.vhis_per_person_no_cross_subsidy",
                 "HKRules.Rules.IRD.SalariesDeductions.s26x_domestic_rent_newborn_and_cotenant_ceiling",
                 "HKRules.Rules.IRD.SalariesDeductions.s26za_newborn_ceiling_dominates_standard",
@@ -1342,15 +1369,20 @@ def eval_property_tax(
     standalone_sal_tax_cents, _, _ = _ird_progressive_and_std_tax_cents(
         salaries_net_income_before_allowances_cents, resolved_allowances_cents
     )
-    separate_total_cents = standalone_prop_tax_cents + standalone_sal_tax_cents
+    # The one-off reduction applies to Salaries Tax and to tax under Personal Assessment, never to Property Tax.
+    reduction_max = _tax_reduction_max_per_case_cents(year_of_assessment)
+    sal_reduction_cents = min(standalone_sal_tax_cents, reduction_max)
+    separate_total_cents = standalone_prop_tax_cents + (standalone_sal_tax_cents - sal_reduction_cents)
 
     pa_deductible_interest_cents = min(rental_mortgage_interest_cents, nav_cents)
     pa_total_income_cents = salaries_net_income_before_allowances_cents + (
         nav_cents - pa_deductible_interest_cents
     )
-    pa_total_tax_cents, pa_prog_cents, pa_std_cents = _ird_progressive_and_std_tax_cents(
+    pa_assessed_tax_cents, pa_prog_cents, pa_std_cents = _ird_progressive_and_std_tax_cents(
         pa_total_income_cents, resolved_allowances_cents
     )
+    pa_reduction_cents = min(pa_assessed_tax_cents, reduction_max)
+    pa_total_tax_cents = pa_assessed_tax_cents - pa_reduction_cents
 
     if pa_total_tax_cents < separate_total_cents:
         recommended = "personal_assessment"
@@ -1368,6 +1400,7 @@ def eval_property_tax(
             "HKRules.Rules.IRD.PropertyTax2026.property_vs_pa_recommended_election_optimal",
             "HKRules.Rules.IRD.PropertyTax2026.s5b_nav_and_standalone_property_tax_monotone",
             "HKRules.Rules.IRD.PropertyTax2026.high_earner_5m_standard_rate_separate_dominates_zero_interest",
+            "HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone",
         ],
         "year_of_assessment": year_of_assessment,
         "personal_allowances_cents": resolved_allowances_cents,
@@ -1383,11 +1416,14 @@ def eval_property_tax(
         "standalone_property_tax_cents": standalone_prop_tax_cents,
         "standalone_property_tax_hkd": format_hkd(standalone_prop_tax_cents),
         "standalone_salaries_tax_cents": standalone_sal_tax_cents,
+        "standalone_salaries_tax_reduction_cents": sal_reduction_cents,
         "separate_total_tax_cents": separate_total_cents,
         "separate_total_tax_hkd": format_hkd(separate_total_cents),
         "pa_deductible_mortgage_interest_cents": pa_deductible_interest_cents,
         "pa_progressive_tax_cents": pa_prog_cents,
         "pa_standard_rate_tax_cents": pa_std_cents,
+        "pa_tax_reduction_cents": pa_reduction_cents,
+        "tax_reduction_maximum_per_case_cents": reduction_max,
         "personal_assessment_total_tax_cents": pa_total_tax_cents,
         "personal_assessment_total_tax_hkd": format_hkd(pa_total_tax_cents),
         "recommended_election": recommended,

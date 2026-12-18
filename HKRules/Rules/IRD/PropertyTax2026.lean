@@ -6,7 +6,8 @@
   Part 7 (s.42(1) proviso) Personal Assessment election (YoA 2025/26 & YoA 2026/27;
   let-property mortgage interest clamped to that property's NAV, personal allowances,
   and Schedule 2 progressive bands vs. Schedule 1 two-tiered 15% / 16% standard rate
-  above HK$5,000,000).
+  above HK$5,000,000). The YA 2025/26 one-off 100% reduction (maximum HK$3,000 per case)
+  applies to Salaries Tax and to tax under Personal Assessment, never to Property Tax.
 -/
 
 import HKRules.Kernel.Money
@@ -39,7 +40,8 @@ def propertyTaxLeanTheorems : List String := [
   "HKRules.Rules.IRD.PropertyTax2026.s42_1_pa_mortgage_interest_clamped_to_nav",
   "HKRules.Rules.IRD.PropertyTax2026.property_vs_pa_recommended_election_optimal",
   "HKRules.Rules.IRD.PropertyTax2026.s5b_nav_and_standalone_property_tax_monotone",
-  "HKRules.Rules.IRD.PropertyTax2026.high_earner_5m_standard_rate_separate_dominates_zero_interest"
+  "HKRules.Rules.IRD.PropertyTax2026.high_earner_5m_standard_rate_separate_dominates_zero_interest",
+  "HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone"
 ]
 
 /-- Supported Years of Assessment for Cap. 112 Property Tax vs. Personal Assessment (`2025/26`, `2026/27`). -/
@@ -57,6 +59,11 @@ def PropertyTaxYoa.toSlug : PropertyTaxYoa → String
 def PropertyTaxYoa.defaultBasicAllowanceCents : PropertyTaxYoa → Cents
   | .yoa2025_26 => basicAllowance2025Cents
   | .yoa2026_27 => basicAllowance2026Cents
+
+/-- One-off reduction maximum per case (`HK$3,000` in `2025/26`; none in `2026/27`). -/
+def PropertyTaxYoa.taxReductionMaxPerCaseCents : PropertyTaxYoa → Cents
+  | .yoa2025_26 => taxReduction2025MaxPerCaseCents
+  | .yoa2026_27 => 0
 
 /-- Parse `"2025/26"` or `"2026/27"` into `Option PropertyTaxYoa`. -/
 def parsePropertyTaxYoa (s : String) : Option PropertyTaxYoa :=
@@ -109,12 +116,14 @@ structure PropertyTaxResult where
   standalonePropertyTaxCents : Cents
   standalonePropertyTaxHkd : String
   standaloneSalariesTaxCents : Cents
+  standaloneSalariesTaxReductionCents : Cents
   separateTotalTaxCents : Cents
   separateTotalTaxHkd : String
   paDeductibleMortgageInterestCents : Cents
   paTotalIncomeCents : Cents
   paProgressiveTaxCents : Cents
   paStandardRateTaxCents : Cents
+  paTaxReductionCents : Cents
   personalAssessmentTotalTaxCents : Cents
   personalAssessmentTotalTaxHkd : String
   recommendedElection : PropertyTaxElection
@@ -172,6 +181,7 @@ def evalPropertyTaxStaleWeightWarning
 /--
   Evaluate Cap. 112 s.5 & s.5B standalone Property Tax + separate Salaries Tax vs.
   Part 7 s.42(1) Personal Assessment election, mirroring `eval_property_tax` in `server/engine.py`.
+  Both totals are after the one-off reduction, so the recommendation compares final tax.
 -/
 def evalPropertyTax (inp : PropertyTaxInput) : PropertyTaxResult :=
   let resolvedAllowances := resolvePersonalAllowancesCents inp
@@ -183,12 +193,15 @@ def evalPropertyTax (inp : PropertyTaxInput) : PropertyTaxResult :=
   let standalonePropTaxCents := evalStandalonePropertyTaxCents navCents
   let (standaloneSalTaxCents, _, _) :=
     irdProgressiveAndStdTaxCents inp.salariesNetIncomeBeforeAllowancesCents resolvedAllowances
-  let separateTotalTaxCents := standalonePropTaxCents + standaloneSalTaxCents
+  let maxReduction := inp.yearOfAssessment.taxReductionMaxPerCaseCents
+  let separateTotalTaxCents :=
+    standalonePropTaxCents + evalTaxAfterReductionCents standaloneSalTaxCents maxReduction
   let paDeductibleInterestCents := min inp.rentalMortgageInterestCents navCents
   let paTotalIncomeCents :=
     inp.salariesNetIncomeBeforeAllowancesCents + (navCents - paDeductibleInterestCents)
-  let (paTotalTaxCents, paProgCents, paStdCents) :=
+  let (paAssessedTaxCents, paProgCents, paStdCents) :=
     irdProgressiveAndStdTaxCents paTotalIncomeCents resolvedAllowances
+  let paTotalTaxCents := evalTaxAfterReductionCents paAssessedTaxCents maxReduction
   let recommended :=
     if paTotalTaxCents < separateTotalTaxCents then
       PropertyTaxElection.personalAssessment
@@ -219,12 +232,14 @@ def evalPropertyTax (inp : PropertyTaxInput) : PropertyTaxResult :=
     standalonePropertyTaxCents := standalonePropTaxCents
     standalonePropertyTaxHkd := formatHKD standalonePropTaxCents
     standaloneSalariesTaxCents := standaloneSalTaxCents
+    standaloneSalariesTaxReductionCents := evalOneOffReductionCents standaloneSalTaxCents maxReduction
     separateTotalTaxCents := separateTotalTaxCents
     separateTotalTaxHkd := formatHKD separateTotalTaxCents
     paDeductibleMortgageInterestCents := paDeductibleInterestCents
     paTotalIncomeCents := paTotalIncomeCents
     paProgressiveTaxCents := paProgCents
     paStandardRateTaxCents := paStdCents
+    paTaxReductionCents := evalOneOffReductionCents paAssessedTaxCents maxReduction
     personalAssessmentTotalTaxCents := paTotalTaxCents
     personalAssessmentTotalTaxHkd := formatHKD paTotalTaxCents
     recommendedElection := recommended
@@ -373,12 +388,22 @@ private theorem ird_chosen_eq_std_above_5m (x allow : Nat)
   rw [chosen_eq_right_of_le (std_le_prog_above_5m x allow hx hAllow)]
   exact std_tax_above_5m_eq x hx
 
-private theorem separate_15pct_le_pa_16pct_above_5m (d nav : Nat) :
-    (nav * 15) / 100 + (75000000 + (d * 16) / 100) ≤
-      75000000 + ((d + nav) * 16) / 100 ∧
+private theorem tax_reduction_max_le_3000 (y : PropertyTaxYoa) :
+    y.taxReductionMaxPerCaseCents ≤ 300000 := by
+  cases y <;> decide
+
+/-- Above the per-case maximum the final tax is the assessed tax less exactly that maximum. -/
+private theorem tax_after_reduction_above_max {t m : Nat} (h : m < t) :
+    evalTaxAfterReductionCents t m = t - m := by
+  have hNot : ¬(t ≤ m) := Nat.not_le.mpr h
+  simp only [evalTaxAfterReductionCents, evalOneOffReductionCents, hNot, ↓reduceIte]
+
+private theorem separate_15pct_le_pa_16pct_above_5m (d nav m : Nat) (hm : m ≤ 300000) :
+    (nav * 15) / 100 + (75000000 + (d * 16) / 100 - m) ≤
+      75000000 + ((d + nav) * 16) / 100 - m ∧
       (nav ≥ 100 →
-        (nav * 15) / 100 + (75000000 + (d * 16) / 100) <
-          75000000 + ((d + nav) * 16) / 100) := by
+        (nav * 15) / 100 + (75000000 + (d * 16) / 100 - m) <
+          75000000 + ((d + nav) * 16) / 100 - m) := by
   omega
 
 private theorem add_sub_500m_assoc {s n : Nat} (hs : s ≥ 500000000) :
@@ -393,7 +418,8 @@ private theorem add_sub_500m_assoc {s n : Nat} (hs : s ≥ 500000000) :
   the standard-rate ceiling binds on both standalone Salaries Tax and Personal Assessment, so
   separate assessment (`15%` flat Property Tax on NAV) never exceeds Personal Assessment (`16%`
   marginal standard rate on NAV), `separate_assessments` is always recommended, and separate
-  assessment is strictly cheaper whenever `NAV ≥ HK$1.00` (`100` cents).
+  assessment is strictly cheaper whenever `NAV ≥ HK$1.00` (`100` cents). The one-off reduction
+  takes the same maximum off both routes at this income, so it does not change the result.
 -/
 theorem high_earner_5m_standard_rate_separate_dominates_zero_interest
     (inp : PropertyTaxInput)
@@ -427,21 +453,26 @@ theorem high_earner_5m_standard_rate_separate_dominates_zero_interest
     rw [hPaInc,
       ird_chosen_eq_std_above_5m (inp.salariesNetIncomeBeforeAllowancesCents + nav) allow hAssoc.1 hAllow,
       hAssoc.2]
+  let maxRed := inp.yearOfAssessment.taxReductionMaxPerCaseCents
+  have hMax : maxRed ≤ 300000 := tax_reduction_max_le_3000 inp.yearOfAssessment
+  have hBelow : ∀ extra : Nat, maxRed < 75000000 + extra := fun extra =>
+    Nat.lt_of_le_of_lt hMax (Nat.lt_of_lt_of_le (by decide) (Nat.le_add_right 75000000 extra))
   have hCmp := separate_15pct_le_pa_16pct_above_5m
-    (inp.salariesNetIncomeBeforeAllowancesCents - 500000000) nav
+    (inp.salariesNetIncomeBeforeAllowancesCents - 500000000) nav maxRed hMax
   have hSepEq : (evalPropertyTax inp).separateTotalTaxCents =
       (nav * 15) / 100 +
-        (75000000 + ((inp.salariesNetIncomeBeforeAllowancesCents - 500000000) * 16) / 100) := by
-    show evalStandalonePropertyTaxCents nav +
-      (irdProgressiveAndStdTaxCents inp.salariesNetIncomeBeforeAllowancesCents allow).1 = _
-    rw [hSalTax]
+        (75000000 + ((inp.salariesNetIncomeBeforeAllowancesCents - 500000000) * 16) / 100 - maxRed) := by
+    show evalStandalonePropertyTaxCents nav + evalTaxAfterReductionCents
+      (irdProgressiveAndStdTaxCents inp.salariesNetIncomeBeforeAllowancesCents allow).1 maxRed = _
+    rw [hSalTax, tax_after_reduction_above_max (hBelow _)]
     rfl
   have hPaEq : (evalPropertyTax inp).personalAssessmentTotalTaxCents =
-      75000000 + (((inp.salariesNetIncomeBeforeAllowancesCents - 500000000) + nav) * 16) / 100 := by
-    show (irdProgressiveAndStdTaxCents
+      75000000 + (((inp.salariesNetIncomeBeforeAllowancesCents - 500000000) + nav) * 16) / 100 -
+        maxRed := by
+    show evalTaxAfterReductionCents (irdProgressiveAndStdTaxCents
       (inp.salariesNetIncomeBeforeAllowancesCents + (nav - min inp.rentalMortgageInterestCents nav))
-      allow).1 = _
-    exact hPaTax
+      allow).1 maxRed = _
+    rw [hPaTax, tax_after_reduction_above_max (hBelow _)]
   have hNavEq : (evalPropertyTax inp).netAssessableValueCents = nav := rfl
   have hLe : (evalPropertyTax inp).separateTotalTaxCents ≤
       (evalPropertyTax inp).personalAssessmentTotalTaxCents := by
@@ -521,11 +552,14 @@ def evalPropertyTaxCli
     ("standalone_property_tax_cents", jNat r.standalonePropertyTaxCents),
     ("standalone_property_tax_hkd", jStr r.standalonePropertyTaxHkd),
     ("standalone_salaries_tax_cents", jNat r.standaloneSalariesTaxCents),
+    ("standalone_salaries_tax_reduction_cents", jNat r.standaloneSalariesTaxReductionCents),
     ("separate_total_tax_cents", jNat r.separateTotalTaxCents),
     ("separate_total_tax_hkd", jStr r.separateTotalTaxHkd),
     ("pa_deductible_mortgage_interest_cents", jNat r.paDeductibleMortgageInterestCents),
     ("pa_progressive_tax_cents", jNat r.paProgressiveTaxCents),
     ("pa_standard_rate_tax_cents", jNat r.paStandardRateTaxCents),
+    ("pa_tax_reduction_cents", jNat r.paTaxReductionCents),
+    ("tax_reduction_maximum_per_case_cents", jNat r.yearOfAssessment.taxReductionMaxPerCaseCents),
     ("personal_assessment_total_tax_cents", jNat r.personalAssessmentTotalTaxCents),
     ("personal_assessment_total_tax_hkd", jStr r.personalAssessmentTotalTaxHkd),
     ("recommended_election", jStr r.recommendedElection.toSlug),

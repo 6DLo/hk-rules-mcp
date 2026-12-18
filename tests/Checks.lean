@@ -174,3 +174,4 @@ import HKRules
 #print axioms HKRules.Rules.Cap117.StampDuty.ceilDivDollar_monotone
 #print axioms HKRules.Rules.Cap117.StampingRollover.hinnant_calendar_anchors_verified
 #print axioms HKRules.Rules.Cap581.DepositProtection.statutoryLimitCents_le_800k
+#print axioms HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone

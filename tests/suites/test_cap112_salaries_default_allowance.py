@@ -28,8 +28,9 @@ def test_omitted_allowance_follows_year_of_assessment() -> None:
     res = _salaries(year_of_assessment="2025/26")
     assert res["allowances_cents"] == 13_200_000
     assert res["default_basic_allowance_year_of_assessment"] == "2025/26"
-    # HK$368,000 NCI -> 16,000 + 17% x 168,000 = HK$44,560
-    assert res["tax_payable_cents"] == 4_456_000
+    # HK$368,000 NCI -> 16,000 + 17% x 168,000 = HK$44,560, less the HK$3,000 one-off reduction
+    assert res["tax_before_reduction_cents"] == 4_456_000
+    assert res["tax_payable_cents"] == 4_156_000
 
 
 def test_explicit_zero_allowance_is_honoured() -> None:
