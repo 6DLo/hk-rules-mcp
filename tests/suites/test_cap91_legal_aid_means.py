@@ -379,6 +379,75 @@ def test_cap91_forums_spousal_carveouts_and_negative_income_isolation() -> None:
     assert neg_app_pos_spouse["assessed_financial_resources_cents"] == 28_000_000
 
 
+def _resources(cents: int, date: str = "2026-12-04", **extra: object) -> dict:
+    return execute_tool(
+        "hk_legal_aid_means_eval",
+        {
+            "application_date": date,
+            "applicant_age": 40,
+            "forum": "court_of_first_instance",
+            "applicant_monthly_disposable_income_cents": 0,
+            "applicant_disposable_capital_excl_primary_home_cents": cents,
+            **extra,
+        },
+    )
+
+
+def test_cap91_olas_contribution_bands_use_all_resources_not_marginal_slices() -> None:
+    # The published amounts for 2026-12-04 are in vectors/statute_oracle/lad_contribution_table.json.
+    # Here: the 2026-03-27 schedule, whose bands are eighths of HK$452,320 (HK$56,540 each).
+    eighth = 5_654_000
+    rates = (0, 200, 250, 500, 1_000, 1_500, 2_000, 2_500)
+    previous = -1
+    for k, rate in enumerate(rates):
+        for cents in (k * eighth + 1, (k + 1) * eighth):
+            res = _resources(cents, "2026-03-27")
+            assert res["olas_contribution_rate_bps"] == rate
+            # rate x all resources, half up to a whole dollar
+            assert res["olas_max_contribution_cents"] == (cents * rate + 500_000) // 1_000_000 * 100
+            assert res["olas_max_contribution_cents"] >= previous
+            previous = res["olas_max_contribution_cents"]
+            assert (res["olas_max_contribution_cents"] == 0) is res["olas_zero_contribution_band"]
+    assert previous == 11_308_000  # 25% x HK$452,320
+
+
+def test_cap91_slas_interim_contributions() -> None:
+    covered = {"is_slas_covered_proceeding": True}
+    # Type II is 10% of resources only once that exceeds Type I (HK$115,343), i.e. above HK$1,153,430
+    for cents, type_2 in (
+        (46_137_001, 11_534_300),
+        (115_343_000, 11_534_300),
+        (115_348_000, 11_534_800),
+        (230_683_000, 23_068_300),
+    ):
+        res = _resources(cents, **covered)
+        assert res["eligible_scheme"] == "slas"
+        assert res["slas_type_1_interim_contribution_cents"] == 11_534_300
+        assert res["slas_type_2_interim_contribution_cents"] == type_2
+        assert res["olas_contribution_rate_bps"] is None
+        assert res["olas_max_contribution_cents"] is None
+    assert _resources(45_232_001, "2026-12-03", **covered)["slas_type_1_interim_contribution_cents"] == 11_308_000
+
+
+def test_cap91_contributions_are_null_when_the_scheme_does_not_apply() -> None:
+    fields = (
+        "olas_contribution_rate_bps",
+        "olas_max_contribution_cents",
+        "slas_type_1_interim_contribution_cents",
+        "slas_type_2_interim_contribution_cents",
+    )
+    for res in (
+        _resources(230_683_001, is_slas_covered_proceeding=True),  # above the SLAS limit
+        _resources(60_000_000),  # above the OLAS limit, not a SLAS proceeding
+        _resources(10_000_000, forum="labour_tribunal"),  # excluded forum
+    ):
+        assert res["eligible_scheme"] == "ineligible"
+        assert [res[f] for f in fields] == [None] * 4
+    olas = _resources(10_000_000, is_slas_covered_proceeding=True)
+    assert olas["olas_max_contribution_cents"] == 200_000
+    assert olas["slas_type_1_interim_contribution_cents"] is None
+
+
 def test_cap91_rest_422_validation() -> None:
     RATE_LIMITER.configure(limit_rpm=200)
     try:

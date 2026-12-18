@@ -33,7 +33,9 @@
         "olas_eligible": true,
         "slas_eligible": false,
         "eligible_scheme": "olas",
-        "olas_zero_contribution_band": false
+        "olas_zero_contribution_band": false,
+        "olas_contribution_rate_bps": 2500,
+        "olas_max_contribution_cents": 10465800
       }
     },
     {
@@ -69,7 +71,10 @@
         "olas_eligible": false,
         "slas_eligible": true,
         "eligible_scheme": "slas",
-        "olas_zero_contribution_band": false
+        "olas_zero_contribution_band": false,
+        "olas_max_contribution_cents": null,
+        "slas_type_1_interim_contribution_cents": 11308000,
+        "slas_type_2_interim_contribution_cents": 11308000
       }
     },
     {
@@ -109,7 +114,9 @@
         "olas_eligible": true,
         "slas_eligible": false,
         "eligible_scheme": "olas",
-        "olas_zero_contribution_band": true
+        "olas_zero_contribution_band": true,
+        "olas_contribution_rate_bps": 0,
+        "olas_max_contribution_cents": 0
       }
     },
     {
@@ -147,7 +154,9 @@
         "olas_eligible": false,
         "slas_eligible": false,
         "eligible_scheme": "ineligible",
-        "olas_zero_contribution_band": false
+        "olas_zero_contribution_band": false,
+        "olas_max_contribution_cents": null,
+        "slas_type_1_interim_contribution_cents": null
       }
     },
     {
@@ -222,7 +231,9 @@
         "olas_eligible": false,
         "slas_eligible": true,
         "eligible_scheme": "slas",
-        "olas_zero_contribution_band": false
+        "olas_zero_contribution_band": false,
+        "slas_type_1_interim_contribution_cents": 11534300,
+        "slas_type_2_interim_contribution_cents": 23068300
       }
     },
     {
