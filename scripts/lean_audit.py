@@ -121,8 +121,19 @@ def scan_banned(paths: list[Path]) -> list[str]:
 
 
 def _statement_after_name(code: str, start: int) -> str:
-    end = code.find(":=", start)
-    return code[start:] if end < 0 else code[start:end]
+    depth = 0
+    i, n = start, len(code)
+    while i < n:
+        ch = code[i]
+        if ch in "({[⦃":
+            depth += 1
+        elif ch in ")}]⦄":
+            if depth > 0:
+                depth -= 1
+        elif depth == 0 and code[i : i + 2] == ":=":
+            return code[start:i]
+        i += 1
+    return code[start:]
 
 
 def public_theorems(paths: list[Path] | None = None) -> dict[str, str]:
@@ -137,13 +148,37 @@ def public_theorems(paths: list[Path] | None = None) -> dict[str, str]:
             offset += len(line) + 1
             m_ns = re.match(r"\s*namespace\s+(\S+)", line)
             if m_ns:
-                stack.append(("namespace", m_ns.group(1)))
+                for seg in m_ns.group(1).split("."):
+                    if seg:
+                        stack.append(("namespace", seg))
                 continue
-            if re.match(r"\s*(?:noncomputable\s+)?section\b", line):
-                stack.append(("section", ""))
+            m_sec = re.match(r"\s*(?:noncomputable\s+)?section(?:\s+(\S+))?\b", line)
+            if m_sec:
+                sec_name = m_sec.group(1) or ""
+                if sec_name:
+                    for seg in sec_name.split("."):
+                        if seg:
+                            stack.append(("section", seg))
+                else:
+                    stack.append(("section", ""))
                 continue
-            if re.match(r"\s*end\b", line):
-                if stack:
+            if re.match(r"\s*mutual\b", line):
+                stack.append(("mutual", ""))
+                continue
+            m_end = re.match(r"\s*end(?:\s+(\S+))?\b", line)
+            if m_end:
+                target = m_end.group(1)
+                if target:
+                    segs = [s for s in target.split(".") if s]
+                    matched = False
+                    if segs and len(stack) >= len(segs):
+                        tail = stack[-len(segs) :]
+                        if all(kind in ("namespace", "section") and name == seg for (kind, name), seg in zip(tail, segs)):
+                            del stack[-len(segs) :]
+                            matched = True
+                    if not matched and stack:
+                        stack.pop()
+                elif stack:
                     stack.pop()
                 continue
             m_th = _THEOREM_RE.match(line)
@@ -220,7 +255,7 @@ def check_axioms_log(text: str, expected: list[str]) -> list[str]:
         bad = sorted(axioms - ALLOWED_AXIOMS)
         if bad:
             problems.append(f"{name} depends on non-allowlisted axioms: {', '.join(bad)}")
-    if re.search(r"\berror\b", text):
+    if re.search(r"(?m)(?:^[^:\n]+:\d+:\d+:\s*error:|\berror:)", text):
         problems.append("Lean reported an error while elaborating tests/Checks.lean")
     return problems
 

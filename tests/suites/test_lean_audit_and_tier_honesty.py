@@ -135,6 +135,46 @@ def test_public_theorem_names_and_kinds(tmp_path: Path) -> None:
     }
 
 
+def test_struct_literal_assign_does_not_truncate_before_forall(tmp_path: Path) -> None:
+    src = tmp_path / "Struct.lean"
+    src.write_text(
+        "namespace Demo\n"
+        "theorem clamped_route :\n"
+        "    (f { year := 2026, month := 1, day := 31 } = { year := 2026, month := 2, day := 28 }) ∧\n"
+        "    (∀ n : Nat, n = n) := by\n"
+        "  decide\n"
+        "end Demo\n",
+        encoding="utf-8",
+    )
+    assert lean_audit.public_theorems([src]) == {
+        "Demo.clamped_route": GENERAL_PROPERTY,
+    }
+    assert (
+        LEAN_THEOREM_KINDS["HKRules.Rules.IRD.FundTransition2026.s64_one_month_clamped_deadline_routing"]
+        == GENERAL_PROPERTY
+    )
+
+
+def test_mutual_and_partial_end_namespace_stack(tmp_path: Path) -> None:
+    src = tmp_path / "Scope.lean"
+    src.write_text(
+        "namespace A.B\n"
+        "mutual\n"
+        "theorem inside_mutual : 1 = 1 := rfl\n"
+        "end\n"
+        "theorem still_in_ab : 2 = 2 := rfl\n"
+        "end B\n"
+        "theorem now_in_a (n : Nat) : n = n := rfl\n"
+        "end A\n",
+        encoding="utf-8",
+    )
+    assert lean_audit.public_theorems([src]) == {
+        "A.B.inside_mutual": KERNEL_CHECKED_EXAMPLE,
+        "A.B.still_in_ab": KERNEL_CHECKED_EXAMPLE,
+        "A.now_in_a": GENERAL_PROPERTY,
+    }
+
+
 def test_axioms_log_allowlist_and_coverage() -> None:
     log = (
         "info: tests/Checks.lean:9:0: 'A.ok' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n"
@@ -150,3 +190,18 @@ def test_axioms_log_allowlist_and_coverage() -> None:
     assert "A.bad depends on non-allowlisted axioms: sorryAx" in problems
     assert "no `#print axioms` output for A.missing" in problems
     assert lean_audit.check_axioms_log(log.split("info: tests/Checks.lean:11")[0], ["A.ok", "A.pure"]) == []
+
+
+def test_axioms_log_distinguishes_benign_error_word_from_lean_diagnostic() -> None:
+    benign_log = (
+        "info: tests/Checks.lean:9:0: 'A.zero_error_bound' does not depend on any axioms\n"
+        "-- note: no rounding error observed\n"
+    )
+    assert lean_audit.check_axioms_log(benign_log, ["A.zero_error_bound"]) == []
+
+    diag_log = (
+        "info: tests/Checks.lean:9:0: 'A.ok' does not depend on any axioms\n"
+        "tests/Checks.lean:10:0: error: Unknown identifier `A.missing`\n"
+    )
+    problems = lean_audit.check_axioms_log(diag_log, ["A.ok"])
+    assert "Lean reported an error while elaborating tests/Checks.lean" in problems

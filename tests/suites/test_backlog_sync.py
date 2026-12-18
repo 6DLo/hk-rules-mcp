@@ -116,6 +116,10 @@ def _build_full_current_and_wave3_roadmap(base_roadmap: dict[str, Any]) -> dict[
             mod["stages"] = {"vectors": "open", "fact_pin": "open", "python": "open", "lean4": "open"}
             mod["needs_roles"] = ["vectors", "fact_pin", "python"]
             mod.pop("mcp_tool", None)
+        elif mod["id"] == "cap622_deadlines":
+            # Exclude Cap. 622 NAR1 calendar Lean 4 follow-up (#109) from the 31-issue Wave 1-3 snapshot fixture.
+            mod["stages"] = {"vectors": "done", "fact_pin": "done", "python": "done", "lean4": "done"}
+            mod["needs_roles"] = []
 
     wave3_unclaimed_modules = [
         ("hkex_ch14a_connected", "securities", "HKEX MB Ch. 14A", "https://en-rules.hkex.com.hk/"),
@@ -441,10 +445,11 @@ def test_collect_backlog_specs_and_hygiene_validation(
     roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
     overlay = json.loads((REPO_ROOT / "roadmap_issues.json").read_text(encoding="utf-8"))
 
-    # With the 31-issue overlay, the 3 Tier 3 Wave 3 chapters are proved, and the 7 Tier 2 Wave 3 modules
-    # (6 Wave 3A + hkex_ch14a_connected) still expose their open lean4 track.
+    # With the 31-issue overlay, the 3 Tier 3 Wave 3 chapters are proved, while the 7 Tier 2 Wave 3 modules
+    # (6 Wave 3A + hkex_ch14a_connected) and cap622_deadlines (#109) expose their open lean4 track.
     specs_with_overlay = sync_backlog.collect_backlog_specs(roadmap, overlay)
     assert {(sp["module_id"], sp["track"]) for sp in specs_with_overlay} == {
+        ("cap622_deadlines", "lean4"),
         ("hkex_ch14a_connected", "lean4"),
         ("cap622_consolidation_distributable", "lean4"),
         ("cap112_beps_hkmtt_2025", "lean4"),
