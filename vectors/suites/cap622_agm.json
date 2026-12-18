@@ -12,7 +12,7 @@
       },
       "expect": {
         "rule_id": "cap622.s610.agm_deadline",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "prescribed_months": 9,
         "agm_required": true,
         "agm_statutory_due_date": "2026-09-30",

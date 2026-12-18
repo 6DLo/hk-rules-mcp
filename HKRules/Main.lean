@@ -1416,6 +1416,14 @@ def main (args : List String) : IO UInt32 := do
     runCliResult (evalFihv2026Cli famBpsStr charBpsStr fihvCntStr currNavStr p1NavStr p2NavStr empsStr opexStr nonBulProfStr bulProfStr ovProfStr bulBpsStr bulAssocStr)
   | ["ufe2026", vehStr, flagsStr, yoaStr, directNavStr, speNavStr, speBpsStr, prior2yNavStr, qifInvStr, qifExtBpsStr, origBpsStr, empsStr, opexStr, coreProfStr, commProfStr, commVolStr, totCommVolStr, hkPropProfStr, ovProfStr, speProfStr] =>
     runCliResult (evalUfe2026Cli vehStr flagsStr yoaStr directNavStr speNavStr speBpsStr prior2yNavStr qifInvStr qifExtBpsStr origBpsStr empsStr opexStr coreProfStr commProfStr commVolStr totCommVolStr hkPropProfStr ovProfStr speProfStr)
+  | ["agm", catStr, arpIso, propIso, incStr, flagsStr] =>
+    runCliResult (HKRules.Rules.Cap622.AgmDeadline.evalAgmCli catStr arpIso propIso incStr flagsStr)
+  | ["housing", schemeStr, sizeStr, unbornStr, grossStr, mpfStr, earnersStr, assetsStr, appDateStr, flagsStr] =>
+    runCliResult (HKRules.Rules.HousingAuthority.Eligibility2026.evalHousingCli schemeStr sizeStr unbornStr grossStr mpfStr earnersStr assetsStr appDateStr flagsStr)
+  | ["splsp", payTypeStr, termDateStr, commDateStr, preWageStr, termWageStr, splitSpec, ermcStr, ervcStr] =>
+    runCliResult (HKRules.Rules.Cap57.SeveranceLsp.evalSplspCli payTypeStr termDateStr commDateStr preWageStr termWageStr splitSpec ermcStr ervcStr)
+  | ["leave-smw", evalDateStr, serviceYearsStr, dutyTenthsStr, mealTenthsStr, mealCountedStr, wagesCentsStr, isMonthlyStr, wageDaysStr, exemptionStr] =>
+    runCliResult (HKRules.Rules.Cap57.LeaveAndSmw.evalLeaveSmwCli evalDateStr serviceYearsStr dutyTenthsStr mealTenthsStr mealCountedStr wagesCentsStr isMonthlyStr wageDaysStr exemptionStr)
   | ["sample-grid"] =>
     IO.println emitBoundaryGrid
     return 0
@@ -1423,5 +1431,5 @@ def main (args : List String) : IO UInt32 := do
     IO.println "{\"name\": \"hk-rules-mcp\", \"version\": \"0.1.0\", \"lean\": \"4.36.0\"}"
     return 0
   | _ =>
-    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|stamping30d|visa|dps|roundtrip2026|hkex-ch14|cap622-sch3|br|sdu|sct|mpf|fund-transition-2026|depreciation|fihv2026|ufe2026|sample-grid|version> ..."
+    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|stamping30d|visa|dps|roundtrip2026|hkex-ch14|cap622-sch3|br|sdu|sct|mpf|fund-transition-2026|depreciation|fihv2026|ufe2026|agm|housing|splsp|leave-smw|sample-grid|version> ..."
     return 1

@@ -215,7 +215,7 @@ def test_cap57_sp_lsp_mpf_offset_abolition_and_tier2_boundaries() -> None:
             assert r.status_code == 200
             body = r.json()
             assert body["rule_id"] == "cap57.sp_lsp.mpf_offset_abolition"
-            assert body["verification_tier"] == "tier2_boundary_swept"
+            assert body["verification_tier"] == "tier3_lean4_proved"
             assert body["post_transition_cents"] == expected_cents
             assert body["total_sp_lsp_cents"] == expected_cents
             assert body["qualifying_service_met"] is False

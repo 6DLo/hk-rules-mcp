@@ -13,7 +13,7 @@
       },
       "expect": {
         "rule_id": "cap57_cap608.holidays_leave_smw",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "statutory_holiday_count": 15,
         "annual_leave_days": 10,
         "smw_hourly_rate_cents": 4310,

@@ -168,7 +168,7 @@
       "cap": "Cap. 57",
       "effective": "2025-05-01",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Severance & LSP Post-MPF-Offset Abolition (2025-05-01)",
       "title_zh": "第 57 章遣散費及長期服務金（取消強積金對沖新制）",
       "summary_en": "Splits pre-transition and post-transition service periods across 1 May 2025, enforcing the 2/3 × HK$22,500 monthly wage cap, HK$390,000 ceiling, and ERMC vs ERVC isolation.",
@@ -177,11 +177,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "mcp_tool": "hk_severance_lsp_eval"
     },
     {
@@ -216,7 +214,7 @@
       "cap": "Cap. 57 / 608",
       "effective": "2025–2026",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Statutory Holidays (15→17), Annual Leave & Statutory Minimum Wage",
       "title_zh": "法定假日遞增（15→17 日）、有薪年假及法定最低工資",
       "summary_en": "Resolves Cap. 57 phased statutory holiday counts (14 in 2024–2025, 15 in 2026, 17 by 2030), 7–14 day annual leave accrual, and Cap. 608 SMW hourly floors.",
@@ -225,11 +223,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs mix up 12-day legacy statutory holidays, 14-day (2024), 15-day (2026), and 17-day public holidays, and miscompute meal-break hours under Cap. 608.",
       "trap_zh": "大模型常混淆 12 日舊制、2024 年 14 日、2026 年 15 日與 17 日公眾假期，並錯算第 608 章膳食時間是否計入最低工資工時。",
       "source_hint": "https://www.labour.gov.hk/eng/news/EAO2021.htm",
@@ -473,7 +469,7 @@
       "cap": "Cap. 622",
       "effective": "2026",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "AGM & Financial Statement Laying Deadlines (6m / 9m Accounting Reference)",
       "title_zh": "《公司條例》周年大會及財務報表提交限期（6 個月 / 9 個月）",
       "summary_en": "Computes s.610 AGM and s.431 financial-statement laying cutoffs from accounting reference period end (9m private/guarantee vs. 6m public), including first-year 18m rules.",
@@ -482,11 +478,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs confuse the 42-day NAR1 Companies Registry filing deadline (from anniversary date) with the 6m/9m AGM deadline (from accounting reference period end).",
       "trap_zh": "大模型常把 NAR1 由成立周年日起計 42 日與周年大會／財務報表由會計參照期完結日起計 6 或 9 個月混淆。",
       "source_hint": "https://www.cr.gov.hk/en/companies_ordinance/faq_agm.htm",
@@ -597,7 +591,7 @@
       "cap": "Housing Authority",
       "effective": "2026-04-01",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "PRH / HOS / GSH Income & Asset Gates",
       "title_zh": "房委會公屋、居屋及綠置居入息及資產限額審查",
       "summary_en": "Hash-pins Housing Authority household-size income and net asset schedules from gov.hk and verifies PRH (2026/27), White Form HOS/WSM, and Green Form/GSH eligibility gates.",
@@ -606,11 +600,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "mcp_tool": "hk_housing_eval"
     },
     {

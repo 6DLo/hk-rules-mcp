@@ -446,7 +446,14 @@ def eval_housing(
     out: dict[str, Any] = {
         "ok": True,
         "rule_id": rule_id,
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
+        "lean_theorems": [
+            "HKRules.Rules.HousingAuthority.Eligibility2026.statutory_mpf_deduction_monotone_and_capped",
+            "HKRules.Rules.HousingAuthority.Eligibility2026.prh_and_white_form_limits_monotone_in_effective_size",
+            "HKRules.Rules.HousingAuthority.Eligibility2026.remark2_all_elderly_doubles_prh_asset_ceiling",
+            "HKRules.Rules.HousingAuthority.Eligibility2026.green_form_income_and_asset_exemption_invariance",
+            "HKRules.Rules.HousingAuthority.Eligibility2026.domestic_property_ownership_universal_disqualifier",
+        ],
         "application_date_used": d_iso,
         "regime_applied": regime_applied,
         "scheme": scheme,
@@ -733,7 +740,14 @@ def eval_leave_smw(
     return {
         "ok": True,
         "rule_id": "cap57_cap608.holidays_leave_smw",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
+        "lean_theorems": [
+            "HKRules.Rules.Cap57.LeaveAndSmw.statutory_holidays_monotone_and_reaches_17_by_2030",
+            "HKRules.Rules.Cap57.LeaveAndSmw.annual_leave_monotone_and_bounded_7_to_14",
+            "HKRules.Rules.Cap57.LeaveAndSmw.smw_top_up_restores_exact_floor",
+            "HKRules.Rules.Cap57.LeaveAndSmw.s49a_non_monthly_cross_multiplication_sound",
+            "HKRules.Rules.Cap57.LeaveAndSmw.smw_exempt_categories_zero_floor_and_no_recording",
+        ],
         "evaluation_date_used": d_iso,
         "regime_applied": (
             f"Cap. 57 s.39 ({holiday_count} statutory holidays in {year}), s.41AA Annual Leave & "
@@ -1091,7 +1105,14 @@ def eval_severance_lsp(
     res: dict[str, Any] = {
         "ok": True,
         "rule_id": "cap57.sp_lsp.mpf_offset_abolition",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
+        "lean_theorems": [
+            "HKRules.Rules.Cap57.SeveranceLsp.sp_lsp_total_never_exceeds_390k_ceiling",
+            "HKRules.Rules.Cap57.SeveranceLsp.cap_390k_excess_reduces_post_tranche_first",
+            "HKRules.Rules.Cap57.SeveranceLsp.ermc_offset_strictly_isolated_to_pre_transition",
+            "HKRules.Rules.Cap57.SeveranceLsp.sp_lsp_cash_and_mpf_conservation",
+            "HKRules.Rules.Cap57.SeveranceLsp.tranche_wage_clamped_at_22500_hkd",
+        ],
         "regime_applied": regime,
         "payment_type": payment_type,
         "termination_date": term_iso,
@@ -1569,7 +1590,13 @@ def eval_cap622_agm(
     res: dict[str, Any] = {
         "ok": True,
         "rule_id": "cap622.s610.agm_deadline",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
+        "lean_theorems": [
+            "HKRules.Rules.Cap622.AgmDeadline.addCalendarMonthsClamped_valid_gregorian_date",
+            "HKRules.Rules.Cap622.AgmDeadline.public_subsidiary_shortens_private_agm_to_6m",
+            "HKRules.Rules.Cap622.AgmDeadline.first_arp_over_12m_s610_2_max_lower_bounds",
+            "HKRules.Rules.Cap622.AgmDeadline.s612_s613_waives_agm_but_preserves_s431_laying_cutoff",
+        ],
         "regime_applied": (
             f"Cap. 622 s.610 & s.431 AGM / Financial-Statement Laying Deadline ({prescribed_months}m "
             f"{'first ARP >12m s.610(2) max-rule' if first_arp_over_12m else 'from ARP end'})"

@@ -1315,3 +1315,420 @@ def test_cap112_ufe_2026_python_vs_lean_parity() -> None:
                     spe_prof=300_000_000,
                     spe_ctrl=spe_ctrl,
                 )
+
+
+def test_cap622_agm_python_vs_lean_parity() -> None:
+    import datetime as dt
+
+    def _assert_agm(
+        *,
+        cat: str,
+        arp: str,
+        prop: str,
+        inc: str | None = None,
+        sub_pub: bool = False,
+        first_arp: bool = False,
+        single: bool = False,
+        s613: bool = False,
+        dormant: bool = False,
+    ) -> dict[str, Any]:
+        py = engine.eval_cap622_agm(
+            company_category=cat,
+            accounting_reference_end_date=arp,
+            proposed_agm_or_circulation_date=prop,
+            is_subsidiary_of_public_company=sub_pub,
+            is_first_accounting_period=first_arp,
+            incorporation_date=inc,
+            is_single_member=single,
+            has_s613_dispensation_resolution=s613,
+            is_dormant=dormant,
+        )
+        flags = (
+            (1 if sub_pub else 0)
+            | (2 if first_arp else 0)
+            | (4 if single else 0)
+            | (8 if s613 else 0)
+            | (16 if dormant else 0)
+        )
+        ln = invoke_lean(["agm", cat, arp, prop, inc or "none", str(flags)])
+        assert py == ln, (cat, arp, prop, inc, flags)
+        assert py["verification_tier"] == "tier3_lean4_proved"
+        return ln
+
+    # 1. All 3 official suite vectors
+    suite = json.loads((REPO_ROOT / "vectors" / "suites" / "cap622_agm.json").read_text(encoding="utf-8"))
+    for vec in suite["vectors"]:
+        inp = vec["input"]
+        ln_vec = _assert_agm(
+            cat=inp.get("company_category", "private"),
+            arp=inp.get("accounting_reference_end_date", inp.get("anchor_date")),
+            prop=inp.get("proposed_agm_or_circulation_date", inp.get("submission_date")),
+            inc=inp.get("incorporation_date"),
+            sub_pub=inp.get("is_subsidiary_of_public_company", False),
+            first_arp=inp.get("is_first_accounting_period", False),
+            single=inp.get("is_single_member", False),
+            s613=inp.get("has_s613_dispensation_resolution", False),
+            dormant=inp.get("is_dormant", False),
+        )
+        for ek, ev in vec["expect"].items():
+            assert ln_vec[ek] == ev, (vec["id"], ek)
+
+    # 2. Leap / non-leap month-end clamping across private, public, guarantee
+    for cat in ("private", "public", "guarantee"):
+        for arp, prop in (
+            ("2025-05-31", "2026-02-28"),
+            ("2027-05-31", "2028-02-29"),
+            ("2026-08-31", "2027-02-28"),
+            ("2025-12-31", "2026-09-30"),
+        ):
+            for sub_pub in (False, True):
+                _assert_agm(cat=cat, arp=arp, prop=prop, inc="2024-03-15", sub_pub=sub_pub)
+
+    # 3. First-ARP s.610(2) crossover (11m, 12m exact, 15m, 17m, 18m) & due-1d / due / due+1d across exemptions
+    inc_iso = "2025-01-15"
+    for arp_iso in ("2025-12-15", "2026-01-15", "2026-04-15", "2026-06-15", "2026-07-15"):
+        base_probe = engine.eval_cap622_agm(
+            company_category="private",
+            accounting_reference_end_date=arp_iso,
+            proposed_agm_or_circulation_date=arp_iso,
+            is_first_accounting_period=True,
+            incorporation_date=inc_iso,
+        )
+        due_dt = dt.date.fromisoformat(base_probe["agm_statutory_due_date"])
+        for delta in (-1, 0, 1):
+            prop_iso = (due_dt + dt.timedelta(days=delta)).isoformat()
+            for single, s613, dormant in (
+                (False, False, False),
+                (True, False, False),
+                (False, True, False),
+                (False, False, True),
+            ):
+                _assert_agm(
+                    cat="private",
+                    arp=arp_iso,
+                    prop=prop_iso,
+                    inc=inc_iso,
+                    first_arp=True,
+                    single=single,
+                    s613=s613,
+                    dormant=dormant,
+                )
+
+
+def test_ha_housing_python_vs_lean_parity() -> None:
+    def _assert_housing(
+        *,
+        scheme: str,
+        household_size: int,
+        unborn: int = 0,
+        gross: int | None = None,
+        mpf: int | None = None,
+        earners: list[int] | None = None,
+        assets: int | None = None,
+        app_date: str = "2026-04-01",
+        all_elderly: bool = False,
+        nre: bool = False,
+        owns_prop: bool = False,
+        has_gf: bool = False,
+    ) -> dict[str, Any]:
+        py = engine.eval_housing(
+            scheme=scheme,
+            household_size=household_size,
+            monthly_gross_income_cents=gross,
+            mandatory_mpf_deduction_cents=mpf,
+            earner_monthly_gross_incomes_cents=earners,
+            net_asset_cents=assets,
+            application_date=app_date,
+            all_elderly_60_plus=all_elderly,
+            is_non_related_elderly=nre,
+            unborn_children_16w_plus=unborn,
+            owns_hk_domestic_property=owns_prop,
+            has_valid_green_form_or_prh_tenancy=has_gf,
+        )
+        flags = (
+            (1 if all_elderly else 0)
+            | (2 if nre else 0)
+            | (4 if owns_prop else 0)
+            | (8 if has_gf else 0)
+        )
+        earners_arg = "none" if earners is None else ",".join(str(x) for x in earners)
+        ln = invoke_lean(
+            [
+                "housing",
+                scheme,
+                str(household_size),
+                str(unborn),
+                "none" if gross is None else str(gross),
+                "none" if mpf is None else str(mpf),
+                earners_arg,
+                "none" if assets is None else str(assets),
+                app_date,
+                str(flags),
+            ]
+        )
+        assert py == ln, (scheme, household_size, unborn, gross, mpf, earners, assets, flags)
+        assert py["verification_tier"] == "tier3_lean4_proved"
+        return ln
+
+    # 1. All 5 official HA vectors in vectors/official_test_vectors.json
+    official = json.loads((REPO_ROOT / "vectors" / "official_test_vectors.json").read_text(encoding="utf-8"))
+    ha_vecs = [v for v in official["vectors"] if v["tool"] == "hk_housing_eval"]
+    assert len(ha_vecs) == 5
+    for vec in ha_vecs:
+        inp = vec["input"]
+        ln_vec = _assert_housing(
+            scheme=inp["scheme"],
+            household_size=inp["household_size"],
+            unborn=inp.get("unborn_children_16w_plus", 0),
+            gross=inp.get("monthly_gross_income_cents"),
+            mpf=inp.get("mandatory_mpf_deduction_cents"),
+            earners=inp.get("earner_monthly_gross_incomes_cents"),
+            assets=inp.get("net_asset_cents"),
+            app_date=inp.get("application_date", "2026-04-01"),
+            all_elderly=inp.get("all_elderly_60_plus", False),
+            nre=inp.get("is_non_related_elderly", False),
+            owns_prop=inp.get("owns_hk_domestic_property", False),
+            has_gf=inp.get("has_valid_green_form_or_prh_tenancy", False),
+        )
+        for ek, ev in vec["expect"].items():
+            assert ln_vec[ek] == ev, (vec["id"], ek)
+
+    # 2. PRH 2026/27 sizes 1..12 (ordinary, Remark 2 2x elderly asset cap, and 2..12 NRE) at limit +/- 1 cent
+    for size in range(1, 13):
+        bucket = 10 if size >= 10 else size
+        inc_lim, ast_lim = engine.HA_PRH_ORDINARY_2026_27[bucket]
+        for inc_delta in (-1, 0, 1):
+            _assert_housing(scheme="prh", household_size=size, gross=inc_lim + inc_delta, assets=ast_lim)
+        for ast_delta in (-1, 0, 1):
+            _assert_housing(scheme="prh", household_size=size, gross=inc_lim, assets=ast_lim + ast_delta)
+            _assert_housing(
+                scheme="prh",
+                household_size=size,
+                gross=inc_lim,
+                assets=2 * ast_lim + ast_delta,
+                all_elderly=True,
+            )
+        if size >= 2:
+            nre_inc, nre_ast = engine.HA_PRH_NON_RELATED_ELDERLY_2026_27[bucket]
+            for d in (-1, 0, 1):
+                _assert_housing(scheme="prh", household_size=size, gross=nre_inc + d, assets=nre_ast, nre=True)
+                _assert_housing(scheme="prh", household_size=size, gross=nre_inc, assets=nre_ast + d, nre=True)
+
+    # 3. Per-earner MPF cliff & cap boundaries, White Form 1p + 1 unborn (16w+) -> 2p+, and Green Form exemptions
+    for g in (0, 709_999, 710_000, 710_010, 1_392_600, 1_392_700, 3_000_000, 3_000_100):
+        _assert_housing(scheme="prh", household_size=1, earners=[g], assets=10_000_000)
+    _assert_housing(scheme="prh", household_size=2, earners=[710_000, 3_200_000], mpf=100_000, assets=20_000_000)
+    _assert_housing(scheme="wsm_white_form", household_size=1, unborn=1, gross=5_900_000, assets=123_000_000)
+    for gf_scheme in ("hos_green_form", "gsh_green_form"):
+        for has_gf in (False, True):
+            for owns in (False, True):
+                _assert_housing(
+                    scheme=gf_scheme,
+                    household_size=4,
+                    gross=99_000_000,
+                    assets=999_000_000,
+                    has_gf=has_gf,
+                    owns_prop=owns,
+                )
+
+
+def test_cap57_severance_lsp_python_vs_lean_parity() -> None:
+    def _assert_splsp(
+        *,
+        payment_type: str = "sp",
+        term_date: str,
+        comm_date: str | None = None,
+        pre_wage: int | None = None,
+        term_wage: int,
+        pre_y: int | None = None,
+        pre_d: int | None = None,
+        post_y: int | None = None,
+        post_d: int | None = None,
+        ermc: int = 0,
+        ervc: int = 0,
+    ) -> dict[str, Any]:
+        py = engine.eval_severance_lsp(
+            termination_date=term_date,
+            termination_monthly_wage_cents=term_wage,
+            pre_transition_monthly_wage_cents=pre_wage,
+            pre_transition_years=pre_y,
+            pre_transition_days=pre_d,
+            post_transition_years=post_y,
+            post_transition_days=post_d,
+            employer_mandatory_mpf_cents=ermc,
+            employer_voluntary_mpf_or_gratuity_cents=ervc,
+            commencement_date=comm_date,
+            payment_type=payment_type,
+        )
+        if pre_y is None and pre_d is None and post_y is None and post_d is None and comm_date is not None:
+            split_spec = "auto"
+        else:
+            split_spec = f"{pre_y or 0}:{pre_d or 0}:{post_y or 0}:{post_d or 0}"
+        ln = invoke_lean(
+            [
+                "splsp",
+                payment_type,
+                term_date,
+                comm_date or "none",
+                "none" if pre_wage is None else str(pre_wage),
+                str(term_wage),
+                split_spec,
+                str(ermc),
+                str(ervc),
+            ]
+        )
+        assert py == ln, (payment_type, term_date, comm_date, pre_wage, term_wage, split_spec, ermc, ervc)
+        assert py["verification_tier"] == "tier3_lean4_proved"
+        return ln
+
+    # 1. All 4 Labour Department FAQ vectors
+    suite = json.loads(
+        (REPO_ROOT / "vectors" / "suites" / "cap57_sp_lsp_mpf_offset.json").read_text(encoding="utf-8")
+    )
+    for vec in suite["vectors"]:
+        inp = vec["input"]
+        ln_vec = _assert_splsp(
+            payment_type=inp.get("payment_type", "sp"),
+            term_date=inp["termination_date"],
+            comm_date=inp.get("commencement_date"),
+            pre_wage=inp.get("pre_transition_monthly_wage_cents"),
+            term_wage=inp["termination_monthly_wage_cents"],
+            pre_y=inp.get("pre_transition_years"),
+            pre_d=inp.get("pre_transition_days"),
+            post_y=inp.get("post_transition_years"),
+            post_d=inp.get("post_transition_days"),
+            ermc=inp.get("employer_mandatory_mpf_cents", 0),
+            ervc=inp.get("employer_voluntary_mpf_or_gratuity_cents", 0),
+        )
+        for ek, ev in vec["expect"].items():
+            assert ln_vec[ek] == ev, (vec["id"], ek)
+
+    # 2. 2025-04-30 vs 2025-05-01 cutoffs, leap-year 2024-02-29 splits, HK$22,500 +/- 1c, HK$390,000 +/- 1c, SP vs LSP
+    _assert_splsp(term_date="2025-04-30", comm_date="2020-05-01", term_wage=2_250_000, ermc=5_000_000)
+    _assert_splsp(
+        term_date="2025-05-01",
+        comm_date="2020-05-01",
+        pre_wage=2_250_000,
+        term_wage=2_250_000,
+        ermc=10_000_000,
+    )
+    _assert_splsp(
+        payment_type="sp",
+        term_date="2026-03-15",
+        comm_date="2024-02-29",
+        pre_wage=2_100_000,
+        term_wage=2_400_000,
+        ermc=3_500_000,
+        ervc=500_000,
+    )
+    for wage in (2_249_999, 2_250_000, 2_250_001, 5_000_000):
+        _assert_splsp(term_date="2027-06-01", term_wage=wage, post_y=3, post_d=120, ermc=4_000_000)
+    # HK$390,000 ceiling clamping (26 years @ HK$22,500 * 2/3 = HK$390,000 exact)
+    for pre_y, post_y in ((20, 5), (20, 6), (20, 8), (26, 2), (27, 2)):
+        _assert_splsp(
+            payment_type="lsp",
+            term_date="2028-05-01",
+            pre_wage=2_250_000,
+            term_wage=2_250_000,
+            pre_y=pre_y,
+            post_y=post_y,
+            ermc=35_000_000,
+            ervc=5_000_000,
+        )
+    for pt, yrs in (("sp", 1), ("sp", 2), ("lsp", 4), ("lsp", 5)):
+        _assert_splsp(payment_type=pt, term_date="2027-05-01", term_wage=2_000_000, post_y=yrs)
+
+
+def test_cap57_leave_smw_python_vs_lean_parity() -> None:
+    def _assert_leave_smw(
+        *,
+        eval_date: str,
+        service_years: int = 0,
+        duty_tenths: int,
+        meal_tenths: int = 0,
+        meal_counted: bool = False,
+        wages_cents: int,
+        is_monthly: bool = True,
+        wage_days: int | None = None,
+        exemption_type: str = "none",
+    ) -> dict[str, Any]:
+        py = engine.eval_leave_smw(
+            evaluation_date=eval_date,
+            completed_years_of_service=service_years,
+            duty_hours_tenths=duty_tenths,
+            meal_break_hours_tenths=meal_tenths,
+            meal_break_on_duty_or_contractual=meal_counted,
+            wages_payable_for_period_cents=wages_cents,
+            is_monthly_wage_period=is_monthly,
+            wage_period_days=wage_days,
+            exemption_type=exemption_type,
+        )
+        ln = invoke_lean(
+            [
+                "leave-smw",
+                eval_date,
+                str(service_years),
+                str(duty_tenths),
+                str(meal_tenths),
+                "1" if meal_counted else "0",
+                str(wages_cents),
+                "1" if is_monthly else "0",
+                "0" if wage_days is None else str(wage_days),
+                exemption_type,
+            ]
+        )
+        assert py == ln, (eval_date, service_years, duty_tenths, meal_tenths, meal_counted, wages_cents, is_monthly, wage_days, exemption_type)
+        assert py["verification_tier"] == "tier3_lean4_proved"
+        return ln
+
+    # 1. Official suite vectors
+    suite = json.loads((REPO_ROOT / "vectors" / "suites" / "cap57_leave_smw.json").read_text(encoding="utf-8"))
+    for vec in suite["vectors"]:
+        inp = vec["input"]
+        ln_vec = _assert_leave_smw(
+            eval_date=inp["evaluation_date"],
+            service_years=inp.get("completed_years_of_service", 0),
+            duty_tenths=inp["duty_hours_tenths"],
+            meal_tenths=inp.get("meal_break_hours_tenths", 0),
+            meal_counted=inp.get("meal_break_on_duty_or_contractual", False),
+            wages_cents=inp["wages_payable_for_period_cents"],
+            is_monthly=inp.get("is_monthly_wage_period", True),
+            wage_days=inp.get("wage_period_days"),
+            exemption_type=inp.get("exemption_type", "none"),
+        )
+        for ek, ev in vec["expect"].items():
+            assert ln_vec[ek] == ev, (vec["id"], ek)
+
+    # 2. SMW transition dates, statutory holiday years 2023..2031, service years 0..12
+    for dt_iso in ("2025-04-30", "2025-05-01", "2026-04-30", "2026-05-01"):
+        for tenths in (1, 3, 5, 7, 9, 1600):
+            for meal_counted in (False, True):
+                _assert_leave_smw(
+                    eval_date=dt_iso,
+                    duty_tenths=tenths,
+                    meal_tenths=20,
+                    meal_counted=meal_counted,
+                    wages_cents=700_000,
+                )
+    for yr in range(2023, 2032):
+        _assert_leave_smw(eval_date=f"{yr}-06-01", service_years=yr - 2023, duty_tenths=1600, wages_cents=1_800_000)
+    for sy in range(0, 13):
+        _assert_leave_smw(eval_date="2026-06-01", service_years=sy, duty_tenths=1600, wages_cents=1_760_000)
+
+    # 3. Exemption modes & leap-Feb 29 vs 28/30/31-day s.49A(3A) cross-multiplied recording boundaries
+    for ex in ("none", "live_in_domestic_worker", "specified_student_intern"):
+        _assert_leave_smw(eval_date="2026-06-01", duty_tenths=2000, wages_cents=100_000, exemption_type=ex)
+    for dt_iso, w_days, probe in (
+        ("2028-02-15", 14, (1_760_000 * 14) // 29),
+        ("2026-02-15", 14, (1_720_000 * 14) // 28),
+        ("2026-06-15", 14, (1_760_000 * 14) // 30),
+        ("2026-05-15", 14, (1_760_000 * 14) // 31),
+    ):
+        for delta in (-1, 0, 1):
+            _assert_leave_smw(
+                eval_date=dt_iso,
+                duty_tenths=800,
+                wages_cents=probe + delta,
+                is_monthly=False,
+                wage_days=w_days,
+            )
