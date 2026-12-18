@@ -18,6 +18,7 @@ LEAN_THEOREMS = [
     "HKRules.Rules.IRD.Tax2026.optimal_joint_or_separate_le_separate",
     "HKRules.Rules.IRD.Tax2026.joint_net_le_sum_separate_nets",
     "HKRules.Rules.IRD.Tax2026.single_earner_separate_married_allowance_example",
+    "HKRules.Rules.IRD.Tax2026.reduced_optimal_le_reduced_separate_and_joint",
 ]
 
 TOOLS: list[dict[str, Any]] = [
@@ -28,7 +29,11 @@ TOOLS: list[dict[str, Any]] = [
             "Separate Salaries Tax election and s.26O/s.26S shared HK$60,000 QDAP + TVC deduction cap evaluator "
             "(Tier 3 Lean 4.36.0 verified). Routes YA 2025/26 (HK$132k/HK$264k) vs. YA 2026/27 (HK$145k/HK$290k) "
             "personal allowances, aggregates unabsorbed spouse deductions under s.12B(2)(b), and prevents "
-            "joint-assessment progressive-band / two-tier standard-rate backfire on dual-earner couples."
+            "joint-assessment progressive-band / two-tier standard-rate backfire on dual-earner couples. "
+            "YA 2025/26 applies the one-off 100% tax reduction capped at HK$3,000 per case (per spouse under "
+            "separate assessment, once under joint assessment): *_separate_tax_cents / joint_total_tax_cents are "
+            "assessed tax before it; *_payable_cents, optimal_tax_cents, election_savings_cents and the "
+            "recommendation are after it."
         ),
         "inputSchema": {
             "type": "object",
@@ -133,6 +138,11 @@ def _std_cents(net_inc: int, tier1_ceil: int, tier1_pct: int, tier2_pct: int) ->
     return (tier1_ceil * tier1_pct) // 100 + ((net_inc - tier1_ceil) * tier2_pct) // 100
 
 
+def _one_off_reduction_cents(tax_cents: int, maximum_per_case_cents: int) -> int:
+    """100% one-off tax reduction capped per case (per tax bill)."""
+    return tax_cents if tax_cents <= maximum_per_case_cents else maximum_per_case_cents
+
+
 def eval_salaries_joint_qdap(
     *,
     spouse1_gross_income_cents: int,
@@ -181,6 +191,8 @@ def eval_salaries_joint_qdap(
     std_tier1_ceil = int(schedule["standard_rate_tier1_ceiling_cents"])
     std_tier1_pct = int(schedule["standard_rate_tier1_pct"])
     std_tier2_pct = int(schedule["standard_rate_tier2_pct"])
+    reduction_entry = schedule.get("one_off_tax_reduction_by_year_of_assessment", {}).get(year_of_assessment)
+    reduction_cap_cents = int(reduction_entry["maximum_per_case_cents"]) if reduction_entry else 0
 
     q1 = min(spouse1_qdap_cents + spouse1_tvc_cents, qdap_tvc_shared_cap_cents)
     q2 = min(spouse2_qdap_cents + spouse2_tvc_cents, qdap_tvc_shared_cap_cents)
@@ -216,9 +228,18 @@ def eval_salaries_joint_qdap(
     joint_std = _std_cents(joint_net, std_tier1_ceil, std_tier1_pct, std_tier2_pct)
     joint_total = min(joint_prog, joint_std)
 
-    joint_recommended = joint_total < sep_total
-    optimal_tax = joint_total if joint_recommended else sep_total
-    savings = (sep_total - joint_total) if joint_recommended else (joint_total - sep_total)
+    # One-off 100% tax reduction capped per case (YA 2025/26: HK$3,000): one case per spouse under
+    # separate assessment, a single case for the couple under joint assessment.
+    red1 = _one_off_reduction_cents(tax1, reduction_cap_cents)
+    red2 = _one_off_reduction_cents(tax2, reduction_cap_cents)
+    red_joint = _one_off_reduction_cents(joint_total, reduction_cap_cents)
+    sep_payable = (tax1 - red1) + (tax2 - red2)
+    joint_payable = joint_total - red_joint
+
+    joint_recommended = joint_payable < sep_payable
+    optimal_tax = joint_payable if joint_recommended else sep_payable
+    savings = (sep_payable - joint_payable) if joint_recommended else (joint_payable - sep_payable)
+    tax_reduction = red_joint if joint_recommended else red1 + red2
 
     res: dict[str, Any] = {
         "ok": True,
@@ -245,6 +266,13 @@ def eval_salaries_joint_qdap(
         "joint_standard_tax_cents": joint_std,
         "joint_total_tax_cents": joint_total,
         "joint_total_tax_hkd": format_hkd(joint_total),
+        "tax_reduction_maximum_per_case_cents": reduction_cap_cents,
+        "spouse1_tax_reduction_cents": red1,
+        "spouse2_tax_reduction_cents": red2,
+        "joint_tax_reduction_cents": red_joint,
+        "separate_total_tax_payable_cents": sep_payable,
+        "joint_total_tax_payable_cents": joint_payable,
+        "tax_reduction_cents": tax_reduction,
         "optimal_tax_cents": optimal_tax,
         "optimal_tax_hkd": format_hkd(optimal_tax),
         "joint_assessment_recommended": joint_recommended,
@@ -254,7 +282,7 @@ def eval_salaries_joint_qdap(
         "lean_theorems": list(LEAN_THEOREMS),
     }
 
-    if joint_total > sep_total:
+    if joint_payable > sep_payable:
         res["stale_weight_warning"] = (
             "Electing joint Salaries Tax assessment under Cap. 112 s.10(2) collapses two separate "
             "2%/6%/10%/14% progressive band ladders and two HK$5,000,000 15% standard-rate tiers "

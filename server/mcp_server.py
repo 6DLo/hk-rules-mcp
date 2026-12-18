@@ -696,8 +696,9 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": ["2025/26", "2026/27"],
                     "description": (
-                        "For property: IRD Year of Assessment ('2025/26' defaults personal_allowances_cents to "
-                        "HK$132,000; '2026/27' defaults to HK$145,000 per 2026-27 Budget)."
+                        "IRD Year of Assessment (default '2026/27'). For property it sets the default "
+                        "personal_allowances_cents; for salaries it sets the default allowances_cents when that field "
+                        "is omitted ('2025/26' = HK$132,000; '2026/27' = HK$145,000 basic allowance)."
                     ),
                 },
                 "personal_allowances_cents": {
@@ -725,7 +726,12 @@ TOOLS: list[dict[str, Any]] = [
                 "allowances_cents": {
                     "type": "integer",
                     "minimum": 0,
-                    "description": "Total personal/married/child/parent allowances in cents (e.g. basic HK$132,000 = 13200000).",
+                    "description": (
+                        "Total personal/married/child/parent allowances in cents. When omitted for salaries, defaults "
+                        "to the basic allowance for year_of_assessment (2026/27: HK$145,000 = 14500000; 2025/26: "
+                        "HK$132,000 = 13200000) and the receipt records default_basic_allowance_applied=true. Pass 0 "
+                        "explicitly for no allowance."
+                    ),
                 },
                 "qdap_cents": {"type": "integer", "minimum": 0},
                 "tvc_cents": {"type": "integer", "minimum": 0},
@@ -1791,7 +1797,20 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         gross = _req_int(arguments, "gross_or_profits_cents")
         mpf = _req_int(arguments, "mpf_paid_cents", default=0)
         ded = _req_int(arguments, "other_deductions_cents", default=0)
-        allow = _req_int(arguments, "allowances_cents", default=0)
+        default_allowance_ya: str | None = None
+        if kind == "salaries" and arguments.get("allowances_cents") is None:
+            # Issue #108: an omitted allowance defaults to the year of assessment's basic allowance
+            # (explicit 0 is still honoured, e.g. for non-residents).
+            from server.rules import load_fact_json
+
+            default_allowance_ya = _req_enum(arguments, "year_of_assessment", ("2025/26", "2026/27"), default="2026/27")
+            allow = int(
+                load_fact_json("facts/ird_salaries_deductions_2026.json")["allowances_by_year_of_assessment"][
+                    default_allowance_ya
+                ]["basic_allowance_cents"]
+            )
+        else:
+            allow = _req_int(arguments, "allowances_cents", default=0)
         two_tier = _req_bool(arguments, "two_tier_elected", default=True)
         qdap = _req_int(arguments, "qdap_cents", default=0)
         tvc = _req_int(arguments, "tvc_cents", default=0)
@@ -1810,7 +1829,13 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         self_edu = _req_int(arguments, "self_education_cents", default=0)
         rent = _req_int(arguments, "domestic_rent_cents", default=0)
         rent_newborn = _req_bool(arguments, "domestic_rent_newborn", default=False)
-        return engine.eval_tax(kind, gross, mpf, ded, allow, two_tier, qdap, tvc, vhis, self_edu, rent, rent_newborn)
+        tax_res = engine.eval_tax(kind, gross, mpf, ded, allow, two_tier, qdap, tvc, vhis, self_edu, rent, rent_newborn)
+        if kind == "salaries":
+            tax_res["allowances_cents"] = allow
+            tax_res["default_basic_allowance_applied"] = default_allowance_ya is not None
+            if default_allowance_ya is not None:
+                tax_res["default_basic_allowance_year_of_assessment"] = default_allowance_ya
+        return tax_res
 
     if name == "hk_visa_eval":
         scheme = _req_enum(arguments, "scheme", ("qmas", "ttps", "pr_7yr"))

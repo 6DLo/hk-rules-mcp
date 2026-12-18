@@ -205,6 +205,13 @@ def test_ird_shared_cap_and_married_election_python_vs_lean_differential_parity(
         "joint_progressive_tax_cents",
         "joint_standard_tax_cents",
         "joint_total_tax_cents",
+        "tax_reduction_maximum_per_case_cents",
+        "spouse1_tax_reduction_cents",
+        "spouse2_tax_reduction_cents",
+        "joint_tax_reduction_cents",
+        "separate_total_tax_payable_cents",
+        "joint_total_tax_payable_cents",
+        "tax_reduction_cents",
         "optimal_tax_cents",
         "joint_assessment_recommended",
         "election_savings_cents",
@@ -333,3 +340,84 @@ def test_issue_106_single_earner_separate_taxation_gets_married_allowance() -> N
     assert pa["separate_total_tax_cents"] == 5_935_000
     assert pa["joint_assessment_recommended"] is True
     assert pa["election_savings_cents"] == 2_465_000
+
+
+def test_ya_2025_26_one_off_tax_reduction_per_case() -> None:
+    """Issue #108: YA 2025/26 100% reduction capped at HK$3,000 per case (gov.hk salaries tax rates page)."""
+    # Dual earners: one HK$3,000 case each under separate assessment, a single case under joint assessment.
+    res = eval_salaries_joint_qdap(
+        year_of_assessment="2025/26",
+        spouse1_gross_income_cents=45_000_000,
+        spouse1_mpf_paid_cents=1_800_000,
+        spouse1_qdap_cents=6_000_000,
+        spouse2_gross_income_cents=45_000_000,
+        spouse2_mpf_paid_cents=1_800_000,
+        spouse2_tvc_cents=6_000_000,
+    )
+    assert res["tax_reduction_maximum_per_case_cents"] == 300_000
+    assert res["separate_total_tax_cents"] == 4_560_000  # assessed tax before the reduction
+    assert res["spouse1_tax_reduction_cents"] == res["spouse2_tax_reduction_cents"] == 300_000
+    assert res["joint_tax_reduction_cents"] == 300_000
+    assert res["separate_total_tax_payable_cents"] == 3_960_000
+    assert res["joint_total_tax_payable_cents"] == 6_060_000
+    assert res["optimal_tax_cents"] == 3_960_000
+    assert res["joint_assessment_recommended"] is False
+    assert res["election_savings_cents"] == 2_100_000
+    assert res["tax_reduction_cents"] == 600_000
+
+    # Tax below the cap is reduced to zero, never below.
+    small = eval_salaries_joint_qdap(
+        year_of_assessment="2025/26",
+        spouse1_gross_income_cents=20_700_000,
+        spouse2_gross_income_cents=5_000_000,
+    )
+    assert small["spouse1_separate_tax_cents"] == 250_000
+    assert small["spouse1_tax_reduction_cents"] == 250_000
+    assert small["separate_total_tax_payable_cents"] == 0
+    # Before the reduction joint assessment saved HK$2,500; after it both routes pay HK$0.
+    assert small["joint_total_tax_cents"] == 0
+    assert small["joint_assessment_recommended"] is False
+    assert small["election_savings_cents"] == 0
+
+
+def test_ya_2025_26_single_earner_reduction_with_and_without_separate_personal_assessment() -> None:
+    """Issues #106 + #108: the HK$3,000 reduction applies on top of the married person's allowance routing."""
+    # Married person's allowance under separate taxation: HK$720 assessed on both routes, fully reduced.
+    res = eval_salaries_joint_qdap(
+        year_of_assessment="2025/26",
+        spouse1_gross_income_cents=30_000_000,
+        spouse2_gross_income_cents=0,
+    )
+    assert res["separate_total_tax_cents"] == res["joint_total_tax_cents"] == 72_000
+    assert res["separate_total_tax_payable_cents"] == res["joint_total_tax_payable_cents"] == 0
+    assert res["joint_assessment_recommended"] is False
+    assert res["election_savings_cents"] == 0
+
+    # Spouse 2 elects personal assessment separately: HK$11,520 assessed, HK$8,520 after the reduction.
+    pa = eval_salaries_joint_qdap(
+        year_of_assessment="2025/26",
+        spouse1_gross_income_cents=30_000_000,
+        spouse2_gross_income_cents=0,
+        spouse_separate_personal_assessment=True,
+    )
+    assert pa["separate_total_tax_cents"] == 1_152_000
+    assert pa["separate_total_tax_payable_cents"] == 852_000
+    assert pa["joint_total_tax_payable_cents"] == 0
+    assert pa["optimal_tax_cents"] == 0
+    assert pa["joint_assessment_recommended"] is True
+    assert pa["election_savings_cents"] == 852_000
+    assert pa["tax_reduction_cents"] == 72_000
+
+
+def test_ya_2026_27_has_no_one_off_tax_reduction() -> None:
+    res = eval_salaries_joint_qdap(
+        year_of_assessment="2026/27",
+        spouse1_gross_income_cents=45_000_000,
+        spouse2_gross_income_cents=45_000_000,
+    )
+    assert res["tax_reduction_maximum_per_case_cents"] == 0
+    assert res["spouse1_tax_reduction_cents"] == res["spouse2_tax_reduction_cents"] == 0
+    assert res["joint_tax_reduction_cents"] == 0
+    assert res["tax_reduction_cents"] == 0
+    assert res["separate_total_tax_payable_cents"] == res["separate_total_tax_cents"]
+    assert res["joint_total_tax_payable_cents"] == res["joint_total_tax_cents"]
