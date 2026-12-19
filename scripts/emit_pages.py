@@ -786,6 +786,7 @@ Browser agents can open `index.html` with query parameters to pre-compute any sc
 - Authority Packs (`?packs=`): {packs_list_md}
 - Full pre-solved bilingual tables (verified boundary tables): `./llms-full.txt`
 - MCP Tools (`POST /mcp` or `--stdio`, {len(TOOLS)} live): {tool_list_md}
+- Receipt honesty fields: `verification_tier`, `stale_weight_warning`, and for dated schedules `schedule_coverage_complete` / `schedule_covered_until` / `schedule_coverage_warning` (past `covered_until` the latest pinned figures are returned and the tier steps down to `tier1_official_vectors`)
 - Source & Lean 4 proofs: https://github.com/DUCKJAIII/hk-rules-mcp
 """
 

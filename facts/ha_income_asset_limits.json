@@ -6,6 +6,8 @@
   "upstream_raw_sha256": "2a1835a7d276b4ad69409d58ea13c516025136089a8dc47e3d43fa23f88ab3d2",
   "secondary_upstream_raw_sha256": "3149447ee04089abe5eca17421e4baec5250e6f075a046c5e2dfb6a7508d620a",
   "retrieved_date": "2026-12-13",
+  "covered_until": "2027-03-31",
+  "coverage_kind": "annual_review",
   "effective_date": "2026-04-01",
   "mpf_statutory_deduction_rule": {
     "min_relevant_income_cents": 710000,

@@ -5,7 +5,15 @@ from __future__ import annotations
 from typing import Any
 
 from server.engine import format_hkd, parse_ymd_key
-from server.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_int, req_iso_date
+from server.rules import (
+    apply_schedule_coverage_guard,
+    fact_pin_for,
+    load_fact_json,
+    req_bool,
+    req_enum,
+    req_int,
+    req_iso_date,
+)
 
 FACT_FILE = "facts/cap116_rates.json"
 TENEMENT_TYPES = ("domestic", "non_domestic")
@@ -168,12 +176,22 @@ def handle_hk_property_rates_eval(arguments: dict[str, Any]) -> dict[str, Any]:
     q_date = req_iso_date(arguments.get("quarter_start_date"), "quarter_start_date").isoformat()
     ex_cat = req_enum(arguments, "domestic_exemption_category", DOMESTIC_EXEMPTIONS, default="none")
     inc_gov_rent = req_bool(arguments, "include_government_rent_3pct", default=False)
-    return eval_property_rates(
+    res = eval_property_rates(
         tenement_type=t_type,
         annual_rateable_value_cents=rv_cents,
         quarter_start_date=q_date,
         domestic_exemption_category=ex_cat,
         include_government_rent_3pct=inc_gov_rent,
+    )
+    return apply_schedule_coverage_guard(
+        res,
+        fact_file=FACT_FILE,
+        governing_date=res["quarter_start_date_used"],
+        schedule_label="RVD rates concession schedule",
+        note=(
+            "No concession is pinned after that date, so the concession is HK$0 until a later Budget announces "
+            "one; the progressive 5% / 8% / 12% rate bands themselves have no end date."
+        ),
     )
 
 

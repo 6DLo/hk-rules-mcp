@@ -8,6 +8,8 @@
   "ttps_pdf_sha256": "dec7a1e29e589b625c32e21700fb8b69d2ff7e19c60ebc242962647e8b789c99",
   "qmas_pdf_sha256": "3fe5cd1515700155e2b61a44512276fe835a664c735382b15a1aed761740baec",
   "retrieved_date": "2026-12-13",
+  "covered_until": "2026-12-31",
+  "coverage_kind": "annual_review",
   "delisted_effective_date": "2026-01-01",
   "counts": {
     "total_active_institutions": 206,

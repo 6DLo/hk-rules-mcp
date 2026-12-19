@@ -44,6 +44,8 @@ Extract **bare numerical rates, thresholds, ratios, and `YYYY-MM-DD` effective d
 }
 ```
 
+If the figures stop on a published date or are revised on a regular review date (for example a fee table that runs to 31 March, or limits reviewed every 1 April), also pin `"covered_until": "YYYY-MM-DD"` (the last date the figures cover) and `"coverage_kind"` (`"finite_published_table"` or `"annual_review"`) in `facts/<slug>.json`. Leave both out for structural statutes with no review calendar.
+
 ### 2. Modular Rule Evaluator (`server/rules/<slug>.py`)
 
 Export `TOOLS`, `HANDLERS`, optional `PACK` (`"statutes"`, `"funds"`, `"securities"`, or `"accounting"`), and optional `STATUTORY_CUTOFFS`. Use exact integer cents (`HK$1 = 100`) and the strict validators from `server.rules`:
@@ -94,6 +96,8 @@ def handle_hk_example_eval(arguments: dict[str, Any]) -> dict[str, Any]:
 
 HANDLERS = {"hk_example_eval": handle_hk_example_eval}
 ```
+
+If `facts/<slug>.json` pins `covered_until`, pass the receipt through `apply_schedule_coverage_guard` (also from `server.rules`) before returning it: `return apply_schedule_coverage_guard(res, fact_file="facts/<slug>.json", governing_date=eff_date, schedule_label="...")`. Past `covered_until` it keeps the latest pinned figures, adds `schedule_coverage_complete: false` and `schedule_coverage_warning`, and steps `verification_tier` down to `tier1_official_vectors`.
 
 ### 3. Worked Vector Suite (`vectors/suites/<slug>.json`)
 
