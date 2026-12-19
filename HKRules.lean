@@ -22,6 +22,7 @@ import HKRules.Rules.IRD.MachineryDepreciation
 import HKRules.Rules.IRD.Fihv2026
 import HKRules.Rules.IRD.Ufe2026
 import HKRules.Rules.Cap622.AgmDeadline
+import HKRules.Rules.Cap622.Nar1Deadline
 import HKRules.Rules.HousingAuthority.Eligibility2026
 import HKRules.Rules.Cap57.SeveranceLsp
 import HKRules.Rules.Cap57.LeaveAndSmw
