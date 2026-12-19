@@ -3385,11 +3385,16 @@ def test_new_cies_2026_python_vs_lean_parity() -> None:
 def test_cap57_sickness_maternity_paternity_python_vs_lean_parity() -> None:
     import random
 
-    from server.rules.cap57_sickness_maternity_paternity import LEAVE_TYPES, eval_sickness_parental_leave
+    from server.rules.cap57_sickness_maternity_paternity import (
+        LEAN_THEOREMS,
+        LEAVE_TYPES,
+        PINNED_THROUGH_DATE,
+        eval_sickness_parental_leave,
+    )
 
-    # Tier 3 promotion of the plugin is tracked separately: compare every receipt field except the tier,
-    # the Lean theorem list and the fact provenance.
-    unshared_keys = ("verification_tier", "lean_theorems", "fact_provenance")
+    # Compare every receipt field, including the tier, the cited theorems and the post-horizon
+    # stale-weight warning; only the Python fact provenance has no Lean counterpart.
+    unshared_keys = ("fact_provenance",)
     binary = resolve_binary()
 
     def _assert_leave(**kw: Any) -> dict[str, Any]:
@@ -3440,7 +3445,10 @@ def test_cap57_sickness_maternity_paternity_python_vs_lean_parity() -> None:
         ln = json.loads(proc.stdout)
         assert proc.returncode == (0 if py["ok"] else 1), (inp, proc.stdout)
         if py["ok"]:
-            assert ln["verification_tier"] == "tier3_lean4_proved"
+            within_horizon = inp["leave_commencement_date"] <= PINNED_THROUGH_DATE.isoformat()
+            assert ln["verification_tier"] == ("tier3_lean4_proved" if within_horizon else "tier1_official_vectors")
+            assert ln["lean_theorems"] == (list(LEAN_THEOREMS) if within_horizon else [])
+            assert ("stale_weight_warning" in ln) is not within_horizon
         for k in unshared_keys:
             py.pop(k, None)
             ln.pop(k, None)
@@ -3490,6 +3498,17 @@ def test_cap57_sickness_maternity_paternity_python_vs_lean_parity() -> None:
         for days in (None, 0, 2, 3, 4, 5, 6):
             _assert_leave(leave_type="paternity", leave_commencement_date=date_iso, leave_days_requested=days)
 
+    # 4b. Pinned fact horizon: Tier 3 through 2027-03-31, Tier 1 with a stale-weight warning after it
+    for lt in LEAVE_TYPES:
+        for date_iso in ("2027-03-31", "2027-04-01", "2028-02-29", "2099-12-31"):
+            for weeks in (39, 40):
+                _assert_leave(
+                    leave_type=lt,
+                    leave_commencement_date=date_iso,
+                    continuous_employment_weeks=weeks,
+                    leave_days_requested=6 if lt == "sickness" else None,
+                )
+
     # 5. Sickness accrual tiers, 120-day cap, 4-day gate and pregnancy carve-out
     for months in (0, 1, 11, 12, 13, 35, 36, 37, 1200):
         for prior in (0, 23, 24, 10_000):
@@ -3521,7 +3540,17 @@ def test_cap57_sickness_maternity_paternity_python_vs_lean_parity() -> None:
 
     # 7. Deterministic random sweep (valid and invalid inputs)
     rng = random.Random(161)
-    dates = ("2015-02-26", "2015-02-27", "2019-01-17", "2019-01-18", "2020-12-10", "2020-12-11", "2026-12-18")
+    dates = (
+        "2015-02-26",
+        "2015-02-27",
+        "2019-01-17",
+        "2019-01-18",
+        "2020-12-10",
+        "2020-12-11",
+        "2026-12-18",
+        "2027-03-31",
+        "2027-04-01",
+    )
     for _ in range(300):
         total = rng.choice((0, 1, 36_500_000, cap_wages, rng.randint(0, 10**9), rng.randint(0, 10**15)))
         period = rng.choice((365, 366, rng.randint(1, 366)))

@@ -29,6 +29,9 @@
     subcommand (`HKRules/Main.lean`) used by the Python-vs-Lean parity tests. The 40-week service
     flag is reported for every leave type but gates only maternity and paternity leave pay, and the
     receipt depends on the service weeks only through that flag.
+  - The CLI receipt reports `tier3_lean4_proved` with its cited theorems for leave commencing on or
+    before the pinned fact horizon (31 March 2027), and steps down to `tier1_official_vectors` with
+    no cited theorems and a stale-weight warning after it, as the Python plugin does.
 -/
 
 import HKRules.Kernel.Money
@@ -1913,6 +1916,27 @@ def sicknessParentalLeaveLeanTheorems : List String := [
   "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_cat2_hospital_certificate_flag_iff_paid_days_exceed_36"
 ]
 
+/-- Last leave commencement date covered by the pinned Cap. 57 leave facts (`PINNED_THROUGH_DATE`
+  in the Python plugin). -/
+def leaveFactsPinnedThrough : YMD :=
+  { year := 2027, month := 3, day := 31 }
+
+/-- Warning attached to receipts whose leave commences after the pinned fact horizon. -/
+def leaveStaleWeightWarning : String :=
+  "Date exceeds pinned schedule horizon (2027-03-31); verify gazetted Cap. 57 caps and thresholds."
+
+/-- Receipt tier fields: `tier3_lean4_proved` with the cited theorems up to the pinned fact horizon,
+  then `tier1_official_vectors` with no cited theorems and a stale-weight warning, matching the
+  Python plugin's step-down. -/
+def leaveReceiptTierFields (commencement : YMD) : List (String × String) :=
+  if leaveFactsPinnedThrough.toKey < commencement.toKey then
+    [("verification_tier", jStr "tier1_official_vectors"),
+     ("lean_theorems", jArr ([] : List String)),
+     ("stale_weight_warning", jStr leaveStaleWeightWarning)]
+  else
+    [("verification_tier", jStr "tier3_lean4_proved"),
+     ("lean_theorems", jArr (sicknessParentalLeaveLeanTheorems.map jStr))]
+
 private def parseNatStrict (label s : String) : Except String Nat :=
   match String.toNat? s.trimAscii.toString with
   | some n => .ok n
@@ -1978,10 +2002,10 @@ def evalSicknessParentalLeaveCli
   }
   validateLeaveInput inp
   let r := evalLeave inp
-  .ok (jObj [
+  .ok (jObj ([
     ("ok", jBool true),
-    ("rule_id", jStr "labour.cap57.sickness_maternity_paternity_pay"),
-    ("verification_tier", jStr "tier3_lean4_proved"),
+    ("rule_id", jStr "labour.cap57.sickness_maternity_paternity_pay")] ++
+    leaveReceiptTierFields r.leaveCommencementDate ++ [
     ("leave_type", jStr r.leaveType.toSlug),
     ("leave_commencement_date", jStr r.leaveCommencementDate.toISO),
     ("schedule_regime", jStr r.scheduleRegime),
@@ -2011,8 +2035,7 @@ def evalSicknessParentalLeaveCli
     ("weeks_11_to_14_80k_cap_applied", jBool r.weeks11To14CapApplied),
     ("total_statutory_pay_cents", jNat r.totalStatutoryPayCents),
     ("employer_net_cost_cents", jNat r.employerNetCostCents),
-    ("rmlp_government_reimbursement_cents", jNat r.rmlpGovernmentReimbursementCents),
-    ("lean_theorems", jArr (sicknessParentalLeaveLeanTheorems.map jStr))
-  ])
+    ("rmlp_government_reimbursement_cents", jNat r.rmlpGovernmentReimbursementCents)
+  ]))
 
 end HKRules.Rules.Cap57.SicknessParentalLeave

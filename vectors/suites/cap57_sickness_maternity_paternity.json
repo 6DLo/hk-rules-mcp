@@ -14,7 +14,7 @@
       },
       "expect": {
         "rule_id": "labour.cap57.sickness_maternity_paternity_pay",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "post_2020-12-11_14_weeks",
         "average_daily_wage_cents": 493150,
         "daily_four_fifths_adw_cents": 394520,
@@ -50,7 +50,7 @@
       },
       "expect": {
         "rule_id": "labour.cap57.sickness_maternity_paternity_pay",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "cap57_part_v_sickness",
         "average_daily_wage_cents": 100000,
         "daily_four_fifths_adw_cents": 80000,
@@ -83,7 +83,7 @@
       },
       "expect": {
         "rule_id": "labour.cap57.sickness_maternity_paternity_pay",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "cap57_part_v_sickness",
         "average_daily_wage_cents": 100000,
         "daily_four_fifths_adw_cents": 80000,
@@ -115,7 +115,7 @@
       },
       "expect": {
         "rule_id": "labour.cap57.sickness_maternity_paternity_pay",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "counted_wages_cents": 33500000,
         "counted_days": 335,
         "average_daily_wage_cents": 100000,
@@ -146,7 +146,7 @@
       },
       "expect": {
         "rule_id": "labour.cap57.sickness_maternity_paternity_pay",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "post_2020-12-11_14_weeks",
         "service_40w_satisfied": false,
         "paid_leave_eligible": false,
@@ -175,7 +175,7 @@
       },
       "expect": {
         "rule_id": "labour.cap57.sickness_maternity_paternity_pay",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "post_2019-01-18_5_days",
         "average_daily_wage_cents": 150000,
         "daily_four_fifths_adw_cents": 120000,

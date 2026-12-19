@@ -1152,7 +1152,7 @@
       "cap": "Cap. 57 Pts. III, IIIA & V",
       "effective": "2020-12-11",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 57 Sickness Allowance (4-Day Gate & 120d Cap), 14-Week Maternity HK$80k Cap & 5-Day Paternity Pay",
       "title_zh": "《僱傭條例》疾病津貼（連續 4 日門檻及 120 日上限）、14 星期產假 HK$8 萬上限及 5 日侍產假五分之四薪酬",
       "summary_en": "Computes 12-month 4/5ths ADW sickness allowance (2d/4d monthly accrual up to 120d, >=4 consecutive days gate), 14-week maternity pay with HK$80,000 weeks 11–14 RMLP cap, and 5-day paternity pay.",
@@ -1161,11 +1161,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs pay statutory sickness allowance on 1–3 isolated sick days, cap all 14 maternity weeks at HK$80,000 instead of only weeks 11–14, or grant statutory leave pay below 40 weeks of continuous service.",
       "trap_zh": "大模型常對少於連續 4 日病假發放法定疾病津貼、誤將 HK$8 萬上限套用於全部 14 星期產假而非僅第 11–14 週，或忽略產假／侍產假連續受僱滿 40 星期門檻。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap57",

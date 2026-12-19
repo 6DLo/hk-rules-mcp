@@ -10,7 +10,19 @@ from server.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_i
 PACK = "statutes"
 FACT_FILE = "facts/cap57_sickness_maternity_paternity.json"
 RULE_ID = "labour.cap57.sickness_maternity_paternity_pay"
-VERIFICATION_TIER = "tier2_boundary_swept"
+VERIFICATION_TIER = "tier3_lean4_proved"
+
+LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_balance_capped_at_120_and_monotone",
+    "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_four_day_gate_with_pregnancy_carve_out",
+    "HKRules.Rules.Cap57.SicknessParentalLeave.four_fifths_pay_monotone_exact_and_le_full_adw",
+    "HKRules.Rules.Cap57.SicknessParentalLeave.maternity_14_week_regime_cutoff_2020_12_11",
+    "HKRules.Rules.Cap57.SicknessParentalLeave.maternity_weeks_11_to_14_capped_at_80k_and_rmlp_reimbursed",
+    "HKRules.Rules.Cap57.SicknessParentalLeave.paternity_5_day_regime_cutoff_2019_01_18",
+    "HKRules.Rules.Cap57.SicknessParentalLeave.service_40_week_threshold_cliff_shared_by_all_leave_types",
+    "HKRules.Rules.Cap57.SicknessParentalLeave.leave_receipt_routes_to_verified_branch_evaluators",
+    "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_cat2_hospital_certificate_flag_iff_paid_days_exceed_36",
+)
 STATUTORY_CUTOFFS = {
     "cap57_maternity_14wk_80k_cap": "2020-12-11",
     "cap57_paternity_5_days": "2019-01-18",
@@ -64,7 +76,10 @@ TOOLS: list[dict[str, Any]] = [
                 },
                 "confinement_or_birth_date": {
                     "type": "string",
-                    "description": "Optional confinement/birth date (YYYY-MM-DD) for statutory cutoff routing; defaults to leave_commencement_date.",
+                    "description": (
+                        "Optional confinement/birth date (YYYY-MM-DD) for statutory cutoff routing; defaults to "
+                        "leave_commencement_date. A different date is Python-only routing (tier2_boundary_swept)."
+                    ),
                 },
                 "total_wages_12m_cents": {
                     "type": "integer",
@@ -348,11 +363,22 @@ def eval_sickness_parental_leave(
         total_statutory_pay_cents = four_fifths_pay_for_days(paid_days)
         employer_net_cost_cents = total_statutory_pay_cents
 
+    # The Lean model routes the maternity and paternity cutoffs on leave_commencement_date only, so a
+    # confinement/birth date that moves the routing date is a Python-only path (AGENTS.md step-down).
     tier = VERIFICATION_TIER
-    extra_warn: dict[str, str] = {}
+    lean_theorems = list(LEAN_THEOREMS)
+    extra_notes: dict[str, str] = {}
+    if leave_type != "sickness" and cutoff_ref_date != commencement_date:
+        tier = "tier2_boundary_swept"
+        lean_theorems = []
+        extra_notes["verification_scope_note"] = (
+            "Cutoff routing on confinement_or_birth_date is Python-only (the Lean model routes on "
+            "leave_commencement_date), so this receipt is tier2_boundary_swept."
+        )
     if commencement_date > PINNED_THROUGH_DATE:
         tier = "tier1_official_vectors"
-        extra_warn["stale_weight_warning"] = (
+        lean_theorems = []
+        extra_notes["stale_weight_warning"] = (
             "Date exceeds pinned schedule horizon (2027-03-31); "
             "verify gazetted Cap. 57 caps and thresholds."
         )
@@ -361,7 +387,8 @@ def eval_sickness_parental_leave(
         "ok": True,
         "rule_id": RULE_ID,
         "verification_tier": tier,
-        **extra_warn,
+        "lean_theorems": lean_theorems,
+        **extra_notes,
         "leave_type": leave_type,
         "leave_commencement_date": commencement_date.isoformat(),
         "schedule_regime": schedule_regime,

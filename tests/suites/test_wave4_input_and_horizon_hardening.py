@@ -51,6 +51,11 @@ OPTIONAL_NON_NULL_FIELD: dict[str, str] = {
     "hk_sfc_takeovers_r26_eval": "trailing_12m_lowest_collective_voting_shares",
 }
 
+# Wave 4 tools promoted to Tier 3 Lean 4 Proved (#161); the rest are still Tier 2 Boundary Swept.
+WAVE4_IN_HORIZON_TIER: dict[str, str] = {
+    "hk_sickness_parental_leave_eval": "tier3_lean4_proved",
+}
+
 FUTURE_HORIZON_PAYLOADS: dict[str, dict[str, object]] = {
     "hk_sickness_parental_leave_eval": {
         **WAVE4_VALID_PAYLOADS["hk_sickness_parental_leave_eval"],
@@ -92,7 +97,7 @@ def test_wave4_unknown_keys_and_explicit_null_rejected_across_all_six_tools() ->
         for tool_name, valid in WAVE4_VALID_PAYLOADS.items():
             ok_res = execute_tool(tool_name, dict(valid))
             assert ok_res["ok"] is True
-            assert ok_res["verification_tier"] == "tier2_boundary_swept"
+            assert ok_res["verification_tier"] == WAVE4_IN_HORIZON_TIER.get(tool_name, "tier2_boundary_swept")
             assert "stale_weight_warning" not in ok_res
 
             bad_unknown = {**valid, "unexpected_extra_field": 1}
@@ -118,3 +123,7 @@ def test_wave4_post_horizon_dates_step_down_to_tier1_with_warning() -> None:
         assert res["verification_tier"] == "tier1_official_vectors"
         assert isinstance(res.get("stale_weight_warning"), str)
         assert len(res["stale_weight_warning"]) > 10
+        if tool_name in WAVE4_IN_HORIZON_TIER:
+            # A stepped-down receipt cites no Lean theorems.
+            assert res["lean_theorems"] == []
+            assert "lean_theorem_kinds" not in res

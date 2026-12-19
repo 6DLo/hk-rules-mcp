@@ -1,4 +1,4 @@
-"""Tier 2 boundary sweeps, ?packs=statutes discovery, and HTTP 422 tests for Cap. 57 leave pay."""
+"""Tier 2 boundary sweeps, Tier 3 receipt step-downs, ?packs=statutes discovery, and HTTP 422 tests for Cap. 57 leave pay."""
 
 from __future__ import annotations
 
@@ -10,8 +10,9 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 import pytest
 
+from server.lean_theorem_kinds import LEAN_THEOREM_KINDS
 from server.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from server.rules.cap57_sickness_maternity_paternity import eval_sickness_parental_leave
+from server.rules.cap57_sickness_maternity_paternity import LEAN_THEOREMS, eval_sickness_parental_leave
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VECTORS_PATH = REPO_ROOT / "vectors" / "suites" / "cap57_sickness_maternity_paternity.json"
@@ -349,6 +350,64 @@ def test_cap57_maternity_paternity_cutoffs_service_and_80k_cliff() -> None:
     )
     assert sick_37["paid_days"] == 37
     assert sick_37["cat2_hospital_certificate_required"] is True
+
+
+def test_cap57_tier3_receipt_and_honest_step_downs() -> None:
+    base = {
+        "leave_commencement_date": "2026-12-18",
+        "total_wages_12m_cents": 36_500_000,
+        "continuous_employment_weeks": 40,
+    }
+
+    # 1. Leave on or before the pinned horizon is Tier 3 and cites classified Lean theorems
+    assert len(LEAN_THEOREMS) == 9
+    for lt in ("sickness", "maternity", "paternity"):
+        for date_iso in ("2026-12-18", "2027-03-31"):
+            res = execute_tool(
+                "hk_sickness_parental_leave_eval",
+                {**base, "leave_type": lt, "leave_commencement_date": date_iso},
+            )
+            assert res["verification_tier"] == "tier3_lean4_proved"
+            assert res["lean_theorems"] == list(LEAN_THEOREMS)
+            assert res["lean_theorem_kinds"] == {n: LEAN_THEOREM_KINDS[n] for n in LEAN_THEOREMS}
+            assert "stale_weight_warning" not in res
+            assert "verification_scope_note" not in res
+
+    # 2. A confinement/birth date that moves maternity or paternity cutoff routing is Python-only
+    for lt, comm, confinement in (
+        ("maternity", "2020-11-20", "2020-12-15"),
+        ("maternity", "2026-11-20", "2026-12-15"),
+        ("paternity", "2019-01-10", "2019-01-20"),
+        ("paternity", "2026-12-20", "2026-12-18"),
+    ):
+        res = execute_tool(
+            "hk_sickness_parental_leave_eval",
+            {**base, "leave_type": lt, "leave_commencement_date": comm, "confinement_or_birth_date": confinement},
+        )
+        assert res["verification_tier"] == "tier2_boundary_swept"
+        assert res["lean_theorems"] == []
+        assert "lean_theorem_kinds" not in res
+        assert "Python-only" in res["verification_scope_note"]
+
+    # 3. ... but the same date as the commencement date, or any date for sickness, keeps Tier 3
+    for lt, confinement in (("maternity", "2026-12-18"), ("paternity", "2026-12-18"), ("sickness", "2020-01-01")):
+        res = execute_tool(
+            "hk_sickness_parental_leave_eval",
+            {**base, "leave_type": lt, "confinement_or_birth_date": confinement},
+        )
+        assert res["verification_tier"] == "tier3_lean4_proved"
+        assert res["lean_theorems"] == list(LEAN_THEOREMS)
+
+    # 4. Leave after the 2027-03-31 pinned horizon steps down to Tier 1, also with a confinement date
+    for extra in ({}, {"confinement_or_birth_date": "2027-03-20"}):
+        res = execute_tool(
+            "hk_sickness_parental_leave_eval",
+            {**base, "leave_type": "maternity", "leave_commencement_date": "2027-04-01", **extra},
+        )
+        assert res["verification_tier"] == "tier1_official_vectors"
+        assert res["lean_theorems"] == []
+        assert "lean_theorem_kinds" not in res
+        assert "2027-03-31" in res["stale_weight_warning"]
 
 
 def test_cap57_zero_float_ast_and_pin_hygiene() -> None:
