@@ -1,8 +1,8 @@
 /-
   HKRules.Rules.Cap57.SicknessParentalLeave
-  Clean-room formalization of Employment Ordinance (Cap. 57) Part V sickness allowance and Part III
-  maternity leave pay (Issue #161), mirroring the sickness and maternity branches of
-  `hk_sickness_parental_leave_eval` in `server/rules/cap57_sickness_maternity_paternity.py`
+  Clean-room formalization of Employment Ordinance (Cap. 57) Part V sickness allowance, Part III
+  maternity leave pay and Part IIIA paternity leave pay (Issue #161), mirroring the sickness,
+  maternity and paternity branches of `hk_sickness_parental_leave_eval` in `server/rules/cap57_sickness_maternity_paternity.py`
   (paired Python Issue #151):
   - 12-month 4/5ths average daily wage (ADW) kernel shared by the sickness, maternity and paternity
     leave pay evaluators: counted wages and counted days exclude statutory excluded periods, and
@@ -19,9 +19,12 @@
     employer by the Government under the Reimbursement of Maternity Leave Pay (RMLP) Scheme.
   - 40-week continuous-service gate for statutory maternity leave pay (leave without pay is still
     preserved for an employee under a continuous contract).
+  - Paternity leave pay routed by leave commencement date: 5 days from 18 January 2019, 3 days from
+    27 February 2015 to 17 January 2019 (earlier leave is rejected by validation). Paid days are
+    paid at uncapped 4/5ths ADW and borne by the employer, behind the same 40-week
+    continuous-service gate as maternity leave pay.
 
-  The paternity (5-day / 3-day) branch, the paternity side of the 40-week service gate and the CLI
-  subcommand are left for follow-up work on Issue #161.
+  The CLI subcommand and the Python-vs-Lean parity sweep are left for follow-up work on Issue #161.
 -/
 
 import HKRules.Kernel.Money
@@ -72,8 +75,8 @@ def AdwInput.fourFifthsPayForDays (a : AdwInput) (days : Nat) : Cents :=
 /-- Largest accepted wage input in HK cents (`MAX_WAGE_CENTS = 10**15` in the Python plugin). -/
 def maxWageCents : Nat := 1000000000000000
 
-/-- Validate the ADW inputs with the same bounds and messages as the Python plugin. -/
-def validateAdwInput (a : AdwInput) : Except String Unit := do
+/-- Per-field range checks of the ADW inputs (the Python plugin's `_check_bounded_int` calls). -/
+def validateAdwBounds (a : AdwInput) : Except String Unit := do
   if a.totalWages12mCents > maxWageCents then
     .error "Field 'total_wages_12m_cents' out of range (0..1000000000000000)."
   if a.excludedWages12mCents > maxWageCents then
@@ -82,11 +85,20 @@ def validateAdwInput (a : AdwInput) : Except String Unit := do
     .error "Field 'period_calendar_days' out of range (1..366)."
   if a.excludedDays12m > 365 then
     .error "Field 'excluded_days_12m' out of range (0..365)."
+  .ok ()
+
+/-- Cross-field checks of the ADW inputs (run by the Python plugin after every range check). -/
+def validateAdwCrossFields (a : AdwInput) : Except String Unit := do
   if a.excludedWages12mCents > a.totalWages12mCents then
     .error "excluded_wages_12m_cents cannot exceed total_wages_12m_cents."
   if a.excludedDays12m ≥ a.periodCalendarDays then
     .error "excluded_days_12m must be strictly less than period_calendar_days."
   .ok ()
+
+/-- Validate the ADW inputs with the same bounds and messages as the Python plugin. -/
+def validateAdwInput (a : AdwInput) : Except String Unit := do
+  validateAdwBounds a
+  validateAdwCrossFields a
 
 /-! ### Cap. 57 Part V sickness allowance -/
 
@@ -970,5 +982,449 @@ theorem maternity_python_tier2_vectors_kernel_checked :
   dsimp only
   repeat' apply And.intro
   all_goals decide
+
+/-! ### Cap. 57 Part IIIA paternity leave pay -/
+
+/-- Statutory paternity leave under Cap. 57 Part IIIA commenced on 27 February 2015. -/
+def paternityCommencementFloor : YMD :=
+  { year := 2015, month := 2, day := 27 }
+
+/-- Employment (Amendment) Ordinance 2018 5-day paternity leave cutoff: 18 January 2019. -/
+def paternity5DayCutoff : YMD :=
+  { year := 2019, month := 1, day := 18 }
+
+/-- Statutory paternity leave days on or after 18 January 2019. -/
+def paternityDaysPost20190118 : Nat := 5
+
+/-- Statutory paternity leave days from 27 February 2015 to 17 January 2019. -/
+def paternityDays20150227To20190117 : Nat := 3
+
+/-- Statutory paternity leave schedule regime selected by the leave commencement date. -/
+inductive PaternityRegime where
+  /-- Leave commencing from 27 February 2015 to 17 January 2019: 3 days. -/
+  | from20150227ThreeDays
+  /-- Leave commencing on or after 18 January 2019: 5 days. -/
+  | post20190118FiveDays
+  deriving Repr, DecidableEq
+
+/-- Receipt label of a paternity regime (the `schedule_regime` field of the Python plugin). -/
+def PaternityRegime.label : PaternityRegime → String
+  | .from20150227ThreeDays => "2015-02-27_to_2019-01-17_3_days"
+  | .post20190118FiveDays => "post_2019-01-18_5_days"
+
+/-- Statutory paternity leave days of a regime. -/
+def PaternityRegime.totalDays : PaternityRegime → Nat
+  | .from20150227ThreeDays => paternityDays20150227To20190117
+  | .post20190118FiveDays => paternityDaysPost20190118
+
+/-- Whether leave commencing on `commencement` falls under the 5-day regime. -/
+def isPaternity5DayRegime (commencement : YMD) : Bool :=
+  YMD.le paternity5DayCutoff commencement
+
+/-- Route a paternity leave commencement date to its statutory schedule regime. -/
+def paternityRegimeFor (commencement : YMD) : PaternityRegime :=
+  if isPaternity5DayRegime commencement then .post20190118FiveDays else .from20150227ThreeDays
+
+/--
+  Inputs of the paternity branch of `hk_sickness_parental_leave_eval`
+  (`hasMedicalCertificate` is `has_medical_or_statutory_certificate`).
+-/
+structure PaternityInput where
+  adw : AdwInput
+  leaveCommencementDate : YMD
+  hasContinuousContract : Bool := true
+  continuousEmploymentWeeks : Nat := 52
+  leaveDaysRequested : Option Nat := none
+  hasMedicalCertificate : Bool := true
+  deriving Repr, DecidableEq
+
+/-- Statutory schedule regime of the leave. -/
+def PaternityInput.regime (inp : PaternityInput) : PaternityRegime :=
+  paternityRegimeFor inp.leaveCommencementDate
+
+/-- Paternity leave days requested (defaults to the full statutory entitlement). -/
+def PaternityInput.daysRequested (inp : PaternityInput) : Nat :=
+  inp.leaveDaysRequested.getD inp.regime.totalDays
+
+/-- Requested days within the statutory entitlement. -/
+def PaternityInput.effectiveDays (inp : PaternityInput) : Nat :=
+  min inp.daysRequested inp.regime.totalDays
+
+/-- Continuous contract, certificate and 40-week service gate for statutory paternity leave pay. -/
+def PaternityInput.paidLeaveEligible (inp : PaternityInput) : Bool :=
+  inp.hasContinuousContract && inp.hasMedicalCertificate &&
+    serviceGateSatisfied inp.continuousEmploymentWeeks
+
+/-- Paternity leave days paid at 4/5ths ADW. -/
+def PaternityInput.paidDays (inp : PaternityInput) : Nat :=
+  if inp.paidLeaveEligible then inp.effectiveDays else 0
+
+/-- The maternity input with the same ADW, date, contract, service, request and certificate. -/
+def PaternityInput.toMaternityInput (inp : PaternityInput) : MaternityInput :=
+  { adw := inp.adw
+    leaveCommencementDate := inp.leaveCommencementDate
+    hasContinuousContract := inp.hasContinuousContract
+    continuousEmploymentWeeks := inp.continuousEmploymentWeeks
+    leaveDaysRequested := inp.leaveDaysRequested
+    hasMedicalCertificate := inp.hasMedicalCertificate }
+
+/-- Verified paternity leave pay verdict mirroring the Python receipt fields. -/
+structure PaternityResult where
+  scheduleRegime : PaternityRegime
+  isFiveDayRegime : Bool
+  countedWagesCents : Cents
+  countedDays : Nat
+  averageDailyWageCents : Cents
+  dailyFourFifthsAdwCents : Cents
+  statutoryMaxDays : Nat
+  leaveDaysRequested : Nat
+  service40wSatisfied : Bool
+  paidLeaveEligible : Bool
+  paidDays : Nat
+  unpaidLeaveEntitlementDays : Nat
+  totalStatutoryPayCents : Cents
+  employerNetCostCents : Cents
+  rmlpGovernmentReimbursementCents : Cents
+  deriving Repr, DecidableEq
+
+/-- Deterministic evaluator for the paternity branch of `eval_sickness_parental_leave`. -/
+def evalPaternity (inp : PaternityInput) : PaternityResult :=
+  let pay := inp.adw.fourFifthsPayForDays inp.paidDays
+  {
+    scheduleRegime := inp.regime
+    isFiveDayRegime := isPaternity5DayRegime inp.leaveCommencementDate
+    countedWagesCents := inp.adw.countedWagesCents
+    countedDays := inp.adw.countedDays
+    averageDailyWageCents := inp.adw.averageDailyWageCents
+    dailyFourFifthsAdwCents := inp.adw.dailyFourFifthsAdwCents
+    statutoryMaxDays := inp.regime.totalDays
+    leaveDaysRequested := inp.daysRequested
+    service40wSatisfied := serviceGateSatisfied inp.continuousEmploymentWeeks
+    paidLeaveEligible := inp.paidLeaveEligible
+    paidDays := inp.paidDays
+    unpaidLeaveEntitlementDays :=
+      if inp.paidLeaveEligible then 0
+      else if inp.hasContinuousContract then inp.effectiveDays
+      else 0
+    totalStatutoryPayCents := pay
+    employerNetCostCents := pay
+    rmlpGovernmentReimbursementCents := 0
+  }
+
+/-- Rejection message for paternity leave commencing before Cap. 57 Part IIIA took effect. -/
+def paternityFloorMessage : String :=
+  "Statutory paternity leave under Cap. 57 Part IIIA commenced on 2015-02-27."
+
+/--
+  Validate paternity inputs with the same bounds, messages, check order and 27 February 2015
+  commencement floor as the Python plugin (every range check, then the cross-field checks, then
+  the floor), so the first error reported matches Python even when several inputs are invalid.
+-/
+def validatePaternityInput (inp : PaternityInput) : Except String Unit := do
+  validateAdwBounds inp.adw
+  if inp.continuousEmploymentWeeks > 5000 then
+    .error "Field 'continuous_employment_weeks' out of range (0..5000)."
+  if let some d := inp.leaveDaysRequested then
+    if d > 120 then
+      .error "Field 'leave_days_requested' out of range (0..120)."
+  validateAdwCrossFields inp.adw
+  if inp.leaveCommencementDate.toKey < paternityCommencementFloor.toKey then
+    .error paternityFloorMessage
+  .ok ()
+
+/-! ### Paternity theorems -/
+
+private theorem paternityRegimeFor_post {d : YMD} (h : paternity5DayCutoff.toKey ≤ d.toKey) :
+    paternityRegimeFor d = .post20190118FiveDays ∧ isPaternity5DayRegime d = true := by
+  simp [paternityRegimeFor, isPaternity5DayRegime, YMD.le, h]
+
+private theorem paternityRegimeFor_pre {d : YMD} (h : d.toKey < paternity5DayCutoff.toKey) :
+    paternityRegimeFor d = .from20150227ThreeDays ∧ isPaternity5DayRegime d = false := by
+  have hn : ¬ paternity5DayCutoff.toKey ≤ d.toKey := by omega
+  simp [paternityRegimeFor, isPaternity5DayRegime, YMD.le, hn]
+
+private theorem PaternityRegime.totalDays_le_five (g : PaternityRegime) :
+    3 ≤ g.totalDays ∧ g.totalDays ≤ 5 := by
+  cases g <;> decide
+
+private theorem PaternityInput.paidDays_le (inp : PaternityInput) :
+    inp.paidDays ≤ inp.effectiveDays ∧ inp.effectiveDays ≤ inp.regime.totalDays := by
+  unfold PaternityInput.paidDays PaternityInput.effectiveDays
+  split <;> omega
+
+/--
+  Theorem 14 (Cap. 57 Part IIIA 5-day paternity leave from 18 January 2019, date routing):
+  leave commencing on or after 18 January 2019 is routed to the 5-day schedule with at most 5
+  paid days; leave commencing earlier is routed to the 3-day schedule with at most 3 paid days;
+  and in every case the paid days stay within the statutory entitlement, which is 3 or 5 days.
+-/
+theorem paternity_5_day_regime_cutoff_2019_01_18 (inp : PaternityInput) :
+    let r := evalPaternity inp
+    (paternity5DayCutoff.toKey ≤ inp.leaveCommencementDate.toKey →
+        r.scheduleRegime = .post20190118FiveDays ∧ r.isFiveDayRegime = true ∧
+          r.statutoryMaxDays = 5 ∧ r.paidDays ≤ 5) ∧
+      (inp.leaveCommencementDate.toKey < paternity5DayCutoff.toKey →
+        r.scheduleRegime = .from20150227ThreeDays ∧ r.isFiveDayRegime = false ∧
+          r.statutoryMaxDays = 3 ∧ r.paidDays ≤ 3) ∧
+      r.paidDays ≤ r.statutoryMaxDays ∧
+      3 ≤ r.statutoryMaxDays ∧ r.statutoryMaxDays ≤ 5 := by
+  have hp := PaternityInput.paidDays_le inp
+  have hb := PaternityRegime.totalDays_le_five inp.regime
+  dsimp only [evalPaternity]
+  refine ⟨fun h => ?_, fun h => ?_, by omega, hb.1, hb.2⟩
+  · obtain ⟨h1, h2⟩ := paternityRegimeFor_post h
+    have hg : inp.regime = .post20190118FiveDays := h1
+    rw [hg] at hp
+    simp only [hg, h2, PaternityRegime.totalDays, paternityDaysPost20190118] at hp ⊢
+    exact ⟨trivial, trivial, trivial, by omega⟩
+  · obtain ⟨h1, h2⟩ := paternityRegimeFor_pre h
+    have hg : inp.regime = .from20150227ThreeDays := h1
+    rw [hg] at hp
+    simp only [hg, h2, PaternityRegime.totalDays, paternityDays20150227To20190117] at hp ⊢
+    exact ⟨trivial, trivial, trivial, by omega⟩
+
+/--
+  Theorem 15 (the 2018 amendment extends paternity leave from 3 to 5 days without moving the gate):
+  moving the leave commencement date (across 18 January 2019 or anywhere else) never changes
+  paid-leave eligibility or the 40-week service flag; leave on or after the cutoff is never paid
+  fewer days or less pay than the same leave before it; and for an eligible employee taking the
+  default full entitlement, the post-cutoff leave pays exactly 5 days and the pre-cutoff leave
+  exactly 3 days of 4/5ths ADW.
+-/
+theorem paternity_2019_amendment_extends_3_to_5_days_same_gate (inp : PaternityInput) (d : YMD) :
+    let r := evalPaternity inp
+    let r' := evalPaternity { inp with leaveCommencementDate := d }
+    r.paidLeaveEligible = r'.paidLeaveEligible ∧
+      r.service40wSatisfied = r'.service40wSatisfied ∧
+      (paternity5DayCutoff.toKey ≤ inp.leaveCommencementDate.toKey →
+        d.toKey < paternity5DayCutoff.toKey →
+        r'.paidDays ≤ r.paidDays ∧
+          r'.totalStatutoryPayCents ≤ r.totalStatutoryPayCents ∧
+          (inp.leaveDaysRequested = none → r.paidLeaveEligible = true →
+            r.paidDays = 5 ∧ r'.paidDays = 3 ∧
+              r.totalStatutoryPayCents = inp.adw.fourFifthsPayForDays 5 ∧
+              r'.totalStatutoryPayCents = inp.adw.fourFifthsPayForDays 3)) := by
+  dsimp only [evalPaternity]
+  refine ⟨rfl, rfl, fun h1 h2 => ?_⟩
+  have hg : inp.regime = .post20190118FiveDays := (paternityRegimeFor_post h1).1
+  have hg' : ({ inp with leaveCommencementDate := d } : PaternityInput).regime =
+      .from20150227ThreeDays := (paternityRegimeFor_pre h2).1
+  have hE : ({ inp with leaveCommencementDate := d } : PaternityInput).paidLeaveEligible =
+      inp.paidLeaveEligible := rfl
+  have hR : ({ inp with leaveCommencementDate := d } : PaternityInput).leaveDaysRequested =
+      inp.leaveDaysRequested := rfl
+  have hA : ({ inp with leaveCommencementDate := d } : PaternityInput).adw = inp.adw := rfl
+  unfold PaternityInput.paidDays PaternityInput.effectiveDays PaternityInput.daysRequested
+  rw [hg, hg', hE, hR, hA]
+  simp only [PaternityRegime.totalDays, paternityDaysPost20190118,
+    paternityDays20150227To20190117]
+  have hMono := fun x y (h : x ≤ y) =>
+    (four_fifths_pay_monotone_exact_and_le_full_adw inp.adw x y 0).1 h
+  have hle : (if inp.paidLeaveEligible = true then min (inp.leaveDaysRequested.getD 3) 3 else 0) ≤
+      (if inp.paidLeaveEligible = true then min (inp.leaveDaysRequested.getD 5) 5 else 0) := by
+    cases inp.leaveDaysRequested <;> simp only [Option.getD] <;> split <;> omega
+  refine ⟨hle, hMono _ _ hle, fun hn he => ?_⟩
+  simp [hn, he]
+
+/--
+  Theorem 16 (paternity side of the 40-week continuous-service gate, shared with maternity):
+  the paternity service flag is exactly `40 ≤ continuousEmploymentWeeks` and coincides with the
+  maternity service flag and paid-leave eligibility for the same contract, service and
+  certificate; any paid day requires 40 weeks of service, a continuous contract and a
+  certificate; with fewer than 40 weeks nothing is paid; under a continuous contract paid plus
+  unpaid leave days always equal the requested days within the statutory entitlement, and without
+  one no statutory leave day arises; and an eligible employee is paid for every such day.
+-/
+theorem paternity_40_week_service_gate_shared_with_maternity (inp : PaternityInput) :
+    let r := evalPaternity inp
+    let m := evalMaternity inp.toMaternityInput
+    r.service40wSatisfied = decide (40 ≤ inp.continuousEmploymentWeeks) ∧
+      r.service40wSatisfied = m.service40wSatisfied ∧
+      r.paidLeaveEligible = m.paidLeaveEligible ∧
+      (0 < r.paidDays → 40 ≤ inp.continuousEmploymentWeeks ∧
+        inp.hasContinuousContract = true ∧ inp.hasMedicalCertificate = true) ∧
+      (inp.continuousEmploymentWeeks < 40 →
+        r.paidLeaveEligible = false ∧ r.paidDays = 0 ∧ r.totalStatutoryPayCents = 0 ∧
+          r.employerNetCostCents = 0) ∧
+      (inp.hasContinuousContract = true →
+        r.paidDays + r.unpaidLeaveEntitlementDays = min r.leaveDaysRequested r.statutoryMaxDays) ∧
+      (inp.hasContinuousContract = false →
+        r.paidDays = 0 ∧ r.unpaidLeaveEntitlementDays = 0) ∧
+      (inp.hasContinuousContract = true → inp.hasMedicalCertificate = true →
+        40 ≤ inp.continuousEmploymentWeeks →
+        r.paidLeaveEligible = true ∧ r.paidDays = min r.leaveDaysRequested r.statutoryMaxDays ∧
+          r.unpaidLeaveEntitlementDays = 0) := by
+  have hElig : inp.paidLeaveEligible = true ↔ inp.hasContinuousContract = true ∧
+      inp.hasMedicalCertificate = true ∧ 40 ≤ inp.continuousEmploymentWeeks := by
+    simp [PaternityInput.paidLeaveEligible, serviceGateSatisfied, paidServiceGateWeeks,
+      Bool.and_eq_true, and_assoc]
+  have hPaid : inp.paidDays = if inp.paidLeaveEligible then inp.effectiveDays else 0 := rfl
+  dsimp only [evalPaternity, evalMaternity]
+  refine ⟨by simp [serviceGateSatisfied, paidServiceGateWeeks], rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩
+  · intro h
+    cases he : inp.paidLeaveEligible
+    · simp [hPaid, he] at h
+    · exact ⟨(hElig.mp he).2.2, (hElig.mp he).1, (hElig.mp he).2.1⟩
+  · intro hw
+    have he : inp.paidLeaveEligible = false := by
+      cases he : inp.paidLeaveEligible
+      · rfl
+      · have := (hElig.mp he).2.2; omega
+    have h0 : inp.paidDays = 0 := by simp [hPaid, he]
+    simp [he, h0, fourFifthsPayForDays_zero]
+  · intro hc
+    cases he : inp.paidLeaveEligible <;> simp [hPaid, he, hc, PaternityInput.effectiveDays]
+  · intro hc
+    have he : inp.paidLeaveEligible = false := by
+      cases he : inp.paidLeaveEligible
+      · rfl
+      · have := (hElig.mp he).1; simp [hc] at this
+    simp [hPaid, he, hc]
+  · intro hc hm hw
+    have he : inp.paidLeaveEligible = true := hElig.mpr ⟨hc, hm, hw⟩
+    simp [hPaid, he, PaternityInput.effectiveDays]
+
+/--
+  Theorem 17 (paternity leave pay: uncapped 4/5ths ADW, borne by the employer, bounded):
+  the total statutory paternity pay is the exact single-division 4/5ths ADW pay for the paid days
+  (no ceiling and no weeks split); it is wholly the employer's net cost with no RMLP
+  reimbursement; it is never less than the paid days times the truncated daily 4/5ths ADW; it
+  never exceeds 5 days of 4/5ths ADW; and it never exceeds the paid days of full average daily
+  wage.
+-/
+theorem paternity_pay_uncapped_employer_borne_and_bounded (inp : PaternityInput) :
+    let r := evalPaternity inp
+    r.totalStatutoryPayCents = inp.adw.fourFifthsPayForDays r.paidDays ∧
+      r.employerNetCostCents = r.totalStatutoryPayCents ∧
+      r.rmlpGovernmentReimbursementCents = 0 ∧
+      r.paidDays * r.dailyFourFifthsAdwCents ≤ r.totalStatutoryPayCents ∧
+      r.totalStatutoryPayCents ≤ inp.adw.fourFifthsPayForDays paternityDaysPost20190118 ∧
+      r.totalStatutoryPayCents ≤ (r.countedWagesCents * r.paidDays) / r.countedDays := by
+  have hp := PaternityInput.paidDays_le inp
+  have hb := PaternityRegime.totalDays_le_five inp.regime
+  have hK := four_fifths_pay_monotone_exact_and_le_full_adw inp.adw inp.paidDays
+    paternityDaysPost20190118 inp.paidDays
+  dsimp only [evalPaternity]
+  unfold paternityDaysPost20190118 at hK ⊢
+  exact ⟨rfl, rfl, rfl, hK.2.2.1, hK.1 (by omega), hK.2.2.2⟩
+
+/--
+  Theorem 18 (paternity leave pay monotone in wages and in days requested):
+  with all other inputs fixed, higher 12-month wages never lower the statutory paternity pay;
+  and requesting more leave days never lowers the paid days or the statutory paternity pay.
+-/
+theorem paternity_pay_monotone_in_wages_and_days_requested (inp : PaternityInput)
+    (w1 w2 n1 n2 : Nat) :
+    (w1 ≤ w2 →
+      (evalPaternity { inp with adw := { inp.adw with totalWages12mCents := w1 } }
+          ).totalStatutoryPayCents ≤
+        (evalPaternity { inp with adw := { inp.adw with totalWages12mCents := w2 } }
+          ).totalStatutoryPayCents) ∧
+    (n1 ≤ n2 →
+      let r1 := evalPaternity { inp with leaveDaysRequested := some n1 }
+      let r2 := evalPaternity { inp with leaveDaysRequested := some n2 }
+      r1.paidDays ≤ r2.paidDays ∧ r1.totalStatutoryPayCents ≤ r2.totalStatutoryPayCents) := by
+  refine ⟨fun hw => ?_, fun hn => ?_⟩
+  · dsimp only [evalPaternity]
+    exact fourFifthsPayForDays_mono_wages inp.adw w1 w2 inp.paidDays hw
+  · have hD : ∀ n : Nat, ({ inp with leaveDaysRequested := some n } : PaternityInput).paidDays =
+        if inp.paidLeaveEligible then min n inp.regime.totalDays else 0 := fun _ => rfl
+    have hMono := fun x y (h : x ≤ y) =>
+      (four_fifths_pay_monotone_exact_and_le_full_adw inp.adw x y 0).1 h
+    dsimp only [evalPaternity]
+    simp only [hD]
+    have hle : (if inp.paidLeaveEligible = true then min n1 inp.regime.totalDays else 0) ≤
+        (if inp.paidLeaveEligible = true then min n2 inp.regime.totalDays else 0) := by
+      split <;> omega
+    exact ⟨hle, hMono _ _ hle⟩
+
+/--
+  Theorem 19 (27 February 2015 paternity commencement floor):
+  any paternity leave commencing before 27 February 2015 is rejected by validation; and for
+  inputs whose ADW, service-week and requested-day fields are in range, validation accepts the
+  leave exactly when it commences on or after 27 February 2015, rejecting earlier leave with the
+  Python plugin's message.
+-/
+theorem paternity_commencement_floor_2015_02_27 (inp : PaternityInput) :
+    (inp.leaveCommencementDate.toKey < paternityCommencementFloor.toKey →
+        validatePaternityInput inp ≠ .ok ()) ∧
+      (validateAdwInput inp.adw = .ok () → inp.continuousEmploymentWeeks ≤ 5000 →
+        (∀ d, inp.leaveDaysRequested = some d → d ≤ 120) →
+        (validatePaternityInput inp = .ok () ↔
+            paternityCommencementFloor.toKey ≤ inp.leaveCommencementDate.toKey) ∧
+          (inp.leaveCommencementDate.toKey < paternityCommencementFloor.toKey →
+            validatePaternityInput inp = .error paternityFloorMessage)) := by
+  have hInp : validateAdwInput inp.adw =
+      (validateAdwBounds inp.adw >>= fun _ => validateAdwCrossFields inp.adw) := rfl
+  unfold validatePaternityInput
+  rw [hInp]
+  cases validateAdwBounds inp.adw with
+  | error e => simp [bind, Except.bind]
+  | ok u =>
+    cases validateAdwCrossFields inp.adw with
+    | error e =>
+      simp only [bind, Except.bind]
+      cases inp.leaveDaysRequested with
+      | none => by_cases hw : 5000 < inp.continuousEmploymentWeeks <;> simp [hw]
+      | some d =>
+        by_cases hw : 5000 < inp.continuousEmploymentWeeks <;> by_cases hd : 120 < d <;>
+          simp [hw, hd]
+    | ok v =>
+      simp only [bind, Except.bind]
+      generalize paternityCommencementFloor.toKey = f
+      generalize inp.leaveCommencementDate.toKey = k
+      cases inp.leaveDaysRequested with
+      | none =>
+        by_cases hw : 5000 < inp.continuousEmploymentWeeks <;> by_cases hk : k < f <;>
+          simp [hw, hk] <;> omega
+      | some d =>
+        by_cases hw : 5000 < inp.continuousEmploymentWeeks <;> by_cases hk : k < f <;>
+          by_cases hd : 120 < d <;> simp [hw, hk, hd] <;> omega
+
+/--
+  Theorem 20 (Python Tier 2 paternity worked vector and boundary probes, kernel-checked):
+  the clean-room 5-day paternity vector in `vectors/suites/cap57_sickness_maternity_paternity.json`
+  (ADW HK$1,500, 60 weeks of service), the 2015-02-27 / 2019-01-17 / 2019-01-18 / 2026-12-18
+  regime probes at exactly 40 weeks of service, the 39-week probe leaving 5 unpaid days and the
+  2015-02-26 floor rejection of the Python boundary suite evaluate to the same receipt fields.
+-/
+theorem paternity_python_tier2_vectors_kernel_checked :
+    let v5 : PaternityInput := {
+      adw := { totalWages12mCents := 54750000 }
+      leaveCommencementDate := { year := 2026, month := 10, day := 12 }
+      continuousEmploymentWeeks := 60
+    }
+    let probe (y m d : Nat) (weeks : Nat) : PaternityInput := {
+      adw := { totalWages12mCents := 36500000 }
+      leaveCommencementDate := { year := y, month := m, day := d }
+      continuousEmploymentWeeks := weeks
+    }
+    let r5 := evalPaternity v5
+    let p1 := evalPaternity (probe 2015 2 27 40)
+    let p2 := evalPaternity (probe 2019 1 17 40)
+    let p3 := evalPaternity (probe 2019 1 18 40)
+    let p4 := evalPaternity (probe 2026 12 18 40)
+    let p39 := evalPaternity (probe 2026 12 18 39)
+    (r5.scheduleRegime.label = "post_2019-01-18_5_days" ∧ r5.isFiveDayRegime = true ∧
+      r5.averageDailyWageCents = 150000 ∧ r5.dailyFourFifthsAdwCents = 120000 ∧
+      r5.statutoryMaxDays = 5 ∧ r5.service40wSatisfied = true ∧
+      r5.paidLeaveEligible = true ∧ r5.paidDays = 5 ∧ r5.unpaidLeaveEntitlementDays = 0 ∧
+      r5.totalStatutoryPayCents = 600000 ∧ r5.employerNetCostCents = 600000 ∧
+      r5.rmlpGovernmentReimbursementCents = 0) ∧
+    (p1.scheduleRegime.label = "2015-02-27_to_2019-01-17_3_days" ∧ p1.statutoryMaxDays = 3 ∧
+      p1.paidDays = 3 ∧ p1.totalStatutoryPayCents = 3 * 80000) ∧
+    (p2.scheduleRegime.label = "2015-02-27_to_2019-01-17_3_days" ∧ p2.statutoryMaxDays = 3 ∧
+      p2.paidDays = 3 ∧ p2.totalStatutoryPayCents = 3 * 80000) ∧
+    (p3.scheduleRegime.label = "post_2019-01-18_5_days" ∧ p3.statutoryMaxDays = 5 ∧
+      p3.paidDays = 5 ∧ p3.totalStatutoryPayCents = 5 * 80000) ∧
+    (p4.statutoryMaxDays = 5 ∧ p4.paidDays = 5 ∧ p4.totalStatutoryPayCents = 5 * 80000) ∧
+    (p39.service40wSatisfied = false ∧ p39.paidLeaveEligible = false ∧ p39.paidDays = 0 ∧
+      p39.unpaidLeaveEntitlementDays = 5 ∧ p39.totalStatutoryPayCents = 0) ∧
+    validatePaternityInput (probe 2015 2 27 40) = .ok () ∧
+    validatePaternityInput (probe 2015 2 26 40) = .error paternityFloorMessage := by
+  dsimp only
+  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide, ?_, ?_⟩
+  · set_option maxRecDepth 100000 in rfl
+  · set_option maxRecDepth 100000 in rfl
 
 end HKRules.Rules.Cap57.SicknessParentalLeave
