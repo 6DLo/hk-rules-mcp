@@ -48,6 +48,12 @@ import HKRules
 #print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_saturday_trap_2026_06_13_example
 #print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_christmas_2026_rollover_example
 #print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_2026_09_25_month3_cutoff_not_rolled_example
+#print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_blocked_day_iff
+#print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_effective_due_is_first_eligible_day
+#print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_saturday_day42_does_not_extend
+#print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_sunday_or_holiday_day42_rolls_to_next_eligible_day
+#print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_effective_due_monotone_in_anchor
+#print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_rollover_error_iff_all_blocked_within_fuel
 #print axioms HKRules.Rules.IRD.Tax2026.salaries_tax_never_exceeds_standard_rate
 #print axioms HKRules.Rules.IRD.Tax2026.salaries_progressive_monotone
 #print axioms HKRules.Rules.IRD.Tax2026.corp_profits_two_tier_le_flat
