@@ -931,15 +931,16 @@ def _split_service_years_days(start: dt.date, end_exclusive: dt.date) -> tuple[i
     return (years, rem_days, denom)
 
 
-def _span_has_feb29(start_incl: dt.date, end_incl: dt.date) -> bool:
-    if end_incl < start_incl:
-        return False
-    for year in range(start_incl.year, end_incl.year + 1):
-        if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0):
-            feb29 = dt.date(year, 2, 29)
-            if start_incl <= feb29 <= end_incl:
-                return True
-    return False
+def _incomplete_year_denom(end_exclusive: dt.date, days: int) -> int:
+    """Length (365 or 366) of the incomplete service year whose last `days` days end at `end_exclusive`.
+
+    Same rule as `_split_service_years_days`: counting back `days` gives the start of that service year.
+    """
+    if days == 0:
+        return SP_LSP_DAYS_PER_YEAR
+    year_start = end_exclusive - dt.timedelta(days=days)
+    denom = (_anniversary_date(year_start, 1) - year_start).days
+    return denom if denom in (SP_LSP_DAYS_PER_YEAR, SP_LSP_LEAP_DAYS_PER_YEAR) else SP_LSP_DAYS_PER_YEAR
 
 
 def _tranche_sp_lsp_cents(
@@ -1019,15 +1020,9 @@ def eval_severance_lsp(
         pre_d = 0 if pre_transition_days is None else pre_transition_days
         post_y = 0 if post_transition_years is None else post_transition_years
         post_d = 0 if post_transition_days is None else post_transition_days
-        if pre_d == 0:
-            pre_denom = SP_LSP_DAYS_PER_YEAR
-        else:
-            pre_end_incl = dt.date(2025, 4, 30) if term_key >= SP_LSP_TRANSITION_DATE_KEY else term_dt
-            pre_denom = (
-                SP_LSP_LEAP_DAYS_PER_YEAR
-                if _span_has_feb29(pre_end_incl - dt.timedelta(days=pre_d - 1), pre_end_incl)
-                else SP_LSP_DAYS_PER_YEAR
-            )
+        pre_denom = _incomplete_year_denom(
+            dt.date(2025, 5, 1) if term_key >= SP_LSP_TRANSITION_DATE_KEY else term_end_excl, pre_d
+        )
         if post_d == 0:
             post_denom = SP_LSP_DAYS_PER_YEAR
         elif pre_y > 0 or pre_d > 0:
@@ -1037,11 +1032,7 @@ def eval_severance_lsp(
             if post_denom not in (SP_LSP_DAYS_PER_YEAR, SP_LSP_LEAP_DAYS_PER_YEAR):
                 post_denom = SP_LSP_DAYS_PER_YEAR
         else:
-            post_denom = (
-                SP_LSP_LEAP_DAYS_PER_YEAR
-                if _span_has_feb29(term_dt - dt.timedelta(days=post_d - 1), term_dt)
-                else SP_LSP_DAYS_PER_YEAR
-            )
+            post_denom = _incomplete_year_denom(term_end_excl, post_d)
         qualifying_service_met = (
             (pre_y * pre_denom + pre_d) * post_denom + (post_y * post_denom + post_d) * pre_denom
         ) >= (req_years * pre_denom * post_denom)
