@@ -23,17 +23,22 @@
     27 February 2015 to 17 January 2019 (earlier leave is rejected by validation). Paid days are
     paid at uncapped 4/5ths ADW and borne by the employer, behind the same 40-week
     continuous-service gate as maternity leave pay.
-
-  The CLI subcommand and the Python-vs-Lean parity sweep are left for follow-up work on Issue #161.
+  - Unified `hk_sickness_parental_leave_eval` receipt routing the leave type to the three verified
+    evaluators, with the Python plugin's validation order, and the `sickness-parental-leave` CLI
+    subcommand (`HKRules/Main.lean`) used by the Python-vs-Lean parity tests. The 40-week service
+    flag is reported for every leave type but gates only maternity and paternity leave pay, and the
+    receipt depends on the service weeks only through that flag.
 -/
 
 import HKRules.Kernel.Money
 import HKRules.Kernel.EffectiveDate
+import HKRules.Kernel.Json
 
 namespace HKRules.Rules.Cap57.SicknessParentalLeave
 
 open HKRules.Kernel.Money
 open HKRules.Kernel.EffectiveDate
+open HKRules.Kernel.Json
 
 /-! ### 12-month 4/5ths average daily wage kernel -/
 
@@ -208,9 +213,13 @@ def evalSickness (inp : SicknessInput) : SicknessResult :=
     employerNetCostCents := pay
   }
 
-/-- Validate sickness inputs with the same bounds and messages as the Python plugin. -/
+/--
+  Validate sickness inputs with the same bounds, messages and check order as the Python plugin
+  (every range check, then the cross-field checks), so the first error reported matches Python
+  even when several inputs are invalid.
+-/
 def validateSicknessInput (inp : SicknessInput) : Except String Unit := do
-  validateAdwInput inp.adw
+  validateAdwBounds inp.adw
   if inp.completedContinuousMonths > 1200 then
     .error "Field 'completed_continuous_months' out of range (0..1200)."
   if inp.priorUsedPaidSicknessDays > 10000 then
@@ -221,6 +230,7 @@ def validateSicknessInput (inp : SicknessInput) : Except String Unit := do
   if let some d := inp.leaveDaysRequested then
     if d > 120 then
       .error "Field 'leave_days_requested' out of range (0..120)."
+  validateAdwCrossFields inp.adw
   .ok ()
 
 /-! ### Theorems -/
@@ -1426,5 +1436,544 @@ theorem paternity_python_tier2_vectors_kernel_checked :
   refine ⟨by decide, by decide, by decide, by decide, by decide, by decide, ?_, ?_⟩
   · set_option maxRecDepth 100000 in rfl
   · set_option maxRecDepth 100000 in rfl
+
+/-! ### Unified `hk_sickness_parental_leave_eval` receipt -/
+
+/-- Statutory leave category of `hk_sickness_parental_leave_eval` (the `leave_type` field). -/
+inductive LeaveType where
+  | sickness
+  | maternity
+  | paternity
+  deriving Repr, DecidableEq
+
+/-- Receipt slug of a leave category (the `leave_type` field of the Python plugin). -/
+def LeaveType.toSlug : LeaveType → String
+  | .sickness => "sickness"
+  | .maternity => "maternity"
+  | .paternity => "paternity"
+
+/-- Parse the `leave_type` field exactly as the Python plugin accepts it. -/
+def parseLeaveType : String → Option LeaveType
+  | "sickness" => some .sickness
+  | "maternity" => some .maternity
+  | "paternity" => some .paternity
+  | _ => none
+
+/-- Rejection message for an unsupported `leave_type` (the Python plugin's message). -/
+def leaveTypeErrorMessage : String :=
+  "Field 'leave_type' must be one of ('sickness', 'maternity', 'paternity')."
+
+/--
+  Every input of `hk_sickness_parental_leave_eval`, with the Python plugin's defaults
+  (`hasMedicalCertificate` is `has_medical_or_statutory_certificate`).
+-/
+structure LeaveInput where
+  leaveType : LeaveType
+  leaveCommencementDate : YMD
+  adw : AdwInput
+  hasContinuousContract : Bool := true
+  continuousEmploymentWeeks : Nat := 52
+  completedContinuousMonths : Nat := 12
+  priorUsedPaidSicknessDays : Nat := 0
+  accumulatedPaidSicknessDaysOverride : Option Nat := none
+  leaveDaysRequested : Option Nat := none
+  hasMedicalCertificate : Bool := true
+  isPregnancyRelatedSickness : Bool := false
+  deriving Repr, DecidableEq
+
+/-- The sickness branch inputs of a unified leave input. -/
+def LeaveInput.toSicknessInput (inp : LeaveInput) : SicknessInput :=
+  { adw := inp.adw
+    hasContinuousContract := inp.hasContinuousContract
+    completedContinuousMonths := inp.completedContinuousMonths
+    priorUsedPaidSicknessDays := inp.priorUsedPaidSicknessDays
+    accumulatedPaidSicknessDaysOverride := inp.accumulatedPaidSicknessDaysOverride
+    leaveDaysRequested := inp.leaveDaysRequested
+    hasMedicalCertificate := inp.hasMedicalCertificate
+    isPregnancyRelatedSickness := inp.isPregnancyRelatedSickness }
+
+/-- The maternity branch inputs of a unified leave input. -/
+def LeaveInput.toMaternityInput (inp : LeaveInput) : MaternityInput :=
+  { adw := inp.adw
+    leaveCommencementDate := inp.leaveCommencementDate
+    hasContinuousContract := inp.hasContinuousContract
+    continuousEmploymentWeeks := inp.continuousEmploymentWeeks
+    leaveDaysRequested := inp.leaveDaysRequested
+    hasMedicalCertificate := inp.hasMedicalCertificate }
+
+/-- The paternity branch inputs of a unified leave input. -/
+def LeaveInput.toPaternityInput (inp : LeaveInput) : PaternityInput :=
+  { adw := inp.adw
+    leaveCommencementDate := inp.leaveCommencementDate
+    hasContinuousContract := inp.hasContinuousContract
+    continuousEmploymentWeeks := inp.continuousEmploymentWeeks
+    leaveDaysRequested := inp.leaveDaysRequested
+    hasMedicalCertificate := inp.hasMedicalCertificate }
+
+/--
+  Validate every input of `hk_sickness_parental_leave_eval` with the same bounds, messages and
+  check order as the Python plugin, whatever the leave type: every range check (in the plugin's
+  field order), then the cross-field checks, then the 27 February 2015 paternity commencement
+  floor. The first error reported therefore matches Python when several inputs are invalid.
+-/
+def validateLeaveInput (inp : LeaveInput) : Except String Unit := do
+  validateAdwBounds inp.adw
+  if inp.continuousEmploymentWeeks > 5000 then
+    .error "Field 'continuous_employment_weeks' out of range (0..5000)."
+  if inp.completedContinuousMonths > 1200 then
+    .error "Field 'completed_continuous_months' out of range (0..1200)."
+  if inp.priorUsedPaidSicknessDays > 10000 then
+    .error "Field 'prior_used_paid_sickness_days' out of range (0..10000)."
+  if let some o := inp.accumulatedPaidSicknessDaysOverride then
+    if o > 120 then
+      .error "Field 'accumulated_paid_sickness_days_override' out of range (0..120)."
+  if let some d := inp.leaveDaysRequested then
+    if d > 120 then
+      .error "Field 'leave_days_requested' out of range (0..120)."
+  validateAdwCrossFields inp.adw
+  if inp.leaveType = .paternity &&
+      decide (inp.leaveCommencementDate.toKey < paternityCommencementFloor.toKey) then
+    .error paternityFloorMessage
+  .ok ()
+
+/-- Receipt label of the sickness branch (the `schedule_regime` field of the Python plugin). -/
+def sicknessScheduleRegimeLabel : String := "cap57_part_v_sickness"
+
+/--
+  Verified receipt of `hk_sickness_parental_leave_eval`: every field of the Python receipt
+  (fields that do not apply to the leave type are `0` / `false`, as in the plugin).
+-/
+structure LeaveReceipt where
+  leaveType : LeaveType
+  leaveCommencementDate : YMD
+  scheduleRegime : String
+  countedWagesCents : Cents
+  countedDays : Nat
+  averageDailyWageCents : Cents
+  dailyFourFifthsAdwCents : Cents
+  statutoryMaxDays : Nat
+  leaveDaysRequested : Nat
+  paidLeaveEligible : Bool
+  paidDays : Nat
+  unpaidLeaveEntitlementDays : Nat
+  grossAccruedSicknessDays : Nat
+  availableSicknessBalance : Nat
+  cat1BalanceDays : Nat
+  cat2BalanceDays : Nat
+  remainingSicknessBalanceDays : Nat
+  fourDayGateSatisfied : Bool
+  service40wSatisfied : Bool
+  isFourteenWeekRegime : Bool
+  weeks1To10Days : Nat
+  weeks11To14Days : Nat
+  weeks1To10PayCents : Cents
+  weeks11To14UncappedCents : Cents
+  weeks11To14CappedPayCents : Cents
+  weeks11To14CapApplied : Bool
+  totalStatutoryPayCents : Cents
+  employerNetCostCents : Cents
+  rmlpGovernmentReimbursementCents : Cents
+  deriving Repr, DecidableEq
+
+/--
+  Deterministic evaluator for `eval_sickness_parental_leave`: routes the leave type to the
+  verified sickness, maternity or paternity evaluator and fills the receipt. As in the Python
+  plugin, `service_40w_satisfied` reports the 40-week continuous-service flag for every leave type,
+  but only maternity and paternity leave pay are gated by it.
+-/
+def evalLeave (inp : LeaveInput) : LeaveReceipt :=
+  match inp.leaveType with
+  | .sickness =>
+    let r := evalSickness inp.toSicknessInput
+    { leaveType := .sickness
+      leaveCommencementDate := inp.leaveCommencementDate
+      scheduleRegime := sicknessScheduleRegimeLabel
+      countedWagesCents := r.countedWagesCents
+      countedDays := r.countedDays
+      averageDailyWageCents := r.averageDailyWageCents
+      dailyFourFifthsAdwCents := r.dailyFourFifthsAdwCents
+      statutoryMaxDays := r.statutoryMaxDays
+      leaveDaysRequested := r.leaveDaysRequested
+      paidLeaveEligible := r.paidLeaveEligible
+      paidDays := r.paidDays
+      unpaidLeaveEntitlementDays := 0
+      grossAccruedSicknessDays := r.grossAccruedSicknessDays
+      availableSicknessBalance := r.availableSicknessBalance
+      cat1BalanceDays := r.cat1BalanceDays
+      cat2BalanceDays := r.cat2BalanceDays
+      remainingSicknessBalanceDays := r.remainingSicknessBalanceDays
+      fourDayGateSatisfied := r.fourDayGateSatisfied
+      service40wSatisfied := serviceGateSatisfied inp.continuousEmploymentWeeks
+      isFourteenWeekRegime := false
+      weeks1To10Days := 0
+      weeks11To14Days := 0
+      weeks1To10PayCents := 0
+      weeks11To14UncappedCents := 0
+      weeks11To14CappedPayCents := 0
+      weeks11To14CapApplied := false
+      totalStatutoryPayCents := r.totalStatutoryPayCents
+      employerNetCostCents := r.employerNetCostCents
+      rmlpGovernmentReimbursementCents := 0 }
+  | .maternity =>
+    let r := evalMaternity inp.toMaternityInput
+    { leaveType := .maternity
+      leaveCommencementDate := inp.leaveCommencementDate
+      scheduleRegime := r.scheduleRegime.label
+      countedWagesCents := r.countedWagesCents
+      countedDays := r.countedDays
+      averageDailyWageCents := r.averageDailyWageCents
+      dailyFourFifthsAdwCents := r.dailyFourFifthsAdwCents
+      statutoryMaxDays := r.statutoryMaxDays
+      leaveDaysRequested := r.leaveDaysRequested
+      paidLeaveEligible := r.paidLeaveEligible
+      paidDays := r.paidDays
+      unpaidLeaveEntitlementDays := r.unpaidLeaveEntitlementDays
+      grossAccruedSicknessDays := 0
+      availableSicknessBalance := 0
+      cat1BalanceDays := 0
+      cat2BalanceDays := 0
+      remainingSicknessBalanceDays := 0
+      fourDayGateSatisfied := false
+      service40wSatisfied := r.service40wSatisfied
+      isFourteenWeekRegime := r.isFourteenWeekRegime
+      weeks1To10Days := r.weeks1To10Days
+      weeks11To14Days := r.weeks11To14Days
+      weeks1To10PayCents := r.weeks1To10PayCents
+      weeks11To14UncappedCents := r.weeks11To14UncappedCents
+      weeks11To14CappedPayCents := r.weeks11To14CappedPayCents
+      weeks11To14CapApplied := r.weeks11To14CapApplied
+      totalStatutoryPayCents := r.totalStatutoryPayCents
+      employerNetCostCents := r.employerNetCostCents
+      rmlpGovernmentReimbursementCents := r.rmlpGovernmentReimbursementCents }
+  | .paternity =>
+    let r := evalPaternity inp.toPaternityInput
+    { leaveType := .paternity
+      leaveCommencementDate := inp.leaveCommencementDate
+      scheduleRegime := r.scheduleRegime.label
+      countedWagesCents := r.countedWagesCents
+      countedDays := r.countedDays
+      averageDailyWageCents := r.averageDailyWageCents
+      dailyFourFifthsAdwCents := r.dailyFourFifthsAdwCents
+      statutoryMaxDays := r.statutoryMaxDays
+      leaveDaysRequested := r.leaveDaysRequested
+      paidLeaveEligible := r.paidLeaveEligible
+      paidDays := r.paidDays
+      unpaidLeaveEntitlementDays := r.unpaidLeaveEntitlementDays
+      grossAccruedSicknessDays := 0
+      availableSicknessBalance := 0
+      cat1BalanceDays := 0
+      cat2BalanceDays := 0
+      remainingSicknessBalanceDays := 0
+      fourDayGateSatisfied := false
+      service40wSatisfied := r.service40wSatisfied
+      isFourteenWeekRegime := false
+      weeks1To10Days := 0
+      weeks11To14Days := 0
+      weeks1To10PayCents := 0
+      weeks11To14UncappedCents := 0
+      weeks11To14CappedPayCents := 0
+      weeks11To14CapApplied := false
+      totalStatutoryPayCents := r.totalStatutoryPayCents
+      employerNetCostCents := r.employerNetCostCents
+      rmlpGovernmentReimbursementCents := r.rmlpGovernmentReimbursementCents }
+
+/-! ### Unified receipt and 40-week threshold theorems -/
+
+/--
+  Theorem 21 (the unified receipt is the verified branch evaluators' verdict):
+  for each leave type every pay, day and eligibility field of the unified receipt is the field
+  of the sickness, maternity or paternity evaluator proved above, so Theorems 1 to 20 hold for the
+  receipt emitted by the `sickness-parental-leave` CLI subcommand.
+-/
+theorem leave_receipt_routes_to_verified_branch_evaluators (inp : LeaveInput) :
+    (inp.leaveType = .sickness →
+      let r := evalLeave inp
+      let s := evalSickness inp.toSicknessInput
+      r.scheduleRegime = sicknessScheduleRegimeLabel ∧ r.statutoryMaxDays = s.statutoryMaxDays ∧
+        r.leaveDaysRequested = s.leaveDaysRequested ∧
+        r.grossAccruedSicknessDays = s.grossAccruedSicknessDays ∧
+        r.availableSicknessBalance = s.availableSicknessBalance ∧
+        r.cat1BalanceDays = s.cat1BalanceDays ∧ r.cat2BalanceDays = s.cat2BalanceDays ∧
+        r.remainingSicknessBalanceDays = s.remainingSicknessBalanceDays ∧
+        r.fourDayGateSatisfied = s.fourDayGateSatisfied ∧
+        r.paidLeaveEligible = s.paidLeaveEligible ∧ r.paidDays = s.paidDays ∧
+        r.totalStatutoryPayCents = s.totalStatutoryPayCents ∧
+        r.employerNetCostCents = s.employerNetCostCents ∧
+        r.unpaidLeaveEntitlementDays = 0 ∧ r.rmlpGovernmentReimbursementCents = 0) ∧
+    (inp.leaveType = .maternity →
+      let r := evalLeave inp
+      let m := evalMaternity inp.toMaternityInput
+      r.scheduleRegime = m.scheduleRegime.label ∧ r.isFourteenWeekRegime = m.isFourteenWeekRegime ∧
+        r.statutoryMaxDays = m.statutoryMaxDays ∧ r.leaveDaysRequested = m.leaveDaysRequested ∧
+        r.service40wSatisfied = m.service40wSatisfied ∧
+        r.paidLeaveEligible = m.paidLeaveEligible ∧ r.paidDays = m.paidDays ∧
+        r.unpaidLeaveEntitlementDays = m.unpaidLeaveEntitlementDays ∧
+        r.weeks1To10Days = m.weeks1To10Days ∧ r.weeks11To14Days = m.weeks11To14Days ∧
+        r.weeks1To10PayCents = m.weeks1To10PayCents ∧
+        r.weeks11To14UncappedCents = m.weeks11To14UncappedCents ∧
+        r.weeks11To14CappedPayCents = m.weeks11To14CappedPayCents ∧
+        r.weeks11To14CapApplied = m.weeks11To14CapApplied ∧
+        r.totalStatutoryPayCents = m.totalStatutoryPayCents ∧
+        r.employerNetCostCents = m.employerNetCostCents ∧
+        r.rmlpGovernmentReimbursementCents = m.rmlpGovernmentReimbursementCents) ∧
+    (inp.leaveType = .paternity →
+      let r := evalLeave inp
+      let p := evalPaternity inp.toPaternityInput
+      r.scheduleRegime = p.scheduleRegime.label ∧ r.statutoryMaxDays = p.statutoryMaxDays ∧
+        r.leaveDaysRequested = p.leaveDaysRequested ∧
+        r.service40wSatisfied = p.service40wSatisfied ∧
+        r.paidLeaveEligible = p.paidLeaveEligible ∧ r.paidDays = p.paidDays ∧
+        r.unpaidLeaveEntitlementDays = p.unpaidLeaveEntitlementDays ∧
+        r.totalStatutoryPayCents = p.totalStatutoryPayCents ∧
+        r.employerNetCostCents = p.employerNetCostCents ∧
+        r.rmlpGovernmentReimbursementCents = p.rmlpGovernmentReimbursementCents ∧
+        r.isFourteenWeekRegime = false) ∧
+    (evalLeave inp).leaveType = inp.leaveType ∧
+    (evalLeave inp).countedWagesCents = inp.adw.countedWagesCents ∧
+    (evalLeave inp).countedDays = inp.adw.countedDays ∧
+    (evalLeave inp).averageDailyWageCents = inp.adw.averageDailyWageCents ∧
+    (evalLeave inp).dailyFourFifthsAdwCents = inp.adw.dailyFourFifthsAdwCents := by
+  cases h : inp.leaveType <;>
+    simp [evalLeave, h, evalSickness, evalMaternity, evalPaternity,
+      LeaveInput.toSicknessInput, LeaveInput.toMaternityInput, LeaveInput.toPaternityInput]
+
+/--
+  Theorem 22 (the receipt depends on the service weeks only through the 40-week flag):
+  for every leave type, two inputs that differ only in `continuous_employment_weeks` and fall on
+  the same side of the 40-week threshold produce identical receipts. The threshold is a pure
+  gate: service beyond 40 weeks never changes any pay, day or eligibility field.
+-/
+theorem leave_receipt_depends_on_service_weeks_only_through_40_week_flag
+    (inp : LeaveInput) (w1 w2 : Nat) :
+    decide (40 ≤ w1) = decide (40 ≤ w2) →
+      evalLeave { inp with continuousEmploymentWeeks := w1 } =
+        evalLeave { inp with continuousEmploymentWeeks := w2 } := by
+  intro h
+  have hg : serviceGateSatisfied w1 = serviceGateSatisfied w2 := by
+    simpa [serviceGateSatisfied, paidServiceGateWeeks] using h
+  cases inp with
+  | mk lt d adw c wk mo pr ov dr ce pg =>
+    cases h1 : serviceGateSatisfied w1 <;> cases h2 : serviceGateSatisfied w2 <;>
+      simp only [h1, h2, Bool.false_eq_true, Bool.true_eq_false] at hg <;>
+      cases lt <;>
+      simp [evalLeave, LeaveInput.toSicknessInput, LeaveInput.toMaternityInput,
+        LeaveInput.toPaternityInput, evalMaternity, evalPaternity, MaternityInput.paidDays,
+        MaternityInput.paidLeaveEligible, PaternityInput.paidDays, PaternityInput.paidLeaveEligible,
+        MaternityInput.effectiveDays, MaternityInput.daysRequested, MaternityInput.regime,
+        PaternityInput.effectiveDays, PaternityInput.daysRequested, PaternityInput.regime, h1, h2] <;>
+      rfl
+
+/--
+  Theorem 23 (40-week continuous-service threshold, shared by every leave type):
+  the gate fails at 39 weeks and holds from 40 weeks (the `threshold - 1 / threshold /
+  threshold + 1` cliff) and is monotone in service; the receipt's `service_40w_satisfied` flag is
+  exactly `40 ≤ continuous_employment_weeks` for sickness, maternity and paternity alike; maternity
+  and paternity pay eligibility is exactly continuous contract, certificate and the 40-week flag,
+  and below 40 weeks no maternity or paternity day is paid and no pay, employer cost or RMLP
+  reimbursement arises; while the sickness allowance is exempt from the gate (its eligibility,
+  paid days and pay never depend on the service weeks).
+-/
+theorem service_40_week_threshold_cliff_shared_by_all_leave_types
+    (inp : LeaveInput) (w1 w2 : Nat) :
+    serviceGateSatisfied 39 = false ∧ serviceGateSatisfied 40 = true ∧
+      serviceGateSatisfied 41 = true ∧
+      (w1 ≤ w2 → serviceGateSatisfied w1 = true → serviceGateSatisfied w2 = true) ∧
+      (evalLeave inp).service40wSatisfied = decide (40 ≤ inp.continuousEmploymentWeeks) ∧
+      (inp.leaveType ≠ .sickness →
+        (evalLeave inp).paidLeaveEligible =
+          (inp.hasContinuousContract && inp.hasMedicalCertificate &&
+            decide (40 ≤ inp.continuousEmploymentWeeks))) ∧
+      (inp.leaveType ≠ .sickness → inp.continuousEmploymentWeeks < 40 →
+        (evalLeave inp).paidDays = 0 ∧ (evalLeave inp).totalStatutoryPayCents = 0 ∧
+          (evalLeave inp).employerNetCostCents = 0 ∧
+          (evalLeave inp).rmlpGovernmentReimbursementCents = 0) ∧
+      (inp.leaveType = .sickness →
+        let r1 := evalLeave { inp with continuousEmploymentWeeks := w1 }
+        let r2 := evalLeave { inp with continuousEmploymentWeeks := w2 }
+        r1.paidLeaveEligible = r2.paidLeaveEligible ∧ r1.paidDays = r2.paidDays ∧
+          r1.totalStatutoryPayCents = r2.totalStatutoryPayCents ∧
+          r1.employerNetCostCents = r2.employerNetCostCents) := by
+  refine ⟨by decide, by decide, by decide, ?_, ?_, ?_, ?_, ?_⟩
+  · intro hle hw
+    simp [serviceGateSatisfied, paidServiceGateWeeks] at hw ⊢
+    omega
+  · cases hl : inp.leaveType <;>
+      simp [evalLeave, hl, evalMaternity, evalPaternity, LeaveInput.toMaternityInput,
+        LeaveInput.toPaternityInput, serviceGateSatisfied, paidServiceGateWeeks]
+  · intro hs
+    cases hl : inp.leaveType
+    · exact absurd hl hs
+    all_goals
+      simp [evalLeave, hl, evalMaternity, evalPaternity, LeaveInput.toMaternityInput,
+        LeaveInput.toPaternityInput, MaternityInput.paidLeaveEligible,
+        PaternityInput.paidLeaveEligible, serviceGateSatisfied, paidServiceGateWeeks]
+  · intro hs hw
+    have hg : serviceGateSatisfied inp.continuousEmploymentWeeks = false := by
+      simp [serviceGateSatisfied, paidServiceGateWeeks]; omega
+    cases hl : inp.leaveType
+    · exact absurd hl hs
+    all_goals
+      simp [evalLeave, hl, evalMaternity, evalPaternity, LeaveInput.toMaternityInput,
+        LeaveInput.toPaternityInput, MaternityInput.paidDays, MaternityInput.paidLeaveEligible,
+        PaternityInput.paidDays, PaternityInput.paidLeaveEligible, hg, fourFifthsPayForDays_zero]
+  · intro hs
+    simp [evalLeave, hs, LeaveInput.toSicknessInput]
+
+/--
+  Theorem 24 (validation follows the Python check order, kernel-checked):
+  with several invalid fields the unified validator and the sickness validator report the
+  Python plugin's first error: a range error (completed months, service weeks) before the
+  excluded-wages cross-field error, the service-weeks range error before the requested-days range
+  error, the cross-field error before the paternity commencement floor; and in-range inputs on
+  either side of the 27 February 2015 floor are accepted or rejected as in Python.
+-/
+theorem leave_validation_follows_python_check_order :
+    let bad : LeaveInput := {
+      leaveType := .sickness
+      leaveCommencementDate := { year := 2026, month := 12, day := 18 }
+      adw := { totalWages12mCents := 100, excludedWages12mCents := 200 }
+      completedContinuousMonths := 1300
+    }
+    let pat (y m d : Nat) (exclDays : Nat) : LeaveInput := {
+      leaveType := .paternity
+      leaveCommencementDate := { year := y, month := m, day := d }
+      adw := { totalWages12mCents := 36500000, excludedDays12m := exclDays }
+    }
+    validateLeaveInput bad = .error "Field 'completed_continuous_months' out of range (0..1200)." ∧
+      validateSicknessInput bad.toSicknessInput =
+        .error "Field 'completed_continuous_months' out of range (0..1200)." ∧
+      validateLeaveInput { bad with completedContinuousMonths := 12 } =
+        .error "excluded_wages_12m_cents cannot exceed total_wages_12m_cents." ∧
+      validateSicknessInput { bad with completedContinuousMonths := 12 }.toSicknessInput =
+        .error "excluded_wages_12m_cents cannot exceed total_wages_12m_cents." ∧
+      validateLeaveInput { bad with continuousEmploymentWeeks := 5001 } =
+        .error "Field 'continuous_employment_weeks' out of range (0..5000)." ∧
+      validateLeaveInput
+          { bad with completedContinuousMonths := 12, adw := { totalWages12mCents := 100 },
+                     continuousEmploymentWeeks := 5001, leaveDaysRequested := some 121 } =
+        .error "Field 'continuous_employment_weeks' out of range (0..5000)." ∧
+      validateLeaveInput (pat 2015 1 1 365) =
+        .error "excluded_days_12m must be strictly less than period_calendar_days." ∧
+      validateLeaveInput (pat 2015 2 26 0) = .error paternityFloorMessage ∧
+      validateLeaveInput (pat 2015 2 27 0) = .ok () ∧
+      validateLeaveInput { pat 2015 2 26 0 with leaveType := .maternity } = .ok () := by
+  dsimp only
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    (set_option maxRecDepth 100000 in rfl)
+
+/-! ### CLI subcommand -/
+
+/-- Exported theorem identifiers for Proof-Carrying JSON receipts. -/
+def sicknessParentalLeaveLeanTheorems : List String := [
+  "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_balance_capped_at_120_and_monotone",
+  "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_four_day_gate_with_pregnancy_carve_out",
+  "HKRules.Rules.Cap57.SicknessParentalLeave.four_fifths_pay_monotone_exact_and_le_full_adw",
+  "HKRules.Rules.Cap57.SicknessParentalLeave.maternity_14_week_regime_cutoff_2020_12_11",
+  "HKRules.Rules.Cap57.SicknessParentalLeave.maternity_weeks_11_to_14_capped_at_80k_and_rmlp_reimbursed",
+  "HKRules.Rules.Cap57.SicknessParentalLeave.paternity_5_day_regime_cutoff_2019_01_18",
+  "HKRules.Rules.Cap57.SicknessParentalLeave.service_40_week_threshold_cliff_shared_by_all_leave_types",
+  "HKRules.Rules.Cap57.SicknessParentalLeave.leave_receipt_routes_to_verified_branch_evaluators"
+]
+
+private def parseNatStrict (label s : String) : Except String Nat :=
+  match String.toNat? s.trimAscii.toString with
+  | some n => .ok n
+  | none => .error s!"Invalid non-negative integer for {label}: {s}"
+
+private def parseOptNatStrict (label s : String) : Except String (Option Nat) :=
+  match s.trimAscii.toString with
+  | "none" | "null" | "-" => .ok none
+  | t => (parseNatStrict label t).map some
+
+private def parseIsoStrict (label s : String) : Except String YMD :=
+  match parseISO s with
+  | some d => .ok d
+  | none => .error s!"Invalid YYYY-MM-DD date for {label}: {s}"
+
+/--
+  CLI handler matching:
+  `hk-rules sickness-parental-leave <leave_type> <leave_commencement_date> <total_wages_12m_cents>
+  <excluded_wages_12m_cents> <period_calendar_days> <excluded_days_12m>
+  <continuous_employment_weeks> <completed_continuous_months> <prior_used_paid_sickness_days>
+  <accumulated_paid_sickness_days_override|none> <leave_days_requested|none> <flags>`
+  where `flags` is a bitmask: `1` has_continuous_contract, `2`
+  has_medical_or_statutory_certificate, `4` is_pregnancy_related_sickness.
+-/
+def evalSicknessParentalLeaveCli
+    (leaveTypeStr dateStr totalWagesStr exclWagesStr periodDaysStr exclDaysStr weeksStr monthsStr
+      priorUsedStr overrideStr daysReqStr flagsStr : String) :
+    Except String String := do
+  let leaveType ←
+    match parseLeaveType leaveTypeStr with
+    | some t => .ok t
+    | none => .error leaveTypeErrorMessage
+  let commencement ← parseIsoStrict "leave_commencement_date" dateStr
+  let totalWages ← parseNatStrict "total_wages_12m_cents" totalWagesStr
+  let exclWages ← parseNatStrict "excluded_wages_12m_cents" exclWagesStr
+  let periodDays ← parseNatStrict "period_calendar_days" periodDaysStr
+  let exclDays ← parseNatStrict "excluded_days_12m" exclDaysStr
+  let weeks ← parseNatStrict "continuous_employment_weeks" weeksStr
+  let months ← parseNatStrict "completed_continuous_months" monthsStr
+  let priorUsed ← parseNatStrict "prior_used_paid_sickness_days" priorUsedStr
+  let override ← parseOptNatStrict "accumulated_paid_sickness_days_override" overrideStr
+  let daysReq ← parseOptNatStrict "leave_days_requested" daysReqStr
+  let flags ← parseNatStrict "flags" flagsStr
+  if flags > 7 then
+    .error s!"Invalid flags bitmask (0..7): {flagsStr}"
+  let inp : LeaveInput := {
+    leaveType := leaveType
+    leaveCommencementDate := commencement
+    adw := {
+      totalWages12mCents := totalWages
+      excludedWages12mCents := exclWages
+      periodCalendarDays := periodDays
+      excludedDays12m := exclDays
+    }
+    hasContinuousContract := flags % 2 == 1
+    continuousEmploymentWeeks := weeks
+    completedContinuousMonths := months
+    priorUsedPaidSicknessDays := priorUsed
+    accumulatedPaidSicknessDaysOverride := override
+    leaveDaysRequested := daysReq
+    hasMedicalCertificate := (flags / 2) % 2 == 1
+    isPregnancyRelatedSickness := (flags / 4) % 2 == 1
+  }
+  validateLeaveInput inp
+  let r := evalLeave inp
+  .ok (jObj [
+    ("ok", jBool true),
+    ("rule_id", jStr "labour.cap57.sickness_maternity_paternity_pay"),
+    ("verification_tier", jStr "tier3_lean4_proved"),
+    ("leave_type", jStr r.leaveType.toSlug),
+    ("leave_commencement_date", jStr r.leaveCommencementDate.toISO),
+    ("schedule_regime", jStr r.scheduleRegime),
+    ("counted_wages_cents", jNat r.countedWagesCents),
+    ("counted_days", jNat r.countedDays),
+    ("average_daily_wage_cents", jNat r.averageDailyWageCents),
+    ("daily_four_fifths_adw_cents", jNat r.dailyFourFifthsAdwCents),
+    ("statutory_max_days", jNat r.statutoryMaxDays),
+    ("leave_days_requested", jNat r.leaveDaysRequested),
+    ("paid_leave_eligible", jBool r.paidLeaveEligible),
+    ("paid_days", jNat r.paidDays),
+    ("unpaid_leave_entitlement_days", jNat r.unpaidLeaveEntitlementDays),
+    ("gross_accrued_sickness_days", jNat r.grossAccruedSicknessDays),
+    ("available_sickness_balance", jNat r.availableSicknessBalance),
+    ("cat1_balance_days", jNat r.cat1BalanceDays),
+    ("cat2_balance_days", jNat r.cat2BalanceDays),
+    ("remaining_sickness_balance_days", jNat r.remainingSicknessBalanceDays),
+    ("four_day_gate_satisfied", jBool r.fourDayGateSatisfied),
+    ("service_40w_satisfied", jBool r.service40wSatisfied),
+    ("is_14_week_regime", jBool r.isFourteenWeekRegime),
+    ("weeks_1_to_10_days", jNat r.weeks1To10Days),
+    ("weeks_11_to_14_days", jNat r.weeks11To14Days),
+    ("weeks_1_to_10_pay_cents", jNat r.weeks1To10PayCents),
+    ("weeks_11_to_14_uncapped_cents", jNat r.weeks11To14UncappedCents),
+    ("weeks_11_to_14_capped_pay_cents", jNat r.weeks11To14CappedPayCents),
+    ("weeks_11_to_14_80k_cap_applied", jBool r.weeks11To14CapApplied),
+    ("total_statutory_pay_cents", jNat r.totalStatutoryPayCents),
+    ("employer_net_cost_cents", jNat r.employerNetCostCents),
+    ("rmlp_government_reimbursement_cents", jNat r.rmlpGovernmentReimbursementCents),
+    ("lean_theorems", jArr (sicknessParentalLeaveLeanTheorems.map jStr))
+  ])
 
 end HKRules.Rules.Cap57.SicknessParentalLeave
