@@ -62,18 +62,23 @@ private def parseIsoStrict (label s : String) : Except String YMD :=
   | some d => .ok d
   | none => .error s!"Invalid YYYY-MM-DD date for {label}: {s}"
 
+/-- Issue #112/#114 refusal for instruments executed before the 2025-02-26 schedule. -/
+private def stampPre2025Refusal (d : YMD) : String :=
+  jObj [
+    ("ok", jBool false),
+    ("error", jStr s!"hk_stamp_duty_eval covers instruments executed on or after 2025-02-26; execution_date {d.toISO} is earlier. Pre-2025-02-26 schedules (including the 22 Feb 2023 11:00 a.m. Scale 2 change, the Part 1 of Scale 1 / Scale 2 buyer-eligibility split and the pre-2023-11-17 stock duty rate) are not modelled. Use instrument_type='scale1_part2' for the historical Part 2 of Scale 1 schedule.")
+  ]
+
 private def evalStampCli (kind : String) (centsStr dateStr extraStr : String) : Except String String := do
   let cents ← parseNatStrict "cents" centsStr
   let extraNat ← parseNatStrict "extra" extraStr
   let d ← parseIsoStrict "effective_date" dateStr
   if kind != "residential" && kind != "non_residential" && kind != "scale1_part2" && kind != "stock" && kind != "lease" then
     .error s!"Invalid stamp kind: {kind}"
-  else if kind != "scale1_part2" && decide (d.toKey < cap117Budget2025Cutoff.toKey) then
+  else if (kind == "residential" || kind == "non_residential") && decide (d.toKey < cap117Budget2025Cutoff.toKey) then
     -- Issue #112/#114: fail closed before the 2025-02-26 schedule (historical `scale1_part2` stays available).
-    .ok (jObj [
-      ("ok", jBool false),
-      ("error", jStr s!"hk_stamp_duty_eval covers instruments executed on or after 2025-02-26; execution_date {d.toISO} is earlier. Pre-2025-02-26 schedules (including the 22 Feb 2023 11:00 a.m. Scale 2 change, the Part 1 of Scale 1 / Scale 2 buyer-eligibility split and the pre-2023-11-17 stock duty rate) are not modelled. Use instrument_type='scale1_part2' for the historical Part 2 of Scale 1 schedule.")
-    ])
+    -- Stock and lease refuse through the verified `evalStockTransferOn?` / `evalLeaseDutyOn?` below.
+    .ok (stampPre2025Refusal d)
   else
   let isPost2026 := YMD.le cap117Budget2026Cutoff d
   if kind == "residential" then
@@ -140,40 +145,51 @@ private def evalStampCli (kind : String) (centsStr dateStr extraStr : String) : 
       ])
     ])
   else if kind == "stock" then
-    let br := evalStockTransfer cents extraNat true
-    .ok (jObj [
-      ("ok", jBool true),
-      ("rule_id", jStr "cap117.head2.stock_transfer"),
-      ("verification_tier", jStr "tier2_boundary_swept"),
-      ("effective_date_used", jStr d.toISO),
-      ("regime_applied", jStr "Cap. 117 First Schedule Head 2 (0.1% bought + 0.1% sold rounded up to HK$1 + HK$5 transfer)"),
-      ("tax_base_cents", jNat br.taxBaseCents),
-      ("buyer_note_cents", jNat br.buyerNoteCents),
-      ("seller_note_cents", jNat br.sellerNoteCents),
-      ("instrument_cents", jNat br.instrumentCents),
-      ("duty_cents", jNat br.totalCents),
-      ("duty_hkd", jStr (formatHKD br.totalCents)),
-      ("lean_theorems", jArr ([] : List String))
-    ])
+    match evalStockTransferOn? d cents extraNat with
+    | none => .ok (stampPre2025Refusal d)
+    | some br =>
+      .ok (jObj [
+        ("ok", jBool true),
+        ("rule_id", jStr "cap117.head2.stock_transfer"),
+        ("verification_tier", jStr "tier3_lean4_proved"),
+        ("effective_date_used", jStr d.toISO),
+        ("regime_applied", jStr "Cap. 117 First Schedule Head 2 (0.1% bought + 0.1% sold rounded up to HK$1 + HK$5 transfer)"),
+        ("tax_base_cents", jNat br.taxBaseCents),
+        ("buyer_note_cents", jNat br.buyerNoteCents),
+        ("seller_note_cents", jNat br.sellerNoteCents),
+        ("instrument_cents", jNat br.instrumentCents),
+        ("duty_cents", jNat br.totalCents),
+        ("duty_hkd", jStr (formatHKD br.totalCents)),
+        ("lean_theorems", jArr [
+          jStr "HKRules.Rules.Cap117.StampDuty.stock_duty_two_notes_on_higher_of_price_and_value_plus_hk5",
+          jStr "HKRules.Rules.Cap117.StampDuty.stock_note_0_1pct_of_base_rounded_up_to_hk1000",
+          jStr "HKRules.Rules.Cap117.StampDuty.stock_per_note_rounding_dominates_combined_0_2pct",
+          jStr "HKRules.Rules.Cap117.StampDuty.stock_duty_monotone_in_consideration_and_value",
+          jStr "HKRules.Rules.Cap117.StampDuty.stock_lease_duty_date_invariant_from_2025_02_26"
+        ])
+      ])
   else
-    let band :=
-      match extraNat with
-      | 0 => LeaseTermBand.uncertain
-      | 1 => LeaseTermBand.upTo1Year
-      | 2 => LeaseTermBand.over1To3Years
-      | _ => LeaseTermBand.over3Years
-    let duty := evalLeaseDuty band cents 0 0
-    .ok (jObj [
-      ("ok", jBool true),
-      ("rule_id", jStr "cap117.head1.lease"),
-      ("verification_tier", jStr "tier2_boundary_swept"),
-      ("effective_date_used", jStr d.toISO),
-      ("regime_applied", jStr "Cap. 117 First Schedule Head 1(2) Lease Duty (0.25% / 0.5% / 1.0% rounded up to HK$1)"),
-      ("rent_basis_cents", jNat cents),
-      ("duty_cents", jNat duty),
-      ("duty_hkd", jStr (formatHKD duty)),
-      ("lean_theorems", jArr ([] : List String))
-    ])
+    match evalLeaseDutyOn? d (leaseBandOfCode extraNat) cents with
+    | none => .ok (stampPre2025Refusal d)
+    | some duty =>
+      .ok (jObj [
+        ("ok", jBool true),
+        ("rule_id", jStr "cap117.head1.lease"),
+        ("verification_tier", jStr "tier3_lean4_proved"),
+        ("effective_date_used", jStr d.toISO),
+        ("regime_applied", jStr "Cap. 117 First Schedule Head 1(2) Lease Duty (0.25% / 0.5% / 1.0% rounded up to HK$1)"),
+        ("rent_basis_cents", jNat cents),
+        ("duty_cents", jNat duty),
+        ("duty_hkd", jStr (formatHKD duty)),
+        ("lean_theorems", jArr [
+          jStr "HKRules.Rules.Cap117.StampDuty.lease_duty_is_band_rate_rounded_up_to_hk1",
+          jStr "HKRules.Rules.Cap117.StampDuty.lease_band_codes_route_to_statutory_rates",
+          jStr "HKRules.Rules.Cap117.StampDuty.lease_duty_monotone_in_rent_key_money_and_counterparts",
+          jStr "HKRules.Rules.Cap117.StampDuty.lease_12_month_step_up_strict_iff_rent_over_hk200",
+          jStr "HKRules.Rules.Cap117.StampDuty.lease_36_month_step_up_strict_iff_rent_over_hk100",
+          jStr "HKRules.Rules.Cap117.StampDuty.stock_lease_duty_date_invariant_from_2025_02_26"
+        ])
+      ])
 
 private def parseWeekPair (tok : String) : Except String WeekRecord :=
   match tok.trimAscii.toString.splitOn ":" with

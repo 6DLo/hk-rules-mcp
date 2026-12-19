@@ -599,8 +599,7 @@ def eval_stamp(kind: str, cents: int, date_str: str, extra: int = 0) -> dict[str
         return {
             "ok": True,
             "rule_id": "cap117.head2.stock_transfer",
-            # Issue #109: no Lean theorem covers evalStockTransfer yet.
-            "verification_tier": "tier2_boundary_swept",
+            "verification_tier": "tier3_lean4_proved",
             "effective_date_used": d_iso,
             "regime_applied": "Cap. 117 First Schedule Head 2 (0.1% bought + 0.1% sold rounded up to HK$1 + HK$5 transfer)",
             "tax_base_cents": base,
@@ -609,7 +608,13 @@ def eval_stamp(kind: str, cents: int, date_str: str, extra: int = 0) -> dict[str
             "instrument_cents": inst,
             "duty_cents": tot,
             "duty_hkd": format_hkd(tot),
-            "lean_theorems": [],
+            "lean_theorems": [
+                "HKRules.Rules.Cap117.StampDuty.stock_duty_two_notes_on_higher_of_price_and_value_plus_hk5",
+                "HKRules.Rules.Cap117.StampDuty.stock_note_0_1pct_of_base_rounded_up_to_hk1000",
+                "HKRules.Rules.Cap117.StampDuty.stock_per_note_rounding_dominates_combined_0_2pct",
+                "HKRules.Rules.Cap117.StampDuty.stock_duty_monotone_in_consideration_and_value",
+                "HKRules.Rules.Cap117.StampDuty.stock_lease_duty_date_invariant_from_2025_02_26",
+            ],
         }
     den_map = {0: 40_000, 1: 40_000, 2: 20_000}
     den = den_map.get(extra, 10_000)
@@ -617,14 +622,20 @@ def eval_stamp(kind: str, cents: int, date_str: str, extra: int = 0) -> dict[str
     return {
         "ok": True,
         "rule_id": "cap117.head1.lease",
-        # Issue #109: no Lean theorem covers evalLeaseDuty yet.
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "effective_date_used": d_iso,
         "regime_applied": "Cap. 117 First Schedule Head 1(2) Lease Duty (0.25% / 0.5% / 1.0% rounded up to HK$1)",
         "rent_basis_cents": cents,
         "duty_cents": duty,
         "duty_hkd": format_hkd(duty),
-        "lean_theorems": [],
+        "lean_theorems": [
+            "HKRules.Rules.Cap117.StampDuty.lease_duty_is_band_rate_rounded_up_to_hk1",
+            "HKRules.Rules.Cap117.StampDuty.lease_band_codes_route_to_statutory_rates",
+            "HKRules.Rules.Cap117.StampDuty.lease_duty_monotone_in_rent_key_money_and_counterparts",
+            "HKRules.Rules.Cap117.StampDuty.lease_12_month_step_up_strict_iff_rent_over_hk200",
+            "HKRules.Rules.Cap117.StampDuty.lease_36_month_step_up_strict_iff_rent_over_hk100",
+            "HKRules.Rules.Cap117.StampDuty.stock_lease_duty_date_invariant_from_2025_02_26",
+        ],
     }
 
 

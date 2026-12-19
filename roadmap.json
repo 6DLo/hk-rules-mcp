@@ -58,8 +58,8 @@
       "tier": "Tier 3 · Lean 4",
       "title_en": "Stamp Duty (6.5% Residential, Scale 3, Stock & Lease)",
       "title_zh": "《印花稅條例》（住宅 6.5% 新制、非住宅、股票及租約）",
-      "summary_en": "Evaluates 26 Feb 2026 Scale 2 (6.5% luxury tier and 6 marginal-relief notches) and Scale 3 commercial 4.25% at Lean 4 Tier 3, plus stock transfers and leases at Tier 2 Boundary Swept with HK$1 ceiling rounding.",
-      "summary_zh": "以 Lean 4 第 3 級評估 2026 年 2 月 26 日生效第 2 標準（1 億以上 6.5% 及六個邊際寬減帶）及第 3 標準非住宅 4.25%，並以第 2 級邊界掃描計算港股及租約 HK$1 進位印花稅。",
+      "summary_en": "Evaluates 26 Feb 2026 Scale 2 (6.5% luxury tier and 6 marginal-relief notches), Scale 3 commercial 4.25%, 0.1% + HK$5 stock transfers, and 0.25% / 0.5% / 1% lease bands with HK$1 ceiling rounding, all at Lean 4 Tier 3.",
+      "summary_zh": "以 Lean 4 第 3 級評估 2026 年 2 月 26 日生效第 2 標準（1 億以上 6.5% 及六個邊際寬減帶）、第 3 標準非住宅 4.25%、港股轉讓（買賣成交單據各 0.1% 加 HK$5 轉讓文書）及租約（0.25% / 0.5% / 1%）印花稅，並執行 HK$1 進位。",
       "stages": {
         "vectors": "done",
         "fact_pin": "done",
