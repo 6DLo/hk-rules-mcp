@@ -19,7 +19,10 @@
   After the examples come general theorems for every input: the effective due date is the next eligible
   filing day, a non-holiday Saturday on day 42 does not extend, a Sunday / holiday / severe-weather day 42
   rolls forward, the effective due date is monotone in the return date, and `none` means 91 consecutive
-  blocked days (fuel 90).
+  blocked days (fuel 90). Then the band and fee theorems: on time iff band 0, late days clamped at zero,
+  band and fee (all three company categories) monotone in the delivery date, and the unrolled 3 / 6 / 9-month
+  cutoffs (a late delivery's band and fee do not depend on the holiday or severe-weather lists), with a
+  kernel-checked boundary sweep around each cutoff.
 
   The closed examples use `decide +kernel`: plain `decide` first reduces the instance in the elaborator,
   which hits `maxRecDepth` on the 10-field verdict, while the kernel checks the same `Decidable` instance
@@ -39,7 +42,8 @@ open HKRules.Rules.Cap117.StampingRollover (toDayNum fromDayNum dayOfWeek isSund
   rolloverDayNum stamping_rollover_idempotent_unblocked rollover_some_iff_next_eligible_within_fuel
   rollover_first_eligible_day rollover_monotone_in_raw rollover_none_iff_all_blocked_within_fuel)
 open HKRules.Rules.Cap622.AgmDeadline (addCalendarMonthsClamped)
-open HKRules.Rules.Cap622.AnnualReturn (CompanyCategory DeliveryBand evalNar1FeeCents)
+open HKRules.Rules.Cap622.AnnualReturn (CompanyCategory DeliveryBand evalNar1FeeCents
+  nar1_private_fee_monotone nar1_guarantee_fee_monotone nar1_public_fee_monotone)
 
 /-- Cap. 622 s.662: a Form NAR1 annual return is due within 42 days after the company's return date. -/
 def nar1PrescribedDays : Nat := 42
@@ -85,6 +89,11 @@ structure Nar1DeadlineVerdict where
   month9Cutoff : YMD
   /-- `is_on_time`: delivered on or before `effectiveDue`. -/
   isOnTime : Bool
+  /--
+    Days late, clamped at zero: delivery day minus effective due day in `Nat`, so `0` for any delivery on
+    or before `effectiveDue`. Lean-only (the receipt has no such field).
+  -/
+  lateDays : Nat
   /-- `delay_band_index` is `band.rank`. -/
   band : DeliveryBand
   /-- `fee_cents`: Cap. 622K registration fee for the company category and `band`. -/
@@ -110,6 +119,7 @@ def nar1VerdictOf (cat : CompanyCategory) (anchor sub : YMD) (holDays weathDays 
     month6Cutoff := m6
     month9Cutoff := m9
     isOnTime := decide (subDay ≤ effDay)
+    lateDays := subDay - effDay
     band := band
     feeCents := evalNar1FeeCents cat band
   }
@@ -163,6 +173,7 @@ theorem nar1_saturday_trap_2026_06_13_example :
         month6Cutoff := { year := 2026, month := 11, day := 2 }
         month9Cutoff := { year := 2027, month := 2, day := 2 }
         isOnTime := false
+        lateDays := 2
         band := .over42DaysTo3Months
         feeCents := hkd 870
       } ∧
@@ -196,6 +207,7 @@ theorem nar1_christmas_2026_rollover_example :
         month6Cutoff := { year := 2027, month := 5, day := 13 }
         month9Cutoff := { year := 2027, month := 8, day := 13 }
         isOnTime := true
+        lateDays := 0
         band := .within42Days
         feeCents := hkd 105
       } ∧
@@ -229,6 +241,7 @@ theorem nar1_2026_09_25_month3_cutoff_not_rolled_example :
         month6Cutoff := { year := 2027, month := 3, day := 25 }
         month9Cutoff := { year := 2027, month := 6, day := 25 }
         isOnTime := false
+        lateDays := 52
         band := .over3MonthsTo6Months
         feeCents := hkd 1740
       } ∧
@@ -459,5 +472,209 @@ theorem nar1_rollover_error_iff_all_blocked_within_fuel
   dsimp only
   cases rolloverDayNum (holidays.map toDayNum) (severeWeather.map toDayNum) fuel
       (toDayNum anchor + nar1PrescribedDays) <;> simp
+
+/-
+  Form NAR1 delivery-band and fee theorems (#143). Once the 42-day effective due date has passed, the band
+  comes from the 3 / 6 / 9 calendar-month cutoffs of the return date, which are NOT rolled over Sundays,
+  holidays or severe-weather days (maintainer decision on #143: Cap. 1 s.71(1)(b) extends only the 42-day
+  prescribed time; Cap. 622K Schedule 1 Part 2 prices late delivery by elapsed calendar windows).
+-/
+
+private theorem rollover_same_raw_same_result {hols weath : List Nat} {fuel₁ fuel₂ raw eff₁ steps₁ eff₂ steps₂ : Nat}
+    (hRoll₁ : rolloverDayNum hols weath fuel₁ raw = some (eff₁, steps₁))
+    (hRoll₂ : rolloverDayNum hols weath fuel₂ raw = some (eff₂, steps₂)) :
+    eff₁ = eff₂ ∧ steps₁ = steps₂ := by
+  have h₁₂ := rollover_monotone_in_raw _ _ _ _ _ _ _ _ _ _ (Nat.le_refl raw) hRoll₁ hRoll₂
+  have h₂₁ := rollover_monotone_in_raw _ _ _ _ _ _ _ _ _ _ (Nat.le_refl raw) hRoll₂ hRoll₁
+  have hE₁ := ((rollover_some_iff_next_eligible_within_fuel _ _ _ _ _ _).mp hRoll₁).1
+  have hE₂ := ((rollover_some_iff_next_eligible_within_fuel _ _ _ _ _ _).mp hRoll₂).1
+  exact ⟨by omega, by omega⟩
+
+private theorem selectDeliveryBand_rank_monotone (subDay₁ subDay₂ effDay m3Day m6Day m9Day : Nat)
+    (hSub : subDay₁ ≤ subDay₂) :
+    (selectDeliveryBand subDay₁ effDay m3Day m6Day m9Day).rank ≤
+      (selectDeliveryBand subDay₂ effDay m3Day m6Day m9Day).rank := by
+  unfold selectDeliveryBand lateDeliveryBand
+  repeat' split
+  all_goals simp only [DeliveryBand.rank]
+  all_goals omega
+
+private theorem fee_monotone_in_rank (cat : CompanyCategory) (b₁ b₂ : DeliveryBand) (h : b₁.rank ≤ b₂.rank) :
+    evalNar1FeeCents cat b₁ ≤ evalNar1FeeCents cat b₂ := by
+  cases cat
+  · exact nar1_private_fee_monotone b₁ b₂ h
+  · exact nar1_guarantee_fee_monotone b₁ b₂ h
+  · exact nar1_public_fee_monotone b₁ b₂ h
+
+private theorem fee_on_time_lt_late (cat : CompanyCategory) (b : DeliveryBand) (h : b ≠ .within42Days) :
+    evalNar1FeeCents cat .within42Days < evalNar1FeeCents cat b := by
+  cases cat <;> cases b <;> simp_all [evalNar1FeeCents, hkd]
+
+/--
+  On time exactly in band 0, and lateness always costs more: a delivery is on time iff its band is
+  `within42Days` (rank 0), an on-time delivery pays the band-0 fee (HK$105 private / guarantee, HK$140
+  public), and a late delivery is in band 1 or above and pays strictly more than the band-0 fee.
+-/
+theorem nar1_on_time_iff_band_zero
+    (cat : CompanyCategory) (anchor sub : YMD) (holidays severeWeather : List YMD) (fuel : Nat)
+    (v : Nar1DeadlineVerdict)
+    (hEval : evalNar1Deadline? cat anchor sub holidays severeWeather fuel = some v) :
+    (v.isOnTime = true ↔ v.band = .within42Days) ∧
+      (v.isOnTime = true ↔ v.band.rank = 0) ∧
+      (v.isOnTime = true → v.feeCents = evalNar1FeeCents cat .within42Days) ∧
+      (v.isOnTime = false → 1 ≤ v.band.rank ∧ evalNar1FeeCents cat .within42Days < v.feeCents) := by
+  obtain ⟨effDay, steps, -, rfl⟩ :=
+    (evalNar1Deadline?_eq_some_iff cat anchor sub holidays severeWeather fuel v).mp hEval
+  have hBand := selectDeliveryBand_eq_within42Days_iff (toDayNum sub) effDay
+    (toDayNum (addCalendarMonthsClamped anchor 3)) (toDayNum (addCalendarMonthsClamped anchor 6))
+    (toDayNum (addCalendarMonthsClamped anchor 9))
+  have hRank : ∀ b : DeliveryBand, b.rank = 0 ↔ b = .within42Days := by
+    intro b
+    cases b <;> simp [DeliveryBand.rank]
+  simp only [nar1VerdictOf, decide_eq_true_iff, decide_eq_false_iff_not]
+  refine ⟨hBand.symm, ?_, fun h => by rw [hBand.mpr h], fun h => ?_⟩
+  · rw [hRank]
+    exact hBand.symm
+  · have hNe : selectDeliveryBand (toDayNum sub) effDay (toDayNum (addCalendarMonthsClamped anchor 3))
+        (toDayNum (addCalendarMonthsClamped anchor 6)) (toDayNum (addCalendarMonthsClamped anchor 9)) ≠
+        .within42Days := fun hEq => h (hBand.mp hEq)
+    refine ⟨?_, fee_on_time_lt_late cat _ hNe⟩
+    apply Nat.pos_of_ne_zero
+    exact fun h0 => hNe ((hRank _).mp h0)
+
+/--
+  Non-negative late-day clamping: `lateDays` is the delivery day minus the effective due day, clamped at
+  zero. It is `0` exactly when the delivery is on time (an early delivery never gives a negative count),
+  and for a late delivery it is the exact number of days after the effective due date.
+-/
+theorem nar1_late_days_clamped
+    (cat : CompanyCategory) (anchor sub : YMD) (holidays severeWeather : List YMD) (fuel : Nat)
+    (v : Nar1DeadlineVerdict)
+    (hEval : evalNar1Deadline? cat anchor sub holidays severeWeather fuel = some v) :
+    ∃ effDay,
+      v.effectiveDue = fromDayNum effDay ∧
+      v.lateDays = toDayNum sub - effDay ∧
+      (v.lateDays = 0 ↔ v.isOnTime = true) ∧
+      (v.isOnTime = false → 0 < v.lateDays ∧ effDay + v.lateDays = toDayNum sub) := by
+  obtain ⟨effDay, steps, -, rfl⟩ :=
+    (evalNar1Deadline?_eq_some_iff cat anchor sub holidays severeWeather fuel v).mp hEval
+  refine ⟨effDay, rfl, rfl, ?_, ?_⟩
+  · simp only [nar1VerdictOf, decide_eq_true_iff]
+    omega
+  · simp only [nar1VerdictOf, decide_eq_false_iff_not]
+    omega
+
+/--
+  Band and fee are monotone in the delivery date: for the same company category, return date, holidays and
+  severe-weather days, the effective due date does not depend on the delivery date (or the fuel), and a
+  later (or equal) delivery is never in a lower band, never has fewer late days, and is on time only if
+  every earlier delivery is. The `if` chain picks the first cutoff the delivery day does not pass, so this
+  holds without assuming that the cutoffs are in order.
+-/
+theorem nar1_band_monotone_in_submission
+    (cat : CompanyCategory) (anchor sub₁ sub₂ : YMD) (holidays severeWeather : List YMD) (fuel₁ fuel₂ : Nat)
+    (v₁ v₂ : Nar1DeadlineVerdict)
+    (hSub : toDayNum sub₁ ≤ toDayNum sub₂)
+    (hEval₁ : evalNar1Deadline? cat anchor sub₁ holidays severeWeather fuel₁ = some v₁)
+    (hEval₂ : evalNar1Deadline? cat anchor sub₂ holidays severeWeather fuel₂ = some v₂) :
+    v₁.effectiveDue = v₂.effectiveDue ∧
+      v₁.band.rank ≤ v₂.band.rank ∧
+      v₁.lateDays ≤ v₂.lateDays ∧
+      (v₂.isOnTime = true → v₁.isOnTime = true) := by
+  obtain ⟨effDay₁, steps₁, hRoll₁, rfl⟩ :=
+    (evalNar1Deadline?_eq_some_iff cat anchor sub₁ holidays severeWeather fuel₁ v₁).mp hEval₁
+  obtain ⟨effDay₂, steps₂, hRoll₂, rfl⟩ :=
+    (evalNar1Deadline?_eq_some_iff cat anchor sub₂ holidays severeWeather fuel₂ v₂).mp hEval₂
+  obtain ⟨rfl, rfl⟩ := rollover_same_raw_same_result hRoll₁ hRoll₂
+  refine ⟨rfl, selectDeliveryBand_rank_monotone _ _ _ _ _ _ hSub, ?_, fun h => ?_⟩
+  · show toDayNum sub₁ - effDay₁ ≤ toDayNum sub₂ - effDay₁
+    omega
+  · have h' : toDayNum sub₂ ≤ effDay₁ := of_decide_eq_true h
+    exact decide_eq_true (Nat.le_trans hSub h')
+
+/--
+  Five-band fee monotonicity in the delivery date, for every company category (private, limited by
+  guarantee, public): a later (or equal) delivery never pays a lower Cap. 622K registration fee.
+-/
+theorem nar1_fee_monotone_in_submission
+    (cat : CompanyCategory) (anchor sub₁ sub₂ : YMD) (holidays severeWeather : List YMD) (fuel₁ fuel₂ : Nat)
+    (v₁ v₂ : Nar1DeadlineVerdict)
+    (hSub : toDayNum sub₁ ≤ toDayNum sub₂)
+    (hEval₁ : evalNar1Deadline? cat anchor sub₁ holidays severeWeather fuel₁ = some v₁)
+    (hEval₂ : evalNar1Deadline? cat anchor sub₂ holidays severeWeather fuel₂ = some v₂) :
+    v₁.feeCents ≤ v₂.feeCents := by
+  have hRank := (nar1_band_monotone_in_submission cat anchor sub₁ sub₂ holidays severeWeather fuel₁ fuel₂
+    v₁ v₂ hSub hEval₁ hEval₂).2.1
+  obtain ⟨_, _, -, rfl⟩ :=
+    (evalNar1Deadline?_eq_some_iff cat anchor sub₁ holidays severeWeather fuel₁ v₁).mp hEval₁
+  obtain ⟨_, _, -, rfl⟩ :=
+    (evalNar1Deadline?_eq_some_iff cat anchor sub₂ holidays severeWeather fuel₂ v₂).mp hEval₂
+  exact fee_monotone_in_rank cat _ _ hRank
+
+/--
+  The 3 / 6 / 9-month cutoffs are not rolled (maintainer decision on #143): they are the return date plus
+  3, 6 and 9 calendar months with month-end clamping, whatever the holidays and severe-weather days, and a
+  late delivery's band and fee are read off those unrolled cutoffs alone. A cutoff that falls on a Sunday,
+  a holiday or a severe-weather day therefore stays on that day.
+-/
+theorem nar1_month_cutoffs_not_rolled
+    (cat : CompanyCategory) (anchor sub : YMD) (holidays severeWeather : List YMD) (fuel : Nat)
+    (v : Nar1DeadlineVerdict)
+    (hEval : evalNar1Deadline? cat anchor sub holidays severeWeather fuel = some v) :
+    v.month3Cutoff = addCalendarMonthsClamped anchor 3 ∧
+      v.month6Cutoff = addCalendarMonthsClamped anchor 6 ∧
+      v.month9Cutoff = addCalendarMonthsClamped anchor 9 ∧
+      (v.isOnTime = false →
+        v.band = lateDeliveryBand (toDayNum sub) (toDayNum (addCalendarMonthsClamped anchor 3))
+          (toDayNum (addCalendarMonthsClamped anchor 6)) (toDayNum (addCalendarMonthsClamped anchor 9)) ∧
+        v.feeCents = evalNar1FeeCents cat (lateDeliveryBand (toDayNum sub)
+          (toDayNum (addCalendarMonthsClamped anchor 3)) (toDayNum (addCalendarMonthsClamped anchor 6))
+          (toDayNum (addCalendarMonthsClamped anchor 9)))) := by
+  obtain ⟨effDay, steps, -, rfl⟩ :=
+    (evalNar1Deadline?_eq_some_iff cat anchor sub holidays severeWeather fuel v).mp hEval
+  refine ⟨rfl, rfl, rfl, fun hLate => ?_⟩
+  simp only [nar1VerdictOf, decide_eq_false_iff_not] at hLate ⊢
+  simp only [selectDeliveryBand, hLate, ite_false]
+  exact ⟨trivial, trivial⟩
+
+/--
+  Holidays and severe weather only move the 42-day date: two evaluations of the same company category,
+  return date and delivery date, with any holiday lists, severe-weather lists and fuels, that are both late
+  give the same band and the same fee. So return date 2026-09-25 delivered on Monday 2026-12-28 pays the
+  same band-2 fee (HK$1,740 private / guarantee) whether or not Christmas 2026 is in the holiday list.
+-/
+theorem nar1_late_band_independent_of_holidays_and_weather
+    (cat : CompanyCategory) (anchor sub : YMD) (holidays₁ severeWeather₁ holidays₂ severeWeather₂ : List YMD)
+    (fuel₁ fuel₂ : Nat) (v₁ v₂ : Nar1DeadlineVerdict)
+    (hEval₁ : evalNar1Deadline? cat anchor sub holidays₁ severeWeather₁ fuel₁ = some v₁)
+    (hEval₂ : evalNar1Deadline? cat anchor sub holidays₂ severeWeather₂ fuel₂ = some v₂)
+    (hLate₁ : v₁.isOnTime = false) (hLate₂ : v₂.isOnTime = false) :
+    v₁.band = v₂.band ∧ v₁.feeCents = v₂.feeCents := by
+  obtain ⟨-, -, -, h₁⟩ := nar1_month_cutoffs_not_rolled cat anchor sub holidays₁ severeWeather₁ fuel₁ v₁ hEval₁
+  obtain ⟨-, -, -, h₂⟩ := nar1_month_cutoffs_not_rolled cat anchor sub holidays₂ severeWeather₂ fuel₂ v₂ hEval₂
+  obtain ⟨hB₁, hF₁⟩ := h₁ hLate₁
+  obtain ⟨hB₂, hF₂⟩ := h₂ hLate₂
+  exact ⟨hB₁.trans hB₂.symm, hF₁.trans hF₂.symm⟩
+
+/--
+  Kernel-checked boundary sweep (#143): return date 2026-08-31 (private company, Christmas and Boxing Day
+  2026 in the holiday list). Day 42 is Monday 2026-10-12; the month-end-clamped cutoffs are 2026-11-30,
+  2027-02-28 (a Sunday, not rolled) and 2027-05-31. Delivery the day before, on, and the day after each
+  boundary gives bands 0 0 1, 1 1 2, 2 2 3 and 3 3 4: delivery on Monday 2027-03-01 is already band 3.
+-/
+theorem nar1_band_cutoff_boundaries_2026_08_31_example :
+    ([{ year := 2026, month := 10, day := 11 }, { year := 2026, month := 10, day := 12 },
+      { year := 2026, month := 10, day := 13 }, { year := 2026, month := 11, day := 29 },
+      { year := 2026, month := 11, day := 30 }, { year := 2026, month := 12, day := 1 },
+      { year := 2027, month := 2, day := 27 }, { year := 2027, month := 2, day := 28 },
+      { year := 2027, month := 3, day := 1 }, { year := 2027, month := 5, day := 30 },
+      { year := 2027, month := 5, day := 31 }, { year := 2027, month := 6, day := 1 }] : List YMD).map
+      (fun sub => (evalNar1Deadline? .privateWithShareCapital { year := 2026, month := 8, day := 31 } sub
+        [{ year := 2026, month := 12, day := 25 }, { year := 2026, month := 12, day := 26 }] []).map
+          (fun v => (v.band.rank, v.feeCents))) =
+      [some (0, hkd 105), some (0, hkd 105), some (1, hkd 870), some (1, hkd 870), some (1, hkd 870),
+        some (2, hkd 1740), some (2, hkd 1740), some (2, hkd 1740), some (3, hkd 2610), some (3, hkd 2610),
+        some (3, hkd 2610), some (4, hkd 3480)] := by
+  decide +kernel
 
 end HKRules.Rules.Cap622.Nar1Deadline

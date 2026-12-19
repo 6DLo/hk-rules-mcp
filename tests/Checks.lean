@@ -34,6 +34,7 @@ import HKRules
 #print axioms HKRules.Rules.Cap622.AnnualReturn.nar1_saturday_does_not_extend
 #print axioms HKRules.Rules.Cap622.AnnualReturn.nar1_private_fee_monotone
 #print axioms HKRules.Rules.Cap622.AnnualReturn.nar1_public_fee_monotone
+#print axioms HKRules.Rules.Cap622.AnnualReturn.nar1_guarantee_fee_monotone
 #print axioms HKRules.Rules.Cap117.StampingRollover.stamping_rollover_idempotent_unblocked
 #print axioms HKRules.Rules.Cap117.StampingRollover.stamping_saturday_non_holiday_does_not_roll
 #print axioms HKRules.Rules.Cap117.StampingRollover.stamping_rollover_non_regressing_and_bounded
@@ -58,6 +59,13 @@ import HKRules
 #print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_sunday_or_holiday_day42_rolls_to_next_eligible_day
 #print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_effective_due_monotone_in_anchor
 #print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_rollover_error_iff_all_blocked_within_fuel
+#print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_on_time_iff_band_zero
+#print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_late_days_clamped
+#print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_band_monotone_in_submission
+#print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_fee_monotone_in_submission
+#print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_month_cutoffs_not_rolled
+#print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_late_band_independent_of_holidays_and_weather
+#print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_band_cutoff_boundaries_2026_08_31_example
 #print axioms HKRules.Rules.IRD.Tax2026.salaries_tax_never_exceeds_standard_rate
 #print axioms HKRules.Rules.IRD.Tax2026.salaries_progressive_monotone
 #print axioms HKRules.Rules.IRD.Tax2026.corp_profits_two_tier_le_flat
