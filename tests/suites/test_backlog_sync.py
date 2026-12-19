@@ -170,10 +170,6 @@ def _build_full_current_and_wave3_roadmap(base_roadmap: dict[str, Any]) -> dict[
             mod["stages"] = {"vectors": "open", "fact_pin": "open", "python": "open", "lean4": "open"}
             mod["needs_roles"] = ["vectors", "fact_pin", "python"]
             mod.pop("mcp_tool", None)
-        elif mod["id"] == "cap622_deadlines":
-            # Exclude Cap. 622 NAR1 calendar Lean 4 follow-up (#109) from the 31-issue Wave 1-3 snapshot fixture.
-            mod["stages"] = {"vectors": "done", "fact_pin": "done", "python": "done", "lean4": "done"}
-            mod["needs_roles"] = []
 
     wave3_unclaimed_modules = [
         ("hkex_ch14a_connected", "securities", "HKEX MB Ch. 14A", "https://en-rules.hkex.com.hk/"),
@@ -905,6 +901,12 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert f"MCP · {expected_tool}" in card
         assert "Prove in Lean 4 ↗" not in card
         assert "Lean 4 #" not in card
+
+    # Issue #143: the NAR1 42-day / rollover / band path is proved in Lean, so the card no longer links #143.
+    nar1_card = _extract_card_by_title(rendered_html, "NAR1 & 1823 Holiday Rollovers")
+    assert "Live · Tier 3" in nar1_card
+    assert "Prove in Lean 4 ↗" not in nar1_card
+    assert "Lean 4 #" not in nar1_card
 
     for agent_econ_title, expected_tool in (
         ("Zero-PII Hong Kong Agentic Statutory Demand Index (MIT)", "hk_rules_demand_index"),

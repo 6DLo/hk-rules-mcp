@@ -439,7 +439,7 @@ def test_hk_rules_audit_draft_10_prompt_trap_benchmark_and_value_scale() -> None
         bench = load_benchmark()
         prompts = bench["prompts"]
 
-        # 1. All 10 ground-truth answers pass (batch tier steps down to tier2 due to Cap. 622 NAR1; ClaimAudit proves value_scale=100)
+        # 1. All 10 ground-truth answers pass (every receipt is tier3, Cap. 622 NAR1 included since #143; ClaimAudit proves value_scale=100)
         gt_claims = [
             {
                 "claim_id": item["id"],
@@ -456,10 +456,10 @@ def test_hk_rules_audit_draft_10_prompt_trap_benchmark_and_value_scale() -> None
         assert gt_res["passed_count"] == 10
         assert gt_res["failed_count"] == 0
         assert gt_res["total_abs_drift_cents"] == 0
-        assert gt_res["verification_tier"] == "tier2_boundary_swept"
+        assert gt_res["verification_tier"] == "tier3_lean4_proved"
         assert "HKRules.Kernel.ClaimAudit.whole_hkd_scale100_exact_iff" in gt_res["lean_theorems"]
         assert "HKRules.Kernel.ClaimAudit.batch_verification_tier_monotone_le_constituents" in gt_res["lean_theorems"]
-        # Issue #109: NAR1 calendar receipts are tier2 (Lean covers only the fee table); the rest stay tier3.
+        # Issue #143: NAR1 calendar receipts are proved in Lean too, so every finding is tier3.
         nar1_ids = {
             item["id"]
             for item in prompts
@@ -467,8 +467,7 @@ def test_hk_rules_audit_draft_10_prompt_trap_benchmark_and_value_scale() -> None
         }
         assert nar1_ids
         for f in gt_res["findings"]:
-            expected_tier = "tier2_boundary_swept" if f["claim_id"] in nar1_ids else "tier3_lean4_proved"
-            assert f["verification_tier"] == expected_tier, f["claim_id"]
+            assert f["verification_tier"] == "tier3_lean4_proved", f["claim_id"]
 
         # 3. All-Tier-3 batch with value_scale=100 stays at tier3_lean4_proved
         t3_scale_res = execute_tool(

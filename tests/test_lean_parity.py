@@ -258,11 +258,13 @@ def test_cap117_stamping_rollover_python_vs_lean_differential_parity() -> None:
 
 
 # Issue #143: every field of the `cap622_nar1` receipt that `hk-rules nar1-deadline` computes. Python alone adds
-# `rollover_trace` (1823 holiday names), `fact_provenance` and the holiday-coverage fields.
+# `rollover_trace` (1823 holiday names), `fact_provenance` and the holiday-coverage fields, and steps
+# `verification_tier` down outside the pinned holiday years (checked separately below).
 NAR1_DEADLINE_PARITY_KEYS = (
     "ok",
     "rule_id",
     "regime_applied",
+    "lean_theorems",
     "anchor_date",
     "submission_date",
     "raw_42d_due_date",
@@ -309,6 +311,9 @@ def test_cap622_nar1_deadline_python_vs_lean_differential_parity(monkeypatch: py
         ln_res = invoke_lean(lean_args)
         for k in NAR1_DEADLINE_PARITY_KEYS:
             assert py_res[k] == ln_res[k], f"NAR1 parity mismatch on {k} for {ctx}: py={py_res[k]!r} vs lean={ln_res[k]!r}"
+        assert ln_res["verification_tier"] == "tier3_lean4_proved", ctx
+        expected_py_tier = "tier3_lean4_proved" if py_res["holiday_coverage_complete"] else "tier1_official_vectors"
+        assert py_res["verification_tier"] == expected_py_tier, ctx
         return py_res
 
     d = dt.date.fromisoformat
@@ -2727,8 +2732,8 @@ def test_claim_audit_and_scenario_compare_python_vs_lean_parity() -> None:
         ln_res = _assert_claim_audit(batch_specs)
         assert ln_res["passed_count"] == exp_passed
         assert ln_res["total_abs_drift_cents"] == exp_drift
-        # Issue #109: cap622_nar1 receipt is tier2_boundary_swept, so batch tier steps down monotonically.
-        assert ln_res["verification_tier"] == "tier2_boundary_swept"
+        # Issue #143: every benchmark receipt (the cap622_nar1 one included) is tier3, so the batch stays tier3.
+        assert ln_res["verification_tier"] == "tier3_lean4_proved"
 
     # 2. Sub-dollar whole-HKD scale=100 remainder traps, non-cent drift_units isolation, missing fields & tier monotonicity
     edge_specs = [

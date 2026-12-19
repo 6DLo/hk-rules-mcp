@@ -2034,13 +2034,11 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                         fact_pin_for("facts/cap622_nar1_fees.json"),
                         fact_pin_for("facts/hk_public_holidays.json"),
                     ],
-                    # Issue #109: Lean covers only the band -> fee table; the 42-day due date, Saturday /
-                    # holiday / weather rollover and 3/6/9-month band selection run in Python only.
-                    "verification_tier": "tier2_boundary_swept",
-                    "verification_scope_note": (
-                        "Fee per delivery band is Lean-proved (tier3); the 42-day due date, rollovers and "
-                        "3/6/9-month band selection are Python-only, so this receipt is tier2_boundary_swept."
-                    ),
+                    # Issue #143: the 42-day due date, Saturday / holiday / weather rollover, unrolled
+                    # 3/6/9-month band selection and fee are proved in HKRules/Rules/Cap622/Nar1Deadline.lean
+                    # and parity-tested against `hk-rules nar1-deadline` (tests/test_lean_parity.py).
+                    "verification_tier": "tier3_lean4_proved",
+                    "lean_theorems": list(engine.NAR1_DEADLINE_LEAN_THEOREMS),
                 }
             )
             _apply_holiday_coverage_guard(res, (raw_due.year, eff_due.year), load_holiday_coverage_years())

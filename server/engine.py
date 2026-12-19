@@ -1437,6 +1437,21 @@ def eval_nar1(company_category: str, band_idx: int) -> dict[str, Any]:
     }
 
 
+# Issue #143: theorems cited by the Form NAR1 calendar receipt (`cap622_nar1` in `hk_deadline_penalty_eval`). They are
+# about `evalNar1Deadline?` in HKRules/Rules/Cap622/Nar1Deadline.lean, which computes every field that
+# `hk-rules nar1-deadline` returns (and cites in the same order).
+NAR1_DEADLINE_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap622.Nar1Deadline.nar1_effective_due_is_first_eligible_day",
+    "HKRules.Rules.Cap622.Nar1Deadline.nar1_saturday_day42_does_not_extend",
+    "HKRules.Rules.Cap622.Nar1Deadline.nar1_sunday_or_holiday_day42_rolls_to_next_eligible_day",
+    "HKRules.Rules.Cap622.Nar1Deadline.nar1_on_time_iff_band_zero",
+    "HKRules.Rules.Cap622.Nar1Deadline.nar1_band_monotone_in_submission",
+    "HKRules.Rules.Cap622.Nar1Deadline.nar1_fee_monotone_in_submission",
+    "HKRules.Rules.Cap622.Nar1Deadline.nar1_month_cutoffs_not_rolled",
+    "HKRules.Rules.Cap622.Nar1Deadline.nar1_2026_09_25_month3_cutoff_not_rolled_example",
+)
+
+
 def eval_stamping_30d(
     anchor_iso: str,
     submission_iso: str,

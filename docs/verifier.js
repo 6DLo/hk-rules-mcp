@@ -399,7 +399,7 @@ function evalDeadlineReceipt(regime, anchorRaw, subRaw, cat, weatherCsv) {
     const receipt = {
       tool: "hk_deadline_penalty_eval",
       rule_id: "cap622k.nar1.annual_return_fee",
-      verification_tier: coverageComplete ? "tier2_boundary_swept" : "tier1_official_vectors",
+      verification_tier: coverageComplete ? "tier3_lean4_proved" : "tier1_official_vectors",
       holiday_coverage_complete: coverageComplete,
       anchor_date: anchorIso,
       submission_date: subIso,

@@ -45,15 +45,36 @@ def test_residential_stamp_duty_stays_tier3() -> None:
     assert res["verification_tier"] == "tier3_lean4_proved"
 
 
-def test_nar1_calendar_receipt_is_tier2_but_band_lookup_stays_tier3() -> None:
+def test_nar1_calendar_receipt_is_tier3_with_its_own_theorems() -> None:
+    # Issue #143: the 42-day due date, rollovers, 3/6/9-month bands and fee are proved in Lean
+    # (HKRules/Rules/Cap622/Nar1Deadline.lean), so the calendar receipt is tier3 and cites those theorems only.
     res = execute_tool(
         "hk_deadline_penalty_eval",
         {"regime": "cap622_nar1", "anchor_date": "2026-05-02", "submission_date": "2026-06-15"},
     )
-    assert res["verification_tier"] == "tier2_boundary_swept"
-    assert "Python-only" in res["verification_scope_note"]
-    # The raw band -> fee table that Lean does model keeps its tier.
+    assert res["verification_tier"] == "tier3_lean4_proved"
+    assert "verification_scope_note" not in res
+    assert res["lean_theorems"] == list(engine.NAR1_DEADLINE_LEAN_THEOREMS)
+    for name in res["lean_theorems"]:
+        assert name.startswith("HKRules.Rules.Cap622.Nar1Deadline.nar1_"), name
+    assert res["lean_theorem_kinds"] == {
+        name: KERNEL_CHECKED_EXAMPLE if name.endswith("_example") else GENERAL_PROPERTY for name in res["lean_theorems"]
+    }
+    # The raw band -> fee table keeps its tier.
     assert engine.eval_nar1("private", 1)["verification_tier"] == "tier3_lean4_proved"
+
+
+def test_nar1_calendar_receipt_steps_down_outside_pinned_holiday_years() -> None:
+    # Issue #143 keeps the 1823 coverage guard: outside 2025-2027 the holiday list is not pinned, so the proved
+    # receipt steps down to tier1_official_vectors with a stale_weight_warning.
+    res = execute_tool(
+        "hk_deadline_penalty_eval",
+        {"regime": "cap622_nar1", "anchor_date": "2027-11-25", "submission_date": "2028-01-06"},
+    )
+    assert res["raw_42d_due_date"] == "2028-01-06"
+    assert res["holiday_coverage_complete"] is False
+    assert res["verification_tier"] == "tier1_official_vectors"
+    assert "2028" in res["stale_weight_warning"]
 
 
 # --- 2. Receipt proof classification -------------------------------------------------------------

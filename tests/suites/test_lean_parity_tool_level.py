@@ -15,7 +15,8 @@ and warnings) with the compiled Lean CLI, and add:
 
 Dates stay on or after 2025-02-26 and 468 week-end dates are Saturdays, so the assertions hold on
 `main` and with the open fail-closed / Saturday-validation changes. Fields whose labels are being
-revised separately (stock / lease / NAR1-calendar `verification_tier`) are compared on amounts only.
+revised separately (stock / lease `verification_tier`) are compared on amounts only. NAR1 calendar
+receipts are compared with their tier and theorem names (Tier 3 since issue #143).
 
 Skips without the Lean binary (`--fast`), and fails if `HK_RULES_REQUIRE_LEAN=1` (full `check.sh`).
 """
@@ -447,6 +448,7 @@ def test_nar1_deadline_receipts_through_execute_tool_match_lean(lean: Any) -> No
                 (
                     "ok",
                     "rule_id",
+                    "verification_tier",
                     "regime_applied",
                     "anchor_date",
                     "submission_date",
@@ -457,10 +459,13 @@ def test_nar1_deadline_receipts_through_execute_tool_match_lean(lean: Any) -> No
                     "fee_cents",
                     "fee_hkd",
                     "saturday_deadline_extends",
+                    "lean_theorems",
                 ),
                 ("nar1-deadline", category, anchor, submission, weather),
             )
             assert py["holiday_coverage_complete"] is True
+            assert py["verification_tier"] == TIER3
+            assert set(py["lean_theorem_kinds"]) == set(ln["lean_theorems"])
             bands_seen.add(py["delay_band_index"])
     assert bands_seen == {0, 1, 2, 3, 4}
 

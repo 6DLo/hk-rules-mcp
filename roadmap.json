@@ -402,20 +402,18 @@
       "cap": "Cap. 622 / 117",
       "effective": "2026",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4",
       "title_en": "NAR1 & 1823 Holiday Rollovers",
       "title_zh": "第 622 章 NAR1 限期與 1823 公眾假期順延",
-      "summary_en": "Calculates 42-day NAR1 deadlines (Saturday non-extension trap, 5 escalating fee tiers) and Cap. 117 30-day stamping limits across 51 1823 holidays.",
-      "summary_zh": "計算 NAR1 42 日限期（星期六不順延陷阱及五級遞增費用）及第 117 章 30 日打釐印期限，並按 51 個 1823 憲報假期順延。",
+      "summary_en": "Calculates 42-day NAR1 deadlines (Saturday non-extension trap, Sunday / holiday / severe-weather rollover, unrolled 3/6/9-month bands, 5 escalating fee tiers) and Cap. 117 30-day stamping limits across 51 1823 holidays, all proved in Lean 4.",
+      "summary_zh": "計算 NAR1 42 日限期（星期六不順延陷阱、星期日／假期／惡劣天氣順延、不順延的 3／6／9 個月界線及五級遞增費用）及第 117 章 30 日打釐印期限，並按 51 個 1823 憲報假期順延，全部以 Lean 4 證明。",
       "stages": {
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "ref_id": "ref-deadline",
       "tool": "deadline"
     },

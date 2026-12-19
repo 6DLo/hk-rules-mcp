@@ -1862,9 +1862,9 @@ def test_sync_1823_holidays_union_merge_and_idempotency(tmp_path: Path) -> None:
 
 def test_deadline_holiday_coverage_years_guard() -> None:
     # Covered year (2026): keeps its normal tier with holiday_coverage_complete=True
-    # (NAR1 calendar receipts are tier2_boundary_swept since issue #109).
+    # (NAR1 calendar receipts are tier3_lean4_proved since issue #143).
     for regime, anchor, sub, tier in (
-        ("cap622_nar1", "2026-05-02", "2026-06-15", "tier2_boundary_swept"),
+        ("cap622_nar1", "2026-05-02", "2026-06-15", "tier3_lean4_proved"),
         ("cap117_stamping_30d", "2026-05-07", "2026-06-06", "tier3_lean4_proved"),
     ):
         ok_res = execute_tool(
