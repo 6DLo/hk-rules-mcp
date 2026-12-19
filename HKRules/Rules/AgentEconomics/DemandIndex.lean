@@ -975,22 +975,28 @@ def fallbackCandidateSlugsByChapter (chapterId : String) : List String :=
   | "immd_pr_7yr" => ["hk_pr_eligibility_eval", "hk_immd_pr_eval", "hk_7yr_residence_eval"]
   | "hkex_ch14_notifiable" => ["hk_hkex_ch14_eval", "hk_notifiable_tx_eval"]
   | "cap622_sch3_reporting_exemption" => ["hk_sme_frs_eval", "hk_cap622_sch3_eval"]
-  | "hkex_ch14a_connected" => ["hk_hkex_ch14a_connected_eval", "hk_hkex_ch14a_eval", "hk_connected_tx_eval"]
+  | "hkex_ch14a_connected" => ["hk_hkex_ch14a_eval", "hk_connected_tx_eval"]
   | "cap571n_sfc_frr" => ["hk_cap571n_frr_eval"]
   | "cap282_ec_caps" => ["hk_cap282_ec_eval"]
-  | "cap622_consolidation_distributable" => ["hk_cap622_accounting_gates_eval", "hk_distributable_profits_eval"]
-  | "cap112_beps_hkmtt_2025" => ["hk_hkmtt_pillar2_eval", "hk_beps_pillar2_eval"]
-  | "cap380_pwif_exgratia" => ["hk_pwif_insolvency_eval", "hk_cap380_pwif_eval"]
-  | "hkma_mortgage_ltv_dsr" => ["hk_mortgage_ltv_dsr_eval", "hk_hkma_ltv_eval"]
+  | "cap622_consolidation_distributable" => ["hk_distributable_profits_eval"]
+  | "cap112_beps_hkmtt_2025" => ["hk_beps_pillar2_eval"]
+  | "cap380_pwif_exgratia" => ["hk_cap380_pwif_eval"]
+  | "hkma_mortgage_ltv_dsr" => ["hk_hkma_ltv_eval"]
   | "cap571d_pi_private_placement" => ["hk_professional_investor_eval"]
-  | "new_cies_2026" => ["hk_new_cies_eval", "hk_cies_30m_eval"]
-  | "cap91_legal_aid_means" => ["hk_legal_aid_means_eval", "hk_olas_slas_eval"]
+  | "new_cies_2026" => ["hk_cies_30m_eval"]
+  | "cap91_legal_aid_means" => ["hk_olas_slas_eval"]
+  | "sfc_takeovers_r26" => ["hk_sfc_takeovers_r26_eval", "hk_takeovers_code_eval", "hk_mandatory_offer_eval"]
+  | "cap571_part_xv_doi" => ["hk_cap571_doi_eval", "hk_disclosure_of_interests_eval", "hk_sfo_part15_eval"]
+  | "cap112_rd_patent_box" => ["hk_rd_patent_box_eval", "hk_rd_deduction_eval", "hk_patent_box_eval"]
+  | "cap57_sickness_maternity_paternity" => ["hk_sickness_parental_leave_eval", "hk_sickness_allowance_eval", "hk_maternity_leave_eval", "hk_paternity_leave_eval"]
+  | "cap619_competition_sme_gates" => ["hk_cap619_competition_eval", "hk_competition_sme_eval", "hk_cap619_conduct_eval"]
+  | "cap344_bmo_procurement" => ["hk_cap344_bmo_procurement_eval", "hk_bmo_procurement_eval", "hk_cap344_oc_eval"]
   | _ => []
 
 private def mkChapter (cid pillar cap title status : String) (slugs : List String) : RoadmapChapterSpec :=
   { chapterId := cid, pillar := pillar, cap := cap, titleEn := title, status := status, candidateSlugs := slugs }
 
-/-- Embedded 42-chapter `roadmap.json` catalog filtered against `defaultKnownToolNames`. -/
+/-- Embedded 49-chapter `roadmap.json` catalog filtered against `defaultKnownToolNames`. -/
 def defaultRoadmapCatalog : List RoadmapChapterSpec := [
   mkChapter "cap117_stamp" "property" "Cap. 117" "Stamp Duty (6.5% Residential, Scale 3, Stock & Lease)" "live" [],
   mkChapter "cap117_scale1" "property" "Cap. 117" "Stamp Duty Historical Scale 1 Part 2 (2013–2020)" "live" [],
@@ -1033,7 +1039,14 @@ def defaultRoadmapCatalog : List RoadmapChapterSpec := [
   mkChapter "hkma_mortgage_ltv_dsr" "public_gates" "HKMA / HKMC MIP" "HKMA 16 Oct 2024 Uniform 70% LTV / 50% DSR Gate & HKMC MIP 80%/90% High-LTV Notches" "live" ["hk_hkma_ltv_eval"],
   mkChapter "cap571d_pi_private_placement" "securities" "Cap. 571D / Cap. 32 Sch. 17" "Cap. 571D Professional Investor Portfolio Gates (HK$8M / HK$40M) & Cap. 32 Sch. 17 Private Placement Safe Harbours" "live" ["hk_professional_investor_eval"],
   mkChapter "new_cies_2026" "immigration" "New CIES" "New Capital Investment Entrant Scheme (New CIES) HK$30M Portfolio, Real-Estate Sub-Caps & 1 Mar 2026 FIHV Gates" "live" ["hk_cies_30m_eval"],
-  mkChapter "cap91_legal_aid_means" "public_gates" "Cap. 91 / Cap. 91B" "Cap. 91 & Cap. 91B Legal Aid Financial Eligibility (4 Dec 2026 HK$461,370 OLAS / HK$2,306,830 SLAS & Age-60 Disregard)" "live" ["hk_olas_slas_eval"]
+  mkChapter "cap91_legal_aid_means" "public_gates" "Cap. 91 / Cap. 91B" "Cap. 91 & Cap. 91B Legal Aid Financial Eligibility (4 Dec 2026 HK$461,370 OLAS / HK$2,306,830 SLAS & Age-60 Disregard)" "live" ["hk_olas_slas_eval"],
+  mkChapter "cap117_stock_lease" "property" "Cap. 117 Sch. 1 Heads 1(2) & 2" "Cap. 117 Stock Transfer (0.1% Per Note + HK$5) & Lease Term-Tier Stamp Duty" "live" [],
+  mkChapter "sfc_takeovers_r26" "securities" "SFC Takeovers Code r. 26.1" "SFC Takeovers Code Rule 26.1 Mandatory General Offer (30% Trigger & 2% 12-Month Creeper)" "unclaimed" ["hk_sfc_takeovers_r26_eval", "hk_takeovers_code_eval", "hk_mandatory_offer_eval"],
+  mkChapter "cap571_part_xv_doi" "securities" "Cap. 571 Pt. XV" "Cap. 571 Part XV Disclosure of Interests (5% Threshold, Whole-Pct Crossing & 1% Short Position)" "unclaimed" ["hk_cap571_doi_eval", "hk_disclosure_of_interests_eval", "hk_sfo_part15_eval"],
+  mkChapter "cap112_rd_patent_box" "tax" "Cap. 112 Sch. 45 & Sch. 17FD" "Cap. 112 Sch. 45 R&D Super-Deduction (300% / 200%) & Sch. 17FD 5% Patent Box Nexus Regime" "unclaimed" ["hk_rd_patent_box_eval", "hk_rd_deduction_eval", "hk_patent_box_eval"],
+  mkChapter "cap57_sickness_maternity_paternity" "employment" "Cap. 57 Pts. III, IIIA & V" "Cap. 57 Sickness Allowance (4-Day Gate & 120d Cap), 14-Week Maternity HK$80k Cap & 5-Day Paternity Pay" "unclaimed" ["hk_sickness_parental_leave_eval", "hk_sickness_allowance_eval", "hk_maternity_leave_eval", "hk_paternity_leave_eval"],
+  mkChapter "cap619_competition_sme_gates" "corporate" "Cap. 619 Sch. 1 ss. 5–6" "Cap. 619 Competition Ordinance Conduct Rule Turnover Safe Harbours (HK$200M / HK$40M) & s.93 Penalty Cap" "unclaimed" ["hk_cap619_competition_eval", "hk_competition_sme_eval", "hk_cap619_conduct_eval"],
+  mkChapter "cap344_bmo_procurement" "property" "Cap. 344" "Cap. 344 Building Management (13 Jul 2025) High-Value Tender, HK$30k/Flat Works & In-Person Quorum Gates" "unclaimed" ["hk_cap344_bmo_procurement_eval", "hk_bmo_procurement_eval", "hk_cap344_oc_eval"]
 ]
 
 /-! ## JSON Serialization & CLI Entry Points -/

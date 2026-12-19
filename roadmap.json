@@ -1035,6 +1035,216 @@
         "hk_olas_slas_eval"
       ],
       "mcp_tool": "hk_legal_aid_means_eval"
+    },
+    {
+      "id": "cap117_stock_lease",
+      "pillar": "property",
+      "cap": "Cap. 117 Sch. 1 Heads 1(2) & 2",
+      "effective": "2023-11-17",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "Cap. 117 Stock Transfer (0.1% Per Note + HK$5) & Lease Term-Tier Stamp Duty",
+      "title_zh": "《印花稅條例》港股成交單據（買賣雙方各 0.1% 加 HK$5）及租約年期級距印花稅",
+      "summary_en": "Computes Hong Kong stock contract-note duty (0.1% rounded up to HK$1 per note + HK$5 instrument) and lease duty across uncertain, <=1yr (0.25%), 1–3yr (0.5%), and >3yr (1.0%) tiers.",
+      "summary_zh": "計算港股買賣成交單據（每張 0.1% 進位至 HK$1 另加 HK$5 轉讓文書）及租約按不定期、1 年內（0.25%）、1 至 3 年（0.5%）與逾 3 年（1.0%）級距印花稅。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "lean4"
+      ],
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap117",
+      "mcp_tool": "hk_stamp_duty_eval"
+    },
+    {
+      "id": "sfc_takeovers_r26",
+      "pillar": "securities",
+      "cap": "SFC Takeovers Code r. 26.1",
+      "effective": "2001-10-19",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "SFC Takeovers Code Rule 26.1 Mandatory General Offer (30% Trigger & 2% 12-Month Creeper)",
+      "title_zh": "證監會《收購守則》規則 26.1 強制全面要約（30% 觸發點及 12 個月 2% 自由增購率）",
+      "summary_en": "Evaluates 30% concert-party voting-rights mandatory offer triggers, 30%–50% trailing 12-month lowest-percentage + 2% creeper ceilings, Note 11 disposal resets, and >50% unconditional control.",
+      "summary_zh": "評估一致行動人士 30% 投票權強制全面要約觸發點、30%–50% 區間過去 12 個月最低持股加 2% 自由增購上限、註 11 減持重設及逾 50% 無條件控制門檻。",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "trap_en": "LLMs measure the 2% 12-month creeper from current or year-start holdings instead of the trailing 12-month lowest concert-party voting percentage or misclassify 1-share crossings via floats.",
+      "trap_zh": "大模型常以現有或年初持股而非過去 12 個月最低一致行動持股計算 2% 自由增購率，或因浮點誤差誤判單股跨越門檻。",
+      "source_hint": "https://www.sfc.hk/en/Regulatory-functions/Corporates/Takeovers-and-mergers",
+      "candidate_slugs": [
+        "hk_sfc_takeovers_r26_eval",
+        "hk_takeovers_code_eval",
+        "hk_mandatory_offer_eval"
+      ]
+    },
+    {
+      "id": "cap571_part_xv_doi",
+      "pillar": "securities",
+      "cap": "Cap. 571 Pt. XV",
+      "effective": "2003-04-01",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "Cap. 571 Part XV Disclosure of Interests (5% Threshold, Whole-Pct Crossing & 1% Short Position)",
+      "title_zh": "第 571 章第 XV 部權益披露（5% 大股東門檻、整數百分點跨越及 1% 淡倉申報）",
+      "summary_en": "Evaluates 5% substantial-shareholder acquisition/cessation, truncated whole-percentage band crossings, non-netted 1% short-position gates, director Form 3A rules, and 3-business-day deadlines.",
+      "summary_zh": "以整數截斷法評估 5% 大股東權益取得與不再持有、整數百分點跨越、不可對銷之 1% 淡倉門檻、董事無門檻申報及 3 個營業日限期。",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "trap_en": "LLMs net long and short positions, round percentages instead of truncating to whole integer bands (5.1% to 5.9% needs no filing), or count calendar days instead of 3 HK business days.",
+      "trap_zh": "大模型常誤將好倉與淡倉對銷、四捨五入而非截斷整數百分點（5.1% 升至 5.9% 無須申報），或以日曆日代替 3 個香港營業日。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap571",
+      "candidate_slugs": [
+        "hk_cap571_doi_eval",
+        "hk_disclosure_of_interests_eval",
+        "hk_sfo_part15_eval"
+      ]
+    },
+    {
+      "id": "cap112_rd_patent_box",
+      "pillar": "tax",
+      "cap": "Cap. 112 Sch. 45 & Sch. 17FD",
+      "effective": "2024-07-05",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "Cap. 112 Sch. 45 R&D Super-Deduction (300% / 200%) & Sch. 17FD 5% Patent Box Nexus Regime",
+      "title_zh": "《稅務條例》附表 45 研發開支超級扣稅（300% / 200%）及附表 17FD 5%「專利盒」關聯比率",
+      "summary_en": "Computes Schedule 45 Type A (100%) vs. Type B (300% first HK$2M / 200% excess) R&D deductions, Schedule 17FD 5% Patent Box OECD nexus concessionary profits (30% uplift cap), and s.14(5) two-tier exclusion.",
+      "summary_zh": "計算附表 45 甲類（100%）與乙類（首 200 萬 300%／餘額 200%）研發扣稅、附表 17FD 5% 專利盒經合組織關聯分數（含 30% 上調上限）及第 14(5) 條兩級制互斥影響。",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "trap_en": "LLMs apply 300%/200% Type B rates to non-DLRI overseas contractors, omit the OECD R&D nexus fraction on 5% Patent Box profits, include trademarks, or stack two-tiered 8.25% rates with Sch. 17FD.",
+      "trap_zh": "大模型常誤將 300%/200% 乙類扣稅套用於境外非指定外判開支、漏乘專利盒研發關聯分數、誤納商標或同時套用 8.25% 兩級制利得稅。",
+      "source_hint": "https://www.ird.gov.hk/eng/tax/bus_patentbox.htm",
+      "candidate_slugs": [
+        "hk_rd_patent_box_eval",
+        "hk_rd_deduction_eval",
+        "hk_patent_box_eval"
+      ]
+    },
+    {
+      "id": "cap57_sickness_maternity_paternity",
+      "pillar": "employment",
+      "cap": "Cap. 57 Pts. III, IIIA & V",
+      "effective": "2020-12-11",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "Cap. 57 Sickness Allowance (4-Day Gate & 120d Cap), 14-Week Maternity HK$80k Cap & 5-Day Paternity Pay",
+      "title_zh": "《僱傭條例》疾病津貼（連續 4 日門檻及 120 日上限）、14 星期產假 HK$8 萬上限及 5 日侍產假五分之四薪酬",
+      "summary_en": "Computes 12-month 4/5ths ADW sickness allowance (2d/4d monthly accrual up to 120d, >=4 consecutive days gate), 14-week maternity pay with HK$80,000 weeks 11–14 RMLP cap, and 5-day paternity pay.",
+      "summary_zh": "按 12 個月平均每日工資五分之四計算疾病津貼（首年每月 2 日／其後 4 日至 120 日上限及連續 4 日門檻）、14 星期產假（第 11–14 週 HK$8 萬上限及政府發還）及 5 日侍產假薪酬。",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "trap_en": "LLMs pay statutory sickness allowance on 1–3 isolated sick days, cap all 14 maternity weeks at HK$80,000 instead of only weeks 11–14, or grant statutory leave pay below 40 weeks of continuous service.",
+      "trap_zh": "大模型常對少於連續 4 日病假發放法定疾病津貼、誤將 HK$8 萬上限套用於全部 14 星期產假而非僅第 11–14 週，或忽略產假／侍產假連續受僱滿 40 星期門檻。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap57",
+      "candidate_slugs": [
+        "hk_sickness_parental_leave_eval",
+        "hk_sickness_allowance_eval",
+        "hk_maternity_leave_eval",
+        "hk_paternity_leave_eval"
+      ]
+    },
+    {
+      "id": "cap619_competition_sme_gates",
+      "pillar": "corporate",
+      "cap": "Cap. 619 Sch. 1 ss. 5–6",
+      "effective": "2015-12-14",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "Cap. 619 Competition Ordinance Conduct Rule Turnover Safe Harbours (HK$200M / HK$40M) & s.93 Penalty Cap",
+      "title_zh": "第 619 章《競爭條例》第一及第二行為守則營業額安全港（HK$2 億／HK$4,000 萬）及第 93 條罰款上限",
+      "summary_en": "Evaluates Schedule 1 s.5 First Conduct Rule <=HK$200M combined-turnover exclusion (disqualified on Serious Anti-Competitive Conduct), s.6 Second Conduct Rule <=HK$40M exclusion, and s.93 10%x3yr HK penalty cap.",
+      "summary_zh": "評估附表 1 第 5 條第一行為守則 HK$2 億合併營業額豁免（嚴重反競爭行為不適用）、第 6 條第二行為守則 HK$4,000 萬豁免，以及第 93 條本地營業額 10% 最多 3 年罰款上限。",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "trap_en": "LLMs apply the HK$200M SME safe harbour to hardcore cartel price-fixing or bid-rigging (Serious Anti-Competitive Conduct), or confuse global turnover safe harbours with local HK turnover under s.93.",
+      "trap_zh": "大模型常誤將 HK$2 億安全港套用於合謀定價或圍標等嚴重反競爭行為，或混淆附表 1 全球總營業額與第 93 條香港本地營業額罰款基數。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap619",
+      "candidate_slugs": [
+        "hk_cap619_competition_eval",
+        "hk_competition_sme_eval",
+        "hk_cap619_conduct_eval"
+      ]
+    },
+    {
+      "id": "cap344_bmo_procurement",
+      "pillar": "property",
+      "cap": "Cap. 344",
+      "effective": "2025-07-13",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "Cap. 344 Building Management (13 Jul 2025) High-Value Tender, HK$30k/Flat Works & In-Person Quorum Gates",
+      "title_zh": "第 344 章《建築物管理條例》（2025 年 7 月新制）高價值採購招標、每戶 3 萬大型維修及親身投票門檻",
+      "summary_en": "Routes pre/post-2025-07-13 OC procurement across 3-year average expenditure reference amounts, Type 1 (>HK$200k) / Type 2 (>20%) tenders, >HK$30k/flat works with min(5%, 100) in-person voting, and >HK$500k audit gates.",
+      "summary_zh": "按 2025-07-13 新舊制評估法團過往 3 年平均開支參考金額、第 1 類（逾 20 萬）／第 2 類（逾 20%）高價值採購、每戶逾 3 萬大型維修親身投票門檻（5% 或 100 名業主取較少者）及 50 萬審計門檻。",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "trap_en": "LLMs apply the pre-2025-07-13 single-year budget rule instead of the 3-year average expenditure reference amount, miss the >HK$30,000/flat Large-Scale Maintenance category, or count proxies toward min(5%, 100) in-person votes.",
+      "trap_zh": "大模型常沿用 2025-07-13 前單一年度預算規則而非 3 年平均開支參考金額、漏判每戶逾 HK$3 萬大型維修類別，或誤將授權票計入親身投票最低門檻。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap344",
+      "candidate_slugs": [
+        "hk_cap344_bmo_procurement_eval",
+        "hk_bmo_procurement_eval",
+        "hk_cap344_oc_eval"
+      ]
     }
   ]
 }

@@ -40,11 +40,13 @@ def test_demand_index_zero_call_state() -> None:
         assert res["live_window"]["top_live_tools"] == []
         assert res["live_window"]["unmapped_unknown_calls"] == 0
         assert res["live_window"]["unmapped_unknown_slugs"] == []
-        assert res["roadmap_demand_ranking"] == []
+        assert len(res["roadmap_demand_ranking"]) == 6
+        assert all(r["status"] == "unclaimed" and r["observed_unfulfilled_calls"] == 0 for r in res["roadmap_demand_ranking"])
 
         res_live = execute_tool("hk_rules_demand_index", {"pillar": "all", "top_n": 10, "include_live": True})
         assert len(res_live["roadmap_demand_ranking"]) == 10
-        assert all(item["status"] == "live" for item in res_live["roadmap_demand_ranking"])
+        assert any(item["status"] == "live" for item in res_live["roadmap_demand_ranking"])
+        assert all(item["status"] in {"live", "unclaimed"} for item in res_live["roadmap_demand_ranking"])
     finally:
         TELEMETRY.reset()
         RATE_LIMITER.configure(limit_rpm=None)
@@ -78,14 +80,16 @@ def test_demand_index_ranks_wedges_exact_bps_and_include_live() -> None:
         ]
         assert res["live_window"]["unmapped_unknown_calls"] == 0
         assert res["live_window"]["unmapped_unknown_slugs"] == []
-        assert res["roadmap_demand_ranking"] == []
+        assert len(res["roadmap_demand_ranking"]) == 6
+        assert all(r["status"] == "unclaimed" and r["observed_unfulfilled_calls"] == 0 for r in res["roadmap_demand_ranking"])
 
         res_live = execute_tool("hk_rules_demand_index", {"pillar": "all", "top_n": 25, "include_live": True})
         assert res_live["roadmap_demand_ranking"][0]["chapter_id"] == "hkex_ch14a_connected"
         assert res_live["roadmap_demand_ranking"][0]["observed_unfulfilled_calls"] == 4
         assert res_live["roadmap_demand_ranking"][1]["chapter_id"] == "cap622_consolidation_distributable"
         assert res_live["roadmap_demand_ranking"][1]["observed_unfulfilled_calls"] == 2
-        assert all(r["status"] == "live" for r in res_live["roadmap_demand_ranking"])
+        assert any(r["status"] == "live" for r in res_live["roadmap_demand_ranking"])
+        assert all(r["status"] in {"live", "unclaimed"} for r in res_live["roadmap_demand_ranking"])
     finally:
         TELEMETRY.reset()
         RATE_LIMITER.configure(limit_rpm=None)
@@ -107,7 +111,8 @@ def test_demand_index_pillar_isolation_and_top_n_boundaries() -> None:
             client.post(f"/v1/eval/{slug}", json={})
 
         sec_res = execute_tool("hk_rules_demand_index", {"pillar": "securities", "top_n": 25})
-        assert sec_res["roadmap_demand_ranking"] == []
+        assert {r["chapter_id"] for r in sec_res["roadmap_demand_ranking"]} == {"cap571_part_xv_doi", "sfc_takeovers_r26"}
+        assert all(r["observed_unfulfilled_calls"] == 0 for r in sec_res["roadmap_demand_ranking"])
 
         sec_live_res = execute_tool(
             "hk_rules_demand_index",

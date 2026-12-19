@@ -52,6 +52,17 @@ CANDIDATE_SLUGS_BY_CHAPTER: dict[str, tuple[str, ...]] = {
     "cap571d_pi_private_placement": ("hk_professional_investor_eval",),
     "new_cies_2026": ("hk_cies_30m_eval",),
     "cap91_legal_aid_means": ("hk_olas_slas_eval",),
+    "sfc_takeovers_r26": ("hk_sfc_takeovers_r26_eval", "hk_takeovers_code_eval", "hk_mandatory_offer_eval"),
+    "cap571_part_xv_doi": ("hk_cap571_doi_eval", "hk_disclosure_of_interests_eval", "hk_sfo_part15_eval"),
+    "cap112_rd_patent_box": ("hk_rd_patent_box_eval", "hk_rd_deduction_eval", "hk_patent_box_eval"),
+    "cap57_sickness_maternity_paternity": (
+        "hk_sickness_parental_leave_eval",
+        "hk_sickness_allowance_eval",
+        "hk_maternity_leave_eval",
+        "hk_paternity_leave_eval",
+    ),
+    "cap619_competition_sme_gates": ("hk_cap619_competition_eval", "hk_competition_sme_eval", "hk_cap619_conduct_eval"),
+    "cap344_bmo_procurement": ("hk_cap344_bmo_procurement_eval", "hk_bmo_procurement_eval", "hk_cap344_oc_eval"),
 }
 
 _ROADMAP_CACHE_LOCK = threading.Lock()

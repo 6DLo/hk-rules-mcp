@@ -19,11 +19,17 @@
     "cap112_property_tax": {
       "lean_issue": 90
     },
+    "cap112_rd_patent_box": {
+      "issue": 150
+    },
     "cap112_ufe_2026": {
       "lean_issue": 93
     },
     "cap116_rates": {
       "lean_issue": 78
+    },
+    "cap117_stock_lease": {
+      "lean_issue": 144
     },
     "cap282_ec_caps": {
       "issue": 97
@@ -34,11 +40,17 @@
     "cap338_sct": {
       "lean_issue": 82
     },
+    "cap344_bmo_procurement": {
+      "issue": 153
+    },
     "cap380_pwif_exgratia": {
       "issue": 100
     },
     "cap485_mpf": {
       "lean_issue": 85
+    },
+    "cap571_part_xv_doi": {
+      "issue": 149
     },
     "cap571d_pi_private_placement": {
       "issue": 102
@@ -52,11 +64,20 @@
     "cap57_severance": {
       "lean_issue": 83
     },
+    "cap57_sickness_maternity_paternity": {
+      "issue": 151
+    },
+    "cap619_competition_sme_gates": {
+      "issue": 152
+    },
     "cap622_agm": {
       "lean_issue": 76
     },
     "cap622_consolidation_distributable": {
       "issue": 98
+    },
+    "cap622_deadlines": {
+      "lean_issue": 143
     },
     "cap622_sch3_reporting_exemption": {
       "lean_issue": 86
@@ -65,7 +86,8 @@
       "lean_issue": 80
     },
     "cap91_legal_aid_means": {
-      "issue": 104
+      "issue": 104,
+      "lean_issue": 147
     },
     "demand_index": {
       "lean_issue": 88
@@ -80,7 +102,8 @@
       "issue": 95
     },
     "hkma_mortgage_ltv_dsr": {
-      "issue": 101
+      "issue": 101,
+      "lean_issue": 145
     },
     "immd_pr_7yr": {
       "lean_issue": 79
@@ -92,7 +115,11 @@
       "lean_issue": 72
     },
     "new_cies_2026": {
-      "issue": 103
+      "issue": 103,
+      "lean_issue": 146
+    },
+    "sfc_takeovers_r26": {
+      "issue": 148
     }
   }
 }

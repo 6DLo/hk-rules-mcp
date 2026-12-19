@@ -59,6 +59,23 @@ EXPECTED_10_WAVE3_PYTHON_ISSUES: dict[str, int] = {
     "cap91_legal_aid_means": 104,
 }
 
+EXPECTED_5_WAVE4_LEAN_ISSUES: dict[str, int] = {
+    "cap622_deadlines": 143,
+    "cap117_stock_lease": 144,
+    "hkma_mortgage_ltv_dsr": 145,
+    "new_cies_2026": 146,
+    "cap91_legal_aid_means": 147,
+}
+
+EXPECTED_6_WAVE4_PYTHON_ISSUES: dict[str, int] = {
+    "sfc_takeovers_r26": 148,
+    "cap571_part_xv_doi": 149,
+    "cap112_rd_patent_box": 150,
+    "cap57_sickness_maternity_paternity": 151,
+    "cap619_competition_sme_gates": 152,
+    "cap344_bmo_procurement": 153,
+}
+
 
 def _extract_card_by_title(index_html: str, title_en: str) -> str:
     escaped_title = html.escape(title_en)
@@ -70,6 +87,8 @@ def _extract_card_by_title(index_html: str, title_en: str) -> str:
 
 def _build_full_current_and_wave3_roadmap(base_roadmap: dict[str, Any]) -> dict[str, Any]:
     wave_rm = copy.deepcopy(base_roadmap)
+    wave4_ids = set(EXPECTED_6_WAVE4_PYTHON_ISSUES) | {"cap117_stock_lease"}
+    wave_rm["modules"] = [m for m in wave_rm["modules"] if m["id"] not in wave4_ids]
     if not any(p["id"] == "agent_economics" for p in wave_rm["pillars"]):
         wave_rm["pillars"].append(
             {
@@ -173,14 +192,14 @@ def test_committed_roadmap_issues_overlay_maps_all_31_live_open_issues() -> None
     overlay_doc = json.loads((REPO_ROOT / "roadmap_issues.json").read_text(encoding="utf-8"))
     assert overlay_doc["schema_version"] == "1.0.0"
     issues_obj = overlay_doc["issues"]
-    assert len(issues_obj) == 31
+    assert len(issues_obj) == 39
 
     actual_lean_map = {mod_id: entry["lean_issue"] for mod_id, entry in issues_obj.items() if "lean_issue" in entry}
     actual_py_map = {mod_id: entry["issue"] for mod_id, entry in issues_obj.items() if "issue" in entry}
-    assert len(actual_lean_map) == 21
-    assert len(actual_py_map) == 10
-    assert actual_lean_map == EXPECTED_21_LEAN_ISSUES
-    assert actual_py_map == EXPECTED_10_WAVE3_PYTHON_ISSUES
+    assert len(actual_lean_map) == 26
+    assert len(actual_py_map) == 16
+    assert actual_lean_map == {**EXPECTED_21_LEAN_ISSUES, **EXPECTED_5_WAVE4_LEAN_ISSUES}
+    assert actual_py_map == {**EXPECTED_10_WAVE3_PYTHON_ISSUES, **EXPECTED_6_WAVE4_PYTHON_ISSUES}
 
     base_roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
     wave3_roadmap = _build_full_current_and_wave3_roadmap(base_roadmap)
@@ -449,13 +468,9 @@ def test_collect_backlog_specs_and_hygiene_validation(
     roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
     overlay = json.loads((REPO_ROOT / "roadmap_issues.json").read_text(encoding="utf-8"))
 
-    # With the 31-issue overlay, the 3 Tier 3 Wave 3 chapters are proved, while the 7 Tier 2 Wave 3 modules
-    # (6 Wave 3A + hkex_ch14a_connected) and cap622_deadlines (#109) expose their open lean4 track.
+    # With the 39-issue overlay, all Wave 3A/3B modules are Tier 3 and remaining Tier 2 Lean issues are mapped (#143/#144/#147).
     specs_with_overlay = sync_backlog.collect_backlog_specs(roadmap, overlay)
-    assert {(sp["module_id"], sp["track"]) for sp in specs_with_overlay} == {
-        ("cap622_deadlines", "lean4"),
-        ("cap91_legal_aid_means", "lean4"),
-    }
+    assert {(sp["module_id"], sp["track"]) for sp in specs_with_overlay} == set()
     for sp in specs_with_overlay:
         sync_backlog.validate_issue_spec_hygiene(sp)
 
@@ -844,13 +859,27 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert "Prove in Lean 4 ↗" not in card
         assert "Lean 4 #" not in card
 
-    for tier2_wave3_title, expected_tool in (
-        ("Cap. 91 & Cap. 91B Legal Aid Financial Eligibility (4 Dec 2026 HK$461,370 OLAS / HK$2,306,830 SLAS & Age-60 Disregard)", "hk_legal_aid_means_eval"),
+    for tier2_mapped_title, expected_tool, expected_lean_num in (
+        ("Cap. 117 Stock Transfer (0.1% Per Note + HK$5) & Lease Term-Tier Stamp Duty", "hk_stamp_duty_eval", 144),
+        ("Cap. 91 & Cap. 91B Legal Aid Financial Eligibility (4 Dec 2026 HK$461,370 OLAS / HK$2,306,830 SLAS & Age-60 Disregard)", "hk_legal_aid_means_eval", 147),
     ):
-        card = _extract_card_by_title(rendered_html, tier2_wave3_title)
+        card = _extract_card_by_title(rendered_html, tier2_mapped_title)
         assert "Live · Tier 2" in card
         assert f"MCP · {expected_tool}" in card
-        assert "Prove in Lean 4 ↗" in card
+        assert f"Lean 4 #{expected_lean_num} ↗" in card
+        assert "Prove in Lean 4 ↗" not in card
+
+    for wave4_open_title, expected_py_num in (
+        ("SFC Takeovers Code Rule 26.1 Mandatory General Offer (30% Trigger & 2% 12-Month Creeper)", 148),
+        ("Cap. 571 Part XV Disclosure of Interests (5% Threshold, Whole-Pct Crossing & 1% Short Position)", 149),
+        ("Cap. 112 Sch. 45 R&D Super-Deduction (300% / 200%) & Sch. 17FD 5% Patent Box Nexus Regime", 150),
+        ("Cap. 57 Sickness Allowance (4-Day Gate & 120d Cap), 14-Week Maternity HK$80k Cap & 5-Day Paternity Pay", 151),
+        ("Cap. 619 Competition Ordinance Conduct Rule Turnover Safe Harbours (HK$200M / HK$40M) & s.93 Penalty Cap", 152),
+        ("Cap. 344 Building Management (13 Jul 2025) High-Value Tender, HK$30k/Flat Works & In-Person Quorum Gates", 153),
+    ):
+        card = _extract_card_by_title(rendered_html, wave4_open_title)
+        assert f"Open · #{expected_py_num}" in card
+        assert f">Issue #{expected_py_num} ↗</a>" in card
 
     for issue_num in (95, 98, 99, 100, 101, 103, 104):
         assert f"Open · #{issue_num}" not in rendered_html
