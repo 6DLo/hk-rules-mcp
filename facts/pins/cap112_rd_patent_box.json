@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap112_rd_patent_box.json",
+  "upstream_url": "https://www.ird.gov.hk/eng/tax/bus_patentbox.htm",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-18",
+  "sha256": "7c22fa1628f5a4efd7cb7bfcdf31b835082055b34c92a67b96278adaf9d09594",
+  "bytes": 1402
+}

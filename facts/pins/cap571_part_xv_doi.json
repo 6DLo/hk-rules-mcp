@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap571_part_xv_doi.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap571",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-18",
+  "sha256": "c1f2b57daeeaf3dfcd806f39ccaa642ff49a0cbbe6b34f2dd0a0c95c3455c9ce",
+  "bytes": 1206
+}

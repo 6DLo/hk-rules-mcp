@@ -1,0 +1,183 @@
+{
+  "vectors": [
+    {
+      "id": "sfc_r26_synth_01_concert_party_aggregation_crosses_30pct",
+      "source_type": "clean_room_synthetic",
+      "summary": "Acquirer at 18% with concert parties holding 6% and 4.5% (28.5% collective) acquires 2% to reach 30.5%; crosses 30% trigger under Rule 26.1(b).",
+      "tool": "hk_sfc_takeovers_r26_eval",
+      "input": {
+        "transaction_date": "2026-12-18",
+        "total_voting_shares": 10000000,
+        "pre_tx_acquirer_voting_shares": 1800000,
+        "concert_party_member_shares": [600000, 450000],
+        "acquired_voting_shares": 200000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "sfc.takeovers_code.rule_26_1_mgo",
+        "verification_tier": "tier2_boundary_swept",
+        "schedule_regime": "2001-10-19_current",
+        "pre_band": "below_trigger_threshold",
+        "pre_collective_voting_shares": 2850000,
+        "post_collective_voting_shares": 3050000,
+        "pre_collective_bps": 2850,
+        "post_collective_bps": 3050,
+        "note_11_disposal_reset_active": false,
+        "raw_mgo_triggered": true,
+        "whitewash_waiver_granted": false,
+        "mandatory_offer_required": true,
+        "trigger_limb": "rule_26_1_ab_threshold_crossing",
+        "post_tx_over_50pct_unconditional": false,
+        "acquirer_individually_crossed_trigger": false,
+        "max_additional_shares_without_mgo": 149999
+      }
+    },
+    {
+      "id": "sfc_r26_synth_02_creeper_band_exact_2pct_safe",
+      "source_type": "clean_room_synthetic",
+      "summary": "Concert group holding 35.00% (no trailing disposal) acquires exact +2.00% (20,000 of 1,000,000 shares) to reach 37.00%; within 2% creeper allowance.",
+      "tool": "hk_sfc_takeovers_r26_eval",
+      "input": {
+        "transaction_date": "2026-12-18",
+        "total_voting_shares": 1000000,
+        "pre_tx_acquirer_voting_shares": 250000,
+        "pre_tx_concert_parties_voting_shares": 100000,
+        "acquired_voting_shares": 20000
+      },
+      "expect": {
+        "ok": true,
+        "schedule_regime": "2001-10-19_current",
+        "pre_band": "creeper_band_30_to_50pct",
+        "pre_collective_voting_shares": 350000,
+        "post_collective_voting_shares": 370000,
+        "effective_creeper_base_shares": 350000,
+        "creeper_increase_shares": 20000,
+        "note_11_disposal_reset_active": false,
+        "raw_mgo_triggered": false,
+        "mandatory_offer_required": false,
+        "trigger_limb": "none_within_creeper_allowance",
+        "max_additional_shares_without_mgo": 20000
+      }
+    },
+    {
+      "id": "sfc_r26_synth_03_creeper_band_2pct_plus_1_share_triggers",
+      "source_type": "clean_room_synthetic",
+      "summary": "Concert group holding 35.00% acquires 20,001 of 1,000,000 shares (+2.0001%); exceeds 2% trailing 12-month creeper ceiling by 1 share and triggers MGO.",
+      "tool": "hk_sfc_takeovers_r26_eval",
+      "input": {
+        "transaction_date": "2026-12-18",
+        "total_voting_shares": 1000000,
+        "pre_tx_acquirer_voting_shares": 350000,
+        "acquired_voting_shares": 20001
+      },
+      "expect": {
+        "ok": true,
+        "schedule_regime": "2001-10-19_current",
+        "pre_band": "creeper_band_30_to_50pct",
+        "effective_creeper_base_shares": 350000,
+        "creeper_increase_shares": 20001,
+        "raw_mgo_triggered": true,
+        "mandatory_offer_required": true,
+        "trigger_limb": "rule_26_1_cd_2pct_12m_creeper",
+        "max_additional_shares_without_mgo": 20000
+      }
+    },
+    {
+      "id": "sfc_r26_synth_04_note_11_disposal_reset_in_30_to_50_band",
+      "source_type": "clean_room_synthetic",
+      "summary": "Holder sold down from 40% to 34% trailing 12m low, rebuilt to 35%, then acquires +1.5% to 36.5%; +2.5% over 34% Note 11 base triggers creeper MGO.",
+      "tool": "hk_sfc_takeovers_r26_eval",
+      "input": {
+        "transaction_date": "2026-12-18",
+        "total_voting_shares": 1000000,
+        "pre_tx_acquirer_voting_shares": 350000,
+        "trailing_12m_lowest_collective_voting_shares": 340000,
+        "acquired_voting_shares": 15000
+      },
+      "expect": {
+        "ok": true,
+        "pre_band": "creeper_band_30_to_50pct",
+        "pre_collective_voting_shares": 350000,
+        "post_collective_voting_shares": 365000,
+        "effective_creeper_base_shares": 340000,
+        "creeper_increase_shares": 25000,
+        "note_11_disposal_reset_active": true,
+        "raw_mgo_triggered": true,
+        "mandatory_offer_required": true,
+        "trigger_limb": "rule_26_1_cd_2pct_12m_creeper",
+        "max_additional_shares_without_mgo": 10000
+      }
+    },
+    {
+      "id": "sfc_r26_synth_05_over_50pct_unconditional_control_freedom",
+      "source_type": "clean_room_synthetic",
+      "summary": "Controller holding 500,001 of 1,000,000 shares (50% + 1 share) acquires another 100,000 shares (10%); unrestricted above 50% voting control.",
+      "tool": "hk_sfc_takeovers_r26_eval",
+      "input": {
+        "transaction_date": "2026-12-18",
+        "total_voting_shares": 1000000,
+        "pre_tx_acquirer_voting_shares": 500001,
+        "acquired_voting_shares": 100000
+      },
+      "expect": {
+        "ok": true,
+        "pre_band": "over_50pct_unconditional_control",
+        "pre_collective_voting_shares": 500001,
+        "post_collective_voting_shares": 600001,
+        "note_11_disposal_reset_active": false,
+        "raw_mgo_triggered": false,
+        "mandatory_offer_required": false,
+        "trigger_limb": "none_over_50pct_control",
+        "post_tx_over_50pct_unconditional": true,
+        "max_additional_shares_without_mgo": 499999
+      }
+    },
+    {
+      "id": "sfc_r26_synth_06_whitewash_waiver_dispenses_mandatory_offer",
+      "source_type": "clean_room_synthetic",
+      "summary": "Subscriber rises from 10% to 45% with independent shareholder approval and SFC Executive Note 1 whitewash waiver; raw trigger true, MGO dispensed.",
+      "tool": "hk_sfc_takeovers_r26_eval",
+      "input": {
+        "transaction_date": "2026-12-18",
+        "total_voting_shares": 10000000,
+        "pre_tx_acquirer_voting_shares": 1000000,
+        "acquired_voting_shares": 3500000,
+        "whitewash_waiver_granted": true
+      },
+      "expect": {
+        "ok": true,
+        "pre_band": "below_trigger_threshold",
+        "pre_collective_bps": 1000,
+        "post_collective_bps": 4500,
+        "raw_mgo_triggered": true,
+        "whitewash_waiver_granted": true,
+        "mandatory_offer_required": false,
+        "trigger_limb": "rule_26_1_ab_threshold_crossing",
+        "acquirer_individually_crossed_trigger": true
+      }
+    },
+    {
+      "id": "sfc_r26_synth_07_pre_2001_10_19_historical_35pct_5pct_regime",
+      "source_type": "clean_room_synthetic",
+      "summary": "Historical transaction on 2001-10-18 where 36% holder acquires +5.00% (50,000 of 1,000,000 shares) to 41%; safe under pre-cutoff 35%/5% creeper regime.",
+      "tool": "hk_sfc_takeovers_r26_eval",
+      "input": {
+        "transaction_date": "2001-10-18",
+        "total_voting_shares": 1000000,
+        "pre_tx_acquirer_voting_shares": 360000,
+        "acquired_voting_shares": 50000
+      },
+      "expect": {
+        "ok": true,
+        "schedule_regime": "pre_2001-10-19",
+        "pre_band": "creeper_band_35_to_50pct",
+        "effective_creeper_base_shares": 360000,
+        "creeper_increase_shares": 50000,
+        "raw_mgo_triggered": false,
+        "mandatory_offer_required": false,
+        "trigger_limb": "none_within_creeper_allowance",
+        "max_additional_shares_without_mgo": 50000
+      }
+    }
+  ]
+}

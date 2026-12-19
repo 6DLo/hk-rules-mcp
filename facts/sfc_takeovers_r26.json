@@ -1,0 +1,21 @@
+{
+  "module": "sfc_takeovers_r26",
+  "rule_ref": "HK SFC Code on Takeovers and Mergers r. 26.1 (Notes 1, 6, 11)",
+  "effective_cutoff_date": "2001-10-19",
+  "default_transaction_date": "2026-12-18",
+  "max_concert_party_members": 50,
+  "regimes": {
+    "2001-10-19_current": {
+      "trigger_pct": 30,
+      "creeper_pct": 2,
+      "creeper_window_months": 12,
+      "unconditional_control_gt_pct": 50
+    },
+    "pre_2001-10-19": {
+      "trigger_pct": 35,
+      "creeper_pct": 5,
+      "creeper_window_months": 12,
+      "unconditional_control_gt_pct": 50
+    }
+  }
+}

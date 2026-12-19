@@ -1,0 +1,223 @@
+{
+  "vectors": [
+    {
+      "id": "cap571_doi_synth_01_corp_4_9_to_5_0_across_easter_holidays",
+      "source_type": "clean_room_synthetic",
+      "summary": "Corporate holder rises 4.9%->5.0% on Thu 2026-04-02; triggers Form_2 acquired_5pct_notifiable_interest with 3-business-day deadline 2026-04-10 skipping 5 Easter/Ching Ming non-business days.",
+      "tool": "hk_cap571_doi_eval",
+      "input": {
+        "relevant_event_date": "2026-04-02",
+        "holder_capacity": "substantial_shareholder",
+        "holder_entity_type": "corporate",
+        "issued_voting_shares": 1000000,
+        "pre_long_shares": 49000,
+        "post_long_shares": 50000
+      },
+      "expect": {
+        "rule_id": "sfo.cap571.part_xv_disclosure_of_interests",
+        "verification_tier": "tier2_boundary_swept",
+        "pre_long_pct_band": 4,
+        "post_long_pct_band": 5,
+        "pre_is_substantial": false,
+        "post_is_substantial": true,
+        "long_trigger_reasons": [
+          "acquired_5pct_notifiable_interest"
+        ],
+        "short_trigger_reasons": [],
+        "long_disclosure_required": true,
+        "short_disclosure_required": false,
+        "filing_required": true,
+        "di_form": "Form_2",
+        "business_days_window": 3,
+        "filing_deadline_date": "2026-04-10",
+        "skipped_non_business_days": [
+          "2026-04-03",
+          "2026-04-04",
+          "2026-04-05",
+          "2026-04-06",
+          "2026-04-07"
+        ],
+        "holiday_coverage_complete": true
+      }
+    },
+    {
+      "id": "cap571_doi_synth_02_intra_band_5_1_to_5_9_no_filing",
+      "source_type": "clean_room_synthetic",
+      "summary": "Corporate substantial shareholder buys from 5.1% to 5.9% (51,000->59,000 of 1,000,000); truncated band stays 5->5 so zero filing is triggered.",
+      "tool": "hk_cap571_doi_eval",
+      "input": {
+        "relevant_event_date": "2026-06-15",
+        "holder_capacity": "substantial_shareholder",
+        "holder_entity_type": "corporate",
+        "issued_voting_shares": 1000000,
+        "pre_long_shares": 51000,
+        "post_long_shares": 59000
+      },
+      "expect": {
+        "pre_long_pct_band": 5,
+        "post_long_pct_band": 5,
+        "pre_is_substantial": true,
+        "post_is_substantial": true,
+        "long_trigger_reasons": [],
+        "short_trigger_reasons": [],
+        "filing_required": false,
+        "di_form": "Form_2",
+        "business_days_window": 3,
+        "filing_deadline_date": "2026-06-18"
+      }
+    },
+    {
+      "id": "cap571_doi_synth_03_whole_pct_crossing_5_9_to_6_0_triggers",
+      "source_type": "clean_room_synthetic",
+      "summary": "Corporate substantial shareholder buys from 5.9% to 6.0% (59,000->60,000 of 1,000,000) on Wed 2026-06-17; crosses truncated band 5->6 and skips Fri 2026-06-19 Tuen Ng + weekend to 2026-06-23.",
+      "tool": "hk_cap571_doi_eval",
+      "input": {
+        "relevant_event_date": "2026-06-17",
+        "holder_capacity": "substantial_shareholder",
+        "holder_entity_type": "corporate",
+        "issued_voting_shares": 1000000,
+        "pre_long_shares": 59000,
+        "post_long_shares": 60000
+      },
+      "expect": {
+        "pre_long_pct_band": 5,
+        "post_long_pct_band": 6,
+        "long_trigger_reasons": [
+          "crossed_whole_pct_long_band"
+        ],
+        "filing_required": true,
+        "di_form": "Form_2",
+        "filing_deadline_date": "2026-06-23",
+        "skipped_non_business_days": [
+          "2026-06-19",
+          "2026-06-20",
+          "2026-06-21"
+        ]
+      }
+    },
+    {
+      "id": "cap571_doi_synth_04_non_netted_6pct_long_with_1_2pct_short",
+      "source_type": "clean_room_synthetic",
+      "summary": "6.0% long holder opens 1.2% short position (0->12,000 short); zero-netting keeps long at 6% (not 4.8%) and triggers came_to_have_1pct_short_position on Form_2.",
+      "tool": "hk_cap571_doi_eval",
+      "input": {
+        "relevant_event_date": "2026-09-07",
+        "holder_capacity": "substantial_shareholder",
+        "holder_entity_type": "corporate",
+        "issued_voting_shares": 1000000,
+        "pre_long_shares": 60000,
+        "post_long_shares": 60000,
+        "pre_short_shares": 0,
+        "post_short_shares": 12000
+      },
+      "expect": {
+        "long_short_netting_prohibited": true,
+        "post_long_pct_band": 6,
+        "post_short_pct_band": 1,
+        "post_is_substantial": true,
+        "pre_has_notifiable_short": false,
+        "post_has_notifiable_short": true,
+        "long_trigger_reasons": [],
+        "short_trigger_reasons": [
+          "came_to_have_1pct_short_position"
+        ],
+        "long_disclosure_required": false,
+        "short_disclosure_required": true,
+        "filing_required": true,
+        "di_form": "Form_2",
+        "filing_deadline_date": "2026-09-10"
+      }
+    },
+    {
+      "id": "cap571_doi_synth_05_sub5pct_long_with_2_5pct_short_no_filing",
+      "source_type": "clean_room_synthetic",
+      "summary": "Non-substantial holder at 4.9% long opens 2.5% short (0->25,000 short); under s.313(5)/s.315(3) short positions are non-notifiable without a >=5% long interest.",
+      "tool": "hk_cap571_doi_eval",
+      "input": {
+        "relevant_event_date": "2026-09-07",
+        "holder_capacity": "substantial_shareholder",
+        "holder_entity_type": "corporate",
+        "issued_voting_shares": 1000000,
+        "pre_long_shares": 49000,
+        "post_long_shares": 49000,
+        "pre_short_shares": 0,
+        "post_short_shares": 25000
+      },
+      "expect": {
+        "post_is_substantial": false,
+        "post_short_pct_band": 2,
+        "post_has_notifiable_short": false,
+        "long_trigger_reasons": [],
+        "short_trigger_reasons": [],
+        "filing_required": false
+      }
+    },
+    {
+      "id": "cap571_doi_synth_06_director_form3a_unrestricted_0_01pct",
+      "source_type": "clean_room_synthetic",
+      "summary": "Director acquires 0.01% voting shares (0->100 of 1,000,000) on 2026-10-16; Divisions 7-9 impose no 5% floor, routing Form_3A with 3-business-day deadline 2026-10-22 skipping weekend + 2026-10-19.",
+      "tool": "hk_cap571_doi_eval",
+      "input": {
+        "relevant_event_date": "2026-10-16",
+        "holder_capacity": "director_or_chief_executive",
+        "holder_entity_type": "individual",
+        "issued_voting_shares": 1000000,
+        "pre_long_shares": 0,
+        "post_long_shares": 100
+      },
+      "expect": {
+        "pre_long_pct_band": 0,
+        "post_long_pct_band": 0,
+        "post_is_substantial": false,
+        "long_trigger_reasons": [
+          "director_long_interest_change"
+        ],
+        "short_trigger_reasons": [],
+        "filing_required": true,
+        "di_form": "Form_3A",
+        "business_days_window": 3,
+        "filing_deadline_date": "2026-10-22",
+        "skipped_non_business_days": [
+          "2026-10-17",
+          "2026-10-18",
+          "2026-10-19"
+        ]
+      }
+    },
+    {
+      "id": "cap571_doi_synth_07_initial_10bd_individual_form1_across_new_year",
+      "source_type": "clean_room_synthetic",
+      "summary": "Individual holds 7.5% long + 1.5% short on listing date Thu 2026-12-24 (initial notification); triggers Form_1 with 10-business-day deadline 2027-01-11 skipping Christmas, New Year, and weekends.",
+      "tool": "hk_cap571_doi_eval",
+      "input": {
+        "relevant_event_date": "2026-12-24",
+        "holder_capacity": "substantial_shareholder",
+        "holder_entity_type": "individual",
+        "is_initial_notification": true,
+        "issued_voting_shares": 1000000,
+        "pre_long_shares": 0,
+        "post_long_shares": 75000,
+        "pre_short_shares": 0,
+        "post_short_shares": 15000
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "post_long_pct_band": 7,
+        "post_short_pct_band": 1,
+        "long_trigger_reasons": [
+          "initial_5pct_notifiable_interest"
+        ],
+        "short_trigger_reasons": [
+          "initial_1pct_short_position"
+        ],
+        "long_disclosure_required": true,
+        "short_disclosure_required": true,
+        "filing_required": true,
+        "di_form": "Form_1",
+        "business_days_window": 10,
+        "filing_deadline_date": "2027-01-11",
+        "holiday_coverage_complete": true
+      }
+    }
+  ]
+}

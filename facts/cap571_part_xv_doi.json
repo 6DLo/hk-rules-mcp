@@ -1,0 +1,37 @@
+{
+  "dataset_id": "hksar-cap571-part-xv-disclosure-of-interests",
+  "ordinance": "Cap. 571 Part XV (s.310, s.313, s.315, s.325, s.341, s.347, s.348)",
+  "source_provider": "Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap571",
+  "retrieved_date": "2026-12-18",
+  "effective_date": "2003-04-01",
+  "substantial_shareholder_long_threshold_pct": 5,
+  "short_position_threshold_pct": 1,
+  "short_position_requires_substantial_long": true,
+  "long_short_netting_prohibited": true,
+  "percentage_scale": 100,
+  "whole_percentage_band_truncation": "floor(shares * 100 / issued_voting_shares)",
+  "standard_filing_business_days": 3,
+  "initial_notification_business_days": 10,
+  "standard_filing_sections": [
+    "s.325(1)(a)",
+    "s.348(1)(a)"
+  ],
+  "initial_notification_sections": [
+    "s.325(2)",
+    "s.348(2)"
+  ],
+  "holder_capacities": [
+    "substantial_shareholder",
+    "director_or_chief_executive"
+  ],
+  "holder_entity_types": [
+    "corporate",
+    "individual"
+  ],
+  "di_forms": {
+    "substantial_shareholder_individual": "Form_1",
+    "substantial_shareholder_corporate": "Form_2",
+    "director_or_chief_executive": "Form_3A"
+  }
+}

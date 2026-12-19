@@ -1,0 +1,50 @@
+{
+  "dataset_id": "labour-cap57-sickness-maternity-paternity",
+  "ordinance": "Employment Ordinance (Cap. 57) Parts III, IIIA, V",
+  "source_provider": "Department of Justice & Labour Department, HKSAR Government",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap57",
+  "retrieved_date": "2026-12-18",
+  "daily_pay_fraction_numerator": 4,
+  "daily_pay_fraction_denominator": 5,
+  "adw_default_period_calendar_days": 365,
+  "adw_max_period_calendar_days": 366,
+  "sickness_allowance": {
+    "accrual_initial_tier_months": 12,
+    "accrual_first_12_months_days_per_month": 2,
+    "accrual_after_12_months_days_per_month": 4,
+    "category_1_max_days": 36,
+    "category_2_max_days": 84,
+    "total_accumulation_cap_days": 120,
+    "min_consecutive_sickness_days": 4,
+    "pregnancy_exception_min_days": 1
+  },
+  "maternity_leave": {
+    "paid_service_gate_weeks": 40,
+    "cutoff_14_week_regime_date": "2020-12-11",
+    "post_2020_12_11": {
+      "effective_from": "2020-12-11",
+      "total_weeks": 14,
+      "total_days": 98,
+      "weeks_1_to_10_days": 70,
+      "weeks_11_to_14_days": 28,
+      "weeks_11_to_14_cap_cents": 8000000,
+      "rmlp_reimbursement_enabled": true
+    },
+    "pre_2020_12_11": {
+      "effective_to": "2020-12-10",
+      "total_weeks": 10,
+      "total_days": 70,
+      "weeks_1_to_10_days": 70,
+      "weeks_11_to_14_days": 0,
+      "weeks_11_to_14_cap_cents": 0,
+      "rmlp_reimbursement_enabled": false
+    }
+  },
+  "paternity_leave": {
+    "paid_service_gate_weeks": 40,
+    "commencement_floor_date": "2015-02-27",
+    "cutoff_5_days_date": "2019-01-18",
+    "post_2019_01_18_days": 5,
+    "2015_02_27_to_2019_01_17_days": 3
+  }
+}

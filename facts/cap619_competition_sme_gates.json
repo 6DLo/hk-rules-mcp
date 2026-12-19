@@ -1,0 +1,22 @@
+{
+  "dataset_id": "hksar-cap619-conduct-safe-harbours-and-s93-cap",
+  "ordinance": "Cap. 619 ss. 2(1), 6, 21, 93(3)-(4) & Schedule 1 ss. 5-6",
+  "source_provider": "Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap619",
+  "retrieved_date": "2026-12-18",
+  "conduct_rules_commencement_date": "2015-12-14",
+  "sch1_s5_fcr_combined_global_turnover_ceiling_cents": 20000000000,
+  "sch1_s6_scr_global_turnover_ceiling_cents": 4000000000,
+  "serious_anti_competitive_conduct_categories": [
+    "price_fixing",
+    "market_sharing",
+    "output_restriction",
+    "bid_rigging"
+  ],
+  "s93_annual_hk_local_turnover_rate_numerator": 10,
+  "s93_annual_hk_local_turnover_rate_denominator": 100,
+  "s93_annual_hk_local_turnover_rate_bps": 1000,
+  "s93_max_infringement_financial_years": 3,
+  "max_undertakings": 50,
+  "max_hk_turnover_years": 15
+}

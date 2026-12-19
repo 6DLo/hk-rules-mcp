@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap57_sickness_maternity_paternity.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap57",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-18",
+  "sha256": "4e42a78cdc1740ffbab02a4afe33c397026ddbddf0ca4f6afb6c436a4c7aadab",
+  "bytes": 1673
+}

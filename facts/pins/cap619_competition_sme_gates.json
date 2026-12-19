@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap619_competition_sme_gates.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap619",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-18",
+  "sha256": "642bf7f022e5fe800f9f5e67e1431c17e40ae46ac8e8d16aa4107e07c8aab203",
+  "bytes": 894
+}

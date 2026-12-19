@@ -20,7 +20,8 @@
       "lean_issue": 90
     },
     "cap112_rd_patent_box": {
-      "issue": 150
+      "issue": 150,
+      "lean_issue": 163
     },
     "cap112_ufe_2026": {
       "lean_issue": 93
@@ -41,7 +42,8 @@
       "lean_issue": 82
     },
     "cap344_bmo_procurement": {
-      "issue": 153
+      "issue": 153,
+      "lean_issue": 162
     },
     "cap380_pwif_exgratia": {
       "issue": 100
@@ -50,7 +52,8 @@
       "lean_issue": 85
     },
     "cap571_part_xv_doi": {
-      "issue": 149
+      "issue": 149,
+      "lean_issue": 180
     },
     "cap571d_pi_private_placement": {
       "issue": 102
@@ -65,10 +68,12 @@
       "lean_issue": 83
     },
     "cap57_sickness_maternity_paternity": {
-      "issue": 151
+      "issue": 151,
+      "lean_issue": 161
     },
     "cap619_competition_sme_gates": {
-      "issue": 152
+      "issue": 152,
+      "lean_issue": 180
     },
     "cap622_agm": {
       "lean_issue": 76
@@ -119,7 +124,8 @@
       "lean_issue": 146
     },
     "sfc_takeovers_r26": {
-      "issue": 148
+      "issue": 148,
+      "lean_issue": 180
     }
   }
 }

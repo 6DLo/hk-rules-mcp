@@ -1,0 +1,183 @@
+{
+  "vectors": [
+    {
+      "id": "rd_pb_synth_01_mixed_sch45_type_b_type_a_and_subsidised_exclusion",
+      "source_type": "clean_room_synthetic",
+      "summary": "YoA 2025/26 mixed R&D: HK$5M Type B direct HK R&D -> HK$12M deduction (HK$2M*3 + HK$3M*2), HK$3M Type A overseas non-DLRI R&D -> HK$3M (100%), HK$500k subsidised excluded -> HK$15M total.",
+      "tool": "hk_rd_patent_box_eval",
+      "input": {
+        "year_of_assessment_start": 2025,
+        "entity_type": "corporation",
+        "type_b_hk_direct_or_dlri_rd_cents": 500000000,
+        "type_a_other_qualifying_rd_cents": 300000000,
+        "non_qualifying_or_subsidised_rd_cents": 50000000,
+        "patent_box_elected": false
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "ird.cap112.sch45_rd_and_sch17fd_patent_box",
+        "verification_tier": "tier2_boundary_swept",
+        "type_b_tier1_cents": 200000000,
+        "type_b_excess_cents": 300000000,
+        "type_b_deduction_cents": 1200000000,
+        "type_b_extra_super_deduction_cents": 700000000,
+        "type_a_deduction_cents": 300000000,
+        "non_qualifying_excluded_rd_cents": 50000000,
+        "total_sch45_rd_deduction_cents": 1500000000,
+        "patent_box_active": false,
+        "two_tiered_disqualified_by_s14_5": false
+      }
+    },
+    {
+      "id": "rd_pb_synth_02_sch17fd_partial_oecd_nexus_52pct_uplift",
+      "source_type": "clean_room_synthetic",
+      "summary": "YoA 2025/26 Sch. 17FD Patent Box: HK$10M patent profit, EE=HK$4M, NE=HK$6M (TE=HK$10M) -> 30% uplift gives 5200 bps (52% = HK$5.2M at 5%, 48% = HK$4.8M at 16.5%) -> HK$1,052,000 tax.",
+      "tool": "hk_rd_patent_box_eval",
+      "input": {
+        "year_of_assessment_start": 2025,
+        "entity_type": "corporation",
+        "patent_box_elected": true,
+        "ip_asset_type": "patent",
+        "eligible_ip_assessable_profits_cents": 1000000000,
+        "nexus_eligible_rd_expenditure_cents": 400000000,
+        "nexus_non_eligible_expenditure_cents": 600000000,
+        "other_non_ip_assessable_profits_cents": 0,
+        "two_tiered_otherwise_available": true
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "ird.cap112.sch45_rd_and_sch17fd_patent_box",
+        "verification_tier": "tier2_boundary_swept",
+        "yoa_patent_box_in_force": true,
+        "ip_asset_qualifies": true,
+        "trademark_or_ineligible_ip_excluded": false,
+        "patent_box_active": true,
+        "nexus_uplift_capped_at_100pct": false,
+        "nexus_ratio_bps": 5200,
+        "concessionary_ip_profits_cents": 520000000,
+        "standard_rate_ip_profits_cents": 480000000,
+        "two_tiered_disqualified_by_s14_5": true,
+        "baseline_no_patent_box_tax_cents": 148500000,
+        "effective_profits_tax_cents": 105200000,
+        "patent_box_net_tax_saving_vs_baseline_cents": 43300000
+      }
+    },
+    {
+      "id": "rd_pb_synth_03_nexus_uplift_capped_at_100pct_software_ip",
+      "source_type": "clean_room_synthetic",
+      "summary": "YoA 2024/25 copyrighted software Patent Box: HK$20M IP profit, EE=HK$8M, NE=HK$2M -> 8M*1.3=10.4M >= 10M TE caps OECD nexus at 100% (10000 bps) -> full HK$20M taxed at 5% = HK$1M.",
+      "tool": "hk_rd_patent_box_eval",
+      "input": {
+        "year_of_assessment_start": 2024,
+        "entity_type": "corporation",
+        "patent_box_elected": true,
+        "ip_asset_type": "copyrighted_software",
+        "eligible_ip_assessable_profits_cents": 2000000000,
+        "nexus_eligible_rd_expenditure_cents": 800000000,
+        "nexus_non_eligible_expenditure_cents": 200000000,
+        "other_non_ip_assessable_profits_cents": 0,
+        "two_tiered_otherwise_available": true
+      },
+      "expect": {
+        "ok": true,
+        "ip_asset_qualifies": true,
+        "patent_box_active": true,
+        "nexus_uplift_capped_at_100pct": true,
+        "nexus_ratio_bps": 10000,
+        "concessionary_ip_profits_cents": 2000000000,
+        "standard_rate_ip_profits_cents": 0,
+        "two_tiered_disqualified_by_s14_5": true,
+        "baseline_no_patent_box_tax_cents": 313500000,
+        "effective_profits_tax_cents": 100000000,
+        "patent_box_net_tax_saving_vs_baseline_cents": 213500000
+      }
+    },
+    {
+      "id": "rd_pb_synth_04_trademark_disqualified_preserves_two_tiered",
+      "source_type": "clean_room_synthetic",
+      "summary": "YoA 2025/26 trademark IP excluded from Sch. 17FD: patent_box_active=false, concessionary_ip_profits_cents=0, and two-tiered 8.25% first HK$2M rate stays intact (HK$660k tax on HK$5M).",
+      "tool": "hk_rd_patent_box_eval",
+      "input": {
+        "year_of_assessment_start": 2025,
+        "entity_type": "corporation",
+        "patent_box_elected": true,
+        "ip_asset_type": "trademark",
+        "eligible_ip_assessable_profits_cents": 500000000,
+        "nexus_eligible_rd_expenditure_cents": 500000000,
+        "nexus_non_eligible_expenditure_cents": 0,
+        "two_tiered_otherwise_available": true
+      },
+      "expect": {
+        "ok": true,
+        "yoa_patent_box_in_force": true,
+        "ip_asset_qualifies": false,
+        "trademark_or_ineligible_ip_excluded": true,
+        "patent_box_active": false,
+        "concessionary_ip_profits_cents": 0,
+        "standard_rate_ip_profits_cents": 500000000,
+        "two_tiered_disqualified_by_s14_5": false,
+        "baseline_no_patent_box_tax_cents": 66000000,
+        "effective_profits_tax_cents": 66000000,
+        "patent_box_net_tax_saving_vs_baseline_cents": 0
+      }
+    },
+    {
+      "id": "rd_pb_synth_05_s14_5_two_tiered_exclusion_trap_negative_saving",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 112 s.14(5) trap: electing Patent Box on HK$500k low-nexus IP (EE=HK$100k, NE=HK$900k -> 13%) + HK$2M non-IP profit forfeits 8.25% band, costing HK$157,525 MORE tax than baseline.",
+      "tool": "hk_rd_patent_box_eval",
+      "input": {
+        "year_of_assessment_start": 2025,
+        "entity_type": "corporation",
+        "patent_box_elected": true,
+        "ip_asset_type": "patent",
+        "eligible_ip_assessable_profits_cents": 50000000,
+        "nexus_eligible_rd_expenditure_cents": 10000000,
+        "nexus_non_eligible_expenditure_cents": 90000000,
+        "other_non_ip_assessable_profits_cents": 200000000,
+        "two_tiered_otherwise_available": true
+      },
+      "expect": {
+        "ok": true,
+        "patent_box_active": true,
+        "nexus_uplift_capped_at_100pct": false,
+        "nexus_ratio_bps": 1300,
+        "concessionary_ip_profits_cents": 6500000,
+        "standard_rate_ip_profits_cents": 43500000,
+        "total_assessable_profits_cents": 250000000,
+        "two_tiered_disqualified_by_s14_5": true,
+        "baseline_no_patent_box_tax_cents": 24750000,
+        "effective_profits_tax_cents": 40502500,
+        "patent_box_net_tax_saving_vs_baseline_cents": -15752500
+      }
+    },
+    {
+      "id": "rd_pb_synth_06_pre_2023_yoa_2022_patent_box_not_in_force",
+      "source_type": "clean_room_synthetic",
+      "summary": "Pre-2023 cutoff (YoA 2022/23 unincorporated): Sch. 45 HK$2M Type B R&D still gets 300% (HK$6M), while Sch. 17FD Patent Box is not yet in force -> 7.5%/15% two-tiered baseline applies.",
+      "tool": "hk_rd_patent_box_eval",
+      "input": {
+        "year_of_assessment_start": 2022,
+        "entity_type": "unincorporated",
+        "type_b_hk_direct_or_dlri_rd_cents": 200000000,
+        "patent_box_elected": true,
+        "ip_asset_type": "plant_variety_right",
+        "eligible_ip_assessable_profits_cents": 400000000,
+        "nexus_eligible_rd_expenditure_cents": 400000000,
+        "two_tiered_otherwise_available": true
+      },
+      "expect": {
+        "ok": true,
+        "type_b_deduction_cents": 600000000,
+        "yoa_patent_box_in_force": false,
+        "ip_asset_qualifies": true,
+        "patent_box_active": false,
+        "concessionary_ip_profits_cents": 0,
+        "two_tiered_disqualified_by_s14_5": false,
+        "baseline_no_patent_box_tax_cents": 45000000,
+        "effective_profits_tax_cents": 45000000,
+        "patent_box_net_tax_saving_vs_baseline_cents": 0
+      }
+    }
+  ]
+}

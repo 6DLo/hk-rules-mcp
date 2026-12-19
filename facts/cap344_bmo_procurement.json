@@ -1,0 +1,33 @@
+{
+  "dataset_id": "had-cap344-bmo-2025-procurement-quorum",
+  "ordinance": "Building Management Ordinance (Cap. 344) ss. 20A, 27 & Schs. 6A-6C",
+  "source_provider": "Department of Justice & Home Affairs Department, HKSAR Government",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap344",
+  "retrieved_date": "2026-12-18",
+  "amendment_commencement_date": "2025-07-13",
+  "tender_thresholds": {
+    "three_tender_floor_cents": 1000000,
+    "three_tender_min_count": 3,
+    "five_tender_floor_cents": 20000000,
+    "five_tender_min_count": 5
+  },
+  "high_value_reference": {
+    "twenty_pct_denominator_multiplier": 5,
+    "max_lookback_financial_years": 3
+  },
+  "large_scale_maintenance": {
+    "per_flat_threshold_cents": 3000000,
+    "in_person_voting_pct_numerator": 5,
+    "in_person_voting_pct_denominator": 100,
+    "in_person_voting_cap_owners": 100,
+    "eligible_subject": "building_maintenance_or_works"
+  },
+  "general_meeting_quorum": {
+    "quorum_pct_numerator": 10,
+    "quorum_pct_denominator": 100
+  },
+  "cpa_audit_gates": {
+    "post_2025_income_or_expenditure_floor_cents": 50000000,
+    "pre_2025_flats_floor": 50
+  }
+}

@@ -1,0 +1,193 @@
+{
+  "vectors": [
+    {
+      "id": "cap619_synth_01_fcr_non_sacc_vertical_3_smes_180m_excluded",
+      "source_type": "clean_room_synthetic",
+      "summary": "Non-SACC vertical agreement among 3 SMEs with combined global turnover HK$180M (<=HK$200M): excluded from First Conduct Rule under Sch. 1 s.5; active s.93 penalty HK$0.",
+      "tool": "hk_cap619_competition_eval",
+      "input": {
+        "conduct_date": "2026-12-18",
+        "conduct_rule": "first_conduct_rule",
+        "undertaking_global_turnovers_cents": [
+          9000000000,
+          5500000000,
+          3500000000
+        ],
+        "serious_anti_competitive_conduct": "none",
+        "hk_local_annual_turnovers_cents": [
+          6000000000,
+          6500000000
+        ]
+      },
+      "expect": {
+        "rule_id": "compcomm.cap619.conduct_safe_harbours_and_s93_cap",
+        "verification_tier": "tier2_boundary_swept",
+        "in_force": true,
+        "conduct_rules_in_force": true,
+        "combined_global_turnover_cents": 18000000000,
+        "subject_global_turnover_cents": 9000000000,
+        "fcr_turnover_within_200m": true,
+        "fcr_sacc_disqualified": false,
+        "fcr_excluded_by_sch1_s5": true,
+        "scr_turnover_within_40m": false,
+        "scr_excluded_by_sch1_s6": false,
+        "s93_raw_10pct_3yr_ceiling_cents": 1250000000,
+        "s93_max_pecuniary_penalty_cents": 0
+      }
+    },
+    {
+      "id": "cap619_synth_02_fcr_micro_cartel_15m_bid_rigging_sacc_disqualified",
+      "source_type": "clean_room_synthetic",
+      "summary": "Bid-rigging agreement between 2 micro-enterprises (combined HK$15M): disqualified from Sch. 1 s.5 safe harbour by s.2(1) SACC; s.93 10% HK local turnover penalty cap active (HK$1.7M).",
+      "tool": "hk_cap619_competition_eval",
+      "input": {
+        "conduct_date": "2026-12-18",
+        "conduct_rule": "first_conduct_rule",
+        "undertaking_global_turnovers_cents": [
+          900000000,
+          600000000
+        ],
+        "serious_anti_competitive_conduct": "bid_rigging",
+        "hk_local_annual_turnovers_cents": [
+          800000000,
+          900000000
+        ]
+      },
+      "expect": {
+        "rule_id": "compcomm.cap619.conduct_safe_harbours_and_s93_cap",
+        "verification_tier": "tier2_boundary_swept",
+        "combined_global_turnover_cents": 1500000000,
+        "fcr_turnover_within_200m": true,
+        "fcr_sacc_disqualified": true,
+        "fcr_excluded_by_sch1_s5": false,
+        "s93_raw_10pct_3yr_ceiling_cents": 170000000,
+        "s93_max_pecuniary_penalty_cents": 170000000
+      }
+    },
+    {
+      "id": "cap619_synth_03_global_250m_group_trap_vs_hk_local_30m_2yr_s93_base",
+      "source_type": "clean_room_synthetic",
+      "summary": "Multinational group global turnover HK$250M (>HK$200M Sch. 1 s.5 gate) with HK$30M/yr HK local turnover over 2 years: s.93(3)-(4) 10% cap applies to HK local turnover only (HK$6M).",
+      "tool": "hk_cap619_competition_eval",
+      "input": {
+        "conduct_date": "2026-12-18",
+        "conduct_rule": "first_conduct_rule",
+        "undertaking_global_turnovers_cents": [
+          22000000000,
+          3000000000
+        ],
+        "serious_anti_competitive_conduct": "none",
+        "hk_local_annual_turnovers_cents": [
+          3000000000,
+          3000000000
+        ]
+      },
+      "expect": {
+        "rule_id": "compcomm.cap619.conduct_safe_harbours_and_s93_cap",
+        "verification_tier": "tier2_boundary_swept",
+        "combined_global_turnover_cents": 25000000000,
+        "fcr_turnover_within_200m": false,
+        "fcr_sacc_disqualified": false,
+        "fcr_excluded_by_sch1_s5": false,
+        "infringement_years_count": 2,
+        "s93_selected_hk_turnovers_cents": [
+          3000000000,
+          3000000000
+        ],
+        "s93_max_pecuniary_penalty_cents": 600000000
+      }
+    },
+    {
+      "id": "cap619_synth_04_scr_exact_40m_safe_harbour_excluded",
+      "source_type": "clean_room_synthetic",
+      "summary": "Second Conduct Rule assessment for undertaking at exact HK$40M global turnover ceiling: excluded under Sch. 1 s.6 conduct of lesser significance; s.93 max penalty HK$0.",
+      "tool": "hk_cap619_competition_eval",
+      "input": {
+        "conduct_date": "2026-12-18",
+        "conduct_rule": "second_conduct_rule",
+        "undertaking_global_turnovers_cents": [
+          4000000000
+        ],
+        "hk_local_annual_turnovers_cents": [
+          3800000000
+        ]
+      },
+      "expect": {
+        "rule_id": "compcomm.cap619.conduct_safe_harbours_and_s93_cap",
+        "verification_tier": "tier2_boundary_swept",
+        "subject_global_turnover_cents": 4000000000,
+        "scr_turnover_within_40m": true,
+        "scr_excluded_by_sch1_s6": true,
+        "s93_raw_10pct_3yr_ceiling_cents": 380000000,
+        "s93_max_pecuniary_penalty_cents": 0
+      }
+    },
+    {
+      "id": "cap619_synth_05_scr_40m_plus_1_cent_cliff_triggers_s93",
+      "source_type": "clean_room_synthetic",
+      "summary": "Second Conduct Rule +1 cent cliff at HK$40,000,000.01 global turnover: breaches Sch. 1 s.6 HK$40M safe harbour and activates s.93 10% HK local turnover penalty ceiling (HK$3.8M).",
+      "tool": "hk_cap619_competition_eval",
+      "input": {
+        "conduct_date": "2026-12-18",
+        "conduct_rule": "second_conduct_rule",
+        "undertaking_global_turnovers_cents": [
+          4000000001
+        ],
+        "hk_local_annual_turnovers_cents": [
+          3800000000
+        ]
+      },
+      "expect": {
+        "rule_id": "compcomm.cap619.conduct_safe_harbours_and_s93_cap",
+        "verification_tier": "tier2_boundary_swept",
+        "subject_global_turnover_cents": 4000000001,
+        "scr_turnover_within_40m": false,
+        "scr_excluded_by_sch1_s6": false,
+        "s93_raw_10pct_3yr_ceiling_cents": 380000000,
+        "s93_max_pecuniary_penalty_cents": 380000000
+      }
+    },
+    {
+      "id": "cap619_synth_06_s93_3_b_five_year_cartel_top_3_hk_turnover_years",
+      "source_type": "clean_room_synthetic",
+      "summary": "5-year price-fixing infringement with HK$50M, HK$110M, HK$70M, HK$130M, HK$90M annual HK local turnovers: s.93(3)(b) selects top 3 years (HK$130M, HK$110M, HK$90M) -> HK$33M cap.",
+      "tool": "hk_cap619_competition_eval",
+      "input": {
+        "conduct_date": "2026-12-18",
+        "conduct_rule": "both",
+        "undertaking_global_turnovers_cents": [
+          12000000000,
+          14000000000
+        ],
+        "serious_anti_competitive_conduct": "price_fixing",
+        "hk_local_annual_turnovers_cents": [
+          5000000000,
+          11000000000,
+          7000000000,
+          13000000000,
+          9000000000
+        ]
+      },
+      "expect": {
+        "rule_id": "compcomm.cap619.conduct_safe_harbours_and_s93_cap",
+        "verification_tier": "tier2_boundary_swept",
+        "combined_global_turnover_cents": 26000000000,
+        "fcr_sacc_disqualified": true,
+        "fcr_excluded_by_sch1_s5": false,
+        "scr_excluded_by_sch1_s6": false,
+        "infringement_years_count": 5,
+        "s93_selected_hk_turnovers_cents": [
+          13000000000,
+          11000000000,
+          9000000000
+        ],
+        "s93_max_penalty_per_selected_year_cents": [
+          1300000000,
+          1100000000,
+          900000000
+        ],
+        "s93_max_pecuniary_penalty_cents": 3300000000
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "dataset_id": "hksar-cap112-sch45-rd-sch17fd-patent-box",
+  "ordinance": "Inland Revenue Ordinance (Cap. 112) s.14(1), s.14(5), ss.14AAA-14AAC, s.16B, Sch. 8, Sch. 17FD & Sch. 45",
+  "source_provider": "HKSAR Inland Revenue Department & Department of Justice",
+  "upstream_url": "https://www.ird.gov.hk/eng/tax/bus_patentbox.htm",
+  "retrieved_date": "2026-12-18",
+  "bps_denominator": 10000,
+  "schedule_45_rd_deduction": {
+    "effective_from_yoa_start": 2018,
+    "effective_date": "2018-04-01",
+    "type_a_multiplier": 1,
+    "type_b_tier1_cap_cents": 200000000,
+    "type_b_tier1_multiplier": 3,
+    "type_b_excess_multiplier": 2
+  },
+  "schedule_17fd_patent_box": {
+    "gazetted_date": "2024-07-05",
+    "effective_from_yoa_start": 2023,
+    "concessionary_rate_bps": 500,
+    "nexus_uplift_numerator": 130,
+    "nexus_uplift_denominator": 100,
+    "eligible_ip_asset_types": [
+      "patent",
+      "plant_variety_right",
+      "copyrighted_software"
+    ],
+    "ineligible_ip_asset_types": [
+      "trademark",
+      "other_ineligible_ip"
+    ],
+    "disqualifies_two_tiered_rates_under_s14_5": true
+  },
+  "profits_tax_rates": {
+    "two_tiered_first_band_cap_cents": 200000000,
+    "corporation": {
+      "standard_rate_bps": 1650,
+      "two_tiered_first_band_bps": 825
+    },
+    "unincorporated": {
+      "standard_rate_bps": 1500,
+      "two_tiered_first_band_bps": 750
+    }
+  }
+}

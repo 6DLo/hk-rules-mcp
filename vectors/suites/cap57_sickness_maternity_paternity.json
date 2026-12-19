@@ -1,0 +1,193 @@
+{
+  "vectors": [
+    {
+      "id": "cap57_leave_synth_01_high_earner_14wk_maternity_80k_cap_rmlp",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$150k/m earner (HK$1.8M/365d, ADW HK$4,931.50) on 14w maternity leave (2026-05-01): w1-10 uncapped HK$276,164.38 + w11-14 capped HK$80,000 RMLP = HK$356,164.38.",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {
+        "leave_type": "maternity",
+        "leave_commencement_date": "2026-05-01",
+        "total_wages_12m_cents": 180000000,
+        "period_calendar_days": 365,
+        "continuous_employment_weeks": 104
+      },
+      "expect": {
+        "rule_id": "labour.cap57.sickness_maternity_paternity_pay",
+        "verification_tier": "tier2_boundary_swept",
+        "schedule_regime": "post_2020-12-11_14_weeks",
+        "average_daily_wage_cents": 493150,
+        "daily_four_fifths_adw_cents": 394520,
+        "is_14_week_regime": true,
+        "service_40w_satisfied": true,
+        "paid_leave_eligible": true,
+        "paid_days": 98,
+        "unpaid_leave_entitlement_days": 0,
+        "weeks_1_to_10_days": 70,
+        "weeks_11_to_14_days": 28,
+        "weeks_1_to_10_pay_cents": 27616438,
+        "weeks_11_to_14_uncapped_cents": 11046575,
+        "weeks_11_to_14_capped_pay_cents": 8000000,
+        "weeks_11_to_14_80k_cap_applied": true,
+        "total_statutory_pay_cents": 35616438,
+        "employer_net_cost_cents": 27616438,
+        "rmlp_government_reimbursement_cents": 8000000
+      }
+    },
+    {
+      "id": "cap57_leave_synth_02a_three_isolated_sick_days_below_s33_gate",
+      "source_type": "clean_room_synthetic",
+      "summary": "3 consecutive non-pregnancy sick days (ADW HK$1,000, 18 completed months = 48 accrued days): fails Cap. 57 s.33(3) 4-consecutive-day gate -> HK$0 statutory sickness pay.",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {
+        "leave_type": "sickness",
+        "leave_commencement_date": "2026-06-10",
+        "total_wages_12m_cents": 36500000,
+        "period_calendar_days": 365,
+        "completed_continuous_months": 18,
+        "leave_days_requested": 3,
+        "is_pregnancy_related_sickness": false
+      },
+      "expect": {
+        "rule_id": "labour.cap57.sickness_maternity_paternity_pay",
+        "verification_tier": "tier2_boundary_swept",
+        "schedule_regime": "cap57_part_v_sickness",
+        "average_daily_wage_cents": 100000,
+        "daily_four_fifths_adw_cents": 80000,
+        "gross_accrued_sickness_days": 48,
+        "available_sickness_balance": 48,
+        "cat1_balance_days": 36,
+        "cat2_balance_days": 12,
+        "four_day_gate_satisfied": false,
+        "paid_leave_eligible": false,
+        "paid_days": 0,
+        "remaining_sickness_balance_days": 48,
+        "total_statutory_pay_cents": 0,
+        "employer_net_cost_cents": 0,
+        "rmlp_government_reimbursement_cents": 0
+      }
+    },
+    {
+      "id": "cap57_leave_synth_02b_two_pregnancy_checkup_sick_days_s33_3c_exempt",
+      "source_type": "clean_room_synthetic",
+      "summary": "2 pregnancy-checkup sick days (is_pregnancy_related_sickness=true, ADW HK$1,000): exempt from 4-day gate under Cap. 57 s.33(3C) -> 2 days paid at 4/5 ADW = HK$1,600.",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {
+        "leave_type": "sickness",
+        "leave_commencement_date": "2026-06-15",
+        "total_wages_12m_cents": 36500000,
+        "period_calendar_days": 365,
+        "completed_continuous_months": 18,
+        "leave_days_requested": 2,
+        "is_pregnancy_related_sickness": true
+      },
+      "expect": {
+        "rule_id": "labour.cap57.sickness_maternity_paternity_pay",
+        "verification_tier": "tier2_boundary_swept",
+        "schedule_regime": "cap57_part_v_sickness",
+        "average_daily_wage_cents": 100000,
+        "daily_four_fifths_adw_cents": 80000,
+        "available_sickness_balance": 48,
+        "four_day_gate_satisfied": true,
+        "paid_leave_eligible": true,
+        "paid_days": 2,
+        "remaining_sickness_balance_days": 46,
+        "total_statutory_pay_cents": 160000,
+        "employer_net_cost_cents": 160000,
+        "rmlp_government_reimbursement_cents": 0
+      }
+    },
+    {
+      "id": "cap57_leave_synth_03_six_sick_days_with_30d_excluded_period_adw",
+      "source_type": "clean_room_synthetic",
+      "summary": "6 consecutive sick days with 30 excluded days & HK$6,000 excluded wages subtracted from HK$341k/365d -> HK$335k/335d (ADW HK$1,000); 6 days at 4/5 ADW = HK$4,800.",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {
+        "leave_type": "sickness",
+        "leave_commencement_date": "2026-08-01",
+        "total_wages_12m_cents": 34100000,
+        "excluded_wages_12m_cents": 600000,
+        "period_calendar_days": 365,
+        "excluded_days_12m": 30,
+        "completed_continuous_months": 10,
+        "prior_used_paid_sickness_days": 4,
+        "leave_days_requested": 6
+      },
+      "expect": {
+        "rule_id": "labour.cap57.sickness_maternity_paternity_pay",
+        "verification_tier": "tier2_boundary_swept",
+        "counted_wages_cents": 33500000,
+        "counted_days": 335,
+        "average_daily_wage_cents": 100000,
+        "daily_four_fifths_adw_cents": 80000,
+        "gross_accrued_sickness_days": 20,
+        "available_sickness_balance": 16,
+        "cat1_balance_days": 16,
+        "cat2_balance_days": 0,
+        "four_day_gate_satisfied": true,
+        "paid_leave_eligible": true,
+        "paid_days": 6,
+        "remaining_sickness_balance_days": 10,
+        "total_statutory_pay_cents": 480000,
+        "employer_net_cost_cents": 480000
+      }
+    },
+    {
+      "id": "cap57_leave_synth_04_maternity_39_weeks_service_unpaid_98_days",
+      "source_type": "clean_room_synthetic",
+      "summary": "39 weeks continuous service before 2026-09-01 maternity leave (< 40-week paid gate): 98 unpaid maternity leave days preserved, HK$0 statutory maternity pay.",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {
+        "leave_type": "maternity",
+        "leave_commencement_date": "2026-09-01",
+        "total_wages_12m_cents": 48000000,
+        "period_calendar_days": 365,
+        "continuous_employment_weeks": 39
+      },
+      "expect": {
+        "rule_id": "labour.cap57.sickness_maternity_paternity_pay",
+        "verification_tier": "tier2_boundary_swept",
+        "schedule_regime": "post_2020-12-11_14_weeks",
+        "service_40w_satisfied": false,
+        "paid_leave_eligible": false,
+        "paid_days": 0,
+        "unpaid_leave_entitlement_days": 98,
+        "weeks_1_to_10_pay_cents": 0,
+        "weeks_11_to_14_uncapped_cents": 0,
+        "weeks_11_to_14_capped_pay_cents": 0,
+        "weeks_11_to_14_80k_cap_applied": false,
+        "total_statutory_pay_cents": 0,
+        "employer_net_cost_cents": 0,
+        "rmlp_government_reimbursement_cents": 0
+      }
+    },
+    {
+      "id": "cap57_leave_synth_05_five_day_paternity_leave_four_fifths_adw",
+      "source_type": "clean_room_synthetic",
+      "summary": "5-day paternity leave commencing 2026-10-12 (60w continuous service, HK$547.5k/365d -> ADW HK$1,500): 5 days paid at 4/5 ADW (HK$1,200/d) = HK$6,000 uncapped.",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {
+        "leave_type": "paternity",
+        "leave_commencement_date": "2026-10-12",
+        "total_wages_12m_cents": 54750000,
+        "period_calendar_days": 365,
+        "continuous_employment_weeks": 60
+      },
+      "expect": {
+        "rule_id": "labour.cap57.sickness_maternity_paternity_pay",
+        "verification_tier": "tier2_boundary_swept",
+        "schedule_regime": "post_2019-01-18_5_days",
+        "average_daily_wage_cents": 150000,
+        "daily_four_fifths_adw_cents": 120000,
+        "statutory_max_days": 5,
+        "service_40w_satisfied": true,
+        "paid_leave_eligible": true,
+        "paid_days": 5,
+        "unpaid_leave_entitlement_days": 0,
+        "total_statutory_pay_cents": 600000,
+        "employer_net_cost_cents": 600000,
+        "rmlp_government_reimbursement_cents": 0
+      }
+    }
+  ]
+}
