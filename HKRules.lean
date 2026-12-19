@@ -25,6 +25,7 @@ import HKRules.Rules.Cap622.AgmDeadline
 import HKRules.Rules.HousingAuthority.Eligibility2026
 import HKRules.Rules.Cap57.SeveranceLsp
 import HKRules.Rules.Cap57.LeaveAndSmw
+import HKRules.Rules.Cap57.SicknessParentalLeave
 import HKRules.Rules.SFC.FrrCapital
 import HKRules.Rules.Cap282.EmployeesComp
 import HKRules.Rules.SFC.PiPrivatePlacement
