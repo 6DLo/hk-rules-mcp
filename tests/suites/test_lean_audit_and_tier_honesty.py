@@ -22,7 +22,9 @@ from server.mcp_server import execute_tool  # noqa: E402
 
 
 @pytest.mark.parametrize(("kind", "extra"), (("stock", 0), ("lease", 2)))
-def test_stock_and_lease_duty_are_tier2_without_unrelated_theorems(kind: str, extra: int) -> None:
+def test_stock_and_lease_duty_are_tier3_with_their_own_theorems(kind: str, extra: int) -> None:
+    # Issue #144: stock and lease duty are proved in Lean, so they are tier3 again, and they cite only
+    # Cap. 117 stock / lease theorems (not unrelated ones such as Money.mulRatioCeilDollar_whole_dollar).
     res = execute_tool(
         "hk_stamp_duty_eval",
         {
@@ -32,9 +34,13 @@ def test_stock_and_lease_duty_are_tier2_without_unrelated_theorems(kind: str, ex
             "secondary_cents_or_band": extra,
         },
     )
-    assert res["verification_tier"] == "tier2_boundary_swept"
-    assert res["lean_theorems"] == []
-    assert "lean_theorem_kinds" not in res
+    assert res["verification_tier"] == "tier3_lean4_proved"
+    assert res["lean_theorems"]
+    for name in res["lean_theorems"]:
+        assert name.startswith("HKRules.Rules.Cap117.StampDuty."), name
+        assert kind in name.rsplit(".", 1)[1], name
+        assert LEAN_THEOREM_KINDS[name] == GENERAL_PROPERTY, name
+    assert res["lean_theorem_kinds"] == {name: GENERAL_PROPERTY for name in res["lean_theorems"]}
 
 
 def test_residential_stamp_duty_stays_tier3() -> None:

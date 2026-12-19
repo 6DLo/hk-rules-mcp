@@ -157,7 +157,7 @@ function evalStampReceipt(kind, priceStr, dateStr, extraStr) {
     return {
       tool: "hk_stamp_duty_eval",
       rule_id: "cap117.head2.stock_transfer",
-      verification_tier: "tier2_boundary_swept",
+      verification_tier: "tier3_lean4_proved",
       tax_base_cents: Number(base),
       buyer_note_cents: Number(perSide),
       seller_note_cents: Number(perSide),
@@ -174,7 +174,7 @@ function evalStampReceipt(kind, priceStr, dateStr, extraStr) {
   return {
     tool: "hk_stamp_duty_eval",
     rule_id: "cap117.head1.lease",
-    verification_tier: "tier2_boundary_swept",
+    verification_tier: "tier3_lean4_proved",
     rent_basis_cents: Number(p),
     lease_band: bandNum,
     duty_cents: Number(duty),
