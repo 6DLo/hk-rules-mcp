@@ -1,6 +1,9 @@
 {
   "schema_version": "1.0.0",
   "issues": {
+    "cap109_dutiable_commodities": {
+      "issue": 187
+    },
     "cap112_beps_hkmtt_2025": {
       "issue": 99
     },
@@ -23,6 +26,9 @@
       "issue": 150,
       "lean_issue": 163
     },
+    "cap112_special_regimes": {
+      "issue": 189
+    },
     "cap112_ufe_2026": {
       "lean_issue": 93
     },
@@ -32,11 +38,26 @@
     "cap117_stock_lease": {
       "lean_issue": 144
     },
+    "cap123_mbis_mwis_cap572": {
+      "issue": 177
+    },
+    "cap163_money_lenders_caps": {
+      "issue": 174
+    },
+    "cap192_maintenance_enforcement": {
+      "issue": 185
+    },
+    "cap237_240_375_traffic_penalties": {
+      "issue": 183
+    },
     "cap282_ec_caps": {
       "issue": 97
     },
     "cap310_br": {
       "lean_issue": 75
+    },
+    "cap330_frt_ev": {
+      "issue": 186
     },
     "cap338_sct": {
       "lean_issue": 82
@@ -48,8 +69,20 @@
     "cap380_pwif_exgratia": {
       "issue": 100
     },
+    "cap41_ia_levy_cobp": {
+      "issue": 192
+    },
     "cap485_mpf": {
       "lean_issue": 85
+    },
+    "cap485_mpf_default_withdrawal": {
+      "issue": 191
+    },
+    "cap486_pdpo_compliance": {
+      "issue": 184
+    },
+    "cap545_compulsory_sale": {
+      "issue": 182
     },
     "cap571_part_xv_doi": {
       "issue": 149,
@@ -60,6 +93,9 @@
     },
     "cap571n_sfc_frr": {
       "issue": 96
+    },
+    "cap57_eoy_deductions_wages": {
+      "issue": 171
     },
     "cap57_leave_smw": {
       "lean_issue": 87
@@ -84,11 +120,26 @@
     "cap622_deadlines": {
       "lean_issue": 143
     },
+    "cap622_part5_share_capital": {
+      "issue": 193
+    },
     "cap622_sch3_reporting_exemption": {
       "lean_issue": 86
     },
+    "cap656_stablecoin_frs": {
+      "issue": 190
+    },
+    "cap6_cap32_insolvency": {
+      "issue": 188
+    },
+    "cap73_intestacy_probate_gates": {
+      "issue": 173
+    },
     "cap7_tenancy": {
       "lean_issue": 80
+    },
+    "cap7_tenancy_cr109_forfeiture": {
+      "issue": 176
     },
     "cap91_legal_aid_means": {
       "issue": 104,
@@ -96,6 +147,12 @@
     },
     "demand_index": {
       "lean_issue": 88
+    },
+    "employment_tribunal_router": {
+      "issue": 175
+    },
+    "fdh_id407_statutory_package": {
+      "issue": 172
     },
     "ha_housing": {
       "lean_issue": 81
@@ -126,6 +183,9 @@
     "sfc_takeovers_r26": {
       "issue": 148,
       "lean_issue": 180
+    },
+    "welfare_oala_wfa_cliff_2026": {
+      "issue": 170
     }
   }
 }

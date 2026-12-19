@@ -85,6 +85,32 @@ EXPECTED_6_WAVE4_MODULE_LEAN_ISSUES: dict[str, int] = {
     "cap619_competition_sme_gates": 180,
 }
 
+EXPECTED_8_WAVE5_PYTHON_ISSUES: dict[str, int] = {
+    "welfare_oala_wfa_cliff_2026": 170,
+    "cap57_eoy_deductions_wages": 171,
+    "fdh_id407_statutory_package": 172,
+    "cap73_intestacy_probate_gates": 173,
+    "cap163_money_lenders_caps": 174,
+    "employment_tribunal_router": 175,
+    "cap7_tenancy_cr109_forfeiture": 176,
+    "cap123_mbis_mwis_cap572": 177,
+}
+
+EXPECTED_12_WAVE6_PYTHON_ISSUES: dict[str, int] = {
+    "cap545_compulsory_sale": 182,
+    "cap237_240_375_traffic_penalties": 183,
+    "cap486_pdpo_compliance": 184,
+    "cap192_maintenance_enforcement": 185,
+    "cap330_frt_ev": 186,
+    "cap109_dutiable_commodities": 187,
+    "cap6_cap32_insolvency": 188,
+    "cap112_special_regimes": 189,
+    "cap656_stablecoin_frs": 190,
+    "cap485_mpf_default_withdrawal": 191,
+    "cap41_ia_levy_cobp": 192,
+    "cap622_part5_share_capital": 193,
+}
+
 
 def _extract_card_by_title(index_html: str, title_en: str) -> str:
     escaped_title = html.escape(title_en)
@@ -96,7 +122,7 @@ def _extract_card_by_title(index_html: str, title_en: str) -> str:
 
 def _build_full_current_and_wave3_roadmap(base_roadmap: dict[str, Any]) -> dict[str, Any]:
     wave_rm = copy.deepcopy(base_roadmap)
-    wave4_ids = set(EXPECTED_6_WAVE4_PYTHON_ISSUES) | {"cap117_stock_lease"}
+    wave4_ids = set(EXPECTED_6_WAVE4_PYTHON_ISSUES) | set(EXPECTED_8_WAVE5_PYTHON_ISSUES) | set(EXPECTED_12_WAVE6_PYTHON_ISSUES) | {"cap117_stock_lease"}
     wave_rm["modules"] = [m for m in wave_rm["modules"] if m["id"] not in wave4_ids]
     if not any(p["id"] == "agent_economics" for p in wave_rm["pillars"]):
         wave_rm["pillars"].append(
@@ -201,18 +227,23 @@ def test_committed_roadmap_issues_overlay_maps_all_31_live_open_issues() -> None
     overlay_doc = json.loads((REPO_ROOT / "roadmap_issues.json").read_text(encoding="utf-8"))
     assert overlay_doc["schema_version"] == "1.0.0"
     issues_obj = overlay_doc["issues"]
-    assert len(issues_obj) == 39
+    assert len(issues_obj) == 59
 
     actual_lean_map = {mod_id: entry["lean_issue"] for mod_id, entry in issues_obj.items() if "lean_issue" in entry}
     actual_py_map = {mod_id: entry["issue"] for mod_id, entry in issues_obj.items() if "issue" in entry}
     assert len(actual_lean_map) == 32
-    assert len(actual_py_map) == 16
+    assert len(actual_py_map) == 36
     assert actual_lean_map == {
         **EXPECTED_21_LEAN_ISSUES,
         **EXPECTED_5_WAVE4_LEAN_ISSUES,
         **EXPECTED_6_WAVE4_MODULE_LEAN_ISSUES,
     }
-    assert actual_py_map == {**EXPECTED_10_WAVE3_PYTHON_ISSUES, **EXPECTED_6_WAVE4_PYTHON_ISSUES}
+    assert actual_py_map == {
+        **EXPECTED_10_WAVE3_PYTHON_ISSUES,
+        **EXPECTED_6_WAVE4_PYTHON_ISSUES,
+        **EXPECTED_8_WAVE5_PYTHON_ISSUES,
+        **EXPECTED_12_WAVE6_PYTHON_ISSUES,
+    }
 
     base_roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
     wave3_roadmap = _build_full_current_and_wave3_roadmap(base_roadmap)
@@ -896,6 +927,38 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert f"https://github.com/DUCKJAIII/hk-rules-mcp/issues/{expected_lean_num}" in card
         assert f"Lean 4 #{expected_lean_num} ↗" in card
         assert "Prove in Lean 4 ↗" not in card
+
+    for wave5_open_title, expected_w5_num in (
+        ('SWD Old Age Living Allowance (1 Feb 2026 HK$4,345) & WFSFAA Working Family Allowance (2026/27) Benefit-Cliff Compositor', 170),
+        ('Cap. 57 Part IIA End-of-Year Payment (ss.11A–11F Probation/Pro-Rata Split) & s.32 Wage-Deduction Dual/50% Ceilings', 171),
+        ('Foreign Domestic Helper (FDH) ID 407 Package (3 Oct 2026 HK$5,220 MAW, HK$1,236 Food Floor, SMW/MPF Exemptions & 10% Agency Cap)', 172),
+        ("Cap. 73 Intestates' Estates Distribution Waterfall (HK$500k / HK$1M Spouse Legacy) & Cap. 10 Small-Estate Gates (HK$50k / HK$150k)", 173),
+        ('Cap. 163 Money Lenders Effective Interest Caps (30 Dec 2022 48% / 36% Reform), s.22 No-Compound Gate & 1 Aug 2026 Low-Income DSR Caps', 174),
+        ('Employment Dispute Forum Router: Cap. 453 MECAB (<=10 Claimants / <=HK$15k / 12m Bar) vs Cap. 25 Labour Tribunal (6y Limit & ss.32I/32J Bars)', 175),
+        ('Cap. 7 Part IV Domestic Tenancy Form CR109 (s.119L 1-Month Free vs HK$310 Late Fee & Rent-Action Bar) & s.117(3) 15-Day Forfeiture Gate', 176),
+        ('Cap. 123 MBIS (30-Year) & MWIS (10-Year) Inspection Gates, <=3-Storey Domestic Exemption & Cap. 572 Pre-1987 Fire Safety Cutoff', 177),
+    ):
+        w5_card = _extract_card_by_title(rendered_html, wave5_open_title)
+        assert f"Open · #{expected_w5_num}" in w5_card
+        assert f">Issue #{expected_w5_num} ↗</a>" in w5_card
+
+    for wave6_open_title, expected_w6_num in (
+        ('Cap. 545 Compulsory Sale for Redevelopment (6 Dec 2024 65%–90% Thresholds & 7 Designated Areas)', 182),
+        ('Cap. 237 (+25%) & Cap. 240 (+50%) 1 Jan 2026 Traffic Fixed Penalties, Cap. 375 15-Point DOP & P-Plate Gates', 183),
+        ('Cap. 486 PDPO 40-Day Data Access Request Gate, Part 6A Direct Marketing Tiers & s.66M Doxxing Cessation', 184),
+        ('Cap. 192 Maintenance Arrears Piecewise Judgment Interest (s.28AA), 100% Surcharge Cap & AIO Wage Priority', 185),
+        ('Cap. 330 Motor Vehicle First Registration Tax Brackets & 1 Apr 2026 Electric Private Car Concession Expiry', 186),
+        ('Cap. 109 Dutiable Commodities: 16 Oct 2024 Two-Tier >30% Liquor Duty (>1L Normalization), Tobacco & Passenger Gates', 187),
+        ('Cap. 6 Bankruptcy & Cap. 32 Winding-Up: HK$10k 21-Day Statutory Demand, 4y/5y/8y Discharge & Clawback Windows', 188),
+        ('Cap. 112 Special Corporate Regimes: QCTC 8.25%, 2024 Aircraft Leasing Reform & Dec 2026 Ship Leasing (0% / 8.25% / 15%)', 189),
+        ('Stablecoins Ordinance (Cap. 656, 1 Aug 2025) HKMA FRS Capital (HK$25M), 100% Frozen-Inclusive Reserve & Retail Gates', 190),
+        ('Cap. 485 MPF 10th-Day Saturday/Holiday Rollover, s.18 5% Default Surcharge, Penalty Tiers & 6 Early-Withdrawal Gates', 191),
+        ("Cap. 41 Insurance Authority Policyholders' Levy Caps (HK$100 / HK$5,000, >12m Pro-Rata) & CoBP s.32.3 HK$500 Card Cap", 192),
+        ('Cap. 622 Part 5 Court-Free Capital Reduction & Buy-Back Out of Capital (15d SR & 5–7w Window) & s.283 5% Financial Assistance', 193),
+    ):
+        w6_card = _extract_card_by_title(rendered_html, wave6_open_title)
+        assert f"Open · #{expected_w6_num}" in w6_card
+        assert f">Issue #{expected_w6_num} ↗</a>" in w6_card
 
     for issue_num in (95, 98, 99, 100, 101, 103, 104, 148, 149, 150, 151, 152, 153):
         assert f"Open · #{issue_num}" not in rendered_html
