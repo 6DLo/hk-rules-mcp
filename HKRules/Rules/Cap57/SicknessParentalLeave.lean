@@ -10,7 +10,8 @@
     `countedWages * 4 * n / (countedDays * 5)` (no per-day truncation loss).
   - Paid sickness day accrual: 2 days per completed month for months 1 to 12, 4 days per completed
     month thereafter, net of days already used, capped at a 120-day accumulated balance
-    (category 1 up to 36 days, category 2 up to 84 days).
+    (category 1 up to 36 days, category 2 up to 84 days); the receipt flags a category 2 hospital
+    certificate exactly when more than 36 sickness days are paid.
   - 4-consecutive-day gate for sickness allowance, with the pregnancy-related carve-out
     (pregnancy checkup, post-confinement or miscarriage sickness days are payable from day 1).
   - Maternity leave pay routed by leave commencement date: 14 weeks (98 days) from 11 December 2020,
@@ -1560,6 +1561,7 @@ structure LeaveReceipt where
   availableSicknessBalance : Nat
   cat1BalanceDays : Nat
   cat2BalanceDays : Nat
+  cat2HospitalCertificateRequired : Bool
   remainingSicknessBalanceDays : Nat
   fourDayGateSatisfied : Bool
   service40wSatisfied : Bool
@@ -1601,6 +1603,7 @@ def evalLeave (inp : LeaveInput) : LeaveReceipt :=
       availableSicknessBalance := r.availableSicknessBalance
       cat1BalanceDays := r.cat1BalanceDays
       cat2BalanceDays := r.cat2BalanceDays
+      cat2HospitalCertificateRequired := decide (r.cat1BalanceDays < r.paidDays)
       remainingSicknessBalanceDays := r.remainingSicknessBalanceDays
       fourDayGateSatisfied := r.fourDayGateSatisfied
       service40wSatisfied := serviceGateSatisfied inp.continuousEmploymentWeeks
@@ -1632,6 +1635,7 @@ def evalLeave (inp : LeaveInput) : LeaveReceipt :=
       availableSicknessBalance := 0
       cat1BalanceDays := 0
       cat2BalanceDays := 0
+      cat2HospitalCertificateRequired := false
       remainingSicknessBalanceDays := 0
       fourDayGateSatisfied := false
       service40wSatisfied := r.service40wSatisfied
@@ -1663,6 +1667,7 @@ def evalLeave (inp : LeaveInput) : LeaveReceipt :=
       availableSicknessBalance := 0
       cat1BalanceDays := 0
       cat2BalanceDays := 0
+      cat2HospitalCertificateRequired := false
       remainingSicknessBalanceDays := 0
       fourDayGateSatisfied := false
       service40wSatisfied := r.service40wSatisfied
@@ -1694,6 +1699,7 @@ theorem leave_receipt_routes_to_verified_branch_evaluators (inp : LeaveInput) :
         r.grossAccruedSicknessDays = s.grossAccruedSicknessDays ∧
         r.availableSicknessBalance = s.availableSicknessBalance ∧
         r.cat1BalanceDays = s.cat1BalanceDays ∧ r.cat2BalanceDays = s.cat2BalanceDays ∧
+        r.cat2HospitalCertificateRequired = decide (s.cat1BalanceDays < s.paidDays) ∧
         r.remainingSicknessBalanceDays = s.remainingSicknessBalanceDays ∧
         r.fourDayGateSatisfied = s.fourDayGateSatisfied ∧
         r.paidLeaveEligible = s.paidLeaveEligible ∧ r.paidDays = s.paidDays ∧
@@ -1715,7 +1721,8 @@ theorem leave_receipt_routes_to_verified_branch_evaluators (inp : LeaveInput) :
         r.weeks11To14CapApplied = m.weeks11To14CapApplied ∧
         r.totalStatutoryPayCents = m.totalStatutoryPayCents ∧
         r.employerNetCostCents = m.employerNetCostCents ∧
-        r.rmlpGovernmentReimbursementCents = m.rmlpGovernmentReimbursementCents) ∧
+        r.rmlpGovernmentReimbursementCents = m.rmlpGovernmentReimbursementCents ∧
+        r.cat2HospitalCertificateRequired = false) ∧
     (inp.leaveType = .paternity →
       let r := evalLeave inp
       let p := evalPaternity inp.toPaternityInput
@@ -1727,7 +1734,7 @@ theorem leave_receipt_routes_to_verified_branch_evaluators (inp : LeaveInput) :
         r.totalStatutoryPayCents = p.totalStatutoryPayCents ∧
         r.employerNetCostCents = p.employerNetCostCents ∧
         r.rmlpGovernmentReimbursementCents = p.rmlpGovernmentReimbursementCents ∧
-        r.isFourteenWeekRegime = false) ∧
+        r.isFourteenWeekRegime = false ∧ r.cat2HospitalCertificateRequired = false) ∧
     (evalLeave inp).leaveType = inp.leaveType ∧
     (evalLeave inp).countedWagesCents = inp.adw.countedWagesCents ∧
     (evalLeave inp).countedDays = inp.adw.countedDays ∧
@@ -1861,6 +1868,36 @@ theorem leave_validation_follows_python_check_order :
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     (set_option maxRecDepth 100000 in rfl)
 
+/--
+  Theorem 25 (category 2 hospital-certificate flag):
+  the receipt's `cat2_hospital_certificate_required` flag is raised exactly when sickness allowance
+  is paid for more days than the 36-day category 1 ceiling, never for maternity or paternity
+  leave; whenever it is raised the category 2 balance is positive and covers every paid day beyond
+  category 1.
+-/
+theorem sickness_cat2_hospital_certificate_flag_iff_paid_days_exceed_36 (inp : LeaveInput) :
+    let r := evalLeave inp
+    (r.cat2HospitalCertificateRequired = true ↔
+        inp.leaveType = .sickness ∧ category1MaxDays < r.paidDays) ∧
+      (r.cat2HospitalCertificateRequired = true →
+        0 < r.cat2BalanceDays ∧ r.paidDays - category1MaxDays ≤ r.cat2BalanceDays) := by
+  cases hl : inp.leaveType with
+  | sickness =>
+    have hcap := sickness_categories_partition_and_balance_conservation inp.toSicknessInput
+    have hc1 : (evalSickness inp.toSicknessInput).cat1BalanceDays =
+        min category1MaxDays (evalSickness inp.toSicknessInput).availableSicknessBalance := rfl
+    have hc2 : (evalSickness inp.toSicknessInput).cat2BalanceDays =
+        (evalSickness inp.toSicknessInput).availableSicknessBalance - category1MaxDays := rfl
+    simp only [evalLeave, hl]
+    generalize evalSickness inp.toSicknessInput = s at hcap hc1 hc2 ⊢
+    obtain ⟨_, _, _, _, h5, _⟩ := hcap
+    rw [hc1, hc2]
+    unfold category1MaxDays at *
+    simp only [decide_eq_true_eq, true_and, Nat.min_def]
+    split <;> omega
+  | maternity => simp [evalLeave, hl]
+  | paternity => simp [evalLeave, hl]
+
 /-! ### CLI subcommand -/
 
 /-- Exported theorem identifiers for Proof-Carrying JSON receipts. -/
@@ -1872,7 +1909,8 @@ def sicknessParentalLeaveLeanTheorems : List String := [
   "HKRules.Rules.Cap57.SicknessParentalLeave.maternity_weeks_11_to_14_capped_at_80k_and_rmlp_reimbursed",
   "HKRules.Rules.Cap57.SicknessParentalLeave.paternity_5_day_regime_cutoff_2019_01_18",
   "HKRules.Rules.Cap57.SicknessParentalLeave.service_40_week_threshold_cliff_shared_by_all_leave_types",
-  "HKRules.Rules.Cap57.SicknessParentalLeave.leave_receipt_routes_to_verified_branch_evaluators"
+  "HKRules.Rules.Cap57.SicknessParentalLeave.leave_receipt_routes_to_verified_branch_evaluators",
+  "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_cat2_hospital_certificate_flag_iff_paid_days_exceed_36"
 ]
 
 private def parseNatStrict (label s : String) : Except String Nat :=
@@ -1960,6 +1998,7 @@ def evalSicknessParentalLeaveCli
     ("available_sickness_balance", jNat r.availableSicknessBalance),
     ("cat1_balance_days", jNat r.cat1BalanceDays),
     ("cat2_balance_days", jNat r.cat2BalanceDays),
+    ("cat2_hospital_certificate_required", jBool r.cat2HospitalCertificateRequired),
     ("remaining_sickness_balance_days", jNat r.remainingSicknessBalanceDays),
     ("four_day_gate_satisfied", jBool r.fourDayGateSatisfied),
     ("service_40w_satisfied", jBool r.service40wSatisfied),

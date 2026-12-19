@@ -105,6 +105,7 @@ LEAN_THEOREM_KINDS: dict[str, str] = {
     "HKRules.Rules.Cap57.SicknessParentalLeave.service_40_week_threshold_cliff_shared_by_all_leave_types": GENERAL_PROPERTY,
     "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_accrual_monotone_two_then_four_per_month": GENERAL_PROPERTY,
     "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_balance_capped_at_120_and_monotone": GENERAL_PROPERTY,
+    "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_cat2_hospital_certificate_flag_iff_paid_days_exceed_36": GENERAL_PROPERTY,
     "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_categories_partition_and_balance_conservation": GENERAL_PROPERTY,
     "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_four_day_gate_with_pregnancy_carve_out": GENERAL_PROPERTY,
     "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_python_tier2_vectors_kernel_checked": KERNEL_CHECKED_EXAMPLE,
