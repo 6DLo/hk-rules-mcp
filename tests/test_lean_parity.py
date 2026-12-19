@@ -2450,3 +2450,387 @@ def test_cap112_property_tax_python_vs_lean_parity() -> None:
                 sal_net=sal_net,
                 allow=None,
             )
+
+
+def test_claim_audit_and_scenario_compare_python_vs_lean_parity() -> None:
+    from benchmarks.run_trap_benchmark import (
+        DEFAULT_BASELINE_PATH,
+        load_benchmark,
+        load_jsonl_responses,
+        parse_llm_answer,
+    )
+    from server import mcp_server
+
+    def _assert_claim_audit(specs: list[dict[str, Any]]) -> dict[str, Any]:
+        py = engine.eval_claim_audit_batch(specs)
+        encoded_items: list[str] = []
+        for sp in specs:
+            cid = str(sp["claim_id"])
+            is_cent = "1" if sp["is_cent_field"] else "0"
+            ckind = str(sp["claimed_kind"])
+            cval_raw = sp["claimed_value"]
+            if ckind == "bool":
+                cval_str = "1" if cval_raw else "0"
+            else:
+                cval_str = str(cval_raw)
+            if not sp["actual_found"]:
+                akind = "missing"
+                aval_str = "none"
+            else:
+                av = sp["actual_value"]
+                if isinstance(av, bool):
+                    akind = "bool"
+                    aval_str = "1" if av else "0"
+                elif isinstance(av, int):
+                    akind = "int"
+                    aval_str = str(av)
+                elif isinstance(av, str):
+                    akind = "str"
+                    aval_str = av
+                else:
+                    akind = "other"
+                    aval_str = ""
+            tol_str = str(sp.get("tolerance_cents", 0))
+            scale_str = str(sp.get("value_scale", 1))
+            tier_str = str(sp.get("verification_tier", "tier3_lean4_proved"))
+            encoded_items.append(
+                f"{cid}|{is_cent}|{ckind}|{cval_str}|{akind}|{aval_str}|{tol_str}|{scale_str}|{tier_str}"
+            )
+        ln = invoke_lean(["claim-audit", ";".join(encoded_items)])
+        assert py == ln, specs
+        return ln
+
+    def _assert_scenario_compare(
+        tiers: list[str],
+        metric_series: list[tuple[str, list[tuple[str, int]]]],
+    ) -> dict[str, Any]:
+        py = engine.eval_scenario_compare_summary(tiers, metric_series)
+        if not metric_series:
+            mspec = "none"
+        else:
+            parts = []
+            for ckey, pairs in metric_series:
+                rhs = ",".join(f"{lbl}:{val}" for lbl, val in pairs)
+                parts.append(f"{ckey}={rhs}")
+            mspec = ";".join(parts)
+        ln = invoke_lean(["scenario-compare", ",".join(tiers), mspec])
+        assert py == ln, (tiers, metric_series)
+        return ln
+
+    # 1. All 10 trap benchmark ground-truth claims & 9 stale baseline drift claims (HK$3,789,266 = 378,926,600c)
+    bench = load_benchmark()
+    prompts = bench["prompts"]
+    stale_raw = load_jsonl_responses(DEFAULT_BASELINE_PATH)
+
+    for mode, raw_map, exp_passed, exp_drift in (
+        ("ground_truth", None, 10, 0),
+        ("stale_baseline", stale_raw, 1, 378_926_600),
+    ):
+        batch_specs: list[dict[str, Any]] = []
+        for item in prompts:
+            receipt = mcp_server.execute_tool(item["mcp_tool"], item["mcp_args"])
+            field_path = item["extract_receipt_field"]
+            segs = field_path.split(".")
+            cur: Any = receipt
+            for seg in segs:
+                cur = cur[seg]
+            claimed_val = (
+                item["expected_answer"]
+                if raw_map is None
+                else parse_llm_answer(raw_map[item["id"]], item["answer_type"])
+            )
+            ckind = "bool" if isinstance(claimed_val, bool) else ("int" if isinstance(claimed_val, int) else "str")
+            batch_specs.append(
+                {
+                    "claim_id": f"{mode}_{item['id']}",
+                    "is_cent_field": segs[-1].endswith("_cents"),
+                    "claimed_kind": ckind,
+                    "claimed_value": claimed_val,
+                    "actual_found": True,
+                    "actual_value": cur,
+                    "tolerance_cents": 0,
+                    "value_scale": int(item.get("receipt_divisor", 1)),
+                    "verification_tier": receipt["verification_tier"],
+                }
+            )
+        ln_res = _assert_claim_audit(batch_specs)
+        assert ln_res["passed_count"] == exp_passed
+        assert ln_res["total_abs_drift_cents"] == exp_drift
+        # Issue #109: cap622_nar1 receipt is tier2_boundary_swept, so batch tier steps down monotonically.
+        assert ln_res["verification_tier"] == "tier2_boundary_swept"
+
+    # 2. Sub-dollar whole-HKD scale=100 remainder traps, non-cent drift_units isolation, missing fields & tier monotonicity
+    edge_specs = [
+        {
+            "claim_id": "subdollar_rem_1c_fails_scale100",
+            "is_cent_field": True,
+            "claimed_kind": "int",
+            "claimed_value": 1000,
+            "actual_found": True,
+            "actual_value": 100_001,
+            "tolerance_cents": 0,
+            "value_scale": 100,
+            "verification_tier": "tier3_lean4_proved",
+        },
+        {
+            "claim_id": "exact_whole_hkd_passes_scale100",
+            "is_cent_field": True,
+            "claimed_kind": "int",
+            "claimed_value": 1000,
+            "actual_found": True,
+            "actual_value": 100_000,
+            "tolerance_cents": 0,
+            "value_scale": 100,
+            "verification_tier": "tier3_lean4_proved",
+        },
+        {
+            "claim_id": "tolerance_within_50c_passes_without_adding_drift",
+            "is_cent_field": True,
+            "claimed_kind": "int",
+            "claimed_value": 100_040,
+            "actual_found": True,
+            "actual_value": 100_000,
+            "tolerance_cents": 50,
+            "value_scale": 1,
+            "verification_tier": "tier3_lean4_proved",
+        },
+        {
+            "claim_id": "non_cent_units_never_alias_into_cent_drift",
+            "is_cent_field": False,
+            "claimed_kind": "int",
+            "claimed_value": 24,
+            "actual_found": True,
+            "actual_value": 36,
+            "tolerance_cents": 0,
+            "value_scale": 1,
+            "verification_tier": "tier2_boundary_swept",
+        },
+        {
+            "claim_id": "missing_nested_field",
+            "is_cent_field": True,
+            "claimed_kind": "str",
+            "claimed_value": "Category A",
+            "actual_found": False,
+            "actual_value": None,
+            "tolerance_cents": 0,
+            "value_scale": 1,
+            "verification_tier": "tier3_lean4_proved",
+        },
+        {
+            "claim_id": "bool_and_str_exact_match",
+            "is_cent_field": False,
+            "claimed_kind": "bool",
+            "claimed_value": True,
+            "actual_found": True,
+            "actual_value": True,
+            "tolerance_cents": 0,
+            "value_scale": 1,
+            "verification_tier": "tier3_lean4_proved",
+        },
+        {
+            "claim_id": "present_null_never_matches_str_none",
+            "is_cent_field": False,
+            "claimed_kind": "str",
+            "claimed_value": "None",
+            "actual_found": True,
+            "actual_value": None,
+            "tolerance_cents": 0,
+            "value_scale": 1,
+            "verification_tier": "tier3_lean4_proved",
+        },
+    ]
+    edge_ln = _assert_claim_audit(edge_specs)
+    assert edge_ln["verification_tier"] == "tier2_boundary_swept"
+    assert edge_ln["total_abs_drift_cents"] == 1
+    assert edge_ln["passed_count"] == 3 and edge_ln["failed_count"] == 4
+
+    # 3. Scenario comparison delta, tie-breaking (first-seen stability), signed FRR excess cents, and tier monotonicity
+    _assert_scenario_compare(
+        ["tier3_lean4_proved", "tier3_lean4_proved", "tier3_lean4_proved"],
+        [
+            ("duty_cents", [("pre_2026", 446_250_000), ("post_2026", 575_000_000), ("tie_pre", 446_250_000)]),
+            ("excess_liquid_capital_cents", [("breach", -50_000_000), ("buffer", 25_000_000), ("safe", 120_000_000)]),
+        ],
+    )
+    _assert_scenario_compare(
+        ["tier3_lean4_proved", "tier2_boundary_swept", "tier1_official_vectors"],
+        [("tax_payable_cents", [("opt_a", 0), ("opt_b", 0)])],
+    )
+    _assert_scenario_compare(["tier3_lean4_proved", "tier2_boundary_swept"], [])
+
+
+def test_demand_index_python_vs_lean_parity() -> None:
+    from server import mcp_server
+    from server.rules import demand_index
+
+    roadmap_doc = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
+    roadmap_modules = tuple(roadmap_doc["modules"])
+    known_names = mcp_server.KNOWN_TOOL_NAMES
+
+    chapters_records: list[str] = []
+    for mod in roadmap_modules:
+        cid = str(mod["id"])
+        raw_slugs = mod.get("candidate_slugs")
+        source_slugs = raw_slugs if isinstance(raw_slugs, list) else demand_index.CANDIDATE_SLUGS_BY_CHAPTER.get(cid, ())
+        slugs = [s for s in source_slugs if isinstance(s, str) and s not in known_names]
+        slugs_str = ",".join(slugs) if slugs else "none"
+        chapters_records.append(
+            f"{cid}|{mod.get('pillar', '')}|{mod.get('cap', '')}|{mod.get('title_en', '')}|{mod.get('status', 'unclaimed')}|{slugs_str}"
+        )
+    chapters_spec = "\n".join(chapters_records)
+
+    def _assert_demand(
+        *,
+        pillar: str = "all",
+        top_n: int = 10,
+        include_live: bool = False,
+        total_calls: int = 0,
+        stale_fired: int = 0,
+        unmapped_unknown_calls: int = 0,
+        calls_by_tool: dict[str, int] | None = None,
+        unknown_counts: dict[str, int] | None = None,
+        use_compact_6arg: bool = False,
+    ) -> dict[str, Any]:
+        live_map = dict(calls_by_tool or {})
+        unk_map = dict(unknown_counts or {})
+        py = demand_index.eval_demand_index_snapshot(
+            pillar=pillar,
+            top_n=top_n,
+            include_live=include_live,
+            total_calls=total_calls,
+            stale_fired=stale_fired,
+            unmapped_unknown_calls=unmapped_unknown_calls,
+            calls_by_tool=live_map,
+            unknown_counts=unk_map,
+            roadmap_modules=roadmap_modules,
+            known_tool_names=known_names,
+        )
+        live_csv = ",".join(f"{k}:{v}" for k, v in live_map.items()) if live_map else "none"
+        unk_csv = ",".join(f"{k}:{v}" for k, v in unk_map.items()) if unk_map else "none"
+        if use_compact_6arg:
+            ln = invoke_lean(["demand-index", pillar, str(top_n), str(total_calls), str(stale_fired), live_csv, unk_csv])
+        else:
+            ln = invoke_lean(
+                [
+                    "demand-index",
+                    pillar,
+                    str(top_n),
+                    "1" if include_live else "0",
+                    str(total_calls),
+                    str(stale_fired),
+                    str(unmapped_unknown_calls),
+                    live_csv,
+                    unk_csv,
+                    chapters_spec,
+                ]
+            )
+        assert py == ln, (pillar, top_n, include_live, total_calls, stale_fired, unmapped_unknown_calls)
+        assert py["verification_tier"] == "tier3_lean4_proved"
+        return ln
+
+    # 1. All 3 vectors in vectors/suites/demand_index.json
+    suite = json.loads((REPO_ROOT / "vectors" / "suites" / "demand_index.json").read_text(encoding="utf-8"))
+    for vec in suite["vectors"]:
+        inp = vec["input"]
+        ln_v = _assert_demand(
+            pillar=inp.get("pillar", "all"),
+            top_n=inp.get("top_n", 10),
+            include_live=inp.get("include_live", False),
+        )
+        for ek, ev in vec["expect"].items():
+            assert ln_v[ek] == ev, (vec["id"], ek)
+
+    # 2. All 10 PILLAR_FILTERS across include_live in (False, True) and top_n truncation boundaries {1, 2, 5, 10, 25}
+    sample_live = {
+        "hk_stamp_duty_eval": 4,
+        "hk_tax_eval": 4,
+        "hk_visa_eval": 2,
+        "hk_employment_eval": 0,
+    }
+    sample_unk = {
+        "hk_connected_tx_eval": 3,
+        "hk_hkex_ch14a_eval": 2,
+        "hk_distributable_profits_eval": 5,
+        "hk_cies_30m_eval": 1,
+        "hk_hkex_ch14_eval": 4,
+        "hk_sme_frs_eval": 4,
+    }
+    for pil in demand_index.PILLAR_FILTERS:
+        _assert_demand(
+            pillar=pil,
+            top_n=10,
+            include_live=False,
+            total_calls=29,
+            stale_fired=3,
+            unmapped_unknown_calls=0,
+            calls_by_tool=sample_live,
+            unknown_counts=sample_unk,
+            use_compact_6arg=True,
+        )
+        _assert_demand(
+            pillar=pil,
+            top_n=10,
+            include_live=True,
+            total_calls=35,
+            stale_fired=5,
+            unmapped_unknown_calls=6,
+            calls_by_tool=sample_live,
+            unknown_counts=sample_unk,
+        )
+
+    for tn in (1, 2, 5, 10, 25):
+        _assert_demand(
+            pillar="all",
+            top_n=tn,
+            include_live=True,
+            total_calls=97,
+            stale_fired=19,
+            unmapped_unknown_calls=12,
+            calls_by_tool=sample_live,
+            unknown_counts=sample_unk,
+        )
+
+    # 3. Zero-call vs prime-denominator (7, 97, 10007) basis-point floor division & stale_fired boundaries
+    _assert_demand(pillar="all", top_n=5, total_calls=0, stale_fired=0, use_compact_6arg=True)
+    for tot in (7, 97, 10_007):
+        for sf in (0, 1, tot // 2, tot):
+            _assert_demand(
+                pillar="all",
+                top_n=5,
+                total_calls=tot,
+                stale_fired=sf,
+                calls_by_tool={"hk_stamp_duty_eval": 3, "hk_tax_eval": 2, "hk_visa_eval": 2},
+                unknown_counts={"hk_cap380_pwif_eval": 1, "hk_unmapped_probe_eval": 1},
+                unmapped_unknown_calls=1,
+                use_compact_6arg=True,
+            )
+
+    # 4. Verify embedded defaultRoadmapCatalog matches roadmap.json when include_live=True
+    py_default_live = demand_index.eval_demand_index_snapshot(
+        pillar="all",
+        top_n=25,
+        include_live=True,
+        total_calls=35,
+        stale_fired=5,
+        unmapped_unknown_calls=6,
+        calls_by_tool=sample_live,
+        unknown_counts=sample_unk,
+        roadmap_modules=roadmap_modules,
+        known_tool_names=known_names,
+    )
+    ln_default_live = invoke_lean(
+        [
+            "demand-index",
+            "all",
+            "25",
+            "1",
+            "35",
+            "5",
+            "6",
+            ",".join(f"{k}:{v}" for k, v in sample_live.items()),
+            ",".join(f"{k}:{v}" for k, v in sample_unk.items()),
+            "default",
+        ]
+    )
+    assert py_default_live == ln_default_live
+    assert len(ln_default_live["roadmap_demand_ranking"]) == 25

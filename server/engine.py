@@ -2608,3 +2608,151 @@ def emit_boundary_grid() -> list[dict[str, Any]]:
             }
         )
     return rows
+
+
+# --- ClaimAudit Reconciliation & Scenario Comparison Kernels (HKRules.Kernel.ClaimAudit) ---
+
+CLAIM_AUDIT_DRAFT_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Kernel.ClaimAudit.whole_hkd_scale100_exact_iff",
+    "HKRules.Kernel.ClaimAudit.unit_separated_additive_drift_sound",
+    "HKRules.Kernel.ClaimAudit.batch_verification_tier_monotone_le_constituents",
+)
+
+CLAIM_AUDIT_COMPARE_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Kernel.ClaimAudit.scenario_delta_and_ranking_sound",
+    "HKRules.Kernel.ClaimAudit.batch_verification_tier_monotone_le_constituents",
+)
+
+_VERIFICATION_TIER_RANK: dict[str, int] = {
+    "tier1_official_vectors": 1,
+    "tier2_boundary_swept": 2,
+    "tier3_lean4_proved": 3,
+}
+
+_RANK_TO_VERIFICATION_TIER: dict[int, str] = {
+    1: "tier1_official_vectors",
+    2: "tier2_boundary_swept",
+    3: "tier3_lean4_proved",
+}
+
+
+def min_verification_tier(tiers: list[str]) -> str:
+    valid_ranks = [_VERIFICATION_TIER_RANK[t] for t in tiers if t in _VERIFICATION_TIER_RANK]
+    if not valid_ranks:
+        return "tier1_official_vectors"
+    return _RANK_TO_VERIFICATION_TIER[min(valid_ranks)]
+
+
+def eval_scenario_compare_summary(
+    scenario_tiers: list[str],
+    metric_series: list[tuple[str, list[tuple[str, int]]]],
+) -> dict[str, Any]:
+    lowest_tier = min_verification_tier(scenario_tiers)
+    comparison_summary: dict[str, dict[str, Any]] = {}
+    for ckey, vals in metric_series:
+        if len(vals) >= 2:
+            min_lbl, min_val = vals[0]
+            max_lbl, max_val = vals[0]
+            for lbl, val in vals[1:]:
+                if val < min_val:
+                    min_lbl, min_val = lbl, val
+                if val > max_val:
+                    max_lbl, max_val = lbl, val
+            comparison_summary[ckey] = {
+                "min_cents": min_val,
+                "max_cents": max_val,
+                "spread_cents": max_val - min_val,
+                "lowest_label": min_lbl,
+                "highest_label": max_lbl,
+            }
+    return {
+        "ok": True,
+        "rule_id": "hk_rules.compare",
+        "regime_applied": "hk_rules_side_by_side_comparison",
+        "verification_tier": lowest_tier,
+        "scenarios_compared": len(scenario_tiers),
+        "comparison_summary": comparison_summary,
+        "lean_theorems": list(CLAIM_AUDIT_COMPARE_LEAN_THEOREMS),
+    }
+
+
+def eval_claim_audit_batch(claims_specs: list[dict[str, Any]]) -> dict[str, Any]:
+    findings: list[dict[str, Any]] = []
+    tiers_seen: list[str] = []
+    passed_count = 0
+    failed_count = 0
+    total_abs_drift_cents = 0
+
+    for spec in claims_specs:
+        claim_id = str(spec["claim_id"])
+        is_cent_field = bool(spec["is_cent_field"])
+        claimed_kind = str(spec["claimed_kind"])
+        claimed_val = spec["claimed_value"]
+        actual_found = bool(spec["actual_found"])
+        actual_val = spec.get("actual_value")
+        tol = int(spec.get("tolerance_cents", 0))
+        value_scale = int(spec.get("value_scale", 1))
+        tier = spec.get("verification_tier")
+        if isinstance(tier, str) and tier in _VERIFICATION_TIER_RANK:
+            tiers_seen.append(tier)
+
+        drift_cents: int | None = None
+        drift_units: int | None = None
+        if not actual_found:
+            status = "field_not_found"
+            passed = False
+        elif claimed_kind == "bool":
+            passed = isinstance(actual_val, bool) and (actual_val is claimed_val)
+            status = "pass" if passed else "mismatch"
+        elif claimed_kind == "int":
+            if isinstance(actual_val, int) and not isinstance(actual_val, bool):
+                scaled_claimed = int(claimed_val) * value_scale
+                abs_diff = abs(actual_val - scaled_claimed)
+                passed = abs_diff <= tol
+                status = "pass" if passed else "mismatch"
+                if is_cent_field:
+                    drift_cents = abs_diff
+                    if not passed:
+                        total_abs_drift_cents += drift_cents
+                else:
+                    drift_units = abs_diff
+            else:
+                passed = False
+                status = "mismatch"
+        else:
+            passed = isinstance(actual_val, str) and (actual_val == claimed_val)
+            status = "pass" if passed else "mismatch"
+
+        if passed:
+            passed_count += 1
+        else:
+            failed_count += 1
+
+        finding: dict[str, Any] = {
+            "claim_id": claim_id,
+            "status": status,
+            "passed": passed,
+            "verification_tier": tier,
+        }
+        if drift_cents is not None:
+            finding["drift_cents"] = drift_cents
+        if drift_units is not None:
+            finding["drift_units"] = drift_units
+        if value_scale != 1:
+            finding["value_scale"] = value_scale
+        findings.append(finding)
+
+    lowest_tier = min_verification_tier(tiers_seen)
+    return {
+        "ok": True,
+        "rule_id": "hk_rules.audit_draft",
+        "regime_applied": "hk_rules_batch_draft_audit",
+        "verification_tier": lowest_tier,
+        "claims_checked": len(findings),
+        "passed_count": passed_count,
+        "failed_count": failed_count,
+        "all_passed": failed_count == 0,
+        "total_abs_drift_cents": total_abs_drift_cents,
+        "findings": findings,
+        "lean_theorems": list(CLAIM_AUDIT_DRAFT_LEAN_THEOREMS),
+    }

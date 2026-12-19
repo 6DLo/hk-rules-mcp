@@ -215,6 +215,7 @@ def test_hk_rules_compare_side_by_side_and_bounds() -> None:
     )
     assert res["scenarios_compared"] == 2
     assert res["verification_tier"] == "tier3_lean4_proved"
+    assert "HKRules.Kernel.ClaimAudit.scenario_delta_and_ranking_sound" in res["lean_theorems"]
     duty_summary = res["comparison_summary"]["duty_cents"]
     assert duty_summary["min_cents"] == 446_250_000
     assert duty_summary["max_cents"] == 575_000_000
@@ -438,7 +439,7 @@ def test_hk_rules_audit_draft_10_prompt_trap_benchmark_and_value_scale() -> None
         bench = load_benchmark()
         prompts = bench["prompts"]
 
-        # 1. All 10 ground-truth answers pass (even though underlying rules are Tier 3, audit wrapper is honestly Tier 2)
+        # 1. All 10 ground-truth answers pass (batch tier steps down to tier2 due to Cap. 622 NAR1; ClaimAudit proves value_scale=100)
         gt_claims = [
             {
                 "claim_id": item["id"],
@@ -456,6 +457,8 @@ def test_hk_rules_audit_draft_10_prompt_trap_benchmark_and_value_scale() -> None
         assert gt_res["failed_count"] == 0
         assert gt_res["total_abs_drift_cents"] == 0
         assert gt_res["verification_tier"] == "tier2_boundary_swept"
+        assert "HKRules.Kernel.ClaimAudit.whole_hkd_scale100_exact_iff" in gt_res["lean_theorems"]
+        assert "HKRules.Kernel.ClaimAudit.batch_verification_tier_monotone_le_constituents" in gt_res["lean_theorems"]
         # Issue #109: NAR1 calendar receipts are tier2 (Lean covers only the fee table); the rest stay tier3.
         nar1_ids = {
             item["id"]
@@ -466,6 +469,30 @@ def test_hk_rules_audit_draft_10_prompt_trap_benchmark_and_value_scale() -> None
         for f in gt_res["findings"]:
             expected_tier = "tier2_boundary_swept" if f["claim_id"] in nar1_ids else "tier3_lean4_proved"
             assert f["verification_tier"] == expected_tier, f["claim_id"]
+
+        # 3. All-Tier-3 batch with value_scale=100 stays at tier3_lean4_proved
+        t3_scale_res = execute_tool(
+            "hk_rules_audit_draft",
+            {
+                "claims": [
+                    {
+                        "claim_id": "stamp_res_whole_hkd",
+                        "rule_id": "hk_stamp_duty_eval",
+                        "arguments": {
+                            "instrument_type": "residential",
+                            "consideration_cents": 460_000_000,
+                            "execution_date": "2026-06-15",
+                        },
+                        "asserted_field": "duty_cents",
+                        "claimed_value": 77_500,
+                        "value_scale": 100,
+                    }
+                ]
+            },
+        )
+        assert t3_scale_res["all_passed"] is True
+        assert t3_scale_res["verification_tier"] == "tier3_lean4_proved"
+        assert t3_scale_res["findings"][0]["value_scale"] == 100
 
         # 2. Stale pre-2026 LLM baseline JSONL: 1/10 pass, 9/10 caught, 378,926,600 cents (HK$3,789,266) drift
         stale_raw = load_jsonl_responses(DEFAULT_BASELINE_PATH)

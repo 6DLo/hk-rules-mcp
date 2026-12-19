@@ -8,6 +8,10 @@ KERNEL_CHECKED_EXAMPLE = "kernel_checked_example"
 # general_property: proved for all inputs (has binders or a universal statement).
 # kernel_checked_example: a closed statement about fixed inputs, checked by the kernel (e.g. `decide`).
 LEAN_THEOREM_KINDS: dict[str, str] = {
+    "HKRules.Kernel.ClaimAudit.batch_verification_tier_monotone_le_constituents": GENERAL_PROPERTY,
+    "HKRules.Kernel.ClaimAudit.scenario_delta_and_ranking_sound": GENERAL_PROPERTY,
+    "HKRules.Kernel.ClaimAudit.unit_separated_additive_drift_sound": GENERAL_PROPERTY,
+    "HKRules.Kernel.ClaimAudit.whole_hkd_scale100_exact_iff": GENERAL_PROPERTY,
     "HKRules.Kernel.EffectiveDate.cutoff_order_2025_2026": KERNEL_CHECKED_EXAMPLE,
     "HKRules.Kernel.Money.basePlusRatioCeilDollar_monotone": GENERAL_PROPERTY,
     "HKRules.Kernel.Money.basePlusRatioCeilDollar_whole_dollar": GENERAL_PROPERTY,
@@ -15,6 +19,11 @@ LEAN_THEOREM_KINDS: dict[str, str] = {
     "HKRules.Kernel.Money.ceilToDollarCents_monotone": GENERAL_PROPERTY,
     "HKRules.Kernel.Money.mulRatioCeilDollar_monotone": GENERAL_PROPERTY,
     "HKRules.Kernel.Money.mulRatioCeilDollar_whole_dollar": GENERAL_PROPERTY,
+    "HKRules.Rules.AgentEconomics.DemandIndex.roadmap_priority_score_monotone": GENERAL_PROPERTY,
+    "HKRules.Rules.AgentEconomics.DemandIndex.share_bps_floor_conservation_and_bounds": GENERAL_PROPERTY,
+    "HKRules.Rules.AgentEconomics.DemandIndex.stale_trap_rate_bps_bounded_and_monotone": GENERAL_PROPERTY,
+    "HKRules.Rules.AgentEconomics.DemandIndex.unknown_slug_demand_conservation": GENERAL_PROPERTY,
+    "HKRules.Rules.AgentEconomics.DemandIndex.zero_pii_schema_projection_invariance": GENERAL_PROPERTY,
     "HKRules.Rules.Cap117.StampDuty.ceilDivDollar_mod_100": GENERAL_PROPERTY,
     "HKRules.Rules.Cap117.StampDuty.ceilDivDollar_monotone": GENERAL_PROPERTY,
     "HKRules.Rules.Cap117.StampDuty.legco_2026_brief_benchmarks": KERNEL_CHECKED_EXAMPLE,

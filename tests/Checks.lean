@@ -174,3 +174,12 @@ import HKRules
 #print axioms HKRules.Rules.Cap117.StampDuty.ceilDivDollar_monotone
 #print axioms HKRules.Rules.Cap117.StampingRollover.hinnant_calendar_anchors_verified
 #print axioms HKRules.Rules.Cap581.DepositProtection.statutoryLimitCents_le_800k
+#print axioms HKRules.Kernel.ClaimAudit.whole_hkd_scale100_exact_iff
+#print axioms HKRules.Kernel.ClaimAudit.unit_separated_additive_drift_sound
+#print axioms HKRules.Kernel.ClaimAudit.scenario_delta_and_ranking_sound
+#print axioms HKRules.Kernel.ClaimAudit.batch_verification_tier_monotone_le_constituents
+#print axioms HKRules.Rules.AgentEconomics.DemandIndex.roadmap_priority_score_monotone
+#print axioms HKRules.Rules.AgentEconomics.DemandIndex.share_bps_floor_conservation_and_bounds
+#print axioms HKRules.Rules.AgentEconomics.DemandIndex.stale_trap_rate_bps_bounded_and_monotone
+#print axioms HKRules.Rules.AgentEconomics.DemandIndex.unknown_slug_demand_conservation
+#print axioms HKRules.Rules.AgentEconomics.DemandIndex.zero_pii_schema_projection_invariance

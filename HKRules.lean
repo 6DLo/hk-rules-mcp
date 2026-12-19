@@ -1,6 +1,7 @@
 import HKRules.Kernel.Money
 import HKRules.Kernel.EffectiveDate
 import HKRules.Kernel.Json
+import HKRules.Kernel.ClaimAudit
 import HKRules.Rules.IRD.CarriedInterest2026
 import HKRules.Rules.Cap117.StampDuty
 import HKRules.Rules.Cap117.StampingRollover
@@ -31,6 +32,7 @@ import HKRules.Rules.ImmD.EligibleUniversities
 import HKRules.Rules.ImmD.OrdinaryResidence7Yr
 import HKRules.Rules.IRD.SalariesDeductions
 import HKRules.Rules.IRD.PropertyTax2026
+import HKRules.Rules.AgentEconomics.DemandIndex
 
 /-!
   Root library entrypoint importing every verified Hong Kong statutory module.

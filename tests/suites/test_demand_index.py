@@ -29,7 +29,8 @@ def test_demand_index_zero_call_state() -> None:
         assert res["license"] == "MIT"
         assert res["pii_policy"] == "zero_payload_values_recorded"
         assert res["regime_applied"] == "hk_agentic_statutory_demand_index_mit"
-        assert res["verification_tier"] == "tier2_boundary_swept"
+        assert res["verification_tier"] == "tier3_lean4_proved"
+        assert len(res["lean_theorems"]) == 5
         assert res["fact_provenance"] == []
         assert "anthropic_economic_index_reference" not in res
         assert res["live_window"]["window_scope"] == "process_memory_since_start"

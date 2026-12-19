@@ -12,7 +12,7 @@
         "license": "MIT",
         "pii_policy": "zero_payload_values_recorded",
         "regime_applied": "hk_agentic_statutory_demand_index_mit",
-        "verification_tier": "tier2_boundary_swept"
+        "verification_tier": "tier3_lean4_proved"
       }
     },
     {
@@ -27,7 +27,7 @@
         "license": "MIT",
         "pii_policy": "zero_payload_values_recorded",
         "regime_applied": "hk_agentic_statutory_demand_index_mit",
-        "verification_tier": "tier2_boundary_swept"
+        "verification_tier": "tier3_lean4_proved"
       }
     },
     {
@@ -43,7 +43,7 @@
         "license": "MIT",
         "pii_policy": "zero_payload_values_recorded",
         "regime_applied": "hk_agentic_statutory_demand_index_mit",
-        "verification_tier": "tier2_boundary_swept"
+        "verification_tier": "tier3_lean4_proved"
       }
     }
   ]

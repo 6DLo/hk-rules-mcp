@@ -21,6 +21,15 @@ PILLAR_FILTERS = (
     "public_gates",
     "securities",
     "accounting",
+    "agent_economics",
+)
+
+DEMAND_INDEX_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.AgentEconomics.DemandIndex.roadmap_priority_score_monotone",
+    "HKRules.Rules.AgentEconomics.DemandIndex.share_bps_floor_conservation_and_bounds",
+    "HKRules.Rules.AgentEconomics.DemandIndex.stale_trap_rate_bps_bounded_and_monotone",
+    "HKRules.Rules.AgentEconomics.DemandIndex.unknown_slug_demand_conservation",
+    "HKRules.Rules.AgentEconomics.DemandIndex.zero_pii_schema_projection_invariance",
 )
 
 CANDIDATE_SLUGS_BY_CHAPTER: dict[str, tuple[str, ...]] = {
@@ -110,38 +119,51 @@ def _load_roadmap_modules() -> tuple[dict[str, Any], ...]:
         return copy.deepcopy(_ROADMAP_MODULES_CACHE[1])
 
 
-def handle_demand_index(arguments: dict[str, Any]) -> dict[str, Any]:
-    from server import mcp_server
+def eval_demand_index_snapshot(
+    *,
+    pillar: str = "all",
+    top_n: int = 10,
+    include_live: bool = False,
+    total_calls: int = 0,
+    stale_fired: int = 0,
+    unmapped_unknown_calls: int = 0,
+    calls_by_tool: dict[str, int] | None = None,
+    unknown_counts: dict[str, int] | None = None,
+    roadmap_modules: tuple[dict[str, Any], ...] | list[dict[str, Any]] | None = None,
+    known_tool_names: set[str] | frozenset[str] | None = None,
+) -> dict[str, Any]:
+    if pillar not in PILLAR_FILTERS:
+        raise ValueError(f"Unsupported pillar filter: {pillar!r}")
+    if isinstance(top_n, bool) or not isinstance(top_n, int) or not (1 <= top_n <= 25):
+        raise ValueError(f"top_n out of range (1..25): {top_n!r}")
+    if total_calls < 0 or stale_fired < 0 or unmapped_unknown_calls < 0:
+        raise ValueError("Telemetry counts must be non-negative.")
 
-    pillar_filter = req_enum(arguments, "pillar", PILLAR_FILTERS, default="all")
-    top_n = req_int(arguments, "top_n", default=10, min_val=1, max_val=25)
-    include_live = req_bool(arguments, "include_live", default=False)
+    live_map = dict(calls_by_tool or {})
+    unk_map = dict(unknown_counts or {})
+    if known_tool_names is None:
+        from server import mcp_server
 
-    telem = mcp_server.TELEMETRY.summary()
-    total_calls = int(telem.get("total_calls", 0))
-    stale_fired = int(telem.get("stale_weight_warnings_fired", 0))
+        known_names: set[str] | frozenset[str] = mcp_server.KNOWN_TOOL_NAMES
+    else:
+        known_names = known_tool_names
+    modules = _load_roadmap_modules() if roadmap_modules is None else roadmap_modules
+
     stale_rate_bps = (stale_fired * 10_000) // total_calls if total_calls > 0 else 0
 
-    unknown_counts = mcp_server.TELEMETRY.unknown_tool_counts_snapshot()
-    unmapped_unknown_calls = int(telem.get("unmapped_unknown_calls", 0))
-
     ranked_chapters: list[dict[str, Any]] = []
-    for mod in _load_roadmap_modules():
+    for mod in modules:
         cid = str(mod["id"])
         entry_pillar = str(mod.get("pillar", ""))
         status = str(mod.get("status", "unclaimed"))
         if not include_live and status == "live":
             continue
-        if pillar_filter != "all" and entry_pillar != pillar_filter:
+        if pillar != "all" and entry_pillar != pillar:
             continue
         raw_slugs = mod.get("candidate_slugs")
         source_slugs = raw_slugs if isinstance(raw_slugs, list) else CANDIDATE_SLUGS_BY_CHAPTER.get(cid, ())
-        slugs = [
-            s
-            for s in source_slugs
-            if isinstance(s, str) and s not in mcp_server.KNOWN_TOOL_NAMES
-        ]
-        observed_hits = sum(unknown_counts.get(s, 0) for s in slugs)
+        slugs = [s for s in source_slugs if isinstance(s, str) and s not in known_names]
+        observed_hits = sum(int(unk_map.get(s, 0)) for s in slugs)
         ranked_chapters.append(
             {
                 "chapter_id": cid,
@@ -156,14 +178,13 @@ def handle_demand_index(arguments: dict[str, Any]) -> dict[str, Any]:
 
     ranked_chapters.sort(key=lambda r: (-int(r["observed_unfulfilled_calls"]), str(r["chapter_id"])))
 
-    calls_by_tool = telem.get("calls_by_tool", {})
     ranked_live_tools = [
         {
             "tool": tname,
             "calls": int(cnt),
             "share_bps": (int(cnt) * 10_000) // total_calls if total_calls > 0 else 0,
         }
-        for tname, cnt in sorted(calls_by_tool.items(), key=lambda kv: (-int(kv[1]), str(kv[0])))
+        for tname, cnt in sorted(live_map.items(), key=lambda kv: (-int(kv[1]), str(kv[0])))
         if int(cnt) > 0
     ]
 
@@ -171,7 +192,8 @@ def handle_demand_index(arguments: dict[str, Any]) -> dict[str, Any]:
         "ok": True,
         "rule_id": "hk_rules.agent_economics.demand_index",
         "regime_applied": "hk_agentic_statutory_demand_index_mit",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
+        "lean_theorems": list(DEMAND_INDEX_LEAN_THEOREMS),
         "dataset_name": "Hong Kong Agentic Statutory Demand Index",
         "schema_version": "1.0.0",
         "license": "MIT",
@@ -192,6 +214,28 @@ def handle_demand_index(arguments: dict[str, Any]) -> dict[str, Any]:
         "roadmap_demand_ranking": ranked_chapters[:top_n],
         "fact_provenance": [],
     }
+
+
+def handle_demand_index(arguments: dict[str, Any]) -> dict[str, Any]:
+    from server import mcp_server
+
+    pillar_filter = req_enum(arguments, "pillar", PILLAR_FILTERS, default="all")
+    top_n = req_int(arguments, "top_n", default=10, min_val=1, max_val=25)
+    include_live = req_bool(arguments, "include_live", default=False)
+
+    telem = mcp_server.TELEMETRY.summary()
+    return eval_demand_index_snapshot(
+        pillar=pillar_filter,
+        top_n=top_n,
+        include_live=include_live,
+        total_calls=int(telem.get("total_calls", 0)),
+        stale_fired=int(telem.get("stale_weight_warnings_fired", 0)),
+        unmapped_unknown_calls=int(telem.get("unmapped_unknown_calls", 0)),
+        calls_by_tool=telem.get("calls_by_tool", {}),
+        unknown_counts=mcp_server.TELEMETRY.unknown_tool_counts_snapshot(),
+        roadmap_modules=_load_roadmap_modules(),
+        known_tool_names=mcp_server.KNOWN_TOOL_NAMES,
+    )
 
 
 HANDLERS = {"hk_rules_demand_index": handle_demand_index}

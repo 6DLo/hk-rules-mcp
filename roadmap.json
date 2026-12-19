@@ -739,7 +739,7 @@
       "cap": "MCP Spec 2025-03-26",
       "effective": "2026-12",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Progressive Compact Router (?profile=compact), Regime Comparator & Draft Auditor",
       "title_zh": "漸進式精簡路由器（?profile=compact）、跨制度比較器及閉環草稿核實器",
       "summary_en": "Collapses 24+ tool schemas behind 4 meta-tools (?profile=compact & ?packs=...), compares 2–8 elections side by side, and catches 9/9 stale pre-2026 baseline failures (HK$3,789,266 drift).",
@@ -748,11 +748,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "mcp_tool": "hk_rules_audit_draft"
     },
     {
@@ -761,7 +759,7 @@
       "cap": "MIT Demand Index",
       "effective": "2026-12",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Zero-PII Hong Kong Agentic Statutory Demand Index (MIT)",
       "title_zh": "零個人資料香港智能體法規需求指數（MIT）",
       "summary_en": "Aggregates process-memory MCP/REST tool-call shares, stale-weight trap rates in integer basis points, and unfulfilled hk_* slug demand rankings across roadmap chapters.",
@@ -770,11 +768,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "mcp_tool": "hk_rules_demand_index"
     },
     {
