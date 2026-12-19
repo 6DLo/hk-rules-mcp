@@ -33,6 +33,10 @@ import HKRules.Rules.ImmD.OrdinaryResidence7Yr
 import HKRules.Rules.IRD.SalariesDeductions
 import HKRules.Rules.IRD.PropertyTax2026
 import HKRules.Rules.AgentEconomics.DemandIndex
+import HKRules.Rules.HKEX.Ch14AConnected
+import HKRules.Rules.Cap622.ConsolidationDistributable
+import HKRules.Rules.IRD.BepsHkmtt2025
+import HKRules.Rules.Cap380.PwifExGratia
 
 /-!
   Root library entrypoint importing every verified Hong Kong statutory module.

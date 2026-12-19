@@ -9,7 +9,15 @@ from server.rules import fact_pin_for, load_fact_json, req_bool, req_int, req_is
 PACK = "accounting"
 FACT_FILE = "facts/cap622_consolidation_distributable.json"
 RULE_ID = "companies.cap622.distributable_and_consolidation_gates"
-VERIFICATION_TIER = "tier2_boundary_swept"
+VERIFICATION_TIER = "tier3_lean4_proved"
+
+LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap622.ConsolidationDistributable.s298_listed_haircut_never_exceeds_s297_realized_pool",
+    "HKRules.Rules.Cap622.ConsolidationDistributable.solvency_gate_blocks_all_distributions_and_excess_conservation",
+    "HKRules.Rules.Cap622.ConsolidationDistributable.s298_unrealized_profit_netting_isolates_distributable_headroom",
+    "HKRules.Rules.Cap622.ConsolidationDistributable.s379_3_c_2019_02_01_cutoff_and_single_objection_veto",
+    "HKRules.Rules.Cap622.ConsolidationDistributable.s447_dormancy_strictly_private_shares_zero_tx_and_non_s5_7",
+)
 
 STATUTORY_CUTOFFS: dict[str, str] = {
     "cap622_commencement": "2014-03-03",
@@ -344,6 +352,7 @@ def eval_cap622_accounting_gates(
         "ok": True,
         "rule_id": RULE_ID,
         "verification_tier": VERIFICATION_TIER,
+        "lean_theorems": list(LEAN_THEOREMS),
         "regime_applied": "Companies Ordinance (Cap. 622) Part 6 (ss. 290-303), s.379(3) & s.447",
         "financial_year_end_date": fye_iso,
         "is_listed_company": listed,

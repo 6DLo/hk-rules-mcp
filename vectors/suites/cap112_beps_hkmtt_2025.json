@@ -25,7 +25,7 @@
       "expect": {
         "ok": true,
         "rule_id": "ird.cap112.part4aa_hkmtt_pillar2",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "fiscal_year": 2025,
         "years_meeting_750m_eur_threshold": 3,
         "in_pillar2_scope": true,
@@ -70,7 +70,7 @@
       "expect": {
         "ok": true,
         "rule_id": "ird.cap112.part4aa_hkmtt_pillar2",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "fiscal_year": 2026,
         "years_meeting_750m_eur_threshold": 4,
         "in_pillar2_scope": true,
@@ -115,7 +115,7 @@
       "expect": {
         "ok": true,
         "rule_id": "ird.cap112.part4aa_hkmtt_pillar2",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "fiscal_year": 2026,
         "years_meeting_750m_eur_threshold": 2,
         "in_pillar2_scope": true,
@@ -156,7 +156,7 @@
       "expect": {
         "ok": true,
         "rule_id": "ird.cap112.part4aa_hkmtt_pillar2",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "years_meeting_750m_eur_threshold": 1,
         "in_pillar2_scope": false,
         "safe_harbour_qualified": false,

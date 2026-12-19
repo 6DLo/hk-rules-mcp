@@ -18,7 +18,7 @@
       "expect": {
         "ok": true,
         "rule_id": "companies.cap622.distributable_and_consolidation_gates",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "s297_realized_pool_cents": 800000000,
         "s298_applies": true,
         "s298_net_asset_headroom_cents": 500000000,
@@ -50,7 +50,7 @@
       "expect": {
         "ok": true,
         "rule_id": "companies.cap622.distributable_and_consolidation_gates",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "s297_realized_pool_cents": 800000000,
         "s298_applies": false,
         "s298_net_asset_headroom_cents": null,
@@ -84,7 +84,7 @@
       "expect": {
         "ok": true,
         "rule_id": "companies.cap622.distributable_and_consolidation_gates",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "s379_3_consolidation_exempt": true,
         "consolidation_required": false,
         "s379_3_exemption_basis": "s379_3_c_unanimous_written_agreement"
@@ -111,7 +111,7 @@
       "expect": {
         "ok": true,
         "rule_id": "companies.cap622.distributable_and_consolidation_gates",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "s379_3_consolidation_exempt": false,
         "s379_3_exemption_basis": "none",
         "consolidation_required": true,
@@ -139,7 +139,7 @@
       "expect": {
         "ok": true,
         "rule_id": "companies.cap622.distributable_and_consolidation_gates",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "s297_realized_pool_cents": 200000000,
         "max_distributable_dividend_cents": 200000000,
         "proposed_dividend_lawful": true,
@@ -167,7 +167,7 @@
       "expect": {
         "ok": true,
         "rule_id": "companies.cap622.distributable_and_consolidation_gates",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "s297_realized_pool_cents": 400000000,
         "undistributable_reserves_cents": 500000000,
         "s298_net_asset_headroom_cents": 400000000,
@@ -195,7 +195,7 @@
       "expect": {
         "ok": true,
         "rule_id": "companies.cap622.distributable_and_consolidation_gates",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "s297_realized_pool_cents": 1200000000,
         "max_distributable_dividend_cents": 0,
         "governing_distribution_constraint": "solvency_block",

@@ -9,7 +9,15 @@ from server.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_i
 PACK = "securities"
 FACT_FILE = "facts/hkex_ch14a_connected.json"
 RULE_ID = "hkex.mb_ch14a.connected_de_minimis"
-VERIFICATION_TIER = "tier2_boundary_swept"
+VERIFICATION_TIER = "tier3_lean4_proved"
+
+LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.HKEX.Ch14AConnected.lr14a_76_profits_ratio_strictly_excluded_invariance",
+    "HKRules.Rules.HKEX.Ch14AConnected.strict_lt_cross_mult_sound_no_bps_floor_false_pass",
+    "HKRules.Rules.HKEX.Ch14AConnected.post_2024_06_11_treasury_and_new_issue_carveout_blocks_14a76",
+    "HKRules.Rules.HKEX.Ch14AConnected.lr14a_76_1_c_3m_and_2_b_10m_consideration_cliffs",
+    "HKRules.Rules.HKEX.Ch14AConnected.lr14a_101_subsidiary_relief_waives_shareholders_and_circular",
+)
 
 CONNECTED_LEVELS = ("issuer_level", "subsidiary_only")
 SIGNED_PROFIT_BOUND = 10**15
@@ -334,6 +342,7 @@ def handle_hk_hkex_ch14a_connected_eval(arguments: dict[str, Any]) -> dict[str, 
         "ok": True,
         "rule_id": RULE_ID,
         "verification_tier": VERIFICATION_TIER,
+        "lean_theorems": list(LEAN_THEOREMS),
         "transaction_date": tx_date,
         "connected_level": connected_level,
         "is_continuing": is_continuing,

@@ -1452,6 +1452,14 @@ def main (args : List String) : IO UInt32 := do
     runCliResult (HKRules.Rules.AgentEconomics.DemandIndex.evalDemandIndexCli pillarStr topNStr totalCallsStr staleFiredStr liveCountsCsv unknownCountsCsv)
   | ["demand-index", pillarStr, topNStr, includeLiveStr, totalCallsStr, staleFiredStr, unmappedCallsStr, liveCountsCsv, unknownCountsCsv, chaptersSpec] =>
     runCliResult (HKRules.Rules.AgentEconomics.DemandIndex.evalDemandIndexFullCli pillarStr topNStr includeLiveStr totalCallsStr staleFiredStr unmappedCallsStr liveCountsCsv unknownCountsCsv chaptersSpec)
+  | ["hkex-ch14a", txDateStr, connLevelStr, flagsStr, consStr, mcapStr, subjAstStr, issAstStr, subjRevStr, issRevStr, subjProfStr, issProfStr, treasuryShStr, consShStr, issuedExclTrStr] =>
+    runCliResult (HKRules.Rules.HKEX.Ch14AConnected.evalHkexCh14aCli txDateStr connLevelStr flagsStr consStr mcapStr subjAstStr issAstStr subjRevStr issRevStr subjProfStr issProfStr treasuryShStr consShStr issuedExclTrStr)
+  | ["cap622-accounting", fyeIso, flagsStr, realProfStr, realLossStr, unrealProfStr, unrealLossStr, shareCapStr, otherUndistStr, netAssetsSignedStr, propDivStr, req3mStr, nonExemptTxStr] =>
+    runCliResult (HKRules.Rules.Cap622.ConsolidationDistributable.evalCap622AccountingCli fyeIso flagsStr realProfStr realLossStr unrealProfStr unrealLossStr shareCapStr otherUndistStr netAssetsSignedStr propDivStr req3mStr nonExemptTxStr)
+  | ["hkmtt-pillar2", fyStartIso, rev4Csv, flagsStr, cbcrRevStr, cbcrPbtEurStr, cbcrPbtHkdStr, cbcrTaxHkdStr, globeIncHkdStr, covTaxHkdStr, payrollHkdStr, assetsHkdStr] =>
+    runCliResult (HKRules.Rules.IRD.BepsHkmtt2025.evalHkmttPillar2Cli fyStartIso rev4Csv flagsStr cbcrRevStr cbcrPbtEurStr cbcrPbtHkdStr cbcrTaxHkdStr globeIncHkdStr covTaxHkdStr payrollHkdStr assetsHkdStr)
+  | ["pwif", lastDayIso, termIsoOrNone, appIso, oneMonthWagesStr, arrears4mStr, arrearsOldStr, wilonOwedStr, entTypeStr, entOwedStr, annualLeaveStr, statHolsStr] =>
+    runCliResult (HKRules.Rules.Cap380.PwifExGratia.evalPwifCli lastDayIso termIsoOrNone appIso oneMonthWagesStr arrears4mStr arrearsOldStr wilonOwedStr entTypeStr entOwedStr annualLeaveStr statHolsStr)
   | ["sample-grid"] =>
     IO.println emitBoundaryGrid
     return 0
@@ -1459,5 +1467,5 @@ def main (args : List String) : IO UInt32 := do
     IO.println "{\"name\": \"hk-rules-mcp\", \"version\": \"0.1.0\", \"lean\": \"4.36.0\"}"
     return 0
   | _ =>
-    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|stamping30d|visa|dps|roundtrip2026|hkex-ch14|cap622-sch3|br|sdu|sct|mpf|fund-transition-2026|depreciation|fihv2026|ufe2026|agm|housing|splsp|leave-smw|sfc-frr|ec-caps|pi-placement|visa-uni|pr7yr|tax-deductions|property-tax|claim-audit|scenario-compare|demand-index|sample-grid|version> ..."
+    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|stamping30d|visa|dps|roundtrip2026|hkex-ch14|cap622-sch3|br|sdu|sct|mpf|fund-transition-2026|depreciation|fihv2026|ufe2026|agm|housing|splsp|leave-smw|sfc-frr|ec-caps|pi-placement|visa-uni|pr7yr|tax-deductions|property-tax|claim-audit|scenario-compare|demand-index|hkex-ch14a|cap622-accounting|hkmtt-pillar2|pwif|sample-grid|version> ..."
     return 1

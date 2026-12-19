@@ -19,7 +19,7 @@
       "expect": {
         "ok": true,
         "rule_id": "hkex.mb_ch14a.connected_de_minimis",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "regime_applied": "2024-06-11_treasury_shares",
         "lr14a_76_de_minimis_eligible": true,
         "ineligibility_reason": null,
@@ -52,7 +52,7 @@
       "expect": {
         "ok": true,
         "rule_id": "hkex.mb_ch14a.connected_de_minimis",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "lr14a_76_de_minimis_eligible": true,
         "exemption_status": "partially_exempt",
         "exemption_limb": "lr_14a_76_2_b",
@@ -81,7 +81,7 @@
       "expect": {
         "ok": true,
         "rule_id": "hkex.mb_ch14a.connected_de_minimis",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "lr14a_76_de_minimis_eligible": true,
         "exemption_status": "non_exempt",
         "exemption_limb": "none",
@@ -110,7 +110,7 @@
       "expect": {
         "ok": true,
         "rule_id": "hkex.mb_ch14a.connected_de_minimis",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "regime_applied": "2024-06-11_treasury_shares",
         "lr14a_76_de_minimis_eligible": false,
         "ineligibility_reason": "post_2024_06_11_treasury_share_transfer",

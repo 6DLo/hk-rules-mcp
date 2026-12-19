@@ -779,7 +779,7 @@
       "cap": "HKEX MB Ch. 14A",
       "effective": "2024-06-11",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "HKEX Chapter 14A Connected Transactions De Minimis & Partial-Exemption Gates",
       "title_zh": "港交所《上市規則》第 14A 章關連交易最低豁免及部分豁免門檻",
       "summary_en": "Evaluates LR 14A.76 0.1%/1%/5%/25% non-profit size ratios, HK$3M/HK$10M consideration cliffs, LR 14A.101 subsidiary relief, and 2024-06-11 treasury-share carve-outs.",
@@ -788,11 +788,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs apply the Chapter 14 profits ratio to LR 14A.76 de minimis checks or treat strict '< 5%' and '< HK$3M / HK$10M' boundaries as inclusive.",
       "trap_zh": "大模型常誤將盈利比率套用於第 14A.76 條豁免測試，或將嚴格小於門檻誤判為包含等號。",
       "source_hint": "https://en-rules.hkex.com.hk/rulebook/chapter-14a-connected-transactions",
@@ -860,7 +858,7 @@
       "cap": "Cap. 622 Pt. 6 & s.379",
       "effective": "2019-02-01",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 622 Part 6 Distributable Profits (s.297 vs. s.298 Listed Haircut) & s.379(3) Consolidation Gates",
       "title_zh": "《公司條例》第 6 部可供分派利潤（第 297 及 298 條淨資產扣減）及第 379(3) 條綜合報表豁免",
       "summary_en": "Evaluates s.297 realized-profit pools, s.298 listed-company unrealized-loss net-asset haircuts, s.379(3)(a)-(c) intermediate holding consolidation exemptions, and s.447 dormancy audit dispensation.",
@@ -869,11 +867,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs miss the s.298 listed-company net-asset haircut for net unrealized losses or hallucinate Schedule 3 SME size caps onto s.379(3) intermediate holding-company consolidation exemptions.",
       "trap_zh": "大模型常忽略上市公司未變現虧損對第 298 條派息上限的扣減，或誤將附表 3 規模上限套用於第 379(3) 條綜合報表豁免。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap622",
@@ -888,7 +884,7 @@
       "cap": "Cap. 112 Pt. 4AA",
       "effective": "2025-01-01",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 112 Part 4AA BEPS 2.0 Pillar Two HKMTT 15% Top-Up, CbCR Safe Harbours (16%→17%) & SBIE Ladder",
       "title_zh": "《稅務條例》第 4AA 部第二支柱 15% 香港最低補足稅（HKMTT）、安全港（16%→17%）及實質豁除階梯",
       "summary_en": "Evaluates EUR 750M 2-of-4 MNE scope, 2025 (16%) to 2026 (17%) Transitional CbCR Simplified ETR Safe Harbours, 2025–2033 SBIE payroll/asset carve-outs, and mandatory 6m/15m/18m filings.",
@@ -897,11 +893,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs miss that Hong Kong's 16.5% headline tax rate passes the 16% CbCR Simplified ETR Safe Harbour in FY 2025 but fails the 17% step-up in FY 2026, and use permanent 5% SBIE rates prematurely.",
       "trap_zh": "大模型常忽略香港 16.5% 利得稅率於 2026 課稅年度未能通過 17% 簡化有效稅率安全港，並誤用 2033 年後永久 5% 實質豁除率。",
       "source_hint": "https://www.ird.gov.hk/eng/tax/bus_beps.htm",
@@ -916,7 +910,7 @@
       "cap": "Cap. 380",
       "effective": "2025-03-21",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 380 Protection of Wages on Insolvency Fund (PWIF) 21 Mar 2025 HK$200k+50% SP Cap & 4-Head Limits",
       "title_zh": "第 380 章破產欠薪保障基金 2025 年 3 月新制（遣散費 HK$20 萬 + 餘額 50%）及四項特惠款項上限",
       "summary_en": "Computes 2025-03-21 upgraded HK$200,000 + 50% severance ex-gratia cap, HK$80,000 4-month wage arrears, 1-month/HK$45,000 WILON sub-cap, HK$26,000 leave/holiday cap, and 6-month s.16(2)(f) bar.",
@@ -925,11 +919,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs apply repealed HK$50k/HK$100k severance base caps, forget the 1-month wage sub-cap on WILON and Long Service Payment exclusion, or miss the hard 6-month s.16(2)(f) application bar.",
       "trap_zh": "大模型常套用舊制 5 萬或 10 萬遣散費基數，忽略代通知金受一個月工資子上限約束、長服金不獲涵蓋及 6 個月硬性申請期限。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap380",

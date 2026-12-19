@@ -2834,3 +2834,366 @@ def test_demand_index_python_vs_lean_parity() -> None:
     )
     assert py_default_live == ln_default_live
     assert len(ln_default_live["roadmap_demand_ranking"]) == 25
+
+
+def test_hkex_ch14a_connected_python_vs_lean_parity() -> None:
+    from server.rules import hkex_ch14a_connected
+
+    def _assert_ch14a(args: dict[str, Any]) -> dict[str, Any]:
+        py = hkex_ch14a_connected.handle_hk_hkex_ch14a_connected_eval(args)
+        py_clean = {k: v for k, v in py.items() if k != "fact_provenance"}
+        tx_date = args["transaction_date"]
+        conn_level = args["connected_level"]
+        is_normal = args["is_normal_commercial_terms_or_better"]
+        is_cont = args.get("is_continuing", False)
+        rev_na = args.get("revenue_not_applicable", False)
+        new_iss = args.get("involves_issuer_new_securities_issue", False)
+        board_ok = args.get("board_and_ined_fairness_confirmed", False)
+        flags = (
+            (1 if is_normal else 0)
+            | (2 if is_cont else 0)
+            | (4 if rev_na else 0)
+            | (8 if new_iss else 0)
+            | (16 if board_ok else 0)
+        )
+        s_prof = args.get("subject_profits_cents")
+        i_prof = args.get("issuer_profits_cents")
+        ln = invoke_lean(
+            [
+                "hkex-ch14a",
+                tx_date,
+                conn_level,
+                str(flags),
+                str(args["consideration_cents"]),
+                str(args["issuer_market_cap_5d_avg_cents"]),
+                str(args["subject_assets_cents"]),
+                str(args["issuer_total_assets_cents"]),
+                str(args.get("subject_revenue_cents", 0)),
+                str(args.get("issuer_revenue_cents", 0)),
+                "none" if s_prof is None else str(s_prof),
+                "none" if i_prof is None else str(i_prof),
+                str(args.get("treasury_shares_transferred", 0)),
+                str(args.get("consideration_shares_acquired_or_referenced", 0)),
+                str(args.get("issuer_issued_shares_excl_treasury", 0)),
+            ]
+        )
+        assert py_clean == ln, args
+        assert ln["verification_tier"] == "tier3_lean4_proved"
+        return ln
+
+    suite = json.loads((REPO_ROOT / "vectors" / "suites" / "hkex_ch14a_connected.json").read_text(encoding="utf-8"))
+    for vec in suite["vectors"]:
+        ln_v = _assert_ch14a(vec["input"])
+        for ek, ev in vec["expect"].items():
+            assert ln_v[ek] == ev, (vec["id"], ek)
+
+    # Prime-denominator strict '<' cross-multiplication & HK$3M / HK$10M cliffs + LR 14A.76 profit-exclusion invariance
+    den = 1_000_003
+    for conn in ("issuer_level", "subsidiary_only"):
+        for is_cont in (False, True):
+            for board_ok in (False, True):
+                for num in (0, 1000, 1001, 10_000, 10_001, 50_000, 50_001, 250_000, 250_001):
+                    for cons in (299_999_999, 300_000_000, 999_999_999, 1_000_000_000):
+                        if (conn, is_cont, board_ok) != ("issuer_level", False, False) and cons not in (299_999_999, 1_000_000_000):
+                            continue
+                        _assert_ch14a(
+                            {
+                                "transaction_date": "2026-07-01",
+                                "connected_level": conn,
+                                "is_normal_commercial_terms_or_better": True,
+                                "is_continuing": is_cont,
+                                "board_and_ined_fairness_confirmed": board_ok,
+                                "consideration_cents": cons,
+                                "issuer_market_cap_5d_avg_cents": 100_000_000_000,
+                                "subject_assets_cents": num,
+                                "issuer_total_assets_cents": den,
+                                "revenue_not_applicable": True,
+                                "subject_profits_cents": -50_000_000 if is_cont else 999_999_999_999,
+                                "issuer_profits_cents": 10_000_000,
+                            }
+                        )
+
+    # 2024-06-10 vs 2024-06-11 treasury-share & new-issue carve-out cliffs
+    for tx_dt in ("2024-06-10", "2024-06-11"):
+        for treas_sh, cons_sh, new_iss in ((0, 0, False), (100, 0, False), (0, 100, False), (0, 0, True)):
+            if tx_dt < "2024-06-11" and treas_sh > 0:
+                continue
+            _assert_ch14a(
+                {
+                    "transaction_date": tx_dt,
+                    "connected_level": "issuer_level",
+                    "is_normal_commercial_terms_or_better": True,
+                    "consideration_cents": 50_000_000,
+                    "issuer_market_cap_5d_avg_cents": 100_000_000_000,
+                    "subject_assets_cents": 10_000_000,
+                    "issuer_total_assets_cents": 100_000_000_000,
+                    "subject_revenue_cents": 5_000_000,
+                    "issuer_revenue_cents": 50_000_000_000,
+                    "treasury_shares_transferred": treas_sh,
+                    "consideration_shares_acquired_or_referenced": cons_sh,
+                    "involves_issuer_new_securities_issue": new_iss,
+                    "issuer_issued_shares_excl_treasury": 1_000_000 if (treas_sh > 0 or cons_sh > 0) else 0,
+                }
+            )
+
+
+def test_cap622_consolidation_distributable_python_vs_lean_parity() -> None:
+    from server.rules import cap622_consolidation_distributable
+
+    def _assert_cap622_acc(args: dict[str, Any]) -> dict[str, Any]:
+        py = cap622_consolidation_distributable.handle_hk_cap622_accounting_gates_eval(args)
+        py_clean = {k: v for k, v in py.items() if k != "fact_provenance"}
+        flags = (
+            (1 if args["is_listed_company"] else 0)
+            | (2 if args.get("post_distribution_solvency_confirmed", True) else 0)
+            | (4 if args.get("has_subsidiaries", False) else 0)
+            | (8 if args.get("parent_is_body_corporate", False) else 0)
+            | (16 if args.get("is_wholly_owned_subsidiary", False) else 0)
+            | (32 if args.get("written_notice_at_least_6m_before_fye", False) else 0)
+            | (64 if args.get("all_members_agreed_in_writing_on_or_before_fye", False) else 0)
+            | (128 if args.get("dormant_special_resolution_delivered_to_cr", False) else 0)
+            | (256 if args.get("is_s5_7_excluded_institution", False) else 0)
+            | (512 if args.get("is_private_company_limited_by_shares", True) else 0)
+        )
+        ln = invoke_lean(
+            [
+                "cap622-accounting",
+                args["financial_year_end_date"],
+                str(flags),
+                str(args["accumulated_realized_profits_cents"]),
+                str(args["accumulated_realized_losses_cents"]),
+                str(args.get("accumulated_unrealized_profits_cents", 0)),
+                str(args.get("accumulated_unrealized_losses_cents", 0)),
+                str(args["called_up_share_capital_cents"]),
+                str(args.get("other_statutory_undistributable_reserves_cents", 0)),
+                str(args["net_assets_cents"]),
+                str(args.get("proposed_dividend_cents", 0)),
+                str(args.get("member_consolidation_requests_at_3m_before_fye", 0)),
+                str(args.get("non_exempt_accounting_transactions_count", 0)),
+            ]
+        )
+        assert py_clean == ln, args
+        assert ln["verification_tier"] == "tier3_lean4_proved"
+        return ln
+
+    suite = json.loads(
+        (REPO_ROOT / "vectors" / "suites" / "cap622_consolidation_distributable.json").read_text(encoding="utf-8")
+    )
+    for vec in suite["vectors"]:
+        ln_v = _assert_cap622_acc(vec["input"])
+        for ek, ev in vec["expect"].items():
+            assert ln_v[ek] == ev, (vec["id"], ek)
+
+    # Listed vs unlisted s.297/s.298 haircut, signed negative net assets, solvency & s.447 dormancy sweep
+    for listed in (False, True):
+        for solvency in (False, True):
+            for net_ast in (-200_000_000, 500_000_000, 1_400_000_000, 2_500_000_000):
+                for prop_div in (0, 400_000_000, 400_000_001, 800_000_000):
+                    _assert_cap622_acc(
+                        {
+                            "financial_year_end_date": "2026-12-31",
+                            "is_listed_company": listed,
+                            "accumulated_realized_profits_cents": 1_000_000_000,
+                            "accumulated_realized_losses_cents": 200_000_000,
+                            "accumulated_unrealized_profits_cents": 100_000_000,
+                            "accumulated_unrealized_losses_cents": 500_000_000,
+                            "called_up_share_capital_cents": 1_000_000_000,
+                            "other_statutory_undistributable_reserves_cents": 0,
+                            "net_assets_cents": net_ast,
+                            "proposed_dividend_cents": prop_div,
+                            "post_distribution_solvency_confirmed": solvency,
+                            "dormant_special_resolution_delivered_to_cr": True,
+                            "non_exempt_accounting_transactions_count": 0,
+                            "is_s5_7_excluded_institution": False,
+                            "is_private_company_limited_by_shares": not listed,
+                        }
+                    )
+
+    # s.379(3)(a)/(b)/(c) 2019-01-31 vs 2019-02-01 cutoff & single-objection veto sweep
+    for fye_dt in ("2014-03-03", "2019-01-31", "2019-02-01", "2026-03-31"):
+        for wholly in (False, True):
+            for notice_6m, req_3m, unan in (
+                (False, 0, False),
+                (True, 0, False),
+                (True, 1, False),
+                (False, 1, True),
+            ):
+                _assert_cap622_acc(
+                    {
+                        "financial_year_end_date": fye_dt,
+                        "is_listed_company": False,
+                        "accumulated_realized_profits_cents": 100_000_000,
+                        "accumulated_realized_losses_cents": 0,
+                        "called_up_share_capital_cents": 10_000_000,
+                        "net_assets_cents": 110_000_000,
+                        "has_subsidiaries": True,
+                        "parent_is_body_corporate": True,
+                        "is_wholly_owned_subsidiary": wholly,
+                        "written_notice_at_least_6m_before_fye": notice_6m,
+                        "member_consolidation_requests_at_3m_before_fye": req_3m,
+                        "all_members_agreed_in_writing_on_or_before_fye": unan,
+                    }
+                )
+
+
+def test_cap112_beps_hkmtt_2025_python_vs_lean_parity() -> None:
+    from server.rules import cap112_beps_hkmtt_2025
+
+    def _assert_hkmtt(args: dict[str, Any]) -> dict[str, Any]:
+        py = cap112_beps_hkmtt_2025.handle_hk_hkmtt_pillar2_eval(args)
+        py_clean = {k: v for k, v in py.items() if k != "fact_provenance"}
+        rev4_csv = ",".join(str(x) for x in args["preceding_4yr_consolidated_revenues_eur_cents"])
+        flags = (1 if args.get("is_transition_year", False) else 0) | (
+            2 if args.get("cbcr_safe_harbour_elected", False) else 0
+        )
+        c_rev = args.get("cbcr_revenue_eur_cents")
+        c_pbt_eur = args.get("cbcr_profit_before_tax_eur_cents")
+        c_pbt_hkd = args.get("cbcr_profit_before_tax_hkd_cents")
+        c_tax_hkd = args.get("cbcr_simplified_covered_taxes_hkd_cents")
+        ln = invoke_lean(
+            [
+                "hkmtt-pillar2",
+                args["fiscal_year_start_date"],
+                rev4_csv,
+                str(flags),
+                "none" if c_rev is None else str(c_rev),
+                "none" if c_pbt_eur is None else str(c_pbt_eur),
+                "none" if c_pbt_hkd is None else str(c_pbt_hkd),
+                "none" if c_tax_hkd is None else str(c_tax_hkd),
+                str(args["net_globe_income_hkd_cents"]),
+                str(args["adjusted_covered_taxes_hkd_cents"]),
+                str(args.get("eligible_payroll_hkd_cents", 0)),
+                str(args.get("eligible_tangible_assets_hkd_cents", 0)),
+            ]
+        )
+        assert py_clean == ln, args
+        assert ln["verification_tier"] == "tier3_lean4_proved"
+        return ln
+
+    suite = json.loads((REPO_ROOT / "vectors" / "suites" / "cap112_beps_hkmtt_2025.json").read_text(encoding="utf-8"))
+    for vec in suite["vectors"]:
+        ln_v = _assert_hkmtt(vec["input"])
+        for ek, ev in vec["expect"].items():
+            assert ln_v[ek] == ev, (vec["id"], ek)
+
+    # Pre-2025 vs 2025..2034 SBIE transitional ladder & non-exact ceiling cent rounding
+    in_scope_revs = [80_000_000_000, 75_000_000_000, 74_999_999_999, 60_000_000_000]
+    for yr in range(2024, 2035):
+        for trans in (False, True):
+            _assert_hkmtt(
+                {
+                    "fiscal_year_start_date": f"{yr}-01-01",
+                    "preceding_4yr_consolidated_revenues_eur_cents": in_scope_revs,
+                    "is_transition_year": trans,
+                    "cbcr_safe_harbour_elected": False,
+                    "net_globe_income_hkd_cents": 1_000_000_007,
+                    "adjusted_covered_taxes_hkd_cents": 100_000_003,
+                    "eligible_payroll_hkd_cents": 200_000_011,
+                    "eligible_tangible_assets_hkd_cents": 300_000_013,
+                }
+            )
+
+    # CbCR Safe Harbour 2025 (16%) vs 2026 (17%) step-up on HK 16.5% tax rate + De Minimis + Routine Profits
+    for yr in (2025, 2026):
+        for cbcr_rev, cbcr_pbt_eur, cbcr_pbt_hkd, cbcr_tax in (
+            (999_999_999, 99_999_999, 800_000_000, 50_000_000),  # de_minimis
+            (2_000_000_000, 500_000_000, 4_000_000_000, 660_000_000),  # 16.5% ETR
+            (2_000_000_000, -10_000_000, -80_000_000, 0),  # negative PBT -> routine_profits
+            (2_000_000_000, 500_000_000, 4_000_000_000, 400_000_000),  # fails ETR, tests routine_profits vs full GloBE
+        ):
+            _assert_hkmtt(
+                {
+                    "fiscal_year_start_date": f"{yr}-04-01",
+                    "preceding_4yr_consolidated_revenues_eur_cents": in_scope_revs,
+                    "cbcr_safe_harbour_elected": True,
+                    "cbcr_revenue_eur_cents": cbcr_rev,
+                    "cbcr_profit_before_tax_eur_cents": cbcr_pbt_eur,
+                    "cbcr_profit_before_tax_hkd_cents": cbcr_pbt_hkd,
+                    "cbcr_simplified_covered_taxes_hkd_cents": cbcr_tax,
+                    "net_globe_income_hkd_cents": 4_000_000_000,
+                    "adjusted_covered_taxes_hkd_cents": 400_000_000,
+                    "eligible_payroll_hkd_cents": 1_000_000_000,
+                    "eligible_tangible_assets_hkd_cents": 1_000_000_000,
+                }
+            )
+
+
+def test_cap380_pwif_exgratia_python_vs_lean_parity() -> None:
+    from server.rules import cap380_pwif_exgratia
+
+    def _assert_pwif(args: dict[str, Any]) -> dict[str, Any]:
+        py = cap380_pwif_exgratia.handle_hk_pwif_insolvency_eval(args)
+        py_clean = {k: v for k, v in py.items() if k != "fact_provenance"}
+        term_arg = args.get("termination_date")
+        ln = invoke_lean(
+            [
+                "pwif",
+                args["last_day_of_service"],
+                "none" if term_arg is None else term_arg,
+                args["application_date"],
+                str(args["one_month_wages_cents"]),
+                str(args.get("arrears_within_4m_prior_last_day_cents", 0)),
+                str(args.get("arrears_older_than_4m_cents", 0)),
+                str(args.get("wilon_owed_cents", 0)),
+                args.get("termination_entitlement_type", "none"),
+                str(args.get("termination_entitlement_owed_cents", 0)),
+                str(args.get("eligible_untaken_annual_leave_cents", 0)),
+                str(args.get("untaken_statutory_holidays_within_4m_cents", 0)),
+            ]
+        )
+        assert py_clean == ln, args
+        assert ln["verification_tier"] == "tier3_lean4_proved"
+        return ln
+
+    suite = json.loads((REPO_ROOT / "vectors" / "suites" / "cap380_pwif_exgratia.json").read_text(encoding="utf-8"))
+    for vec in suite["vectors"]:
+        ln_v = _assert_pwif(vec["input"])
+        for ek, ev in vec["expect"].items():
+            assert ln_v[ek] == ev, (vec["id"], ek)
+
+    # 3 schedule regimes across odd-cent severance excess & entitlement types
+    for term_dt, app_dt in (
+        ("2022-06-16", "2022-12-16"),
+        ("2022-06-17", "2022-12-17"),
+        ("2025-03-20", "2025-09-20"),
+        ("2025-03-21", "2025-09-21"),
+    ):
+        for ent_type in ("severance_payment", "long_service_payment", "none"):
+            owed_grid = (0,) if ent_type == "none" else (0, 5_000_001, 10_000_001, 20_000_001, 39_000_000, 45_000_000)
+            for sp_owed in owed_grid:
+                _assert_pwif(
+                    {
+                        "last_day_of_service": term_dt,
+                        "termination_date": term_dt,
+                        "application_date": app_dt,
+                        "one_month_wages_cents": 3_000_000,
+                        "arrears_within_4m_prior_last_day_cents": 9_500_000,
+                        "arrears_older_than_4m_cents": 2_000_000,
+                        "wilon_owed_cents": 4_800_000,
+                        "termination_entitlement_type": ent_type,
+                        "termination_entitlement_owed_cents": sp_owed,
+                        "eligible_untaken_annual_leave_cents": 1_800_000,
+                        "untaken_statutory_holidays_within_4m_cents": 1_200_000,
+                    }
+                )
+
+    # Split 6-month leap/non-leap month-end clamping (Aug 31 -> Feb 28 / Feb 29, split last_day vs termination_date)
+    for last_iso, term_iso, app_dates in (
+        ("2025-08-31", "2025-09-15", ("2026-02-28", "2026-03-01", "2026-03-15", "2026-03-16")),
+        ("2027-08-31", "2027-09-10", ("2028-02-29", "2028-03-01", "2028-03-10", "2028-03-11")),
+    ):
+        for app_iso in app_dates:
+            _assert_pwif(
+                {
+                    "last_day_of_service": last_iso,
+                    "termination_date": term_iso,
+                    "application_date": app_iso,
+                    "one_month_wages_cents": 5_000_000,
+                    "arrears_within_4m_prior_last_day_cents": 4_000_000,
+                    "wilon_owed_cents": 4_500_000,
+                    "termination_entitlement_type": "severance_payment",
+                    "termination_entitlement_owed_cents": 25_000_001,
+                    "eligible_untaken_annual_leave_cents": 1_500_000,
+                    "untaken_statutory_holidays_within_4m_cents": 1_500_000,
+                }
+            )

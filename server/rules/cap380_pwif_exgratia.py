@@ -10,7 +10,15 @@ from server.rules import fact_pin_for, load_fact_json, req_enum, req_int, req_is
 PACK = "statutes"
 FACT_FILE = "facts/cap380_pwif_exgratia.json"
 RULE_ID = "labour.cap380.pwif_exgratia_caps"
-VERIFICATION_TIER = "tier2_boundary_swept"
+VERIFICATION_TIER = "tier3_lean4_proved"
+
+LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap380.PwifExGratia.pwif_gross_owed_and_residual_liquidation_conservation",
+    "HKRules.Rules.Cap380.PwifExGratia.pwif_2025_03_21_severance_200k_plus_50pct_bounded_at_295k",
+    "HKRules.Rules.Cap380.PwifExGratia.lsp_strictly_excluded_from_pwif_exgratia",
+    "HKRules.Rules.Cap380.PwifExGratia.wilon_triple_min_one_month_wage_and_schedule_cap",
+    "HKRules.Rules.Cap380.PwifExGratia.s16_2_f_six_month_clamped_time_bar_split_heads",
+)
 STATUTORY_CUTOFFS = {
     "cap380_pwif_severance_200k_cap": "2025-03-21",
     "cap380_pwif_four_head_2022_caps": "2022-06-17",
@@ -256,6 +264,7 @@ def eval_pwif_insolvency(
         "ok": True,
         "rule_id": RULE_ID,
         "verification_tier": VERIFICATION_TIER,
+        "lean_theorems": list(LEAN_THEOREMS),
         "schedule_regime": schedule_regime,
         "last_day_deadline_6m_date": last_day_deadline_6m_date.isoformat(),
         "termination_deadline_6m_date": termination_deadline_6m_date.isoformat(),

@@ -9,7 +9,15 @@ from server.rules import fact_pin_for, load_fact_json, req_bool, req_int, req_is
 PACK = "accounting"
 FACT_FILE = "facts/cap112_beps_hkmtt_2025.json"
 RULE_ID = "ird.cap112.part4aa_hkmtt_pillar2"
-VERIFICATION_TIER = "tier2_boundary_swept"
+VERIFICATION_TIER = "tier3_lean4_proved"
+
+LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.IRD.BepsHkmtt2025.eur750m_2_of_4_and_2025_commencement_scope_gate",
+    "HKRules.Rules.IRD.BepsHkmtt2025.cbcr_simplified_etr_2025_16pct_to_2026_17pct_step_up",
+    "HKRules.Rules.IRD.BepsHkmtt2025.sbie_transitional_ladder_antitone_2025_to_2033",
+    "HKRules.Rules.IRD.BepsHkmtt2025.hkmtt_ceil_topup_zero_above_15pct_and_antitone_in_covered_taxes",
+    "HKRules.Rules.IRD.BepsHkmtt2025.in_scope_portal_filing_mandatory_even_at_zero_topup",
+)
 
 STATUTORY_CUTOFFS: dict[str, str] = {
     "cap112_part4aa_beps_hkmtt_commencement": "2025-01-01",
@@ -345,6 +353,7 @@ def eval_hkmtt_pillar2(
         "ok": True,
         "rule_id": RULE_ID,
         "verification_tier": VERIFICATION_TIER,
+        "lean_theorems": list(LEAN_THEOREMS),
         "fiscal_year": fiscal_year,
         "years_meeting_750m_eur_threshold": years_meeting_750m_eur_threshold,
         "in_pillar2_scope": in_pillar2_scope,
