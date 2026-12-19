@@ -381,6 +381,8 @@ const out = {
   tenthsInf: parseTenths("Infinity"),
   centsClamped: parseHkdToCentsBig("999999999999999").toString(),
   stampNanBand: evalStampReceipt("lease", "100000", "2026-06-15", "abc").lease_band,
+  stampStock: evalStampReceipt("stock", "100001", "2026-06-15", "0"),
+  stampLease: evalStampReceipt("lease", "100001", "2026-06-15", "2"),
   empNanPrior: evalEmp468Receipt("20,20,18,10", "2026-01-31", "NaN").prior_employment_weeks,
   empWeekCap: evalEmp468Receipt(Array(300).fill("20").join(","), "2026-01-31", 0).week_verdicts.length,
   visaNanQmas: evalVisaReceipt("qmas", "0", "0", "0", 0, "1", "NaN").criteria_met,
@@ -411,6 +413,18 @@ process.stdout.write(JSON.stringify(out));
     assert res["tenthsInf"] == 0
     assert res["centsClamped"] == "1000000000000000"
     assert res["stampNanBand"] == 0
+    for key, kind, extra in (("stampStock", "stock", 0), ("stampLease", "lease", 2)):
+        py = execute_tool(
+            "hk_stamp_duty_eval",
+            {
+                "instrument_type": kind,
+                "consideration_cents": 10_000_100,
+                "execution_date": "2026-06-15",
+                "secondary_cents_or_band": extra,
+            },
+        )
+        assert res[key]["verification_tier"] == py["verification_tier"] == "tier3_lean4_proved"
+        assert res[key]["duty_cents"] == py["duty_cents"]
     assert res["empNanPrior"] == 0
     assert res["empWeekCap"] == 260
     assert res["visaNanQmas"] == 0
