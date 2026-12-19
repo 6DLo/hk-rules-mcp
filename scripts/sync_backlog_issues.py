@@ -5,13 +5,15 @@ Reads `roadmap.json` and the optional `roadmap_issues.json` sidecar overlay, emi
 `[Good First Issue]` (pure-Python statutory rules) and `[Help Wanted]` (Lean 4.36.0 proofs) issue
 specifications tagged with HTML markers (`<!-- hk-rules-backlog: <module_id>:<track> -->`), enforces
 clean-room unpaid MIT terminology hygiene, reconciles against existing open/closed GitHub issues
-without creating duplicates, and writes resolved issue numbers to `roadmap_issues.json`.
+(and optionally open Lean 4 Pull Requests) without creating duplicates, and writes resolved issue
+numbers to `roadmap_issues.json`.
 """
 
 from __future__ import annotations
 
 import argparse
 import copy
+import http.client
 import json
 import os
 import re
@@ -34,6 +36,14 @@ MODULE_ID_RE = re.compile(r"^[a-z0-9_]+$")
 BACKLOG_MARKER_RE = re.compile(r"<!--\s*hk-rules-backlog:\s*([a-z0-9_]+):(python|lean4)\s*-->")
 TARGET_TOOL_LINE_RE = re.compile(r"\*\*Target Python Rule / MCP Tool:\*\*\s*`([^`]+)`")
 HTTP_PLAIN_URL_RE = re.compile(r"\bhttp://", re.IGNORECASE)
+NON_PROOF_PR_PREFIX_RE = re.compile(
+    r"^(?:chore|docs|ci|fix|test|refactor|build|style|perf)(?:\([^)]*\))?!?:",
+    re.IGNORECASE,
+)
+LEAN_SCOPE_RE = re.compile(r"^feat\(\s*lean[a-z0-9_/-]*\s*\)!?:", re.IGNORECASE)
+PROVE_WORD_RE = re.compile(r"\bprove\b", re.IGNORECASE)
+LEAN_GENERIC_TITLE_RE = re.compile(r"(?:\blean\s*4\b|\btier\s*3\b)", re.IGNORECASE)
+LEAN_BODY_FILE_RE = re.compile(r"\bhkrules/[a-z0-9_/.-]+\.lean\b", re.IGNORECASE)
 
 FORBIDDEN_PAID_TERMS: tuple[str, ...] = (
     "bou" + "nty",
@@ -127,8 +137,12 @@ def merge_issue_links_into_overlay(
     }
 
 
+def serialize_overlay_doc(overlay_doc: dict[str, Any]) -> str:
+    return json.dumps(overlay_doc, indent=2, ensure_ascii=False) + "\n"
+
+
 def write_overlay_doc(path: Path, overlay_doc: dict[str, Any]) -> None:
-    serialized = json.dumps(overlay_doc, indent=2, ensure_ascii=False) + "\n"
+    serialized = serialize_overlay_doc(overlay_doc)
     with path.open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(serialized)
 
@@ -194,7 +208,7 @@ def collect_backlog_specs(roadmap: dict[str, Any], overlay: dict[str, Any] | Non
                 f"{marker}\n"
                 f"## Voluntary Unpaid MIT Open-Source Contribution\n\n"
                 f"`hk-rules-mcp` is an independent, unfunded MIT open-source project (`[Good First Issue]`, zero Lean 4 install required). "
-                f"Please review [`CONTRIBUTING.md`]({repo_url}/blob/main/CONTRIBUTING.md) and [`NOTICE`]({repo_url}/blob/main/NOTICE) before starting.\n\n"
+                f"Open a Draft PR (`Closes #<issue>`) early to signal work in progress (no need to wait for issue assignment before starting), and review [`CONTRIBUTING.md`]({repo_url}/blob/main/CONTRIBUTING.md) and [`NOTICE`]({repo_url}/blob/main/NOTICE).\n\n"
                 f"### Ordinance Chapter & Section / Government Schedule\n\n"
                 f"- **Chapter ID:** `{mod_id}`\n"
                 f"- **Pillar:** {pillar_label}\n"
@@ -242,7 +256,7 @@ def collect_backlog_specs(roadmap: dict[str, Any], overlay: dict[str, Any] | Non
                 f"## Voluntary Unpaid MIT Open-Source Contribution\n\n"
                 f"All Lean proofs in `hk-rules-mcp` compile on pure `Lean 4.36.0` (`0` `Mathlib`, `0` `Float`, `0` `sorry` / `admit` / `axiom` / `native_decide`) "
                 f"in under 5 seconds under the [MIT License]({repo_url}/blob/main/LICENSE). "
-                f"Review [`CONTRIBUTING.md`]({repo_url}/blob/main/CONTRIBUTING.md) before starting.\n\n"
+                f"Open a Draft PR (`Closes #<issue>`) early to signal work in progress (no need to wait for issue assignment before starting), and review [`CONTRIBUTING.md`]({repo_url}/blob/main/CONTRIBUTING.md).\n\n"
                 f"### Target Python Rule / MCP Tool & Paired Issue\n\n"
                 f"- **Chapter ID:** `{mod_id}`\n"
                 f"- **Pillar:** {pillar_label}\n"
@@ -252,7 +266,8 @@ def collect_backlog_specs(roadmap: dict[str, Any], overlay: dict[str, Any] | Non
                 f"- **Summary:** {m['summary_en']}\n\n"
                 f"### Target Constructive Theorems (`tests/Checks.lean`)\n\n"
                 f"- [ ] Formalize pure `Lean 4.36.0` kernel definitions and decision rules under `HKRules/Rules/` (`0` `Mathlib`, `0` `Float`) and import in `HKRules.lean`\n"
-                f"- [ ] Prove constructive monotonicity, ceiling-bound, conservation, or effective-date routing theorems and audit every exported theorem via `#print axioms` in `tests/Checks.lean`\n\n"
+                f"- [ ] Prove constructive monotonicity, ceiling-bound, conservation, or effective-date routing theorems and audit every exported theorem via `#print axioms` in `tests/Checks.lean`\n"
+                f"- [ ] Classify new public theorems in `server/lean_theorem_kinds.py` via `python3 scripts/lean_audit.py --write-kinds`\n\n"
                 f"### CLI Subcommand & Differential Parity Sweep (`tests/test_lean_parity.py`)\n\n"
                 f"- [ ] Wire a deterministic CLI subcommand in `HKRules/Main.lean` matching `{target_tool}` integer inputs and receipt fields\n"
                 f"- [ ] Add Python-vs-Lean differential parity sweeps against `.lake/build/bin/hk-rules` in `tests/suites/test_{mod_id}_lean_parity.py` (or `tests/test_lean_parity.py`) and verify full `bash scripts/check.sh`\n"
@@ -334,6 +349,66 @@ def _extract_spec_mcp_tool(spec: dict[str, Any]) -> str:
     return ""
 
 
+def _contains_token_bounded(text: str, token: str) -> bool:
+    if not token:
+        return False
+    pattern = rf"(?<![A-Za-z0-9_]){re.escape(token)}(?![A-Za-z0-9_])"
+    return re.search(pattern, text) is not None
+
+
+def find_open_lean_pr_modules(
+    specs: list[dict[str, Any]],
+    existing_items: list[dict[str, Any]],
+) -> dict[tuple[str, str], int]:
+    """Return {(module_id, 'lean4'): pr_number} for specs already covered by an open Lean 4 PR."""
+    open_lean_prs: list[dict[str, Any]] = []
+    for item in existing_items:
+        if not isinstance(item, dict) or not item.get("pull_request"):
+            continue
+        if str(item.get("state") or "").lower() != "open":
+            continue
+        num = item.get("number")
+        if not isinstance(num, int) or isinstance(num, bool) or num <= 0:
+            continue
+        title = str(item.get("title") or "").strip()
+        body = str(item.get("body") or "")
+        is_non_proof_prefix = NON_PROOF_PR_PREFIX_RE.match(title) is not None
+        is_lean_pr = (
+            LEAN_SCOPE_RE.match(title) is not None
+            or PROVE_WORD_RE.search(title) is not None
+            or (
+                not is_non_proof_prefix
+                and (
+                    LEAN_GENERIC_TITLE_RE.search(title) is not None
+                    or LEAN_BODY_FILE_RE.search(body) is not None
+                )
+            )
+        )
+        if is_lean_pr:
+            open_lean_prs.append(item)
+
+    open_lean_prs.sort(key=lambda pr: int(pr["number"]))
+    covered: dict[tuple[str, str], int] = {}
+    for spec in specs:
+        mod_id = str(spec.get("module_id") or "")
+        track = str(spec.get("track") or "")
+        key = (mod_id, track)
+        if track != "lean4" or not mod_id:
+            continue
+        mcp_tool = _extract_spec_mcp_tool(spec)
+        parity_test_stem = f"test_{mod_id}_lean_parity"
+        for pr in open_lean_prs:
+            combined = f"{pr.get('title') or ''}\n{pr.get('body') or ''}"
+            if (
+                _contains_token_bounded(combined, mod_id)
+                or _contains_token_bounded(combined, parity_test_stem)
+                or (mcp_tool and _contains_token_bounded(combined, mcp_tool))
+            ):
+                covered[key] = int(pr["number"])
+                break
+    return covered
+
+
 def match_existing_issues(
     specs: list[dict[str, Any]],
     existing_issues: list[dict[str, Any]],
@@ -366,7 +441,7 @@ def match_existing_issues(
     matched_map: dict[tuple[str, str], int] = {}
     used_issue_numbers: set[int] = set()
 
-    # Pass 1: Exact HTML marker match
+    # Pass 1: Exact HTML marker match (supports multi-marker grouped issues such as #180)
     for spec in specs:
         key = (str(spec["module_id"]), str(spec["track"]))
         if key in matched_map:
@@ -429,21 +504,32 @@ def fetch_github_issues(repo: str, token: str | None = None) -> list[dict[str, A
     resolved_token = (token if token is not None else _resolve_github_token()).strip()
     user_agent = os.environ.get("HK_RULES_HTTP_USER_AGENT", "hk-rules-mcp/sync-backlog-issues").strip()
     gh_bin = shutil.which("gh")
-    if not resolved_token and gh_bin:
-        proc = subprocess.run(
-            [
-                gh_bin,
-                "api",
-                "--paginate",
-                "--slurp",
-                f"repos/{repo}/issues?state=all&per_page=100",
-            ],
-            text=True,
-            capture_output=True,
-            check=False,
-            timeout=30,
-        )
-        if proc.returncode == 0:
+    if gh_bin:
+        gh_env = os.environ.copy()
+        if resolved_token:
+            gh_env["GH_TOKEN"] = resolved_token
+        elif token is not None:
+            gh_env.pop("GH_TOKEN", None)
+            gh_env.pop("GITHUB_TOKEN", None)
+        try:
+            proc = subprocess.run(
+                [
+                    gh_bin,
+                    "api",
+                    "--paginate",
+                    "--slurp",
+                    f"repos/{repo}/issues?state=all&per_page=100",
+                ],
+                text=True,
+                encoding="utf-8",
+                capture_output=True,
+                check=False,
+                timeout=45,
+                env=gh_env,
+            )
+        except (subprocess.TimeoutExpired, OSError):
+            proc = None
+        if proc is not None and proc.returncode == 0:
             pages = json.loads(proc.stdout)
             flattened: list[dict[str, Any]] = []
             if isinstance(pages, list):
@@ -454,10 +540,11 @@ def fetch_github_issues(repo: str, token: str | None = None) -> list[dict[str, A
                         flattened.append(entry)
             return flattened
 
+    per_page = 50
     all_items: list[dict[str, Any]] = []
     page = 1
     while True:
-        url = f"https://api.github.com/repos/{repo}/issues?state=all&per_page=100&page={page}"
+        url = f"https://api.github.com/repos/{repo}/issues?state=all&per_page={per_page}&page={page}"
         headers = {
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
@@ -466,12 +553,20 @@ def fetch_github_issues(repo: str, token: str | None = None) -> list[dict[str, A
         if resolved_token:
             headers["Authorization"] = f"Bearer {resolved_token}"
         req = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            batch = json.loads(resp.read().decode("utf-8"))
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                batch = json.loads(resp.read().decode("utf-8"))
+        except http.client.IncompleteRead:
+            if per_page > 20:
+                per_page = 20
+                all_items.clear()
+                page = 1
+                continue
+            raise
         if not isinstance(batch, list):
             raise RuntimeError(f"Unexpected GitHub issues payload type: {type(batch).__name__}")
         all_items.extend(item for item in batch if isinstance(item, dict))
-        if len(batch) < 100:
+        if len(batch) < per_page:
             break
         page += 1
     return all_items
@@ -521,6 +616,7 @@ def create_github_issue(repo: str, spec: dict[str, Any], token: str | None = Non
             ],
             input=json.dumps(payload, ensure_ascii=False),
             text=True,
+            encoding="utf-8",
             capture_output=True,
             check=True,
             timeout=30,
@@ -534,6 +630,24 @@ def create_github_issue(repo: str, spec: dict[str, Any], token: str | None = Non
     raise RuntimeError("Set GITHUB_TOKEN / GH_TOKEN or authenticate `gh` CLI to create issues.")
 
 
+def write_github_output(output_path: Path, result: dict[str, Any]) -> None:
+    matched_count = len(result.get("matched", {}))
+    created_map = result.get("created", {})
+    created_count = len(created_map)
+    skipped_count = len(result.get("skipped_open_prs", {}))
+    overlay_changed = "true" if result.get("overlay_changed") else "false"
+    created_nums = ",".join(f"#{num}" for num in sorted(set(created_map.values())))
+    lines = [
+        f"matched_count={matched_count}\n",
+        f"created_count={created_count}\n",
+        f"skipped_open_pr_count={skipped_count}\n",
+        f"overlay_changed={overlay_changed}\n",
+        f"created_issues={created_nums}\n",
+    ]
+    with output_path.open("a", encoding="utf-8", newline="\n") as fh:
+        fh.writelines(lines)
+
+
 def run_sync(
     *,
     roadmap_path: Path = DEFAULT_ROADMAP_PATH,
@@ -543,9 +657,12 @@ def run_sync(
     limit: int | None = None,
     apply: bool = False,
     write_roadmap: bool = False,
+    write_pages: bool = False,
+    skip_open_lean_prs: bool = False,
     pacing_seconds: int = 2,
     fetch_issues_fn: Callable[[str], list[dict[str, Any]]] | None = None,
     create_issue_fn: Callable[[str, dict[str, Any]], int] | None = None,
+    emit_pages_fn: Callable[[], None] | None = None,
     sleep_fn: Callable[[int], None] = time.sleep,
 ) -> dict[str, Any]:
     if track not in ("all", "python", "lean4"):
@@ -554,6 +671,8 @@ def run_sync(
         raise ValueError(f"--limit must be >= 0, got {limit}")
 
     roadmap_doc = json.loads(roadmap_path.read_text(encoding="utf-8"))
+    prev_overlay_existed = overlay_path.is_file()
+    prev_overlay_text = overlay_path.read_text(encoding="utf-8") if prev_overlay_existed else ""
     overlay_doc = load_overlay_doc(overlay_path)
 
     all_specs = collect_backlog_specs(roadmap_doc, overlay_doc)
@@ -570,6 +689,8 @@ def run_sync(
             "planned": planned,
             "matched": {},
             "created": {},
+            "skipped_open_prs": {},
+            "overlay_changed": False,
         }
 
     fetcher = fetch_issues_fn if fetch_issues_fn is not None else (lambda r: fetch_github_issues(r))
@@ -577,6 +698,15 @@ def run_sync(
 
     existing_issues = fetcher(repo)
     matched_map, to_create = match_existing_issues(filtered_specs, existing_issues)
+
+    skipped_open_prs: dict[tuple[str, str], int] = {}
+    if skip_open_lean_prs and to_create:
+        skipped_open_prs = find_open_lean_pr_modules(to_create, existing_issues)
+        if skipped_open_prs:
+            to_create = [
+                sp for sp in to_create if (str(sp["module_id"]), str(sp["track"])) not in skipped_open_prs
+            ]
+
     if limit is not None:
         to_create = to_create[:limit]
 
@@ -589,7 +719,10 @@ def run_sync(
 
     combined_links: dict[tuple[str, str], int] = {**matched_map, **created_map}
     new_overlay_doc = merge_issue_links_into_overlay(overlay_doc, combined_links)
-    if combined_links or not overlay_path.is_file():
+    new_overlay_text = serialize_overlay_doc(new_overlay_doc)
+    overlay_changed = bool(combined_links) and (not prev_overlay_existed or new_overlay_text != prev_overlay_text)
+
+    if overlay_changed:
         write_overlay_doc(overlay_path, new_overlay_doc)
 
     if write_roadmap and combined_links:
@@ -598,12 +731,24 @@ def run_sync(
         with roadmap_path.open("w", encoding="utf-8", newline="\n") as fh:
             fh.write(serialized_rm)
 
+    if write_pages and overlay_changed:
+        if emit_pages_fn is not None:
+            emit_pages_fn()
+        else:
+            subprocess.run(
+                [sys.executable, str(REPO_ROOT / "scripts" / "emit_pages.py")],
+                cwd=str(REPO_ROOT),
+                check=True,
+            )
+
     return {
         "mode": "apply",
         "specs_total": len(filtered_specs),
         "matched": matched_map,
         "created": created_map,
-        "remaining_uncreated": len(filtered_specs) - len(matched_map) - len(created_map),
+        "skipped_open_prs": skipped_open_prs,
+        "remaining_uncreated": len(filtered_specs) - len(matched_map) - len(created_map) - len(skipped_open_prs),
+        "overlay_changed": overlay_changed,
         "overlay": new_overlay_doc,
     }
 
@@ -652,9 +797,25 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Reconcile against existing GitHub issues, create missing issues with 2s pacing, and update roadmap_issues.json.",
     )
     parser.add_argument(
+        "--skip-open-lean-prs",
+        action="store_true",
+        help="Skip creating Lean 4 issues for modules already covered by an open Lean 4 Pull Request.",
+    )
+    parser.add_argument(
         "--write-roadmap",
         action="store_true",
         help="Also write matched/created issue and lean_issue numbers back into roadmap.json.",
+    )
+    parser.add_argument(
+        "--write-pages",
+        action="store_true",
+        help="Rebuild compiled docs/ via scripts/emit_pages.py whenever roadmap_issues.json changes.",
+    )
+    parser.add_argument(
+        "--github-output",
+        type=Path,
+        default=None,
+        help="Optional path to $GITHUB_OUTPUT file for GitHub Actions step outputs.",
     )
     return parser
 
@@ -673,7 +834,12 @@ def main(argv: list[str] | None = None) -> int:
         limit=args.limit,
         apply=bool(args.apply),
         write_roadmap=bool(args.write_roadmap),
+        write_pages=bool(args.write_pages),
+        skip_open_lean_prs=bool(args.skip_open_lean_prs),
     )
+
+    if args.github_output is not None:
+        write_github_output(args.github_output, result)
 
     if result["mode"] == "dry_run":
         print(
@@ -687,6 +853,8 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"SYNCED ({args.repo}, track={args.track}): "
         f"matched={len(result['matched'])}, created={len(result['created'])}, "
+        f"skipped_open_prs={len(result['skipped_open_prs'])}, "
+        f"overlay_changed={result['overlay_changed']}, "
         f"remaining={result['remaining_uncreated']}."
     )
     return 0
