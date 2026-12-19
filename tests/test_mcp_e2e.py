@@ -1380,7 +1380,11 @@ def test_cap117_stamping_30d_rollover_tier3() -> None:
         assert sat_on_time["rollover_days"] == 0
         assert sat_on_time["is_on_time"] is True
         assert sat_on_time["rollover_trace"] == []
-        assert len(sat_on_time["lean_theorems"]) == 5
+        assert len(sat_on_time["lean_theorems"]) == 7
+        assert (
+            "HKRules.Rules.Cap117.StampingRollover.stamping_effective_due_is_first_eligible_day"
+            in sat_on_time["lean_theorems"]
+        )
         assert sat_on_time["fact_provenance"][0]["file"] == "facts/hk_public_holidays.json"
 
         sat_late_monday = execute_tool(

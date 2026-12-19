@@ -480,4 +480,139 @@ theorem rollover_none_iff_all_blocked_within_fuel
           rwa [Nat.add_assoc, Nat.add_comm 1 i]
         rw [hRec]
 
+/-
+  General Cap. 117 30-day stamping theorems (#143). They hold for every instrument date, submission date,
+  holiday list, severe-weather list and fuel (366 in the `stamping30d` CLI, `MAX_ROLLOVER_DAYS = 90` in
+  `hk_deadline_penalty_eval`), and rest on Theorems 6-11 above. Dates are compared as Hinnant day numbers
+  (`toDayNum`); the verdict's `YMD` fields are `fromDayNum` of those day numbers.
+-/
+
+private theorem evalStamping30d?_eq_some_iff (anchor sub : YMD) (holidays severeWeather : List YMD)
+    (fuel : Nat) (v : Stamping30dVerdict) :
+    evalStamping30d? anchor sub holidays severeWeather fuel = some v ↔
+      ∃ effDay steps,
+        rolloverDayNum (holidays.map toDayNum) (severeWeather.map toDayNum) fuel (toDayNum anchor + 30) =
+            some (effDay, steps) ∧
+          ({ rawDue := fromDayNum (toDayNum anchor + 30)
+             effectiveDue := fromDayNum effDay
+             rolloverDays := steps
+             isOnTime := decide (toDayNum sub ≤ effDay) } : Stamping30dVerdict) = v := by
+  unfold evalStamping30d?
+  dsimp only
+  cases hRoll : rolloverDayNum (holidays.map toDayNum) (severeWeather.map toDayNum) fuel
+      (toDayNum anchor + 30) with
+  | none => simp
+  | some pair =>
+    rcases pair with ⟨effDay, steps⟩
+    simp only [Option.some.injEq, Prod.mk.injEq]
+    constructor
+    · intro h
+      exact ⟨effDay, steps, ⟨rfl, rfl⟩, h⟩
+    · rintro ⟨_, _, ⟨rfl, rfl⟩, h⟩
+      exact h
+
+/--
+  Theorem 12 (the 30-day stamping due date is the next eligible day): for every successful evaluation the
+  raw due date is the instrument date + 30 days, and the effective due date is the first day on or after it
+  that is not a Sunday, a gazetted public holiday or a severe-weather day. Every day skipped is blocked, the
+  effective due date is no later than any unblocked day on or after the raw due date, the rollover count is
+  the number of days skipped (at most `fuel`), and the instrument is on time exactly when it is submitted on
+  or before the effective due date.
+-/
+theorem stamping_effective_due_is_first_eligible_day
+    (anchor sub : YMD) (holidays severeWeather : List YMD) (fuel : Nat) (v : Stamping30dVerdict)
+    (hEval : evalStamping30d? anchor sub holidays severeWeather fuel = some v) :
+    ∃ effDay,
+      v.rawDue = fromDayNum (toDayNum anchor + 30) ∧
+      v.effectiveDue = fromDayNum effDay ∧
+      toDayNum anchor + 30 ≤ effDay ∧
+      v.rolloverDays = effDay - (toDayNum anchor + 30) ∧
+      v.rolloverDays ≤ fuel ∧
+      isBlockedDay (holidays.map toDayNum) (severeWeather.map toDayNum) effDay = false ∧
+      (∀ d, toDayNum anchor + 30 ≤ d → d < effDay →
+        isBlockedDay (holidays.map toDayNum) (severeWeather.map toDayNum) d = true) ∧
+      (∀ d, toDayNum anchor + 30 ≤ d →
+        isBlockedDay (holidays.map toDayNum) (severeWeather.map toDayNum) d = false → effDay ≤ d) ∧
+      (v.isOnTime = true ↔ toDayNum sub ≤ effDay) := by
+  obtain ⟨effDay, steps, hRoll, rfl⟩ :=
+    (evalStamping30d?_eq_some_iff anchor sub holidays severeWeather fuel v).mp hEval
+  obtain ⟨hEff, hSteps, -, -⟩ := (rollover_some_iff_next_eligible_within_fuel _ _ _ _ _ _).mp hRoll
+  obtain ⟨hLe, hUnb, hBetween, hFirst⟩ := rollover_first_eligible_day _ _ _ _ _ _ hRoll
+  refine ⟨effDay, rfl, rfl, hLe, ?_, hSteps, hUnb, hBetween, hFirst, decide_eq_true_iff⟩
+  show steps = effDay - (toDayNum anchor + 30)
+  omega
+
+/--
+  Theorem 13 (only the submission date decides lateness): for the same instrument date, holidays and
+  severe-weather days, the raw due date, effective due date and rollover count do not depend on the
+  submission date or on the fuel, and an earlier (or equal) submission is on time whenever a later one is.
+-/
+theorem stamping_on_time_antitone_in_submission
+    (anchor sub₁ sub₂ : YMD) (holidays severeWeather : List YMD) (fuel₁ fuel₂ : Nat)
+    (v₁ v₂ : Stamping30dVerdict)
+    (hSub : toDayNum sub₁ ≤ toDayNum sub₂)
+    (hEval₁ : evalStamping30d? anchor sub₁ holidays severeWeather fuel₁ = some v₁)
+    (hEval₂ : evalStamping30d? anchor sub₂ holidays severeWeather fuel₂ = some v₂) :
+    v₁.rawDue = v₂.rawDue ∧ v₁.effectiveDue = v₂.effectiveDue ∧ v₁.rolloverDays = v₂.rolloverDays ∧
+      (v₂.isOnTime = true → v₁.isOnTime = true) := by
+  obtain ⟨effDay₁, steps₁, hRoll₁, rfl⟩ :=
+    (evalStamping30d?_eq_some_iff anchor sub₁ holidays severeWeather fuel₁ v₁).mp hEval₁
+  obtain ⟨effDay₂, steps₂, hRoll₂, rfl⟩ :=
+    (evalStamping30d?_eq_some_iff anchor sub₂ holidays severeWeather fuel₂ v₂).mp hEval₂
+  have h₁₂ := rollover_monotone_in_raw _ _ fuel₁ fuel₂ _ _ effDay₁ effDay₂ steps₁ steps₂
+    (Nat.le_refl _) hRoll₁ hRoll₂
+  have h₂₁ := rollover_monotone_in_raw _ _ fuel₂ fuel₁ _ _ effDay₂ effDay₁ steps₂ steps₁
+    (Nat.le_refl _) hRoll₂ hRoll₁
+  have hE₁ := ((rollover_some_iff_next_eligible_within_fuel _ _ _ _ _ _).mp hRoll₁).1
+  have hE₂ := ((rollover_some_iff_next_eligible_within_fuel _ _ _ _ _ _).mp hRoll₂).1
+  have hEq : effDay₂ = effDay₁ := Nat.le_antisymm h₂₁ h₁₂
+  subst hEq
+  have hSteps : steps₂ = steps₁ := by omega
+  subst hSteps
+  refine ⟨rfl, rfl, rfl, fun h₂ => ?_⟩
+  have h₂' : toDayNum sub₂ ≤ effDay₂ := of_decide_eq_true h₂
+  exact decide_eq_true (Nat.le_trans hSub h₂')
+
+/--
+  Theorem 14 (monotone in the instrument date): with the same holidays and severe-weather days, a later
+  (or equal) instrument date never gives an earlier effective due date (as day numbers), whatever the fuel,
+  so a submission that is on time for the earlier instrument date is also on time for the later one.
+-/
+theorem stamping_effective_due_monotone_in_anchor
+    (anchor₁ anchor₂ sub : YMD) (holidays severeWeather : List YMD) (fuel₁ fuel₂ : Nat)
+    (v₁ v₂ : Stamping30dVerdict)
+    (hAnchor : toDayNum anchor₁ ≤ toDayNum anchor₂)
+    (hEval₁ : evalStamping30d? anchor₁ sub holidays severeWeather fuel₁ = some v₁)
+    (hEval₂ : evalStamping30d? anchor₂ sub holidays severeWeather fuel₂ = some v₂) :
+    ∃ effDay₁ effDay₂,
+      v₁.effectiveDue = fromDayNum effDay₁ ∧
+      v₂.effectiveDue = fromDayNum effDay₂ ∧
+      effDay₁ ≤ effDay₂ ∧
+      (v₁.isOnTime = true → v₂.isOnTime = true) := by
+  obtain ⟨effDay₁, steps₁, hRoll₁, rfl⟩ :=
+    (evalStamping30d?_eq_some_iff anchor₁ sub holidays severeWeather fuel₁ v₁).mp hEval₁
+  obtain ⟨effDay₂, steps₂, hRoll₂, rfl⟩ :=
+    (evalStamping30d?_eq_some_iff anchor₂ sub holidays severeWeather fuel₂ v₂).mp hEval₂
+  have hMono := rollover_monotone_in_raw _ _ fuel₁ fuel₂ _ _ effDay₁ effDay₂ steps₁ steps₂
+    (Nat.add_le_add_right hAnchor 30) hRoll₁ hRoll₂
+  refine ⟨effDay₁, effDay₂, rfl, rfl, hMono, fun h₁ => ?_⟩
+  have h₁' : toDayNum sub ≤ effDay₁ := of_decide_eq_true h₁
+  exact decide_eq_true (Nat.le_trans h₁' hMono)
+
+/--
+  Theorem 15 (rollover error): `evalStamping30d?` returns `none` (the `stamping30d` CLI error, Python's
+  `ValueError` past `max_rollover_days`) exactly when every day from the raw due date to `fuel` days after
+  it is blocked.
+-/
+theorem stamping_rollover_error_iff_all_blocked_within_fuel
+    (anchor sub : YMD) (holidays severeWeather : List YMD) (fuel : Nat) :
+    evalStamping30d? anchor sub holidays severeWeather fuel = none ↔
+      ∀ j, j ≤ fuel →
+        isBlockedDay (holidays.map toDayNum) (severeWeather.map toDayNum) (toDayNum anchor + 30 + j) = true := by
+  rw [← rollover_none_iff_all_blocked_within_fuel]
+  unfold evalStamping30d?
+  dsimp only
+  cases rolloverDayNum (holidays.map toDayNum) (severeWeather.map toDayNum) fuel
+      (toDayNum anchor + 30) <;> simp
+
 end HKRules.Rules.Cap117.StampingRollover

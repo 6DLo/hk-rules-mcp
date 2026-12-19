@@ -1507,6 +1507,8 @@ def eval_stamping_30d(
             "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_non_regressing_and_bounded",
             "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_lands_on_unblocked_day",
             "HKRules.Rules.Cap117.StampingRollover.ird_circular_02_2024_christmas_weather_chain",
+            "HKRules.Rules.Cap117.StampingRollover.stamping_effective_due_is_first_eligible_day",
+            "HKRules.Rules.Cap117.StampingRollover.stamping_on_time_antitone_in_submission",
         ],
     }
 

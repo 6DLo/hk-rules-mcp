@@ -45,6 +45,10 @@ import HKRules
 #print axioms HKRules.Rules.Cap117.StampingRollover.rollover_idempotent
 #print axioms HKRules.Rules.Cap117.StampingRollover.rollover_fuel_monotone
 #print axioms HKRules.Rules.Cap117.StampingRollover.rollover_none_iff_all_blocked_within_fuel
+#print axioms HKRules.Rules.Cap117.StampingRollover.stamping_effective_due_is_first_eligible_day
+#print axioms HKRules.Rules.Cap117.StampingRollover.stamping_on_time_antitone_in_submission
+#print axioms HKRules.Rules.Cap117.StampingRollover.stamping_effective_due_monotone_in_anchor
+#print axioms HKRules.Rules.Cap117.StampingRollover.stamping_rollover_error_iff_all_blocked_within_fuel
 #print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_saturday_trap_2026_06_13_example
 #print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_christmas_2026_rollover_example
 #print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_2026_09_25_month3_cutoff_not_rolled_example
