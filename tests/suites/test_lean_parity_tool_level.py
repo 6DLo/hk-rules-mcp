@@ -9,7 +9,8 @@ and warnings) with the compiled Lean CLI, and add:
 - every lease-duty band and the stock-duty NAV-above-consideration path;
 - Profits Tax with and without the two-tiered election;
 - TTPS Categories A / B / C / ineligible and QMAS (tier 3, previously untested);
-- NAR1 fees for the delivery band `execute_tool` selects;
+- NAR1 fees for the delivery band `execute_tool` selects, and whole NAR1 calendar receipts (42-day due date,
+  rollovers, 3 / 6 / 9-month band and fee) against `nar1-deadline` (issue #143);
 - 468, 30-day stamping and Deposit Protection receipts routed through `execute_tool`.
 
 Dates stay on or after 2025-02-26 and 468 week-end dates are Saturdays, so the assertions hold on
@@ -405,6 +406,62 @@ def test_nar1_fee_for_the_band_execute_tool_selects_matches_lean(lean: Any) -> N
                 ("ok", "rule_id", "regime_applied", "fee_cents", "fee_hkd", "saturday_deadline_extends"),
                 ("nar1", category, anchor, submission, band),
             )
+    assert bands_seen == {0, 1, 2, 3, 4}
+
+
+NAR1_DEADLINE_CASES = (
+    ("2026-05-02", "2026-06-13", ()),  # day 42 is a non-holiday Saturday: on time only that day
+    ("2026-05-02", "2026-06-15", ()),  # ... a Monday delivery is late (band 1)
+    ("2026-05-02", "2026-06-15", ("2026-06-13",)),  # a severe-weather Saturday does roll (to Monday)
+    ("2026-11-13", "2026-12-28", ()),  # Christmas 2026 rolls day 42 to Monday 2026-12-28
+    ("2026-09-25", "2026-12-28", ()),  # the 3-month cutoff (Christmas Day) is not rolled: band 2
+    ("2026-11-20", "2027-01-02", ()),  # 2027-01-01 rolls onto a non-holiday Saturday and stops
+    ("2026-12-28", "2027-02-11", ()),  # Lunar New Year 2027 rolls day 42 to 2027-02-10
+    ("2026-03-10", "2026-06-11", ("2026-04-21", "2026-06-10")),  # weather moves day 42, not the 3-month cutoff
+    ("2026-08-31", "2027-02-28", ()),  # month-end clamped 6-month cutoff on a Sunday, not rolled
+    ("2026-08-31", "2027-03-01", ()),
+    ("2025-11-30", "2026-08-31", ()),  # 9-month cutoff 2026-08-30 (Sunday), so 2026-08-31 is band 4
+)
+
+
+def test_nar1_deadline_receipts_through_execute_tool_match_lean(lean: Any) -> None:
+    # Issue #143: the whole Form NAR1 calendar receipt against `hk-rules nar1-deadline`, with the pinned
+    # 1823 holidays. `rollover_trace` (holiday names) and `fact_provenance` are Python-only.
+    holidays_csv = ",".join(sorted(load_holidays().keys()))
+    bands_seen: set[int] = set()
+    for category in ("private", "guarantee", "public"):
+        for anchor, submission, weather in NAR1_DEADLINE_CASES:
+            args: dict[str, Any] = {
+                "regime": "cap622_nar1",
+                "anchor_date": anchor,
+                "submission_date": submission,
+                "company_category": category,
+            }
+            if weather:
+                args["severe_weather_dates"] = list(weather)
+            py = execute_tool("hk_deadline_penalty_eval", args)
+            ln = lean(["nar1-deadline", category, anchor, submission, holidays_csv, ",".join(weather)])
+            _assert_same(
+                py,
+                ln,
+                (
+                    "ok",
+                    "rule_id",
+                    "regime_applied",
+                    "anchor_date",
+                    "submission_date",
+                    "raw_42d_due_date",
+                    "effective_on_time_due_date",
+                    "is_on_time",
+                    "delay_band_index",
+                    "fee_cents",
+                    "fee_hkd",
+                    "saturday_deadline_extends",
+                ),
+                ("nar1-deadline", category, anchor, submission, weather),
+            )
+            assert py["holiday_coverage_complete"] is True
+            bands_seen.add(py["delay_band_index"])
     assert bands_seen == {0, 1, 2, 3, 4}
 
 

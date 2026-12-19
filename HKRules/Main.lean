@@ -469,6 +469,58 @@ private def evalStamping30dCli (anchorStr subStr holCsv weatherCsv : String) : E
   | none =>
     .error "Deadline rollover exceeded 366 days."
 
+/--
+  Issue #143: the theorems cited by the Form NAR1 calendar receipt (`engine.NAR1_DEADLINE_LEAN_THEOREMS`
+  in Python). They are about `evalNar1Deadline?`, which computes every field of the receipt below.
+-/
+private def nar1DeadlineLeanTheorems : List String := [
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_effective_due_is_first_eligible_day",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_saturday_day42_does_not_extend",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_sunday_or_holiday_day42_rolls_to_next_eligible_day",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_on_time_iff_band_zero",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_band_monotone_in_submission",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_fee_monotone_in_submission",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_month_cutoffs_not_rolled",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_2026_09_25_month3_cutoff_not_rolled_example"
+]
+
+/--
+  Issue #143: the `cap622_nar1` receipt of `hk_deadline_penalty_eval`. The 42-day due date, the Saturday
+  non-extension rule, the Sunday / holiday / severe-weather rollover (at most 90 days, `MAX_ROLLOVER_DAYS`),
+  the unrolled 3 / 6 / 9-month bands and the Cap. 622K fee all come from `evalNar1Deadline?`. Python alone
+  adds `rollover_trace` (it names the 1823 holidays), `fact_provenance` and the holiday-coverage guard.
+-/
+private def evalNar1DeadlineCli (catStr anchorStr subStr holCsv weatherCsv : String) : Except String String := do
+  let cat ←
+    if catStr == "public" then .ok CompanyCategory.publicWithShareCapital
+    else if catStr == "guarantee" then .ok CompanyCategory.companyLimitedByGuarantee
+    else if catStr == "private" then .ok CompanyCategory.privateWithShareCapital
+    else .error s!"Invalid NAR1 company category: {catStr}"
+  let anchor ← parseIsoStrict "anchor_date" anchorStr
+  let sub ← parseIsoStrict "submission_date" subStr
+  let hols ← parseIsoCsv "holidays_csv" holCsv
+  let weath ← parseIsoCsv "weather_csv" weatherCsv
+  match HKRules.Rules.Cap622.Nar1Deadline.evalNar1Deadline? cat anchor sub hols weath with
+  | some v =>
+    .ok (jObj [
+      ("ok", jBool true),
+      ("rule_id", jStr "cap622k.nar1.annual_return_fee"),
+      ("verification_tier", jStr "tier3_lean4_proved"),
+      ("regime_applied", jStr "Cap. 622 s.662 & Cap. 622K Form NAR1 escalating registration fee"),
+      ("fee_cents", jNat v.feeCents),
+      ("fee_hkd", jStr (formatHKD v.feeCents)),
+      ("saturday_deadline_extends", jBool false),
+      ("lean_theorems", jArr (nar1DeadlineLeanTheorems.map jStr)),
+      ("anchor_date", jStr anchor.toISO),
+      ("submission_date", jStr sub.toISO),
+      ("raw_42d_due_date", jStr v.rawDue.toISO),
+      ("effective_on_time_due_date", jStr v.effectiveDue.toISO),
+      ("is_on_time", jBool v.isOnTime),
+      ("delay_band_index", jNat v.band.rank)
+    ])
+  | none =>
+    .error s!"Deadline rollover exceeded {HKRules.Rules.Cap622.Nar1Deadline.nar1MaxRolloverDays} days."
+
 private def evalVisaCli (scheme aStr bStr cStr dStr : String) : Except String String := do
   let a ← parseNatStrict "a" aStr
   let b ← parseNatStrict "b" bStr
@@ -1398,6 +1450,8 @@ def main (args : List String) : IO UInt32 := do
     runCliResult (evalNar1Cli catStr bandStr)
   | ["stamping30d", anchorStr, subStr, holCsv, weatherCsv] =>
     runCliResult (evalStamping30dCli anchorStr subStr holCsv weatherCsv)
+  | ["nar1-deadline", catStr, anchorStr, subStr, holCsv, weatherCsv] =>
+    runCliResult (evalNar1DeadlineCli catStr anchorStr subStr holCsv weatherCsv)
   | ["visa", scheme, aStr, bStr, cStr, dStr] =>
     runCliResult (evalVisaCli scheme aStr bStr cStr dStr)
   | ["dps", memberStr, dateStr, spec] =>
@@ -1473,5 +1527,5 @@ def main (args : List String) : IO UInt32 := do
     IO.println "{\"name\": \"hk-rules-mcp\", \"version\": \"0.1.0\", \"lean\": \"4.36.0\"}"
     return 0
   | _ =>
-    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|stamping30d|visa|dps|roundtrip2026|hkex-ch14|cap622-sch3|br|sdu|sct|mpf|fund-transition-2026|depreciation|fihv2026|ufe2026|agm|housing|splsp|leave-smw|sfc-frr|ec-caps|pi-placement|visa-uni|pr7yr|tax-deductions|property-tax|claim-audit|scenario-compare|demand-index|hkex-ch14a|cap622-accounting|hkmtt-pillar2|pwif|mortgage-ltv|new-cies|sample-grid|version> ..."
+    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|nar1-deadline|stamping30d|visa|dps|roundtrip2026|hkex-ch14|cap622-sch3|br|sdu|sct|mpf|fund-transition-2026|depreciation|fihv2026|ufe2026|agm|housing|splsp|leave-smw|sfc-frr|ec-caps|pi-placement|visa-uni|pr7yr|tax-deductions|property-tax|claim-audit|scenario-compare|demand-index|hkex-ch14a|cap622-accounting|hkmtt-pillar2|pwif|mortgage-ltv|new-cies|sample-grid|version> ..."
     return 1
