@@ -5,8 +5,8 @@
       "file": "facts/ha_income_asset_limits.json",
       "upstream_url": "https://www.housingauthority.gov.hk/en/flat-application/income-and-asset-limits/index.html",
       "retrieved_date": "2026-12-13",
-      "sha256": "8a7bb583795c78dbe2c2b369ff50955138ee2f2aea6beb6aefa14b031c9c5814",
-      "bytes": 5011
+      "sha256": "9fcfea10fb123070fdddba61531836e9c0e85b4f797581862f9c5224459eeeb0",
+      "bytes": 5080
     },
     {
       "file": "facts/hk_public_holidays.json",
@@ -26,8 +26,8 @@
       "file": "facts/immd_eligible_universities.json",
       "upstream_url": "https://www.immd.gov.hk/pdf/aggregate_list.pdf",
       "retrieved_date": "2026-12-13",
-      "sha256": "17b6bcd8466b5f84350489fd79abaa37c648356146649982e507c3dfbef9c154",
-      "bytes": 35830
+      "sha256": "db034aacc62f89c631afffe332c036dd3c029ddba4ec6b257f147dd1dd2fbe71",
+      "bytes": 35899
     },
     {
       "file": "facts/cap57_continuous_468_20260118.json",

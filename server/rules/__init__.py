@@ -109,6 +109,28 @@ def fact_pin_for(rel_file: str) -> dict[str, Any]:
     return mcp_server.fact_pin_for(rel_file)
 
 
+def apply_schedule_coverage_guard(
+    res: dict[str, Any],
+    *,
+    fact_file: str,
+    governing_date: str,
+    schedule_label: str,
+    note: str | None = None,
+) -> dict[str, Any]:
+    """Issue #142: add `schedule_coverage_complete` / `schedule_covered_until` (and, past the pinned
+    `covered_until` of `fact_file`, `schedule_coverage_warning` plus a `tier1_official_vectors` step-down)."""
+    from server import mcp_server
+
+    return mcp_server._apply_schedule_coverage_guard(
+        res,
+        fact_file=fact_file,
+        fact_doc=load_fact_json(fact_file),
+        governing_date=governing_date,
+        schedule_label=schedule_label,
+        note=note,
+    )
+
+
 def req_int(
     arguments: dict[str, Any],
     key: str,

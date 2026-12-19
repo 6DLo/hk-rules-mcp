@@ -77,7 +77,7 @@ python3 benchmarks/run_trap_benchmark.py --demo-baseline
 
 ## How Verification Works
 
-Every evaluator computes in **exact integer cents and integer tenths of an hour** (floating-point math is blocked by CI AST checks) against `SHA-256`-locked clean-room parameter snapshots, and returns a machine-readable `verification_tier` alongside any `stale_weight_warning` for recent statutory cutoffs.
+Every evaluator computes in **exact integer cents and integer tenths of an hour** (floating-point math is blocked by CI AST checks) against `SHA-256`-locked clean-room parameter snapshots, and returns a machine-readable `verification_tier` alongside any `stale_weight_warning` for recent statutory cutoffs. Schedules that end or are reviewed on a known date (BR fees, rates concessions, Housing Authority limits, the minimum wage and ImmD's university lists) pin a `covered_until` date: past it, receipts still use the latest pinned figures but add `schedule_coverage_complete: false` and a `schedule_coverage_warning`, and step `verification_tier` down to `tier1_official_vectors`.
 
 <details>
 <summary><strong>Under the hood: Lean 4.36.0 proofs, SHA-256 fact locks & local test commands</strong></summary>

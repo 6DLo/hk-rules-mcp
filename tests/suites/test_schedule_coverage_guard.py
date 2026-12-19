@@ -1,0 +1,370 @@
+"""Issue #142: receipts flag dates past the pinned schedule (`covered_until`) and step the tier down.
+
+Option A: past `covered_until` the tool still returns figures from the latest pinned schedule, adds
+`schedule_coverage_complete: false` + `schedule_coverage_warning`, and steps `verification_tier` down to
+`tier1_official_vectors` (like the public-holiday guard). `stale_weight_warning` is left alone.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from server.mcp_server import (
+    RATE_LIMITER,
+    SCHEDULE_COVERAGE_KINDS,
+    _apply_schedule_coverage_guard,
+    app,
+    execute_tool,
+    read_schedule_coverage,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+FACTS_DIR = REPO_ROOT / "facts"
+
+# Every dated fact file, the date its pinned figures are known to cover, and why the coverage ends there.
+# Fact files without `covered_until` are structural (no review calendar), keyed by an enumerated year of
+# assessment that the tools already restrict, or (public holidays) guarded by `coverage_years`.
+EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
+    "cap310_br.json": ("2027-03-31", "finite_published_table"),
+    "cap116_rates.json": ("2027-03-31", "finite_published_table"),
+    "ha_income_asset_limits.json": ("2027-03-31", "annual_review"),
+    "cap57_leave_smw.json": ("2027-04-30", "annual_review"),
+    "immd_eligible_universities.json": ("2026-12-31", "annual_review"),
+}
+
+TIER1 = "tier1_official_vectors"
+
+
+def _br(date_iso: str) -> dict[str, Any]:
+    return {"certificate_scope": "main", "validity_years": 1, "commencement_date": date_iso}
+
+
+def _rates(date_iso: str) -> dict[str, Any]:
+    return {"tenement_type": "domestic", "annual_rateable_value_cents": 30_000_000, "quarter_start_date": date_iso}
+
+
+def _prh(date_iso: str) -> dict[str, Any]:
+    return {
+        "scheme": "prh",
+        "household_size": 2,
+        "monthly_gross_income_cents": 2_000_000,
+        "net_asset_cents": 10_000_000,
+        "application_date": date_iso,
+    }
+
+
+def _hos(date_iso: str) -> dict[str, Any]:
+    return {
+        "scheme": "hos_white_form",
+        "household_size": 1,
+        "monthly_gross_income_cents": 3_000_000,
+        "net_asset_cents": 61_500_000,
+        "application_date": date_iso,
+    }
+
+
+def _smw(date_iso: str) -> dict[str, Any]:
+    return {
+        "mode": "leave_smw",
+        "evaluation_date": date_iso,
+        "completed_years_of_service": 3,
+        "duty_hours_tenths": 1600,
+        "wages_payable_for_period_cents": 680_000,
+    }
+
+
+def _ttps(date_iso: str) -> dict[str, Any]:
+    return {
+        "scheme": "ttps",
+        "university_name": "Harvard University",
+        "work_experience_years": 3,
+        "application_date": date_iso,
+    }
+
+
+def _qmas(date_iso: str) -> dict[str, Any]:
+    return {
+        "scheme": "qmas",
+        "university_name": "Harvard University",
+        "qmas_criteria_flags": [True] * 6,
+        "application_date": date_iso,
+    }
+
+
+def _stamp(consideration_cents: int) -> dict[str, Any]:
+    return {
+        "instrument_type": "residential",
+        "consideration_cents": consideration_cents,
+        "execution_date": "2026-06-01",
+    }
+
+
+# (tool, argument builder, last covered date, first uncovered date, fields that must not change across the edge)
+BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
+    (
+        "hk_business_reg_eval",
+        _br,
+        "2027-03-31",
+        "2027-04-01",
+        ("fee_cents", "pwif_levy_cents", "total_payable_cents", "regime_applied"),
+    ),
+    (
+        "hk_property_rates_eval",
+        _rates,
+        "2027-03-31",
+        "2027-04-01",
+        ("gross_quarterly_rates_cents", "concession_applied_cents", "net_quarterly_rates_cents"),
+    ),
+    ("hk_housing_eval", _prh, "2027-03-31", "2027-04-01", ("income_limit_cents", "asset_limit_cents", "eligible")),
+    ("hk_housing_eval", _hos, "2027-03-31", "2027-04-01", ("income_limit_cents", "asset_limit_cents", "eligible")),
+    (
+        "hk_employment_eval",
+        _smw,
+        "2027-04-30",
+        "2027-05-01",
+        ("smw_hourly_rate_cents", "hours_recording_monthly_cap_cents", "statutory_holiday_count", "annual_leave_days"),
+    ),
+    ("hk_visa_eval", _ttps, "2026-12-31", "2027-01-01", ("eligible", "category", "ttps_bachelor_institution_eligible")),
+    ("hk_visa_eval", _qmas, "2026-12-31", "2027-01-01", ("eligible", "criteria_met", "qmas_postgrad_institution_eligible")),
+]
+
+
+def test_dated_fact_files_pin_valid_covered_until_and_coverage_kind() -> None:
+    found: dict[str, tuple[str, str]] = {}
+    for path in sorted(FACTS_DIR.glob("*.json")):
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(doc, dict) or ("covered_until" not in doc and "coverage_kind" not in doc):
+            continue
+        found[path.name] = read_schedule_coverage(doc, f"facts/{path.name}")
+    assert found == EXPECTED_COVERAGE
+    assert {kind for _, kind in found.values()} <= set(SCHEDULE_COVERAGE_KINDS)
+
+
+def test_every_dated_fact_file_is_guarded_by_a_tool() -> None:
+    guarded: set[str] = set()
+    for tool, build, _, first_gap, _ in BOUNDARY_CASES:
+        res = execute_tool(tool, build(first_gap))
+        assert res["schedule_coverage_complete"] is False, tool
+        guarded.add(res["fact_provenance"][0]["file"].removeprefix("facts/"))
+    assert guarded == set(EXPECTED_COVERAGE)
+
+
+@pytest.mark.parametrize(("tool", "build", "last_ok", "first_gap", "stable_keys"), BOUNDARY_CASES)
+def test_receipts_flag_the_first_date_after_covered_until(
+    tool: str, build: Any, last_ok: str, first_gap: str, stable_keys: tuple[str, ...]
+) -> None:
+    covered = execute_tool(tool, build(last_ok))
+    assert covered["schedule_coverage_complete"] is True
+    assert covered["schedule_covered_until"] == last_ok
+    assert "schedule_coverage_warning" not in covered
+    assert covered["verification_tier"] != TIER1
+
+    gap = execute_tool(tool, build(first_gap))
+    assert gap["schedule_coverage_complete"] is False
+    assert gap["schedule_covered_until"] == last_ok
+    assert gap["verification_tier"] == TIER1
+    warning = gap["schedule_coverage_warning"]
+    assert warning.startswith(f"{first_gap} is after {last_ok}")
+    assert gap["fact_provenance"][0]["file"] in warning
+    # Option A: the latest pinned schedule still answers, and existing domain warnings are untouched.
+    for key in stable_keys:
+        assert gap[key] == covered[key], key
+    assert gap.get("stale_weight_warning") == covered.get("stale_weight_warning")
+
+
+@pytest.mark.parametrize(
+    ("tool", "args", "expected"),
+    [
+        # Issue #142 table: still a figure (not an error) years past the pinned schedule.
+        ("hk_business_reg_eval", _br("2030-06-01"), {"total_payable_cents": 235_000}),
+        ("hk_employment_eval", _smw("2030-06-01"), {"smw_hourly_rate_cents": 4310, "statutory_holiday_count": 17}),
+        ("hk_housing_eval", _prh("2030-06-01"), {"income_limit_cents": 2_068_000, "asset_limit_cents": 40_000_000}),
+        ("hk_property_rates_eval", _rates("2030-04-01"), {"concession_applied_cents": 0}),
+    ],
+)
+def test_far_future_dates_still_return_the_latest_pinned_figures(
+    tool: str, args: dict[str, Any], expected: dict[str, Any]
+) -> None:
+    res = execute_tool(tool, args)
+    for key, val in expected.items():
+        assert res[key] == val, key
+    assert res["schedule_coverage_complete"] is False
+    assert res["verification_tier"] == TIER1
+
+
+def test_annual_review_and_finite_table_warnings_use_different_wording() -> None:
+    smw = execute_tool("hk_employment_eval", _smw("2027-05-01"))["schedule_coverage_warning"]
+    assert "annual review" in smw and "may have been updated since" in smw
+    assert "Statutory holiday and annual leave counts" in smw
+    rates = execute_tool("hk_property_rates_eval", _rates("2027-04-01"))["schedule_coverage_warning"]
+    assert "last date in the pinned RVD rates concession schedule" in rates
+    assert "concession is HK$0 until a later Budget" in rates
+
+
+def test_br_simultaneous_incorporation_is_governed_by_the_cr_submission_date() -> None:
+    def call(sub_iso: str, comm_iso: str) -> dict[str, Any]:
+        return execute_tool(
+            "hk_business_reg_eval",
+            {
+                "certificate_scope": "main",
+                "validity_years": 3,
+                "application_mode": "simultaneous_cr_incorporation",
+                "cr_submission_date": sub_iso,
+                "commencement_date": comm_iso,
+            },
+        )
+
+    inside = call("2027-03-31", "2027-04-02")
+    assert inside["governing_date_used"] == "2027-03-31"
+    assert inside["schedule_coverage_complete"] is True
+    assert inside["verification_tier"] == "tier3_lean4_proved"
+
+    outside = call("2027-04-01", "2027-04-02")
+    assert outside["schedule_coverage_complete"] is False
+    assert outside["verification_tier"] == TIER1
+
+
+def test_tools_and_modes_without_a_dated_schedule_carry_no_coverage_fields() -> None:
+    no_catalog = execute_tool(
+        "hk_visa_eval", {"scheme": "ttps", "annual_income_cents": 300_000_000, "has_eligible_uni_bachelor": False}
+    )
+    emp468 = execute_tool(
+        "hk_employment_eval",
+        {"mode": "continuous_468", "weekly_records": [{"week_end_date": "2027-06-05", "hours_tenths": 180}]},
+    )
+    stamp = execute_tool("hk_stamp_duty_eval", {**_stamp(600_000_000), "execution_date": "2030-06-01"})
+    for res in (no_catalog, emp468, stamp):
+        assert "schedule_coverage_complete" not in res
+        assert "schedule_covered_until" not in res
+        assert "schedule_coverage_warning" not in res
+
+
+def test_compare_and_audit_draft_surface_nested_coverage_gaps() -> None:
+    compare = execute_tool(
+        "hk_rules_compare",
+        {
+            "scenarios": [
+                {"label": "covered", "rule_id": "hk_business_reg_eval", "arguments": _br("2027-03-31")},
+                {"label": "gap", "rule_id": "hk_business_reg_eval", "arguments": _br("2027-04-01")},
+                {"label": "smw gap", "rule_id": "hk_employment_eval", "arguments": _smw("2027-05-01")},
+            ]
+        },
+    )
+    assert compare["verification_tier"] == TIER1
+    assert compare["schedule_coverage_complete"] is False
+    assert len(compare["schedule_coverage_warnings"]) == 2
+    assert compare["schedule_coverage_warning"] == " | ".join(compare["schedule_coverage_warnings"])
+    # The domain warning aggregation is unchanged and kept separate.
+    assert all("is after" not in w for w in compare["stale_weight_warnings"])
+
+    all_covered = execute_tool(
+        "hk_rules_compare",
+        {
+            "scenarios": [
+                {"label": "a", "rule_id": "hk_business_reg_eval", "arguments": _br("2026-04-01")},
+                {"label": "b", "rule_id": "hk_business_reg_eval", "arguments": _br("2027-03-31")},
+            ]
+        },
+    )
+    assert all_covered["schedule_coverage_complete"] is True
+    assert "schedule_coverage_warning" not in all_covered
+
+    audit = execute_tool(
+        "hk_rules_audit_draft",
+        {
+            "claims": [
+                {
+                    "claim_id": "br-2027",
+                    "rule_id": "hk_business_reg_eval",
+                    "arguments": _br("2027-04-01"),
+                    "asserted_field": "total_payable_cents",
+                    "claimed_value": 235_000,
+                },
+                {
+                    "claim_id": "stamp",
+                    "rule_id": "hk_stamp_duty_eval",
+                    "arguments": _stamp(300_000_000),
+                    "asserted_field": "duty_cents",
+                    "claimed_value": 10_000,
+                },
+            ]
+        },
+    )
+    assert audit["all_passed"] is True
+    assert audit["verification_tier"] == TIER1
+    assert audit["schedule_coverage_complete"] is False
+    assert audit["schedule_coverage_warnings"][0].startswith("2027-04-01 is after 2027-03-31")
+
+    no_dated = execute_tool(
+        "hk_rules_compare",
+        {
+            "scenarios": [
+                {"label": "a", "rule_id": "hk_stamp_duty_eval", "arguments": _stamp(300_000_000)},
+                {"label": "b", "rule_id": "hk_stamp_duty_eval", "arguments": _stamp(500_000_000)},
+            ]
+        },
+    )
+    assert "schedule_coverage_complete" not in no_dated
+
+
+def test_rest_receipt_carries_coverage_fields() -> None:
+    RATE_LIMITER.configure(limit_rpm=200)
+    try:
+        client = TestClient(app)
+        resp = client.post("/v1/eval/hk_property_rates_eval", json=_rates("2027-04-01"))
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["schedule_coverage_complete"] is False
+        assert body["schedule_covered_until"] == "2027-03-31"
+        assert body["verification_tier"] == TIER1
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
+
+
+def test_guard_steps_down_only_and_never_touches_stale_weight_warning() -> None:
+    doc = {"covered_until": "2027-03-31", "coverage_kind": "annual_review"}
+    for start_tier in ("tier3_lean4_proved", "tier2_boundary_swept", TIER1):
+        res: dict[str, Any] = {"verification_tier": start_tier, "stale_weight_warning": "domain note"}
+        _apply_schedule_coverage_guard(
+            res, fact_file="facts/x.json", fact_doc=doc, governing_date="2027-04-01", schedule_label="limits"
+        )
+        assert res["verification_tier"] == TIER1
+        assert res["stale_weight_warning"] == "domain note"
+
+    kept: dict[str, Any] = {"verification_tier": "tier2_boundary_swept"}
+    _apply_schedule_coverage_guard(
+        kept, fact_file="facts/x.json", fact_doc=doc, governing_date="2027-03-31", schedule_label="limits"
+    )
+    assert kept == {
+        "verification_tier": "tier2_boundary_swept",
+        "schedule_covered_until": "2027-03-31",
+        "schedule_coverage_complete": True,
+    }
+
+
+@pytest.mark.parametrize(
+    "doc",
+    [
+        {},
+        {"covered_until": None, "coverage_kind": "annual_review"},
+        {"covered_until": 20270331, "coverage_kind": "annual_review"},
+        {"covered_until": "20270331", "coverage_kind": "annual_review"},
+        {"covered_until": "2027-3-31", "coverage_kind": "annual_review"},
+        {"covered_until": "2027-02-30", "coverage_kind": "annual_review"},
+        {"covered_until": "2027-03-31"},
+        {"covered_until": "2027-03-31", "coverage_kind": "biennial"},
+        ["2027-03-31"],
+    ],
+)
+def test_malformed_coverage_pins_fail_closed(doc: Any) -> None:
+    with pytest.raises(ValueError):
+        read_schedule_coverage(doc, "facts/x.json")
+    with pytest.raises(ValueError):
+        _apply_schedule_coverage_guard(
+            {}, fact_file="facts/x.json", fact_doc=doc, governing_date="2026-06-01", schedule_label="limits"
+        )
