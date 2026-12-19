@@ -223,27 +223,57 @@ def test_sync_backlog_issues_ast_zero_floats_and_stdlib_only() -> None:
             raise AssertionError(f"float() reference found in sync_backlog_issues.py line {node.lineno}")
 
 
-def test_committed_roadmap_issues_overlay_maps_all_31_live_open_issues() -> None:
-    overlay_doc = json.loads((REPO_ROOT / "roadmap_issues.json").read_text(encoding="utf-8"))
+def _validate_overlay_schema_and_baselines(
+    overlay_doc: dict[str, Any],
+    *,
+    expected_lean: dict[str, int],
+    expected_py: dict[str, int],
+) -> None:
     assert overlay_doc["schema_version"] == "1.0.0"
     issues_obj = overlay_doc["issues"]
-    assert len(issues_obj) == 59
+    assert isinstance(issues_obj, dict)
+    assert list(issues_obj.keys()) == sorted(issues_obj.keys())
+    allowed_keys = {"issue", "lean_issue", "secondary_issue"}
+    for mod_id, entry in issues_obj.items():
+        assert isinstance(mod_id, str) and sync_backlog.MODULE_ID_RE.fullmatch(mod_id)
+        assert isinstance(entry, dict) and entry
+        assert set(entry.keys()) <= allowed_keys
+        for key, val in entry.items():
+            assert isinstance(val, int) and not isinstance(val, bool) and val > 0, (mod_id, key, val)
 
     actual_lean_map = {mod_id: entry["lean_issue"] for mod_id, entry in issues_obj.items() if "lean_issue" in entry}
     actual_py_map = {mod_id: entry["issue"] for mod_id, entry in issues_obj.items() if "issue" in entry}
-    assert len(actual_lean_map) == 32
-    assert len(actual_py_map) == 36
-    assert actual_lean_map == {
+    assert expected_lean.items() <= actual_lean_map.items()
+    assert expected_py.items() <= actual_py_map.items()
+
+
+def test_committed_roadmap_issues_overlay_maps_all_31_live_open_issues() -> None:
+    overlay_doc = json.loads((REPO_ROOT / "roadmap_issues.json").read_text(encoding="utf-8"))
+    expected_lean = {
         **EXPECTED_21_LEAN_ISSUES,
         **EXPECTED_5_WAVE4_LEAN_ISSUES,
         **EXPECTED_6_WAVE4_MODULE_LEAN_ISSUES,
     }
-    assert actual_py_map == {
+    expected_py = {
         **EXPECTED_10_WAVE3_PYTHON_ISSUES,
         **EXPECTED_6_WAVE4_PYTHON_ISSUES,
         **EXPECTED_8_WAVE5_PYTHON_ISSUES,
         **EXPECTED_12_WAVE6_PYTHON_ISSUES,
     }
+    _validate_overlay_schema_and_baselines(
+        overlay_doc,
+        expected_lean=expected_lean,
+        expected_py=expected_py,
+    )
+
+    # Automated sync-lean-backlog runs adding a new Wave 5/6 lean_issue must keep passing check.sh --fast
+    extended_overlay = copy.deepcopy(overlay_doc)
+    extended_overlay["issues"]["welfare_oala_wfa_cliff_2026"]["lean_issue"] = 999
+    _validate_overlay_schema_and_baselines(
+        extended_overlay,
+        expected_lean=expected_lean,
+        expected_py=expected_py,
+    )
 
     base_roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
     wave3_roadmap = _build_full_current_and_wave3_roadmap(base_roadmap)
@@ -512,9 +542,9 @@ def test_collect_backlog_specs_and_hygiene_validation(
     roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
     overlay = json.loads((REPO_ROOT / "roadmap_issues.json").read_text(encoding="utf-8"))
 
-    # With the 39-issue overlay, all Wave 3A/3B modules are Tier 3 and remaining Tier 2 Lean issues are mapped (#143/#144/#147).
+    # All seeded unclaimed Python chapters remain mapped; only unfiled lean4 specs pending automated sync may appear.
     specs_with_overlay = sync_backlog.collect_backlog_specs(roadmap, overlay)
-    assert {(sp["module_id"], sp["track"]) for sp in specs_with_overlay} == set()
+    assert all(sp["track"] == "lean4" for sp in specs_with_overlay)
     for sp in specs_with_overlay:
         sync_backlog.validate_issue_spec_hygiene(sp)
 

@@ -1,0 +1,149 @@
+name: Sync Lean 4 Help Wanted Backlog
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "roadmap.json"
+      - "roadmap_issues.json"
+      - "server/rules/**"
+      - "scripts/sync_backlog_issues.py"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Preview pending Lean 4 backlog issues without creating issues or opening a PR"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-lean-backlog
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Reconcile Lean 4 Backlog Issues
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    outputs:
+      overlay_changed: ${{ steps.sync.outputs.overlay_changed }}
+      created_count: ${{ steps.sync.outputs.created_count }}
+      created_issues: ${{ steps.sync.outputs.created_issues }}
+      matched_count: ${{ steps.sync.outputs.matched_count }}
+      skipped_open_pr_count: ${{ steps.sync.outputs.skipped_open_pr_count }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Run Lean 4 backlog synchronizer
+        id: sync
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$DRY_RUN" = "true" ]; then
+            python3 scripts/sync_backlog_issues.py \
+              --repo "$GITHUB_REPOSITORY" \
+              --track lean4 \
+              --dry-run \
+              --github-output "$GITHUB_OUTPUT"
+          else
+            python3 scripts/sync_backlog_issues.py \
+              --repo "$GITHUB_REPOSITORY" \
+              --track lean4 \
+              --apply \
+              --skip-open-lean-prs \
+              --github-output "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Python dependencies
+        if: steps.sync.outputs.overlay_changed == 'true'
+        run: |
+          pip install --no-cache-dir --require-hashes --no-deps -r requirements.lock -r requirements-dev.lock
+          pip install --no-cache-dir --no-build-isolation --no-deps -e .
+
+      - name: Run zero-Lean fast integrity checks
+        if: steps.sync.outputs.overlay_changed == 'true'
+        run: bash scripts/check.sh --fast
+
+      - name: Upload updated roadmap_issues.json artifact
+        if: steps.sync.outputs.overlay_changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lean-backlog-overlay
+          path: roadmap_issues.json
+          if-no-files-found: error
+
+  open-pr:
+    name: Open or Update Backlog Sync PR
+    needs: sync
+    if: needs.sync.outputs.overlay_changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download updated roadmap_issues.json artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lean-backlog-overlay
+          path: ${{ runner.temp }}/lean-backlog-overlay
+
+      - name: Commit and open/update PR for updated roadmap_issues.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CREATED_COUNT: ${{ needs.sync.outputs.created_count }}
+          CREATED_ISSUES: ${{ needs.sync.outputs.created_issues }}
+          MATCHED_COUNT: ${{ needs.sync.outputs.matched_count }}
+          SKIPPED_OPEN_PR_COUNT: ${{ needs.sync.outputs.skipped_open_pr_count }}
+        run: |
+          cp -f "$RUNNER_TEMP/lean-backlog-overlay/roadmap_issues.json" roadmap_issues.json
+          gh auth setup-git
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B chore/sync-lean-backlog
+          git add roadmap_issues.json
+          if git diff --cached --quiet; then
+            echo "No roadmap_issues.json diff to commit."
+            exit 0
+          fi
+          git commit -m "chore(roadmap): sync Lean 4 Help Wanted backlog issues"
+          git push --force origin chore/sync-lean-backlog
+
+          PR_TITLE="chore(roadmap): sync Lean 4 Help Wanted backlog issues"
+          PR_BODY="$(cat <<EOF
+          Automated Lean 4 Help Wanted backlog sync from \`scripts/sync_backlog_issues.py\` into \`roadmap_issues.json\` (validated with \`bash scripts/check.sh --fast\`; \`docs/\` is rebuilt by \`deploy-pages.yml\` on \`main\` after merge).
+
+          - Matched existing issues: \`${MATCHED_COUNT}\`
+          - Created new issues: \`${CREATED_COUNT}\` (${CREATED_ISSUES:-none})
+          - Skipped (covered by open Lean 4 PRs): \`${SKIPPED_OPEN_PR_COUNT}\`
+
+          > **Note (\`Protect main\`):** PRs opened or pushed using \`GITHUB_TOKEN\` do not automatically trigger \`pull_request\` workflows. After reviewing, **close and reopen this PR** so required CI checks run before merging.
+          EOF
+          )"
+
+          EXISTING_PR="$(gh pr list --head chore/sync-lean-backlog --state open --json number --jq '.[0].number // ""')"
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" --title "$PR_TITLE" --body "$PR_BODY"
+          else
+            gh pr create --base main --head chore/sync-lean-backlog --title "$PR_TITLE" --body "$PR_BODY"
+          fi

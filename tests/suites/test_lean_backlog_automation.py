@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -339,3 +340,45 @@ def test_fetch_github_issues_falls_back_to_urllib_on_gh_timeout_and_clears_empty
     assert "GH_TOKEN" not in seen_env
     assert "GITHUB_TOKEN" not in seen_env
     assert "Authorization" not in seen_headers
+
+
+def test_sync_lean_backlog_workflow_contract() -> None:
+    wf_path = REPO_ROOT / ".github" / "workflows" / "sync-lean-backlog.yml"
+    assert wf_path.is_file()
+    text = wf_path.read_text(encoding="utf-8")
+
+    # Concurrency guard and safe defaults
+    assert "group: sync-lean-backlog" in text
+    assert "cancel-in-progress: false" in text
+
+    # All GitHub Actions uses: references must be pinned to 40-char commit SHAs
+    uses_refs = re.findall(r"^\s*(?:-\s*)?uses:\s*(\S+)", text, flags=re.MULTILINE)
+    assert len(uses_refs) >= 5
+    for ref in uses_refs:
+        assert re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}", ref), f"Unpinned action: {ref}"
+
+    # Both checkouts must disable persisted credentials, and run: blocks must not interpolate ${{ ... }}
+    assert text.count("persist-credentials: false") >= 2
+    in_run = False
+    run_indent = 0
+    for line in text.splitlines():
+        m_run = re.match(r"^(\s*)run:\s*\|?\s*(.*)$", line)
+        if m_run:
+            in_run = True
+            run_indent = len(m_run.group(1))
+            assert "${{" not in m_run.group(2), f"Expression interpolation in run line: {line}"
+            continue
+        if in_run:
+            if line.strip() and len(line) - len(line.lstrip()) <= run_indent:
+                in_run = False
+            else:
+                assert "${{" not in line, f"Expression interpolation in run block: {line}"
+
+    # Expected synchronizer flags & PR-only branch delivery (no --write-pages, push only to chore/sync-lean-backlog)
+    assert "--skip-open-lean-prs" in text
+    assert '--github-output "$GITHUB_OUTPUT"' in text
+    assert "--write-pages" not in text
+    push_lines = [ln.strip() for ln in text.splitlines() if re.search(r"\bgit\s+push\b", ln)]
+    assert push_lines
+    for ln in push_lines:
+        assert re.fullmatch(r"git push --force origin chore/sync-lean-backlog", ln), f"Unexpected git push: {ln}"
