@@ -189,8 +189,9 @@ def handle_hk_property_rates_eval(arguments: dict[str, Any]) -> dict[str, Any]:
         governing_date=res["quarter_start_date_used"],
         schedule_label="RVD rates concession schedule",
         note=(
-            "No concession is pinned after that date, so the concession is HK$0 until a later Budget announces "
-            "one; the progressive 5% / 8% / 12% rate bands themselves have no end date."
+            "No concession is pinned after that date, so this receipt applies a HK$0 concession, which may not be "
+            "final: a later Budget may still announce a concession for the quarter. The progressive 5% / 8% / 12% "
+            "rate bands themselves have no end date."
         ),
     )
 

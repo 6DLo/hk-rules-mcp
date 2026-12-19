@@ -7,6 +7,7 @@ Option A: past `covered_until` the tool still returns figures from the latest pi
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 from pathlib import Path
 from typing import Any
@@ -145,6 +146,43 @@ def test_dated_fact_files_pin_valid_covered_until_and_coverage_kind() -> None:
     assert {kind for _, kind in found.values()} <= set(SCHEDULE_COVERAGE_KINDS)
 
 
+# Where each dated file's latest schedule row lives: (list of rows or None for a top-level row, start-date key).
+# The row's own `end_date` is its last date; an open-ended or annually reviewed row runs to the day before
+# its first anniversary (IRD table "01.04.2026 - 31.03.2027", SMW review each 1 May, HA limits each 1 April,
+# ImmD aggregate list each 1 January).
+LAST_SCHEDULE_ROW: dict[str, tuple[str | None, str]] = {
+    "cap310_br.json": ("periods", "start_date"),
+    "cap116_rates.json": ("quarterly_concessions", "start_date"),
+    "ha_income_asset_limits.json": (None, "effective_date"),
+    "cap57_leave_smw.json": ("smw_and_recording_cap_periods", "start_date"),
+    "immd_eligible_universities.json": (None, "delisted_effective_date"),
+}
+
+
+def _last_schedule_row_end(doc: dict[str, Any], rows_key: str | None, start_key: str) -> str:
+    if rows_key is None:
+        row = doc
+    else:
+        rows = doc[rows_key]
+        row = max(rows, key=lambda r: r[start_key])
+        assert row is rows[-1], f"{rows_key} must list its latest row last"
+    end = row.get("end_date")
+    if end is not None:
+        return dt.date.fromisoformat(end).isoformat()
+    start = dt.date.fromisoformat(row[start_key])
+    return (start.replace(year=start.year + 1) - dt.timedelta(days=1)).isoformat()
+
+
+@pytest.mark.parametrize("fact_name", sorted(EXPECTED_COVERAGE))
+def test_covered_until_matches_last_schedule_row_and_postdates_retrieval(fact_name: str) -> None:
+    doc = json.loads((FACTS_DIR / fact_name).read_text(encoding="utf-8"))
+    covered_until, _ = read_schedule_coverage(doc, f"facts/{fact_name}")
+    rows_key, start_key = LAST_SCHEDULE_ROW[fact_name]
+    assert covered_until == _last_schedule_row_end(doc, rows_key, start_key)
+    # A pin that had already lapsed when the figures were retrieved would warn on every current-date call.
+    assert covered_until > dt.date.fromisoformat(doc["retrieved_date"]).isoformat()
+
+
 def test_every_dated_fact_file_is_guarded_by_a_tool() -> None:
     guarded: set[str] = set()
     for tool, build, _, first_gap, _ in BOUNDARY_CASES:
@@ -203,7 +241,9 @@ def test_annual_review_and_finite_table_warnings_use_different_wording() -> None
     assert "Statutory holiday and annual leave counts" in smw
     rates = execute_tool("hk_property_rates_eval", _rates("2027-04-01"))["schedule_coverage_warning"]
     assert "last date in the pinned RVD rates concession schedule" in rates
-    assert "concession is HK$0 until a later Budget" in rates
+    # The missing concession is reported as provisional, not as a fact (no Budget has said "HK$0").
+    assert "HK$0 concession, which may not be final" in rates
+    assert "concession is HK$0 until" not in rates
 
 
 def test_br_simultaneous_incorporation_is_governed_by_the_cr_submission_date() -> None:
