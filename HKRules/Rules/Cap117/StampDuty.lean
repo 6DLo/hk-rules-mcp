@@ -145,6 +145,7 @@ def describeScale2Post2026Band (p : Nat) : String :=
   else
     "Above HK$109,574,470: 6.5% rounded up to nearest HK$1"
 
+/-- Head 2 receipt: the bought and sold contract notes plus the instrument of transfer, in HK cents. -/
 structure StockDutyBreakdown where
   taxBaseCents : Nat
   buyerNoteCents : Nat
@@ -153,6 +154,13 @@ structure StockDutyBreakdown where
   totalCents : Nat
   deriving Repr, DecidableEq
 
+/--
+  Hong Kong stock transfer duty (Cap. 117 First Schedule Head 2) in exact HK cents.
+  The tax base is the higher of the consideration and the value of the stock. The bought note and
+  the sold note each pay 0.1% (the rate from 17 November 2023) of the tax base rounded up to the
+  nearest HK$1,000, which is the same as 0.1% rounded up to the nearest HK$1
+  (`ceilDivDollar base 100000`). The instrument of transfer adds a fixed HK$5.
+-/
 def evalStockTransfer (dealPriceCents netAssetValueCents : Nat) (includeInstrument : Bool := true) :
     StockDutyBreakdown :=
   let base := if dealPriceCents ≥ netAssetValueCents then dealPriceCents else netAssetValueCents
@@ -166,15 +174,46 @@ def evalStockTransfer (dealPriceCents netAssetValueCents : Nat) (includeInstrume
     totalCents := perSide + perSide + inst
   }
 
+/--
+  Head 1(2) lease term bands. The rent basis is the total rent payable over the term for a term of
+  1 year or less, and the yearly or average yearly rent otherwise.
+-/
 inductive LeaseTermBand where
+  /-- Term not defined or uncertain: 0.25% of the yearly or average yearly rent. -/
   | uncertain
+  /-- Term of 1 year (12 months) or less: 0.25% of the total rent payable over the term. -/
   | upTo1Year
+  /-- Term over 1 year and up to 3 years (36 months): 0.5% of the yearly or average yearly rent. -/
   | over1To3Years
+  /-- Term over 3 years: 1% of the yearly or average yearly rent. -/
   | over3Years
   deriving Repr, DecidableEq
 
-def evalLeaseDuty (band : LeaseTermBand) (rentBasisCents keyMoneyCents : Nat) (counterparts : Nat := 0) :
-    Nat :=
+/--
+  `hk_stamp_duty_eval` lease band codes (`secondary_cents_or_band`), as in `server/engine.py`:
+  `0` uncertain, `1` up to 1 year, `2` over 1 to 3 years, `3` or more over 3 years.
+-/
+def leaseBandOfCode : Nat → LeaseTermBand
+  | 0 => .uncertain
+  | 1 => .upTo1Year
+  | 2 => .over1To3Years
+  | _ => .over3Years
+
+/-- Head 1(2) rate on the rent basis, in basis points. -/
+def leaseRateBps : LeaseTermBand → Nat
+  | .uncertain => 25
+  | .upTo1Year => 25
+  | .over1To3Years => 50
+  | .over3Years => 100
+
+/--
+  Lease duty (Cap. 117 First Schedule Head 1(2)) in exact HK cents: the band rate on the rent basis
+  rounded up to the nearest HK$1, plus the optional key money component and HK$5 for each duplicate
+  or counterpart. `hk_stamp_duty_eval` exposes only the rent basis and the band, so it always passes
+  no key money and no counterparts.
+-/
+def evalLeaseDuty (band : LeaseTermBand) (rentBasisCents : Nat) (keyMoneyCents : Nat := 0)
+    (counterparts : Nat := 0) : Nat :=
   let rentDuty :=
     if rentBasisCents == 0 then 0
     else
@@ -185,6 +224,22 @@ def evalLeaseDuty (band : LeaseTermBand) (rentBasisCents keyMoneyCents : Nat) (c
       | .over3Years => ceilDivDollar rentBasisCents 10000
   let keyDuty := if keyMoneyCents == 0 then 0 else ceilDivDollar (keyMoneyCents * 17) 40000
   rentDuty + keyDuty + counterparts * 500
+
+/--
+  Fail-closed execution-date guard for stock transfers (issue #112): like every `hk_stamp_duty_eval`
+  instrument type except `scale1_part2`, instruments executed before 26 February 2025 are refused
+  (`none`). Earlier schedules, including the pre-17 November 2023 stock rate, are not modelled.
+  From that date on the Head 2 rate does not change.
+-/
+def evalStockTransferOn? (d : YMD) (dealPriceCents netAssetValueCents : Nat) :
+    Option StockDutyBreakdown :=
+  if d.toKey < cap117Budget2025Cutoff.toKey then none
+  else some (evalStockTransfer dealPriceCents netAssetValueCents)
+
+/-- Fail-closed execution-date guard for leases (issue #112), as for `evalStockTransferOn?`. -/
+def evalLeaseDutyOn? (d : YMD) (band : LeaseTermBand) (rentBasisCents : Nat) : Option Nat :=
+  if d.toKey < cap117Budget2025Cutoff.toKey then none
+  else some (evalLeaseDuty band rentBasisCents)
 
 /-! ### Formal Verification Theorems (0 unproven assumptions) -/
 
@@ -920,4 +975,184 @@ theorem scale1Part2_ge_scale3_above_6600hkd {p : Nat} (hp : 660001 ≤ p) :
               rw [h2]
               apply Nat.div_le_div_right
               omega
+
+/-! ### Head 2 stock transfers and Head 1(2) leases (issue #144) -/
+
+/--
+  Head 2 receipt structure: the tax base is the higher of the consideration and the value of the
+  stock, the bought and sold notes pay the same duty, and the instrument of transfer adds HK$5.
+-/
+theorem stock_duty_two_notes_on_higher_of_price_and_value_plus_hk5
+    (dealPriceCents netAssetValueCents : Nat) :
+    let br := evalStockTransfer dealPriceCents netAssetValueCents
+    br.taxBaseCents = max dealPriceCents netAssetValueCents ∧
+    br.buyerNoteCents = br.sellerNoteCents ∧
+    br.instrumentCents = 500 ∧
+    br.totalCents = br.buyerNoteCents + br.sellerNoteCents + 500 := by
+  simp only [evalStockTransfer, beq_iff_eq, Nat.max_def, ↓reduceIte, and_true]
+  repeat' split
+  all_goals omega
+
+/--
+  Each contract note is 0.1% of the tax base rounded up to the nearest HK$1,000 (the IRD
+  computation). Equivalently, it is the least whole-dollar amount that is at least 0.1% of the
+  tax base.
+-/
+theorem stock_note_0_1pct_of_base_rounded_up_to_hk1000
+    (dealPriceCents netAssetValueCents : Nat) (includeInstrument : Bool) :
+    let br := evalStockTransfer dealPriceCents netAssetValueCents includeInstrument
+    br.buyerNoteCents * 1000 = (br.taxBaseCents + 99999) / 100000 * 100000 ∧
+    br.buyerNoteCents % 100 = 0 ∧
+    br.taxBaseCents ≤ br.buyerNoteCents * 1000 ∧
+    br.buyerNoteCents * 1000 < br.taxBaseCents + 100000 := by
+  simp only [evalStockTransfer, ceilDivDollar, beq_iff_eq]
+  repeat' split
+  all_goals omega
+
+/--
+  Rounding each note up separately never costs less than rounding the combined 0.2% once, and
+  costs at most HK$1 more (`2 * ceil(0.1% * C) >= ceil(0.2% * C)`).
+-/
+theorem stock_per_note_rounding_dominates_combined_0_2pct
+    (dealPriceCents netAssetValueCents : Nat) (includeInstrument : Bool) :
+    let br := evalStockTransfer dealPriceCents netAssetValueCents includeInstrument
+    ceilDivDollar br.taxBaseCents 50000 ≤ br.buyerNoteCents + br.sellerNoteCents ∧
+    br.buyerNoteCents + br.sellerNoteCents ≤ ceilDivDollar br.taxBaseCents 50000 + 100 := by
+  simp only [evalStockTransfer, ceilDivDollar, beq_iff_eq]
+  repeat' split
+  all_goals omega
+
+/-- Total stock duty never falls when the consideration or the value of the stock rises. -/
+theorem stock_duty_monotone_in_consideration_and_value {c1 c2 v1 v2 : Nat}
+    (hc : c1 ≤ c2) (hv : v1 ≤ v2) (includeInstrument : Bool) :
+    (evalStockTransfer c1 v1 includeInstrument).totalCents ≤
+      (evalStockTransfer c2 v2 includeInstrument).totalCents := by
+  simp only [evalStockTransfer, ceilDivDollar, beq_iff_eq]
+  repeat' split
+  all_goals omega
+
+/--
+  Lease duty without key money or counterparts is the band rate on the rent basis rounded up to
+  the nearest HK$1. It equals the IRD computation, which first rounds the rent basis up to the
+  nearest HK$100 and then rounds the duty up to the nearest HK$1.
+-/
+theorem lease_duty_is_band_rate_rounded_up_to_hk1 (band : LeaseTermBand) (rentBasisCents : Nat) :
+    evalLeaseDuty band rentBasisCents % 100 = 0 ∧
+    rentBasisCents * leaseRateBps band ≤ evalLeaseDuty band rentBasisCents * 10000 ∧
+    evalLeaseDuty band rentBasisCents * 10000 < rentBasisCents * leaseRateBps band + 1000000 ∧
+    evalLeaseDuty band rentBasisCents =
+      ceilDivDollar ((rentBasisCents + 9999) / 10000 * 10000 * leaseRateBps band) 1000000 := by
+  cases band <;> simp only [evalLeaseDuty, leaseRateBps, ceilDivDollar, beq_iff_eq] <;> repeat' split
+  all_goals omega
+
+/--
+  `hk_stamp_duty_eval` band codes `0` and `1` charge 0.25%, code `2` charges 0.5% and codes `3` and
+  above charge 1%, as the band table in `server/engine.py` does.
+-/
+theorem lease_band_codes_route_to_statutory_rates (rentBasisCents : Nat) :
+    evalLeaseDuty (leaseBandOfCode 0) rentBasisCents = ceilDivDollar rentBasisCents 40000 ∧
+    evalLeaseDuty (leaseBandOfCode 1) rentBasisCents = ceilDivDollar rentBasisCents 40000 ∧
+    evalLeaseDuty (leaseBandOfCode 2) rentBasisCents = ceilDivDollar rentBasisCents 20000 ∧
+    ∀ code : Nat, 3 ≤ code →
+      evalLeaseDuty (leaseBandOfCode code) rentBasisCents = ceilDivDollar rentBasisCents 10000 := by
+  refine ⟨?_, ?_, ?_, fun code hc => ?_⟩
+  · simp only [leaseBandOfCode, evalLeaseDuty, ceilDivDollar, beq_iff_eq]
+    repeat' split
+    all_goals omega
+  · simp only [leaseBandOfCode, evalLeaseDuty, ceilDivDollar, beq_iff_eq]
+    repeat' split
+    all_goals omega
+  · simp only [leaseBandOfCode, evalLeaseDuty, ceilDivDollar, beq_iff_eq]
+    repeat' split
+    all_goals omega
+  · obtain ⟨k, rfl⟩ : ∃ k, code = k + 3 := ⟨code - 3, by omega⟩
+    simp only [leaseBandOfCode, evalLeaseDuty, ceilDivDollar, beq_iff_eq]
+    repeat' split
+    all_goals omega
+
+/-- Lease duty never falls when the rent basis, the key money or the number of counterparts rises. -/
+theorem lease_duty_monotone_in_rent_key_money_and_counterparts (band : LeaseTermBand)
+    {r1 r2 k1 k2 n1 n2 : Nat} (hr : r1 ≤ r2) (hk : k1 ≤ k2) (hn : n1 ≤ n2) :
+    evalLeaseDuty band r1 k1 n1 ≤ evalLeaseDuty band r2 k2 n2 := by
+  cases band <;> simp only [evalLeaseDuty, ceilDivDollar, beq_iff_eq] <;> repeat' split
+  all_goals omega
+
+/--
+  Crossing the 12-month boundary (a term of up to 1 year to a term over 1 year) on the same rent
+  basis never lowers the duty. It raises the duty exactly when the rent basis is over HK$200;
+  at or below that, both bands round up to the same whole dollar.
+-/
+theorem lease_12_month_step_up_strict_iff_rent_over_hk200
+    (rentBasisCents keyMoneyCents counterparts : Nat) :
+    evalLeaseDuty .upTo1Year rentBasisCents keyMoneyCents counterparts ≤
+      evalLeaseDuty .over1To3Years rentBasisCents keyMoneyCents counterparts ∧
+    (evalLeaseDuty .upTo1Year rentBasisCents keyMoneyCents counterparts <
+        evalLeaseDuty .over1To3Years rentBasisCents keyMoneyCents counterparts ↔
+      20000 < rentBasisCents) := by
+  simp only [evalLeaseDuty, ceilDivDollar, beq_iff_eq]
+  repeat' split
+  all_goals omega
+
+/--
+  Crossing the 36-month boundary (a term of up to 3 years to a term over 3 years) on the same rent
+  basis never lowers the duty. It raises the duty exactly when the rent basis is over HK$100.
+-/
+theorem lease_36_month_step_up_strict_iff_rent_over_hk100
+    (rentBasisCents keyMoneyCents counterparts : Nat) :
+    evalLeaseDuty .over1To3Years rentBasisCents keyMoneyCents counterparts ≤
+      evalLeaseDuty .over3Years rentBasisCents keyMoneyCents counterparts ∧
+    (evalLeaseDuty .over1To3Years rentBasisCents keyMoneyCents counterparts <
+        evalLeaseDuty .over3Years rentBasisCents keyMoneyCents counterparts ↔
+      10000 < rentBasisCents) := by
+  simp only [evalLeaseDuty, ceilDivDollar, beq_iff_eq]
+  repeat' split
+  all_goals omega
+
+/-- Each duplicate or counterpart adds exactly HK$5, whatever the band, rent and key money. -/
+theorem lease_counterpart_fees_additive_hk5_each (band : LeaseTermBand)
+    (rentBasisCents keyMoneyCents n1 n2 : Nat) :
+    evalLeaseDuty band rentBasisCents keyMoneyCents (n1 + n2) =
+      evalLeaseDuty band rentBasisCents keyMoneyCents n1 + 500 * n2 := by
+  simp only [evalLeaseDuty]
+  omega
+
+/-- Both date-guarded evaluators refuse exactly the instruments executed before 26 February 2025. -/
+theorem stock_lease_fail_closed_before_2025_02_26 (d : YMD)
+    (dealPriceCents netAssetValueCents : Nat) (band : LeaseTermBand) (rentBasisCents : Nat) :
+    (evalStockTransferOn? d dealPriceCents netAssetValueCents = none ↔
+      d.toKey < cap117Budget2025Cutoff.toKey) ∧
+    (evalLeaseDutyOn? d band rentBasisCents = none ↔ d.toKey < cap117Budget2025Cutoff.toKey) := by
+  unfold evalStockTransferOn? evalLeaseDutyOn?
+  by_cases h : d.toKey < cap117Budget2025Cutoff.toKey <;> simp [h]
+
+/--
+  From 26 February 2025 on, the execution date does not change stock or lease duty: the
+  26 February 2026 Scale 2 / Scale 3 change leaves Head 2 and Head 1(2) as they were.
+-/
+theorem stock_lease_duty_date_invariant_from_2025_02_26 {d : YMD}
+    (hd : cap117Budget2025Cutoff.toKey ≤ d.toKey) (dealPriceCents netAssetValueCents : Nat)
+    (band : LeaseTermBand) (rentBasisCents : Nat) :
+    evalStockTransferOn? d dealPriceCents netAssetValueCents =
+      some (evalStockTransfer dealPriceCents netAssetValueCents) ∧
+    evalLeaseDutyOn? d band rentBasisCents = some (evalLeaseDuty band rentBasisCents) := by
+  have h : ¬ d.toKey < cap117Budget2025Cutoff.toKey := Nat.not_lt_of_ge hd
+  simp [evalStockTransferOn?, evalLeaseDutyOn?, h]
+
+/--
+  Kernel-checked benchmarks: the official vector `cap117_stock_transfer_minimum_7hkd`, the HK$1,000
+  step of a contract note, a HK$120,000 yearly rent in every term band, the HK$100 rent rounding
+  step, and the HK$200 point where the 12-month step-up becomes strict.
+-/
+theorem stock_lease_official_vector_and_boundary_benchmarks :
+    (evalStockTransfer 10000 50000).totalCents = 700 ∧
+    (evalStockTransfer 100000 0).buyerNoteCents = 100 ∧
+    (evalStockTransfer 100001 0).buyerNoteCents = 200 ∧
+    evalLeaseDuty .upTo1Year 12000000 = 30000 ∧
+    evalLeaseDuty .over1To3Years 12000000 = 60000 ∧
+    evalLeaseDuty .over3Years 12000000 = 120000 ∧
+    evalLeaseDuty .upTo1Year 1000001 = 2600 ∧
+    evalLeaseDuty .upTo1Year 20001 = 100 ∧
+    evalLeaseDuty .over1To3Years 20001 = 200 := by
+  decide
+
 end HKRules.Rules.Cap117.StampDuty
