@@ -3380,3 +3380,164 @@ def test_new_cies_2026_python_vs_lean_parity() -> None:
                     "fihv_annual_hk_opex_cents": opex,
                 }
             )
+
+
+def test_cap57_sickness_maternity_paternity_python_vs_lean_parity() -> None:
+    import random
+
+    from server.rules.cap57_sickness_maternity_paternity import LEAVE_TYPES, eval_sickness_parental_leave
+
+    # Tier 3 promotion of the plugin is tracked separately: compare every receipt field except the tier,
+    # the Lean theorem list and the fact provenance.
+    unshared_keys = ("verification_tier", "lean_theorems", "fact_provenance")
+    binary = resolve_binary()
+
+    def _assert_leave(**kw: Any) -> dict[str, Any]:
+        inp: dict[str, Any] = {
+            "leave_type": "sickness",
+            "leave_commencement_date": "2026-12-18",
+            "total_wages_12m_cents": 36_500_000,
+            "excluded_wages_12m_cents": 0,
+            "period_calendar_days": 365,
+            "excluded_days_12m": 0,
+            "has_continuous_contract": True,
+            "continuous_employment_weeks": 52,
+            "completed_continuous_months": 12,
+            "prior_used_paid_sickness_days": 0,
+            "accumulated_paid_sickness_days_override": None,
+            "leave_days_requested": None,
+            "has_medical_or_statutory_certificate": True,
+            "is_pregnancy_related_sickness": False,
+            **kw,
+        }
+        try:
+            py = dict(eval_sickness_parental_leave(**inp))
+        except ValueError as exc:
+            py = {"ok": False, "error": str(exc)}
+        flags = (
+            (1 if inp["has_continuous_contract"] else 0)
+            | (2 if inp["has_medical_or_statutory_certificate"] else 0)
+            | (4 if inp["is_pregnancy_related_sickness"] else 0)
+        )
+        args = [
+            "sickness-parental-leave",
+            inp["leave_type"],
+            inp["leave_commencement_date"],
+            str(inp["total_wages_12m_cents"]),
+            str(inp["excluded_wages_12m_cents"]),
+            str(inp["period_calendar_days"]),
+            str(inp["excluded_days_12m"]),
+            str(inp["continuous_employment_weeks"]),
+            str(inp["completed_continuous_months"]),
+            str(inp["prior_used_paid_sickness_days"]),
+            "none"
+            if inp["accumulated_paid_sickness_days_override"] is None
+            else str(inp["accumulated_paid_sickness_days_override"]),
+            "none" if inp["leave_days_requested"] is None else str(inp["leave_days_requested"]),
+            str(flags),
+        ]
+        proc = subprocess.run([str(binary), *args], check=False, text=True, capture_output=True, timeout=10)
+        ln = json.loads(proc.stdout)
+        assert proc.returncode == (0 if py["ok"] else 1), (inp, proc.stdout)
+        if py["ok"]:
+            assert ln["verification_tier"] == "tier3_lean4_proved"
+        for k in unshared_keys:
+            py.pop(k, None)
+            ln.pop(k, None)
+        assert py == ln, inp
+        return ln
+
+    # 1. Official suite vectors
+    suite = json.loads(
+        (REPO_ROOT / "vectors" / "suites" / "cap57_sickness_maternity_paternity.json").read_text(encoding="utf-8")
+    )
+    for vec in suite["vectors"]:
+        ln_vec = _assert_leave(**vec["input"])
+        for ek, ev in vec["expect"].items():
+            if ek not in unshared_keys:
+                assert ln_vec[ek] == ev, (vec["id"], ek)
+
+    # 2. 40-week continuous-service threshold (39 / 40 / 41) for every leave type, contract and certificate
+    for lt in LEAVE_TYPES:
+        for weeks in (0, 39, 40, 41, 5000):
+            for contract in (False, True):
+                for cert in (False, True):
+                    ln = _assert_leave(
+                        leave_type=lt,
+                        continuous_employment_weeks=weeks,
+                        has_continuous_contract=contract,
+                        has_medical_or_statutory_certificate=cert,
+                        leave_days_requested=6 if lt == "sickness" else None,
+                    )
+                    assert ln["service_40w_satisfied"] is (weeks >= 40)
+                    if lt != "sickness":
+                        assert ln["paid_leave_eligible"] is (contract and cert and weeks >= 40)
+
+    # 3. Maternity 2020-12-10 / 2020-12-11 cutoff and the weeks 11 to 14 HK$80,000 cap at +/- 1 cent of wages
+    cap_wages = 8_000_000 * 365 * 5 // (4 * 28)
+    for date_iso in ("2020-12-10", "2020-12-11", "2026-12-18"):
+        for wages in (0, 73_000_000, cap_wages - 1, cap_wages, cap_wages + 1, cap_wages + 2, 10**15):
+            for days in (None, 0, 69, 70, 71, 97, 98, 99, 120):
+                _assert_leave(
+                    leave_type="maternity",
+                    leave_commencement_date=date_iso,
+                    total_wages_12m_cents=wages,
+                    leave_days_requested=days,
+                )
+
+    # 4. Paternity 2015-02-26 floor, 2015-02-27 start and the 2019-01-17 / 2019-01-18 5-day cutoff
+    for date_iso in ("2015-02-26", "2015-02-27", "2019-01-17", "2019-01-18", "2026-12-18"):
+        for days in (None, 0, 2, 3, 4, 5, 6):
+            _assert_leave(leave_type="paternity", leave_commencement_date=date_iso, leave_days_requested=days)
+
+    # 5. Sickness accrual tiers, 120-day cap, 4-day gate and pregnancy carve-out
+    for months in (0, 1, 11, 12, 13, 35, 36, 37, 1200):
+        for prior in (0, 23, 24, 10_000):
+            for days in (None, 0, 1, 3, 4, 5, 120):
+                for preg in (False, True):
+                    _assert_leave(
+                        completed_continuous_months=months,
+                        prior_used_paid_sickness_days=prior,
+                        leave_days_requested=days,
+                        is_pregnancy_related_sickness=preg,
+                    )
+    for override in (0, 1, 36, 37, 120):
+        _assert_leave(accumulated_paid_sickness_days_override=override, leave_days_requested=120)
+
+    # 6. Validation messages and check order when several fields are invalid
+    for kw in (
+        {"excluded_wages_12m_cents": 36_500_001, "completed_continuous_months": 1201},
+        {"excluded_wages_12m_cents": 36_500_001, "prior_used_paid_sickness_days": 10_001},
+        {"excluded_days_12m": 365, "accumulated_paid_sickness_days_override": 121},
+        {"excluded_days_12m": 365, "leave_days_requested": 121},
+        {"continuous_employment_weeks": 5001, "leave_days_requested": 121},
+        {"total_wages_12m_cents": 10**15 + 1, "period_calendar_days": 0},
+        {"period_calendar_days": 367, "excluded_days_12m": 366},
+        {"leave_type": "paternity", "leave_commencement_date": "2015-01-01", "excluded_days_12m": 365},
+        {"leave_type": "paternity", "leave_commencement_date": "2015-01-01", "completed_continuous_months": 1201},
+        {"leave_type": "maternity", "leave_commencement_date": "2015-01-01"},
+    ):
+        _assert_leave(**kw)
+
+    # 7. Deterministic random sweep (valid and invalid inputs)
+    rng = random.Random(161)
+    dates = ("2015-02-26", "2015-02-27", "2019-01-17", "2019-01-18", "2020-12-10", "2020-12-11", "2026-12-18")
+    for _ in range(300):
+        total = rng.choice((0, 1, 36_500_000, cap_wages, rng.randint(0, 10**9), rng.randint(0, 10**15)))
+        period = rng.choice((365, 366, rng.randint(1, 366)))
+        _assert_leave(
+            leave_type=rng.choice(LEAVE_TYPES),
+            leave_commencement_date=rng.choice(dates),
+            total_wages_12m_cents=total,
+            excluded_wages_12m_cents=rng.choice((0, rng.randint(0, total), total + 1)),
+            period_calendar_days=period,
+            excluded_days_12m=rng.choice((0, rng.randint(0, period - 1), period)),
+            has_continuous_contract=rng.random() < 0.85,
+            continuous_employment_weeks=rng.choice((39, 40, 41, rng.randint(0, 5001))),
+            completed_continuous_months=rng.choice((0, 12, 36, rng.randint(0, 1201))),
+            prior_used_paid_sickness_days=rng.choice((0, rng.randint(0, 200), 10_001)),
+            accumulated_paid_sickness_days_override=rng.choice((None, rng.randint(0, 121))),
+            leave_days_requested=rng.choice((None, rng.randint(0, 121))),
+            has_medical_or_statutory_certificate=rng.random() < 0.85,
+            is_pregnancy_related_sickness=rng.random() < 0.3,
+        )
