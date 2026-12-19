@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import json
 import re
@@ -452,3 +453,38 @@ process.stdout.write(JSON.stringify(capped));
     assert capped["holiday_coverage_complete"] is False
     assert "stale_weight_warning" in capped
     assert any("Rollover cap (90 days)" in t for t in capped["rollover_trace"])
+
+
+def test_page_deadline_calculator_matches_python_for_every_2026_date() -> None:
+    """Issue #143: the page labels these receipts tier 3, so compare them with the tool on every start date."""
+    node_bin = shutil.which("node")
+    if not node_bin:
+        return
+
+    cases: list[list[str]] = []
+    expected: list[dict[str, object]] = []
+    for n in range(365):
+        anchor = (dt.date(2026, 1, 1) + dt.timedelta(days=n)).isoformat()
+        for regime, due_key in (
+            ("cap622_nar1", "effective_on_time_due_date"),
+            ("cap117_stamping_30d", "effective_due_date"),
+        ):
+            category = ("private", "public")[n % 2]
+            args = {"regime": regime, "anchor_date": anchor, "company_category": category}
+            due = execute_tool("hk_deadline_penalty_eval", {**args, "submission_date": anchor})[due_key]
+            # On the due date, the day after, and about 4, 7 and 11 months later in turn.
+            submitted = (dt.date.fromisoformat(due) + dt.timedelta(days=(0, 1, 90, 180, 300)[n % 5])).isoformat()
+            cases.append([regime, anchor, submitted, category, ""])
+            receipt = execute_tool("hk_deadline_penalty_eval", {**args, "submission_date": submitted})
+            assert receipt["verification_tier"] == "tier3_lean4_proved"
+            expected.append(receipt)
+
+    script_body = (REPO_ROOT / "docs" / "verifier.js").read_text(encoding="utf-8").split("\nlet activeTool =", 1)[0]
+    harness = f"{script_body}\nprocess.stdout.write(JSON.stringify({json.dumps(cases)}.map(c => evalDeadlineReceipt(...c))));"
+    proc = subprocess.run([node_bin, "-e", harness], text=True, capture_output=True, check=True, timeout=10)
+    for case, page, tool in zip(cases, json.loads(proc.stdout), expected, strict=True):
+        # The page words its trace in two languages and shows fees with thousands separators.
+        assert len(page.pop("rollover_trace")) == len(tool["rollover_trace"]), case
+        page.pop("fee_hkd", None)
+        assert page.pop("tool") == "hk_deadline_penalty_eval"
+        assert page == {k: tool[k] for k in page}, case

@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
 import subprocess
@@ -255,6 +256,15 @@ def test_cap117_stamping_rollover_python_vs_lean_differential_parity() -> None:
         ln_res = invoke_lean(["stamping30d", anchor_iso, sub_iso, hol_csv, weather_csv])
         for k in parity_keys:
             assert py_res[k] == ln_res[k], f"Parity mismatch on {k} for ({anchor_iso}, {sub_iso}, {weather_list}): py={py_res[k]!r} vs lean={ln_res[k]!r}"
+
+    # Every execution date in 2026, stamped on the due date and on the day after in turn.
+    for n in range(365):
+        executed = dt.date(2026, 1, 1) + dt.timedelta(days=n)
+        due = engine.eval_stamping_30d(executed.isoformat(), executed.isoformat(), gazetted_holidays, [])["effective_due_date"]
+        stamped = (dt.date.fromisoformat(due) + dt.timedelta(days=n % 2)).isoformat()
+        py_res = engine.eval_stamping_30d(executed.isoformat(), stamped, gazetted_holidays, [])
+        ln_res = invoke_lean(["stamping30d", executed.isoformat(), stamped, hol_csv_full, ""])
+        assert ln_res == {k: v for k, v in py_res.items() if k != "rollover_trace"}, (executed, stamped)
 
 
 # Issue #143: every field of the `cap622_nar1` receipt that `hk-rules nar1-deadline` computes. Python alone adds
