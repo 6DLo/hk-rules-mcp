@@ -3197,3 +3197,186 @@ def test_cap380_pwif_exgratia_python_vs_lean_parity() -> None:
                     "untaken_statutory_holidays_within_4m_cents": 1_500_000,
                 }
             )
+
+
+def test_hkma_mortgage_ltv_dsr_python_vs_lean_parity() -> None:
+    from server.rules import hkma_mortgage_ltv_dsr
+
+    def _assert_ltv(args: dict[str, Any]) -> dict[str, Any]:
+        py = hkma_mortgage_ltv_dsr.handle_hk_mortgage_ltv_dsr_eval(args)
+        py_clean = {k: v for k, v in py.items() if k != "fact_provenance"}
+        flags = (
+            (1 if args["is_self_occupied"] else 0)
+            | (2 if args.get("is_mip_requested", False) else 0)
+            | (4 if args.get("is_first_time_hk_owner", False) else 0)
+            | (8 if args.get("has_regular_salaried_income", False) else 0)
+        )
+        ln = invoke_lean(
+            [
+                "mortgage-ltv",
+                args["application_date"],
+                args["property_type"],
+                args.get("assessment_basis", "income_dsr"),
+                str(flags),
+                str(args["property_value_cents"]),
+                str(args["requested_loan_cents"]),
+                str(args.get("requested_tenor_months", 360)),
+                str(args.get("existing_or_guaranteed_mortgages_count", 0)),
+                str(args.get("gross_monthly_income_cents", 0)),
+                str(args.get("new_mortgage_monthly_payment_cents", 0)),
+                str(args.get("other_monthly_debt_service_cents", 0)),
+            ]
+        )
+        assert py_clean == ln, args
+        assert ln["verification_tier"] == "tier3_lean4_proved"
+        return ln
+
+    suite = json.loads((REPO_ROOT / "vectors" / "suites" / "hkma_mortgage_ltv_dsr.json").read_text(encoding="utf-8"))
+    for vec in suite["vectors"]:
+        ln_v = _assert_ltv(vec["input"])
+        for ek, ev in vec["expect"].items():
+            assert ln_v[ek] == ev, (vec["id"], ek)
+
+    # Pre-uniform (2024-10-15) vs uniform (2024-10-16) across property types, assessment bases, & multi-mortgage haircuts
+    for app_dt in ("2024-02-28", "2024-10-15", "2024-10-16", "2026-06-01"):
+        for ptype in hkma_mortgage_ltv_dsr.PROPERTY_TYPES:
+            for basis in ("income_dsr", "net_worth"):
+                for self_occ, exist_cnt in ((True, 0), (True, 1), (False, 0), (False, 2)):
+                    _assert_ltv(
+                        {
+                            "application_date": app_dt,
+                            "property_type": ptype,
+                            "property_value_cents": 3_200_000_007,
+                            "requested_loan_cents": 2_100_000_000,
+                            "requested_tenor_months": 180 if ptype == "standalone_car_park" else 360,
+                            "is_self_occupied": self_occ,
+                            "assessment_basis": basis,
+                            "existing_or_guaranteed_mortgages_count": exist_cnt,
+                            "gross_monthly_income_cents": 20_000_003 if basis == "income_dsr" else 0,
+                            "new_mortgage_monthly_payment_cents": 8_000_001,
+                            "other_monthly_debt_service_cents": 2_000_001,
+                        }
+                    )
+
+    # HKMC MIP 90% / HK$9M notch / 80% / HK$12M notch valuation cliffs & DSR +/- 1 cent
+    for val in (
+        1_000_000_000,
+        1_000_000_001,
+        1_125_000_000,
+        1_125_000_001,
+        1_500_000_000,
+        1_500_000_001,
+        1_714_285_714,
+        1_714_285_715,
+        1_715_000_000,
+        1_715_000_001,
+    ):
+        for first_time, salaried in ((True, True), (True, False), (False, True)):
+            for pmt in (5_000_000, 5_000_001):
+                _assert_ltv(
+                    {
+                        "application_date": "2026-08-01",
+                        "property_type": "residential_completed",
+                        "property_value_cents": val,
+                        "requested_loan_cents": 900_000_000,
+                        "requested_tenor_months": 360,
+                        "is_self_occupied": True,
+                        "assessment_basis": "income_dsr",
+                        "existing_or_guaranteed_mortgages_count": 0,
+                        "is_mip_requested": True,
+                        "is_first_time_hk_owner": first_time,
+                        "has_regular_salaried_income": salaried,
+                        "gross_monthly_income_cents": 10_000_000,
+                        "new_mortgage_monthly_payment_cents": pmt,
+                    }
+                )
+
+
+def test_new_cies_2026_python_vs_lean_parity() -> None:
+    from server.rules import new_cies_2026
+
+    def _assert_cies(args: dict[str, Any]) -> dict[str, Any]:
+        py = new_cies_2026.handle_hk_new_cies_eval(args)
+        py_clean = {k: v for k, v in py.items() if k != "fact_provenance"}
+        ln = invoke_lean(
+            [
+                "new-cies",
+                args["application_date"],
+                args.get("holding_mode", "personal"),
+                "1" if args.get("fihv_wholly_owned_by_applicant", True) else "0",
+                str(args["own_net_assets_cents"]),
+                str(args.get("family_joint_personal_share_net_assets_cents", 0)),
+                str(args["net_assets_holding_months"]),
+                str(args["permissible_financial_assets_excl_cies_portfolio_cents"]),
+                str(args["cies_portfolio_cents"]),
+                str(args.get("residential_property_price_cents", 0)),
+                str(args.get("residential_mortgage_debt_cents", 0)),
+                str(args.get("non_residential_net_equity_cents", 0)),
+                str(args.get("fihv_incorporation_months", 0)),
+                str(args.get("fihv_hk_full_time_employees", 0)),
+                str(args.get("fihv_annual_hk_opex_cents", 0)),
+            ]
+        )
+        assert py_clean == ln, args
+        assert ln["verification_tier"] == "tier3_lean4_proved"
+        return ln
+
+    suite = json.loads((REPO_ROOT / "vectors" / "suites" / "new_cies_2026.json").read_text(encoding="utf-8"))
+    for vec in suite["vectors"]:
+        ln_v = _assert_cies(vec["input"])
+        for ek, ev in vec["expect"].items():
+            assert ln_v[ek] == ev, (vec["id"], ek)
+
+    # All 5 effective-date regimes across residential price floors (excluded / HK$50M / HK$30M) & RE sub-caps
+    regime_dates = (
+        "2024-03-01",
+        "2024-10-15",
+        "2024-10-16",
+        "2025-02-28",
+        "2025-03-01",
+        "2025-09-16",
+        "2025-09-17",
+        "2026-02-28",
+        "2026-03-01",
+    )
+    for app_dt in regime_dates:
+        for res_price in (0, 2_999_999_999, 3_000_000_000, 4_999_999_999, 5_000_000_000):
+            for cies_port in (299_999_999, 300_000_000):
+                _assert_cies(
+                    {
+                        "application_date": app_dt,
+                        "own_net_assets_cents": 2_500_000_000,
+                        "family_joint_personal_share_net_assets_cents": 500_000_000,
+                        "net_assets_holding_months": 6 if app_dt >= "2025-03-01" else 23,
+                        "permissible_financial_assets_excl_cies_portfolio_cents": 1_500_000_000,
+                        "cies_portfolio_cents": cies_port,
+                        "residential_property_price_cents": res_price,
+                        "residential_mortgage_debt_cents": 1_800_000_000,
+                        "non_residential_net_equity_cents": 800_000_000,
+                    }
+                )
+
+    # FIHV failure-reason precedence ladder across pre-2025-03-01, 2025-03-01..2026-02-28 (6m age), and >=2026-03-01 (0m age)
+    for app_dt in ("2025-02-28", "2025-06-01", "2026-03-01"):
+        for wholly, age_m, ftes, opex in (
+            (False, 0, 0, 0),
+            (True, 5, 0, 0),
+            (True, 6, 1, 0),
+            (True, 0, 2, 199_999_999),
+            (True, 0, 2, 200_000_000),
+            (True, 6, 2, 200_000_000),
+        ):
+            _assert_cies(
+                {
+                    "application_date": app_dt,
+                    "holding_mode": "fihv_holding_company",
+                    "fihv_wholly_owned_by_applicant": wholly,
+                    "own_net_assets_cents": 3_000_000_000,
+                    "net_assets_holding_months": 24,
+                    "permissible_financial_assets_excl_cies_portfolio_cents": 2_700_000_000,
+                    "cies_portfolio_cents": 300_000_000,
+                    "fihv_incorporation_months": age_m,
+                    "fihv_hk_full_time_employees": ftes,
+                    "fihv_annual_hk_opex_cents": opex,
+                }
+            )

@@ -936,7 +936,7 @@
       "cap": "HKMA / HKMC MIP",
       "effective": "2024-10-16",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "HKMA 16 Oct 2024 Uniform 70% LTV / 50% DSR Gate & HKMC MIP 80%/90% High-LTV Notches",
       "title_zh": "金管局 2024 年 10 月劃一七成按揭／五成供款與入息比率及按證保險 80%/90% 過渡封頂帶",
       "summary_en": "Evaluates 2024-10-16 uniform 70% bank LTV and 50% DSR ceilings (with +200 bps stress test suspended), standalone car-park 180-month tenor caps, and HKMC MIP HK$9M/HK$12M notch caps.",
@@ -945,11 +945,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs apply repealed luxury LTV tiers, -10pp second-mortgage/investment haircuts, and +200 bps stress tests, or miss the HKMC MIP HK$9M (HK$10M–$11.25M) and HK$12M (HK$15M–$17.15M) loan-cap notches.",
       "trap_zh": "大模型常沿用已撤銷的豪宅按揭成數扣減、二套房 -10% 扣減及 +2% 壓測，或漏計按證保險 900 萬及 1,200 萬過渡貸款封頂帶。",
       "source_hint": "https://www.hkma.gov.hk/eng/news-and-media/press-releases/2024/10/20241016-4/",
@@ -990,7 +988,7 @@
       "cap": "New CIES",
       "effective": "2026-03-01",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "New Capital Investment Entrant Scheme (New CIES) HK$30M Portfolio, Real-Estate Sub-Caps & 1 Mar 2026 FIHV Gates",
       "title_zh": "「新資本投資者入境計劃」HK$3,000 萬投資門檻、物業淨值子上限及 2026 年 3 月 FIHV 控股規則",
       "summary_en": "Routes all five 2024–2026 New CIES regimes across 6-month net-asset windows, mandatory HK$3M CIES Portfolio locks, HK$30M residential price floor (HK$10M/HK$15M equity sub-caps), and zero-age FIHV vehicles.",
@@ -999,11 +997,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs enforce the repealed 24-month net-asset window, HK$50M residential price floor, or 6-month FIHV incorporation age after 2026-03-01, or forget the mandatory HK$3M CIES Investment Portfolio lock.",
       "trap_zh": "大模型常沿用已放寬的 24 個月資產期、5,000 萬住宅門檻或 FIHV 成立滿 6 個月限制，或遺漏必須配置 HK$300 萬「資本投資者入境計劃投資組合」。",
       "source_hint": "https://www.familyofficehk.gov.hk/en/new-capital-investment-entrant-scheme/index.html",

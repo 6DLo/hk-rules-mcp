@@ -17,7 +17,15 @@ from server.rules import (
 PACK = "statutes"
 FACT_FILE = "facts/new_cies_2026.json"
 RULE_ID = "investhk.new_cies.portfolio_gates"
-VERIFICATION_TIER = "tier2_boundary_swept"
+VERIFICATION_TIER = "tier3_lean4_proved"
+
+LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.ImmD.NewCies2026.five_regime_date_partition_and_2025_03_01_net_asset_relaxation",
+    "HKRules.Rules.ImmD.NewCies2026.mandatory_3m_cies_portfolio_lock_strictly_required",
+    "HKRules.Rules.ImmD.NewCies2026.real_estate_residential_10m_subcap_and_10m_15m_aggregate_ceiling",
+    "HKRules.Rules.ImmD.NewCies2026.residential_price_floor_50m_to_30m_relaxation_monotone",
+    "HKRules.Rules.ImmD.NewCies2026.fihv_2026_03_01_zero_age_relaxation_preserves_2fte_2m_opex_substance",
+)
 STATUTORY_CUTOFFS: dict[str, str] = {
     "new_cies_launch": "2024-03-01",
     "new_cies_res_50m": "2024-10-16",
@@ -297,6 +305,7 @@ def eval_new_cies(
         "ok": True,
         "rule_id": RULE_ID,
         "verification_tier": VERIFICATION_TIER,
+        "lean_theorems": list(LEAN_THEOREMS),
         "application_date": app_date.isoformat(),
         "holding_mode": holding_mode,
         "regime_applied": regime_applied,

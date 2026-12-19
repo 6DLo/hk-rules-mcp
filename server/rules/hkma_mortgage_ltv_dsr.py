@@ -17,7 +17,15 @@ from server.rules import (
 PACK = "statutes"
 FACT_FILE = "facts/hkma_mortgage_ltv_dsr.json"
 RULE_ID = "hkma.prudential.mortgage_ltv_dsr"
-VERIFICATION_TIER = "tier2_boundary_swept"
+VERIFICATION_TIER = "tier3_lean4_proved"
+
+LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.HKMA.MortgageLtvDsr.post_2024_10_16_uniform_70pct_ltv_50pct_dsr_eliminates_multi_haircut",
+    "HKRules.Rules.HKMA.MortgageLtvDsr.hkmc_mip_9m_and_12m_notch_continuity_and_loan_monotonicity",
+    "HKRules.Rules.HKMA.MortgageLtvDsr.dsr_cross_mult_sound_no_bps_floor_false_pass",
+    "HKRules.Rules.HKMA.MortgageLtvDsr.standalone_car_park_180m_vs_standard_360m_tenor_gate",
+    "HKRules.Rules.HKMA.MortgageLtvDsr.net_worth_basis_bypasses_dsr_and_blocks_mip",
+)
 STATUTORY_CUTOFFS: dict[str, str] = {
     "hkma_mortgage_stress_test_200bps_suspension": "2024-02-28",
     "hkma_mortgage_uniform_70_ltv_50_dsr": "2024-10-16",
@@ -389,6 +397,7 @@ def eval_hk_mortgage_ltv_dsr(
         "ok": True,
         "rule_id": RULE_ID,
         "verification_tier": VERIFICATION_TIER,
+        "lean_theorems": list(LEAN_THEOREMS),
         "application_date": app_date.isoformat(),
         "property_type": property_type,
         "assessment_basis": assessment_basis,

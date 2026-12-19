@@ -19,7 +19,7 @@
       "expect": {
         "ok": true,
         "rule_id": "hkma.prudential.mortgage_ltv_dsr",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "regime_applied": "2024-10-16_uniform_70_50",
         "stress_test_200bps_required": false,
         "multiple_mortgage_haircut_applied": false,
@@ -57,7 +57,7 @@
       "expect": {
         "ok": true,
         "rule_id": "hkma.prudential.mortgage_ltv_dsr",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "regime_applied": "2024-10-16_uniform_70_50",
         "stress_test_200bps_required": false,
         "multiple_mortgage_haircut_applied": false,
@@ -94,7 +94,7 @@
       "expect": {
         "ok": true,
         "rule_id": "hkma.prudential.mortgage_ltv_dsr",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "regime_applied": "2024-10-16_uniform_70_50",
         "mip_tier_applied": "mip_12m_notch",
         "mip_notch_cap_applied": true,
@@ -129,7 +129,7 @@
       "expect": {
         "ok": true,
         "rule_id": "hkma.prudential.mortgage_ltv_dsr",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "regime_applied": "2024-10-16_uniform_70_50",
         "stress_test_200bps_required": false,
         "mip_tier_applied": "none",
@@ -163,7 +163,7 @@
       "expect": {
         "ok": true,
         "rule_id": "hkma.prudential.mortgage_ltv_dsr",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "regime_applied": "2024-02-28_to_2024-10-15_tiered",
         "stress_test_200bps_required": false,
         "multiple_mortgage_haircut_applied": false,
@@ -197,7 +197,7 @@
       "expect": {
         "ok": true,
         "rule_id": "hkma.prudential.mortgage_ltv_dsr",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "regime_applied": "2024-10-16_uniform_70_50",
         "stress_test_200bps_required": false,
         "multiple_mortgage_haircut_applied": false,

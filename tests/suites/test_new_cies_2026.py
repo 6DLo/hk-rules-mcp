@@ -72,7 +72,7 @@ def test_new_cies_statutes_pack_discovery_and_five_regime_date_cliffs() -> None:
             )
             assert r["ok"] is True
             assert r["rule_id"] == "investhk.new_cies.portfolio_gates"
-            assert r["verification_tier"] == "tier2_boundary_swept"
+            assert r["verification_tier"] == "tier3_lean4_proved"
             assert r["regime_applied"] == exp_regime
             assert r["required_net_asset_months"] == exp_months
             assert r["counted_net_assets_cents"] == (
