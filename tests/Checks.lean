@@ -39,6 +39,12 @@ import HKRules
 #print axioms HKRules.Rules.Cap117.StampingRollover.stamping_rollover_non_regressing_and_bounded
 #print axioms HKRules.Rules.Cap117.StampingRollover.stamping_rollover_lands_on_unblocked_day
 #print axioms HKRules.Rules.Cap117.StampingRollover.ird_circular_02_2024_christmas_weather_chain
+#print axioms HKRules.Rules.Cap117.StampingRollover.rollover_some_iff_next_eligible_within_fuel
+#print axioms HKRules.Rules.Cap117.StampingRollover.rollover_first_eligible_day
+#print axioms HKRules.Rules.Cap117.StampingRollover.rollover_monotone_in_raw
+#print axioms HKRules.Rules.Cap117.StampingRollover.rollover_idempotent
+#print axioms HKRules.Rules.Cap117.StampingRollover.rollover_fuel_monotone
+#print axioms HKRules.Rules.Cap117.StampingRollover.rollover_none_iff_all_blocked_within_fuel
 #print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_saturday_trap_2026_06_13_example
 #print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_christmas_2026_rollover_example
 #print axioms HKRules.Rules.Cap622.Nar1Deadline.nar1_2026_09_25_month3_cutoff_not_rolled_example

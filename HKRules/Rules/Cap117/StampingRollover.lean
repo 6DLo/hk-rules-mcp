@@ -263,4 +263,221 @@ theorem ird_circular_02_2024_christmas_weather_chain :
       [{ year := 2026, month := 12, day := 28 }]).isOnTime = false := by
   decide
 
+/-
+  General properties of the shared rollover loop (#143). `rolloverDayNum` is used by the Cap. 117 30-day
+  stamping deadline (fuel 366) and by the Cap. 622 Form NAR1 42-day deadline
+  (`HKRules.Rules.Cap622.Nar1Deadline`, fuel 90 = `MAX_ROLLOVER_DAYS`), so these theorems hold for any
+  holiday list, any severe-weather list and any fuel.
+-/
+
+/--
+  Theorem 6 (specification of the rollover loop): `rolloverDayNum` returns `(eff, steps)` exactly when
+  `eff = raw + steps`, `steps ≤ fuel`, `eff` is not blocked, and every one of the `steps` days skipped
+  (`raw`, `raw + 1`, ..., `eff - 1`) is blocked (a Sunday, a gazetted holiday or a severe-weather day).
+  So the result is the next eligible day on or after `raw`, and it does not depend on the fuel as long as
+  the fuel covers the run of blocked days.
+-/
+theorem rollover_some_iff_next_eligible_within_fuel
+    (hols weath : List Nat) (fuel raw eff steps : Nat) :
+    rolloverDayNum hols weath fuel raw = some (eff, steps) ↔
+      eff = raw + steps ∧ steps ≤ fuel ∧ isBlockedDay hols weath eff = false ∧
+        ∀ k, k < steps → isBlockedDay hols weath (raw + k) = true := by
+  induction fuel generalizing raw eff steps with
+  | zero =>
+    unfold rolloverDayNum
+    cases hB : isBlockedDay hols weath raw with
+    | true =>
+      simp only [ite_true, reduceCtorEq, false_iff]
+      rintro ⟨hEff, hSteps, hUnb, -⟩
+      have : steps = 0 := Nat.le_zero.mp hSteps
+      subst this
+      rw [Nat.add_zero] at hEff
+      subst hEff
+      rw [hB] at hUnb
+      exact Bool.noConfusion hUnb
+    | false =>
+      simp only [Bool.false_eq_true, ite_false, Option.some.injEq, Prod.mk.injEq]
+      constructor
+      · rintro ⟨rfl, rfl⟩
+        exact ⟨rfl, Nat.le_refl 0, hB, fun k hk => absurd hk (Nat.not_lt_zero k)⟩
+      · rintro ⟨hEff, hSteps, -, -⟩
+        have : steps = 0 := Nat.le_zero.mp hSteps
+        subst this
+        exact ⟨by omega, rfl⟩
+  | succ n ih =>
+    unfold rolloverDayNum
+    cases hB : isBlockedDay hols weath raw with
+    | false =>
+      simp only [Bool.false_eq_true, ite_false, Option.some.injEq, Prod.mk.injEq]
+      constructor
+      · rintro ⟨rfl, rfl⟩
+        exact ⟨rfl, Nat.zero_le _, hB, fun k hk => absurd hk (Nat.not_lt_zero k)⟩
+      · rintro ⟨hEff, -, -, hSkip⟩
+        cases steps with
+        | zero => exact ⟨by omega, rfl⟩
+        | succ s =>
+          have h0 := hSkip 0 (Nat.succ_pos s)
+          rw [Nat.add_zero, hB] at h0
+          exact Bool.noConfusion h0
+    | true =>
+      simp only [ite_true]
+      cases hRec : rolloverDayNum hols weath n (raw + 1) with
+      | none =>
+        simp only [reduceCtorEq, false_iff]
+        rintro ⟨hEff, hSteps, hUnb, hSkip⟩
+        cases steps with
+        | zero =>
+          rw [Nat.add_zero] at hEff
+          subst hEff
+          rw [hB] at hUnb
+          exact Bool.noConfusion hUnb
+        | succ s =>
+          have hSome : rolloverDayNum hols weath n (raw + 1) = some (eff, s) := by
+            refine (ih (raw + 1) eff s).mpr ⟨by omega, by omega, hUnb, fun k hk => ?_⟩
+            have := hSkip (k + 1) (Nat.succ_lt_succ hk)
+            rwa [Nat.add_assoc, Nat.add_comm 1 k]
+          rw [hRec] at hSome
+          cases hSome
+      | some pair =>
+        rcases pair with ⟨e', s'⟩
+        simp only [Option.some.injEq, Prod.mk.injEq]
+        have hIH := (ih (raw + 1) e' s').mp hRec
+        constructor
+        · rintro ⟨rfl, rfl⟩
+          refine ⟨by omega, by omega, hIH.2.2.1, fun k hk => ?_⟩
+          cases k with
+          | zero => rw [Nat.add_zero]; exact hB
+          | succ j =>
+            have := hIH.2.2.2 j (by omega)
+            rwa [Nat.add_assoc, Nat.add_comm 1 j] at this
+        · rintro ⟨hEff, hSteps, hUnb, hSkip⟩
+          cases steps with
+          | zero =>
+            rw [Nat.add_zero] at hEff
+            subst hEff
+            rw [hB] at hUnb
+            exact Bool.noConfusion hUnb
+          | succ s =>
+            have hSome : rolloverDayNum hols weath n (raw + 1) = some (eff, s) := by
+              refine (ih (raw + 1) eff s).mpr ⟨by omega, by omega, hUnb, fun k hk => ?_⟩
+              have := hSkip (k + 1) (Nat.succ_lt_succ hk)
+              rwa [Nat.add_assoc, Nat.add_comm 1 k]
+            rw [hRec] at hSome
+            simp only [Option.some.injEq, Prod.mk.injEq] at hSome
+            exact ⟨hSome.1, by omega⟩
+
+/--
+  Theorem 7 (next eligible day): a terminating rollover lands on the FIRST unblocked day on or after `raw`.
+  Every day from `raw` up to (but excluding) `eff` is blocked, and `eff` is no later than any unblocked
+  day on or after `raw`.
+-/
+theorem rollover_first_eligible_day
+    (hols weath : List Nat) (fuel raw eff steps : Nat)
+    (hRoll : rolloverDayNum hols weath fuel raw = some (eff, steps)) :
+    raw ≤ eff ∧ isBlockedDay hols weath eff = false ∧
+      (∀ d, raw ≤ d → d < eff → isBlockedDay hols weath d = true) ∧
+      (∀ d, raw ≤ d → isBlockedDay hols weath d = false → eff ≤ d) := by
+  obtain ⟨hEff, -, hUnb, hSkip⟩ := (rollover_some_iff_next_eligible_within_fuel hols weath fuel raw eff steps).mp hRoll
+  have hBetween : ∀ d, raw ≤ d → d < eff → isBlockedDay hols weath d = true := by
+    intro d hLo hHi
+    have := hSkip (d - raw) (by omega)
+    rwa [Nat.add_sub_cancel' hLo] at this
+  refine ⟨by omega, hUnb, hBetween, fun d hLo hUnbD => ?_⟩
+  apply Nat.le_of_not_lt
+  intro hLt
+  rw [hBetween d hLo hLt] at hUnbD
+  exact Bool.noConfusion hUnbD
+
+/--
+  Theorem 8 (monotonicity): a later (or equal) raw due date never gives an earlier effective due date,
+  for any fuel on either side.
+-/
+theorem rollover_monotone_in_raw
+    (hols weath : List Nat) (fuel₁ fuel₂ raw₁ raw₂ eff₁ eff₂ steps₁ steps₂ : Nat)
+    (hRaw : raw₁ ≤ raw₂)
+    (hRoll₁ : rolloverDayNum hols weath fuel₁ raw₁ = some (eff₁, steps₁))
+    (hRoll₂ : rolloverDayNum hols weath fuel₂ raw₂ = some (eff₂, steps₂)) :
+    eff₁ ≤ eff₂ := by
+  have h₁ := rollover_first_eligible_day hols weath fuel₁ raw₁ eff₁ steps₁ hRoll₁
+  have h₂ := rollover_first_eligible_day hols weath fuel₂ raw₂ eff₂ steps₂ hRoll₂
+  exact h₁.2.2.2 eff₂ (Nat.le_trans hRaw h₂.1) h₂.2.1
+
+/--
+  Theorem 9 (idempotence): rolling the effective due date over again, with any fuel, leaves it unchanged
+  with `0` further steps.
+-/
+theorem rollover_idempotent
+    (hols weath : List Nat) (fuel fuel' raw eff steps : Nat)
+    (hRoll : rolloverDayNum hols weath fuel raw = some (eff, steps)) :
+    rolloverDayNum hols weath fuel' eff = some (eff, 0) :=
+  stamping_rollover_idempotent_unblocked hols weath fuel' eff
+    (stamping_rollover_lands_on_unblocked_day hols weath fuel raw eff steps hRoll).1
+
+/--
+  Theorem 10 (fuel only bounds the loop): a rollover that succeeds within `fuel` steps returns the same day
+  and step count with any larger fuel. A 90-step result (`MAX_ROLLOVER_DAYS` in `server/mcp_server.py`)
+  is therefore also the 366-step result used by the `stamping30d` CLI.
+-/
+theorem rollover_fuel_monotone
+    (hols weath : List Nat) (fuel fuel' raw eff steps : Nat)
+    (hFuel : fuel ≤ fuel')
+    (hRoll : rolloverDayNum hols weath fuel raw = some (eff, steps)) :
+    rolloverDayNum hols weath fuel' raw = some (eff, steps) := by
+  obtain ⟨hEff, hSteps, hUnb, hSkip⟩ := (rollover_some_iff_next_eligible_within_fuel hols weath fuel raw eff steps).mp hRoll
+  exact (rollover_some_iff_next_eligible_within_fuel hols weath fuel' raw eff steps).mpr
+    ⟨hEff, Nat.le_trans hSteps hFuel, hUnb, hSkip⟩
+
+/--
+  Theorem 11 (fuel exhaustion): the loop returns `none` exactly when `raw`, `raw + 1`, ..., `raw + fuel`
+  are all blocked, i.e. `fuel + 1` consecutive blocked days (91 for `fuel = 90`, where Python raises
+  `ValueError`).
+-/
+theorem rollover_none_iff_all_blocked_within_fuel
+    (hols weath : List Nat) (fuel raw : Nat) :
+    rolloverDayNum hols weath fuel raw = none ↔
+      ∀ j, j ≤ fuel → isBlockedDay hols weath (raw + j) = true := by
+  induction fuel generalizing raw with
+  | zero =>
+    unfold rolloverDayNum
+    cases hB : isBlockedDay hols weath raw with
+    | true =>
+      simp only [ite_true, true_iff]
+      intro j hj
+      rw [Nat.le_zero.mp hj, Nat.add_zero]
+      exact hB
+    | false =>
+      simp only [Bool.false_eq_true, ite_false, reduceCtorEq, false_iff]
+      intro hAll
+      have := hAll 0 (Nat.le_refl 0)
+      rw [Nat.add_zero, hB] at this
+      exact Bool.noConfusion this
+  | succ n ih =>
+    unfold rolloverDayNum
+    cases hB : isBlockedDay hols weath raw with
+    | false =>
+      simp only [Bool.false_eq_true, ite_false, reduceCtorEq, false_iff]
+      intro hAll
+      have := hAll 0 (Nat.zero_le _)
+      rw [Nat.add_zero, hB] at this
+      exact Bool.noConfusion this
+    | true =>
+      simp only [ite_true]
+      have hIH := ih (raw + 1)
+      constructor
+      · intro hNone j hj
+        cases j with
+        | zero => rw [Nat.add_zero]; exact hB
+        | succ i =>
+          cases hRec : rolloverDayNum hols weath n (raw + 1) with
+          | some pair => rw [hRec] at hNone; cases hNone
+          | none =>
+            have := hIH.mp hRec i (by omega)
+            rwa [Nat.add_assoc, Nat.add_comm 1 i] at this
+      · intro hAll
+        have hRec : rolloverDayNum hols weath n (raw + 1) = none := by
+          refine hIH.mpr fun i hi => ?_
+          have := hAll (i + 1) (by omega)
+          rwa [Nat.add_assoc, Nat.add_comm 1 i]
+        rw [hRec]
+
 end HKRules.Rules.Cap117.StampingRollover
