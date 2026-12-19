@@ -1,8 +1,9 @@
 /-
   HKRules.Rules.Cap57.SicknessParentalLeave
-  Clean-room formalization of Employment Ordinance (Cap. 57) Part V sickness allowance (Issue #161),
-  mirroring the sickness branch of `hk_sickness_parental_leave_eval` in
-  `server/rules/cap57_sickness_maternity_paternity.py` (paired Python Issue #151):
+  Clean-room formalization of Employment Ordinance (Cap. 57) Part V sickness allowance and Part III
+  maternity leave pay (Issue #161), mirroring the sickness and maternity branches of
+  `hk_sickness_parental_leave_eval` in `server/rules/cap57_sickness_maternity_paternity.py`
+  (paired Python Issue #151):
   - 12-month 4/5ths average daily wage (ADW) kernel shared by the sickness, maternity and paternity
     leave pay evaluators: counted wages and counted days exclude statutory excluded periods, and
     `n` days of 4/5ths ADW pay are computed in one exact integer division
@@ -12,16 +13,24 @@
     (category 1 up to 36 days, category 2 up to 84 days).
   - 4-consecutive-day gate for sickness allowance, with the pregnancy-related carve-out
     (pregnancy checkup, post-confinement or miscarriage sickness days are payable from day 1).
+  - Maternity leave pay routed by leave commencement date: 14 weeks (98 days) from 11 December 2020,
+    10 weeks (70 days) before. Weeks 1 to 10 are paid at uncapped 4/5ths ADW and borne by the
+    employer; weeks 11 to 14 are paid at 4/5ths ADW capped at HK$80,000 and reimbursed to the
+    employer by the Government under the Reimbursement of Maternity Leave Pay (RMLP) Scheme.
+  - 40-week continuous-service gate for statutory maternity leave pay (leave without pay is still
+    preserved for an employee under a continuous contract).
 
-  Maternity (14-week HK$80,000 weeks 11 to 14 cap / RMLP) and paternity (5-day / 3-day) branches,
-  the 40-week service gate and the CLI subcommand are left for follow-up work on Issue #161.
+  The paternity (5-day / 3-day) branch, the paternity side of the 40-week service gate and the CLI
+  subcommand are left for follow-up work on Issue #161.
 -/
 
 import HKRules.Kernel.Money
+import HKRules.Kernel.EffectiveDate
 
 namespace HKRules.Rules.Cap57.SicknessParentalLeave
 
 open HKRules.Kernel.Money
+open HKRules.Kernel.EffectiveDate
 
 /-! ### 12-month 4/5ths average daily wage kernel -/
 
@@ -393,5 +402,573 @@ theorem sickness_python_tier2_vectors_kernel_checked :
     (r3.availableSicknessBalance = 16 ∧ r3.paidDays = 6 ∧
       r3.remainingSicknessBalanceDays = 10 ∧ r3.totalStatutoryPayCents = 480000) := by
   decide
+
+/-! ### Cap. 57 Part III maternity leave pay -/
+
+/-- Continuous weeks of service required for statutory maternity and paternity leave pay. -/
+def paidServiceGateWeeks : Nat := 40
+
+/-- 40-week continuous-service gate for statutory maternity and paternity leave pay. -/
+def serviceGateSatisfied (continuousEmploymentWeeks : Nat) : Bool :=
+  decide (continuousEmploymentWeeks ≥ paidServiceGateWeeks)
+
+/-- Calendar days in one statutory week. -/
+def daysPerWeek : Nat := 7
+
+/-- Employment (Amendment) Ordinance 2020 14-week maternity leave cutoff: 11 December 2020. -/
+def maternity14WeekCutoff : YMD :=
+  { year := 2020, month := 12, day := 11 }
+
+/-- Statutory maternity leave days on or after 11 December 2020 (14 weeks). -/
+def maternityTotalDaysPost20201211 : Nat := 98
+
+/-- Statutory maternity leave days before 11 December 2020 (10 weeks). -/
+def maternityTotalDaysPre20201211 : Nat := 70
+
+/-- Days of weeks 1 to 10, paid at uncapped 4/5ths ADW and borne by the employer. -/
+def maternityWeeks1To10Days : Nat := 70
+
+/-- Weeks 11 to 14 maternity leave pay ceiling: HK$80,000 (reimbursed under the RMLP Scheme). -/
+def maternityWeeks11To14CapCents : Cents := hkd 80000
+
+/-- Statutory maternity leave schedule regime selected by the leave commencement date. -/
+inductive MaternityRegime where
+  /-- Leave commencing before 11 December 2020: 10 weeks, no weeks 11 to 14. -/
+  | pre20201211TenWeeks
+  /-- Leave commencing on or after 11 December 2020: 14 weeks, weeks 11 to 14 capped. -/
+  | post20201211FourteenWeeks
+  deriving Repr, DecidableEq
+
+/-- Receipt label of a maternity regime (the `schedule_regime` field of the Python plugin). -/
+def MaternityRegime.label : MaternityRegime → String
+  | .pre20201211TenWeeks => "pre_2020-12-11_10_weeks"
+  | .post20201211FourteenWeeks => "post_2020-12-11_14_weeks"
+
+/-- Statutory maternity leave days of a regime. -/
+def MaternityRegime.totalDays : MaternityRegime → Nat
+  | .pre20201211TenWeeks => maternityTotalDaysPre20201211
+  | .post20201211FourteenWeeks => maternityTotalDaysPost20201211
+
+/-- Weeks 11 to 14 pay ceiling of a regime (the 10-week regime has no weeks 11 to 14). -/
+def MaternityRegime.weeks11To14CapCents : MaternityRegime → Cents
+  | .pre20201211TenWeeks => 0
+  | .post20201211FourteenWeeks => maternityWeeks11To14CapCents
+
+/-- Whether leave commencing on `commencement` falls under the 14-week regime. -/
+def isMaternity14WeekRegime (commencement : YMD) : Bool :=
+  YMD.le maternity14WeekCutoff commencement
+
+/-- Route a maternity leave commencement date to its statutory schedule regime. -/
+def maternityRegimeFor (commencement : YMD) : MaternityRegime :=
+  if isMaternity14WeekRegime commencement then .post20201211FourteenWeeks else .pre20201211TenWeeks
+
+/--
+  Inputs of the maternity branch of `hk_sickness_parental_leave_eval`
+  (`hasMedicalCertificate` is `has_medical_or_statutory_certificate`).
+-/
+structure MaternityInput where
+  adw : AdwInput
+  leaveCommencementDate : YMD
+  hasContinuousContract : Bool := true
+  continuousEmploymentWeeks : Nat := 52
+  leaveDaysRequested : Option Nat := none
+  hasMedicalCertificate : Bool := true
+  deriving Repr, DecidableEq
+
+/-- Statutory schedule regime of the leave. -/
+def MaternityInput.regime (inp : MaternityInput) : MaternityRegime :=
+  maternityRegimeFor inp.leaveCommencementDate
+
+/-- Maternity leave days requested (defaults to the full statutory entitlement). -/
+def MaternityInput.daysRequested (inp : MaternityInput) : Nat :=
+  inp.leaveDaysRequested.getD inp.regime.totalDays
+
+/-- Requested days within the statutory entitlement. -/
+def MaternityInput.effectiveDays (inp : MaternityInput) : Nat :=
+  min inp.daysRequested inp.regime.totalDays
+
+/-- Continuous contract, certificate and 40-week service gate for statutory maternity leave pay. -/
+def MaternityInput.paidLeaveEligible (inp : MaternityInput) : Bool :=
+  inp.hasContinuousContract && inp.hasMedicalCertificate &&
+    serviceGateSatisfied inp.continuousEmploymentWeeks
+
+/-- Maternity leave days paid at 4/5ths ADW. -/
+def MaternityInput.paidDays (inp : MaternityInput) : Nat :=
+  if inp.paidLeaveEligible then inp.effectiveDays else 0
+
+/-- Verified maternity leave pay verdict mirroring the Python receipt fields. -/
+structure MaternityResult where
+  scheduleRegime : MaternityRegime
+  isFourteenWeekRegime : Bool
+  countedWagesCents : Cents
+  countedDays : Nat
+  averageDailyWageCents : Cents
+  dailyFourFifthsAdwCents : Cents
+  statutoryMaxDays : Nat
+  leaveDaysRequested : Nat
+  service40wSatisfied : Bool
+  paidLeaveEligible : Bool
+  paidDays : Nat
+  unpaidLeaveEntitlementDays : Nat
+  weeks1To10Days : Nat
+  weeks11To14Days : Nat
+  weeks1To10PayCents : Cents
+  weeks11To14UncappedCents : Cents
+  weeks11To14CappedPayCents : Cents
+  weeks11To14CapApplied : Bool
+  totalStatutoryPayCents : Cents
+  employerNetCostCents : Cents
+  rmlpGovernmentReimbursementCents : Cents
+  deriving Repr, DecidableEq
+
+/-- Deterministic evaluator for the maternity branch of `eval_sickness_parental_leave`. -/
+def evalMaternity (inp : MaternityInput) : MaternityResult :=
+  let daysW1To10 := min inp.paidDays maternityWeeks1To10Days
+  let daysW11To14 := inp.paidDays - maternityWeeks1To10Days
+  let payW1To10 := inp.adw.fourFifthsPayForDays daysW1To10
+  let uncappedW11To14 := inp.adw.fourFifthsPayForDays daysW11To14
+  let cap := inp.regime.weeks11To14CapCents
+  let cappedW11To14 := min uncappedW11To14 cap
+  {
+    scheduleRegime := inp.regime
+    isFourteenWeekRegime := isMaternity14WeekRegime inp.leaveCommencementDate
+    countedWagesCents := inp.adw.countedWagesCents
+    countedDays := inp.adw.countedDays
+    averageDailyWageCents := inp.adw.averageDailyWageCents
+    dailyFourFifthsAdwCents := inp.adw.dailyFourFifthsAdwCents
+    statutoryMaxDays := inp.regime.totalDays
+    leaveDaysRequested := inp.daysRequested
+    service40wSatisfied := serviceGateSatisfied inp.continuousEmploymentWeeks
+    paidLeaveEligible := inp.paidLeaveEligible
+    paidDays := inp.paidDays
+    unpaidLeaveEntitlementDays :=
+      if inp.paidLeaveEligible then 0
+      else if inp.hasContinuousContract then inp.effectiveDays
+      else 0
+    weeks1To10Days := daysW1To10
+    weeks11To14Days := daysW11To14
+    weeks1To10PayCents := payW1To10
+    weeks11To14UncappedCents := uncappedW11To14
+    weeks11To14CappedPayCents := cappedW11To14
+    weeks11To14CapApplied := decide (cap < uncappedW11To14)
+    totalStatutoryPayCents := payW1To10 + cappedW11To14
+    employerNetCostCents := payW1To10
+    rmlpGovernmentReimbursementCents := cappedW11To14
+  }
+
+/-! ### Maternity theorems -/
+
+private theorem fourFifthsPayForDays_zero (a : AdwInput) : a.fourFifthsPayForDays 0 = 0 := by
+  simp [AdwInput.fourFifthsPayForDays]
+
+/-- Splitting paid days into two blocks never pays more than one exact division over all days. -/
+private theorem fourFifthsPayForDays_add_le (a : AdwInput) (d1 d2 : Nat) :
+    a.fourFifthsPayForDays d1 + a.fourFifthsPayForDays d2 ≤ a.fourFifthsPayForDays (d1 + d2) := by
+  unfold AdwInput.fourFifthsPayForDays
+  rw [Nat.mul_add]
+  exact Nat.div_add_div_le_add_div
+
+/-- 4/5ths ADW pay is non-decreasing in the 12-month wages, other ADW inputs fixed. -/
+private theorem fourFifthsPayForDays_mono_wages (a : AdwInput) (w1 w2 d : Nat) (h : w1 ≤ w2) :
+    ({ a with totalWages12mCents := w1 } : AdwInput).fourFifthsPayForDays d ≤
+      ({ a with totalWages12mCents := w2 } : AdwInput).fourFifthsPayForDays d := by
+  unfold AdwInput.fourFifthsPayForDays AdwInput.countedWagesCents AdwInput.countedDays
+  dsimp only
+  apply Nat.div_le_div_right
+  apply Nat.mul_le_mul_right
+  apply Nat.mul_le_mul_right
+  exact Nat.sub_le_sub_right h _
+
+private theorem maternityRegimeFor_post {d : YMD} (h : maternity14WeekCutoff.toKey ≤ d.toKey) :
+    maternityRegimeFor d = .post20201211FourteenWeeks ∧ isMaternity14WeekRegime d = true := by
+  simp [maternityRegimeFor, isMaternity14WeekRegime, YMD.le, h]
+
+private theorem maternityRegimeFor_pre {d : YMD} (h : d.toKey < maternity14WeekCutoff.toKey) :
+    maternityRegimeFor d = .pre20201211TenWeeks ∧ isMaternity14WeekRegime d = false := by
+  have hn : ¬ maternity14WeekCutoff.toKey ≤ d.toKey := by omega
+  simp [maternityRegimeFor, isMaternity14WeekRegime, YMD.le, hn]
+
+private theorem MaternityRegime.weeks1To10_le_totalDays (g : MaternityRegime) :
+    maternityWeeks1To10Days ≤ g.totalDays ∧ g.totalDays ≤ maternityTotalDaysPost20201211 := by
+  cases g <;> decide
+
+private theorem MaternityInput.paidDays_le (inp : MaternityInput) :
+    inp.paidDays ≤ inp.effectiveDays ∧ inp.effectiveDays ≤ inp.regime.totalDays := by
+  unfold MaternityInput.paidDays MaternityInput.effectiveDays
+  split <;> omega
+
+/-- Weeks 1 to 10 days do not depend on the regime (both regimes grant at least 70 days). -/
+private theorem MaternityInput.weeks1To10Days_eq (inp : MaternityInput) :
+    min inp.paidDays maternityWeeks1To10Days =
+      if inp.paidLeaveEligible then
+        min (inp.leaveDaysRequested.getD maternityWeeks1To10Days) maternityWeeks1To10Days
+      else 0 := by
+  have hb := (MaternityRegime.weeks1To10_le_totalDays inp.regime).1
+  unfold MaternityInput.paidDays MaternityInput.effectiveDays MaternityInput.daysRequested
+  generalize inp.regime.totalDays = m at *
+  cases inp.leaveDaysRequested <;> simp only [Option.getD] <;> split <;> omega
+
+/--
+  Theorem 7 (Cap. 57 Part III 14-week maternity leave from 11 December 2020, date routing):
+  leave commencing on or after 11 December 2020 is routed to the 14-week (98-day) schedule, with at
+  most 98 paid days and at most 4 weeks (28 days) in the weeks 11 to 14 block; leave commencing
+  earlier is routed to the 10-week (70-day) schedule, where no weeks 11 to 14 pay, HK$80,000 cap
+  flag or RMLP reimbursement can arise and the total equals the weeks 1 to 10 pay.
+-/
+theorem maternity_14_week_regime_cutoff_2020_12_11 (inp : MaternityInput) :
+    let r := evalMaternity inp
+    (maternity14WeekCutoff.toKey ≤ inp.leaveCommencementDate.toKey →
+        r.scheduleRegime = .post20201211FourteenWeeks ∧ r.isFourteenWeekRegime = true ∧
+          r.statutoryMaxDays = 14 * daysPerWeek ∧ r.paidDays ≤ 14 * daysPerWeek ∧
+          r.weeks11To14Days ≤ 4 * daysPerWeek) ∧
+      (inp.leaveCommencementDate.toKey < maternity14WeekCutoff.toKey →
+        r.scheduleRegime = .pre20201211TenWeeks ∧ r.isFourteenWeekRegime = false ∧
+          r.statutoryMaxDays = 10 * daysPerWeek ∧ r.paidDays ≤ 10 * daysPerWeek ∧
+          r.weeks11To14Days = 0 ∧ r.weeks11To14UncappedCents = 0 ∧
+          r.weeks11To14CappedPayCents = 0 ∧ r.weeks11To14CapApplied = false ∧
+          r.rmlpGovernmentReimbursementCents = 0 ∧
+          r.totalStatutoryPayCents = r.weeks1To10PayCents) := by
+  have hp := MaternityInput.paidDays_le inp
+  dsimp only [evalMaternity]
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · obtain ⟨h1, h2⟩ := maternityRegimeFor_post h
+    have hg : inp.regime = .post20201211FourteenWeeks := h1
+    rw [hg] at hp
+    simp only [MaternityRegime.totalDays, maternityTotalDaysPost20201211] at hp
+    simp only [hg, h2, MaternityRegime.totalDays, maternityTotalDaysPost20201211,
+      maternityWeeks1To10Days, daysPerWeek]
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> first | omega | trivial
+  · obtain ⟨h1, h2⟩ := maternityRegimeFor_pre h
+    have hg : inp.regime = .pre20201211TenWeeks := h1
+    rw [hg] at hp
+    simp only [MaternityRegime.totalDays, maternityTotalDaysPre20201211] at hp
+    have hz : inp.paidDays - maternityWeeks1To10Days = 0 := by
+      unfold maternityWeeks1To10Days; omega
+    simp only [hg, h2, hz, fourFifthsPayForDays_zero, MaternityRegime.totalDays,
+      MaternityRegime.weeks11To14CapCents, maternityTotalDaysPre20201211, daysPerWeek,
+      Nat.min_self, Nat.lt_irrefl, decide_false, Nat.add_zero]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> first | omega | trivial
+
+/--
+  Theorem 8 (weeks 11 to 14 HK$80,000 cap and RMLP reimbursement):
+  the weeks 11 to 14 pay never exceeds HK$80,000 nor its uncapped 4/5ths ADW amount; the cap flag
+  is raised exactly when the uncapped amount exceeds HK$80,000, in which case the capped pay is
+  exactly HK$80,000 and otherwise the uncapped amount is paid in full; the Government RMLP
+  reimbursement equals the capped weeks 11 to 14 pay (so at most HK$80,000); and the total
+  statutory pay never exceeds the weeks 1 to 10 pay plus HK$80,000.
+-/
+theorem maternity_weeks_11_to_14_capped_at_80k_and_rmlp_reimbursed (inp : MaternityInput) :
+    let r := evalMaternity inp
+    r.weeks11To14CappedPayCents ≤ maternityWeeks11To14CapCents ∧
+      r.weeks11To14CappedPayCents ≤ r.weeks11To14UncappedCents ∧
+      (r.weeks11To14CapApplied = true ↔
+        maternityWeeks11To14CapCents < r.weeks11To14UncappedCents) ∧
+      (r.weeks11To14CapApplied = false →
+        r.weeks11To14CappedPayCents = r.weeks11To14UncappedCents) ∧
+      (r.weeks11To14CapApplied = true →
+        r.weeks11To14CappedPayCents = maternityWeeks11To14CapCents) ∧
+      r.rmlpGovernmentReimbursementCents = r.weeks11To14CappedPayCents ∧
+      r.rmlpGovernmentReimbursementCents ≤ maternityWeeks11To14CapCents ∧
+      r.totalStatutoryPayCents ≤ r.weeks1To10PayCents + maternityWeeks11To14CapCents := by
+  have hp := MaternityInput.paidDays_le inp
+  dsimp only [evalMaternity]
+  cases hg : inp.regime with
+  | pre20201211TenWeeks =>
+    rw [hg] at hp
+    simp only [MaternityRegime.totalDays, maternityTotalDaysPre20201211] at hp
+    have hz : inp.paidDays - maternityWeeks1To10Days = 0 := by
+      unfold maternityWeeks1To10Days; omega
+    simp only [hz, fourFifthsPayForDays_zero, MaternityRegime.weeks11To14CapCents,
+      maternityWeeks11To14CapCents, hkd]
+    unfold Cents at *
+    simp
+  | post20201211FourteenWeeks =>
+    simp only [MaternityRegime.weeks11To14CapCents]
+    generalize inp.adw.fourFifthsPayForDays (inp.paidDays - maternityWeeks1To10Days) = u
+    generalize inp.adw.fourFifthsPayForDays (min inp.paidDays maternityWeeks1To10Days) = w
+    unfold Cents at *
+    refine ⟨by omega, by omega, ?_, ?_, ?_, by first | rfl | trivial, by omega, by omega⟩
+    · exact ⟨of_decide_eq_true, decide_eq_true⟩
+    · intro h
+      have h' := of_decide_eq_false h
+      unfold Cents at *
+      omega
+    · intro h
+      have h' := of_decide_eq_true h
+      unfold Cents at *
+      omega
+
+/--
+  Theorem 9 (weeks 1 to 10 uncapped at 4/5ths ADW, cap isolation and pay split conservation):
+  the paid days split into a weeks 1 to 10 block of at most 70 days and a weeks 11 to 14 block of
+  at most 28 days that only starts once all 70 weeks 1 to 10 days are paid; the weeks 1 to 10 pay
+  is the exact uncapped 4/5ths ADW pay for its days and is the employer's whole net cost; employer
+  net cost plus RMLP reimbursement equals the total statutory pay; and the split total never
+  exceeds the single-division 4/5ths ADW pay for all paid days.
+-/
+theorem maternity_weeks_1_to_10_uncapped_and_pay_split_conserved (inp : MaternityInput) :
+    let r := evalMaternity inp
+    r.weeks1To10Days + r.weeks11To14Days = r.paidDays ∧
+      r.weeks1To10Days ≤ 10 * daysPerWeek ∧
+      r.weeks11To14Days ≤ 4 * daysPerWeek ∧
+      (0 < r.weeks11To14Days → r.weeks1To10Days = 10 * daysPerWeek) ∧
+      r.weeks1To10PayCents = inp.adw.fourFifthsPayForDays r.weeks1To10Days ∧
+      r.weeks11To14UncappedCents = inp.adw.fourFifthsPayForDays r.weeks11To14Days ∧
+      r.employerNetCostCents = r.weeks1To10PayCents ∧
+      r.totalStatutoryPayCents = r.employerNetCostCents + r.rmlpGovernmentReimbursementCents ∧
+      r.totalStatutoryPayCents ≤ inp.adw.fourFifthsPayForDays r.paidDays := by
+  have hp := MaternityInput.paidDays_le inp
+  have hb := (MaternityRegime.weeks1To10_le_totalDays inp.regime).2
+  dsimp only [evalMaternity]
+  unfold maternityTotalDaysPost20201211 at hb
+  unfold maternityWeeks1To10Days daysPerWeek
+  refine ⟨by omega, by omega, by omega, fun _ => by omega, rfl, rfl, rfl, rfl, ?_⟩
+  have hsplit := fourFifthsPayForDays_add_le inp.adw (min inp.paidDays 70) (inp.paidDays - 70)
+  have hsum : min inp.paidDays 70 + (inp.paidDays - 70) = inp.paidDays := by omega
+  rw [hsum] at hsplit
+  have hmin := Nat.min_le_left (inp.adw.fourFifthsPayForDays (inp.paidDays - 70))
+    inp.regime.weeks11To14CapCents
+  exact Nat.le_trans (Nat.add_le_add_left hmin _) hsplit
+
+/--
+  Theorem 10 (the 2020 amendment leaves weeks 1 to 10 and the employer's cost unchanged):
+  moving the leave commencement date across the 11 December 2020 cutoff (or anywhere else)
+  never changes paid-leave eligibility, the weeks 1 to 10 days and pay, or the employer's net
+  cost; and the 14-week total exceeds the 10-week total for the same leave by exactly the RMLP
+  reimbursement, so the extra 4 weeks are funded by the Government, not the employer.
+-/
+theorem maternity_2020_amendment_keeps_weeks_1_to_10_and_employer_cost (inp : MaternityInput)
+    (d : YMD) :
+    let r := evalMaternity inp
+    let r' := evalMaternity { inp with leaveCommencementDate := d }
+    r.paidLeaveEligible = r'.paidLeaveEligible ∧
+      r.weeks1To10Days = r'.weeks1To10Days ∧
+      r.weeks1To10PayCents = r'.weeks1To10PayCents ∧
+      r.employerNetCostCents = r'.employerNetCostCents ∧
+      (maternity14WeekCutoff.toKey ≤ inp.leaveCommencementDate.toKey →
+        d.toKey < maternity14WeekCutoff.toKey →
+        r.totalStatutoryPayCents =
+          r'.totalStatutoryPayCents + r.rmlpGovernmentReimbursementCents) := by
+  have hw : min inp.paidDays maternityWeeks1To10Days =
+      min ({ inp with leaveCommencementDate := d } : MaternityInput).paidDays
+        maternityWeeks1To10Days := by
+    rw [MaternityInput.weeks1To10Days_eq, MaternityInput.weeks1To10Days_eq]
+    rfl
+  dsimp only [evalMaternity]
+  refine ⟨rfl, hw, by rw [hw], by rw [hw], fun _ h2 => ?_⟩
+  have hg' : ({ inp with leaveCommencementDate := d } : MaternityInput).regime =
+      .pre20201211TenWeeks := (maternityRegimeFor_pre h2).1
+  have hp' := MaternityInput.paidDays_le { inp with leaveCommencementDate := d }
+  rw [hg'] at hp'
+  simp only [MaternityRegime.totalDays, maternityTotalDaysPre20201211] at hp'
+  have hz : ({ inp with leaveCommencementDate := d } : MaternityInput).paidDays -
+      maternityWeeks1To10Days = 0 := by
+    unfold maternityWeeks1To10Days; omega
+  rw [hz, hg', fourFifthsPayForDays_zero, hw]
+  simp [MaternityRegime.weeks11To14CapCents]
+
+/--
+  Theorem 11 (40-week continuous-service gate and preserved unpaid maternity leave):
+  the service flag is exactly `40 ≤ continuousEmploymentWeeks`; any paid day requires 40 weeks of
+  service, a continuous contract and a certificate; with fewer than 40 weeks nothing is paid
+  (no employer cost, no RMLP reimbursement); under a continuous contract paid plus unpaid leave
+  days always equal the requested days within the statutory entitlement, and without one no
+  statutory leave day (paid or unpaid) arises; and an eligible employee is paid for every such day
+  with no unpaid days.
+-/
+theorem maternity_40_week_service_gate_and_unpaid_leave_entitlement (inp : MaternityInput) :
+    let r := evalMaternity inp
+    r.service40wSatisfied = decide (40 ≤ inp.continuousEmploymentWeeks) ∧
+      (0 < r.paidDays → 40 ≤ inp.continuousEmploymentWeeks ∧
+        inp.hasContinuousContract = true ∧ inp.hasMedicalCertificate = true) ∧
+      (inp.continuousEmploymentWeeks < 40 →
+        r.paidLeaveEligible = false ∧ r.paidDays = 0 ∧ r.totalStatutoryPayCents = 0 ∧
+          r.employerNetCostCents = 0 ∧ r.rmlpGovernmentReimbursementCents = 0) ∧
+      (inp.hasContinuousContract = true →
+        r.paidDays + r.unpaidLeaveEntitlementDays = min r.leaveDaysRequested r.statutoryMaxDays) ∧
+      (inp.hasContinuousContract = false →
+        r.paidDays = 0 ∧ r.unpaidLeaveEntitlementDays = 0) ∧
+      (inp.hasContinuousContract = true → inp.hasMedicalCertificate = true →
+        40 ≤ inp.continuousEmploymentWeeks →
+        r.paidLeaveEligible = true ∧ r.paidDays = min r.leaveDaysRequested r.statutoryMaxDays ∧
+          r.unpaidLeaveEntitlementDays = 0) := by
+  have hElig : inp.paidLeaveEligible = true ↔ inp.hasContinuousContract = true ∧
+      inp.hasMedicalCertificate = true ∧ 40 ≤ inp.continuousEmploymentWeeks := by
+    simp [MaternityInput.paidLeaveEligible, serviceGateSatisfied, paidServiceGateWeeks,
+      Bool.and_eq_true, and_assoc]
+  have hPaid : inp.paidDays = if inp.paidLeaveEligible then inp.effectiveDays else 0 := rfl
+  dsimp only [evalMaternity]
+  refine ⟨by simp [serviceGateSatisfied, paidServiceGateWeeks], ?_, ?_, ?_, ?_, ?_⟩
+  · intro h
+    cases he : inp.paidLeaveEligible
+    · simp [hPaid, he] at h
+    · exact ⟨(hElig.mp he).2.2, (hElig.mp he).1, (hElig.mp he).2.1⟩
+  · intro hw
+    have he : inp.paidLeaveEligible = false := by
+      cases he : inp.paidLeaveEligible
+      · rfl
+      · have := (hElig.mp he).2.2; omega
+    have h0 : inp.paidDays = 0 := by simp [hPaid, he]
+    simp [he, h0, fourFifthsPayForDays_zero]
+  · intro hc
+    cases he : inp.paidLeaveEligible <;> simp [hPaid, he, hc, MaternityInput.effectiveDays]
+  · intro hc
+    have he : inp.paidLeaveEligible = false := by
+      cases he : inp.paidLeaveEligible
+      · rfl
+      · have := (hElig.mp he).1; simp [hc] at this
+    simp [hPaid, he, hc]
+  · intro hc hm hw
+    have he : inp.paidLeaveEligible = true := hElig.mpr ⟨hc, hm, hw⟩
+    simp [hPaid, he, MaternityInput.effectiveDays]
+
+/--
+  Theorem 12 (maternity leave pay monotone in wages and in days requested):
+  with all other inputs fixed, higher 12-month wages never lower the weeks 1 to 10 pay, the RMLP
+  reimbursement or the total statutory maternity pay; and requesting more leave days never lowers
+  the paid days, the weeks 1 to 10 pay, the RMLP reimbursement or the total statutory pay.
+-/
+theorem maternity_pay_monotone_in_wages_and_days_requested (inp : MaternityInput)
+    (w1 w2 n1 n2 : Nat) :
+    (w1 ≤ w2 →
+      let r1 := evalMaternity { inp with adw := { inp.adw with totalWages12mCents := w1 } }
+      let r2 := evalMaternity { inp with adw := { inp.adw with totalWages12mCents := w2 } }
+      r1.weeks1To10PayCents ≤ r2.weeks1To10PayCents ∧
+        r1.rmlpGovernmentReimbursementCents ≤ r2.rmlpGovernmentReimbursementCents ∧
+        r1.totalStatutoryPayCents ≤ r2.totalStatutoryPayCents) ∧
+    (n1 ≤ n2 →
+      let r1 := evalMaternity { inp with leaveDaysRequested := some n1 }
+      let r2 := evalMaternity { inp with leaveDaysRequested := some n2 }
+      r1.paidDays ≤ r2.paidDays ∧
+        r1.weeks1To10PayCents ≤ r2.weeks1To10PayCents ∧
+        r1.rmlpGovernmentReimbursementCents ≤ r2.rmlpGovernmentReimbursementCents ∧
+        r1.totalStatutoryPayCents ≤ r2.totalStatutoryPayCents) := by
+  refine ⟨fun hw => ?_, fun hn => ?_⟩
+  · have hA := fourFifthsPayForDays_mono_wages inp.adw w1 w2
+      (min inp.paidDays maternityWeeks1To10Days) hw
+    have hB := fourFifthsPayForDays_mono_wages inp.adw w1 w2
+      (inp.paidDays - maternityWeeks1To10Days) hw
+    have hP : ∀ x : AdwInput, ({ inp with adw := x } : MaternityInput).paidDays = inp.paidDays :=
+      fun _ => rfl
+    have hR : ∀ x : AdwInput, ({ inp with adw := x } : MaternityInput).regime = inp.regime :=
+      fun _ => rfl
+    dsimp only [evalMaternity]
+    simp only [hP, hR]
+    unfold Cents at *
+    omega
+  · have hD : ∀ n : Nat, ({ inp with leaveDaysRequested := some n } : MaternityInput).paidDays =
+        if inp.paidLeaveEligible then min n inp.regime.totalDays else 0 := fun _ => rfl
+    have hR : ∀ o : Option Nat,
+        ({ inp with leaveDaysRequested := o } : MaternityInput).regime = inp.regime := fun _ => rfl
+    have hMono := fun x y (h : x ≤ y) =>
+      (four_fifths_pay_monotone_exact_and_le_full_adw inp.adw x y 0).1 h
+    dsimp only [evalMaternity]
+    simp only [hD, hR]
+    have hle : (if inp.paidLeaveEligible = true then min n1 inp.regime.totalDays else 0) ≤
+        (if inp.paidLeaveEligible = true then min n2 inp.regime.totalDays else 0) := by
+      split <;> omega
+    generalize (if inp.paidLeaveEligible = true then min n1 inp.regime.totalDays else 0) = p1
+      at hle ⊢
+    generalize (if inp.paidLeaveEligible = true then min n2 inp.regime.totalDays else 0) = p2
+      at hle ⊢
+    have hA := hMono (min p1 maternityWeeks1To10Days) (min p2 maternityWeeks1To10Days) (by omega)
+    have hB := hMono (p1 - maternityWeeks1To10Days) (p2 - maternityWeeks1To10Days) (by omega)
+    unfold Cents at *
+    exact ⟨hle, hA, by omega, by omega⟩
+
+/--
+  Theorem 13 (Python Tier 2 maternity worked vectors and boundary probes, kernel-checked):
+  the clean-room maternity vectors in `vectors/suites/cap57_sickness_maternity_paternity.json`
+  (a HK$1.8M earner on 14-week leave hitting the HK$80,000 weeks 11 to 14 cap, and 39 weeks of
+  service leaving 98 unpaid days), the 39-week versus 40-week service probes, the 2020-12-10
+  versus 2020-12-11 regime probes and the HK$79,999.99 / HK$80,000 / HK$80,000.01 cap cliff
+  probes of the Python boundary suite evaluate to the same receipt fields.
+-/
+theorem maternity_python_tier2_vectors_kernel_checked :
+    let v1 : MaternityInput := {
+      adw := { totalWages12mCents := 180000000 }
+      leaveCommencementDate := { year := 2026, month := 5, day := 1 }
+      continuousEmploymentWeeks := 104
+    }
+    let v4 : MaternityInput := {
+      adw := { totalWages12mCents := 48000000 }
+      leaveCommencementDate := { year := 2026, month := 9, day := 1 }
+      continuousEmploymentWeeks := 39
+    }
+    let m40 : MaternityInput := {
+      adw := { totalWages12mCents := 36500000 }
+      leaveCommencementDate := { year := 2026, month := 4, day := 1 }
+      continuousEmploymentWeeks := 40
+    }
+    let m39NoCc : MaternityInput := { m40 with
+      continuousEmploymentWeeks := 39, hasContinuousContract := false }
+    let pre : MaternityInput := {
+      adw := { totalWages12mCents := 180000000 }
+      leaveCommencementDate := { year := 2020, month := 12, day := 10 }
+    }
+    let post : MaternityInput := { pre with
+      leaveCommencementDate := { year := 2020, month := 12, day := 11 } }
+    let cliff (w : Nat) : MaternityResult := evalMaternity {
+      adw := { totalWages12mCents := w }
+      leaveCommencementDate := { year := 2026, month := 5, day := 1 }
+    }
+    let r1 := evalMaternity v1
+    let r4 := evalMaternity v4
+    let r40 := evalMaternity m40
+    let r39 := evalMaternity { m40 with continuousEmploymentWeeks := 39 }
+    let r39NoCc := evalMaternity m39NoCc
+    let rPre := evalMaternity pre
+    let rPost := evalMaternity post
+    let c1 := cliff 130357127
+    let c2 := cliff 130357143
+    let c3 := cliff 130357160
+    (r1.scheduleRegime = .post20201211FourteenWeeks ∧
+      r1.averageDailyWageCents = 493150 ∧ r1.dailyFourFifthsAdwCents = 394520 ∧
+      r1.isFourteenWeekRegime = true ∧ r1.service40wSatisfied = true ∧
+      r1.paidLeaveEligible = true ∧ r1.paidDays = 98 ∧ r1.unpaidLeaveEntitlementDays = 0 ∧
+      r1.weeks1To10Days = 70 ∧ r1.weeks11To14Days = 28 ∧
+      r1.weeks1To10PayCents = 27616438 ∧ r1.weeks11To14UncappedCents = 11046575 ∧
+      r1.weeks11To14CappedPayCents = 8000000 ∧ r1.weeks11To14CapApplied = true ∧
+      r1.totalStatutoryPayCents = 35616438 ∧ r1.employerNetCostCents = 27616438 ∧
+      r1.rmlpGovernmentReimbursementCents = 8000000) ∧
+    (r4.scheduleRegime = .post20201211FourteenWeeks ∧
+      r4.service40wSatisfied = false ∧ r4.paidLeaveEligible = false ∧ r4.paidDays = 0 ∧
+      r4.unpaidLeaveEntitlementDays = 98 ∧ r4.weeks1To10PayCents = 0 ∧
+      r4.weeks11To14UncappedCents = 0 ∧ r4.weeks11To14CappedPayCents = 0 ∧
+      r4.weeks11To14CapApplied = false ∧ r4.totalStatutoryPayCents = 0 ∧
+      r4.employerNetCostCents = 0 ∧ r4.rmlpGovernmentReimbursementCents = 0) ∧
+    (r40.service40wSatisfied = true ∧ r40.paidDays = 98 ∧ r40.unpaidLeaveEntitlementDays = 0 ∧
+      r40.weeks1To10PayCents = 5600000 ∧ r40.weeks11To14CappedPayCents = 2240000 ∧
+      r40.totalStatutoryPayCents = 7840000 ∧ r40.employerNetCostCents = 5600000 ∧
+      r40.rmlpGovernmentReimbursementCents = 2240000) ∧
+    (r39.service40wSatisfied = false ∧ r39.paidLeaveEligible = false ∧ r39.paidDays = 0 ∧
+      r39.unpaidLeaveEntitlementDays = 98 ∧ r39.totalStatutoryPayCents = 0) ∧
+    r39NoCc.unpaidLeaveEntitlementDays = 0 ∧
+    (rPre.isFourteenWeekRegime = false ∧ rPre.scheduleRegime = .pre20201211TenWeeks ∧
+      rPre.statutoryMaxDays = 70 ∧ rPre.paidDays = 70 ∧ rPre.weeks1To10PayCents = 27616438 ∧
+      rPre.weeks11To14CappedPayCents = 0 ∧ rPre.rmlpGovernmentReimbursementCents = 0 ∧
+      rPre.totalStatutoryPayCents = 27616438) ∧
+    (rPost.isFourteenWeekRegime = true ∧ rPost.statutoryMaxDays = 98 ∧ rPost.paidDays = 98 ∧
+      rPost.weeks1To10PayCents = 27616438 ∧ rPost.weeks11To14UncappedCents = 11046575 ∧
+      rPost.weeks11To14CappedPayCents = 8000000 ∧ rPost.weeks11To14CapApplied = true ∧
+      rPost.rmlpGovernmentReimbursementCents = 8000000 ∧
+      rPost.employerNetCostCents = 27616438 ∧ rPost.totalStatutoryPayCents = 35616438) ∧
+    (c1.weeks11To14UncappedCents = 7999999 ∧ c1.weeks11To14CappedPayCents = 7999999 ∧
+      c1.weeks11To14CapApplied = false ∧
+      c1.weeks1To10PayCents = 130357127 * 4 * 70 / (365 * 5) ∧
+      c1.rmlpGovernmentReimbursementCents = 7999999) ∧
+    (c2.weeks11To14UncappedCents = 8000000 ∧ c2.weeks11To14CappedPayCents = 8000000 ∧
+      c2.weeks11To14CapApplied = false ∧
+      c2.weeks1To10PayCents = 130357143 * 4 * 70 / (365 * 5) ∧
+      c2.rmlpGovernmentReimbursementCents = 8000000) ∧
+    (c3.weeks11To14UncappedCents = 8000001 ∧ c3.weeks11To14CappedPayCents = 8000000 ∧
+      c3.weeks11To14CapApplied = true ∧
+      c3.weeks1To10PayCents = 130357160 * 4 * 70 / (365 * 5) ∧
+      c3.employerNetCostCents = c3.weeks1To10PayCents ∧
+      c3.rmlpGovernmentReimbursementCents = 8000000 ∧
+      c3.totalStatutoryPayCents = c3.weeks1To10PayCents + 8000000) := by
+  dsimp only
+  repeat' apply And.intro
+  all_goals decide
 
 end HKRules.Rules.Cap57.SicknessParentalLeave
