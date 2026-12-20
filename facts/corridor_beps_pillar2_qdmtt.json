@@ -1,0 +1,119 @@
+{
+  "dataset_id": "corridor-oecd-pillar2-qdmtt-sg-uk-ie-2024-2033",
+  "source_provider": "IRAS MMT Act 2024, UK HMRC Finance (No. 2) Act 2023 & Irish Revenue TCA 1997 Pt 4A",
+  "upstream_url": "https://www.gov.uk/government/publications/preparing-for-the-multinational-top-up-tax-and-the-domestic-top-up-tax",
+  "secondary_urls": [
+    "https://www.iras.gov.sg/taxes/pillar-2-top-up-taxes",
+    "https://www.revenue.ie/en/companies-and-charities/pillar-two/index.aspx"
+  ],
+  "retrieved_date": "2026-12-18",
+  "scope_gate": {
+    "preceding_window_years": 4,
+    "min_qualifying_years": 2,
+    "consolidated_revenue_threshold_eur_cents": 75000000000
+  },
+  "globe_minimum_tax": {
+    "minimum_etr_pct": 15,
+    "minimum_etr_bps": 1500,
+    "bps_denominator": 10000
+  },
+  "transitional_cbcr_safe_harbour": {
+    "de_minimis_revenue_lt_eur_cents": 1000000000,
+    "de_minimis_pbt_lt_eur_cents": 100000000,
+    "simplified_etr_threshold_bps_by_year": {
+      "2023": 1500,
+      "2024": 1500,
+      "2025": 1600,
+      "2026": 1700
+    }
+  },
+  "transitional_utpr_safe_harbour": {
+    "min_upe_statutory_cit_rate_bps": 2000,
+    "max_fy_start_date": "2025-12-31",
+    "max_fy_months": 12
+  },
+  "sbie_transitional_bps_by_year": {
+    "2023": {
+      "payroll_bps": 1000,
+      "tangible_asset_bps": 800
+    },
+    "2024": {
+      "payroll_bps": 980,
+      "tangible_asset_bps": 780
+    },
+    "2025": {
+      "payroll_bps": 960,
+      "tangible_asset_bps": 760
+    },
+    "2026": {
+      "payroll_bps": 940,
+      "tangible_asset_bps": 740
+    },
+    "2027": {
+      "payroll_bps": 920,
+      "tangible_asset_bps": 720
+    },
+    "2028": {
+      "payroll_bps": 900,
+      "tangible_asset_bps": 700
+    },
+    "2029": {
+      "payroll_bps": 820,
+      "tangible_asset_bps": 660
+    },
+    "2030": {
+      "payroll_bps": 740,
+      "tangible_asset_bps": 620
+    },
+    "2031": {
+      "payroll_bps": 660,
+      "tangible_asset_bps": 580
+    },
+    "2032": {
+      "payroll_bps": 580,
+      "tangible_asset_bps": 540
+    }
+  },
+  "sbie_permanent_2033_plus_bps": {
+    "payroll_bps": 500,
+    "tangible_asset_bps": 500
+  },
+  "jurisdictions": {
+    "SG": {
+      "tax_code": "SG_DTT_MTT",
+      "currency": "SGD",
+      "qdmtt_commencement_date": "2025-01-01",
+      "iir_commencement_date": "2025-01-01",
+      "utpr_commencement_date": null,
+      "applies_to_wholly_domestic_groups": false,
+      "iir_applies_to_wholly_domestic_groups": false,
+      "registration_due_months_after_fye": 6,
+      "return_standard_due_months_after_fye": 15,
+      "return_transition_year_due_months_after_fye": 18
+    },
+    "UK": {
+      "tax_code": "UK_DTT_MTT",
+      "currency": "GBP",
+      "qdmtt_commencement_date": "2023-12-31",
+      "iir_commencement_date": "2023-12-31",
+      "utpr_commencement_date": "2024-12-31",
+      "applies_to_wholly_domestic_groups": true,
+      "iir_applies_to_wholly_domestic_groups": false,
+      "registration_due_months_after_fye": 6,
+      "return_standard_due_months_after_fye": 15,
+      "return_transition_year_due_months_after_fye": 18
+    },
+    "IE": {
+      "tax_code": "IE_QDTT_IIR",
+      "currency": "EUR",
+      "qdmtt_commencement_date": "2023-12-31",
+      "iir_commencement_date": "2023-12-31",
+      "utpr_commencement_date": "2024-12-31",
+      "applies_to_wholly_domestic_groups": true,
+      "iir_applies_to_wholly_domestic_groups": true,
+      "registration_due_months_after_fye": 12,
+      "return_standard_due_months_after_fye": 15,
+      "return_transition_year_due_months_after_fye": 18
+    }
+  }
+}
