@@ -71,8 +71,8 @@ TOOLS: list[dict[str, Any]] = [
             "Hong Kong (delegating directly to Cap. 112 Part 4AA HKMTT), Singapore (MMT Act 2024 DTT/MTT), "
             "the United Kingdom (Finance (No. 2) Act 2023 DTT/MTT/UTPR), and Ireland (TCA 1997 Part 4A "
             "QDTT/IIR/UTPR): 2023-12-31 UK/IE vs 2025-01-01 HK/SG commencement straddle, wholly-domestic "
-            "large-group scope (UK/IE in-scope vs HK/SG MNE-only), 2024-2026 Transitional CbCR Safe "
-            "Harbour (15% -> 16% -> 17% Simplified ETR), 2024-2033+ SBIE carve-outs, UK/IE UTPR backstop "
+            "large-group scope (UK/IE in-scope vs HK/SG MNE-only), 2023-2026 Transitional CbCR Safe "
+            "Harbour (15% -> 15% -> 16% -> 17% Simplified ETR), 2023-2033+ SBIE carve-outs, UK/IE UTPR backstop "
             "and >=20% UPE Transitional UTPR Safe Harbour, and 6m (HK/SG/UK) vs 12m (IE) registration gates."
         ),
         "inputSchema": {
@@ -108,6 +108,18 @@ TOOLS: list[dict[str, Any]] = [
 ]
 
 
+def _sbie_bps_for_year(fiscal_year: int, params: dict[str, Any], context: str) -> tuple[int, int]:
+    """Resolve SBIE payroll and tangible-asset rates (bps) for an active fiscal year, failing closed pre-2033."""
+    sbie_table = params["sbie_transitional_bps_by_year"]
+    sbie_perm = params["sbie_permanent_2033_plus_bps"]
+    fy_key = str(fiscal_year)
+    if fy_key in sbie_table:
+        return int(sbie_table[fy_key]["payroll_bps"]), int(sbie_table[fy_key]["tangible_asset_bps"])
+    if fiscal_year >= 2033:
+        return int(sbie_perm["payroll_bps"]), int(sbie_perm["tangible_asset_bps"])
+    raise ValueError(f"Missing SBIE transitional rate for fiscal year {fiscal_year} on {context}.")
+
+
 def _eval_foreign_qdmtt_leg(
     *,
     code: str,
@@ -129,9 +141,6 @@ def _eval_foreign_qdmtt_leg(
     de_minimis_rev_lt = int(sh_cfg["de_minimis_revenue_lt_eur_cents"])
     de_minimis_pbt_lt = int(sh_cfg["de_minimis_pbt_lt_eur_cents"])
     etr_by_year = sh_cfg["simplified_etr_threshold_bps_by_year"]
-
-    sbie_table = params["sbie_transitional_bps_by_year"]
-    sbie_perm = params["sbie_permanent_2033_plus_bps"]
 
     globe_income = req_int(
         leg_args, "net_globe_income_cents", min_val=-SIGNED_CENTS_BOUND, max_val=SIGNED_CENTS_BOUND
@@ -193,14 +202,8 @@ def _eval_foreign_qdmtt_leg(
     if not commenced:
         sbie_pay_bps = 0
         sbie_ast_bps = 0
-    elif fy_key in sbie_table:
-        sbie_pay_bps = int(sbie_table[fy_key]["payroll_bps"])
-        sbie_ast_bps = int(sbie_table[fy_key]["tangible_asset_bps"])
-    elif fiscal_year >= 2033:
-        sbie_pay_bps = int(sbie_perm["payroll_bps"])
-        sbie_ast_bps = int(sbie_perm["tangible_asset_bps"])
     else:
-        raise ValueError(f"Missing SBIE transitional rate for fiscal year {fiscal_year} on {code}.")
+        sbie_pay_bps, sbie_ast_bps = _sbie_bps_for_year(fiscal_year, params, code)
 
     sbie_total = (payroll * sbie_pay_bps) // bps_denom + (assets * sbie_ast_bps) // bps_denom
     cbcr_etr_bps: int | None = int(etr_by_year[fy_key]) if (commenced and fy_key in etr_by_year) else None
@@ -304,8 +307,15 @@ def handle_hk_corridor_pillar2_qdmtt_eval(arguments: dict[str, Any]) -> dict[str
     parsed_fy = req_iso_date(arguments["fiscal_year_start_date"], "fiscal_year_start_date")
     fy_iso = parsed_fy.isoformat()
 
-    if "is_transition_year" in arguments and arguments["is_transition_year"] is None:
-        raise ValueError("Field 'is_transition_year' cannot be null.")
+    for opt_field in (
+        "is_multinational_group",
+        "is_transition_year",
+        "fiscal_year_months",
+        "upe_jurisdiction",
+        "upe_statutory_cit_rate_bps",
+    ):
+        if opt_field in arguments and arguments[opt_field] is None:
+            raise ValueError(f"Field '{opt_field}' cannot be null.")
     is_mne = req_bool(arguments, "is_multinational_group", default=True)
     is_trans = req_bool(arguments, "is_transition_year", default=False)
     fy_months = req_int(arguments, "fiscal_year_months", default=12, min_val=1, max_val=18)
@@ -421,18 +431,6 @@ def handle_hk_corridor_pillar2_qdmtt_eval(arguments: dict[str, Any]) -> dict[str
     rev_gate_met = years_750m >= int(params["scope_gate"]["min_qualifying_years"])
     min_etr_bps = int(params["globe_minimum_tax"]["minimum_etr_bps"])
     bps_denom = int(params["globe_minimum_tax"]["bps_denominator"])
-    sbie_table = params["sbie_transitional_bps_by_year"]
-    sbie_perm = params["sbie_permanent_2033_plus_bps"]
-    fy_key = str(parsed_fy.year)
-    if fy_key in sbie_table:
-        exposure_pay_bps = int(sbie_table[fy_key]["payroll_bps"])
-        exposure_ast_bps = int(sbie_table[fy_key]["tangible_asset_bps"])
-    elif parsed_fy.year >= 2033:
-        exposure_pay_bps = int(sbie_perm["payroll_bps"])
-        exposure_ast_bps = int(sbie_perm["tangible_asset_bps"])
-    else:
-        exposure_pay_bps = 0
-        exposure_ast_bps = 0
 
     iir_active_upe = (
         (upe_jur == "UK" and uk_leg["iir_in_force"])
@@ -443,6 +441,7 @@ def handle_hk_corridor_pillar2_qdmtt_eval(arguments: dict[str, Any]) -> dict[str
     effective_utpr_exposure = len(utpr_active_jurs) > 0 and not transitional_utpr_safe_harbour_active
     unshielded_low_tax_jurs: list[str] = []
     if is_mne and rev_gate_met and (iir_active_upe or effective_utpr_exposure):
+        exposure_pay_bps, exposure_ast_bps = _sbie_bps_for_year(parsed_fy.year, params, "exposure")
         for code, in_q_scope, etr_bps, leg_dict, inc_key, pay_key, ast_key in (
             (
                 "HK",

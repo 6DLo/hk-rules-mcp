@@ -1,4 +1,4 @@
-"""Boundary sweeps, FY 2024-2026 commencement/ETR/UTPR cliffs, and 422 validation for BEPS Pillar Two corridor."""
+"""Boundary sweeps, FY 2023-2026 commencement/ETR/UTPR cliffs, and 422 validation for BEPS Pillar Two corridor."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def test_pillar2_corridor_accounting_pack_and_tier_forward_compatibility() -> No
         )
         assert res["verification_tier"] == "tier2_boundary_swept"
         assert "lean_theorems" not in res
-        # Forward-compatible across PR #137 (tier2) and PR #139 (tier3 Lean-proved HKMTT)
+        # HK leg delegates directly to Lean-proved Cap. 112 HKMTT (tier3_lean4_proved, 5 theorems)
         assert res["per_jurisdiction"]["HK"]["verification_tier"] == "tier3_lean4_proved"
         assert len(res["per_jurisdiction"]["HK"]["lean_theorems"]) == 5
         direct_hk = execute_tool(
@@ -377,6 +377,105 @@ def test_pillar2_missing_pre_2033_sbie_year_fails_closed() -> None:
             is_transition_year=False,
             params=params_missing,
         )
+    with pytest.raises(ValueError, match="Missing SBIE transitional rate for fiscal year 2024 on exposure"):
+        corridor_beps_pillar2_qdmtt._sbie_bps_for_year(2024, params_missing, "exposure")
+
+
+def test_pillar2_pre_2023_no_exposure_does_not_fail_sbie_lookup() -> None:
+    res = execute_tool(
+        "hk_corridor_pillar2_qdmtt_eval",
+        {
+            "fiscal_year_start_date": "2022-01-01",
+            "preceding_4yr_consolidated_revenues_eur_cents": [80_000_000_000, 80_000_000_000, 0, 0],
+            "upe_jurisdiction": "UK",
+            **_base_legs(),
+        },
+    )
+    assert res["in_qdmtt_scope_jurisdictions"] == []
+    assert res["utpr_active_jurisdictions"] == []
+    assert res["unshielded_low_tax_foreign_iir_utpr_exposed_jurisdictions"] == []
+
+
+@pytest.mark.parametrize(
+    ("fy_months", "expected_utpr_sh", "expected_exposed"),
+    [
+        (12, True, []),
+        (13, False, ["HK", "SG"]),
+    ],
+)
+def test_pillar2_utpr_safe_harbour_fy_months_cliff(
+    fy_months: int, expected_utpr_sh: bool, expected_exposed: list[str]
+) -> None:
+    res = execute_tool(
+        "hk_corridor_pillar2_qdmtt_eval",
+        {
+            "fiscal_year_start_date": "2024-12-31",
+            "preceding_4yr_consolidated_revenues_eur_cents": [80_000_000_000, 80_000_000_000, 0, 0],
+            "fiscal_year_months": fy_months,
+            "upe_jurisdiction": "OTHER",
+            "upe_statutory_cit_rate_bps": 2000,
+            **_base_legs(),
+        },
+    )
+    assert res["transitional_utpr_safe_harbour_active"] is expected_utpr_sh
+    assert res["unshielded_low_tax_foreign_iir_utpr_exposed_jurisdictions"] == expected_exposed
+
+
+@pytest.mark.parametrize(
+    ("is_transition_year", "expected_months"),
+    [
+        (False, 15),
+        (True, 18),
+    ],
+)
+def test_pillar2_transition_year_return_deadline(is_transition_year: bool, expected_months: int) -> None:
+    res = execute_tool(
+        "hk_corridor_pillar2_qdmtt_eval",
+        {
+            "fiscal_year_start_date": "2025-01-01",
+            "preceding_4yr_consolidated_revenues_eur_cents": [80_000_000_000, 80_000_000_000, 0, 0],
+            "is_transition_year": is_transition_year,
+            **_base_legs(),
+        },
+    )
+    for code in ("HK", "SG", "UK", "IE"):
+        assert res["per_jurisdiction"][code]["topup_tax_return_due_months_after_fye"] == expected_months
+
+
+@pytest.mark.parametrize(
+    ("cbcr_rev_eur", "cbcr_pbt_eur", "expected_qualified", "expected_basis"),
+    [
+        (999_999_999, 99_999_999, True, "de_minimis"),
+        (1_000_000_000, 99_999_999, False, "none"),
+        (1_000_000_001, 99_999_999, False, "none"),
+        (999_999_999, 100_000_000, False, "none"),
+        (999_999_999, 100_000_001, False, "none"),
+    ],
+)
+def test_pillar2_cbcr_de_minimis_revenue_and_pbt_cliffs(
+    cbcr_rev_eur: int, cbcr_pbt_eur: int, expected_qualified: bool, expected_basis: str
+) -> None:
+    res = execute_tool(
+        "hk_corridor_pillar2_qdmtt_eval",
+        {
+            "fiscal_year_start_date": "2025-01-01",
+            "preceding_4yr_consolidated_revenues_eur_cents": [80_000_000_000, 80_000_000_000, 0, 0],
+            **_base_legs(),
+            "uk": {
+                "net_globe_income_cents": 10_000_000,
+                "adjusted_covered_taxes_cents": 1_000_000,
+                "eligible_payroll_cents": 0,
+                "eligible_tangible_assets_cents": 0,
+                "cbcr_safe_harbour_elected": True,
+                "cbcr_revenue_eur_cents": cbcr_rev_eur,
+                "cbcr_profit_before_tax_eur_cents": cbcr_pbt_eur,
+                "cbcr_profit_before_tax_cents": 10_000_000,
+                "cbcr_simplified_covered_taxes_cents": 100_000,
+            },
+        },
+    )
+    assert res["per_jurisdiction"]["UK"]["safe_harbour_qualified"] is expected_qualified
+    assert res["per_jurisdiction"]["UK"]["safe_harbour_basis"] == expected_basis
 
 
 def test_pillar2_corridor_http_422_bad_inputs() -> None:
@@ -402,7 +501,11 @@ def test_pillar2_corridor_http_422_bad_inputs() -> None:
                     "cbcr_safe_harbour_elected": True,
                 },
             },
+            {**base_ok, "is_multinational_group": None},
             {**base_ok, "is_transition_year": None},
+            {**base_ok, "fiscal_year_months": None},
+            {**base_ok, "upe_jurisdiction": None},
+            {**base_ok, "upe_statutory_cit_rate_bps": None},
             {**base_ok, "sg": {**base_ok["sg"], "cbcr_safe_harbour_elected": None}},
             {**base_ok, "uk": {**base_ok["uk"], "eligible_payroll_cents": None}},
             {**base_ok, "ie": {**base_ok["ie"], "eligible_tangible_assets_cents": None}},
