@@ -124,7 +124,7 @@ TOOLS: list[dict[str, Any]] = [
                             "default": False,
                         },
                         "non_us_ubo_bps": {
-                            "type": "array",
+                            "type": ["array", "null"],
                             "items": {"type": "integer", "minimum": 0, "maximum": BPS_DENOMINATOR},
                             "maxItems": MAX_HOLDERS,
                             "description": (
@@ -134,7 +134,7 @@ TOOLS: list[dict[str, Any]] = [
                             ),
                         },
                         "us_person_ubo_bps": {
-                            "type": "array",
+                            "type": ["array", "null"],
                             "items": {"type": "integer", "minimum": 0, "maximum": BPS_DENOMINATOR},
                             "maxItems": MAX_HOLDERS,
                             "description": (
@@ -144,13 +144,13 @@ TOOLS: list[dict[str, Any]] = [
                             ),
                         },
                         "ofac_non_un_sdn_holdings_bps": {
-                            "type": "array",
+                            "type": ["array", "null"],
                             "items": {"type": "integer", "minimum": 0, "maximum": BPS_DENOMINATOR},
                             "maxItems": MAX_HOLDERS,
                             "default": [],
                         },
                         "un_gazetted_holdings_bps": {
-                            "type": "array",
+                            "type": ["array", "null"],
                             "items": {"type": "integer", "minimum": 0, "maximum": BPS_DENOMINATOR},
                             "maxItems": MAX_HOLDERS,
                             "default": [],
@@ -320,6 +320,19 @@ def handle_hk_corridor_aml_sanctions_eval(arguments: dict[str, Any]) -> dict[str
     is_repeat_sub = req_bool(us_args, "is_repeat_subaccount_opening", default=False)
 
     is_individual = hk_res["customer_type"] == "individual"
+    if is_individual:
+        if ofac_non_un_bps:
+            raise ValueError(
+                "Field 'us.ofac_non_un_sdn_holdings_bps' must be empty when 'hk.customer_type' is 'individual'."
+            )
+        if un_gazetted_bps:
+            raise ValueError(
+                "Field 'us.un_gazetted_holdings_bps' must be empty when 'hk.customer_type' is 'individual'."
+            )
+        if sdn_controls:
+            raise ValueError(
+                "Field 'us.ofac_sdn_controls_entity' must be false when 'hk.customer_type' is 'individual'."
+            )
     us_corp_cdd_applies = (not is_individual) and has_us_nexus
     hk_eq_ubos = int(hk_res["ubo_equity_qualifying_count"])
 

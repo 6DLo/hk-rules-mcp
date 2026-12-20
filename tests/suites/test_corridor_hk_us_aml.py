@@ -207,6 +207,22 @@ def test_corridor_cta_date_cliffs_and_deadlines() -> None:
     assert foreign_pre_ifr_eff["us_cta_boi_deadline_date"] == "2025-04-25"
     assert foreign_pre_ifr_eff["us_cta_boi_deadline_days"] == 30
 
+    foreign_at_ifr_eff = execute_tool(
+        "hk_corridor_aml_sanctions_eval",
+        {
+            "hk": {"assessment_date": "2026-08-13"},
+            "us": {
+                "assessment_date": "2026-08-13",
+                "entity_formation_jurisdiction": "HK",
+                "registered_to_do_business_in_us_state": True,
+                "entity_formation_or_registration_date": "2025-03-26",
+            },
+        },
+    )
+    assert foreign_at_ifr_eff["us_cta_boi_regime"] == "foreign_only_ifr"
+    assert foreign_at_ifr_eff["us_cta_boi_deadline_date"] == "2025-04-25"
+    assert foreign_at_ifr_eff["us_cta_boi_deadline_days"] == 30
+
     foreign_post_ifr_eff = execute_tool(
         "hk_corridor_aml_sanctions_eval",
         {
@@ -352,6 +368,17 @@ def test_corridor_un_gazetted_control_only_ofac_no_nexus_and_retention_over_10y(
     assert ret_12y["retention_gap_years"] == 0
 
     # Explicit null accepted for all 4 US bps arrays when hk.equity_holders_bps is empty
+    from server.rules.corridor_hk_us_aml import TOOLS
+
+    us_props = TOOLS[0]["inputSchema"]["properties"]["us"]["properties"]
+    for field in (
+        "non_us_ubo_bps",
+        "us_person_ubo_bps",
+        "ofac_non_un_sdn_holdings_bps",
+        "un_gazetted_holdings_bps",
+    ):
+        assert us_props[field]["type"] == ["array", "null"], f"{field} schema type mismatch"
+
     null_arrays = execute_tool(
         "hk_corridor_aml_sanctions_eval",
         {
@@ -510,6 +537,19 @@ def test_corridor_http_422_validation() -> None:
             {
                 "hk": {"assessment_date": "2026-12-19"},
                 "us": {"assessment_date": "2026-12-19", "usd_amount_cents": 100.5},
+            },
+            # Entity-only sanctions holdings and control flags rejected for individuals
+            {
+                "hk": {"assessment_date": "2026-12-19", "customer_type": "individual"},
+                "us": {"assessment_date": "2026-12-19", "ofac_non_un_sdn_holdings_bps": [2500]},
+            },
+            {
+                "hk": {"assessment_date": "2026-12-19", "customer_type": "individual"},
+                "us": {"assessment_date": "2026-12-19", "un_gazetted_holdings_bps": [5000]},
+            },
+            {
+                "hk": {"assessment_date": "2026-12-19", "customer_type": "individual"},
+                "us": {"assessment_date": "2026-12-19", "ofac_sdn_controls_entity": True},
             },
         ]
         for bad in bad_payloads:
