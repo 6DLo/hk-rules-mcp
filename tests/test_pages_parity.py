@@ -141,6 +141,8 @@ def test_modular_dropin_pins_vectors_and_decoupled_docs_check(
     pins_tmp.mkdir(parents=True)
     for fpath in (REPO_ROOT / "facts").glob("*.json"):
         shutil.copy2(fpath, facts_tmp / fpath.name)
+    # Pages tax scenarios read the same verified reduction schedule as joint assessment.
+    shutil.copy2(REPO_ROOT / "facts" / "pins" / "ird_salaries_deductions_2026.json", pins_tmp)
 
     new_fact_rel = "facts/_ci_smoke_module.json"
     raw = b'{"module":"ci_smoke"}\n'

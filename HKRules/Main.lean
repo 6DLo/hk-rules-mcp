@@ -380,7 +380,8 @@ private def evalTaxJointCli (yaStr s1Spec s2Spec : String) (paStr : String := "0
   let (yaLabel, basicAllow) ← resolveTaxJointYa yaStr
   let s1 ← parseSpouseSpec "spouse1" s1Spec
   let s2 ← parseSpouseSpec "spouse2" s2Spec
-  let maxPerCase := if yaLabel == "2025/26" then taxReduction2025MaxPerCaseCents else 0
+  let some maxPerCase := taxReductionMaxPerCaseForYear? yaLabel
+    | throw s!"Invalid year_of_assessment for tax-joint: {yaLabel}"
   let rr := evalMarriedSalariesElectionReduced basicAllow maxPerCase s1 s2 spouseSeparatePA
   let r := rr.base
   .ok (jObj [

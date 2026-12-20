@@ -12,6 +12,8 @@ import calendar
 import datetime as dt
 from typing import Any
 
+from server.rules import load_fact_json
+
 
 def format_hkd(cents: int) -> str:
     dollars, rem = divmod(cents, 100)
@@ -1194,22 +1196,20 @@ def eval_severance_lsp(
     return res
 
 
-# YA 2025/26 one-off reduction of salaries tax, tax under personal assessment and profits tax: 100%,
-# maximum HK$3,000 per case (never property tax). Kept equal to facts/ird_salaries_deductions_2026.json
-# by tests/suites/test_cap112_one_off_reduction.py.
-TAX_REDUCTION_MAX_PER_CASE_CENTS_BY_YEAR: dict[str, int] = {
-    "2025/26": 300_000,
-    "2026/27": 0,
-}
+IRD_SALARIES_FACT_FILE = "facts/ird_salaries_deductions_2026.json"
 
 
-def _tax_reduction_max_per_case_cents(year_of_assessment: str) -> int:
-    if year_of_assessment not in TAX_REDUCTION_MAX_PER_CASE_CENTS_BY_YEAR:
+def tax_reduction_max_per_case_cents(year_of_assessment: str, *, schedule: dict[str, Any] | None = None) -> int:
+    """Read the per-case cap for the 100% reduction. Only a supported year can default to zero."""
+    if schedule is None:
+        schedule = load_fact_json(IRD_SALARIES_FACT_FILE)
+    years = schedule["allowances_by_year_of_assessment"]
+    if year_of_assessment not in years:
         raise ValueError(
-            f"Unsupported year_of_assessment: {year_of_assessment!r} "
-            f"(expected one of {tuple(TAX_REDUCTION_MAX_PER_CASE_CENTS_BY_YEAR)})."
+            f"Unsupported year_of_assessment: {year_of_assessment!r} (expected one of {tuple(years)})."
         )
-    return TAX_REDUCTION_MAX_PER_CASE_CENTS_BY_YEAR[year_of_assessment]
+    entry = schedule["one_off_tax_reduction_by_year_of_assessment"].get(year_of_assessment)
+    return int(entry["maximum_per_case_cents"]) if entry is not None else 0
 
 
 def eval_tax(
@@ -1230,7 +1230,7 @@ def eval_tax(
 ) -> dict[str, Any]:
     if vhis is None:
         vhis = []
-    reduction_max = _tax_reduction_max_per_case_cents(year_of_assessment)
+    reduction_max = tax_reduction_max_per_case_cents(year_of_assessment)
     if kind not in ("salaries", "profits"):
         raise ValueError(f"Unsupported tax_type: {kind!r}")
     if gross < 0 or mpf < 0 or ded < 0 or allow < 0 or qdap < 0 or tvc < 0 or self_education < 0 or domestic_rent < 0:
@@ -1411,7 +1411,7 @@ def eval_property_tax(
         salaries_net_income_before_allowances_cents, resolved_allowances_cents
     )
     # The one-off reduction applies to Salaries Tax and to tax under Personal Assessment, never to Property Tax.
-    reduction_max = _tax_reduction_max_per_case_cents(year_of_assessment)
+    reduction_max = tax_reduction_max_per_case_cents(year_of_assessment)
     sal_reduction_cents = min(standalone_sal_tax_cents, reduction_max)
     sal_payable_cents = standalone_sal_tax_cents - sal_reduction_cents
     separate_total_cents = standalone_prop_tax_cents + sal_payable_cents

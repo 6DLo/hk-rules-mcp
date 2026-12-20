@@ -27,10 +27,10 @@ def test_engine_maximum_matches_pinned_fact() -> None:
     facts = json.loads((REPO_ROOT / "facts" / "ird_salaries_deductions_2026.json").read_text(encoding="utf-8"))
     pinned = facts["one_off_tax_reduction_by_year_of_assessment"]
     assert all(entry["reduction_pct"] == 100 for entry in pinned.values())
-    for year in facts["allowances_by_year_of_assessment"]:
-        expected = pinned[year]["maximum_per_case_cents"] if year in pinned else 0
-        assert engine.TAX_REDUCTION_MAX_PER_CASE_CENTS_BY_YEAR[year] == expected
-    assert set(engine.TAX_REDUCTION_MAX_PER_CASE_CENTS_BY_YEAR) == set(facts["allowances_by_year_of_assessment"])
+    assert pinned["2025/26"]["maximum_per_case_cents"] == 300_000
+    assert "2026/27" not in pinned
+    for year, maximum in (("2025/26", 300_000), ("2026/27", 0)):
+        assert _salaries(50_000_000, year_of_assessment=year)["tax_reduction_maximum_per_case_cents"] == maximum
 
 
 @pytest.mark.parametrize(
