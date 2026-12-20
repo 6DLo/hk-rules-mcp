@@ -9,13 +9,14 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from scripts.emit_pages import _replace_marker, build_outputs, validate_compiled_outputs  # noqa: E402
+from scripts.emit_pages import _replace_marker, build_outputs, build_tax_scenarios, validate_compiled_outputs  # noqa: E402
 from server.mcp_server import execute_tool  # noqa: E402
 
 
@@ -93,7 +94,7 @@ const out = {
   t05: evalEmp468Receipt("10,10,50,20", "2026-01-31", 0).is_continuous_contract,
   t06: evalEmp468Receipt("20,20,18,10", "2026-01-31", 0).is_continuous_contract,
   t07: evalEmp468Receipt("17.5,17.5,17.5,17.5", "2026-01-17", 0).is_continuous_contract,
-  tax_sal: evalTaxReceipt("salaries", "600000", "30000", "0", "132000", "1").tax_payable_cents,
+  tax_sal: evalTaxReceipt("salaries", "600000", "30000", "0", "", "1", "2025/26").tax_payable_cents,
   tax_corp: evalTaxReceipt("profits_corp", "3000000", "0", "0", "0", "1").tax_payable_cents,
   visa_ttps: evalVisaReceipt("ttps", "2800000", "0", "0", 0, "1", 0).initial_stay_months,
   visa_qmas: evalVisaReceipt("qmas", "0", "0", "0", 0, "1", 6).eligible,
@@ -116,8 +117,8 @@ process.stdout.write(JSON.stringify(out));
         "t05": False,
         "t06": True,
         "t07": False,
-        "tax_sal": execute_tool("hk_tax_eval", {"tax_type": "salaries", "gross_or_profits_cents": 60_000_000, "mpf_paid_cents": 3_000_000, "allowances_cents": 13_200_000})["tax_payable_cents"],
-        "tax_corp": execute_tool("hk_tax_eval", {"tax_type": "profits_corp", "gross_or_profits_cents": 300_000_000, "two_tier_elected": True})["tax_payable_cents"],
+        "tax_sal": 5_550_000,  # HK$450,000 chargeable, HK$58,500 less HK$3,000
+        "tax_corp": 33_000_000,  # Default 2026/27, no reduction
         "visa_ttps": execute_tool("hk_visa_eval", {"scheme": "ttps", "annual_income_cents": 280_000_000})["initial_stay_months"],
         "visa_qmas": execute_tool("hk_visa_eval", {"scheme": "qmas", "qmas_prerequisites_all_met": True, "qmas_criteria_flags": [True] * 6 + [False] * 6})["eligible"],
         "dl_sat": execute_tool("hk_deadline_penalty_eval", {"regime": "cap622_nar1", "anchor_date": "2026-05-02", "submission_date": "2026-06-15", "company_category": "private"})["fee_cents"],
@@ -126,6 +127,55 @@ process.stdout.write(JSON.stringify(out));
         "stamp_cutoff_ok": execute_tool("hk_stamp_duty_eval", {"instrument_type": "residential", "consideration_cents": 350_000_000, "execution_date": "2025-02-26"})["duty_cents"],
     }
     assert js_out == expected
+
+
+def test_tax_reference_links_and_browser_receipts() -> None:
+    # Independently calculated from the IRD rates, then HK$3,000 off each 2025/26 bill.
+    expected = [642_000, 5_550_000, 36_930_000, 90_412_000, 32_700_000]
+    rows = build_tax_scenarios()
+    calls = []
+    for row, payable in zip(rows, expected, strict=True):
+        query = parse_qs(urlsplit(row["deep_link"]).query)
+        assert query["year_of_assessment"] == [row["args"]["year_of_assessment"]] == ["2025/26"]
+        assert row["res"]["tax_payable_cents"] == payable
+        calls.append([
+            query["type"][0], query["income"][0], query.get("mpf", ["0"])[0], query.get("ded", ["0"])[0],
+            query.get("allow", [""])[0], query.get("twotier", ["1"])[0], query["year_of_assessment"][0],
+        ])
+
+    node_bin = shutil.which("node")
+    if not node_bin:
+        pytest.skip("JavaScript runtime unavailable")
+    script = build_outputs()["verifier.js"].split("\nlet activeTool =", 1)[0]
+    harness = script + "\nconst calls = " + json.dumps(calls) + """;
+process.stdout.write(JSON.stringify({
+  examples: calls.map(args => evalTaxReceipt(...args)),
+  omitted: evalTaxReceipt("salaries", "500000", "0", "0", "", "1"),
+  zero: evalTaxReceipt("salaries", "500000", "0", "0", "0", "1", "2026/27"),
+  small: evalTaxReceipt("salaries", "182000", "0", "0", "", "1", "2025/26"),
+  tiered: evalTaxReceipt("profits_corp", "20000", "0", "0", "", "1", "2025/26"),
+  flat: evalTaxReceipt("profits_corp", "20000", "0", "0", "", "0", "2025/26"),
+  invalid: evalTaxReceipt("salaries", "500000", "0", "0", "", "1", "2024/25")
+}));
+"""
+    proc = subprocess.run([node_bin, "-e", harness], text=True, capture_output=True, check=True, timeout=10)
+    result = json.loads(proc.stdout)
+    for js, row in zip(result["examples"], rows, strict=True):
+        assert js["tax_reduction_cents"] == js["tax_reduction_maximum_per_case_cents"] == 300_000
+        for key, value in js.items():
+            if key != "tool":
+                assert value == row["res"][key], (row["deep_link"], key)
+    assert result["omitted"]["year_of_assessment"] == "2026/27"
+    assert result["omitted"]["tax_reduction_cents"] == 0
+    assert result["omitted"]["tax_payable_cents"] == 4_235_000
+    assert result["zero"]["tax_payable_cents"] == 6_700_000
+    assert result["small"]["tax_before_reduction_cents"] == result["small"]["tax_reduction_cents"] == 100_000
+    assert result["small"]["tax_payable_cents"] == 0
+    assert result["tiered"]["tax_payable_cents"] == 0
+    assert result["tiered"]["two_tier_savings_cents"] == result["flat"]["tax_payable_cents"] == 30_000
+    assert result["flat"]["two_tier_savings_cents"] == 0
+    assert result["invalid"]["ok"] is False
+    assert "tax_payable_cents" not in result["invalid"]
 
 
 def test_modular_dropin_pins_vectors_and_decoupled_docs_check(
