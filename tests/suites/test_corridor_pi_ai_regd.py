@@ -225,6 +225,64 @@ def test_sg_s272b_50_offeree_cap_cliff(offerees: int, purchasers: int, expect_s2
     assert ("sfa_s272b_max_50_offerees" in res["per_jurisdiction"]["SG"]["matched_sfa_exemptions"]) is expect_s272b
 
 
+def test_sg_s272b_fails_closed_when_offeree_counts_omitted() -> None:
+    res = execute_tool(
+        "hk_corridor_private_placement_eval",
+        {
+            "hk": {"assessment_date": "2026-09-01", "investor_type": "individual"},
+            "sg": {
+                "assessment_date": "2026-09-01",
+                "investor_type": "individual",
+            },
+            "us": {"investor_type": "individual"},
+        },
+    )
+    sg = res["per_jurisdiction"]["SG"]
+    assert "sfa_s272b_max_50_offerees" not in sg["matched_sfa_exemptions"]
+    assert sg["prospectus_exempt"] is False
+    assert sg["offerees_counted_not_purchasers"] is False
+
+
+@pytest.mark.parametrize(
+    ("assets", "liabs", "fmv", "mtg", "inc_60d", "expected_deduction", "expected_nw"),
+    [
+        # Underwater after 60d increase: F=1.5M, P=1.3M, inc=0.5M (D=1.8M) -> 0.3M + 0.2M = 0.5M
+        (200_000_000, 0, 150_000_000, 180_000_000, 50_000_000, 50_000_000, 150_000_000),
+        # Already underwater before 60d increase: F=1.5M, P=1.6M, inc=0.2M (D=1.8M) -> 0.3M + 0 = 0.3M
+        (200_000_000, 0, 150_000_000, 180_000_000, 20_000_000, 30_000_000, 170_000_000),
+        # Not underwater (matches benchmark pp_07): F=1.5M, P=0.6M, inc=0.3M (D=0.9M) -> 0 + 0.3M = 0.3M
+        (135_000_000, 20_000_000, 150_000_000, 90_000_000, 30_000_000, 30_000_000, 85_000_000),
+    ],
+)
+def test_us_primary_residence_liability_no_double_count(
+    assets: int,
+    liabs: int,
+    fmv: int,
+    mtg: int,
+    inc_60d: int,
+    expected_deduction: int,
+    expected_nw: int,
+) -> None:
+    res = execute_tool(
+        "hk_corridor_private_placement_eval",
+        {
+            "hk": {"assessment_date": "2026-09-01", "investor_type": "individual"},
+            "sg": {"assessment_date": "2026-09-01", "investor_type": "individual"},
+            "us": {
+                "investor_type": "individual",
+                "non_residence_assets_cents": assets,
+                "non_residence_liabilities_cents": liabs,
+                "primary_residence_fmv_cents": fmv,
+                "primary_residence_mortgage_cents": mtg,
+                "mortgage_incurred_within_60d_non_acquisition_cents": inc_60d,
+            },
+        },
+    )
+    us = res["per_jurisdiction"]["US"]
+    assert us["residence_debt_deduction_cents"] == expected_deduction
+    assert us["counted_net_worth_cents"] == expected_nw
+
+
 @pytest.mark.parametrize(
     ("other_non_acc", "expect_exempt"),
     [
@@ -287,13 +345,23 @@ def test_corridor_http_422_bad_inputs() -> None:
                 },
                 "us": {"investor_type": "individual"},
             },
-            # Explicit null in pair
+            # Explicit null in pair (single and both)
             {
                 "hk": {"assessment_date": "2026-09-01", "investor_type": "individual"},
                 "sg": {
                     "assessment_date": "2026-09-01",
                     "investor_type": "individual",
                     "total_offerees_12m": 10,
+                    "total_purchasers_12m": None,
+                },
+                "us": {"investor_type": "individual"},
+            },
+            {
+                "hk": {"assessment_date": "2026-09-01", "investor_type": "individual"},
+                "sg": {
+                    "assessment_date": "2026-09-01",
+                    "investor_type": "individual",
+                    "total_offerees_12m": None,
                     "total_purchasers_12m": None,
                 },
                 "us": {"investor_type": "individual"},

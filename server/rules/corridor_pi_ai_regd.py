@@ -124,16 +124,19 @@ def _eval_sg_leg(sg_args: dict[str, Any], sg_facts: dict[str, Any]) -> dict[str,
     opted_in = req_bool(sg_args, "opted_in", default=False)
     is_joint = req_bool(sg_args, "is_joint_account", default=False)
     all_joint_opted = req_bool(sg_args, "all_joint_holders_opted_in", default=False)
-    if ("total_offerees_12m" in sg_args) != ("total_purchasers_12m" in sg_args):
+    has_offerees = "total_offerees_12m" in sg_args
+    has_purchasers = "total_purchasers_12m" in sg_args
+    if has_offerees != has_purchasers:
         raise ValueError("Fields 'total_offerees_12m' and 'total_purchasers_12m' must be provided together.")
-    if "total_offerees_12m" in sg_args and (
-        sg_args["total_offerees_12m"] is None or sg_args["total_purchasers_12m"] is None
-    ):
-        raise ValueError("Fields 'total_offerees_12m' and 'total_purchasers_12m' cannot be null.")
-    offerees = req_int(sg_args, "total_offerees_12m", default=1, min_val=1, max_val=1_000_000)
-    purchasers = req_int(sg_args, "total_purchasers_12m", default=1, min_val=0, max_val=1_000_000)
-    if purchasers > offerees:
-        raise ValueError("total_purchasers_12m cannot exceed total_offerees_12m.")
+    offerees: int | None = None
+    purchasers: int | None = None
+    if has_offerees:
+        if sg_args["total_offerees_12m"] is None or sg_args["total_purchasers_12m"] is None:
+            raise ValueError("Fields 'total_offerees_12m' and 'total_purchasers_12m' cannot be null.")
+        offerees = req_int(sg_args, "total_offerees_12m", min_val=1, max_val=1_000_000)
+        purchasers = req_int(sg_args, "total_purchasers_12m", min_val=0, max_val=1_000_000)
+        if purchasers > offerees:
+            raise ValueError("total_purchasers_12m cannot exceed total_offerees_12m.")
     others_ai = req_bool(sg_args, "all_other_offerees_effective_ai", default=False)
     offer_size = req_int(sg_args, "total_offer_size_12m_cents", default=0, min_val=0)
     is_personal = req_bool(sg_args, "is_personal_preidentified_offer", default=False)
@@ -169,7 +172,7 @@ def _eval_sg_leg(sg_args: dict[str, Any], sg_facts: dict[str, Any]) -> dict[str,
     if not has_ad:
         if is_effective_ai and others_ai:
             exempt_routes.append("sfa_s275_accredited_only")
-        if offerees <= int(sg_facts["s272b_max_offerees_12m"]):
+        if offerees is not None and offerees <= int(sg_facts["s272b_max_offerees_12m"]):
             exempt_routes.append("sfa_s272b_max_50_offerees")
         if is_personal and 0 < offer_size <= int(sg_facts["s272a_small_offer_max_12m_cents"]):
             exempt_routes.append("sfa_s272a_small_offer_max_5m")
@@ -183,7 +186,11 @@ def _eval_sg_leg(sg_args: dict[str, Any], sg_facts: dict[str, Any]) -> dict[str,
         "counted_npa_cents": counted_npa,
         "counted_nfa_cents": counted_nfa,
         "counted_dpt_cents": counted_dpt,
-        "offerees_counted_not_purchasers": offerees > int(sg_facts["s272b_max_offerees_12m"]) >= purchasers,
+        "offerees_counted_not_purchasers": (
+            offerees is not None
+            and purchasers is not None
+            and offerees > int(sg_facts["s272b_max_offerees_12m"]) >= purchasers
+        ),
         "prospectus_exempt": len(exempt_routes) > 0,
         "matched_sfa_exemptions": exempt_routes,
     }
@@ -217,9 +224,8 @@ def _eval_us_leg(us_args: dict[str, Any], us_facts: dict[str, Any]) -> dict[str,
     non_acc_soph = req_bool(us_args, "all_non_accredited_purchasers_sophisticated", default=False)
     verif = req_enum(us_args, "verification_method", US_VERIFICATION_METHODS, default="self_certification_only")
 
-    underwater_excess = max(0, res_mtg - res_fmv)
-    clawback_60d = min(mtg_60d, res_mtg - underwater_excess)
-    residence_debt_deduction = underwater_excess + clawback_60d
+    prior_res_mtg = max(0, res_mtg - mtg_60d)
+    residence_debt_deduction = max(0, res_mtg - res_fmv) + max(0, min(res_mtg, res_fmv) - prior_res_mtg)
     counted_nw = assets - liabs - residence_debt_deduction
 
     routes: list[str] = []
