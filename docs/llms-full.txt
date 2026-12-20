@@ -1,6 +1,6 @@
-# hk-rules-mcp · 香港法定規則與政府數據驗證引擎 (Verifiable HK Statutory Rules & Govt Fact Bridge)
+# hk-rules-mcp · 香港法定、會計及證券規則驗證引擎 (Verifiable HK Statutory, Accounting & Securities Rules Bridge)
 
-> MIT open-source Lean 4 (`0` unproven assumptions) + pure-Python integer-cent MCP server (`https://hk-rules-mcp-2yj6tk5jxq-df.a.run.app/mcp`) + zero-backend bilingual (`繁體中文 / English`) browser verifier for post-2025/2026 Hong Kong ordinances and live `DATA.GOV.HK` (`1823`) public holidays.
+> MIT open-source Lean 4 (`0` unproven assumptions) + pure-Python integer-cent MCP server (`https://hk-rules-mcp-2yj6tk5jxq-df.a.run.app/mcp`, supporting `?profile=compact` and `?packs=...`) + zero-backend bilingual (`繁體中文 / English`) browser verifier for post-2025/2026 Hong Kong ordinances and live `DATA.GOV.HK` (`1823`) public holidays.
 
 ## Bilingual Search Index · 中英搜尋關鍵字
 1. **香港印花稅計算機 2026 (`Cap. 117` Stamp Duty, effective `2026-02-26`)**: 買樓從價印花稅第1標準第1部及第2標準 (`Scale 1 Part 1 / Scale 2`), 1億以上豪宅新稅率 `6.5%` (HK$100M–HK$109,574,470 邊際寬減 `HK$4,250,000 + 30%`), 400萬或以下細價樓定額 `HK$100`, 非住宅工商舖第3標準 (`Scale 3` 上限 `4.25%`), 租約釐印費 (`0.25% / 0.5% / 1%`), 港股股票印花稅 (`0.1% x 2 + HK$5`), 不足 HK$1 進位至最接近 HK$1.
@@ -19,9 +19,10 @@ Browser agents can open `index.html` with query parameters to pre-compute any sc
 - **Filing Deadlines & Holiday Rollover (`NAR1` / `Cap. 117`)**: `./index.html?tool=deadline&regime=cap622_nar1&anchor=2026-05-02&sub=2026-06-15&cat=private`
 
 ## Machine-Readable Endpoints & Source
-- Live Streamable HTTP MCP (Hong Kong hosted): `https://hk-rules-mcp-2yj6tk5jxq-df.a.run.app/mcp`
-- Full pre-solved bilingual tables (all 5 ordinances): `./llms-full.txt`
-- MCP Tools (`POST /mcp` or `--stdio`): `hk_housing_eval`, `hk_stamp_duty_eval`, `hk_employment_eval`, `hk_tax_eval`, `hk_visa_eval`, `hk_deadline_penalty_eval`, `hk_rules_manifest`
+- Live Streamable HTTP MCP (Hong Kong hosted): `https://hk-rules-mcp-2yj6tk5jxq-df.a.run.app/mcp` (or `https://hk-rules-mcp-2yj6tk5jxq-df.a.run.app/mcp?profile=compact` for constant-token 4-tool routing)
+- Authority Packs (`?packs=`): `statutes`, `funds`, `securities`, `accounting`
+- Full pre-solved bilingual tables (verified boundary tables): `./llms-full.txt`
+- MCP Tools (`POST /mcp` or `--stdio`, 43 live): `hk_housing_eval`, `hk_stamp_duty_eval`, `hk_employment_eval`, `hk_severance_lsp_eval`, `hk_tax_eval`, `hk_visa_eval`, `hk_deadline_penalty_eval`, `hk_deposit_protection_eval`, `hk_rules_manifest`, `hk_rules_evaluate`, `hk_rules_compare`, `hk_rules_audit_draft`, `hk_hkmtt_pillar2_eval`, `hk_carried_interest_eval`, `hk_depreciation_eval`, `hk_fihv_family_office_eval`, `hk_fund_roundtrip_eval`, `hk_fund_2526_transition_eval`, `hk_rd_patent_box_eval`, `hk_salaries_joint_qdap_eval`, `hk_ufe_fund_eval`, `hk_property_rates_eval`, `hk_employees_comp_eval`, `hk_business_reg_eval`, `hk_small_claims_eval`, `hk_cap344_bmo_procurement_eval`, `hk_pwif_insolvency_eval`, `hk_mpf_eval`, `hk_cap571_doi_eval`, `hk_pi_private_placement_eval`, `hk_sfc_frr_capital_eval`, `hk_sickness_parental_leave_eval`, `hk_cap619_competition_eval`, `hk_cap622_accounting_gates_eval`, `hk_cap622_sch3_reporting_eval`, `hk_sdu_tenancy_eval`, `hk_legal_aid_means_eval`, `hk_rules_demand_index`, `hk_hkex_ch14_notifiable_eval`, `hk_hkex_ch14a_connected_eval`, `hk_mortgage_ltv_dsr_eval`, `hk_new_cies_eval`, `hk_sfc_takeovers_r26_eval`
 - Source & Lean 4 proofs: https://github.com/DUCKJAIII/hk-rules-mcp
 
 ## 1. Cap. 117 香港印花稅邊界對照表 · Pre-Solved Stamp Duty Boundary Grid (>= 2026-02-26)

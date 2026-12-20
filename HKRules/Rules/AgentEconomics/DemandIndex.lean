@@ -1011,6 +1011,10 @@ def fallbackCandidateSlugsByChapter (chapterId : String) : List String :=
   | "cap485_mpf_default_withdrawal" => ["hk_mpf_default_eval", "hk_cap485_surcharge_withdrawal_eval", "hk_mpf_early_withdrawal_eval"]
   | "cap41_ia_levy_cobp" => ["hk_ia_levy_card_cap_eval", "hk_insurance_levy_eval", "hk_card_unauthorized_loss_eval"]
   | "cap622_part5_share_capital" => ["hk_share_capital_part5_eval", "hk_cap622_capital_reduction_eval", "hk_financial_assistance_s283_eval"]
+  | "immd_specified_scheme_fees_2025" => ["hk_immd_scheme_fees_eval", "hk_visa_fee_2025_eval", "hk_talent_visa_fee_eval"]
+  | "hkex_public_float_2026" => ["hk_hkex_public_float_eval", "hk_listing_public_float_eval", "hk_public_float_shortfall_eval"]
+  | "hkpc_bud_grant_sunset_gates" => ["hk_sme_grant_bud_eval", "hk_bud_fund_easy_bud_eval", "hk_tvp_emf_grant_eval"]
+  | "cap652_cispo_payment_security" => ["hk_cap652_cispo_eval", "hk_construction_security_of_payment_eval", "hk_cispo_adjudication_eval"]
   | "sfc_takeovers_r26" => ["hk_takeovers_code_eval", "hk_mandatory_offer_eval"]
   | "cap571_part_xv_doi" => ["hk_disclosure_of_interests_eval", "hk_sfo_part15_eval"]
   | "cap112_rd_patent_box" => ["hk_rd_deduction_eval", "hk_patent_box_eval"]
@@ -1022,7 +1026,7 @@ def fallbackCandidateSlugsByChapter (chapterId : String) : List String :=
 private def mkChapter (cid pillar cap title status : String) (slugs : List String) : RoadmapChapterSpec :=
   { chapterId := cid, pillar := pillar, cap := cap, titleEn := title, status := status, candidateSlugs := slugs }
 
-/-- Embedded 69-chapter `roadmap.json` catalog filtered against `defaultKnownToolNames`. -/
+/-- Embedded 73-chapter `roadmap.json` catalog filtered against `defaultKnownToolNames`. -/
 def defaultRoadmapCatalog : List RoadmapChapterSpec := [
   mkChapter "cap117_stamp" "property" "Cap. 117" "Stamp Duty (6.5% Residential, Scale 3, Stock & Lease)" "live" [],
   mkChapter "cap117_scale1" "property" "Cap. 117" "Stamp Duty Historical Scale 1 Part 2 (2013–2020)" "live" [],
@@ -1092,7 +1096,11 @@ def defaultRoadmapCatalog : List RoadmapChapterSpec := [
   mkChapter "cap656_stablecoin_frs" "securities" "Cap. 656" "Stablecoins Ordinance (Cap. 656, 1 Aug 2025) HKMA FRS Capital (HK$25M), 100% Frozen-Inclusive Reserve & Retail Gates" "unclaimed" ["hk_stablecoin_frs_eval", "hk_cap656_stablecoin_eval", "hk_hkma_stablecoin_issuer_eval"],
   mkChapter "cap485_mpf_default_withdrawal" "employment" "Cap. 485 ss. 15, 18 & 43B" "Cap. 485 MPF 10th-Day Saturday/Holiday Rollover, s.18 5% Default Surcharge, Penalty Tiers & 6 Early-Withdrawal Gates" "unclaimed" ["hk_mpf_default_eval", "hk_cap485_surcharge_withdrawal_eval", "hk_mpf_early_withdrawal_eval"],
   mkChapter "cap41_ia_levy_cobp" "public_gates" "Cap. 41 & HKMA CoBP s. 32.3" "Cap. 41 Insurance Authority Policyholders' Levy Caps (HK$100 / HK$5,000, >12m Pro-Rata) & CoBP s.32.3 HK$500 Card Cap" "unclaimed" ["hk_ia_levy_card_cap_eval", "hk_insurance_levy_eval", "hk_card_unauthorized_loss_eval"],
-  mkChapter "cap622_part5_share_capital" "corporate" "Cap. 622 Pt. 5" "Cap. 622 Part 5 Court-Free Capital Reduction & Buy-Back Out of Capital (15d SR & 5–7w Window) & s.283 5% Financial Assistance" "unclaimed" ["hk_share_capital_part5_eval", "hk_cap622_capital_reduction_eval", "hk_financial_assistance_s283_eval"]
+  mkChapter "cap622_part5_share_capital" "corporate" "Cap. 622 Pt. 5" "Cap. 622 Part 5 Court-Free Capital Reduction & Buy-Back Out of Capital (15d SR & 5–7w Window) & s.283 5% Financial Assistance" "unclaimed" ["hk_share_capital_part5_eval", "hk_cap622_capital_reduction_eval", "hk_financial_assistance_s283_eval"],
+  mkChapter "immd_specified_scheme_fees_2025" "immigration" "Cap. 115A Sch. 2" "Cap. 115A Specified Talent & Capital Scheme Two-Tier Visa Fees (26 Feb 2025 HK$600 App + HK$600 / HK$1,300 180-Day Cliff)" "unclaimed" ["hk_immd_scheme_fees_eval", "hk_visa_fee_2025_eval", "hk_talent_visa_fee_eval"],
+  mkChapter "hkex_public_float_2026" "securities" "HKEX MB Rules 8.08 & 13.32B\u201313.32G / GEM 17.37B\u201317.37G" "HKEX 1 Jan 2026 Ongoing Public Fl\x6fat Gates (HK$1B + 10% Alternative Threshold, A+H 5% Limb & 18m/12m Cure Clocks)" "unclaimed" ["hk_hkex_public_float_eval", "hk_listing_public_float_eval", "hk_public_float_shortfall_eval"],
+  mkChapter "hkpc_bud_grant_sunset_gates" "corporate" "TID / HKPC BUD Fund & ITC TVP Sunset" "HKPC BUD Fund (14 Mar 2025 1:3 Matching, 15 Jun 2026 HK$150k Easy BUD & 1 Jul 2026 EMF Merger) & TVP Sunset Gates" "unclaimed" ["hk_sme_grant_bud_eval", "hk_bud_fund_easy_bud_eval", "hk_tvp_emf_grant_eval"],
+  mkChapter "cap652_cispo_payment_security" "property" "Cap. 652" "Cap. 652 Construction Industry Security of Payment Ordinance (28 Aug 2025 HK$5M/HK$500k Cascade, Void Pay-When-Paid & Adjudication Clocks)" "unclaimed" ["hk_cap652_cispo_eval", "hk_construction_security_of_payment_eval", "hk_cispo_adjudication_eval"]
 ]
 
 /-! ## JSON Serialization & CLI Entry Points -/

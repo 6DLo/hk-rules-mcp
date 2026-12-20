@@ -111,6 +111,13 @@ EXPECTED_12_WAVE6_PYTHON_ISSUES: dict[str, int] = {
     "cap622_part5_share_capital": 193,
 }
 
+EXPECTED_4_WAVE7_PYTHON_ISSUES: dict[str, int] = {
+    "immd_specified_scheme_fees_2025": 200,
+    "hkex_public_float_2026": 201,
+    "hkpc_bud_grant_sunset_gates": 204,
+    "cap652_cispo_payment_security": 205,
+}
+
 
 def _extract_card_by_title(index_html: str, title_en: str) -> str:
     escaped_title = html.escape(title_en)
@@ -122,7 +129,7 @@ def _extract_card_by_title(index_html: str, title_en: str) -> str:
 
 def _build_full_current_and_wave3_roadmap(base_roadmap: dict[str, Any]) -> dict[str, Any]:
     wave_rm = copy.deepcopy(base_roadmap)
-    wave4_ids = set(EXPECTED_6_WAVE4_PYTHON_ISSUES) | set(EXPECTED_8_WAVE5_PYTHON_ISSUES) | set(EXPECTED_12_WAVE6_PYTHON_ISSUES) | {"cap117_stock_lease"}
+    wave4_ids = set(EXPECTED_6_WAVE4_PYTHON_ISSUES) | set(EXPECTED_8_WAVE5_PYTHON_ISSUES) | set(EXPECTED_12_WAVE6_PYTHON_ISSUES) | set(EXPECTED_4_WAVE7_PYTHON_ISSUES) | {"cap117_stock_lease"}
     wave_rm["modules"] = [m for m in wave_rm["modules"] if m["id"] not in wave4_ids]
     if not any(p["id"] == "agent_economics" for p in wave_rm["pillars"]):
         wave_rm["pillars"].append(
@@ -259,6 +266,7 @@ def test_committed_roadmap_issues_overlay_maps_all_31_live_open_issues() -> None
         **EXPECTED_6_WAVE4_PYTHON_ISSUES,
         **EXPECTED_8_WAVE5_PYTHON_ISSUES,
         **EXPECTED_12_WAVE6_PYTHON_ISSUES,
+        **EXPECTED_4_WAVE7_PYTHON_ISSUES,
     }
     _validate_overlay_schema_and_baselines(
         overlay_doc,
@@ -995,6 +1003,16 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         w6_card = _extract_card_by_title(rendered_html, wave6_open_title)
         assert f"Open · #{expected_w6_num}" in w6_card
         assert f">Issue #{expected_w6_num} ↗</a>" in w6_card
+
+    for wave7_open_title, expected_w7_num in (
+        ('Cap. 115A Specified Talent & Capital Scheme Two-Tier Visa Fees (26 Feb 2025 HK$600 App + HK$600 / HK$1,300 180-Day Cliff)', 200),
+        ('HKEX 1 Jan 2026 Ongoing Public Float Gates (HK$1B + 10% Alternative Threshold, A+H 5% Limb & 18m/12m Cure Clocks)', 201),
+        ('HKPC BUD Fund (14 Mar 2025 1:3 Matching, 15 Jun 2026 HK$150k Easy BUD & 1 Jul 2026 EMF Merger) & TVP Sunset Gates', 204),
+        ('Cap. 652 Construction Industry Security of Payment Ordinance (28 Aug 2025 HK$5M/HK$500k Cascade, Void Pay-When-Paid & Adjudication Clocks)', 205),
+    ):
+        w7_card = _extract_card_by_title(rendered_html, wave7_open_title)
+        assert f"Open · #{expected_w7_num}" in w7_card
+        assert f">Issue #{expected_w7_num} ↗</a>" in w7_card
 
     for issue_num in (95, 98, 99, 100, 101, 103, 104, 148, 149, 150, 151, 152, 153):
         assert f"Open · #{issue_num}" not in rendered_html
