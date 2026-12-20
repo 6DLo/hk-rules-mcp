@@ -383,13 +383,13 @@ def evalCap615Enacted (inp : Cap615Input) : Cap615Result :=
   let pepApproval := evalPepMandatorySeniorApproval inp.pepCategory post2023 inp.pepResidualRiskHigh
   let pepMode := evalPepEddMode inp.pepCategory post2023 inp.pepResidualRiskHigh
   let remoteS9 := evalRemoteS9MeasuresRequired inp.onboardingChannel post2023
-  let (vaReq, vaRoute, vaGrace, vaCap) :=
+  let (vaReq, vaRoute, vaWindow, vaCap) :=
     match inp.vaServiceActivity with
     | .none => (false, "not_applicable", 0, 0)
     | .vatpExchange =>
       if post2023 then
-        let grace := if dateKey ≤ cutoffVatpTransitionEnd2024_05_31Key then 366 else 0
-        (true, "sfc_part5b_vatp_licence", grace, vatpMinPaidUpCapitalCents)
+        let window := if dateKey ≤ cutoffVatpTransitionEnd2024_05_31Key then 366 else 0
+        (true, "sfc_part5b_vatp_licence", window, vatpMinPaidUpCapitalCents)
       else
         (false, "pre_2023_06_01_part5b_not_commenced", 0, 0)
     | .vaDealingOtc | .vaCustody | .vaAdvisory | .vaManagement =>
@@ -415,7 +415,7 @@ def evalCap615Enacted (inp : Cap615Input) : Cap615Result :=
     vaAuthorizationRequired := vaReq
     vaAuthorizationRoute := vaRoute
     vaBankBlanketExemptionAvailable := false
-    vaTransitionalWindowDays := vaGrace
+    vaTransitionalWindowDays := vaWindow
     vaMinPaidUpCapitalCents := vaCap
     maxUnlicensedVaFineCents := fineCents
     maxUnlicensedVaImprisonmentMonths := prisonMonths

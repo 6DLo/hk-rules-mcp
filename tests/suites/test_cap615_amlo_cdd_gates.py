@@ -104,7 +104,7 @@ def test_cap615_ubo_strict_gt_2500_bps_and_occasionals_boundary_sweep() -> None:
             {
                 "assessment_date": "2026-06-01",
                 "customer_type": "corporation",
-                "equity_holders_bps": [bps, 10_000 - bps if bps > 7500 else 2000],
+                "equity_holders_bps": [bps, 2000],
                 "has_senior_managing_official_verified": False,
             },
         )
@@ -133,6 +133,24 @@ def test_cap615_ubo_strict_gt_2500_bps_and_occasionals_boundary_sweep() -> None:
                 assert res["travel_rule_triggered"] is expected_trig
             else:
                 assert res["travel_rule_triggered"] is False
+
+
+def test_cap615_va_transitional_window_boundary_sweep() -> None:
+    for assess_date, expected_days in (
+        ("2023-06-01", 366),
+        ("2024-05-31", 366),
+        ("2024-06-01", 0),
+    ):
+        res = execute_tool(
+            "hk_cap615_amlo_eval",
+            {
+                "assessment_date": assess_date,
+                "institution_type": "sfc_vatp",
+                "customer_type": "individual",
+                "va_service_activity": "vatp_exchange",
+            },
+        )
+        assert res["va_transitional_window_days"] == expected_days
 
 
 def test_cap615_tier_step_down_honesty_and_theorem_classification() -> None:
@@ -261,14 +279,17 @@ def test_cap615_http_422_validation() -> None:
             {"assessment_date": "2026-11-19", "regulatory_overlay": "va_bill_20261120_preview"},
             {"assessment_date": "2026-12-19", "unknown_field": 1},
             {"assessment_date": "2026-12-19", "equity_holders_bps": [5000, 5001]},
+            {"assessment_date": "2026-12-19", "equity_holders_bps": [100] * 33},
             {"assessment_date": "2026-12-19", "equity_holders_bps": [2500.5]},
             {"assessment_date": "2026-12-19", "equity_holders_bps": [True]},
             {"assessment_date": "2026-12-19", "customer_type": "individual", "equity_holders_bps": [3000]},
+            {"assessment_date": "2026-12-19", "controlling_natural_person_count": 33},
             {
                 "assessment_date": "2026-12-19",
                 "transaction_kind": "account_relationship",
                 "is_occasional_transaction": True,
             },
+            {"assessment_date": "2026-12-19", "authority_written_retention_years": -1},
             {"assessment_date": "2026-12-19", "authority_written_retention_years": 16},
             {"assessment_date": "2026-12-19", "transaction_amount_cents": -1},
         ]

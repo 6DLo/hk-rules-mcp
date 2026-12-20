@@ -27,8 +27,8 @@
   "sfc_vatp_min_paid_up_capital_cents": 500000000,
   "va_bill_2026_non_ai_custodian_paid_up_cents": 1000000000,
   "va_bill_2026_non_ai_other_va_paid_up_cents": 500000000,
-  "vatp_2023_transitional_grace_days": 366,
-  "va_bill_2026_transitional_grace_days": 0,
+  "vatp_2023_transitional_window_days": 366,
+  "va_bill_2026_transitional_window_days": 0,
   "s53zrd_indictment_max_fine_cents": 500000000,
   "s53zrd_indictment_max_imprisonment_months": 84
 }

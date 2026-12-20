@@ -232,8 +232,8 @@ def handle_hk_cap615_amlo_eval(arguments: dict[str, Any]) -> dict[str, Any]:
     vatp_cap = int(facts["sfc_vatp_min_paid_up_capital_cents"])
     bill_custodian_cap = int(facts["va_bill_2026_non_ai_custodian_paid_up_cents"])
     bill_other_va_cap = int(facts["va_bill_2026_non_ai_other_va_paid_up_cents"])
-    vatp_grace = int(facts["vatp_2023_transitional_grace_days"])
-    bill_grace = int(facts["va_bill_2026_transitional_grace_days"])
+    vatp_window = int(facts["vatp_2023_transitional_window_days"])
+    bill_window = int(facts["va_bill_2026_transitional_window_days"])
     s53zrd_fine = int(facts["s53zrd_indictment_max_fine_cents"])
     s53zrd_prison = int(facts["s53zrd_indictment_max_imprisonment_months"])
 
@@ -347,7 +347,7 @@ def handle_hk_cap615_amlo_eval(arguments: dict[str, Any]) -> dict[str, Any]:
         if post_2023:
             va_req = True
             va_route = "sfc_part5b_vatp_licence"
-            va_window_days = vatp_grace if assess_dt <= CUTOFF_2024_05_31 else 0
+            va_window_days = vatp_window if assess_dt <= CUTOFF_2024_05_31 else 0
             va_min_cap = vatp_cap
         else:
             va_req = False
@@ -362,7 +362,7 @@ def handle_hk_cap615_amlo_eval(arguments: dict[str, Any]) -> dict[str, Any]:
             va_min_cap = 0
         else:
             va_req = True
-            va_window_days = bill_grace
+            va_window_days = bill_window
             if institution_type in ("hkma_ai", "hkma_svf"):
                 va_route = "ai_or_svf_registered_va_provider"
                 va_min_cap = 0

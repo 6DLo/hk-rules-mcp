@@ -138,6 +138,7 @@
         "travel_rule_triggered": true,
         "va_authorization_required": true,
         "va_authorization_route": "sfc_part5b_vatp_licence",
+        "va_transitional_window_days": 366,
         "va_min_paid_up_capital_cents": 500000000,
         "min_record_retention_years": 7
       }
