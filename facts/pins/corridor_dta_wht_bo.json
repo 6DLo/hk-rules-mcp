@@ -1,0 +1,8 @@
+{
+  "file": "facts/corridor_dta_wht_bo.json",
+  "upstream_url": "https://www.ird.gov.hk/eng/tax/dta_inc.htm",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-19",
+  "sha256": "41c6a12cff01287a1bd9b58c94feae7fa7550d6b0f9f59def57f6a00dba06d42",
+  "bytes": 2697
+}

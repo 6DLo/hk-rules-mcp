@@ -1,0 +1,243 @@
+{
+  "vectors": [
+    {
+      "id": "dta_corridor_01_cn_dividend_25pct_11m_holding_trap_reverts_to_10pct_both_hk_sg",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_dta_wht_eval",
+      "input": {
+        "payment_date": "2026-06-30",
+        "source_jurisdiction": "CN",
+        "income_type": "dividend",
+        "gross_payment_cents": 1000000000,
+        "hk_route": {
+          "direct_equity_holding_bps": 3000,
+          "continuous_holding_months_prior": 11
+        },
+        "sg_route": {
+          "direct_equity_holding_bps": 3000,
+          "continuous_holding_months_prior": 12
+        }
+      },
+      "expect": {
+        "rule_id": "corridor.hk_cn_sg.dta_wht_beneficial_ownership",
+        "verification_tier": "tier2_boundary_swept",
+        "hk_sg_comprehensive_dta_in_force": false,
+        "lowest_source_wht_routes": [
+          "SG"
+        ],
+        "lowest_total_tax_routes": [
+          "SG"
+        ],
+        "lowest_total_corridor_tax_cents": 50000000,
+        "tax_advantage_between_routes_cents": 50000000
+      }
+    },
+    {
+      "id": "dta_corridor_02_cn_royalty_general_ip_hk_7pct_nexus_beats_sg_10pct_wht_plus_7pct_cit",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_dta_wht_eval",
+      "input": {
+        "payment_date": "2026-09-15",
+        "source_jurisdiction": "CN",
+        "income_type": "royalty",
+        "royalty_category": "general_ip",
+        "gross_payment_cents": 1000000000,
+        "hk_route": {
+          "ip_nexus_qualified_ratio_bps": 10000
+        },
+        "sg_route": {
+          "remitted_or_received_in_destination": true
+        }
+      },
+      "expect": {
+        "lowest_source_wht_routes": [
+          "HK"
+        ],
+        "lowest_total_tax_routes": [
+          "HK"
+        ],
+        "lowest_total_corridor_tax_cents": 70000000,
+        "tax_advantage_between_routes_cents": 100000000
+      }
+    },
+    {
+      "id": "dta_corridor_03_cn_royalty_ics_equipment_unremitted_sg_6pct_beats_hk_7pct",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_dta_wht_eval",
+      "input": {
+        "payment_date": "2026-09-15",
+        "source_jurisdiction": "CN",
+        "income_type": "royalty",
+        "royalty_category": "industrial_commercial_scientific_equipment",
+        "gross_payment_cents": 1000000000,
+        "hk_route": {
+          "meets_fsie_economic_substance": true
+        },
+        "sg_route": {
+          "remitted_or_received_in_destination": false
+        }
+      },
+      "expect": {
+        "lowest_source_wht_routes": [
+          "SG"
+        ],
+        "lowest_total_tax_routes": [
+          "SG"
+        ],
+        "lowest_total_corridor_tax_cents": 60000000,
+        "tax_advantage_between_routes_cents": 10000000
+      }
+    },
+    {
+      "id": "dta_corridor_04_cn_aircraft_leasing_fourth_protocol_hk_5pct_beats_sg_6pct",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_dta_wht_eval",
+      "input": {
+        "payment_date": "2026-09-15",
+        "source_jurisdiction": "CN",
+        "income_type": "royalty",
+        "royalty_category": "aircraft_or_ship_leasing",
+        "gross_payment_cents": 2000000000,
+        "hk_route": {
+          "meets_fsie_economic_substance": true
+        },
+        "sg_route": {
+          "remitted_or_received_in_destination": false
+        }
+      },
+      "expect": {
+        "lowest_source_wht_routes": [
+          "HK"
+        ],
+        "lowest_total_tax_routes": [
+          "HK"
+        ],
+        "lowest_total_corridor_tax_cents": 100000000,
+        "tax_advantage_between_routes_cents": 20000000
+      }
+    },
+    {
+      "id": "dta_corridor_05_sat_pn9_listed_sub_safe_harbour_rescues_dividend_not_royalty",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_dta_wht_eval",
+      "input": {
+        "payment_date": "2026-10-01",
+        "source_jurisdiction": "CN",
+        "income_type": "royalty",
+        "royalty_category": "general_ip",
+        "gross_payment_cents": 500000000,
+        "hk_route": {
+          "has_substantive_operating_activities": false,
+          "wholly_owned_by_same_jurisdiction_listed_or_gov": true,
+          "ip_nexus_qualified_ratio_bps": 10000
+        },
+        "sg_route": {
+          "has_substantive_operating_activities": true,
+          "remitted_or_received_in_destination": false
+        }
+      },
+      "expect": {
+        "lowest_source_wht_routes": [
+          "HK",
+          "SG"
+        ],
+        "lowest_total_corridor_tax_cents": 50000000,
+        "tax_advantage_between_routes_cents": 0
+      }
+    },
+    {
+      "id": "dta_corridor_06_hk_outbound_s21a_associated_hk_origin_ip_1650bps_to_sg_vs_700bps_dta_cap_to_cn",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_dta_wht_eval",
+      "input": {
+        "payment_date": "2026-11-01",
+        "source_jurisdiction": "HK",
+        "income_type": "royalty",
+        "royalty_category": "general_ip",
+        "gross_payment_cents": 1000000000,
+        "hk_payer_associated_with_recipient": true,
+        "hk_ip_previously_owned_in_hk": true,
+        "sg_route": {
+          "remitted_or_received_in_destination": false
+        },
+        "cn_route": {
+          "has_substantive_operating_activities": true
+        }
+      },
+      "expect": {
+        "hk_sg_comprehensive_dta_in_force": false,
+        "lowest_source_wht_routes": [
+          "CN"
+        ],
+        "lowest_total_tax_routes": [
+          "SG"
+        ],
+        "lowest_total_corridor_tax_cents": 165000000,
+        "tax_advantage_between_routes_cents": 85000000
+      }
+    },
+    {
+      "id": "dta_corridor_07_sg_outbound_royalty_no_hk_sg_cdta_10pct_wht_vs_cn_equipment_6pct",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_dta_wht_eval",
+      "input": {
+        "payment_date": "2026-11-15",
+        "source_jurisdiction": "SG",
+        "income_type": "royalty",
+        "royalty_category": "industrial_commercial_scientific_equipment",
+        "gross_payment_cents": 1000000000,
+        "hk_route": {
+          "meets_fsie_economic_substance": true
+        },
+        "cn_route": {
+          "has_substantive_operating_activities": true
+        }
+      },
+      "expect": {
+        "hk_sg_comprehensive_dta_in_force": false,
+        "lowest_source_wht_routes": [
+          "CN"
+        ],
+        "lowest_total_tax_routes": [
+          "HK"
+        ],
+        "lowest_total_corridor_tax_cents": 100000000,
+        "tax_advantage_between_routes_cents": 150000000
+      }
+    },
+    {
+      "id": "dta_corridor_08_hk_fsie_s15o_low_headline_tax_switchover_vs_sg_s13_8_failure",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_dta_wht_eval",
+      "input": {
+        "payment_date": "2026-12-01",
+        "source_jurisdiction": "CN",
+        "income_type": "dividend",
+        "gross_payment_cents": 1000000000,
+        "source_headline_cit_rate_bps": 1200,
+        "hk_route": {
+          "is_mne_entity": true,
+          "meets_fsie_economic_substance": false,
+          "direct_equity_holding_bps": 10000,
+          "continuous_holding_months_prior": 24
+        },
+        "sg_route": {
+          "remitted_or_received_in_destination": true,
+          "direct_equity_holding_bps": 10000,
+          "continuous_holding_months_prior": 24
+        }
+      },
+      "expect": {
+        "lowest_source_wht_routes": [
+          "HK",
+          "SG"
+        ],
+        "lowest_total_tax_routes": [
+          "HK"
+        ],
+        "lowest_total_corridor_tax_cents": 165000000,
+        "tax_advantage_between_routes_cents": 5000000
+      }
+    }
+  ]
+}

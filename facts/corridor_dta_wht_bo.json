@@ -1,0 +1,68 @@
+{
+  "dataset_id": "corridor-hk-cn-sg-dta-wht-beneficial-ownership-2026",
+  "source_provider": "HK IRD Cap. 112 & Mainland-HK CDTA, PRC SAT PN [2018] No. 9, and IRAS ITA 1947 & CN-SG DTA",
+  "upstream_url": "https://www.ird.gov.hk/eng/tax/dta_inc.htm",
+  "secondary_urls": [
+    "https://www.ird.gov.hk/eng/tax/bus_fsie.htm",
+    "https://www.iras.gov.sg/taxes/withholding-tax/payments-to-non-resident-company/payments-that-are-subject-to-withholding-tax",
+    "https://www.iras.gov.sg/taxes/corporate-income-tax/income-deductions-for-companies/companies-receiving-foreign-income"
+  ],
+  "retrieved_date": "2026-12-19",
+  "bps_denominator": 10000,
+  "min_supported_payment_date": "2008-01-01",
+  "default_headline_cit_rate_bps": {
+    "CN": 2500,
+    "HK": 1650,
+    "SG": 1700
+  },
+  "hk_domestic": {
+    "outbound_dividend_wht_bps": 0,
+    "s21a_standard_deemed_profit_bps": 3000,
+    "s21a_associated_hk_origin_ip_deemed_profit_bps": 10000,
+    "fsie_commencement_date": "2023-01-01",
+    "fsie_participation_min_equity_bps": 500,
+    "fsie_participation_min_holding_months": 12,
+    "fsie_switchover_min_headline_cit_bps": 1500
+  },
+  "cn_domestic": {
+    "statutory_non_resident_dividend_wht_bps": 1000,
+    "statutory_non_resident_royalty_wht_bps": 1000,
+    "dta_reduced_dividend_min_direct_equity_bps": 2500,
+    "dta_reduced_dividend_min_continuous_months": 12,
+    "sat_pn9_commencement_date": "2018-04-01",
+    "inbound_resident_cit_rate_bps": 2500
+  },
+  "sg_domestic": {
+    "outbound_one_tier_dividend_wht_bps": 0,
+    "outbound_final_royalty_wht_bps": 1000,
+    "s13_8_min_foreign_headline_cit_bps": 1500,
+    "s13_8_covers_foreign_dividends": true,
+    "s13_8_covers_foreign_royalties": false,
+    "prevailing_corporate_tax_rate_bps": 1700
+  },
+  "treaty_pairs": {
+    "CN_HK": {
+      "instrument": "2006 Mainland-HKSAR CDTA (with 2nd, 3rd, 4th & 5th Protocols)",
+      "comprehensive_dta_in_force": true,
+      "dividend_qualifying_25pct_12m_bps": 500,
+      "dividend_portfolio_bps": 1000,
+      "royalty_general_ip_bps": 700,
+      "royalty_ics_equipment_bps": 700,
+      "royalty_aircraft_ship_leasing_bps": 500,
+      "fourth_protocol_effective_date": "2015-12-29"
+    },
+    "CN_SG": {
+      "instrument": "2007 PRC-Singapore DTA (with Protocols)",
+      "comprehensive_dta_in_force": true,
+      "dividend_qualifying_25pct_12m_bps": 500,
+      "dividend_portfolio_bps": 1000,
+      "royalty_general_ip_bps": 1000,
+      "royalty_ics_equipment_bps": 600,
+      "royalty_aircraft_ship_leasing_bps": 600
+    },
+    "HK_SG": {
+      "instrument": "2003 HKSAR-Singapore Airline and Shipping Income Agreement only (no CDTA)",
+      "comprehensive_dta_in_force": false
+    }
+  }
+}
