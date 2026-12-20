@@ -392,14 +392,16 @@ def test_emit_pages_auto_promotes_unclaimed_wave3_chapter_with_overlaid_issue(
 def test_emit_pages_live_tier1_tier2_lean4_links_and_tier3_exclusion(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # A. Default committed roadmap + 31-issue overlay renders live Lean 4 #<N> links across mapped live cards
+    # A. Default committed roadmap + 31-issue overlay: Tier 3 rules (cap116_rates, proved for #78) drop the Lean 4 link
     default_outputs = emit_pages.build_outputs()
     emit_pages.validate_compiled_outputs(default_outputs)
     default_html = default_outputs["index.html"]
 
     rates_default = _extract_card_by_title(default_html, "Progressive Residential Rates (5% / 8% / 12%)")
-    assert "https://github.com/DUCKJAIII/hk-rules-mcp/issues/78" in rates_default
-    assert "<span class='lang-en'>Lean 4 #78 ↗</span><span class='lang-zh'>Lean 4 #78 ↗</span>" in rates_default
+    assert "Live · Tier 3" in rates_default
+    assert "MCP · hk_property_rates_eval" in rates_default
+    assert "issues/78" not in rates_default
+    assert "Prove in Lean 4" not in rates_default
 
     ded_default = _extract_card_by_title(
         default_html,
@@ -414,6 +416,10 @@ def test_emit_pages_live_tier1_tier2_lean4_links_and_tier3_exclusion(
     # B. Partial overlay verifies both mapped (#72) and unmapped (Prove in Lean 4 ↗) live Tier 1/2 cards + Tier 3 exclusion
     base_roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
     custom_roadmap = copy.deepcopy(base_roadmap)
+    # Step cap116_rates back down so it stays the unmapped MCP-only Tier 2 example
+    rates_module = next(m for m in custom_roadmap["modules"] if m["id"] == "cap116_rates")
+    rates_module.update(tier="Tier 2 · Boundary Swept", needs_roles=["lean4"])
+    rates_module["stages"]["lean4"] = "open"
     for m in custom_roadmap["modules"]:
         if m["id"] == "cap112_deductions":
             m["tier"] = "Tier 1 · Official Vectors"

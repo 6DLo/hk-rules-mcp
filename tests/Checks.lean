@@ -213,3 +213,9 @@ import HKRules
 #print axioms HKRules.Rules.ImmD.NewCies2026.real_estate_residential_10m_subcap_and_10m_15m_aggregate_ceiling
 #print axioms HKRules.Rules.ImmD.NewCies2026.residential_price_floor_50m_to_30m_relaxation_monotone
 #print axioms HKRules.Rules.ImmD.NewCies2026.fihv_2026_03_01_zero_age_relaxation_preserves_2fte_2m_opex_substance
+#print axioms HKRules.Rules.Cap116.ProgressiveRates.progressive_domestic_rates_monotone
+#print axioms HKRules.Rules.Cap116.ProgressiveRates.progressive_domestic_ge_flat_5pct
+#print axioms HKRules.Rules.Cap116.ProgressiveRates.progressive_band_handoffs_continuous_550k_800k
+#print axioms HKRules.Rules.Cap116.ProgressiveRates.concession_clamped_and_gov_rent_isolated
+#print axioms HKRules.Rules.Cap116.ProgressiveRates.pre_2025_or_exempt_domestic_uses_flat_5pct
+#print axioms HKRules.Rules.Cap116.ProgressiveRates.post_2025_nonexempt_domestic_uses_progressive

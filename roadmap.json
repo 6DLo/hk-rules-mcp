@@ -97,7 +97,7 @@
       "cap": "Cap. 116",
       "effective": "2025-01-01",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4",
       "title_en": "Progressive Residential Rates (5% / 8% / 12%)",
       "title_zh": "《差餉條例》住宅物業累進差餉（5% / 8% / 12%）",
       "summary_en": "Computes quarterly and annual domestic rates across 5% (first HK$550k), 8% (next HK$250k), and 12% (>HK$800k) rateable value bands plus concessions and 3% Government rent.",
@@ -106,11 +106,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "mcp_tool": "hk_property_rates_eval"
     },
     {
