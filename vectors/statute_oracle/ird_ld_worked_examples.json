@@ -63,17 +63,9 @@
         "net_assessable_value_cents": 38400000,
         "standalone_property_tax_cents": 5760000,
         "pa_progressive_tax_cents": 1770000,
+        "personal_assessment_total_tax_cents": 1470000,
+        "election_savings_cents": 4290000,
         "recommended_election": "personal_assessment"
-      },
-      "known_gaps": {
-        "personal_assessment_total_tax_cents": {
-          "published": 1470000,
-          "reason": "Published tax payable $14,700 is after the YA 2025/26 one-off 100% reduction (max $3,000 per case), which hk_tax_eval does not apply."
-        },
-        "election_savings_cents": {
-          "published": 4290000,
-          "reason": "Published saving $42,900 = $57,600 - $14,700 (after the YA 2025/26 reduction)."
-        }
       }
     },
     {
@@ -83,14 +75,8 @@
       "source_locator": "PAM 37(e) (May 2026), Example 2, Salaries Tax payable (salaries $400,000, basic allowance $132,000)",
       "retrieved_date": "2026-12-14",
       "tool": "hk_tax_eval",
-      "input": {"tax_type": "salaries", "gross_or_profits_cents": 40000000, "allowances_cents": 13200000},
-      "expect": {"progressive_cents": 2756000},
-      "known_gaps": {
-        "tax_payable_cents": {
-          "published": 2456000,
-          "reason": "Published tax payable $24,560 is after the YA 2025/26 one-off reduction, which hk_tax_eval does not apply."
-        }
-      }
+      "input": {"tax_type": "salaries", "gross_or_profits_cents": 40000000, "allowances_cents": 13200000, "year_of_assessment": "2025/26"},
+      "expect": {"progressive_cents": 2756000, "tax_payable_cents": 2456000}
     },
     {
       "id": "ird_pam37_2025_26_example3_personal_assessment_not_advantageous",
@@ -109,18 +95,10 @@
       "expect": {
         "standalone_property_tax_cents": 5760000,
         "standalone_salaries_tax_cents": 4456000,
+        "separate_total_tax_cents": 9916000,
         "pa_progressive_tax_cents": 10270000,
+        "personal_assessment_total_tax_cents": 9970000,
         "recommended_election": "separate_assessments"
-      },
-      "known_gaps": {
-        "separate_total_tax_cents": {
-          "published": 9916000,
-          "reason": "Published total $99,160 includes Salaries Tax $41,560 after the YA 2025/26 one-off reduction, which hk_tax_eval does not apply."
-        },
-        "personal_assessment_total_tax_cents": {
-          "published": 9970000,
-          "reason": "Published tax payable $99,700 is after the YA 2025/26 one-off reduction."
-        }
       }
     },
     {

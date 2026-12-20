@@ -137,7 +137,8 @@ def test_cap112_year_of_assessment_allowance_routing_and_provenance() -> None:
     )
     assert res_2526["year_of_assessment"] == "2025/26"
     assert res_2526["personal_allowances_cents"] == 13_200_000
-    assert res_2526["personal_assessment_total_tax_cents"] == 24_000
+    assert res_2526["pa_progressive_tax_cents"] == 24_000
+    assert res_2526["personal_assessment_total_tax_cents"] == 0  # after the one-off reduction
     assert res_2526["fact_provenance"] == [pin]
 
     res_2627 = execute_tool(

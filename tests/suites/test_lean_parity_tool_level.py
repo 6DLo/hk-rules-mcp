@@ -216,7 +216,8 @@ def test_stock_duty_including_nav_above_consideration_matches_lean(lean: Any) ->
 # --- IRD Salaries Tax and Profits Tax ---------------------------------------------------------------
 
 
-def test_salaries_tax_receipts_match_lean(lean: Any) -> None:
+@pytest.mark.parametrize("ya", ("2025/26", "2026/27"))
+def test_salaries_tax_receipts_match_lean(lean: Any, ya: str) -> None:
     for gross in (0, 13_200_000, 20_000_000, 60_000_000, 150_000_000, 202_200_000, 213_250_000, 800_000_000):
         for mpf in (0, 1_800_000, 2_500_000):
             for ded in (0, 3_000_000):
@@ -229,9 +230,10 @@ def test_salaries_tax_receipts_match_lean(lean: Any) -> None:
                             "mpf_paid_cents": mpf,
                             "other_deductions_cents": ded,
                             "allowances_cents": allow,
+                            "year_of_assessment": ya,
                         },
                     )
-                    ln = lean(["tax", "salaries", str(gross), str(mpf), str(ded), str(allow), "1"])
+                    ln = lean(["tax", "salaries", str(gross), str(mpf), str(ded), str(allow), "1", ya])
                     _assert_same(
                         py,
                         ln,
@@ -239,6 +241,10 @@ def test_salaries_tax_receipts_match_lean(lean: Any) -> None:
                             "ok",
                             "rule_id",
                             "regime_applied",
+                            "year_of_assessment",
+                            "tax_before_reduction_cents",
+                            "tax_reduction_maximum_per_case_cents",
+                            "tax_reduction_cents",
                             "tax_payable_cents",
                             "tax_payable_hkd",
                             "progressive_cents",
@@ -246,19 +252,27 @@ def test_salaries_tax_receipts_match_lean(lean: Any) -> None:
                             "standard_rate_capped",
                             "lean_theorems",
                         ),
-                        ("salaries", gross, mpf, ded, allow),
+                        ("salaries", gross, mpf, ded, allow, ya),
                     )
                     assert py["verification_tier"] == TIER3
 
 
+@pytest.mark.parametrize("ya", ("2025/26", "2026/27"))
 @pytest.mark.parametrize("two_tier", (True, False))
-def test_profits_tax_with_and_without_two_tier_election_matches_lean(lean: Any, two_tier: bool) -> None:
-    for profits in (0, 1, 100_000_000, 199_999_999, 200_000_000, 200_000_001, 300_000_000, 10_000_000_000):
+def test_profits_tax_with_and_without_two_tier_election_matches_lean(
+    lean: Any, two_tier: bool, ya: str
+) -> None:
+    for profits in (0, 1, 1_818_181, 1_818_182, 3_636_363, 3_636_364, 3_636_376, 100_000_000, 199_999_999, 200_000_000, 200_000_001, 300_000_000, 10_000_000_000):
         py = execute_tool(
             "hk_tax_eval",
-            {"tax_type": "profits_corp", "gross_or_profits_cents": profits, "two_tier_elected": two_tier},
+            {
+                "tax_type": "profits_corp",
+                "gross_or_profits_cents": profits,
+                "two_tier_elected": two_tier,
+                "year_of_assessment": ya,
+            },
         )
-        ln = lean(["tax", "profits", str(profits), "0", "0", "0", "1" if two_tier else "0"])
+        ln = lean(["tax", "profits", str(profits), "0", "0", "0", "1" if two_tier else "0", ya])
         _assert_same(
             py,
             ln,
@@ -268,12 +282,16 @@ def test_profits_tax_with_and_without_two_tier_election_matches_lean(lean: Any, 
                 "regime_applied",
                 "assessable_profits_cents",
                 "two_tier_elected",
+                "year_of_assessment",
+                "tax_before_reduction_cents",
+                "tax_reduction_maximum_per_case_cents",
+                "tax_reduction_cents",
                 "tax_payable_cents",
                 "tax_payable_hkd",
                 "two_tier_savings_cents",
                 "lean_theorems",
             ),
-            ("profits", profits, two_tier),
+            ("profits", profits, two_tier, ya),
         )
         assert py["verification_tier"] == TIER3
 

@@ -675,7 +675,9 @@ TOOLS: list[dict[str, Any]] = [
         "description": (
             "Deterministic Hong Kong 2025/26 & 2026/27 Salaries Tax and Corporate Profits Tax calculator "
             "from published IRD schedules. Computes lower-of progressive (2%-17%) vs two-tiered standard rate "
-            "(15%/16%), HK$18,000 mandatory MPF deduction cap, and two-tiered Profits Tax (8.25% first HK$2M / 16.5% excess)."
+            "(15%/16%), HK$18,000 mandatory MPF deduction cap, and two-tiered Profits Tax (8.25% first HK$2M / 16.5% excess). "
+            "For year_of_assessment '2025/26', Salaries Tax, Profits Tax and Personal Assessment totals are after the "
+            "one-off 100% tax reduction (maximum HK$3,000 per case; not available for Property Tax)."
         ),
         "inputSchema": {
             "type": "object",
@@ -699,7 +701,8 @@ TOOLS: list[dict[str, Any]] = [
                     "description": (
                         "IRD Year of Assessment (default '2026/27'). For property it sets the default "
                         "personal_allowances_cents; for salaries it sets the default allowances_cents when that field "
-                        "is omitted ('2025/26' = HK$132,000; '2026/27' = HK$145,000 basic allowance)."
+                        "is omitted ('2025/26' = HK$132,000; '2026/27' = HK$145,000 basic allowance). '2025/26' also "
+                        "applies the one-off tax reduction (maximum HK$3,000 per case), so pass it for any 2025/26 bill."
                     ),
                 },
                 "personal_allowances_cents": {
@@ -1820,13 +1823,14 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         gross = _req_int(arguments, "gross_or_profits_cents")
         mpf = _req_int(arguments, "mpf_paid_cents", default=0)
         ded = _req_int(arguments, "other_deductions_cents", default=0)
+        year_of_assessment = _req_enum(arguments, "year_of_assessment", ("2025/26", "2026/27"), default="2026/27")
         default_allowance_ya: str | None = None
         if kind == "salaries" and arguments.get("allowances_cents") is None:
             # Issue #108: an omitted allowance defaults to the year of assessment's basic allowance
             # (explicit 0 is still honoured, e.g. for non-residents).
             from server.rules import load_fact_json
 
-            default_allowance_ya = _req_enum(arguments, "year_of_assessment", ("2025/26", "2026/27"), default="2026/27")
+            default_allowance_ya = year_of_assessment
             allow = int(
                 load_fact_json("facts/ird_salaries_deductions_2026.json")["allowances_by_year_of_assessment"][
                     default_allowance_ya
@@ -1854,7 +1858,8 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         rent_newborn = _req_bool(arguments, "domestic_rent_newborn", default=False)
         rent_cotenants = _req_int(arguments, "domestic_rent_cotenants", default=1, min_val=1, max_val=16)
         tax_res = engine.eval_tax(
-            kind, gross, mpf, ded, allow, two_tier, qdap, tvc, vhis, self_edu, rent, rent_newborn, rent_cotenants
+            kind, gross, mpf, ded, allow, two_tier, qdap, tvc, vhis, self_edu, rent, rent_newborn, rent_cotenants,
+            year_of_assessment,
         )
         if kind == "salaries":
             tax_res["allowances_cents"] = allow
