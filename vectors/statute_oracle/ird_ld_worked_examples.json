@@ -21,8 +21,8 @@
       "retrieved_date": "2026-12-14",
       "note": "Progressive tax equals the 15% standard-rate tax (303,300). Final tax payable is not asserted because the YA 2025/26 one-off reduction applies after this comparison.",
       "tool": "hk_tax_eval",
-      "input": {"tax_type": "salaries", "gross_or_profits_cents": 202200000, "allowances_cents": 13200000},
-      "expect": {"progressive_cents": 30330000, "standard_rate_cents": 30330000}
+      "input": {"tax_type": "salaries", "year_of_assessment": "2025/26", "gross_or_profits_cents": 202200000, "allowances_cents": 13200000},
+      "expect": {"year_of_assessment": "2025/26", "progressive_cents": 30330000, "standard_rate_cents": 30330000}
     },
     {
       "id": "govhk_standard_rate_zone_married_2026_27",
