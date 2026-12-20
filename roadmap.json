@@ -2001,6 +2001,30 @@
       "candidate_slugs": [
         "hk_amlo_cdd_eval"
       ]
+    },
+    {
+      "id": "corridor_hk_us_aml",
+      "pillar": "securities",
+      "cap": "Cap. 615 / 537 / 575 / US 31 CFR 1010.230 & 501.601",
+      "effective": "2025-03-12",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "HK + US Banking AML & Sanctions Corridor (Cap. 615 vs FinCEN UBO, Foreign CTA BOI, OFAC 10y Retention & 50% Rule)",
+      "title_zh": "香港與美國銀行反洗錢及制裁合規走廊（第 615 章對比 FinCEN 實益擁有人、CTA 外國實體申報、OFAC 10 年備存及 50% 規則）",
+      "summary_en": "Delegates HK leg to Tier-3 Cap. 615 evaluator and reconciles US FinCEN >=25% UBO + controller, 2025-03-21 foreign-only CTA BOI (excluding US-person UBOs), 2025-03-12 OFAC 10y retention, OFAC 50% Rule aggregation, and HK$8k vs US$3k Travel Rule floors.",
+      "summary_zh": "串接香港第 615 章三級驗證引擎，比對美國 FinCEN 25% 含本數實益擁有人與控制人、CTA 僅限外國註冊公司 30 日申報、OFAC 10 年紀錄保存、OFAC 50% 累計制裁規則及港美電匯轉帳門檻差異。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done"
+      },
+      "trap_en": "LLMs equate HK >25% with US >=25% UBO on 4x25% splits, keep 5y AMLO retention on 10y OFAC USD records after 2025-03-12, misapply CTA BOI exemptions, or miss 2x25% OFAC 50% Rule aggregation.",
+      "trap_zh": "大模型常混淆港美 25% 實益擁有人邊界、對 2025 年 3 月後美元清算紀錄沿用 5 年保存期、誤判美國 CTA 外國公司申報範圍，或遺漏多名 SDN 合計 50% 之 OFAC 凍結規則。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap615",
+      "mcp_tool": "hk_corridor_aml_sanctions_eval",
+      "candidate_slugs": [
+        "hk_us_aml_corridor_eval"
+      ]
     }
   ]
 }

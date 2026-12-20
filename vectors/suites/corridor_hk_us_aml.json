@@ -1,0 +1,300 @@
+{
+  "vectors": [
+    {
+      "id": "corridor_aml_synth_01_four_way_2500bps_hk_zero_vs_us_four_ubos_and_10y_ofac",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_aml_sanctions_eval",
+      "input": {
+        "hk": {
+          "assessment_date": "2026-09-15",
+          "regulatory_overlay": "enacted_only",
+          "institution_type": "hkma_ai",
+          "customer_type": "corporation",
+          "equity_holders_bps": [2500, 2500, 2500, 2500],
+          "controlling_natural_person_count": 0,
+          "has_senior_managing_official_verified": true,
+          "pep_category": "none",
+          "pep_residual_risk_high": false,
+          "onboarding_channel": "in_person",
+          "transaction_kind": "account_relationship",
+          "transaction_amount_cents": 0,
+          "is_occasional_transaction": false,
+          "va_service_activity": "none",
+          "authority_written_retention_years": 0
+        },
+        "us": {
+          "assessment_date": "2026-09-15",
+          "us_regulatory_overlay": "enacted_only",
+          "has_usd_clearing_or_us_nexus": true,
+          "entity_formation_jurisdiction": "HK",
+          "registered_to_do_business_in_us_state": false,
+          "non_us_ubo_bps": [2500, 2500, 2500, 2500],
+          "us_person_ubo_bps": [],
+          "ofac_non_un_sdn_holdings_bps": [],
+          "un_gazetted_holdings_bps": [],
+          "ofac_sdn_controls_entity": false,
+          "usd_amount_cents": 0,
+          "submitted_id_type": "passport",
+          "is_repeat_subaccount_opening": false
+        }
+      },
+      "expect": {
+        "rule_id": "corridor.hk_us.aml_and_sanctions",
+        "verification_tier": "tier2_boundary_swept",
+        "hk_equity_ubo_count": 0,
+        "us_fincen_equity_ubo_count": 4,
+        "us_fincen_control_person_count": 1,
+        "delta_equity_ubo_count": 4,
+        "hk_retention_years": 5,
+        "us_ofac_retention_years": 10,
+        "reconciled_retention_years": 10,
+        "retention_gap_years": 5,
+        "us_cta_boi_filing_required": false
+      }
+    },
+    {
+      "id": "corridor_aml_synth_02_pre_20250312_ofac_5y_retention_matches_hk_5y",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_aml_sanctions_eval",
+      "input": {
+        "hk": {
+          "assessment_date": "2025-03-11",
+          "regulatory_overlay": "enacted_only",
+          "institution_type": "hkma_ai",
+          "customer_type": "corporation",
+          "equity_holders_bps": [6000, 4000],
+          "controlling_natural_person_count": 0,
+          "has_senior_managing_official_verified": true,
+          "pep_category": "none",
+          "pep_residual_risk_high": false,
+          "onboarding_channel": "in_person",
+          "transaction_kind": "wire_transfer",
+          "transaction_amount_cents": 3900000,
+          "is_occasional_transaction": false,
+          "va_service_activity": "none",
+          "authority_written_retention_years": 0
+        },
+        "us": {
+          "assessment_date": "2025-03-11",
+          "us_regulatory_overlay": "enacted_only",
+          "has_usd_clearing_or_us_nexus": true,
+          "entity_formation_jurisdiction": "HK",
+          "registered_to_do_business_in_us_state": false,
+          "non_us_ubo_bps": [6000, 4000],
+          "us_person_ubo_bps": [],
+          "ofac_non_un_sdn_holdings_bps": [],
+          "un_gazetted_holdings_bps": [],
+          "ofac_sdn_controls_entity": false,
+          "usd_amount_cents": 500000,
+          "submitted_id_type": "passport",
+          "is_repeat_subaccount_opening": false
+        }
+      },
+      "expect": {
+        "rule_id": "corridor.hk_us.aml_and_sanctions",
+        "verification_tier": "tier2_boundary_swept",
+        "hk_retention_years": 5,
+        "us_ofac_retention_years": 5,
+        "reconciled_retention_years": 5,
+        "retention_gap_years": 0,
+        "hk_travel_rule_triggered": true,
+        "us_travel_rule_triggered": true,
+        "reconciled_travel_rule_required": true
+      }
+    },
+    {
+      "id": "corridor_aml_synth_03_cta_boi_hk_us_registered_30d_excludes_us_person_ubo",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_aml_sanctions_eval",
+      "input": {
+        "hk": {
+          "assessment_date": "2026-09-01",
+          "regulatory_overlay": "enacted_only",
+          "institution_type": "hkma_ai",
+          "customer_type": "corporation",
+          "equity_holders_bps": [4000, 3000, 3000],
+          "controlling_natural_person_count": 0,
+          "has_senior_managing_official_verified": true,
+          "pep_category": "none",
+          "pep_residual_risk_high": false,
+          "onboarding_channel": "in_person",
+          "transaction_kind": "account_relationship",
+          "transaction_amount_cents": 0,
+          "is_occasional_transaction": false,
+          "va_service_activity": "none",
+          "authority_written_retention_years": 0
+        },
+        "us": {
+          "assessment_date": "2026-09-01",
+          "us_regulatory_overlay": "enacted_only",
+          "has_usd_clearing_or_us_nexus": true,
+          "entity_formation_jurisdiction": "HK",
+          "registered_to_do_business_in_us_state": true,
+          "non_us_ubo_bps": [4000],
+          "us_person_ubo_bps": [3000, 3000],
+          "ofac_non_un_sdn_holdings_bps": [],
+          "un_gazetted_holdings_bps": [],
+          "ofac_sdn_controls_entity": false,
+          "usd_amount_cents": 0,
+          "submitted_id_type": "passport",
+          "is_repeat_subaccount_opening": false
+        }
+      },
+      "expect": {
+        "rule_id": "corridor.hk_us.aml_and_sanctions",
+        "verification_tier": "tier2_boundary_swept",
+        "us_cta_boi_filing_required": true,
+        "us_cta_boi_deadline_days": 30,
+        "us_cta_boi_deadline_date": null,
+        "us_cta_deadline_requires_formation_date": true,
+        "us_cta_reportable_beneficial_owner_count": 1,
+        "hk_equity_ubo_count": 3,
+        "us_fincen_equity_ubo_count": 3
+      }
+    },
+    {
+      "id": "corridor_aml_synth_04_ofac_50pct_aggregation_two_2500bps_sdns_blocks_usd_not_hk_unso",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_aml_sanctions_eval",
+      "input": {
+        "hk": {
+          "assessment_date": "2026-10-15",
+          "regulatory_overlay": "enacted_only",
+          "institution_type": "hkma_ai",
+          "customer_type": "corporation",
+          "equity_holders_bps": [2500, 2500, 5000],
+          "controlling_natural_person_count": 0,
+          "has_senior_managing_official_verified": true,
+          "pep_category": "none",
+          "pep_residual_risk_high": false,
+          "onboarding_channel": "in_person",
+          "transaction_kind": "wire_transfer",
+          "transaction_amount_cents": 7800000,
+          "is_occasional_transaction": false,
+          "va_service_activity": "none",
+          "authority_written_retention_years": 0
+        },
+        "us": {
+          "assessment_date": "2026-10-15",
+          "us_regulatory_overlay": "enacted_only",
+          "has_usd_clearing_or_us_nexus": true,
+          "entity_formation_jurisdiction": "HK",
+          "registered_to_do_business_in_us_state": false,
+          "non_us_ubo_bps": [2500, 2500, 5000],
+          "us_person_ubo_bps": [],
+          "ofac_non_un_sdn_holdings_bps": [2500, 2500],
+          "un_gazetted_holdings_bps": [],
+          "ofac_sdn_controls_entity": false,
+          "usd_amount_cents": 1000000,
+          "submitted_id_type": "passport",
+          "is_repeat_subaccount_opening": false
+        }
+      },
+      "expect": {
+        "rule_id": "corridor.hk_us.aml_and_sanctions",
+        "verification_tier": "tier2_boundary_swept",
+        "aggregate_ofac_sdn_bps": 5000,
+        "hk_domestic_un_freeze_triggered": false,
+        "us_ofac_blocked_by_50pct_rule": true,
+        "usd_correspondent_prohibited": true
+      }
+    },
+    {
+      "id": "corridor_aml_synth_05_ofac_4999bps_below_50pct_and_hk8k_vs_us3k_travel_rule",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_aml_sanctions_eval",
+      "input": {
+        "hk": {
+          "assessment_date": "2026-10-15",
+          "regulatory_overlay": "enacted_only",
+          "institution_type": "hkma_ai",
+          "customer_type": "corporation",
+          "equity_holders_bps": [2500, 2499, 5001],
+          "controlling_natural_person_count": 0,
+          "has_senior_managing_official_verified": true,
+          "pep_category": "none",
+          "pep_residual_risk_high": false,
+          "onboarding_channel": "in_person",
+          "transaction_kind": "wire_transfer",
+          "transaction_amount_cents": 1560000,
+          "is_occasional_transaction": false,
+          "va_service_activity": "none",
+          "authority_written_retention_years": 0
+        },
+        "us": {
+          "assessment_date": "2026-10-15",
+          "us_regulatory_overlay": "enacted_only",
+          "has_usd_clearing_or_us_nexus": true,
+          "entity_formation_jurisdiction": "US",
+          "registered_to_do_business_in_us_state": true,
+          "non_us_ubo_bps": [2500, 2499],
+          "us_person_ubo_bps": [5001],
+          "ofac_non_un_sdn_holdings_bps": [2500, 2499],
+          "un_gazetted_holdings_bps": [],
+          "ofac_sdn_controls_entity": false,
+          "usd_amount_cents": 200000,
+          "submitted_id_type": "passport",
+          "is_repeat_subaccount_opening": false
+        }
+      },
+      "expect": {
+        "rule_id": "corridor.hk_us.aml_and_sanctions",
+        "verification_tier": "tier2_boundary_swept",
+        "us_cta_boi_filing_required": false,
+        "aggregate_ofac_sdn_bps": 4999,
+        "hk_domestic_un_freeze_triggered": false,
+        "us_ofac_blocked_by_50pct_rule": false,
+        "usd_correspondent_prohibited": false,
+        "hk_travel_rule_triggered": true,
+        "us_travel_rule_triggered": false,
+        "reconciled_travel_rule_required": true
+      }
+    },
+    {
+      "id": "corridor_aml_synth_06_fincen_20261119_cdd_nprm_preview_bars_itin_and_keeps_hk_refresh",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_aml_sanctions_eval",
+      "input": {
+        "hk": {
+          "assessment_date": "2026-12-01",
+          "regulatory_overlay": "enacted_only",
+          "institution_type": "hkma_ai",
+          "customer_type": "corporation",
+          "equity_holders_bps": [10000],
+          "controlling_natural_person_count": 0,
+          "has_senior_managing_official_verified": true,
+          "pep_category": "none",
+          "pep_residual_risk_high": false,
+          "onboarding_channel": "in_person",
+          "transaction_kind": "account_relationship",
+          "transaction_amount_cents": 0,
+          "is_occasional_transaction": false,
+          "va_service_activity": "none",
+          "authority_written_retention_years": 0
+        },
+        "us": {
+          "assessment_date": "2026-12-01",
+          "us_regulatory_overlay": "fincen_cdd_20261119_nprm_preview",
+          "has_usd_clearing_or_us_nexus": true,
+          "entity_formation_jurisdiction": "HK",
+          "registered_to_do_business_in_us_state": false,
+          "non_us_ubo_bps": [10000],
+          "us_person_ubo_bps": [],
+          "ofac_non_un_sdn_holdings_bps": [],
+          "un_gazetted_holdings_bps": [],
+          "ofac_sdn_controls_entity": false,
+          "usd_amount_cents": 0,
+          "submitted_id_type": "itin",
+          "is_repeat_subaccount_opening": true
+        }
+      },
+      "expect": {
+        "rule_id": "corridor.hk_us.aml_and_sanctions",
+        "verification_tier": "tier2_boundary_swept",
+        "us_repeat_account_bo_cert_required": false,
+        "us_submitted_owner_id_valid": false,
+        "reconciled_material_trigger_refresh_required": true
+      }
+    }
+  ]
+}
