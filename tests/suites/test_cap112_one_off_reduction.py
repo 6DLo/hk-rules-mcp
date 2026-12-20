@@ -11,12 +11,13 @@ import sys
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from server import engine  # noqa: E402
-from server.mcp_server import execute_tool  # noqa: E402
+from server.mcp_server import RATE_LIMITER, app, execute_tool  # noqa: E402
 
 
 def _salaries(gross: int, **extra: object) -> dict:
@@ -71,6 +72,20 @@ def test_unsupported_year_is_rejected() -> None:
         _salaries(50_000_000, allowances_cents=13_200_000, year_of_assessment="2024/25")
     with pytest.raises(ValueError, match="year_of_assessment"):
         engine.eval_tax("salaries", 50_000_000, year_of_assessment="2024/25")
+
+
+@pytest.mark.parametrize("tax_type", ("salaries", "profits_corp"))
+def test_unsupported_year_returns_http_422(tax_type: str) -> None:
+    RATE_LIMITER.configure(limit_rpm=200)
+    try:
+        response = TestClient(app).post(
+            "/v1/eval/hk_tax_eval",
+            json={"tax_type": tax_type, "gross_or_profits_cents": 2_000_000, "year_of_assessment": "2024/25"},
+        )
+        assert response.status_code == 422
+        assert "year_of_assessment" in response.json()["detail"]
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
 
 
 def test_property_tax_itself_is_never_reduced() -> None:
@@ -145,3 +160,20 @@ def test_profits_tax_reduction_and_two_tier_savings_after_it() -> None:
     assert small["two_tier_savings_cents"] == 30_000
 
     assert profits(300_000_000, "2026/27")["tax_payable_cents"] == 33_000_000
+
+
+def test_flat_profits_tax_reduction_without_two_tier_election() -> None:
+    # 16.5% of HK$20,000 is HK$3,300. The flat-rate bill still qualifies for the reduction.
+    res = execute_tool(
+        "hk_tax_eval",
+        {
+            "tax_type": "profits_corp",
+            "year_of_assessment": "2025/26",
+            "gross_or_profits_cents": 2_000_000,
+            "two_tier_elected": False,
+        },
+    )
+    assert res["tax_before_reduction_cents"] == 330_000
+    assert res["tax_reduction_cents"] == 300_000
+    assert res["tax_payable_cents"] == 30_000
+    assert res["two_tier_savings_cents"] == 0
