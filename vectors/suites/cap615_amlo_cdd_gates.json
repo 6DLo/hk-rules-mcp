@@ -31,6 +31,7 @@
         "ubo_senior_managing_official_fallback_applied": true,
         "ubo_verification_satisfied": true,
         "full_cdd_triggered": true,
+        "transfer_information_level": "none",
         "travel_rule_triggered": false,
         "pep_mandatory_senior_mgmt_approval": false,
         "remote_s9_additional_measures_required": false,
@@ -67,6 +68,7 @@
         "ubo_senior_managing_official_fallback_applied": false,
         "occasional_cdd_floor_cents": 12000000,
         "full_cdd_triggered": false,
+        "transfer_information_level": "none",
         "travel_rule_triggered": false,
         "min_record_retention_years": 5
       }
@@ -100,6 +102,9 @@
         "pep_edd_mode": "mandatory_s10_edd",
         "remote_s9_additional_measures_required": true,
         "s13a_va_travel_rule_in_force": false,
+        "occasional_cdd_floor_cents": 12000000,
+        "full_cdd_triggered": false,
+        "transfer_information_level": "none",
         "travel_rule_triggered": false,
         "min_record_retention_years": 5
       }
@@ -135,6 +140,7 @@
         "s13a_va_travel_rule_in_force": true,
         "occasional_cdd_floor_cents": 800000,
         "full_cdd_triggered": true,
+        "transfer_information_level": "full",
         "travel_rule_triggered": true,
         "va_authorization_required": true,
         "va_authorization_route": "sfc_part5b_vatp_licence",
@@ -170,7 +176,8 @@
         "verification_tier": "tier3_lean4_proved",
         "occasional_cdd_floor_cents": 800000,
         "full_cdd_triggered": false,
-        "travel_rule_triggered": false,
+        "transfer_information_level": "basic",
+        "travel_rule_triggered": true,
         "pep_mandatory_senior_mgmt_approval": true,
         "pep_edd_mode": "mandatory_s10_edd",
         "remote_s9_additional_measures_required": true,
@@ -205,6 +212,7 @@
         "regime_applied": "amlo_2025_cap656_stablecoin+va_bill_20261120_preview",
         "verification_tier": "tier2_boundary_swept",
         "ubo_equity_qualifying_count": 2,
+        "transfer_information_level": "full",
         "travel_rule_triggered": true,
         "pep_mandatory_senior_mgmt_approval": false,
         "pep_edd_mode": "risk_based_domestic_or_intl_org_pep",
@@ -216,6 +224,44 @@
         "max_unlicensed_va_fine_cents": 500000000,
         "max_unlicensed_va_imprisonment_months": 84,
         "min_record_retention_years": 5
+      }
+    },
+    {
+      "id": "amlo_synth_07_va_basic_information_below_cdd_floor",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap615_amlo_eval",
+      "input": {
+        "assessment_date": "2023-06-01",
+        "institution_type": "sfc_vatp",
+        "customer_type": "individual",
+        "transaction_kind": "va_transfer",
+        "transaction_amount_cents": 799999,
+        "is_occasional_transaction": true
+      },
+      "expect": {
+        "occasional_cdd_floor_cents": 800000,
+        "full_cdd_triggered": false,
+        "transfer_information_level": "basic",
+        "travel_rule_triggered": true
+      }
+    },
+    {
+      "id": "amlo_synth_08_licensed_vasp_other_occasional_at_8k",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap615_amlo_eval",
+      "input": {
+        "assessment_date": "2023-06-01",
+        "institution_type": "sfc_vatp",
+        "customer_type": "individual",
+        "transaction_kind": "standard_occasional",
+        "transaction_amount_cents": 800000,
+        "is_occasional_transaction": true
+      },
+      "expect": {
+        "occasional_cdd_floor_cents": 800000,
+        "full_cdd_triggered": true,
+        "transfer_information_level": "none",
+        "travel_rule_triggered": false
       }
     }
   ]

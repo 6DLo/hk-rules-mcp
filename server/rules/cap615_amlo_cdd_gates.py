@@ -22,6 +22,7 @@ VERIFICATION_TIER = "tier3_lean4_proved"
 LEAN_THEOREMS: tuple[str, ...] = (
     "HKRules.Rules.Cap615.AmloCddGates.cap615_ubo_strict_gt_2500_bps",
     "HKRules.Rules.Cap615.AmloCddGates.cap615_occasional_and_travel_rule_floors",
+    "HKRules.Rules.Cap615.AmloCddGates.cap615_occasional_cdd_thresholds",
     "HKRules.Rules.Cap615.AmloCddGates.cap615_former_pep_relief_cutoff_20230601",
     "HKRules.Rules.Cap615.AmloCddGates.cap615_digital_id_s9_cutoff_20230601",
     "HKRules.Rules.Cap615.AmloCddGates.cap615_retention_years_floor_five",
@@ -100,12 +101,14 @@ TOOLS: list[dict[str, Any]] = [
         "description": (
             "Evaluates Hong Kong Anti-Money Laundering and Counter-Terrorist Financing Ordinance "
             "(Cap. 615) Schedule 2 CDD and Part 5B virtual asset licensing gates across 2018-03-01, "
-            "2023-06-01 (Ord. No. 15 of 2022 VATP, s. 13A HK$8,000 VA Travel Rule, former-PEP s. 10(3) "
+            "2023-06-01 (Ord. No. 15 of 2022 VATP, s. 13A VA transfers, former-PEP s. 10(3) "
             "risk-based relief, and s. 9 recognized digital ID), and 2025-08-01 regimes. Enforces the "
             "strict >25% (>2,500 bps) corporate UBO rule with senior managing official fallback, "
-            "HK$120,000 standard occasional vs HK$8,000 wire/VA Travel Rule floors, 5-year s. 20 "
+            "HK$120,000 general occasional CDD threshold (HK$8,000 for wires and, from 2023-06-01, "
+            "VA transfers and other licensed VAS provider occasional transactions), 5-year s. 20 "
             "record-keeping floor, and opt-in Tier-2 step-down preview of the gazetted 2026-11-20 "
-            "Virtual Asset Services Legislation (Amendment) Bill 2026."
+            "Virtual Asset Services Legislation (Amendment) Bill 2026. Separately reports "
+            "transfer_information_level (none, basic or full). Both basic and full trigger the Travel Rule."
         ),
         "inputSchema": {
             "type": "object",
@@ -128,6 +131,7 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": list(INSTITUTION_TYPES),
                     "default": "hkma_ai",
+                    "description": "From 2023-06-01, sfc_vatp denotes a licensed VAS provider for Sch. 2 s. 3(1B).",
                 },
                 "customer_type": {
                     "type": "string",
@@ -169,6 +173,16 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": list(TRANSACTION_KINDS),
                     "default": "account_relationship",
+                    "description": (
+                        "Transfer levels assume an ordering financial institution and a single covered wire or "
+                        "s. 13A(1) VA transfer. Basic requires both parties' names and account numbers or unique "
+                        "references. Full adds originator identification from HK$8,000. Non-transfers and VA "
+                        "transfers before 2023-06-01 return none. "
+                        "Do not use for s. 12(2) exempt wires (both institutions acting on their own behalf or "
+                        "qualifying card payments) or s. 12(7) batches. The s. 12(6) domestic option to send only "
+                        "the originator account/reference and supply further details within 3 business days of a "
+                        "request is not modelled."
+                    ),
                 },
                 "transaction_amount_cents": {
                     "type": "integer",
@@ -225,9 +239,10 @@ def handle_hk_cap615_amlo_eval(arguments: dict[str, Any]) -> dict[str, Any]:
 
     facts = load_fact_json(FACT_FILE)
     ubo_gt_bps = int(facts["ubo_corporate_strict_gt_bps"])
-    std_occ_floor = int(facts["standard_occasional_cdd_floor_cents"])
-    wire_floor = int(facts["wire_transfer_cdd_and_travel_rule_floor_cents"])
-    va_floor = int(facts["va_transfer_s13a_floor_cents"])
+    std_occ_floor = facts["standard_occasional_cdd_floor_cents"]
+    transfer_cdd_floor = facts["transfer_cdd_floor_cents"]
+    vasp_occ_floor = facts["licensed_vas_provider_occasional_cdd_floor_cents"]
+    full_info_floor = facts["full_transfer_information_floor_cents"]
     min_ret_floor = int(facts["min_record_retention_years"])
     vatp_cap = int(facts["sfc_vatp_min_paid_up_capital_cents"])
     bill_custodian_cap = int(facts["va_bill_2026_non_ai_custodian_paid_up_cents"])
@@ -291,20 +306,20 @@ def handle_hk_cap615_amlo_eval(arguments: dict[str, Any]) -> dict[str, Any]:
         ubo_smo_fallback = False
         ubo_satisfied = (ubo_eq_cnt > 0) or (controlling_cnt > 0)
 
-    if tx_kind == "wire_transfer":
-        occ_floor_cents = wire_floor
-    elif tx_kind == "va_transfer":
-        occ_floor_cents = va_floor if post_2023 else std_occ_floor
+    covered_transfer = tx_kind == "wire_transfer" or (post_2023 and tx_kind == "va_transfer")
+    if covered_transfer:
+        occ_floor_cents = transfer_cdd_floor
+    elif post_2023 and institution_type == "sfc_vatp" and tx_kind == "standard_occasional":
+        occ_floor_cents = vasp_occ_floor  # Sch. 2 s. 3(1B)
     else:
         occ_floor_cents = std_occ_floor
 
     full_cdd_triggered = (tx_amount_cents >= occ_floor_cents) if is_occasional else True
-    if tx_kind == "wire_transfer":
-        travel_rule_triggered = tx_amount_cents >= wire_floor
-    elif tx_kind == "va_transfer":
-        travel_rule_triggered = post_2023 and (tx_amount_cents >= va_floor)
-    else:
-        travel_rule_triggered = False
+
+    # Sch. 2 ss. 12(3A), (5) and 13A(3)-(4) reduce the information below HK$8,000.
+    transfer_information_level = "none"
+    if covered_transfer:
+        transfer_information_level = "full" if tx_amount_cents >= full_info_floor else "basic"
 
     if pep_category == "none":
         pep_approval = False
@@ -401,7 +416,8 @@ def handle_hk_cap615_amlo_eval(arguments: dict[str, Any]) -> dict[str, Any]:
         "s13a_va_travel_rule_in_force": post_2023,
         "occasional_cdd_floor_cents": occ_floor_cents,
         "full_cdd_triggered": full_cdd_triggered,
-        "travel_rule_triggered": travel_rule_triggered,
+        "transfer_information_level": transfer_information_level,
+        "travel_rule_triggered": transfer_information_level != "none",
         "pep_mandatory_senior_mgmt_approval": pep_approval,
         "pep_edd_mode": pep_mode,
         "remote_s9_additional_measures_required": remote_s9_req,

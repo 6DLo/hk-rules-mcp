@@ -78,8 +78,9 @@ TOOLS: list[dict[str, Any]] = [
             "5-year AMLO floor), FinCEN CTA BOI foreign-only reporting (2025-03-21 IFR announcement / "
             "2025-03-26 FR effective 90 FR 13688 / 2026-08-14 final rule 91 FR 52508, excluding US-person "
             "beneficial owners), OFAC 50% Rule (>=5,000 bps aggregate SDN ownership blocking with separate "
-            "SDN control risk flag vs HK UN-only Cap. 537 / 575 freezes), HK$8,000 vs US$3,000 Travel Rule "
-            "floors, and opt-in FinCEN 2026-11-19 CDD NPRM preview."
+            "SDN control risk flag vs HK UN-only Cap. 537 / 575 freezes), and opt-in FinCEN 2026-11-19 CDD "
+            "NPRM preview. Reports hk_transfer_information_level (basic below HK$8,000, full from HK$8,000 "
+            "for covered transfers) separately from the US$3,000 Travel Rule threshold."
         ),
         "inputSchema": {
             "type": "object",
@@ -432,7 +433,7 @@ def handle_hk_corridor_aml_sanctions_eval(arguments: dict[str, Any]) -> dict[str
     )
     usd_prohibited = has_us_nexus and (us_ofac_blocked or (sdn_controls and block_on_ctrl_policy))
 
-    hk_travel = bool(hk_res["travel_rule_triggered"])
+    hk_travel = hk_res["travel_rule_triggered"]
     us_travel = (
         has_us_nexus
         and (tx_kind in WIRE_TRANSACTION_KINDS)
@@ -488,6 +489,7 @@ def handle_hk_corridor_aml_sanctions_eval(arguments: dict[str, Any]) -> dict[str
         "us_ofac_sdn_control_flag": sdn_controls,
         "us_ofac_sdn_control_risk_warning": us_sdn_control_warning,
         "usd_correspondent_prohibited": usd_prohibited,
+        "hk_transfer_information_level": hk_res["transfer_information_level"],
         "hk_travel_rule_triggered": hk_travel,
         "us_travel_rule_triggered": us_travel,
         "reconciled_travel_rule_required": reconciled_travel,

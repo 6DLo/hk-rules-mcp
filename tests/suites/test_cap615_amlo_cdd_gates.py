@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +35,7 @@ PARITY_KEYS: tuple[str, ...] = (
     "s13a_va_travel_rule_in_force",
     "occasional_cdd_floor_cents",
     "full_cdd_triggered",
+    "transfer_information_level",
     "travel_rule_triggered",
     "pep_mandatory_senior_mgmt_approval",
     "pep_edd_mode",
@@ -86,14 +88,14 @@ def _resolve_lean_bin() -> Path | None:
 def test_cap615_worked_vectors() -> None:
     suite = json.loads(VECTORS_PATH.read_text(encoding="utf-8"))
     vectors = suite["vectors"]
-    assert len(vectors) == 6
+    assert len(vectors) == 8
     for vec in vectors:
         res = execute_tool(vec["tool"], vec["input"])
         for k, expected_val in vec["expect"].items():
             assert res[k] == expected_val, f"{vec['id']}: field {k!r} got {res[k]!r}, expected {expected_val!r}"
 
 
-def test_cap615_ubo_strict_gt_2500_bps_and_occasionals_boundary_sweep() -> None:
+def test_cap615_ubo_strict_gt_2500_bps_boundary_sweep() -> None:
     for bps, expected_cnt, expected_fallback in (
         (2499, 0, True),
         (2500, 0, True),
@@ -112,27 +114,67 @@ def test_cap615_ubo_strict_gt_2500_bps_and_occasionals_boundary_sweep() -> None:
         assert res["ubo_senior_managing_official_fallback_applied"] is expected_fallback
         assert res["ubo_verification_satisfied"] is (expected_cnt > 0)
 
-    for tx_kind, floor in (
-        ("standard_occasional", 12_000_000),
-        ("wire_transfer", 800_000),
-        ("va_transfer", 800_000),
+
+def _sch2_boundary_cases() -> Iterator[tuple[dict[str, Any], int, str]]:
+    # Independent Sch. 2 s. 3 CDD floors and ss. 12, 13A information duties.
+    for date, institution, kind, floor, covered in (
+        ("2023-05-31", "hkma_ai", "wire_transfer", 800_000, True),
+        ("2023-06-01", "hkma_ai", "wire_transfer", 800_000, True),
+        ("2023-05-31", "sfc_vatp", "va_transfer", 12_000_000, False),
+        ("2023-06-01", "sfc_vatp", "va_transfer", 800_000, True),
+        ("2026-12-19", "hkma_ai", "va_transfer", 800_000, True),
+        ("2023-05-31", "sfc_vatp", "standard_occasional", 12_000_000, False),
+        ("2023-06-01", "sfc_vatp", "standard_occasional", 800_000, False),
+        ("2026-12-19", "sfc_vatp", "standard_occasional", 800_000, False),
+        ("2026-12-19", "hkma_ai", "standard_occasional", 12_000_000, False),
+        ("2026-12-19", "sfc_lc", "standard_occasional", 12_000_000, False),
     ):
-        for amt, expected_trig in ((floor - 1, False), (floor, True), (floor + 1, True)):
-            res = execute_tool(
-                "hk_cap615_amlo_eval",
-                {
-                    "assessment_date": "2026-06-01",
-                    "customer_type": "individual",
-                    "transaction_kind": tx_kind,
-                    "transaction_amount_cents": amt,
-                    "is_occasional_transaction": True,
-                },
-            )
-            assert res["full_cdd_triggered"] is expected_trig
-            if tx_kind in ("wire_transfer", "va_transfer"):
-                assert res["travel_rule_triggered"] is expected_trig
-            else:
-                assert res["travel_rule_triggered"] is False
+        for amount, transfer_level in (
+            (799_999, "basic"), (800_000, "full"), (800_001, "full"),
+            (11_999_999, "full"), (12_000_000, "full"), (12_000_001, "full"),
+        ):
+            case = {
+                "assessment_date": date,
+                "institution_type": institution,
+                "customer_type": "individual",
+                "equity_holders_bps": [],
+                "controlling_natural_person_count": 0,
+                "has_senior_managing_official_verified": False,
+                "pep_category": "none",
+                "pep_residual_risk_high": False,
+                "onboarding_channel": "in_person",
+                "transaction_kind": kind,
+                "transaction_amount_cents": amount,
+                "is_occasional_transaction": True,
+                "va_service_activity": "none",
+                "authority_written_retention_years": 0,
+            }
+            yield case, floor, transfer_level if covered else "none"
+
+
+def test_cap615_occasional_cdd_and_transfer_information_boundaries() -> None:
+    for case, floor, level in _sch2_boundary_cases():
+        res = execute_tool("hk_cap615_amlo_eval", case)
+        assert res["occasional_cdd_floor_cents"] == floor, case
+        assert res["full_cdd_triggered"] is (case["transaction_amount_cents"] >= floor), case
+        assert res["transfer_information_level"] == level, case
+        assert res["travel_rule_triggered"] is (level != "none"), case
+
+
+def test_cap615_non_occasional_transfer_still_uses_per_transfer_amount() -> None:
+    for kind in ("wire_transfer", "va_transfer"):
+        res = execute_tool(
+            "hk_cap615_amlo_eval",
+            {
+                "assessment_date": "2023-06-01",
+                "transaction_kind": kind,
+                "transaction_amount_cents": 799_999,
+                "is_occasional_transaction": False,
+            },
+        )
+        assert res["full_cdd_triggered"] is True
+        assert res["transfer_information_level"] == "basic"
+        assert res["travel_rule_triggered"] is True
 
 
 def test_cap615_va_transitional_window_boundary_sweep() -> None:
@@ -164,7 +206,7 @@ def test_cap615_tier_step_down_honesty_and_theorem_classification() -> None:
         },
     )
     assert enacted["verification_tier"] == "tier3_lean4_proved"
-    assert len(enacted["lean_theorems"]) == 5
+    assert len(enacted["lean_theorems"]) == 6
     assert all(v == GENERAL_PROPERTY for v in enacted["lean_theorem_kinds"].values())
     assert "verification_scope_note" not in enacted
 
@@ -229,6 +271,8 @@ def test_cap615_regime_diff_via_compare_and_sop_audit_draft() -> None:
     assert s1["remote_s9_additional_measures_required"] is False
     assert s0["travel_rule_triggered"] is False
     assert s1["travel_rule_triggered"] is True
+    assert s0["transfer_information_level"] == "none"
+    assert s1["transfer_information_level"] == "full"
 
     audit_res = execute_tool(
         "hk_rules_audit_draft",
@@ -372,6 +416,7 @@ def test_cap615_python_vs_lean_cli_differential_parity() -> None:
         },
     ]
 
+    cases.extend(case for case, _, _ in _sch2_boundary_cases())
     for case in cases:
         py_res = execute_tool("hk_cap615_amlo_eval", case)
         holders_csv = ",".join(str(x) for x in case["equity_holders_bps"]) if case["equity_holders_bps"] else "none"
@@ -396,4 +441,4 @@ def test_cap615_python_vs_lean_cli_differential_parity() -> None:
         proc = subprocess.run(cli_args, check=True, text=True, capture_output=True, timeout=10)
         ln_res = json.loads(proc.stdout)
         for k in PARITY_KEYS:
-            assert py_res[k] == ln_res[k], f"{case['assessment_date']} {k}: py={py_res[k]!r} lean={ln_res[k]!r}"
+            assert py_res[k] == ln_res[k], f"{case} {k}: py={py_res[k]!r} lean={ln_res[k]!r}"

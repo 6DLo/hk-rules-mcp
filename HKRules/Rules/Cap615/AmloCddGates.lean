@@ -1,8 +1,8 @@
 /-
   HKRules.Rules.Cap615.AmloCddGates
   Clean-room formalization of Hong Kong Anti-Money Laundering and Counter-Terrorist
-  Financing Ordinance (Cap. 615) Schedule 2 CDD, Strict >25% UBO, HK$8,000 Wire / s. 13A
-  VA Travel Rule, 2023-06-01 Former-PEP & Digital-ID Cutoffs, 5-Year Record-Keeping Floor,
+  Financing Ordinance (Cap. 615) Schedule 2 CDD, Strict >25% UBO, Wire and VA Transfer
+  Information, 2023-06-01 Former-PEP & Digital-ID Cutoffs, 5-Year Record-Keeping Floor,
   and Enacted Part 5B VATP Licensing Gates (mirroring `server/rules/cap615_amlo_cdd_gates.py`).
 -/
 
@@ -52,7 +52,13 @@ def cutoffCap656Stablecoin2025_08_01Key : Nat :=
 def standardOccasionalFloorCents : Cents :=
   12_000_000
 
-def travelRuleFloorCents : Cents :=
+def transferCddFloorCents : Cents :=
+  800_000
+
+def licensedVasProviderOccasionalCddFloorCents : Cents :=
+  800_000
+
+def fullTransferInformationFloorCents : Cents :=
   800_000
 
 def vatpMinPaidUpCapitalCents : Cents :=
@@ -232,21 +238,37 @@ def sumBps : List Nat → Nat
   | [] => 0
   | b :: bs => b + sumBps bs
 
-/-- Occasional transaction CDD threshold in HKD cents (`Sch. 2 s. 3`). -/
-def occasionalCddFloorCents (txKind : TransactionKind) (post2023 : Bool) : Cents :=
+/-- Single transfers by an ordering institution, outside Sch. 2 s. 12(2), (6) and (7). -/
+def isCoveredTransfer (txKind : TransactionKind) (post2023 : Bool) : Bool :=
   match txKind with
-  | .wireTransfer => travelRuleFloorCents
-  | .vaTransfer => if post2023 then travelRuleFloorCents else standardOccasionalFloorCents
-  | .standardOccasional => standardOccasionalFloorCents
-  | .accountRelationship => standardOccasionalFloorCents
+  | .wireTransfer => true
+  | .vaTransfer => post2023
+  | .standardOccasional | .accountRelationship => false
 
-/-- Whether Schedule 2 s. 12 wire or s. 13A VA Travel Rule applies and triggers. -/
-def evalTravelRuleTriggered (txKind : TransactionKind) (post2023 : Bool) (amountCents : Cents) : Bool :=
-  match txKind with
-  | .wireTransfer => decide (amountCents ≥ travelRuleFloorCents)
-  | .vaTransfer => post2023 && decide (amountCents ≥ travelRuleFloorCents)
-  | .standardOccasional => false
-  | .accountRelationship => false
+/-- Sch. 2 s. 3(1)(b), (1A) and (1B), in HKD cents. -/
+def occasionalCddFloorCents (txKind : TransactionKind) (inst : InstitutionType) (post2023 : Bool) : Cents :=
+  if isCoveredTransfer txKind post2023 then transferCddFloorCents
+  else if post2023 && inst == .sfcVatp && txKind == .standardOccasional then
+    licensedVasProviderOccasionalCddFloorCents
+  else standardOccasionalFloorCents
+
+inductive TransferInformationLevel where
+  | none
+  | basic
+  | full
+  deriving Repr, DecidableEq
+
+def TransferInformationLevel.toSlug : TransferInformationLevel → String
+  | .none => "none"
+  | .basic => "basic"
+  | .full => "full"
+
+/-- Sch. 2 ss. 12(3A), (5) and 13A(3)-(4) require basic information even below HK$8,000. -/
+def transferInformationLevel (txKind : TransactionKind) (post2023 : Bool)
+    (amountCents : Cents) : TransferInformationLevel :=
+  if isCoveredTransfer txKind post2023 then
+    if amountCents ≥ fullTransferInformationFloorCents then .full else .basic
+  else .none
 
 /-- Mandatory Schedule 2 s. 10 senior-management approval gate for PEPs. -/
 def evalPepMandatorySeniorApproval (pep : PepCategory) (post2023 : Bool) (residualHigh : Bool) : Bool :=
@@ -317,6 +339,7 @@ structure Cap615Result where
   s13aVaTravelRuleInForce : Bool
   occasionalCddFloorCents : Cents
   fullCddTriggered : Bool
+  transferInformationLevel : TransferInformationLevel
   travelRuleTriggered : Bool
   pepMandatorySeniorMgmtApproval : Bool
   pepEddMode : String
@@ -373,13 +396,13 @@ def evalCap615Enacted (inp : Cap615Input) : Cap615Result :=
       decide (eqCount > 0 || inp.controllingNaturalPersonCount > 0) || inp.hasSeniorManagingOfficialVerified
     | .trust =>
       decide (eqCount > 0 || inp.controllingNaturalPersonCount > 0)
-  let floorCents := occasionalCddFloorCents inp.transactionKind post2023
+  let floorCents := occasionalCddFloorCents inp.transactionKind inp.institutionType post2023
   let fullCdd :=
     if inp.isOccasionalTransaction then
       decide (inp.transactionAmountCents ≥ floorCents)
     else
       true
-  let travelTrig := evalTravelRuleTriggered inp.transactionKind post2023 inp.transactionAmountCents
+  let infoLevel := transferInformationLevel inp.transactionKind post2023 inp.transactionAmountCents
   let pepApproval := evalPepMandatorySeniorApproval inp.pepCategory post2023 inp.pepResidualRiskHigh
   let pepMode := evalPepEddMode inp.pepCategory post2023 inp.pepResidualRiskHigh
   let remoteS9 := evalRemoteS9MeasuresRequired inp.onboardingChannel post2023
@@ -408,7 +431,8 @@ def evalCap615Enacted (inp : Cap615Input) : Cap615Result :=
     s13aVaTravelRuleInForce := post2023
     occasionalCddFloorCents := floorCents
     fullCddTriggered := fullCdd
-    travelRuleTriggered := travelTrig
+    transferInformationLevel := infoLevel
+    travelRuleTriggered := infoLevel != .none
     pepMandatorySeniorMgmtApproval := pepApproval
     pepEddMode := pepMode
     remoteS9AdditionalMeasuresRequired := remoteS9
@@ -447,23 +471,39 @@ theorem cap615_ubo_strict_gt_2500_bps
       simp [isQualifyingUboHoldingBps, uboStrictGtThresholdBps]; omega
     simp [countQualifyingUboHolders, hfa, hfb, hfc, hfd]
 
-/--
-  Theorem 2 (`cap615_occasional_and_travel_rule_floors`):
-  Schedule 2 ss. 3, 12, and 13A enforce exact `HK$8,000` (`800,000` cents) inclusive floors on
-  wire transfers and post-`2023-06-01` VA transfers, while standard occasional transactions require
-  at least `HK$120,000` (`12,000,000` cents).
--/
-theorem cap615_occasional_and_travel_rule_floors
-    (amountCents : Cents) :
-    (evalTravelRuleTriggered .wireTransfer false amountCents = true ↔ amountCents ≥ 800_000) ∧
-    (evalTravelRuleTriggered .vaTransfer true amountCents = true ↔ amountCents ≥ 800_000) ∧
-    (evalTravelRuleTriggered .vaTransfer false amountCents = false) ∧
-    (occasionalCddFloorCents .standardOccasional true = 12_000_000) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · simp [evalTravelRuleTriggered, travelRuleFloorCents]
-  · simp [evalTravelRuleTriggered, travelRuleFloorCents]
-  · simp [evalTravelRuleTriggered]
-  · rfl
+/-- Theorem 2a. Covered transfers always trigger the Travel Rule. HK$8,000 selects full information
+    and is the occasional CDD floor, independently of whether the transfer is occasional. -/
+theorem cap615_occasional_and_travel_rule_floors (inp : Cap615Input) :
+    let r := evalCap615Enacted inp
+    let covered := inp.transactionKind = .wireTransfer ∨
+      (inp.transactionKind = .vaTransfer ∧ inp.assessmentDate.toKey ≥ 20230601)
+    (r.travelRuleTriggered = true ↔ covered) ∧
+    (r.transferInformationLevel = .none ↔ ¬covered) ∧
+    (r.transferInformationLevel = .basic ↔ covered ∧ inp.transactionAmountCents < 800_000) ∧
+    (r.transferInformationLevel = .full ↔ covered ∧ inp.transactionAmountCents ≥ 800_000) ∧
+    (covered → r.occasionalCddFloorCents = 800_000) := by
+  cases hk : inp.transactionKind <;>
+    by_cases hd : inp.assessmentDate.toKey ≥ 20230601 <;>
+    by_cases ha : inp.transactionAmountCents ≥ 800_000 <;>
+    simp [evalCap615Enacted, transferInformationLevel, occasionalCddFloorCents, isCoveredTransfer,
+      cutoffVatpPep2023_06_01Key, fullTransferInformationFloorCents, transferCddFloorCents, hk, hd, ha] <;>
+    exact Nat.lt_of_not_ge ha
+
+/-- Theorem 2b. Sch. 2 s. 3 applies the lower occasional CDD floor to licensed VAS providers'
+    other occasional transactions from 2023-06-01, even without a transfer. -/
+theorem cap615_occasional_cdd_thresholds (inp : Cap615Input) :
+    let r := evalCap615Enacted inp
+    let floor := if inp.transactionKind = .wireTransfer ∨
+        (inp.assessmentDate.toKey ≥ 20230601 ∧ (inp.transactionKind = .vaTransfer ∨
+          (inp.transactionKind = .standardOccasional ∧ inp.institutionType = .sfcVatp)))
+      then 800_000 else 12_000_000
+    r.occasionalCddFloorCents = floor ∧
+    (r.fullCddTriggered = true ↔ inp.isOccasionalTransaction = false ∨ inp.transactionAmountCents ≥ floor) := by
+  cases hk : inp.transactionKind <;> cases ho : inp.isOccasionalTransaction <;>
+    by_cases hd : inp.assessmentDate.toKey ≥ 20230601 <;>
+    simp [evalCap615Enacted, occasionalCddFloorCents, isCoveredTransfer, cutoffVatpPep2023_06_01Key,
+      standardOccasionalFloorCents, transferCddFloorCents, licensedVasProviderOccasionalCddFloorCents,
+      hk, ho, hd]
 
 /--
   Theorem 3 (`cap615_former_pep_relief_cutoff_20230601`):
@@ -521,6 +561,7 @@ theorem cap615_retention_years_floor_five
 def cap615LeanTheorems : List String := [
   "HKRules.Rules.Cap615.AmloCddGates.cap615_ubo_strict_gt_2500_bps",
   "HKRules.Rules.Cap615.AmloCddGates.cap615_occasional_and_travel_rule_floors",
+  "HKRules.Rules.Cap615.AmloCddGates.cap615_occasional_cdd_thresholds",
   "HKRules.Rules.Cap615.AmloCddGates.cap615_former_pep_relief_cutoff_20230601",
   "HKRules.Rules.Cap615.AmloCddGates.cap615_digital_id_s9_cutoff_20230601",
   "HKRules.Rules.Cap615.AmloCddGates.cap615_retention_years_floor_five"
@@ -566,6 +607,7 @@ def renderCap615JsonReceipt (r : Cap615Result) : String :=
     ("s13a_va_travel_rule_in_force", jBool r.s13aVaTravelRuleInForce),
     ("occasional_cdd_floor_cents", jNat r.occasionalCddFloorCents),
     ("full_cdd_triggered", jBool r.fullCddTriggered),
+    ("transfer_information_level", jStr r.transferInformationLevel.toSlug),
     ("travel_rule_triggered", jBool r.travelRuleTriggered),
     ("pep_mandatory_senior_mgmt_approval", jBool r.pepMandatorySeniorMgmtApproval),
     ("pep_edd_mode", jStr r.pepEddMode),
