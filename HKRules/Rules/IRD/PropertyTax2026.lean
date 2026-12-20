@@ -117,12 +117,14 @@ structure PropertyTaxResult where
   standalonePropertyTaxHkd : String
   standaloneSalariesTaxCents : Cents
   standaloneSalariesTaxReductionCents : Cents
+  standaloneSalariesTaxPayableCents : Cents
   separateTotalTaxCents : Cents
   separateTotalTaxHkd : String
   paDeductibleMortgageInterestCents : Cents
   paTotalIncomeCents : Cents
   paProgressiveTaxCents : Cents
   paStandardRateTaxCents : Cents
+  paTaxBeforeReductionCents : Cents
   paTaxReductionCents : Cents
   personalAssessmentTotalTaxCents : Cents
   personalAssessmentTotalTaxHkd : String
@@ -194,8 +196,8 @@ def evalPropertyTax (inp : PropertyTaxInput) : PropertyTaxResult :=
   let (standaloneSalTaxCents, _, _) :=
     irdProgressiveAndStdTaxCents inp.salariesNetIncomeBeforeAllowancesCents resolvedAllowances
   let maxReduction := inp.yearOfAssessment.taxReductionMaxPerCaseCents
-  let separateTotalTaxCents :=
-    standalonePropTaxCents + evalTaxAfterReductionCents standaloneSalTaxCents maxReduction
+  let salPayableCents := evalTaxAfterReductionCents standaloneSalTaxCents maxReduction
+  let separateTotalTaxCents := standalonePropTaxCents + salPayableCents
   let paDeductibleInterestCents := min inp.rentalMortgageInterestCents navCents
   let paTotalIncomeCents :=
     inp.salariesNetIncomeBeforeAllowancesCents + (navCents - paDeductibleInterestCents)
@@ -233,12 +235,14 @@ def evalPropertyTax (inp : PropertyTaxInput) : PropertyTaxResult :=
     standalonePropertyTaxHkd := formatHKD standalonePropTaxCents
     standaloneSalariesTaxCents := standaloneSalTaxCents
     standaloneSalariesTaxReductionCents := evalOneOffReductionCents standaloneSalTaxCents maxReduction
+    standaloneSalariesTaxPayableCents := salPayableCents
     separateTotalTaxCents := separateTotalTaxCents
     separateTotalTaxHkd := formatHKD separateTotalTaxCents
     paDeductibleMortgageInterestCents := paDeductibleInterestCents
     paTotalIncomeCents := paTotalIncomeCents
     paProgressiveTaxCents := paProgCents
     paStandardRateTaxCents := paStdCents
+    paTaxBeforeReductionCents := paAssessedTaxCents
     paTaxReductionCents := evalOneOffReductionCents paAssessedTaxCents maxReduction
     personalAssessmentTotalTaxCents := paTotalTaxCents
     personalAssessmentTotalTaxHkd := formatHKD paTotalTaxCents
@@ -552,13 +556,19 @@ def evalPropertyTaxCli
     ("standalone_property_tax_cents", jNat r.standalonePropertyTaxCents),
     ("standalone_property_tax_hkd", jStr r.standalonePropertyTaxHkd),
     ("standalone_salaries_tax_cents", jNat r.standaloneSalariesTaxCents),
+    ("standalone_salaries_tax_before_reduction_cents", jNat r.standaloneSalariesTaxCents),
     ("standalone_salaries_tax_reduction_cents", jNat r.standaloneSalariesTaxReductionCents),
+    ("standalone_salaries_tax_payable_cents", jNat r.standaloneSalariesTaxPayableCents),
+    ("separate_total_tax_before_reduction_cents", jNat (r.standalonePropertyTaxCents + r.standaloneSalariesTaxCents)),
+    ("separate_total_tax_payable_cents", jNat r.separateTotalTaxCents),
     ("separate_total_tax_cents", jNat r.separateTotalTaxCents),
     ("separate_total_tax_hkd", jStr r.separateTotalTaxHkd),
     ("pa_deductible_mortgage_interest_cents", jNat r.paDeductibleMortgageInterestCents),
     ("pa_progressive_tax_cents", jNat r.paProgressiveTaxCents),
     ("pa_standard_rate_tax_cents", jNat r.paStandardRateTaxCents),
+    ("pa_tax_before_reduction_cents", jNat r.paTaxBeforeReductionCents),
     ("pa_tax_reduction_cents", jNat r.paTaxReductionCents),
+    ("pa_tax_payable_cents", jNat r.personalAssessmentTotalTaxCents),
     ("tax_reduction_maximum_per_case_cents", jNat r.yearOfAssessment.taxReductionMaxPerCaseCents),
     ("personal_assessment_total_tax_cents", jNat r.personalAssessmentTotalTaxCents),
     ("personal_assessment_total_tax_hkd", jStr r.personalAssessmentTotalTaxHkd),

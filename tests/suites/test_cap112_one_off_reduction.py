@@ -82,6 +82,29 @@ def test_property_tax_itself_is_never_reduced() -> None:
     assert res["separate_total_tax_cents"] == res["standalone_property_tax_cents"] == 2_160_000
 
 
+def test_unused_salaries_reduction_never_offsets_property_tax() -> None:
+    # HK$50,000 at 2% uses only HK$1,000 of the cap. NAV HK$144,000 is taxed at 15% in full.
+    res = execute_tool(
+        "hk_tax_eval",
+        {
+            "tax_type": "property",
+            "year_of_assessment": "2025/26",
+            "gross_rental_income_cents": 18_000_000,
+            "salaries_net_income_before_allowances_cents": 18_200_000,
+        },
+    )
+    assert res["standalone_salaries_tax_before_reduction_cents"] == res["standalone_salaries_tax_cents"] == 100_000
+    assert res["standalone_salaries_tax_reduction_cents"] == 100_000
+    assert res["standalone_salaries_tax_payable_cents"] == 0
+    assert res["separate_total_tax_before_reduction_cents"] == 2_260_000
+    assert res["standalone_property_tax_cents"] == 2_160_000
+    assert res["separate_total_tax_payable_cents"] == res["separate_total_tax_cents"] == 2_160_000
+    # PA aggregates the income first. HK$194,000 gives HK$9,000 + 14% of HK$44,000.
+    assert res["pa_tax_before_reduction_cents"] == 1_516_000
+    assert res["pa_tax_reduction_cents"] == 300_000
+    assert res["pa_tax_payable_cents"] == res["personal_assessment_total_tax_cents"] == 1_216_000
+
+
 def test_reduction_can_change_the_recommended_election() -> None:
     # Salaries HK$132,000 (no Salaries Tax after the allowance) and NAV HK$1,000,000. Property Tax is
     # HK$150,000; Personal Assessment is HK$152,000 before the reduction and HK$149,000 after it.

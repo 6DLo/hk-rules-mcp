@@ -1413,7 +1413,8 @@ def eval_property_tax(
     # The one-off reduction applies to Salaries Tax and to tax under Personal Assessment, never to Property Tax.
     reduction_max = _tax_reduction_max_per_case_cents(year_of_assessment)
     sal_reduction_cents = min(standalone_sal_tax_cents, reduction_max)
-    separate_total_cents = standalone_prop_tax_cents + (standalone_sal_tax_cents - sal_reduction_cents)
+    sal_payable_cents = standalone_sal_tax_cents - sal_reduction_cents
+    separate_total_cents = standalone_prop_tax_cents + sal_payable_cents
 
     pa_deductible_interest_cents = min(rental_mortgage_interest_cents, nav_cents)
     pa_total_income_cents = salaries_net_income_before_allowances_cents + (
@@ -1457,13 +1458,19 @@ def eval_property_tax(
         "standalone_property_tax_cents": standalone_prop_tax_cents,
         "standalone_property_tax_hkd": format_hkd(standalone_prop_tax_cents),
         "standalone_salaries_tax_cents": standalone_sal_tax_cents,
+        "standalone_salaries_tax_before_reduction_cents": standalone_sal_tax_cents,
         "standalone_salaries_tax_reduction_cents": sal_reduction_cents,
+        "standalone_salaries_tax_payable_cents": sal_payable_cents,
+        "separate_total_tax_before_reduction_cents": standalone_prop_tax_cents + standalone_sal_tax_cents,
+        "separate_total_tax_payable_cents": separate_total_cents,
         "separate_total_tax_cents": separate_total_cents,
         "separate_total_tax_hkd": format_hkd(separate_total_cents),
         "pa_deductible_mortgage_interest_cents": pa_deductible_interest_cents,
         "pa_progressive_tax_cents": pa_prog_cents,
         "pa_standard_rate_tax_cents": pa_std_cents,
+        "pa_tax_before_reduction_cents": pa_assessed_tax_cents,
         "pa_tax_reduction_cents": pa_reduction_cents,
+        "pa_tax_payable_cents": pa_total_tax_cents,
         "tax_reduction_maximum_per_case_cents": reduction_max,
         "personal_assessment_total_tax_cents": pa_total_tax_cents,
         "personal_assessment_total_tax_hkd": format_hkd(pa_total_tax_cents),
