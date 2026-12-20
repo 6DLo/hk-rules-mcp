@@ -1642,6 +1642,36 @@ def test_cap57_severance_lsp_python_vs_lean_parity() -> None:
             post_d=days if post else 0,
         )
         assert by_date["total_sp_lsp_cents"] == by_days["total_sp_lsp_cents"], (comm, term)
+        assert by_date["qualifying_service_met"] == by_days["qualifying_service_met"], (comm, term)
+    # Straddling qualifying-service boundaries across 1 May 2025 (365 pre vs 366 post leap service year)
+    for pt, comm, term, expected_qual in (
+        ("lsp", "2022-05-02", "2027-05-01", True),
+        ("lsp", "2023-02-28", "2028-02-27", True),
+        ("lsp", "2023-03-01", "2028-02-28", False),
+        ("lsp", "2023-03-01", "2028-02-29", True),
+        ("lsp", "2023-05-01", "2028-04-29", False),
+        ("sp", "2024-05-02", "2026-05-01", True),
+    ):
+        by_date = _assert_splsp(
+            payment_type=pt,
+            term_date=term,
+            comm_date=comm,
+            pre_wage=2_250_000,
+            term_wage=2_250_000,
+        )
+        by_days = _assert_splsp(
+            payment_type=pt,
+            term_date=term,
+            pre_wage=2_250_000,
+            term_wage=2_250_000,
+            pre_y=by_date["pre_transition_years"],
+            pre_d=by_date["pre_transition_days"],
+            post_y=by_date["post_transition_years"],
+            post_d=by_date["post_transition_days"],
+        )
+        assert by_date["qualifying_service_met"] is expected_qual, (pt, comm, term)
+        assert by_days["qualifying_service_met"] is expected_qual, (pt, comm, term)
+        assert by_date["total_sp_lsp_cents"] == by_days["total_sp_lsp_cents"], (pt, comm, term)
     # HK$390,000 ceiling clamping (26 years @ HK$22,500 * 2/3 = HK$390,000 exact)
     for pre_y, post_y in ((20, 5), (20, 6), (20, 8), (26, 2), (27, 2)):
         _assert_splsp(

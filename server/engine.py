@@ -943,6 +943,39 @@ def _incomplete_year_denom(end_exclusive: dt.date, days: int) -> int:
     return denom if denom in (SP_LSP_DAYS_PER_YEAR, SP_LSP_LEAP_DAYS_PER_YEAR) else SP_LSP_DAYS_PER_YEAR
 
 
+def _explicit_qualifying_service_met(
+    *,
+    term_key: int,
+    pre_y: int,
+    pre_d: int,
+    pre_denom: int,
+    post_y: int,
+    post_d: int,
+    post_denom: int,
+    req_years: int,
+) -> bool:
+    if pre_y >= 0 and post_y >= 0 and pre_y + post_y >= req_years:
+        return True
+    if (
+        term_key >= SP_LSP_TRANSITION_DATE_KEY
+        and pre_y >= 0
+        and post_y >= 0
+        and (pre_y > 0 or pre_d > 0)
+        and (post_y > 0 or post_d > 0)
+        and 0 <= pre_d <= SP_LSP_DAYS_PER_YEAR
+        and 0 <= post_d <= SP_LSP_DAYS_PER_YEAR
+    ):
+        transition_dt = dt.date(2025, 5, 1)
+        pre_anchor = transition_dt - dt.timedelta(days=pre_d)
+        pre_start = dt.date(pre_anchor.year - pre_y, pre_anchor.month, pre_anchor.day)
+        post_end_excl = _anniversary_date(transition_dt, post_y) + dt.timedelta(days=post_d)
+        total_y, _, _ = _split_service_years_days(pre_start, post_end_excl)
+        return total_y >= req_years
+    return (
+        (pre_y * pre_denom + pre_d) * post_denom + (post_y * post_denom + post_d) * pre_denom
+    ) >= (req_years * pre_denom * post_denom)
+
+
 def _tranche_sp_lsp_cents(
     monthly_wage_cents: int,
     years: int,
@@ -1033,9 +1066,16 @@ def eval_severance_lsp(
                 post_denom = SP_LSP_DAYS_PER_YEAR
         else:
             post_denom = _incomplete_year_denom(term_end_excl, post_d)
-        qualifying_service_met = (
-            (pre_y * pre_denom + pre_d) * post_denom + (post_y * post_denom + post_d) * pre_denom
-        ) >= (req_years * pre_denom * post_denom)
+        qualifying_service_met = _explicit_qualifying_service_met(
+            term_key=term_key,
+            pre_y=pre_y,
+            pre_d=pre_d,
+            pre_denom=pre_denom,
+            post_y=post_y,
+            post_d=post_d,
+            post_denom=post_denom,
+            req_years=req_years,
+        )
 
     if pre_y < 0 or post_y < 0:
         raise ValueError("Service years must be non-negative.")
