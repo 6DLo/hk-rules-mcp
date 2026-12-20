@@ -1007,6 +1007,32 @@
       ]
     },
     {
+      "id": "corridor_pi_ai_regd",
+      "pillar": "securities",
+      "cap": "Cap. 571D / SG SFA s.4A / US 17 CFR 230.506",
+      "effective": "2024-10-04",
+      "status": "live",
+      "tier": "Tier 2 · Boundary Swept",
+      "title_en": "HK + SG + US Cross-Border Private Placement & Investor Qualification Corridor",
+      "title_zh": "香港、新加坡及美國跨境私募配售與合格投資者門檻比對",
+      "summary_en": "Delegates HK leg to Tier-3 Cap. 571D / Cap. 32 Sch. 17 evaluator and evaluates Singapore SFA s.4A / Part 13 (MAS 2024-10-04 DPT cap & opt-in) plus US Reg D Rules 501(a) / 506(b)-(c).",
+      "summary_zh": "串接香港第 571D 章／附表 17 引擎，同步評估新加坡 SFA 第 4A 條（含 2024 年數碼代幣折減上限及選擇加入制）與美國 Reg D 第 501(a)／506 條豁免。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "deferred"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs conflate HK >= HK$8M liquid portfolio (0% home equity), SG > S$2M NPA (S$1M home cap, S$200k DPT cap, mandatory opt-in), and US > US$1M net worth (60-day cash-out refi clawback, Series 7/65/82).",
+      "trap_zh": "大模型常混淆香港 800 萬流動資產組合、新加坡 200 萬坡元淨個人資產（含自住物業及數碼代幣上限與選擇加入制）及美國 100 萬美元淨資產與持牌豁免。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap571D",
+      "mcp_tool": "hk_corridor_private_placement_eval",
+      "candidate_slugs": [
+        "hk_cross_border_placement_eval"
+      ]
+    },
+    {
       "id": "new_cies_2026",
       "pillar": "immigration",
       "cap": "New CIES",
