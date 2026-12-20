@@ -25,6 +25,7 @@ Welcome! If you know how a Hong Kong ordinance, tax deduction, regulatory thresh
    bash scripts/check.sh --fast
    ```
    *(Seeing skipped Lean parity tests during `bash scripts/check.sh --fast` is normal — CI runs the full Lean `4.36.0` kernel automatically on your PR.)*
+3. **Merge conflicts caused by merge order**: If your PR is marked *Ready for review* and falls behind `main` only because other PRs merged first, a maintainer may merge `main` into your branch (when *Allow edits by maintainers* is enabled) to resolve purely mechanical conflicts — for example registry lines in `tests/Checks.lean`, `server/lean_theorem_kinds.py`, or `roadmap.json`. Maintainers use a merge commit (never a rebase or force-push), run the full `bash scripts/check.sh`, and comment on the PR right away, so please `git pull` before pushing again. Draft PRs and conflicts that touch your logic are always left to you.
 
 ## 10-Minute Python Plugin Quickstart (4 Conflict-Free Files)
 
