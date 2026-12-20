@@ -40,6 +40,7 @@ import HKRules.Rules.Cap380.PwifExGratia
 import HKRules.Rules.HKMA.MortgageLtvDsr
 import HKRules.Rules.ImmD.NewCies2026
 import HKRules.Rules.Cap116.ProgressiveRates
+import HKRules.Rules.Cap615.AmloCddGates
 
 /-!
   Root library entrypoint importing every verified Hong Kong statutory module.

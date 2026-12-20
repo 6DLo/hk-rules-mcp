@@ -1,0 +1,426 @@
+"""Anti-Money Laundering and Counter-Terrorist Financing Ordinance (Cap. 615) Schedule 2 & Part 5B Gates (?packs=securities)."""
+
+from __future__ import annotations
+
+import datetime as dt
+from typing import Any
+
+from server.rules import (
+    fact_pin_for,
+    load_fact_json,
+    req_bool,
+    req_enum,
+    req_int,
+    req_iso_date,
+)
+
+PACK = "securities"
+FACT_FILE = "facts/cap615_amlo_cdd_gates.json"
+RULE_ID = "amlo.cap615.sch2_cdd_and_va_gates"
+VERIFICATION_TIER = "tier3_lean4_proved"
+
+LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap615.AmloCddGates.cap615_ubo_strict_gt_2500_bps",
+    "HKRules.Rules.Cap615.AmloCddGates.cap615_occasional_and_travel_rule_floors",
+    "HKRules.Rules.Cap615.AmloCddGates.cap615_former_pep_relief_cutoff_20230601",
+    "HKRules.Rules.Cap615.AmloCddGates.cap615_digital_id_s9_cutoff_20230601",
+    "HKRules.Rules.Cap615.AmloCddGates.cap615_retention_years_floor_five",
+)
+
+STATUTORY_CUTOFFS: dict[str, str] = {
+    "cap615_dnfbp_tcsp_commencement": "2018-03-01",
+    "cap615_vatp_pep_amendment_2022": "2023-06-01",
+    "cap656_stablecoin_amlo_consequential": "2025-08-01",
+}
+
+BPS_DENOMINATOR = 10_000
+MAX_EQUITY_HOLDERS = 32
+MAX_SAFE_CENTS = 10**15
+MAX_AUTHORITY_RETENTION_YEARS = 15
+
+MIN_DATE = dt.date(2018, 3, 1)
+CUTOFF_2023_06_01 = dt.date(2023, 6, 1)
+CUTOFF_2024_05_31 = dt.date(2024, 5, 31)
+CUTOFF_2025_08_01 = dt.date(2025, 8, 1)
+CUTOFF_2026_11_20 = dt.date(2026, 11, 20)
+
+REGULATORY_OVERLAYS = ("enacted_only", "va_bill_20261120_preview")
+INSTITUTION_TYPES = (
+    "hkma_ai",
+    "sfc_lc",
+    "sfc_vatp",
+    "customs_mso",
+    "cr_tcsp",
+    "hkma_svf",
+    "unlicensed_entity",
+)
+CUSTOMER_TYPES = ("individual", "corporation", "trust")
+PEP_CATEGORIES = (
+    "none",
+    "non_hk_pep",
+    "former_non_hk_pep",
+    "hk_domestic_pep",
+    "intl_org_pep",
+    "former_hk_or_intl_pep",
+)
+ONBOARDING_CHANNELS = ("in_person", "remote_recognized_digital_id", "remote_unrecognized_id")
+TRANSACTION_KINDS = ("account_relationship", "standard_occasional", "wire_transfer", "va_transfer")
+VA_SERVICE_ACTIVITIES = (
+    "none",
+    "vatp_exchange",
+    "va_dealing_otc",
+    "va_custody",
+    "va_advisory",
+    "va_management",
+)
+
+ALLOWED_INPUT_KEYS: frozenset[str] = frozenset(
+    {
+        "assessment_date",
+        "regulatory_overlay",
+        "institution_type",
+        "customer_type",
+        "equity_holders_bps",
+        "controlling_natural_person_count",
+        "has_senior_managing_official_verified",
+        "pep_category",
+        "pep_residual_risk_high",
+        "onboarding_channel",
+        "transaction_kind",
+        "transaction_amount_cents",
+        "is_occasional_transaction",
+        "va_service_activity",
+        "authority_written_retention_years",
+    }
+)
+
+TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "hk_cap615_amlo_eval",
+        "description": (
+            "Evaluates Hong Kong Anti-Money Laundering and Counter-Terrorist Financing Ordinance "
+            "(Cap. 615) Schedule 2 CDD and Part 5B virtual asset licensing gates across 2018-03-01, "
+            "2023-06-01 (Ord. No. 15 of 2022 VATP, s. 13A HK$8,000 VA Travel Rule, former-PEP s. 10(3) "
+            "risk-based relief, and s. 9 recognized digital ID), and 2025-08-01 regimes. Enforces the "
+            "strict >25% (>2,500 bps) corporate UBO rule with senior managing official fallback, "
+            "HK$120,000 standard occasional vs HK$8,000 wire/VA Travel Rule floors, 5-year s. 20 "
+            "record-keeping floor, and opt-in Tier-2 step-down preview of the gazetted 2026-11-20 "
+            "Virtual Asset Services Legislation (Amendment) Bill 2026."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "assessment_date": {
+                    "type": "string",
+                    "description": "Assessment date in YYYY-MM-DD format (must be >= 2018-03-01).",
+                },
+                "regulatory_overlay": {
+                    "type": "string",
+                    "enum": list(REGULATORY_OVERLAYS),
+                    "default": "enacted_only",
+                    "description": (
+                        "Select 'enacted_only' (Tier 3 Lean 4 proved) or 'va_bill_20261120_preview' "
+                        "(steps verification_tier down to Tier 2 for the gazetted 2026-11-20 VA Bill)."
+                    ),
+                },
+                "institution_type": {
+                    "type": "string",
+                    "enum": list(INSTITUTION_TYPES),
+                    "default": "hkma_ai",
+                },
+                "customer_type": {
+                    "type": "string",
+                    "enum": list(CUSTOMER_TYPES),
+                    "default": "corporation",
+                },
+                "equity_holders_bps": {
+                    "type": "array",
+                    "items": {"type": "integer", "minimum": 0, "maximum": BPS_DENOMINATOR},
+                    "maxItems": MAX_EQUITY_HOLDERS,
+                    "default": [],
+                    "description": "Direct/indirect natural-person equity holdings in basis points (10000 = 100%).",
+                },
+                "controlling_natural_person_count": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": MAX_EQUITY_HOLDERS,
+                    "default": 0,
+                },
+                "has_senior_managing_official_verified": {
+                    "type": "boolean",
+                    "default": False,
+                },
+                "pep_category": {
+                    "type": "string",
+                    "enum": list(PEP_CATEGORIES),
+                    "default": "none",
+                },
+                "pep_residual_risk_high": {
+                    "type": "boolean",
+                    "default": False,
+                },
+                "onboarding_channel": {
+                    "type": "string",
+                    "enum": list(ONBOARDING_CHANNELS),
+                    "default": "in_person",
+                },
+                "transaction_kind": {
+                    "type": "string",
+                    "enum": list(TRANSACTION_KINDS),
+                    "default": "account_relationship",
+                },
+                "transaction_amount_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": MAX_SAFE_CENTS,
+                    "default": 0,
+                },
+                "is_occasional_transaction": {
+                    "type": "boolean",
+                    "default": False,
+                },
+                "va_service_activity": {
+                    "type": "string",
+                    "enum": list(VA_SERVICE_ACTIVITIES),
+                    "default": "none",
+                },
+                "authority_written_retention_years": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": MAX_AUTHORITY_RETENTION_YEARS,
+                    "default": 0,
+                },
+            },
+            "required": ["assessment_date"],
+        },
+    }
+]
+
+
+def _req_bps_list(arguments: dict[str, Any], key: str) -> list[int]:
+    raw = arguments.get(key, [])
+    if not isinstance(raw, list):
+        raise ValueError(f"Field {key!r} must be an array of integers.")
+    if len(raw) > MAX_EQUITY_HOLDERS:
+        raise ValueError(f"Field {key!r} exceeds maxItems={MAX_EQUITY_HOLDERS}.")
+    out: list[int] = []
+    for idx, item in enumerate(raw):
+        if isinstance(item, bool) or not isinstance(item, int):
+            raise ValueError(f"Field '{key}[{idx}]' must be an exact integer.")
+        if item < 0 or item > BPS_DENOMINATOR:
+            raise ValueError(f"Field '{key}[{idx}]' must be in 0..{BPS_DENOMINATOR}.")
+        out.append(item)
+    if sum(out) > BPS_DENOMINATOR:
+        raise ValueError(f"Sum of {key!r} cannot exceed {BPS_DENOMINATOR} bps (100%).")
+    return out
+
+
+def handle_hk_cap615_amlo_eval(arguments: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(arguments, dict):
+        raise ValueError("Tool arguments must be a JSON object.")
+    unknown = sorted(set(arguments.keys()) - ALLOWED_INPUT_KEYS)
+    if unknown:
+        raise ValueError(f"Unknown input field(s) for hk_cap615_amlo_eval: {', '.join(unknown)}")
+
+    facts = load_fact_json(FACT_FILE)
+    ubo_gt_bps = int(facts["ubo_corporate_strict_gt_bps"])
+    std_occ_floor = int(facts["standard_occasional_cdd_floor_cents"])
+    wire_floor = int(facts["wire_transfer_cdd_and_travel_rule_floor_cents"])
+    va_floor = int(facts["va_transfer_s13a_floor_cents"])
+    min_ret_floor = int(facts["min_record_retention_years"])
+    vatp_cap = int(facts["sfc_vatp_min_paid_up_capital_cents"])
+    bill_custodian_cap = int(facts["va_bill_2026_non_ai_custodian_paid_up_cents"])
+    bill_other_va_cap = int(facts["va_bill_2026_non_ai_other_va_paid_up_cents"])
+    vatp_grace = int(facts["vatp_2023_transitional_grace_days"])
+    bill_grace = int(facts["va_bill_2026_transitional_grace_days"])
+    s53zrd_fine = int(facts["s53zrd_indictment_max_fine_cents"])
+    s53zrd_prison = int(facts["s53zrd_indictment_max_imprisonment_months"])
+
+    assess_dt = req_iso_date(arguments.get("assessment_date"), "assessment_date")
+    if assess_dt < MIN_DATE:
+        raise ValueError("Field 'assessment_date' must be >= 2018-03-01.")
+
+    regulatory_overlay = req_enum(arguments, "regulatory_overlay", REGULATORY_OVERLAYS, default="enacted_only")
+    if regulatory_overlay == "va_bill_20261120_preview" and assess_dt < CUTOFF_2026_11_20:
+        raise ValueError(
+            "regulatory_overlay 'va_bill_20261120_preview' requires assessment_date >= 2026-11-20 (Bill gazettal date)."
+        )
+
+    institution_type = req_enum(arguments, "institution_type", INSTITUTION_TYPES, default="hkma_ai")
+    customer_type = req_enum(arguments, "customer_type", CUSTOMER_TYPES, default="corporation")
+    equity_holders_bps = _req_bps_list(arguments, "equity_holders_bps")
+    if customer_type == "individual" and equity_holders_bps:
+        raise ValueError("Field 'equity_holders_bps' must be empty when customer_type is 'individual'.")
+
+    controlling_cnt = req_int(
+        arguments, "controlling_natural_person_count", default=0, min_val=0, max_val=MAX_EQUITY_HOLDERS
+    )
+    smo_verified = req_bool(arguments, "has_senior_managing_official_verified", default=False)
+    pep_category = req_enum(arguments, "pep_category", PEP_CATEGORIES, default="none")
+    pep_high = req_bool(arguments, "pep_residual_risk_high", default=False)
+    onboarding_channel = req_enum(arguments, "onboarding_channel", ONBOARDING_CHANNELS, default="in_person")
+    tx_kind = req_enum(arguments, "transaction_kind", TRANSACTION_KINDS, default="account_relationship")
+    tx_amount_cents = req_int(arguments, "transaction_amount_cents", default=0, min_val=0, max_val=MAX_SAFE_CENTS)
+    is_occasional = req_bool(arguments, "is_occasional_transaction", default=False)
+    if tx_kind == "account_relationship" and is_occasional:
+        raise ValueError("Field 'is_occasional_transaction' cannot be true when transaction_kind is 'account_relationship'.")
+    va_activity = req_enum(arguments, "va_service_activity", VA_SERVICE_ACTIVITIES, default="none")
+    ret_ext_years = req_int(
+        arguments, "authority_written_retention_years", default=0, min_val=0, max_val=MAX_AUTHORITY_RETENTION_YEARS
+    )
+
+    post_2023 = assess_dt >= CUTOFF_2023_06_01
+    if assess_dt >= CUTOFF_2025_08_01:
+        base_regime = "amlo_2025_cap656_stablecoin"
+    elif post_2023:
+        base_regime = "amlo_2023_vatp_non_hk_pep"
+    else:
+        base_regime = "amlo_2018_dnfbp_tcsp"
+
+    if customer_type == "individual":
+        ubo_eq_cnt = 0
+        ubo_smo_fallback = False
+        ubo_satisfied = True
+    elif customer_type == "corporation":
+        ubo_eq_cnt = sum(1 for b in equity_holders_bps if b > ubo_gt_bps)
+        ubo_smo_fallback = ubo_eq_cnt == 0 and controlling_cnt == 0
+        ubo_satisfied = (ubo_eq_cnt > 0) or (controlling_cnt > 0) or smo_verified
+    else:
+        ubo_eq_cnt = sum(1 for b in equity_holders_bps if b > ubo_gt_bps)
+        ubo_smo_fallback = False
+        ubo_satisfied = (ubo_eq_cnt > 0) or (controlling_cnt > 0)
+
+    if tx_kind == "wire_transfer":
+        occ_floor_cents = wire_floor
+    elif tx_kind == "va_transfer":
+        occ_floor_cents = va_floor if post_2023 else std_occ_floor
+    else:
+        occ_floor_cents = std_occ_floor
+
+    full_cdd_triggered = (tx_amount_cents >= occ_floor_cents) if is_occasional else True
+    if tx_kind == "wire_transfer":
+        travel_rule_triggered = tx_amount_cents >= wire_floor
+    elif tx_kind == "va_transfer":
+        travel_rule_triggered = post_2023 and (tx_amount_cents >= va_floor)
+    else:
+        travel_rule_triggered = False
+
+    if pep_category == "none":
+        pep_approval = False
+        pep_mode = "not_pep"
+    elif pep_category == "non_hk_pep":
+        pep_approval = True
+        pep_mode = "mandatory_s10_edd"
+    elif pep_category == "former_non_hk_pep":
+        if post_2023:
+            pep_approval = pep_high
+            pep_mode = "mandatory_s10_edd" if pep_high else "risk_based_former_pep_s10_3"
+        else:
+            pep_approval = True
+            pep_mode = "mandatory_s10_edd"
+    elif pep_category in ("hk_domestic_pep", "intl_org_pep"):
+        pep_approval = pep_high
+        pep_mode = "mandatory_s10_edd" if pep_high else "risk_based_domestic_or_intl_org_pep"
+    else:
+        pep_approval = pep_high
+        if pep_high:
+            pep_mode = "mandatory_s10_edd"
+        elif post_2023:
+            pep_mode = "risk_based_former_pep_s10_3"
+        else:
+            pep_mode = "risk_based_domestic_or_intl_org_pep"
+
+    if onboarding_channel == "in_person":
+        remote_s9_req = False
+    elif onboarding_channel == "remote_unrecognized_id":
+        remote_s9_req = True
+    else:
+        remote_s9_req = not post_2023
+
+    if va_activity == "none":
+        va_req = False
+        va_route = "not_applicable"
+        va_window_days = 0
+        va_min_cap = 0
+    elif va_activity == "vatp_exchange":
+        if post_2023:
+            va_req = True
+            va_route = "sfc_part5b_vatp_licence"
+            va_window_days = vatp_grace if assess_dt <= CUTOFF_2024_05_31 else 0
+            va_min_cap = vatp_cap
+        else:
+            va_req = False
+            va_route = "pre_2023_06_01_part5b_not_commenced"
+            va_window_days = 0
+            va_min_cap = 0
+    else:
+        if regulatory_overlay == "enacted_only":
+            va_req = False
+            va_route = "outside_enacted_part5b_vatp_scope"
+            va_window_days = 0
+            va_min_cap = 0
+        else:
+            va_req = True
+            va_window_days = bill_grace
+            if institution_type in ("hkma_ai", "hkma_svf"):
+                va_route = "ai_or_svf_registered_va_provider"
+                va_min_cap = 0
+            else:
+                va_route = "sfc_licensed_va_provider"
+                va_min_cap = bill_custodian_cap if va_activity == "va_custody" else bill_other_va_cap
+
+    max_fine = s53zrd_fine if va_req else 0
+    max_prison = s53zrd_prison if va_req else 0
+    min_ret_years = ret_ext_years if ret_ext_years >= min_ret_floor else min_ret_floor
+
+    if regulatory_overlay == "enacted_only":
+        regime_applied = base_regime
+        tier = VERIFICATION_TIER
+        theorems = list(LEAN_THEOREMS)
+    else:
+        regime_applied = f"{base_regime}+va_bill_20261120_preview"
+        tier = "tier2_boundary_swept"
+        theorems = []
+
+    res: dict[str, Any] = {
+        "ok": True,
+        "rule_id": RULE_ID,
+        "verification_tier": tier,
+        "lean_theorems": theorems,
+        "assessment_date": assess_dt.isoformat(),
+        "regulatory_overlay": regulatory_overlay,
+        "regime_applied": regime_applied,
+        "institution_type": institution_type,
+        "customer_type": customer_type,
+        "ubo_statutory_threshold_bps": ubo_gt_bps,
+        "ubo_threshold_is_strict_gt": True,
+        "ubo_equity_qualifying_count": ubo_eq_cnt,
+        "ubo_senior_managing_official_fallback_applied": ubo_smo_fallback,
+        "ubo_verification_satisfied": ubo_satisfied,
+        "s13a_va_travel_rule_in_force": post_2023,
+        "occasional_cdd_floor_cents": occ_floor_cents,
+        "full_cdd_triggered": full_cdd_triggered,
+        "travel_rule_triggered": travel_rule_triggered,
+        "pep_mandatory_senior_mgmt_approval": pep_approval,
+        "pep_edd_mode": pep_mode,
+        "remote_s9_additional_measures_required": remote_s9_req,
+        "va_authorization_required": va_req,
+        "va_authorization_route": va_route,
+        "va_bank_blanket_exemption_available": False,
+        "va_transitional_window_days": va_window_days,
+        "va_min_paid_up_capital_cents": va_min_cap,
+        "max_unlicensed_va_fine_cents": max_fine,
+        "max_unlicensed_va_imprisonment_months": max_prison,
+        "min_record_retention_years": min_ret_years,
+        "fact_provenance": [fact_pin_for(FACT_FILE)],
+    }
+    if regulatory_overlay != "enacted_only":
+        res["verification_scope_note"] = (
+            "Python-only Tier 2 preview: Virtual Asset Services Legislation (Amendment) Bill 2026 "
+            "(gazetted 2026-11-20) is pending LegCo enactment."
+        )
+    return res
+
+
+HANDLERS = {"hk_cap615_amlo_eval": handle_hk_cap615_amlo_eval}

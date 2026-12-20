@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap615_amlo_cdd_gates.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap615",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-19",
+  "sha256": "f3b8fd2c13302ec4e170b10b158189cece6d45a0e1238f53d50582e376dbc577",
+  "bytes": 1490
+}

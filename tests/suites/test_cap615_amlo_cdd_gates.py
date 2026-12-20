@@ -1,0 +1,378 @@
+"""Tests for Cap. 615 AMLO Schedule 2 CDD & Part 5B VA gates (`hk_cap615_amlo_eval`, Issue #197)."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from server.lean_theorem_kinds import GENERAL_PROPERTY
+from server.mcp_server import RATE_LIMITER, app, execute_tool
+
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+VECTORS_PATH = REPO_ROOT / "vectors" / "suites" / "cap615_amlo_cdd_gates.json"
+
+PARITY_KEYS: tuple[str, ...] = (
+    "rule_id",
+    "verification_tier",
+    "assessment_date",
+    "regulatory_overlay",
+    "regime_applied",
+    "institution_type",
+    "customer_type",
+    "ubo_statutory_threshold_bps",
+    "ubo_threshold_is_strict_gt",
+    "ubo_equity_qualifying_count",
+    "ubo_senior_managing_official_fallback_applied",
+    "ubo_verification_satisfied",
+    "s13a_va_travel_rule_in_force",
+    "occasional_cdd_floor_cents",
+    "full_cdd_triggered",
+    "travel_rule_triggered",
+    "pep_mandatory_senior_mgmt_approval",
+    "pep_edd_mode",
+    "remote_s9_additional_measures_required",
+    "va_authorization_required",
+    "va_authorization_route",
+    "va_bank_blanket_exemption_available",
+    "va_transitional_window_days",
+    "va_min_paid_up_capital_cents",
+    "max_unlicensed_va_fine_cents",
+    "max_unlicensed_va_imprisonment_months",
+    "min_record_retention_years",
+    "lean_theorems",
+)
+
+
+def _is_runnable_binary(p: Path) -> bool:
+    if not p.is_file():
+        return False
+    if sys.platform == "win32":
+        try:
+            with p.open("rb") as fh:
+                if fh.read(4) == b"\x7fELF":
+                    return False
+        except OSError:
+            return False
+    return True
+
+
+def _resolve_lean_bin() -> Path | None:
+    override = os.environ.get("HK_RULES_BIN", "").strip()
+    if override:
+        p = Path(override)
+        if _is_runnable_binary(p):
+            return p
+    if sys.platform == "win32":
+        exe_candidate = REPO_ROOT / ".lake" / "build" / "bin" / "hk-rules.exe"
+        if _is_runnable_binary(exe_candidate):
+            return exe_candidate
+    candidate = REPO_ROOT / ".lake" / "build" / "bin" / "hk-rules"
+    if _is_runnable_binary(candidate):
+        return candidate
+    if os.environ.get("HK_RULES_REQUIRE_LEAN") == "1":
+        raise FileNotFoundError(
+            f"Compiled Lean binary not found at {candidate}. Run `lake build` first."
+        )
+    return None
+
+
+def test_cap615_worked_vectors() -> None:
+    suite = json.loads(VECTORS_PATH.read_text(encoding="utf-8"))
+    vectors = suite["vectors"]
+    assert len(vectors) == 6
+    for vec in vectors:
+        res = execute_tool(vec["tool"], vec["input"])
+        for k, expected_val in vec["expect"].items():
+            assert res[k] == expected_val, f"{vec['id']}: field {k!r} got {res[k]!r}, expected {expected_val!r}"
+
+
+def test_cap615_ubo_strict_gt_2500_bps_and_occasionals_boundary_sweep() -> None:
+    for bps, expected_cnt, expected_fallback in (
+        (2499, 0, True),
+        (2500, 0, True),
+        (2501, 1, False),
+    ):
+        res = execute_tool(
+            "hk_cap615_amlo_eval",
+            {
+                "assessment_date": "2026-06-01",
+                "customer_type": "corporation",
+                "equity_holders_bps": [bps, 10_000 - bps if bps > 7500 else 2000],
+                "has_senior_managing_official_verified": False,
+            },
+        )
+        assert res["ubo_equity_qualifying_count"] == expected_cnt
+        assert res["ubo_senior_managing_official_fallback_applied"] is expected_fallback
+        assert res["ubo_verification_satisfied"] is (expected_cnt > 0)
+
+    for tx_kind, floor in (
+        ("standard_occasional", 12_000_000),
+        ("wire_transfer", 800_000),
+        ("va_transfer", 800_000),
+    ):
+        for amt, expected_trig in ((floor - 1, False), (floor, True), (floor + 1, True)):
+            res = execute_tool(
+                "hk_cap615_amlo_eval",
+                {
+                    "assessment_date": "2026-06-01",
+                    "customer_type": "individual",
+                    "transaction_kind": tx_kind,
+                    "transaction_amount_cents": amt,
+                    "is_occasional_transaction": True,
+                },
+            )
+            assert res["full_cdd_triggered"] is expected_trig
+            if tx_kind in ("wire_transfer", "va_transfer"):
+                assert res["travel_rule_triggered"] is expected_trig
+            else:
+                assert res["travel_rule_triggered"] is False
+
+
+def test_cap615_tier_step_down_honesty_and_theorem_classification() -> None:
+    enacted = execute_tool(
+        "hk_cap615_amlo_eval",
+        {
+            "assessment_date": "2026-12-19",
+            "regulatory_overlay": "enacted_only",
+            "institution_type": "hkma_ai",
+            "va_service_activity": "va_custody",
+        },
+    )
+    assert enacted["verification_tier"] == "tier3_lean4_proved"
+    assert len(enacted["lean_theorems"]) == 5
+    assert all(v == GENERAL_PROPERTY for v in enacted["lean_theorem_kinds"].values())
+    assert "verification_scope_note" not in enacted
+
+    preview = execute_tool(
+        "hk_cap615_amlo_eval",
+        {
+            "assessment_date": "2026-12-19",
+            "regulatory_overlay": "va_bill_20261120_preview",
+            "institution_type": "sfc_lc",
+            "va_service_activity": "va_custody",
+        },
+    )
+    assert preview["verification_tier"] == "tier2_boundary_swept"
+    assert preview["lean_theorems"] == []
+    assert "lean_theorem_kinds" not in preview
+    assert "Python-only" in preview["verification_scope_note"]
+    assert preview["va_authorization_route"] == "sfc_licensed_va_provider"
+    assert preview["va_min_paid_up_capital_cents"] == 1_000_000_000
+
+
+def test_cap615_regime_diff_via_compare_and_sop_audit_draft() -> None:
+    cmp_res = execute_tool(
+        "hk_rules_compare",
+        {
+            "scenarios": [
+                {
+                    "label": "pre_2023_amlo",
+                    "rule_id": "hk_cap615_amlo_eval",
+                    "arguments": {
+                        "assessment_date": "2023-05-31",
+                        "customer_type": "individual",
+                        "pep_category": "former_non_hk_pep",
+                        "pep_residual_risk_high": False,
+                        "onboarding_channel": "remote_recognized_digital_id",
+                        "transaction_kind": "va_transfer",
+                        "transaction_amount_cents": 800_000,
+                        "is_occasional_transaction": True,
+                    },
+                },
+                {
+                    "label": "post_2023_amlo",
+                    "rule_id": "hk_cap615_amlo_eval",
+                    "arguments": {
+                        "assessment_date": "2023-06-01",
+                        "customer_type": "individual",
+                        "pep_category": "former_non_hk_pep",
+                        "pep_residual_risk_high": False,
+                        "onboarding_channel": "remote_recognized_digital_id",
+                        "transaction_kind": "va_transfer",
+                        "transaction_amount_cents": 800_000,
+                        "is_occasional_transaction": True,
+                    },
+                },
+            ],
+        },
+    )
+    assert cmp_res["scenarios_compared"] == 2
+    s0, s1 = cmp_res["scenarios"][0]["receipt"], cmp_res["scenarios"][1]["receipt"]
+    assert s0["pep_mandatory_senior_mgmt_approval"] is True
+    assert s1["pep_mandatory_senior_mgmt_approval"] is False
+    assert s0["remote_s9_additional_measures_required"] is True
+    assert s1["remote_s9_additional_measures_required"] is False
+    assert s0["travel_rule_triggered"] is False
+    assert s1["travel_rule_triggered"] is True
+
+    audit_res = execute_tool(
+        "hk_rules_audit_draft",
+        {
+            "claims": [
+                {
+                    "claim_id": "stale_bank_sop_ubo_4_way_25pct",
+                    "rule_id": "hk_cap615_amlo_eval",
+                    "arguments": {
+                        "assessment_date": "2026-12-19",
+                        "customer_type": "corporation",
+                        "equity_holders_bps": [2500, 2500, 2500, 2500],
+                    },
+                    "asserted_field": "ubo_equity_qualifying_count",
+                    "claimed_value": 4,
+                },
+                {
+                    "claim_id": "correct_amlo_5yr_retention",
+                    "rule_id": "hk_cap615_amlo_eval",
+                    "arguments": {"assessment_date": "2026-12-19"},
+                    "asserted_field": "min_record_retention_years",
+                    "claimed_value": 5,
+                },
+            ]
+        },
+    )
+    assert audit_res["all_passed"] is False
+    assert audit_res["failed_count"] == 1
+    assert audit_res["passed_count"] == 1
+    assert audit_res["findings"][0]["status"] == "mismatch"
+    assert audit_res["findings"][0]["actual_value"] == 0
+    assert audit_res["findings"][1]["status"] == "pass"
+
+
+def test_cap615_http_422_validation() -> None:
+    RATE_LIMITER.configure(limit_rpm=300)
+    try:
+        client = TestClient(app)
+        ok_resp = client.post(
+            "/v1/eval/hk_cap615_amlo_eval",
+            json={"assessment_date": "2026-12-19", "equity_holders_bps": [2500, 2500]},
+        )
+        assert ok_resp.status_code == 200
+
+        bad_payloads: list[dict[str, Any]] = [
+            {},
+            {"assessment_date": "2018-02-28"},
+            {"assessment_date": "2026-11-19", "regulatory_overlay": "va_bill_20261120_preview"},
+            {"assessment_date": "2026-12-19", "unknown_field": 1},
+            {"assessment_date": "2026-12-19", "equity_holders_bps": [5000, 5001]},
+            {"assessment_date": "2026-12-19", "equity_holders_bps": [2500.5]},
+            {"assessment_date": "2026-12-19", "equity_holders_bps": [True]},
+            {"assessment_date": "2026-12-19", "customer_type": "individual", "equity_holders_bps": [3000]},
+            {
+                "assessment_date": "2026-12-19",
+                "transaction_kind": "account_relationship",
+                "is_occasional_transaction": True,
+            },
+            {"assessment_date": "2026-12-19", "authority_written_retention_years": 16},
+            {"assessment_date": "2026-12-19", "transaction_amount_cents": -1},
+        ]
+        for bad in bad_payloads:
+            resp = client.post("/v1/eval/hk_cap615_amlo_eval", json=bad)
+            assert resp.status_code == 422, f"Expected 422 for {bad!r}, got {resp.status_code}"
+    finally:
+        RATE_LIMITER.configure(limit_rpm=None)
+
+
+def test_cap615_python_vs_lean_cli_differential_parity() -> None:
+    lean_bin = _resolve_lean_bin()
+    if lean_bin is None:
+        pytest.skip("Lean binary not built (--fast mode)")
+
+    cases: list[dict[str, Any]] = [
+        {
+            "assessment_date": "2018-03-01",
+            "institution_type": "cr_tcsp",
+            "customer_type": "corporation",
+            "equity_holders_bps": [2500, 2500, 2500, 2500],
+            "controlling_natural_person_count": 0,
+            "has_senior_managing_official_verified": True,
+            "pep_category": "former_non_hk_pep",
+            "pep_residual_risk_high": False,
+            "onboarding_channel": "remote_recognized_digital_id",
+            "transaction_kind": "va_transfer",
+            "transaction_amount_cents": 800_000,
+            "is_occasional_transaction": True,
+            "va_service_activity": "vatp_exchange",
+            "authority_written_retention_years": 0,
+        },
+        {
+            "assessment_date": "2023-06-01",
+            "institution_type": "sfc_vatp",
+            "customer_type": "corporation",
+            "equity_holders_bps": [2501, 2499, 5000],
+            "controlling_natural_person_count": 0,
+            "has_senior_managing_official_verified": False,
+            "pep_category": "former_non_hk_pep",
+            "pep_residual_risk_high": False,
+            "onboarding_channel": "remote_recognized_digital_id",
+            "transaction_kind": "va_transfer",
+            "transaction_amount_cents": 800_000,
+            "is_occasional_transaction": True,
+            "va_service_activity": "vatp_exchange",
+            "authority_written_retention_years": 7,
+        },
+        {
+            "assessment_date": "2024-06-01",
+            "institution_type": "sfc_vatp",
+            "customer_type": "trust",
+            "equity_holders_bps": [2500, 2500],
+            "controlling_natural_person_count": 1,
+            "has_senior_managing_official_verified": False,
+            "pep_category": "hk_domestic_pep",
+            "pep_residual_risk_high": True,
+            "onboarding_channel": "remote_unrecognized_id",
+            "transaction_kind": "wire_transfer",
+            "transaction_amount_cents": 799_999,
+            "is_occasional_transaction": True,
+            "va_service_activity": "vatp_exchange",
+            "authority_written_retention_years": 3,
+        },
+        {
+            "assessment_date": "2026-12-19",
+            "institution_type": "hkma_ai",
+            "customer_type": "individual",
+            "equity_holders_bps": [],
+            "controlling_natural_person_count": 0,
+            "has_senior_managing_official_verified": False,
+            "pep_category": "non_hk_pep",
+            "pep_residual_risk_high": False,
+            "onboarding_channel": "in_person",
+            "transaction_kind": "standard_occasional",
+            "transaction_amount_cents": 12_000_000,
+            "is_occasional_transaction": True,
+            "va_service_activity": "va_custody",
+            "authority_written_retention_years": 10,
+        },
+    ]
+
+    for case in cases:
+        py_res = execute_tool("hk_cap615_amlo_eval", case)
+        holders_csv = ",".join(str(x) for x in case["equity_holders_bps"]) if case["equity_holders_bps"] else "none"
+        cli_args = [
+            str(lean_bin),
+            "cap615-amlo",
+            case["assessment_date"],
+            case["institution_type"],
+            case["customer_type"],
+            holders_csv,
+            str(case["controlling_natural_person_count"]),
+            "1" if case["has_senior_managing_official_verified"] else "0",
+            case["pep_category"],
+            "1" if case["pep_residual_risk_high"] else "0",
+            case["onboarding_channel"],
+            case["transaction_kind"],
+            str(case["transaction_amount_cents"]),
+            "1" if case["is_occasional_transaction"] else "0",
+            case["va_service_activity"],
+            str(case["authority_written_retention_years"]),
+        ]
+        proc = subprocess.run(cli_args, check=True, text=True, capture_output=True, timeout=10)
+        ln_res = json.loads(proc.stdout)
+        for k in PARITY_KEYS:
+            assert py_res[k] == ln_res[k], f"{case['assessment_date']} {k}: py={py_res[k]!r} lean={ln_res[k]!r}"

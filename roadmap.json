@@ -1975,6 +1975,32 @@
         "hk_construction_security_of_payment_eval",
         "hk_cispo_adjudication_eval"
       ]
+    },
+    {
+      "id": "cap615_amlo_cdd_gates",
+      "pillar": "public_gates",
+      "cap": "Cap. 615 Sch. 2 & Pt. 5B",
+      "effective": "2023-06-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
+      "title_en": "Cap. 615 AMLO Schedule 2 CDD, Strict >25% UBO, HK$8k Travel Rule, PEP/Digital-ID Cutoffs & Part 5B VA Gates",
+      "title_zh": "第 615 章《打擊洗錢及恐怖分子資金籌集條例》附表 2 盡職審查、逾 25% 實益擁有人、HK$8,000 轉帳規則及虛擬資產發牌門檻",
+      "summary_en": "Evaluates Cap. 615 Sch. 2 strict >25% corporate UBO (SMO fallback), HK$120k occasional vs HK$8k wire/s.13A VA Travel Rule floors, 2023-06-01 former-PEP & digital-ID cutoffs, 5y retention, and Part 5B / opt-in 2026 VA Bill preview.",
+      "summary_zh": "評估第 615 章附表 2 逾 25% 實益擁有人門檻、12 萬非經常交易與 8,000 元電匯／虛擬資產轉帳規則、2023 年 6 月前政治人物及認可數碼身份新制、5 年備存期及第 5B 部與 2026 年虛擬資產條例草案預覽。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs apply US FinCEN >=25% UBO rules instead of HK strict >25%, apply HK$120k to HK$8k wire/VA Travel Rule transfers, or miss 2023-06-01 former-PEP/digital-ID cutoffs and 2026 VA Bill AI registration.",
+      "trap_zh": "大模型常誤套美國 25% 含本數實益擁有人門檻、對 8,000 元電匯或虛擬資產轉帳誤用 12 萬門檻，或忽略 2023 年前政治人物與數碼身份放寬及 2026 年虛擬資產草案銀行註冊規定。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap615",
+      "mcp_tool": "hk_cap615_amlo_eval",
+      "candidate_slugs": [
+        "hk_amlo_cdd_eval"
+      ]
     }
   ]
 }
