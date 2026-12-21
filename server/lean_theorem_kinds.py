@@ -100,6 +100,7 @@ LEAN_THEOREM_KINDS: dict[str, str] = {
     "HKRules.Rules.Cap615.AmloCddGates.cap615_digital_id_s9_cutoff_20230601": GENERAL_PROPERTY,
     "HKRules.Rules.Cap615.AmloCddGates.cap615_former_pep_relief_cutoff_20230601": GENERAL_PROPERTY,
     "HKRules.Rules.Cap615.AmloCddGates.cap615_occasional_and_travel_rule_floors": GENERAL_PROPERTY,
+    "HKRules.Rules.Cap615.AmloCddGates.cap615_occasional_cdd_thresholds": GENERAL_PROPERTY,
     "HKRules.Rules.Cap615.AmloCddGates.cap615_retention_years_floor_five": GENERAL_PROPERTY,
     "HKRules.Rules.Cap615.AmloCddGates.cap615_ubo_strict_gt_2500_bps": GENERAL_PROPERTY,
     "HKRules.Rules.Cap622.AgmDeadline.addCalendarMonthsClamped_valid_gregorian_date": GENERAL_PROPERTY,

@@ -17,7 +17,7 @@ VECTORS_PATH = REPO_ROOT / "vectors" / "suites" / "corridor_hk_us_aml.json"
 def test_corridor_hk_us_aml_worked_vectors() -> None:
     suite = json.loads(VECTORS_PATH.read_text(encoding="utf-8"))
     vectors = suite["vectors"]
-    assert len(vectors) == 6
+    assert len(vectors) == 7
     for vec in vectors:
         res = execute_tool(vec["tool"], vec["input"])
         for k, expected_val in vec["expect"].items():
@@ -55,7 +55,7 @@ def test_corridor_ubo_retention_ofac_50pct_and_travel_rule_sweeps() -> None:
         assert res["usd_correspondent_prohibited"] is exp_blocked
         assert res["hk_domestic_un_freeze_triggered"] is False
 
-    # 3. US BSA US$3,000 (299999 / 300000 / 300001 USD cents) vs HK$8,000 Travel Rule
+    # 3. Basic HK information is required on both sides of the US$3,000 threshold.
     for usd_c, exp_us_tr in ((299_999, False), (300_000, True), (300_001, True)):
         res = execute_tool(
             "hk_corridor_aml_sanctions_eval",
@@ -70,9 +70,40 @@ def test_corridor_ubo_retention_ofac_50pct_and_travel_rule_sweeps() -> None:
             },
         )
         assert res["assessment_date"] == "2026-09-15"
-        assert res["hk_travel_rule_triggered"] is False
+        assert res["hk_domestic_receipt"]["full_cdd_triggered"] is False
+        assert res["hk_transfer_information_level"] == "basic"
+        assert res["hk_travel_rule_triggered"] is True
         assert res["us_travel_rule_triggered"] is exp_us_tr
-        assert res["reconciled_travel_rule_required"] is exp_us_tr
+        assert res["reconciled_travel_rule_required"] is True
+
+
+def test_corridor_transfer_information_at_va_commencement() -> None:
+    for date, kind, hkd_cents, usd_cents, level, us_required, combined in (
+        ("2023-05-31", "va_transfer", 799_999, 100_000, "none", False, False),
+        ("2023-05-31", "va_transfer", 2_340_000, 300_000, "none", True, True),
+        ("2023-06-01", "va_transfer", 799_999, 100_000, "basic", False, True),
+        ("2023-06-01", "va_transfer", 800_000, 100_000, "full", False, True),
+        ("2023-06-01", "standard_occasional", 800_000, 0, "none", False, False),
+    ):
+        res = execute_tool(
+            "hk_corridor_aml_sanctions_eval",
+            {
+                "hk": {
+                    "assessment_date": date,
+                    "institution_type": "sfc_vatp",
+                    "transaction_kind": kind,
+                    "transaction_amount_cents": hkd_cents,
+                    "is_occasional_transaction": True,
+                },
+                "us": {"assessment_date": date, "usd_amount_cents": usd_cents},
+            },
+        )
+        assert res["hk_transfer_information_level"] == res["hk_domestic_receipt"]["transfer_information_level"] == level
+        assert res["hk_travel_rule_triggered"] is (level != "none")
+        assert res["us_travel_rule_triggered"] is us_required
+        assert res["reconciled_travel_rule_required"] is combined
+        if kind == "standard_occasional":
+            assert res["hk_domestic_receipt"]["full_cdd_triggered"] is True
 
 
 def test_corridor_cta_date_cliffs_and_deadlines() -> None:
@@ -334,6 +365,8 @@ def test_corridor_un_gazetted_control_only_ofac_no_nexus_and_retention_over_10y(
     assert no_nexus["reconciled_retention_years"] == 5
     assert no_nexus["usd_correspondent_prohibited"] is False
     assert no_nexus["us_travel_rule_triggered"] is False
+    assert no_nexus["hk_transfer_information_level"] == "basic"
+    assert no_nexus["reconciled_travel_rule_required"] is True
     assert no_nexus["us_repeat_account_bo_cert_required"] is False
     assert no_nexus["us_submitted_owner_id_valid"] is True
     assert no_nexus["reconciled_material_trigger_refresh_required"] is False

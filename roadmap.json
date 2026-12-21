@@ -2059,10 +2059,10 @@
       "effective": "2023-06-01",
       "status": "live",
       "tier": "Tier 3 · Lean 4 Proved",
-      "title_en": "Cap. 615 AMLO Schedule 2 CDD, Strict >25% UBO, HK$8k Travel Rule, PEP/Digital-ID Cutoffs & Part 5B VA Gates",
-      "title_zh": "第 615 章《打擊洗錢及恐怖分子資金籌集條例》附表 2 盡職審查、逾 25% 實益擁有人、HK$8,000 轉帳規則及虛擬資產發牌門檻",
-      "summary_en": "Evaluates Cap. 615 Sch. 2 strict >25% corporate UBO (SMO fallback), HK$120k occasional vs HK$8k wire/s.13A VA Travel Rule floors, 2023-06-01 former-PEP & digital-ID cutoffs, 5y retention, and Part 5B / opt-in 2026 VA Bill preview.",
-      "summary_zh": "評估第 615 章附表 2 逾 25% 實益擁有人門檻、12 萬非經常交易與 8,000 元電匯／虛擬資產轉帳規則、2023 年 6 月前政治人物及認可數碼身份新制、5 年備存期及第 5B 部與 2026 年虛擬資產條例草案預覽。",
+      "title_en": "Cap. 615 AMLO Schedule 2 CDD, Strict >25% UBO, Transfer Information, PEP/Digital-ID Cutoffs & Part 5B VA Gates",
+      "title_zh": "第 615 章《打擊洗錢及恐怖分子資金籌集條例》附表 2 盡職審查、逾 25% 實益擁有人、轉帳資料及虛擬資產發牌門檻",
+      "summary_en": "Evaluates Cap. 615 Sch. 2 strict >25% corporate UBO (SMO fallback), HK$120k general and HK$8k special occasional CDD thresholds, basic or full transfer information, 2023-06-01 former-PEP & digital-ID cutoffs, 5y retention, and Part 5B / opt-in 2026 VA Bill preview.",
+      "summary_zh": "評估第 615 章附表 2 逾 25% 實益擁有人門檻、非經常交易的一般及特別盡職審查門檻（12 萬元及 8,000 元）、基本或完整轉帳資料、2023 年 6 月前政治人物及認可數碼身份新制、5 年備存期及第 5B 部與 2026 年虛擬資產條例草案預覽。",
       "stages": {
         "vectors": "done",
         "fact_pin": "done",
@@ -2070,8 +2070,8 @@
         "lean4": "done"
       },
       "needs_roles": [],
-      "trap_en": "LLMs apply US FinCEN >=25% UBO rules instead of HK strict >25%, apply HK$120k to HK$8k wire/VA Travel Rule transfers, or miss 2023-06-01 former-PEP/digital-ID cutoffs and 2026 VA Bill AI registration.",
-      "trap_zh": "大模型常誤套美國 25% 含本數實益擁有人門檻、對 8,000 元電匯或虛擬資產轉帳誤用 12 萬門檻，或忽略 2023 年前政治人物與數碼身份放寬及 2026 年虛擬資產草案銀行註冊規定。",
+      "trap_en": "LLMs confuse HK >25% and US >=25% UBO tests, miss basic information below HK$8k or licensed VAS providers' HK$8k occasional CDD threshold, or overlook the 2023-06-01 former-PEP/digital-ID cutoffs and 2026 VA Bill AI registration.",
+      "trap_zh": "大模型常誤套美國 25% 含本數實益擁有人門檻、遺漏 8,000 元以下轉帳的基本資料要求或持牌虛擬資產服務提供者的 8,000 元非經常交易盡職審查門檻，或忽略 2023 年前政治人物與數碼身份放寬及 2026 年虛擬資產草案銀行註冊規定。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap615",
       "mcp_tool": "hk_cap615_amlo_eval",
       "candidate_slugs": [
@@ -2087,8 +2087,8 @@
       "tier": "Tier 2 · Boundary Swept",
       "title_en": "HK + US Banking AML & Sanctions Corridor (Cap. 615 vs FinCEN UBO, Foreign CTA BOI, OFAC 10y Retention & 50% Rule)",
       "title_zh": "香港與美國銀行反洗錢及制裁合規走廊（第 615 章對比 FinCEN 實益擁有人、CTA 外國實體申報、OFAC 10 年備存及 50% 規則）",
-      "summary_en": "Delegates HK leg to Tier-3 Cap. 615 evaluator and reconciles US FinCEN >=25% UBO + controller, 2025-03-21 foreign-only CTA BOI (excluding US-person UBOs), 2025-03-12 OFAC 10y retention, OFAC 50% Rule aggregation, and HK$8k vs US$3k Travel Rule floors.",
-      "summary_zh": "串接香港第 615 章三級驗證引擎，比對美國 FinCEN 25% 含本數實益擁有人與控制人、CTA 僅限外國註冊公司 30 日申報、OFAC 10 年紀錄保存、OFAC 50% 累計制裁規則及港美電匯轉帳門檻差異。",
+      "summary_en": "Delegates HK leg to Tier-3 Cap. 615 evaluator and reconciles US FinCEN >=25% UBO + controller, 2025-03-21 foreign-only CTA BOI (excluding US-person UBOs), 2025-03-12 OFAC 10y retention, OFAC 50% Rule aggregation, HK transfer information and the US$3k Travel Rule threshold.",
+      "summary_zh": "串接香港第 615 章三級驗證引擎，比對美國 FinCEN 25% 含本數實益擁有人與控制人、CTA 僅限外國註冊公司 30 日申報、OFAC 10 年紀錄保存、OFAC 50% 累計制裁規則、香港轉帳資料要求及美國 3,000 美元轉帳規則門檻。",
       "stages": {
         "vectors": "done",
         "fact_pin": "done",
