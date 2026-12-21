@@ -2881,6 +2881,29 @@ def test_demand_index_python_vs_lean_parity() -> None:
     assert len(ln_default_live["roadmap_demand_ranking"]) == 25
 
 
+def test_demand_index_embedded_catalog_matches_roadmap() -> None:
+    """Issue #211: the `default` catalog and known-tool list embedded in DemandIndex.lean cover every live entry."""
+    from server import mcp_server
+    from server.rules import demand_index
+
+    modules = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))["modules"]
+    compared: list[str] = []
+    for pillar in demand_index.PILLAR_FILTERS:
+        if pillar == "all":
+            continue
+        py = demand_index.eval_demand_index_snapshot(pillar=pillar, top_n=25, include_live=True, roadmap_modules=modules)
+        ln = invoke_lean(["demand-index", pillar, "25", "1", "0", "0", "0", "none", "none", "default"])
+        assert ln == py, f"defaultRoadmapCatalog in DemandIndex.lean differs from roadmap.json for pillar {pillar!r}"
+        compared += [row["chapter_id"] for row in ln["roadmap_demand_ranking"]]
+    # Fails if a pillar outgrows the 25-row cap, so truncation cannot hide a missing chapter again.
+    assert sorted(compared) == sorted(m["id"] for m in modules)
+
+    # Lean strips known tools from candidate slugs, so any name left here is missing from defaultKnownToolNames.
+    probe = "probe|tax|Cap.|Probe|live|" + ",".join(sorted(mcp_server.KNOWN_TOOL_NAMES))
+    ln = invoke_lean(["demand-index", "all", "1", "1", "0", "0", "0", "none", "none", probe])
+    assert ln["roadmap_demand_ranking"][0]["candidate_slugs"] == []
+
+
 def test_hkex_ch14a_connected_python_vs_lean_parity() -> None:
     from server.rules import hkex_ch14a_connected
 

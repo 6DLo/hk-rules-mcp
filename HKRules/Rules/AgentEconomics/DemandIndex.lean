@@ -927,10 +927,15 @@ def defaultKnownToolNames : List String := [
   "hk_business_reg_eval",
   "hk_cap344_bmo_procurement_eval",
   "hk_cap571_doi_eval",
+  "hk_cap615_amlo_eval",
   "hk_cap619_competition_eval",
   "hk_cap622_accounting_gates_eval",
   "hk_cap622_sch3_reporting_eval",
   "hk_carried_interest_eval",
+  "hk_corridor_aml_sanctions_eval",
+  "hk_corridor_dta_wht_eval",
+  "hk_corridor_pillar2_qdmtt_eval",
+  "hk_corridor_private_placement_eval",
   "hk_deadline_penalty_eval",
   "hk_deposit_protection_eval",
   "hk_depreciation_eval",
@@ -1026,7 +1031,10 @@ def fallbackCandidateSlugsByChapter (chapterId : String) : List String :=
 private def mkChapter (cid pillar cap title status : String) (slugs : List String) : RoadmapChapterSpec :=
   { chapterId := cid, pillar := pillar, cap := cap, titleEn := title, status := status, candidateSlugs := slugs }
 
-/-- Embedded 73-chapter `roadmap.json` catalog filtered against `defaultKnownToolNames`. -/
+/--
+  Embedded `roadmap.json` catalog, in file order, filtered against `defaultKnownToolNames`.
+  `test_demand_index_embedded_catalog_matches_roadmap` fails when either list falls behind.
+-/
 def defaultRoadmapCatalog : List RoadmapChapterSpec := [
   mkChapter "cap117_stamp" "property" "Cap. 117" "Stamp Duty (6.5% Residential, Scale 3, Stock & Lease)" "live" [],
   mkChapter "cap117_scale1" "property" "Cap. 117" "Stamp Duty Historical Scale 1 Part 2 (2013–2020)" "live" [],
@@ -1065,9 +1073,12 @@ def defaultRoadmapCatalog : List RoadmapChapterSpec := [
   mkChapter "cap282_ec_caps" "employment" "Cap. 282" "Cap. 282 Employees' Compensation 17 Apr 2025 Ceilings, Multipliers & s.40 Insurance Cover" "live" ["hk_cap282_ec_eval"],
   mkChapter "cap622_consolidation_distributable" "accounting" "Cap. 622 Pt. 6 & s.379" "Cap. 622 Part 6 Distributable Profits (s.297 vs. s.298 Listed Haircut) & s.379(3) Consolidation Gates" "live" ["hk_distributable_profits_eval"],
   mkChapter "cap112_beps_hkmtt_2025" "accounting" "Cap. 112 Pt. 4AA" "Cap. 112 Part 4AA BEPS 2.0 Pillar Two HKMTT 15% Top-Up, CbCR Safe Harbours (16%→17%) & SBIE Ladder" "live" ["hk_beps_pillar2_eval"],
+  mkChapter "corridor_beps_pillar2_qdmtt" "accounting" "Cap. 112 Pt. 4AA / SG MMT Act / UK F(No.2)A 2023 / IE TCA Pt. 4A" "OECD BEPS 2.0 Pillar Two QDMTT, IIR & UTPR Corridor (HK + SG + UK + IE)" "live" ["hk_beps_corridor_eval"],
+  mkChapter "corridor_dta_wht_bo" "accounting" "Cap. 112 ss. 15H-21A / Mainland-HK CDTA / SAT PN [2018] No. 9 / SG ITA s. 13(8) & CN-SG DTA" "HK + Mainland + SG DTA Dividend/Royalty Withholding, Beneficial Ownership & FSIE Corridor" "live" ["hk_dta_withholding_corridor_eval"],
   mkChapter "cap380_pwif_exgratia" "employment" "Cap. 380" "Cap. 380 Protection of Wages on Insolvency Fund (PWIF) 21 Mar 2025 HK$200k+50% SP Cap & 4-Head Limits" "live" ["hk_cap380_pwif_eval"],
   mkChapter "hkma_mortgage_ltv_dsr" "public_gates" "HKMA / HKMC MIP" "HKMA 16 Oct 2024 Uniform 70% LTV / 50% DSR Gate & HKMC MIP 80%/90% High-LTV Notches" "live" ["hk_hkma_ltv_eval"],
   mkChapter "cap571d_pi_private_placement" "securities" "Cap. 571D / Cap. 32 Sch. 17" "Cap. 571D Professional Investor Portfolio Gates (HK$8M / HK$40M) & Cap. 32 Sch. 17 Private Placement Safe Harbours" "live" ["hk_professional_investor_eval"],
+  mkChapter "corridor_pi_ai_regd" "securities" "Cap. 571D / SG SFA s.4A / US 17 CFR 230.506" "HK + SG + US Cross-Border Private Placement & Investor Qualification Corridor" "live" ["hk_cross_border_placement_eval"],
   mkChapter "new_cies_2026" "immigration" "New CIES" "New Capital Investment Entrant Scheme (New CIES) HK$30M Portfolio, Real-Estate Sub-Caps & 1 Mar 2026 FIHV Gates" "live" ["hk_cies_30m_eval"],
   mkChapter "cap91_legal_aid_means" "public_gates" "Cap. 91 / Cap. 91B" "Cap. 91 & Cap. 91B Legal Aid Financial Eligibility (4 Dec 2026 HK$461,370 OLAS / HK$2,306,830 SLAS & Age-60 Disregard)" "live" ["hk_olas_slas_eval"],
   mkChapter "cap117_stock_lease" "property" "Cap. 117 Sch. 1 Heads 1(2) & 2" "Cap. 117 Stock Transfer (0.1% Per Note + HK$5) & Lease Term-Tier Stamp Duty" "live" [],
@@ -1100,7 +1111,9 @@ def defaultRoadmapCatalog : List RoadmapChapterSpec := [
   mkChapter "immd_specified_scheme_fees_2025" "immigration" "Cap. 115A Sch. 2" "Cap. 115A Specified Talent & Capital Scheme Two-Tier Visa Fees (26 Feb 2025 HK$600 App + HK$600 / HK$1,300 180-Day Cliff)" "unclaimed" ["hk_immd_scheme_fees_eval", "hk_visa_fee_2025_eval", "hk_talent_visa_fee_eval"],
   mkChapter "hkex_public_float_2026" "securities" "HKEX MB Rules 8.08 & 13.32B\u201313.32G / GEM 17.37B\u201317.37G" "HKEX 1 Jan 2026 Ongoing Public Fl\x6fat Gates (HK$1B + 10% Alternative Threshold, A+H 5% Limb & 18m/12m Cure Clocks)" "unclaimed" ["hk_hkex_public_float_eval", "hk_listing_public_float_eval", "hk_public_float_shortfall_eval"],
   mkChapter "hkpc_bud_grant_sunset_gates" "corporate" "TID / HKPC BUD Fund & ITC TVP Sunset" "HKPC BUD Fund (14 Mar 2025 1:3 Matching, 15 Jun 2026 HK$150k Easy BUD & 1 Jul 2026 EMF Merger) & TVP Sunset Gates" "unclaimed" ["hk_sme_grant_bud_eval", "hk_bud_fund_easy_bud_eval", "hk_tvp_emf_grant_eval"],
-  mkChapter "cap652_cispo_payment_security" "property" "Cap. 652" "Cap. 652 Construction Industry Security of Payment Ordinance (28 Aug 2025 HK$5M/HK$500k Cascade, Void Pay-When-Paid & Adjudication Clocks)" "unclaimed" ["hk_cap652_cispo_eval", "hk_construction_security_of_payment_eval", "hk_cispo_adjudication_eval"]
+  mkChapter "cap652_cispo_payment_security" "property" "Cap. 652" "Cap. 652 Construction Industry Security of Payment Ordinance (28 Aug 2025 HK$5M/HK$500k Cascade, Void Pay-When-Paid & Adjudication Clocks)" "unclaimed" ["hk_cap652_cispo_eval", "hk_construction_security_of_payment_eval", "hk_cispo_adjudication_eval"],
+  mkChapter "cap615_amlo_cdd_gates" "public_gates" "Cap. 615 Sch. 2 & Pt. 5B" "Cap. 615 AMLO Schedule 2 CDD, Strict >25% UBO, Transfer Information, PEP/Digital-ID Cutoffs & Part 5B VA Gates" "live" ["hk_amlo_cdd_eval"],
+  mkChapter "corridor_hk_us_aml" "securities" "Cap. 615 / 537 / 575 / US 31 CFR 1010.230 & 501.601" "HK + US Banking AML & Sanctions Corridor (Cap. 615 vs FinCEN UBO, Foreign CTA BOI, OFAC 10y Retention & 50% Rule)" "live" ["hk_us_aml_corridor_eval"]
 ]
 
 /-! ## JSON Serialization & CLI Entry Points -/
