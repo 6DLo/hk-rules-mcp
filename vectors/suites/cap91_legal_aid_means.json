@@ -16,7 +16,7 @@
       "expect": {
         "ok": true,
         "rule_id": "lad.cap91_91b.means_eligibility",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2026-12-04_current",
         "residency_gate_applied": false,
         "forum_eligible": true,
@@ -33,7 +33,9 @@
         "olas_eligible": true,
         "slas_eligible": false,
         "eligible_scheme": "olas",
-        "olas_zero_contribution_band": false
+        "olas_zero_contribution_band": false,
+        "olas_contribution_rate_bps": 2500,
+        "olas_max_contribution_cents": 10465800
       }
     },
     {
@@ -52,7 +54,7 @@
       "expect": {
         "ok": true,
         "rule_id": "lad.cap91_91b.means_eligibility",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2026-03-27_to_2026-12-03",
         "residency_gate_applied": false,
         "forum_eligible": true,
@@ -69,7 +71,10 @@
         "olas_eligible": false,
         "slas_eligible": true,
         "eligible_scheme": "slas",
-        "olas_zero_contribution_band": false
+        "olas_zero_contribution_band": false,
+        "olas_max_contribution_cents": null,
+        "slas_type_1_interim_contribution_cents": 11308000,
+        "slas_type_2_interim_contribution_cents": 11308000
       }
     },
     {
@@ -92,7 +97,7 @@
       "expect": {
         "ok": true,
         "rule_id": "lad.cap91_91b.means_eligibility",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2026-12-04_current",
         "residency_gate_applied": false,
         "forum_eligible": true,
@@ -109,7 +114,9 @@
         "olas_eligible": true,
         "slas_eligible": false,
         "eligible_scheme": "olas",
-        "olas_zero_contribution_band": true
+        "olas_zero_contribution_band": true,
+        "olas_contribution_rate_bps": 0,
+        "olas_max_contribution_cents": 0
       }
     },
     {
@@ -130,7 +137,7 @@
       "expect": {
         "ok": true,
         "rule_id": "lad.cap91_91b.means_eligibility",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2026-12-04_current",
         "residency_gate_applied": false,
         "forum_eligible": false,
@@ -147,7 +154,9 @@
         "olas_eligible": false,
         "slas_eligible": false,
         "eligible_scheme": "ineligible",
-        "olas_zero_contribution_band": false
+        "olas_zero_contribution_band": false,
+        "olas_max_contribution_cents": null,
+        "slas_type_1_interim_contribution_cents": null
       }
     },
     {
@@ -169,7 +178,7 @@
       "expect": {
         "ok": true,
         "rule_id": "lad.cap91_91b.means_eligibility",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2026-12-04_current",
         "residency_gate_applied": false,
         "forum_eligible": true,
@@ -205,7 +214,7 @@
       "expect": {
         "ok": true,
         "rule_id": "lad.cap91_91b.means_eligibility",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2026-12-04_current",
         "residency_gate_applied": false,
         "forum_eligible": true,
@@ -222,7 +231,9 @@
         "olas_eligible": false,
         "slas_eligible": true,
         "eligible_scheme": "slas",
-        "olas_zero_contribution_band": false
+        "olas_zero_contribution_band": false,
+        "slas_type_1_interim_contribution_cents": 11534300,
+        "slas_type_2_interim_contribution_cents": 23068300
       }
     },
     {
@@ -240,7 +251,7 @@
       "expect": {
         "ok": true,
         "rule_id": "lad.cap91_91b.means_eligibility",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2026-12-04_current",
         "residency_gate_applied": false,
         "forum_eligible": false,
