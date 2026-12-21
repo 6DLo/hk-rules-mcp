@@ -2,7 +2,8 @@
 
 Option A: past `covered_until` the tool still returns figures from the latest pinned schedule, adds
 `schedule_coverage_complete: false` + `schedule_coverage_warning`, and steps `verification_tier` down to
-`tier1_official_vectors` (like the public-holiday guard). `stale_weight_warning` is left alone.
+`tier1_official_vectors` (like the public-holiday guard). Dates before a pinned `covered_from` get the same
+treatment. `stale_weight_warning` is left alone.
 """
 
 from __future__ import annotations
@@ -235,6 +236,100 @@ def test_far_future_dates_still_return_the_latest_pinned_figures(
     assert res["verification_tier"] == TIER1
 
 
+# Tools that accept dates before the pinned figures start: (tool, argument builder, first covered date, day before).
+EARLY_CASES: list[tuple[str, Any, str, str]] = [
+    # HOS 2025 / WSM 2025 White Form limits, approved by the Subsidised Housing Committee on 2025-12-18.
+    ("hk_housing_eval", _hos, "2025-12-18", "2025-12-17"),
+    ("hk_housing_eval", lambda d: {**_hos(d), "scheme": "wsm_white_form"}, "2025-12-18", "2025-12-17"),
+    # The pinned 2026 list plus its additions and removals gives the 2025 list, but nothing earlier.
+    ("hk_visa_eval", _ttps, "2025-01-01", "2024-12-31"),
+    ("hk_visa_eval", _qmas, "2025-01-01", "2024-12-31"),
+]
+
+
+@pytest.mark.parametrize(("tool", "build", "first_ok", "day_before"), EARLY_CASES)
+def test_receipts_flag_dates_before_covered_from(tool: str, build: Any, first_ok: str, day_before: str) -> None:
+    covered = execute_tool(tool, build(first_ok))
+    assert covered["schedule_coverage_complete"] is True
+    assert covered["schedule_covered_from"] == first_ok
+    assert "schedule_coverage_warning" not in covered
+    assert covered["verification_tier"] == "tier3_lean4_proved"
+
+    early = execute_tool(tool, build(day_before))
+    assert early["schedule_coverage_complete"] is False
+    assert early["schedule_covered_from"] == first_ok
+    assert early["verification_tier"] == TIER1
+    assert early["schedule_coverage_warning"].startswith(f"{day_before} is before {first_ok}")
+    assert early["eligible"] == covered["eligible"]
+    assert early.get("stale_weight_warning") == covered.get("stale_weight_warning")
+
+
+def test_2023_white_form_applicant_is_not_reported_as_covered() -> None:
+    # The HOS 2023 family limits were HK$62,000 / HK$1.47M, so this household qualified when it applied. Only the
+    # 2025 limits are pinned: the answer is wrong for 2023 and the receipt must not claim to cover the date.
+    res = execute_tool(
+        "hk_housing_eval",
+        {
+            "scheme": "hos_white_form",
+            "application_date": "2023-08-01",
+            "household_size": 2,
+            "monthly_gross_income_cents": 6_100_000,
+            "net_asset_cents": 10_000_000,
+        },
+    )
+    assert res["income_limit_cents"] == 6_000_000 and res["eligible"] is False
+    assert res["schedule_coverage_complete"] is False
+    assert res["verification_tier"] == TIER1
+    assert "White Form limits are set per sale exercise" in res["schedule_coverage_warning"]
+
+
+def test_schemes_that_reject_early_dates_or_have_no_limits_pin_no_covered_from() -> None:
+    with pytest.raises(ValueError):
+        execute_tool("hk_housing_eval", _prh("2026-03-31"))
+    green = {"scheme": "gsh_green_form", "household_size": 2, "has_valid_green_form_or_prh_tenancy": True}
+    for args in (_prh("2026-04-01"), green):
+        res = execute_tool("hk_housing_eval", args)
+        assert res["schedule_coverage_complete"] is True
+        assert "schedule_covered_from" not in res
+
+
+def test_2026_university_additions_do_not_count_before_2026() -> None:
+    doc = json.loads((FACTS_DIR / "immd_eligible_universities.json").read_text(encoding="utf-8"))
+    added = [u["name_en"] for u in doc["institutions"] if u["added_2026"]]
+    assert added == [
+        "Adelaide University",
+        "University of Vienna",
+        "Karlsruhe Institute of Technology (KIT)",
+        "Politecnico di Milano",
+        "King Fahd University of Petroleum & Minerals",
+    ]
+    for name in added:
+        for date_iso, listed in (("2025-01-01", False), ("2025-12-31", False), ("2026-01-01", True)):
+            ttps = execute_tool("hk_visa_eval", {**_ttps(date_iso), "university_name": name})
+            qmas = execute_tool("hk_visa_eval", {**_qmas(date_iso), "university_name": name})
+            assert ttps["eligible"] is listed and ttps["category"] == ("Category B" if listed else "Ineligible")
+            assert qmas["eligible"] is listed and qmas["criteria_met"] == (6 if listed else 4)
+            for res in (ttps, qmas):
+                assert res["matched_university_en"] == name
+                assert res["university_exclusion_reason"] == (None if listed else "added_effective_2026_01_01")
+                assert ("stale_weight_warning" in res) is (not listed)
+                assert res["schedule_coverage_complete"] is True
+                assert res["verification_tier"] == "tier3_lean4_proved"
+
+
+def test_2025_ttps_list_has_the_199_institutions_the_government_published() -> None:
+    # https://www.info.gov.hk/gia/general/202412/27/P2024122700198.htm (199 from 2025-01-01) and
+    # https://www.info.gov.hk/gia/general/202512/28/P2025122400232.htm (199 to 200 from 2026-01-01).
+    doc = json.loads((FACTS_DIR / "immd_eligible_universities.json").read_text(encoding="utf-8"))
+    names = [u["name_en"] for u in doc["institutions"] + doc["delisted_institutions"]]
+    for date_iso, count in (("2025-12-31", 199), ("2026-01-01", 200)):
+        listed = [
+            n for n in names
+            if execute_tool("hk_visa_eval", {**_ttps(date_iso), "university_name": n})["ttps_bachelor_institution_eligible"]
+        ]
+        assert len(listed) == count, date_iso
+
+
 def test_annual_review_and_finite_table_warnings_use_different_wording() -> None:
     smw = execute_tool("hk_employment_eval", _smw("2027-05-01"))["schedule_coverage_warning"]
     assert "annual review" in smw and "may have been updated since" in smw
@@ -404,6 +499,15 @@ def test_guard_steps_down_only_and_never_touches_stale_weight_warning() -> None:
 def test_malformed_coverage_pins_fail_closed(doc: Any) -> None:
     with pytest.raises(ValueError):
         read_schedule_coverage(doc, "facts/x.json")
+    with pytest.raises(ValueError):
+        _apply_schedule_coverage_guard(
+            {}, fact_file="facts/x.json", fact_doc=doc, governing_date="2026-06-01", schedule_label="limits"
+        )
+
+
+@pytest.mark.parametrize("covered_from", ["2026-4-01", "2026-02-30", 20260401, "2027-04-01"])
+def test_malformed_covered_from_fails_closed(covered_from: Any) -> None:
+    doc = {"covered_from": covered_from, "covered_until": "2027-03-31", "coverage_kind": "annual_review"}
     with pytest.raises(ValueError):
         _apply_schedule_coverage_guard(
             {}, fact_file="facts/x.json", fact_doc=doc, governing_date="2026-06-01", schedule_label="limits"

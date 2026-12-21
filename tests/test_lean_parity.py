@@ -2159,6 +2159,15 @@ def test_immd_unis_python_vs_lean_parity() -> None:
             _assert_uni_visa(scheme="ttps", uni_name=d_inst["name_en"], app_date=app_dt, work_exp=4)
             _assert_uni_visa(scheme="qmas", uni_name=d_inst.get("name_zh") or d_inst["name_en"], app_date=app_dt)
 
+    # 3b. All 5 institutions added on 2026-01-01, by official name and by alias, on both sides of that date
+    added_names = [i["name_en"] for i in facts_doc["institutions"] if i["added_2026"]]
+    assert len(added_names) == 5
+    for name in [*added_names, "KIT", "The University of Vienna"]:
+        for app_dt, listed in (("2024-12-31", False), ("2025-12-31", False), ("2026-01-01", True)):
+            ln_t = _assert_uni_visa(scheme="ttps", uni_name=name, app_date=app_dt, work_exp=4)
+            ln_q = _assert_uni_visa(scheme="qmas", uni_name=name, app_date=app_dt)
+            assert ln_t["eligible"] is listed and ln_q["eligible"] is listed, (name, app_dt)
+
     # 4. All 8 official university vectors in vectors/official_test_vectors.json
     off_doc = json.loads((REPO_ROOT / "vectors" / "official_test_vectors.json").read_text(encoding="utf-8"))
     for vec in off_doc["vectors"]:

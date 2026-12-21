@@ -116,9 +116,11 @@ def apply_schedule_coverage_guard(
     governing_date: str,
     schedule_label: str,
     note: str | None = None,
+    covered_from: str | None = None,
 ) -> dict[str, Any]:
     """Issue #142: add `schedule_coverage_complete` / `schedule_covered_until` (and, past the pinned
-    `covered_until` of `fact_file`, `schedule_coverage_warning` plus a `tier1_official_vectors` step-down)."""
+    `covered_until` of `fact_file` or before its `covered_from`, `schedule_coverage_warning` plus a
+    `tier1_official_vectors` step-down)."""
     from server import mcp_server
 
     return mcp_server._apply_schedule_coverage_guard(
@@ -128,6 +130,7 @@ def apply_schedule_coverage_guard(
         governing_date=governing_date,
         schedule_label=schedule_label,
         note=note,
+        covered_from=covered_from,
     )
 
 

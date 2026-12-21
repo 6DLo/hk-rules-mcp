@@ -145,6 +145,8 @@
   ],
   "hos_wsm_white_form_2025_26": {
     "cycle": "HOS 2025 / WSM 2025",
+    "covered_from": "2025-12-18",
+    "covered_from_source_url": "https://www.info.gov.hk/gia/general/202512/18/P2025121800574.htm",
     "single_person": {
       "household_size": 1,
       "monthly_income_limit_cents": 3000000,

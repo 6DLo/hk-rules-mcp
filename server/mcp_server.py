@@ -375,6 +375,7 @@ def _apply_holiday_coverage_guard(
 
 # Issue #142: dated fact files pin `covered_until` (last date the pinned figures are known to cover) and
 # `coverage_kind` (why the coverage ends there). Structural statutes with no review calendar leave both unset.
+# `covered_from` is the first covered date. It is only needed where the evaluator accepts earlier dates.
 SCHEDULE_COVERAGE_KINDS: tuple[str, ...] = ("finite_published_table", "annual_review")
 
 
@@ -407,24 +408,40 @@ def _apply_schedule_coverage_guard(
     governing_date: str,
     schedule_label: str,
     note: str | None = None,
+    covered_from: Any = None,
 ) -> dict[str, Any]:
-    """Issue #142: flag receipts whose governing date is after the pinned schedule's `covered_until`.
+    """Issue #142: flag receipts whose governing date is outside the pinned schedule's coverage.
 
-    Past `covered_until` the evaluator still returns figures from the latest pinned schedule (Option A), but the
-    receipt says so in dedicated fields and steps `verification_tier` down to `tier1_official_vectors`, like
-    `_apply_holiday_coverage_guard`. Existing domain warnings (`stale_weight_warning`) are never touched.
+    Past `covered_until`, or before `covered_from` where one is pinned, the evaluator still returns figures from
+    the pinned schedule (Option A), but the receipt says so in dedicated fields and steps `verification_tier`
+    down to `tier1_official_vectors`, like `_apply_holiday_coverage_guard`. `covered_from` defaults to the fact
+    file's own key; pass it when one section starts later than the rest of the file. Existing domain warnings
+    (`stale_weight_warning`) are never touched.
     """
     covered_until, kind = read_schedule_coverage(fact_doc, fact_file)
+    if covered_from is None:
+        covered_from = fact_doc.get("covered_from")
+    if covered_from is not None:
+        covered_from = _req_iso_date(covered_from, "covered_from").isoformat()
+        if covered_from > covered_until:
+            raise ValueError(f"Dated fact file {fact_file!r} pins 'covered_from' after 'covered_until'.")
+        res["schedule_covered_from"] = covered_from
     checked_iso = _req_iso_date(governing_date, "governing_date").isoformat()
+    too_early = covered_from is not None and checked_iso < covered_from
     res["schedule_covered_until"] = covered_until
-    if checked_iso <= covered_until:
+    if checked_iso <= covered_until and not too_early:
         res["schedule_coverage_complete"] = True
         return res
 
     res["schedule_coverage_complete"] = False
     if res.get("verification_tier") in ("tier3_lean4_proved", "tier2_boundary_swept"):
         res["verification_tier"] = "tier1_official_vectors"
-    if kind == "annual_review":
+    if too_early:
+        why = (
+            f"{checked_iso} is before {covered_from}, the first date covered by the pinned {schedule_label}. "
+            "The earliest pinned schedule was used, but a different one may have applied on that date"
+        )
+    elif kind == "annual_review":
         why = (
             f"{checked_iso} is after {covered_until}, when the pinned {schedule_label} were due for their annual "
             "review. The latest pinned schedule was used and may have been updated since"
@@ -434,8 +451,9 @@ def _apply_schedule_coverage_guard(
             f"{checked_iso} is after {covered_until}, the last date in the pinned {schedule_label}. "
             "The latest pinned schedule was used, but a later one may apply"
         )
+    target = "figures for that date" if too_early else "current figures"
     res["schedule_coverage_warning"] = (
-        f"{why}; check the current figures with the official source ({fact_file})." + (f" {note}" if note else "")
+        f"{why}; check the {target} with the official source ({fact_file})." + (f" {note}" if note else "")
     )
     return res
 
@@ -850,7 +868,7 @@ TOOLS: list[dict[str, Any]] = [
             "Deterministic Hong Kong Immigration Department (ImmD) eligibility evaluator for the enhanced "
             "QMAS 12-criterion General Points Test (6-of-12 minimum threshold), Top Talent Pass Scheme "
             "(TTPS Category A HK$2.5M 36-month stay vs Categories B & C 24-month stay) including SHA-256 "
-            "verification against the ImmD Aggregate List of Eligible Universities, 2026-01-01 delistings, "
+            "verification against the ImmD Aggregate List of Eligible Universities, 2026-01-01 additions and delistings, "
             "and FAQ exclusions, and Cap. 115 Schedule 1 Para. 2(b)/2(d) 7-year continuous ordinary "
             "residence (pr_7yr) with s.2(4) excluded categories, ROP145 180-day absence flags, and ImmD "
             "3-month talent vs 28-day extension filing windows."
@@ -1704,13 +1722,19 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             ha_limits=ha_doc,
         )
         res["fact_provenance"] = [fact_pin_for("facts/ha_income_asset_limits.json")]
+        is_white_form = scheme in ("hos_white_form", "wsm_white_form")
         _apply_schedule_coverage_guard(
             res,
             fact_file="facts/ha_income_asset_limits.json",
             fact_doc=ha_doc,
             governing_date=res["application_date_used"],
-            schedule_label="Housing Authority income and asset limits",
+            schedule_label=(
+                "HOS / WSM 2025 White Form income and asset limits"
+                if is_white_form
+                else "Housing Authority income and asset limits"
+            ),
             note="PRH limits are normally revised each 1 April; HOS / WSM White Form limits are set per sale exercise.",
+            covered_from=ha_doc["hos_wsm_white_form_2025_26"]["covered_from"] if is_white_form else None,
         )
         wf_inc_cap, wf_asset_cap = (
             engine.HA_WHITE_FORM_1P_LIMITS_CENTS
