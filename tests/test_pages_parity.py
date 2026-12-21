@@ -129,6 +129,111 @@ process.stdout.write(JSON.stringify(out));
     assert js_out == expected
 
 
+def _stamp_links(queries: list[str]) -> list[dict]:
+    """Run the Pages query parser, field formatting, renderer and generated share link."""
+    node_bin = shutil.which("node")
+    if not node_bin:
+        pytest.skip("JavaScript runtime unavailable")
+    script = build_outputs()["verifier.js"].split('\ndocument.getElementById("lang-en").addEventListener', 1)[0]
+    harness = script + "\nconst queries = " + json.dumps(queries) + r""";
+// Standalone JS shells lack URLSearchParams. These fixtures use unique, URL-safe keys and values.
+if (typeof URLSearchParams === "undefined") {
+  globalThis.URLSearchParams = class extends Map {
+    constructor(search = "") {
+      super(search ? search.slice(1).split("&").map(pair => pair.split("=")) : []);
+    }
+    toString() { return Array.from(this, pair => pair.join("=")).join("&"); }
+  };
+}
+const kinds = ["residential", "non_residential", "stock", "lease"];
+let fields;
+const document = { getElementById: id => fields[id], querySelectorAll: () => [] };
+function openStamp(search) {
+  fields = {
+    stKind: {value: "residential", options: kinds.map(value => ({value}))},
+    stPrice: {id: "stPrice", value: "", labels: [{dataset: {}}]}, stDate: {value: "2026-06-15"},
+    stExtra: {id: "stExtra", value: "0", labels: [{dataset: {}}]},
+    primaryVerdict: {}, secondaryVerdict: {}, "agent-receipt-json": {},
+    deepLinkAnchor: {querySelector: () => ({})}
+  };
+  applyQueryParamsFromSearch(search);
+  fields.stPrice.labels[0].textContent = I18N[currentLang].stPriceLbl;
+  renderActiveTool(true);
+  return {
+    price: fields.stPrice.value, label: fields.stPrice.labels[0].textContent,
+    bandLabel: fields.stExtra.labels[0].textContent,
+    primary: fields.primaryVerdict.textContent, secondary: fields.secondaryVerdict.textContent,
+    receipt: JSON.parse(fields["agent-receipt-json"].textContent),
+    link: fields.deepLinkAnchor.href.split("#")[0]
+  };
+}
+process.stdout.write(JSON.stringify(queries.map(query => {
+  const page = openStamp(query);
+  return [page, openStamp(page.link)];
+})));
+"""
+    proc = subprocess.run([node_bin, "-e", harness], text=True, capture_output=True, check=True, timeout=10)
+    results = []
+    for query, (page, reopened) in zip(queries, json.loads(proc.stdout), strict=True):
+        assert page == reopened, query
+        results.append(page)
+    return results
+
+
+@pytest.mark.parametrize(("kind", "field", "extra", "cases"), [
+    # IRSD123, Head 2. Round each 0.1% note up to HK$1, then add one HK$5 deed.
+    ("stock", "tax_base_cents", "", [(99_999, 7), (100_000, 7), (100_001, 9),
+                                     (100_010, 9), (999_999_999_999_999, 20_000_000_005),
+                                     (10**15, 20_000_000_005)]),
+    # IRSD119 para. 5, notes 1–2. Round total rent up to HK$100, then 0.25% up to HK$1.
+    ("lease", "rent_basis_cents", "&extra=1", [(39_999, 1), (40_000, 1), (40_001, 2), (4_000_000, 100)]),
+    # 2025 Scale 2. HK$100 up to HK$4M, then 20% on the excess, rounded up to HK$1.
+    ("residential", "consideration_cents", "", [(400_000_000, 100), (400_000_001, 101)]),
+    ("non_residential", "consideration_cents", "", [(400_000_000, 100), (400_000_001, 101)]),
+])
+def test_stamp_link_cents(kind: str, field: str, extra: str, cases: list[tuple[int, int]]) -> None:
+    queries = [f"?instrument_type={kind}&consideration_cents={c}&execution_date=2025-02-26{extra}" for c, _ in cases]
+    for (cents, duty), page in zip(cases, _stamp_links(queries), strict=True):
+        receipt = page["receipt"]
+        assert receipt["duty_cents"] == 100 * duty, cents
+        assert receipt[field] == cents
+        assert receipt["verification_tier"] == "tier3_lean4_proved"
+        assert page["primary"] == f"HK${duty:,}"
+        whole, fraction = divmod(cents, 100)
+        price = f"{whole:,}" + (f".{fraction:02}" if fraction else "")
+        assert page["price"] == price
+        assert parse_qs(urlsplit(page["link"]).query)["price"] == [price.replace(",", "")]
+
+
+@pytest.mark.parametrize("kind", ["stock", "lease", "residential", "non_residential"])
+def test_stamp_link_dates(kind: str) -> None:
+    query = f"?instrument_type={kind}&consideration_cents=100001&execution_date="
+    invalid = ["2025-2-25", "2026-02-30", "1899-12-31", "2101-01-01", ""]
+    dates = invalid + ["2025-02-25", "2026-02-26", "2028-02-29", "2100-12-31"]
+    pages = _stamp_links([query + d for d in dates] + [query + "&lang=zh"])
+    for date, page in zip(dates, pages[:-1], strict=True):
+        receipt = page["receipt"]
+        if date in invalid or date == "2025-02-25":
+            assert receipt.get("ok") is False, date
+            assert "duty_cents" not in receipt and "verification_tier" not in receipt
+            assert page["primary"] == "—"
+            if date in invalid:
+                assert "effective_date_used" not in receipt and "duty_hkd" not in receipt
+                assert "execution date" in page["secondary"].lower()
+            else:
+                assert receipt["effective_date_used"] == date
+        else:
+            assert receipt["verification_tier"] == "tier3_lean4_proved"
+    assert "簽立日期" in pages[-1]["secondary"]
+
+
+def test_stamp_link_lease_rent_labels() -> None:
+    en, zh = _stamp_links(["?instrument_type=lease&extra=1&lang=" + lang for lang in ("en", "zh")])
+    assert "total rent" in en["label"] and "average annual rent" in en["label"]
+    assert "全期租金" in zh["label"] and "平均年租" in zh["label"]
+    assert "1 up to 1 year" in en["bandLabel"] and "1 不超過一年" in zh["bandLabel"]
+
+
 def test_tax_reference_links_and_browser_receipts() -> None:
     # Independently calculated from the IRD rates, then HK$3,000 off each 2025/26 bill.
     expected = [642_000, 5_550_000, 36_930_000, 90_412_000, 32_700_000]

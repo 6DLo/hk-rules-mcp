@@ -57,21 +57,29 @@ function ceilDivDollarCents(num, den) {
   return ((num + den - 1n) / den) * 100n;
 }
 
-function formatHkdCents(centsBig, useGrouping = true) {
+function formatHkdAmount(centsBig, useGrouping) {
   const dollars = centsBig / 100n;
   const rem = centsBig % 100n;
   const dStr = useGrouping ? dollars.toLocaleString("en-US") : dollars.toString();
-  return rem === 0n ? "HK$" + dStr : "HK$" + dStr + "." + String(rem).padStart(2, "0");
+  return rem === 0n ? dStr : dStr + "." + String(rem).padStart(2, "0");
+}
+
+function formatHkdCents(centsBig, useGrouping = true) {
+  return "HK$" + formatHkdAmount(centsBig, useGrouping);
 }
 
 function parseYmdKey(isoStr) {
+  return tryParseYmdKey(isoStr) ?? [20260226, "2026-02-26"];
+}
+
+function tryParseYmdKey(isoStr) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoStr || "").trim());
-  if (!m) return [20260226, "2026-02-26"];
+  if (!m) return null;
   const y = Number(m[1]);
   const mo = Number(m[2]);
   const d = Number(m[3]);
   if (y < 1900 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) {
-    return [20260226, "2026-02-26"];
+    return null;
   }
   const dt = new Date(Date.UTC(y, mo - 1, d));
   if (
@@ -80,7 +88,7 @@ function parseYmdKey(isoStr) {
     dt.getUTCMonth() !== mo - 1 ||
     dt.getUTCDate() !== d
   ) {
-    return [20260226, "2026-02-26"];
+    return null;
   }
   return [y * 10000 + mo * 100 + d, m[0]];
 }
@@ -107,8 +115,18 @@ function evalScale3Post2026(p) {
 }
 
 function evalStampReceipt(kind, priceStr, dateStr, extraStr) {
+  const executionDate = tryParseYmdKey(dateStr);
+  if (!executionDate) {
+    const error = "Enter a valid execution date (YYYY-MM-DD, year 1900–2100).";
+    return {
+      tool: "hk_stamp_duty_eval",
+      ok: false,
+      error,
+      band_explanation: "請輸入有效的簽立日期（YYYY-MM-DD，年份為 1900 至 2100） · " + error
+    };
+  }
   const p = parseHkdToCentsBig(priceStr);
-  const [dKey, dIso] = parseYmdKey(dateStr);
+  const [dKey, dIso] = executionDate;
   const isPost2026 = dKey >= 20260226;
   if (dKey < 20250226) {
     // Issue #112: fail closed before the 2025-02-26 schedule, matching server/engine.py.
@@ -578,8 +596,10 @@ const I18N = {
     stOptStock: "HK Stock Transfer (0.1% x 2 + HK$5)",
     stOptLease: "Property Lease (0.25% / 0.5% / 1%)",
     stDateLbl: "Execution Date",
-    stPriceLbl: "Consideration / Rent (HKD)",
-    stExtraLbl: "Stock NAV (HKD) or Lease Band (0..3)",
+    stPriceLbl: "Consideration (HKD)",
+    stLeaseRentLbl: "Rent (HKD) · Use total rent for terms up to 1 year and average annual rent for longer or uncertain terms",
+    stLeaseBandLbl: "Lease band (0 uncertain, 1 up to 1 year, 2 over 1 to 3 years, 3 over 3 years)",
+    stExtraLbl: "Stock NAV (HKD, stock transfers only)",
     empMeta: "hk_employment_eval · Cap. 57 “468”",
     empP1: "68h Rolling Rescue (20,20,18,10)",
     empP2: "Note 1 New-Hire Trap (10,10,50,20)",
@@ -867,8 +887,10 @@ const I18N = {
     stOptStock: "港股轉讓（買賣各 0.1% + HK$5）",
     stOptLease: "物業租約（0.25% / 0.5% / 1%）",
     stDateLbl: "簽立日期（YYYY-MM-DD）",
-    stPriceLbl: "樓價代價或年租（港元）",
-    stExtraLbl: "股票資產淨值（港元）或租約年期級別（0..3）",
+    stPriceLbl: "代價（港元）",
+    stLeaseRentLbl: "租金（港元）· 租期不超過一年填全期租金，超過一年或租期不定填平均年租",
+    stLeaseBandLbl: "租期級別（0 不定期，1 不超過一年，2 超過一年至三年，3 超過三年）",
+    stExtraLbl: "股票資產淨值（港元，只適用於股票轉讓）",
     empMeta: "hk_employment_eval · 第 57 章「468」規則",
     empP1: "4 週 68 小時補救（20,20,18,10）",
     empP2: "註 1 新入職陷阱（10,10,50,20）",
@@ -1380,7 +1402,7 @@ function applyQueryParamsFromSearch(searchStr) {
     if (/^\d{1,16}$/.test(rawCents)) {
       let centsBig = BigInt(rawCents);
       if (centsBig > MAX_INT_CENTS) centsBig = MAX_INT_CENTS;
-      document.getElementById("stPrice").value = (centsBig / 100n).toString();
+      document.getElementById("stPrice").value = formatHkdAmount(centsBig, false);
     }
   }
   if (q.has("date")) document.getElementById("stDate").value = q.get("date");
@@ -1445,15 +1467,24 @@ function renderActiveTool(syncUrl) {
 
   if (activeTool === "stamp") {
     const kind = document.getElementById("stKind").value;
-    const price = stripCommas(document.getElementById("stPrice").value) || "0";
+    const priceEl = document.getElementById("stPrice");
+    const extraEl = document.getElementById("stExtra");
+    // Keep the selected labels when the page re-renders its translations.
+    const lease = kind === "lease";
+    priceEl.labels[0].dataset.i18n = lease ? "stLeaseRentLbl" : "stPriceLbl";
+    extraEl.labels[0].dataset.i18n = lease ? "stLeaseBandLbl" : "stExtraLbl";
+    for (const label of [priceEl.labels[0], extraEl.labels[0]]) {
+      label.textContent = I18N[currentLang][label.dataset.i18n];
+    }
+    const price = stripCommas(priceEl.value) || "0";
     const date = document.getElementById("stDate").value;
-    const extra = stripCommas(document.getElementById("stExtra").value) || "0";
+    const extra = stripCommas(extraEl.value) || "0";
     params.set("kind", kind);
     params.set("price", price);
     params.set("date", date);
     if (Number(extra) > 0) params.set("extra", extra);
     receipt = evalStampReceipt(kind, price, date, extra);
-    primary = receipt.duty_hkd;
+    primary = receipt.duty_hkd ?? "—";
     secondary = pickLocalizedPair(receipt.band_explanation, zh);
   } else if (activeTool === "emp468") {
     const weeks = document.getElementById("empWeeks").value;
