@@ -376,6 +376,7 @@ def _apply_holiday_coverage_guard(
 # Issue #142: dated fact files pin `covered_until` (last date the pinned figures are known to cover) and
 # `coverage_kind` (why the coverage ends there). Structural statutes with no review calendar leave both unset.
 # `covered_from` is the first covered date. It is only needed where the evaluator accepts earlier dates.
+_FROM_FACT_FILE = object()
 SCHEDULE_COVERAGE_KINDS: tuple[str, ...] = ("finite_published_table", "annual_review")
 
 
@@ -408,7 +409,7 @@ def _apply_schedule_coverage_guard(
     governing_date: str,
     schedule_label: str,
     note: str | None = None,
-    covered_from: Any = None,
+    covered_from: Any = _FROM_FACT_FILE,
 ) -> dict[str, Any]:
     """Issue #142: flag receipts whose governing date is outside the pinned schedule's coverage.
 
@@ -419,15 +420,16 @@ def _apply_schedule_coverage_guard(
     (`stale_weight_warning`) are never touched.
     """
     covered_until, kind = read_schedule_coverage(fact_doc, fact_file)
-    if covered_from is None:
-        covered_from = fact_doc.get("covered_from")
-    if covered_from is not None:
-        covered_from = _req_iso_date(covered_from, "covered_from").isoformat()
-        if covered_from > covered_until:
-            raise ValueError(f"Dated fact file {fact_file!r} pins 'covered_from' after 'covered_until'.")
+    if covered_from is _FROM_FACT_FILE:
+        covered_from = fact_doc.get("covered_from", _FROM_FACT_FILE)
+    has_start = covered_from is not _FROM_FACT_FILE
+    if has_start:
+        # A null or non-canonical pin must not silently remove the lower bound.
+        if _req_iso_date(covered_from, "covered_from").isoformat() != covered_from or covered_from > covered_until:
+            raise ValueError(f"Dated fact file {fact_file!r} must pin 'covered_from' as YYYY-MM-DD, by 'covered_until'.")
         res["schedule_covered_from"] = covered_from
     checked_iso = _req_iso_date(governing_date, "governing_date").isoformat()
-    too_early = covered_from is not None and checked_iso < covered_from
+    too_early = has_start and checked_iso < covered_from
     res["schedule_covered_until"] = covered_until
     if checked_iso <= covered_until and not too_early:
         res["schedule_coverage_complete"] = True
@@ -443,8 +445,8 @@ def _apply_schedule_coverage_guard(
         )
     elif kind == "annual_review":
         why = (
-            f"{checked_iso} is after {covered_until}, when the pinned {schedule_label} were due for their annual "
-            "review. The latest pinned schedule was used and may have been updated since"
+            f"{checked_iso} is after {covered_until}, the last date the pinned {schedule_label} are taken to cover. "
+            "The latest pinned schedule was used and may have been updated since"
         )
     else:
         why = (
@@ -1722,19 +1724,31 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             ha_limits=ha_doc,
         )
         res["fact_provenance"] = [fact_pin_for("facts/ha_income_asset_limits.json")]
-        is_white_form = scheme in ("hos_white_form", "wsm_white_form")
+        coverage: dict[str, Any] = {
+            "schedule_label": "Housing Authority income and asset limits",
+            "note": "PRH limits are normally revised each 1 April.",
+        }
+        if scheme in ("hos_white_form", "wsm_white_form"):
+            coverage = {
+                "schedule_label": "HOS / WSM 2025 White Form income and asset limits",
+                "note": "White Form limits are set per sale exercise, not on a fixed date.",
+                "covered_from": ha_doc["hos_wsm_white_form_2025_26"]["covered_from"],
+            }
+        elif scheme in ("hos_green_form", "gsh_green_form"):
+            coverage = {
+                "schedule_label": "HOS / GSH Green Form eligibility rules",
+                "note": (
+                    "The bar on owning Hong Kong domestic property has applied to Green Form applicants since "
+                    "applications for HOS 2023 opened on 31 July 2023."
+                ),
+                "covered_from": ha_doc["green_form_hos_and_gsh"]["covered_from"],
+            }
         _apply_schedule_coverage_guard(
             res,
             fact_file="facts/ha_income_asset_limits.json",
             fact_doc=ha_doc,
             governing_date=res["application_date_used"],
-            schedule_label=(
-                "HOS / WSM 2025 White Form income and asset limits"
-                if is_white_form
-                else "Housing Authority income and asset limits"
-            ),
-            note="PRH limits are normally revised each 1 April; HOS / WSM White Form limits are set per sale exercise.",
-            covered_from=ha_doc["hos_wsm_white_form_2025_26"]["covered_from"] if is_white_form else None,
+            **coverage,
         )
         wf_inc_cap, wf_asset_cap = (
             engine.HA_WHITE_FORM_1P_LIMITS_CENTS
@@ -2085,7 +2099,7 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                 fact_doc=load_immd_universities(),
                 governing_date=uni_res["application_date_used"],
                 schedule_label="ImmD aggregate lists of eligible universities",
-                note="ImmD updates the lists every year with effect from 1 January.",
+                note="The pinned lists took effect on 1 January 2026; they are normally updated once a year.",
             )
         return res
 

@@ -70,6 +70,15 @@ def _hos(date_iso: str) -> dict[str, Any]:
     }
 
 
+def _green(date_iso: str) -> dict[str, Any]:
+    return {
+        "scheme": "hos_green_form",
+        "household_size": 2,
+        "has_valid_green_form_or_prh_tenancy": True,
+        "application_date": date_iso,
+    }
+
+
 def _smw(date_iso: str) -> dict[str, Any]:
     return {
         "mode": "leave_smw",
@@ -241,6 +250,9 @@ EARLY_CASES: list[tuple[str, Any, str, str]] = [
     # HOS 2025 / WSM 2025 White Form limits, approved by the Subsidised Housing Committee on 2025-12-18.
     ("hk_housing_eval", _hos, "2025-12-18", "2025-12-17"),
     ("hk_housing_eval", lambda d: {**_hos(d), "scheme": "wsm_white_form"}, "2025-12-18", "2025-12-17"),
+    # The Green Form property rule started when HOS 2023 opened for applications.
+    ("hk_housing_eval", _green, "2023-07-31", "2023-07-30"),
+    ("hk_housing_eval", lambda d: {**_green(d), "scheme": "gsh_green_form"}, "2023-07-31", "2023-07-30"),
     # The pinned 2026 list plus its additions and removals gives the 2025 list, but nothing earlier.
     ("hk_visa_eval", _ttps, "2025-01-01", "2024-12-31"),
     ("hk_visa_eval", _qmas, "2025-01-01", "2024-12-31"),
@@ -283,14 +295,29 @@ def test_2023_white_form_applicant_is_not_reported_as_covered() -> None:
     assert "White Form limits are set per sale exercise" in res["schedule_coverage_warning"]
 
 
-def test_schemes_that_reject_early_dates_or_have_no_limits_pin_no_covered_from() -> None:
+@pytest.mark.parametrize(("scheme", "date_iso"), [("hos_green_form", "2022-03-01"), ("gsh_green_form", "2022-10-01")])
+def test_2022_green_form_owner_is_not_reported_as_covered(scheme: str, date_iso: str) -> None:
+    # Owning Hong Kong property did not bar PRH tenants in the 2022 exercises, so this refusal is wrong for 2022.
+    res = execute_tool("hk_housing_eval", {**_green(date_iso), "scheme": scheme, "owns_hk_domestic_property": True})
+    assert res["disqualification_reasons"] == ["owns_hk_domestic_property"]
+    assert res["schedule_coverage_complete"] is False
+    assert res["verification_tier"] == TIER1
+    assert "31 July 2023" in res["schedule_coverage_warning"]
+
+
+def test_prh_rejects_dates_before_its_first_schedule() -> None:
     with pytest.raises(ValueError):
         execute_tool("hk_housing_eval", _prh("2026-03-31"))
-    green = {"scheme": "gsh_green_form", "household_size": 2, "has_valid_green_form_or_prh_tenancy": True}
-    for args in (_prh("2026-04-01"), green):
-        res = execute_tool("hk_housing_eval", args)
-        assert res["schedule_coverage_complete"] is True
-        assert "schedule_covered_from" not in res
+    res = execute_tool("hk_housing_eval", _prh("2026-04-01"))
+    assert res["schedule_coverage_complete"] is True
+    assert "schedule_covered_from" not in res
+
+
+def test_housing_warnings_describe_the_scheme_that_was_asked_about() -> None:
+    warn = {b: execute_tool("hk_housing_eval", b("2027-04-01"))["schedule_coverage_warning"] for b in (_prh, _hos, _green)}
+    assert "each 1 April" in warn[_prh]
+    assert "per sale exercise" in warn[_hos] and "1 April" not in warn[_hos]
+    assert "Green Form eligibility rules" in warn[_green] and "limits" not in warn[_green].split("(facts/")[0]
 
 
 def test_2026_university_additions_do_not_count_before_2026() -> None:
@@ -332,7 +359,7 @@ def test_2025_ttps_list_has_the_199_institutions_the_government_published() -> N
 
 def test_annual_review_and_finite_table_warnings_use_different_wording() -> None:
     smw = execute_tool("hk_employment_eval", _smw("2027-05-01"))["schedule_coverage_warning"]
-    assert "annual review" in smw and "may have been updated since" in smw
+    assert "may have been updated since" in smw and "reviewed every year" in smw
     assert "Statutory holiday and annual leave counts" in smw
     rates = execute_tool("hk_property_rates_eval", _rates("2027-04-01"))["schedule_coverage_warning"]
     assert "last date in the pinned RVD rates concession schedule" in rates
@@ -505,10 +532,19 @@ def test_malformed_coverage_pins_fail_closed(doc: Any) -> None:
         )
 
 
-@pytest.mark.parametrize("covered_from", ["2026-4-01", "2026-02-30", 20260401, "2027-04-01"])
+@pytest.mark.parametrize("covered_from", [None, "", " 2026-04-01 ", "2026-4-01", "2026-02-30", 20260401, "2027-04-01"])
 def test_malformed_covered_from_fails_closed(covered_from: Any) -> None:
     doc = {"covered_from": covered_from, "covered_until": "2027-03-31", "coverage_kind": "annual_review"}
     with pytest.raises(ValueError):
         _apply_schedule_coverage_guard(
             {}, fact_file="facts/x.json", fact_doc=doc, governing_date="2026-06-01", schedule_label="limits"
+        )
+    with pytest.raises(ValueError):
+        _apply_schedule_coverage_guard(
+            {},
+            fact_file="facts/x.json",
+            fact_doc={"covered_until": "2027-03-31", "coverage_kind": "annual_review"},
+            governing_date="2026-06-01",
+            schedule_label="limits",
+            covered_from=covered_from,
         )

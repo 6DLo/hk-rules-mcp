@@ -160,6 +160,8 @@
     "unborn_child_pregnancy_min_weeks": 16
   },
   "green_form_hos_and_gsh": {
+    "covered_from": "2023-07-31",
+    "covered_from_source_url": "https://www.info.gov.hk/gia/general/202307/20/P2023072000224.htm",
     "schemes": [
       "hos_green_form",
       "gsh_green_form"

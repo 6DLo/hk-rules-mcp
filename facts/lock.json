@@ -5,8 +5,8 @@
       "file": "facts/ha_income_asset_limits.json",
       "upstream_url": "https://www.housingauthority.gov.hk/en/flat-application/income-and-asset-limits/index.html",
       "retrieved_date": "2026-12-13",
-      "sha256": "bc8e453a150338414b3d33c96506d5685d54f4b9a7257e2e1e9cad99352c28c4",
-      "bytes": 5213
+      "sha256": "4e4a3022f74cdc84a007e7ff9de257a653f80d6ebc256884881cea11baaa01ef",
+      "bytes": 5346
     },
     {
       "file": "facts/hk_public_holidays.json",
