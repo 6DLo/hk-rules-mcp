@@ -336,11 +336,18 @@
               </div>
 
               <div id="panel-tax" class="tool-panel">
-                <div class="meta" style="margin-bottom:12px" data-i18n="txMeta">hk_tax_eval · IRD 2025/26 &amp; 2026/27</div>
+                <div class="meta" style="margin-bottom:12px" data-i18n="txMeta">hk_tax_eval · 2025/26 includes a 100% reduction up to HK$3,000 per case. No reduction for 2026/27.</div>
                 <div class="preset-strip">
-                  <button type="button" class="preset-chip" data-tx-preset="salaries|600000|30000|0|132000|1" data-i18n="txP1">Salaries HK$600k (MPF Cap)</button>
-                  <button type="button" class="preset-chip" data-tx-preset="salaries|6000000|18000|0|132000|1" data-i18n="txP2">Salaries HK$6M (15%/16% Std)</button>
-                  <button type="button" class="preset-chip" data-tx-preset="profits_corp|3000000|0|0|0|1" data-i18n="txP3">Corp Two-Tier Profits HK$3M</button>
+                  <button type="button" class="preset-chip" data-tx-preset="salaries|600000|30000|0|1" data-i18n="txP1">Salaries HK$600k (MPF Cap)</button>
+                  <button type="button" class="preset-chip" data-tx-preset="salaries|6000000|18000|0|1" data-i18n="txP2">Salaries HK$6M (15%/16% Std)</button>
+                  <button type="button" class="preset-chip" data-tx-preset="profits_corp|3000000|0|0|1" data-i18n="txP3">Corp Two-Tier Profits HK$3M</button>
+                </div>
+                <div style="margin-bottom:14px">
+                  <label class="field-label" for="txYear" data-i18n="txYearLbl">Year of Assessment</label>
+                  <select id="txYear" class="field-input">
+                    <option value="2026/27">2026/27</option>
+                    <option value="2025/26">2025/26</option>
+                  </select>
                 </div>
                 <div class="field-grid">
                   <div>
@@ -361,8 +368,8 @@
                     <input id="txMpf" type="text" value="30,000" inputmode="decimal" class="field-input mono">
                   </div>
                   <div>
-                    <label class="field-label" for="txAllow" data-i18n="txAllowLbl">Allowances (HKD)</label>
-                    <input id="txAllow" type="text" value="132,000" inputmode="decimal" class="field-input mono">
+                    <label class="field-label" for="txAllow" data-i18n="txAllowLbl">Allowances (HKD, blank for basic)</label>
+                    <input id="txAllow" type="text" placeholder="145,000" inputmode="decimal" class="field-input mono">
                   </div>
                 </div>
                 <div class="field-grid">
@@ -586,11 +593,11 @@
                     </tr>
                   </thead>
                   <tbody><!-- BEGIN_TAX_ROWS -->
-<tr><td><a href='?tool=tax&amp;type=salaries&amp;income=300000&amp;mpf=15000&amp;ded=0&amp;allow=132000#verifier' class='gold-link'><span class='lang-zh'><strong>薪俸稅：年薪 HK$300,000（單身基本免稅額 13.2 萬 + MPF 1.5 萬）</strong></span><span class='lang-en'><strong>Salaries: HK$300k gross (Basic HK$132k + HK$15k MPF)</strong></span></a></td><td class='num strong'>HK$9,420</td><td><span class='lang-zh'>累進稅率較低（2%–17%）</span><span class='lang-en'>Progressive 2%–17% lower</span></td></tr>
-<tr><td><a href='?tool=tax&amp;type=salaries&amp;income=600000&amp;mpf=30000&amp;ded=0&amp;allow=132000#verifier' class='gold-link'><span class='lang-zh'><strong>薪俸稅：年薪 HK$600,000（MPF 封頂扣減 HK$18,000）</strong></span><span class='lang-en'><strong>Salaries: HK$600k gross (MPF capped at HK$18,000)</strong></span></a></td><td class='num strong'>HK$58,500</td><td><span class='lang-zh'>累進稅率較低（2%–17%）</span><span class='lang-en'>Progressive 2%–17% lower</span></td></tr>
-<tr><td><a href='?tool=tax&amp;type=salaries&amp;income=2500000&amp;mpf=18000&amp;ded=0&amp;allow=132000#verifier' class='gold-link'><span class='lang-zh'><strong>薪俸稅：年薪 HK$2,500,000（轉用 15% 標準稅率封頂）</strong></span><span class='lang-en'><strong>Salaries: HK$2.5M gross (15% standard rate cap kicks in)</strong></span></a></td><td class='num strong'>HK$372,300</td><td><span class='lang-zh'>已觸發標準稅率封頂（15% / 16%）</span><span class='lang-en'>Standard rate capped (15% / 16%)</span></td></tr>
-<tr><td><a href='?tool=tax&amp;type=salaries&amp;income=6000000&amp;mpf=18000&amp;ded=0&amp;allow=132000#verifier' class='gold-link'><span class='lang-zh'><strong>薪俸稅：年薪 HK$6,000,000（兩級制標準稅率：首 500 萬 15% / 餘額 16%）</strong></span><span class='lang-en'><strong>Salaries: HK$6.0M gross (Two-tier 15% / 16% standard rate)</strong></span></a></td><td class='num strong'>HK$907,120</td><td><span class='lang-zh'>已觸發標準稅率封頂（15% / 16%）</span><span class='lang-en'>Standard rate capped (15% / 16%)</span></td></tr>
-<tr><td><a href='?tool=tax&amp;type=profits_corp&amp;income=3000000&amp;twotier=1#verifier' class='gold-link'><span class='lang-zh'><strong>有限公司兩級制利得稅：應評稅利潤 HK$3,000,000（首 200 萬 8.25% + 餘額 16.5%）</strong></span><span class='lang-en'><strong>Corp Profits Tax: HK$3.0M profits (8.25% first HK$2M / 16.5% excess)</strong></span></a></td><td class='num strong'>HK$330,000</td><td><span class='lang-zh'>兩級制慳稅 HK$165,000</span><span class='lang-en'>Two-tier saves HK$165,000</span></td></tr>
+<tr><td><a href='?tool=tax&amp;year_of_assessment=2025/26&amp;type=salaries&amp;income=300000&amp;mpf=15000&amp;ded=0&amp;allow=132000#verifier' class='gold-link'><span class='lang-zh'><strong>薪俸稅：年薪 HK$300,000（單身基本免稅額 13.2 萬 + MPF 1.5 萬）</strong></span><span class='lang-en'><strong>Salaries: HK$300k gross (Basic HK$132k + HK$15k MPF)</strong></span></a></td><td class='num strong'>HK$6,420</td><td><span class='lang-zh'>累進稅率較低（2%–17%） · 2025/26 已扣寬減 HK$3,000</span><span class='lang-en'>Progressive 2%–17% lower · 2025/26 reduction of HK$3,000 applied</span></td></tr>
+<tr><td><a href='?tool=tax&amp;year_of_assessment=2025/26&amp;type=salaries&amp;income=600000&amp;mpf=30000&amp;ded=0&amp;allow=132000#verifier' class='gold-link'><span class='lang-zh'><strong>薪俸稅：年薪 HK$600,000（MPF 封頂扣減 HK$18,000）</strong></span><span class='lang-en'><strong>Salaries: HK$600k gross (MPF capped at HK$18,000)</strong></span></a></td><td class='num strong'>HK$55,500</td><td><span class='lang-zh'>累進稅率較低（2%–17%） · 2025/26 已扣寬減 HK$3,000</span><span class='lang-en'>Progressive 2%–17% lower · 2025/26 reduction of HK$3,000 applied</span></td></tr>
+<tr><td><a href='?tool=tax&amp;year_of_assessment=2025/26&amp;type=salaries&amp;income=2500000&amp;mpf=18000&amp;ded=0&amp;allow=132000#verifier' class='gold-link'><span class='lang-zh'><strong>薪俸稅：年薪 HK$2,500,000（轉用 15% 標準稅率封頂）</strong></span><span class='lang-en'><strong>Salaries: HK$2.5M gross (15% standard rate cap kicks in)</strong></span></a></td><td class='num strong'>HK$369,300</td><td><span class='lang-zh'>已觸發標準稅率封頂（15% / 16%） · 2025/26 已扣寬減 HK$3,000</span><span class='lang-en'>Standard rate capped (15% / 16%) · 2025/26 reduction of HK$3,000 applied</span></td></tr>
+<tr><td><a href='?tool=tax&amp;year_of_assessment=2025/26&amp;type=salaries&amp;income=6000000&amp;mpf=18000&amp;ded=0&amp;allow=132000#verifier' class='gold-link'><span class='lang-zh'><strong>薪俸稅：年薪 HK$6,000,000（兩級制標準稅率：首 500 萬 15% / 餘額 16%）</strong></span><span class='lang-en'><strong>Salaries: HK$6.0M gross (Two-tier 15% / 16% standard rate)</strong></span></a></td><td class='num strong'>HK$904,120</td><td><span class='lang-zh'>已觸發標準稅率封頂（15% / 16%） · 2025/26 已扣寬減 HK$3,000</span><span class='lang-en'>Standard rate capped (15% / 16%) · 2025/26 reduction of HK$3,000 applied</span></td></tr>
+<tr><td><a href='?tool=tax&amp;year_of_assessment=2025/26&amp;type=profits_corp&amp;income=3000000&amp;twotier=1#verifier' class='gold-link'><span class='lang-zh'><strong>有限公司兩級制利得稅：應評稅利潤 HK$3,000,000（首 200 萬 8.25% + 餘額 16.5%）</strong></span><span class='lang-en'><strong>Corp Profits Tax: HK$3.0M profits (8.25% first HK$2M / 16.5% excess)</strong></span></a></td><td class='num strong'>HK$327,000</td><td><span class='lang-zh'>兩級制慳稅 HK$165,000 · 2025/26 已扣寬減 HK$3,000</span><span class='lang-en'>Two-tier saves HK$165,000 · 2025/26 reduction of HK$3,000 applied</span></td></tr>
 <!-- END_TAX_ROWS --></tbody>
                 </table>
               </div>

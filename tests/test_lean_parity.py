@@ -2480,6 +2480,9 @@ def test_cap112_property_tax_python_vs_lean_parity() -> None:
         for gross_rent in (0, 1, 5, 7, 99, 100, 101, 36_000_003):
             _assert_prop_tax(ya=ya, gross_rent=gross_rent, irrec_rent=2, owner_rates=1, allow=None)
 
+    # The unused HK$2,000 of the Salaries Tax reduction cannot reduce standalone Property Tax.
+    _assert_prop_tax(ya="2025/26", gross_rent=18_000_000, sal_net=18_200_000)
+
     # 3. Mortgage interest straddling NAV +/- 1c, progressive 17% crossover, and HK$5M +/- 1c 16% standard-rate cliff
     nav_sample = 28_800_000  # 80% of 36,000,000
     for mort_int in (0, nav_sample - 1, nav_sample, nav_sample + 1, 50_000_000):

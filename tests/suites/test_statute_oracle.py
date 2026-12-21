@@ -1,5 +1,5 @@
-"""Issue #110: statute-oracle vectors whose expected values come from IRD, GovHK and Labour Department
-publications rather than from either implementation (`vectors/statute_oracle/*.json`).
+"""Issue #110: statute-oracle vectors whose expected values come from IRD, GovHK, Labour Department and
+Legal Aid Department publications rather than from either implementation (`vectors/statute_oracle/*.json`).
 
 - `expect` values must match `execute_tool` exactly.
 - `known_gaps` are published figures the tool does not reproduce yet. They run as strict expected
@@ -27,6 +27,7 @@ OFFICIAL_URL_PREFIXES = (
     "https://www.gov.hk/",
     "https://www.labour.gov.hk/",
     "https://www.op.labour.gov.hk/",
+    "https://www.lad.gov.hk/",
 )
 # Same clean-room markers as tests/test_mcp_e2e.py applies to facts/ and vectors/suites/.
 FORBIDDEN_MARKERS = ("all rights reserved", "reproduced with permission", "ifrs foundation", "illustrative example")
