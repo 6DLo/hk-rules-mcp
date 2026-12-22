@@ -920,189 +920,6 @@ theorem zero_pii_schema_projection_invariance
       buildDemandIndexSnapshot]
     exact ⟨list_take_length_le topN _, list_take_length_le topN _, list_take_length_le topN _⟩
 
-/-! ## Embedded `roadmap.json` Default Catalog & Live Tool Set -/
-
-/-- Default live MCP tool names (`KNOWN_TOOL_NAMES` in `server/mcp_server.py`). -/
-def defaultKnownToolNames : List String := [
-  "hk_business_reg_eval",
-  "hk_cap344_bmo_procurement_eval",
-  "hk_cap571_doi_eval",
-  "hk_cap619_competition_eval",
-  "hk_cap622_accounting_gates_eval",
-  "hk_cap622_sch3_reporting_eval",
-  "hk_carried_interest_eval",
-  "hk_deadline_penalty_eval",
-  "hk_deposit_protection_eval",
-  "hk_depreciation_eval",
-  "hk_employees_comp_eval",
-  "hk_employment_eval",
-  "hk_fihv_family_office_eval",
-  "hk_fund_2526_transition_eval",
-  "hk_fund_roundtrip_eval",
-  "hk_hkex_ch14_notifiable_eval",
-  "hk_hkex_ch14a_connected_eval",
-  "hk_hkmtt_pillar2_eval",
-  "hk_housing_eval",
-  "hk_legal_aid_means_eval",
-  "hk_mortgage_ltv_dsr_eval",
-  "hk_mpf_eval",
-  "hk_new_cies_eval",
-  "hk_pi_private_placement_eval",
-  "hk_property_rates_eval",
-  "hk_pwif_insolvency_eval",
-  "hk_rd_patent_box_eval",
-  "hk_rules_audit_draft",
-  "hk_rules_compare",
-  "hk_rules_demand_index",
-  "hk_rules_evaluate",
-  "hk_rules_manifest",
-  "hk_salaries_joint_qdap_eval",
-  "hk_sdu_tenancy_eval",
-  "hk_severance_lsp_eval",
-  "hk_sfc_frr_capital_eval",
-  "hk_sfc_takeovers_r26_eval",
-  "hk_sickness_parental_leave_eval",
-  "hk_small_claims_eval",
-  "hk_stamp_duty_eval",
-  "hk_tax_eval",
-  "hk_ufe_fund_eval",
-  "hk_visa_eval"
-]
-
-/-- Fallback candidate slugs by chapter matching `CANDIDATE_SLUGS_BY_CHAPTER` in `server/rules/demand_index.py`. -/
-def fallbackCandidateSlugsByChapter (chapterId : String) : List String :=
-  match chapterId with
-  | "cap7_tenancy" => ["hk_tenancy_eval", "hk_subdivided_unit_eval", "hk_sdu_rent_eval"]
-  | "cap485_mpf" => ["hk_mpf_contribution_eval", "hk_mpf_offset_eval"]
-  | "cap57_leave_smw" => ["hk_statutory_holiday_eval", "hk_annual_leave_eval", "hk_smw_eval"]
-  | "cap112_property_tax" => ["hk_property_tax_eval", "hk_personal_assessment_eval"]
-  | "cap112_depreciation" => ["hk_depreciation_allowance_eval", "hk_plant_machinery_eval"]
-  | "cap622_agm" => ["hk_agm_deadline_eval", "hk_cap622_agm_eval"]
-  | "immd_pr_7yr" => ["hk_pr_eligibility_eval", "hk_immd_pr_eval", "hk_7yr_residence_eval"]
-  | "hkex_ch14_notifiable" => ["hk_hkex_ch14_eval", "hk_notifiable_tx_eval"]
-  | "cap622_sch3_reporting_exemption" => ["hk_sme_frs_eval", "hk_cap622_sch3_eval"]
-  | "hkex_ch14a_connected" => ["hk_hkex_ch14a_eval", "hk_connected_tx_eval"]
-  | "cap571n_sfc_frr" => ["hk_cap571n_frr_eval"]
-  | "cap282_ec_caps" => ["hk_cap282_ec_eval"]
-  | "cap622_consolidation_distributable" => ["hk_distributable_profits_eval"]
-  | "cap112_beps_hkmtt_2025" => ["hk_beps_pillar2_eval"]
-  | "cap380_pwif_exgratia" => ["hk_cap380_pwif_eval"]
-  | "hkma_mortgage_ltv_dsr" => ["hk_hkma_ltv_eval"]
-  | "cap571d_pi_private_placement" => ["hk_professional_investor_eval"]
-  | "new_cies_2026" => ["hk_cies_30m_eval"]
-  | "cap91_legal_aid_means" => ["hk_olas_slas_eval"]
-  | "welfare_oala_wfa_cliff_2026" => ["hk_oala_wfa_eval", "hk_benefit_cliff_eval", "hk_working_family_allowance_eval"]
-  | "cap57_eoy_deductions_wages" => ["hk_cap57_eoy_deductions_eval", "hk_end_of_year_payment_eval", "hk_wage_deduction_s32_eval"]
-  | "fdh_id407_statutory_package" => ["hk_fdh_contract_eval", "hk_foreign_domestic_helper_eval", "hk_id407_maw_eval"]
-  | "cap73_intestacy_probate_gates" => ["hk_intestacy_probate_eval", "hk_cap73_intestate_estate_eval", "hk_small_estate_probate_eval"]
-  | "cap163_money_lenders_caps" => ["hk_money_lenders_eval", "hk_cap163_effective_rate_eval", "hk_loan_usury_cap_eval"]
-  | "employment_tribunal_router" => ["hk_employment_tribunal_eval", "hk_labour_tribunal_mecab_eval", "hk_cap25_cap453_router_eval"]
-  | "cap7_tenancy_cr109_forfeiture" => ["hk_tenancy_cr109_eval", "hk_cap7_forfeiture_eval", "hk_residential_lease_cr109_eval"]
-  | "cap123_mbis_mwis_cap572" => ["hk_building_safety_eval", "hk_mbis_mwis_inspection_eval", "hk_cap572_fire_safety_eval"]
-  | "cap545_compulsory_sale" => ["hk_compulsory_sale_eval", "hk_cap545_compulsory_sale_eval", "hk_redevelopment_threshold_eval"]
-  | "cap237_240_375_traffic_penalties" => ["hk_traffic_penalty_eval", "hk_fixed_penalty_dop_eval", "hk_pplate_disqualification_eval"]
-  | "cap486_pdpo_compliance" => ["hk_pdpo_compliance_eval", "hk_cap486_dar_doxxing_eval", "hk_privacy_direct_marketing_eval"]
-  | "cap192_maintenance_enforcement" => ["hk_maintenance_arrears_eval", "hk_cap192_maintenance_eval", "hk_attachment_of_income_eval"]
-  | "cap330_frt_ev" => ["hk_vehicle_frt_eval", "hk_ev_one_for_one_frt_eval", "hk_cap330_first_registration_tax_eval"]
-  | "cap109_dutiable_commodities" => ["hk_customs_duty_eval", "hk_cap109_liquor_tobacco_duty_eval", "hk_duty_free_allowance_eval"]
-  | "cap6_cap32_insolvency" => ["hk_insolvency_gates_eval", "hk_bankruptcy_winding_up_eval", "hk_statutory_demand_eval"]
-  | "cap112_special_regimes" => ["hk_corporate_concession_eval", "hk_aircraft_ship_leasing_tax_eval", "hk_qctc_treasury_tax_eval"]
-  | "cap656_stablecoin_frs" => ["hk_stablecoin_frs_eval", "hk_cap656_stablecoin_eval", "hk_hkma_stablecoin_issuer_eval"]
-  | "cap485_mpf_default_withdrawal" => ["hk_mpf_default_eval", "hk_cap485_surcharge_withdrawal_eval", "hk_mpf_early_withdrawal_eval"]
-  | "cap41_ia_levy_cobp" => ["hk_ia_levy_card_cap_eval", "hk_insurance_levy_eval", "hk_card_unauthorized_loss_eval"]
-  | "cap622_part5_share_capital" => ["hk_share_capital_part5_eval", "hk_cap622_capital_reduction_eval", "hk_financial_assistance_s283_eval"]
-  | "immd_specified_scheme_fees_2025" => ["hk_immd_scheme_fees_eval", "hk_visa_fee_2025_eval", "hk_talent_visa_fee_eval"]
-  | "hkex_public_float_2026" => ["hk_hkex_public_float_eval", "hk_listing_public_float_eval", "hk_public_float_shortfall_eval"]
-  | "hkpc_bud_grant_sunset_gates" => ["hk_sme_grant_bud_eval", "hk_bud_fund_easy_bud_eval", "hk_tvp_emf_grant_eval"]
-  | "cap652_cispo_payment_security" => ["hk_cap652_cispo_eval", "hk_construction_security_of_payment_eval", "hk_cispo_adjudication_eval"]
-  | "sfc_takeovers_r26" => ["hk_takeovers_code_eval", "hk_mandatory_offer_eval"]
-  | "cap571_part_xv_doi" => ["hk_disclosure_of_interests_eval", "hk_sfo_part15_eval"]
-  | "cap112_rd_patent_box" => ["hk_rd_deduction_eval", "hk_patent_box_eval"]
-  | "cap57_sickness_maternity_paternity" => ["hk_sickness_allowance_eval", "hk_maternity_leave_eval", "hk_paternity_leave_eval"]
-  | "cap619_competition_sme_gates" => ["hk_competition_sme_eval", "hk_cap619_conduct_eval"]
-  | "cap344_bmo_procurement" => ["hk_bmo_procurement_eval", "hk_cap344_oc_eval"]
-  | _ => []
-
-private def mkChapter (cid pillar cap title status : String) (slugs : List String) : RoadmapChapterSpec :=
-  { chapterId := cid, pillar := pillar, cap := cap, titleEn := title, status := status, candidateSlugs := slugs }
-
-/-- Embedded 73-chapter `roadmap.json` catalog filtered against `defaultKnownToolNames`. -/
-def defaultRoadmapCatalog : List RoadmapChapterSpec := [
-  mkChapter "cap117_stamp" "property" "Cap. 117" "Stamp Duty (6.5% Residential, Scale 3, Stock & Lease)" "live" [],
-  mkChapter "cap117_scale1" "property" "Cap. 117" "Stamp Duty Historical Scale 1 Part 2 (2013–2020)" "live" [],
-  mkChapter "cap116_rates" "property" "Cap. 116" "Progressive Residential Rates (5% / 8% / 12%)" "live" [],
-  mkChapter "cap7_tenancy" "property" "Cap. 7" "Subdivided Unit Tenancy Control (Part IVA Rent & Utility Cap)" "live" ["hk_tenancy_eval", "hk_subdivided_unit_eval", "hk_sdu_rent_eval"],
-  mkChapter "cap57_468" "employment" "Cap. 57" "Continuous Contract “468” Rule" "live" [],
-  mkChapter "cap57_severance" "employment" "Cap. 57" "Severance & LSP Post-MPF-Offset Abolition (2025-05-01)" "live" [],
-  mkChapter "cap485_mpf" "employment" "Cap. 485" "MPF Contribution Brackets & 30-Day Exemption" "live" ["hk_mpf_contribution_eval", "hk_mpf_offset_eval"],
-  mkChapter "cap57_leave_smw" "employment" "Cap. 57 / 608" "Statutory Holidays (15→17), Annual Leave & Statutory Minimum Wage" "live" ["hk_statutory_holiday_eval", "hk_annual_leave_eval", "hk_smw_eval"],
-  mkChapter "cap112_tax" "tax" "Cap. 112" "IRD Salaries & Two-Tier Profits Tax" "live" [],
-  mkChapter "cap112_deductions" "tax" "Cap. 112" "IRD Shared-Cap Deductions (QDAP + TVC / VHIS / Domestic Rent)" "live" [],
-  mkChapter "cap112_carried_interest_2026" "tax" "Cap. 112 Sch. 16D" "Schedule 16D Pod Carried Interest & Pillar Two Delinking" "live" [],
-  mkChapter "cap112_fihv_2026" "tax" "Cap. 112 Sch. 16E" "Schedule 16E FIHV Family Office & Uncapped Precious Metals" "live" [],
-  mkChapter "cap112_fund_roundtrip_2026" "tax" "Cap. 112 s.20AX" "Fund Anti-Round-Tripping (20% Loan / Bullion Sleeve Overlays)" "live" [],
-  mkChapter "cap112_property_tax" "tax" "Cap. 112" "Property Tax (15% on 80% Net Assessable Value) vs. Personal Assessment" "live" ["hk_property_tax_eval", "hk_personal_assessment_eval"],
-  mkChapter "cap112_depreciation" "tax" "Cap. 112" "Profits Tax Plant & Machinery Allowances (60% Initial + 10/20/30% Annual)" "live" ["hk_depreciation_allowance_eval", "hk_plant_machinery_eval"],
-  mkChapter "cap622_deadlines" "corporate" "Cap. 622 / 117" "NAR1 & 1823 Holiday Rollovers" "live" [],
-  mkChapter "cap117_rollover_lean" "corporate" "Cap. 117" "Cap. 117 30-Day Stamping Holiday Rollover (Lean 4 Upgrade)" "live" [],
-  mkChapter "cap310_br" "corporate" "Cap. 310" "Business Registration 1-Year / 3-Year Fees & PWIF Levy" "live" [],
-  mkChapter "cap622_agm" "corporate" "Cap. 622" "AGM & Financial Statement Laying Deadlines (6m / 9m Accounting Reference)" "live" ["hk_agm_deadline_eval", "hk_cap622_agm_eval"],
-  mkChapter "immd_visas" "immigration" "ImmD" "TTPS & Enhanced QMAS Visas" "live" [],
-  mkChapter "immd_unis" "immigration" "ImmD" "Eligible-University Snapshot & Extension Exclusion" "live" [],
-  mkChapter "immd_pr_7yr" "immigration" "Cap. 115" "7-Year Continuous Ordinary Residence Day-Counter & Visa Extension Window" "live" ["hk_pr_eligibility_eval", "hk_immd_pr_eval", "hk_7yr_residence_eval"],
-  mkChapter "cap581_dps" "public_gates" "Cap. 581" "Deposit Protection (HK$800,000 Limit & Joint Accounts)" "live" [],
-  mkChapter "ha_housing" "public_gates" "Housing Authority" "PRH / HOS / GSH Income & Asset Gates" "live" [],
-  mkChapter "cap338_sct" "public_gates" "Cap. 338 / 338B" "Small Claims Tribunal HK$75,000 Jurisdiction & 4-Tier Filing Fees" "live" [],
-  mkChapter "hkex_ch14_notifiable" "securities" "HKEX MB Ch. 14" "HKEX Chapter 14 Five-Ratio Size Tests (Notifiable Transactions)" "live" ["hk_hkex_ch14_eval", "hk_notifiable_tx_eval"],
-  mkChapter "cap622_sch3_reporting_exemption" "accounting" "Cap. 622 Sch. 3 / SME-FRS" "Cap. 622 Schedule 3 Reporting Exemption (SME-FRS 2-of-3 Size Gates)" "live" ["hk_sme_frs_eval", "hk_cap622_sch3_eval"],
-  mkChapter "cap112_salaries_joint_qdap" "tax" "Cap. 112 s.12B / 26O" "Shared HK$60,000 QDAP+TVC Cap & Married Joint Salaries Tax Election" "live" [],
-  mkChapter "cap112_ufe_2026" "tax" "Cap. 112 ss.20AM–20AY" "2026 Unified Fund Exemption, HK$240M SAVR Fund-of-One & 100% SPE" "live" [],
-  mkChapter "cap112_fund_transition_2026" "tax" "Cap. 112 (2026 Transition)" "YoA 2025/26 Fund & Carry Reform Transition, s.64 Objection & 2027/28 Substance" "live" [],
-  mkChapter "mcp_progressive_router_audit" "agent_economics" "MCP Spec 2025-03-26" "Progressive Compact Router (?profile=compact), Regime Comparator & Draft Auditor" "live" [],
-  mkChapter "demand_index" "agent_economics" "MIT Demand Index" "Zero-PII Hong Kong Agentic Statutory Demand Index (MIT)" "live" [],
-  mkChapter "hkex_ch14a_connected" "securities" "HKEX MB Ch. 14A" "HKEX Chapter 14A Connected Transactions De Minimis & Partial-Exemption Gates" "live" ["hk_hkex_ch14a_eval", "hk_connected_tx_eval"],
-  mkChapter "cap571n_sfc_frr" "securities" "Cap. 571N" "Cap. 571N SFC Financial Resources Rules (FRR) Paid-Up & Liquid-Capital Floors (Types 1, 4 & 9)" "live" ["hk_cap571n_frr_eval"],
-  mkChapter "cap282_ec_caps" "employment" "Cap. 282" "Cap. 282 Employees' Compensation 17 Apr 2025 Ceilings, Multipliers & s.40 Insurance Cover" "live" ["hk_cap282_ec_eval"],
-  mkChapter "cap622_consolidation_distributable" "accounting" "Cap. 622 Pt. 6 & s.379" "Cap. 622 Part 6 Distributable Profits (s.297 vs. s.298 Listed Haircut) & s.379(3) Consolidation Gates" "live" ["hk_distributable_profits_eval"],
-  mkChapter "cap112_beps_hkmtt_2025" "accounting" "Cap. 112 Pt. 4AA" "Cap. 112 Part 4AA BEPS 2.0 Pillar Two HKMTT 15% Top-Up, CbCR Safe Harbours (16%→17%) & SBIE Ladder" "live" ["hk_beps_pillar2_eval"],
-  mkChapter "cap380_pwif_exgratia" "employment" "Cap. 380" "Cap. 380 Protection of Wages on Insolvency Fund (PWIF) 21 Mar 2025 HK$200k+50% SP Cap & 4-Head Limits" "live" ["hk_cap380_pwif_eval"],
-  mkChapter "hkma_mortgage_ltv_dsr" "public_gates" "HKMA / HKMC MIP" "HKMA 16 Oct 2024 Uniform 70% LTV / 50% DSR Gate & HKMC MIP 80%/90% High-LTV Notches" "live" ["hk_hkma_ltv_eval"],
-  mkChapter "cap571d_pi_private_placement" "securities" "Cap. 571D / Cap. 32 Sch. 17" "Cap. 571D Professional Investor Portfolio Gates (HK$8M / HK$40M) & Cap. 32 Sch. 17 Private Placement Safe Harbours" "live" ["hk_professional_investor_eval"],
-  mkChapter "new_cies_2026" "immigration" "New CIES" "New Capital Investment Entrant Scheme (New CIES) HK$30M Portfolio, Real-Estate Sub-Caps & 1 Mar 2026 FIHV Gates" "live" ["hk_cies_30m_eval"],
-  mkChapter "cap91_legal_aid_means" "public_gates" "Cap. 91 / Cap. 91B" "Cap. 91 & Cap. 91B Legal Aid Financial Eligibility (4 Dec 2026 HK$461,370 OLAS / HK$2,306,830 SLAS & Age-60 Disregard)" "live" ["hk_olas_slas_eval"],
-  mkChapter "cap117_stock_lease" "property" "Cap. 117 Sch. 1 Heads 1(2) & 2" "Cap. 117 Stock Transfer (0.1% Per Note + HK$5) & Lease Term-Tier Stamp Duty" "live" [],
-  mkChapter "sfc_takeovers_r26" "securities" "SFC Takeovers Code r. 26.1" "SFC Takeovers Code Rule 26.1 Mandatory General Offer (30% Trigger & 2% 12-Month Creeper)" "live" ["hk_takeovers_code_eval", "hk_mandatory_offer_eval"],
-  mkChapter "cap571_part_xv_doi" "securities" "Cap. 571 Pt. XV" "Cap. 571 Part XV Disclosure of Interests (5% Threshold, Whole-Pct Crossing & 1% Short Position)" "live" ["hk_disclosure_of_interests_eval", "hk_sfo_part15_eval"],
-  mkChapter "cap112_rd_patent_box" "tax" "Cap. 112 Sch. 45 & Sch. 17FD" "Cap. 112 Sch. 45 R&D Super-Deduction (300% / 200%) & Sch. 17FD 5% Patent Box Nexus Regime" "live" ["hk_rd_deduction_eval", "hk_patent_box_eval"],
-  mkChapter "cap57_sickness_maternity_paternity" "employment" "Cap. 57 Pts. III, IIIA & V" "Cap. 57 Sickness Allowance (4-Day Gate & 120d Cap), 14-Week Maternity HK$80k Cap & 5-Day Paternity Pay" "live" ["hk_sickness_allowance_eval", "hk_maternity_leave_eval", "hk_paternity_leave_eval"],
-  mkChapter "cap619_competition_sme_gates" "corporate" "Cap. 619 Sch. 1 ss. 5–6" "Cap. 619 Competition Ordinance Conduct Rule Turnover Safe Harbours (HK$200M / HK$40M) & s.93 Penalty Cap" "live" ["hk_competition_sme_eval", "hk_cap619_conduct_eval"],
-  mkChapter "cap344_bmo_procurement" "property" "Cap. 344" "Cap. 344 Building Management (13 Jul 2025) High-Value Tender, HK$30k/Flat Works & In-Person Quorum Gates" "live" ["hk_bmo_procurement_eval", "hk_cap344_oc_eval"],
-  mkChapter "welfare_oala_wfa_cliff_2026" "public_gates" "SWD OALA / WFSFAA WFA" "SWD Old Age Living Allowance (1 Feb 2026 HK$4,345) & WFSFAA Working Family Allowance (2026/27) Benefit-Cliff Compositor" "unclaimed" ["hk_oala_wfa_eval", "hk_benefit_cliff_eval", "hk_working_family_allowance_eval"],
-  mkChapter "cap57_eoy_deductions_wages" "employment" "Cap. 57 Pt. IIA & s. 32" "Cap. 57 Part IIA End-of-Year Payment (ss.11A–11F Probation/Pro-Rata Split) & s.32 Wage-Deduction Dual/50% Ceilings" "unclaimed" ["hk_cap57_eoy_deductions_eval", "hk_end_of_year_payment_eval", "hk_wage_deduction_s32_eval"],
-  mkChapter "fdh_id407_statutory_package" "employment" "ID 407 / Cap. 57 / 608 / 485" "Foreign Domestic Helper (FDH) ID 407 Package (3 Oct 2026 HK$5,220 MAW, HK$1,236 Food Floor, SMW/MPF Exemptions & 10% Agency Cap)" "unclaimed" ["hk_fdh_contract_eval", "hk_foreign_domestic_helper_eval", "hk_id407_maw_eval"],
-  mkChapter "cap73_intestacy_probate_gates" "public_gates" "Cap. 73 & Cap. 10" "Cap. 73 Intestates' Estates Distribution Waterfall (HK$500k / HK$1M Spouse Legacy) & Cap. 10 Small-Estate Gates (HK$50k / HK$150k)" "unclaimed" ["hk_intestacy_probate_eval", "hk_cap73_intestate_estate_eval", "hk_small_estate_probate_eval"],
-  mkChapter "cap163_money_lenders_caps" "public_gates" "Cap. 163 & 2026 CR Conditions" "Cap. 163 Money Lenders Effective Interest Caps (30 Dec 2022 48% / 36% Reform), s.22 No-Compound Gate & 1 Aug 2026 Low-Income DSR Caps" "unclaimed" ["hk_money_lenders_eval", "hk_cap163_effective_rate_eval", "hk_loan_usury_cap_eval"],
-  mkChapter "employment_tribunal_router" "employment" "Cap. 453, Cap. 25 & Cap. 347" "Employment Dispute Forum Router: Cap. 453 MECAB (<=10 Claimants / <=HK$15k / 12m Bar) vs Cap. 25 Labour Tribunal (6y Limit & ss.32I/32J Bars)" "unclaimed" ["hk_employment_tribunal_eval", "hk_labour_tribunal_mecab_eval", "hk_cap25_cap453_router_eval"],
-  mkChapter "cap7_tenancy_cr109_forfeiture" "property" "Cap. 7 Pt. IV (ss. 117 & 119L)" "Cap. 7 Part IV Domestic Tenancy Form CR109 (s.119L 1-Month Free vs HK$310 Late Fee & Rent-Action Bar) & s.117(3) 15-Day Forfeiture Gate" "unclaimed" ["hk_tenancy_cr109_eval", "hk_cap7_forfeiture_eval", "hk_residential_lease_cr109_eval"],
-  mkChapter "cap123_mbis_mwis_cap572" "property" "Cap. 123 Pt. IIA & Cap. 572" "Cap. 123 MBIS (30-Year) & MWIS (10-Year) Inspection Gates, <=3-Storey Domestic Exemption & Cap. 572 Pre-1987 Fire Safety Cutoff" "unclaimed" ["hk_building_safety_eval", "hk_mbis_mwis_inspection_eval", "hk_cap572_fire_safety_eval"],
-  mkChapter "cap545_compulsory_sale" "property" "Cap. 545 & Cap. 545A" "Cap. 545 Compulsory Sale for Redevelopment (6 Dec 2024 65%–90% Thresholds & 7 Designated Areas)" "unclaimed" ["hk_compulsory_sale_eval", "hk_cap545_compulsory_sale_eval", "hk_redevelopment_threshold_eval"],
-  mkChapter "cap237_240_375_traffic_penalties" "public_gates" "Cap. 237, Cap. 240, Cap. 375 & Cap. 374B" "Cap. 237 (+25%) & Cap. 240 (+50%) 1 Jan 2026 Traffic Fixed Penalties, Cap. 375 15-Point DOP & P-Plate Gates" "unclaimed" ["hk_traffic_penalty_eval", "hk_fixed_penalty_dop_eval", "hk_pplate_disqualification_eval"],
-  mkChapter "cap486_pdpo_compliance" "corporate" "Cap. 486 ss. 19, 28, Pt. 6A & s. 66M" "Cap. 486 PDPO 40-Day Data Access Request Gate, Part 6A Direct Marketing Tiers & s.66M Doxxing Cessation" "unclaimed" ["hk_pdpo_compliance_eval", "hk_cap486_dar_doxxing_eval", "hk_privacy_direct_marketing_eval"],
-  mkChapter "cap192_maintenance_enforcement" "public_gates" "Cap. 192 ss. 28AA–28AB & Cap. 192A" "Cap. 192 Maintenance Arrears Piecewise Judgment Interest (s.28AA), 100% Surcharge Cap & AIO Wage Priority" "unclaimed" ["hk_maintenance_arrears_eval", "hk_cap192_maintenance_eval", "hk_attachment_of_income_eval"],
-  mkChapter "cap330_frt_ev" "tax" "Cap. 330 & 2026 EV Transitional Gate" "Cap. 330 Motor Vehicle First Registration Tax Brackets & 1 Apr 2026 Electric Private Car Concession Expiry" "unclaimed" ["hk_vehicle_frt_eval", "hk_ev_one_for_one_frt_eval", "hk_cap330_first_registration_tax_eval"],
-  mkChapter "cap109_dutiable_commodities" "tax" "Cap. 109 Sch. 1" "Cap. 109 Dutiable Commodities: 16 Oct 2024 Two-Tier >30% Liquor Duty (>1L Normalization), Tobacco & Passenger Gates" "unclaimed" ["hk_customs_duty_eval", "hk_cap109_liquor_tobacco_duty_eval", "hk_duty_free_allowance_eval"],
-  mkChapter "cap6_cap32_insolvency" "accounting" "Cap. 6 & Cap. 32 Pt. V" "Cap. 6 Bankruptcy & Cap. 32 Winding-Up: HK$10k 21-Day Statutory Demand, 4y/5y/8y Discharge & Clawback Windows" "unclaimed" ["hk_insolvency_gates_eval", "hk_bankruptcy_winding_up_eval", "hk_statutory_demand_eval"],
-  mkChapter "cap112_special_regimes" "tax" "Cap. 112 ss. 14C–14RH" "Cap. 112 Special Corporate Regimes: QCTC 8.25%, 2024 Aircraft Leasing Reform & Dec 2026 Ship Leasing (0% / 8.25% / 15%)" "unclaimed" ["hk_corporate_concession_eval", "hk_aircraft_ship_leasing_tax_eval", "hk_qctc_treasury_tax_eval"],
-  mkChapter "cap656_stablecoin_frs" "securities" "Cap. 656" "Stablecoins Ordinance (Cap. 656, 1 Aug 2025) HKMA FRS Capital (HK$25M), 100% Frozen-Inclusive Reserve & Retail Gates" "unclaimed" ["hk_stablecoin_frs_eval", "hk_cap656_stablecoin_eval", "hk_hkma_stablecoin_issuer_eval"],
-  mkChapter "cap485_mpf_default_withdrawal" "employment" "Cap. 485 ss. 15, 18 & 43B" "Cap. 485 MPF 10th-Day Saturday/Holiday Rollover, s.18 5% Default Surcharge, Penalty Tiers & 6 Early-Withdrawal Gates" "unclaimed" ["hk_mpf_default_eval", "hk_cap485_surcharge_withdrawal_eval", "hk_mpf_early_withdrawal_eval"],
-  mkChapter "cap41_ia_levy_cobp" "public_gates" "Cap. 41 & HKMA CoBP s. 32.3" "Cap. 41 Insurance Authority Policyholders' Levy Caps (HK$100 / HK$5,000, >12m Pro-Rata) & CoBP s.32.3 HK$500 Card Cap" "unclaimed" ["hk_ia_levy_card_cap_eval", "hk_insurance_levy_eval", "hk_card_unauthorized_loss_eval"],
-  mkChapter "cap622_part5_share_capital" "corporate" "Cap. 622 Pt. 5" "Cap. 622 Part 5 Court-Free Capital Reduction & Buy-Back Out of Capital (15d SR & 5–7w Window) & s.283 5% Financial Assistance" "unclaimed" ["hk_share_capital_part5_eval", "hk_cap622_capital_reduction_eval", "hk_financial_assistance_s283_eval"],
-  mkChapter "immd_specified_scheme_fees_2025" "immigration" "Cap. 115A Sch. 2" "Cap. 115A Specified Talent & Capital Scheme Two-Tier Visa Fees (26 Feb 2025 HK$600 App + HK$600 / HK$1,300 180-Day Cliff)" "unclaimed" ["hk_immd_scheme_fees_eval", "hk_visa_fee_2025_eval", "hk_talent_visa_fee_eval"],
-  mkChapter "hkex_public_float_2026" "securities" "HKEX MB Rules 8.08 & 13.32B\u201313.32G / GEM 17.37B\u201317.37G" "HKEX 1 Jan 2026 Ongoing Public Fl\x6fat Gates (HK$1B + 10% Alternative Threshold, A+H 5% Limb & 18m/12m Cure Clocks)" "unclaimed" ["hk_hkex_public_float_eval", "hk_listing_public_float_eval", "hk_public_float_shortfall_eval"],
-  mkChapter "hkpc_bud_grant_sunset_gates" "corporate" "TID / HKPC BUD Fund & ITC TVP Sunset" "HKPC BUD Fund (14 Mar 2025 1:3 Matching, 15 Jun 2026 HK$150k Easy BUD & 1 Jul 2026 EMF Merger) & TVP Sunset Gates" "unclaimed" ["hk_sme_grant_bud_eval", "hk_bud_fund_easy_bud_eval", "hk_tvp_emf_grant_eval"],
-  mkChapter "cap652_cispo_payment_security" "property" "Cap. 652" "Cap. 652 Construction Industry Security of Payment Ordinance (28 Aug 2025 HK$5M/HK$500k Cascade, Void Pay-When-Paid & Adjudication Clocks)" "unclaimed" ["hk_cap652_cispo_eval", "hk_construction_security_of_payment_eval", "hk_cispo_adjudication_eval"]
-]
-
 /-! ## JSON Serialization & CLI Entry Points -/
 
 private def encodeRankedLiveToolJson (item : RankedLiveTool) : String :=
@@ -1190,12 +1007,23 @@ private def parseSlugCountsCsv (label csv : String) : Except String (List (Strin
           | _ => .error s!"Malformed slug:count entry in {label}: {tok}")
       []
 
-private def parseSlugListField (raw : String) (chapterId : String) : List String :=
+/-- Parse the caller's comma-separated live tool names (`KNOWN_TOOL_NAMES` in `server/mcp_server.py`). -/
+private def parseKnownToolsCsv (csv : String) : Except String (List String) :=
+  let trimmed := csv.trimAscii.toString
+  if trimmed == "" || trimmed == "none" || trimmed == "-" then
+    .ok []
+  else
+    (trimmed.splitOn ",").mapM (fun rawTok =>
+      let tok := rawTok.trimAscii.toString
+      if tok == "" then
+        .error s!"Empty entry in known_tools CSV: {csv}"
+      else
+        .ok tok)
+
+private def parseSlugListField (raw : String) : List String :=
   let t := raw.trimAscii.toString
   if t == "" || t == "none" || t == "-" then
     []
-  else if t == "fallback" then
-    fallbackCandidateSlugsByChapter chapterId
   else
     (t.splitOn ",").filterMap (fun item =>
       let s := item.trimAscii.toString
@@ -1203,9 +1031,7 @@ private def parseSlugListField (raw : String) (chapterId : String) : List String
 
 private def parseChaptersSpec (spec : String) : Except String (List RoadmapChapterSpec) :=
   let trimmed := spec.trimAscii.toString
-  if trimmed == "default" then
-    .ok defaultRoadmapCatalog
-  else if trimmed == "" || trimmed == "none" || trimmed == "-" then
+  if trimmed == "" || trimmed == "none" || trimmed == "-" then
     .ok []
   else
     let rawRecords :=
@@ -1232,18 +1058,19 @@ private def parseChaptersSpec (spec : String) : Except String (List RoadmapChapt
             cap := capRaw.trimAscii.toString
             titleEn := titleRaw.trimAscii.toString
             status := statusVal
-            candidateSlugs := parseSlugListField slugsRaw cid
+            candidateSlugs := parseSlugListField slugsRaw
           }
       | _ =>
         .error s!"Malformed chapter record in chaptersSpec (expected 6 '|'-separated fields): {recTrim}")
 
 /--
-  Full-fidelity 9-argument CLI evaluator for `hk_rules_demand_index`.
-  Supports `"default"` or dynamic `chapter_id|pillar|cap|title_en|status|slug1,slug2,...` catalogs
-  and either an explicit integer or `"auto"` for `unmappedCallsStr`.
+  Full-fidelity 10-argument CLI evaluator for `hk_rules_demand_index`.
+  The caller supplies the catalog as `chapter_id|pillar|cap|title_en|status|slug1,slug2,...` records and the
+  live tool names as `knownToolsCsv`, so Lean holds no copy of `roadmap.json` or `KNOWN_TOOL_NAMES` (issue #211).
+  `unmappedCallsStr` is either an explicit integer or `"auto"`.
 -/
 def evalDemandIndexFullCli
-    (pillarStr topNStr includeLiveStr totalCallsStr staleFiredStr unmappedCallsStr liveCountsCsv unknownCountsCsv chaptersSpec : String) :
+    (pillarStr topNStr includeLiveStr totalCallsStr staleFiredStr unmappedCallsStr liveCountsCsv unknownCountsCsv chaptersSpec knownToolsCsv : String) :
     Except String String := do
   let pillar ←
     match parsePillarFilter pillarStr with
@@ -1259,7 +1086,8 @@ def evalDemandIndexFullCli
     let liveCounts ← parseSlugCountsCsv "live_counts" liveCountsCsv
     let unknownCounts ← parseSlugCountsCsv "unknown_counts" unknownCountsCsv
     let rawCatalog ← parseChaptersSpec chaptersSpec
-    let sanitizedCatalog := rawCatalog.map (sanitizeChapterKnownTools defaultKnownToolNames)
+    let knownTools ← parseKnownToolsCsv knownToolsCsv
+    let sanitizedCatalog := rawCatalog.map (sanitizeChapterKnownTools knownTools)
     let unmappedCalls ←
       if unmappedCallsStr.trimAscii.toString == "auto" then
         .ok (sumUnknownEntries (unmappedUnknownEntries sanitizedCatalog unknownCounts))
@@ -1272,17 +1100,7 @@ def evalDemandIndexFullCli
       unknownCounts := unknownCounts
       unmappedUnknownCalls := unmappedCalls
     }
-    let snap := buildDemandIndexSnapshot pillar topN includeLive defaultKnownToolNames sanitizedCatalog win
+    let snap := buildDemandIndexSnapshot pillar topN includeLive knownTools sanitizedCatalog win
     .ok (encodeDemandIndexSnapshotJson snap)
-
-/--
-  Compact 6-argument CLI evaluator (`include_live = false`, `chaptersSpec = "default"`,
-  and automatic `unmapped_unknown_calls` calculation from `unknownCountsCsv`).
--/
-def evalDemandIndexCli
-    (pillarStr topNStr totalCallsStr staleFiredStr liveCountsCsv unknownCountsCsv : String) :
-    Except String String :=
-  evalDemandIndexFullCli pillarStr topNStr "0" totalCallsStr staleFiredStr "auto"
-    liveCountsCsv unknownCountsCsv "default"
 
 end HKRules.Rules.AgentEconomics.DemandIndex

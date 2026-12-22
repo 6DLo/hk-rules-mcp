@@ -259,6 +259,9 @@ def test_corridor_dta_wht_horizon_and_null_guards() -> None:
         },
     )
     assert on_horizon["verification_tier"] == "tier2_boundary_swept"
+    assert on_horizon["schedule_coverage_complete"] is True
+    assert on_horizon["schedule_covered_until"] == "2027-03-31"
+    assert "schedule_coverage_warning" not in on_horizon
     assert "stale_weight_warning" not in on_horizon
 
     past_horizon = execute_tool(
@@ -271,7 +274,12 @@ def test_corridor_dta_wht_horizon_and_null_guards() -> None:
         },
     )
     assert past_horizon["verification_tier"] == "tier1_official_vectors"
-    assert "2027-03-31" in past_horizon["stale_weight_warning"]
+    assert past_horizon["schedule_coverage_complete"] is False
+    assert past_horizon["schedule_covered_until"] == "2027-03-31"
+    assert "2027-03-31" in past_horizon["schedule_coverage_warning"]
+    assert "stale_weight_warning" not in past_horizon
+    for route in past_horizon["evaluated_recipient_routes"]:
+        assert past_horizon["per_jurisdiction"][route]["verification_tier"] == "tier1_official_vectors"
 
     with pytest.raises(ValueError, match="cannot be null"):
         execute_tool(

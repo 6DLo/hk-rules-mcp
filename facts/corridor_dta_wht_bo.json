@@ -8,6 +8,8 @@
     "https://www.iras.gov.sg/taxes/corporate-income-tax/income-deductions-for-companies/companies-receiving-foreign-income"
   ],
   "retrieved_date": "2026-12-19",
+  "covered_until": "2027-03-31",
+  "coverage_kind": "annual_review",
   "bps_denominator": 10000,
   "min_supported_payment_date": "2008-01-01",
   "default_headline_cit_rate_bps": {

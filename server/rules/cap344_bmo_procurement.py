@@ -5,7 +5,14 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
-from server.rules import fact_pin_for, load_fact_json, req_enum, req_int, req_iso_date
+from server.rules import (
+    apply_schedule_coverage_guard,
+    fact_pin_for,
+    load_fact_json,
+    req_enum,
+    req_int,
+    req_iso_date,
+)
 
 PACK = "statutes"
 FACT_FILE = "facts/cap344_bmo_procurement.json"
@@ -25,7 +32,6 @@ PROCUREMENT_SUBJECTS = (
 MAX_CENTS_BOUND = 10**16
 MAX_FLATS_BOUND = 100_000
 MAX_OWNERS_BOUND = 200_000
-PINNED_THROUGH_DATE = dt.date(2027, 3, 31)
 
 _ALLOWED_KEYS = frozenset(
     {
@@ -313,20 +319,10 @@ def eval_cap344_bmo_procurement(
         else (eligible_flats_excl_carparks > pre_2025_audit_flats_floor)
     )
 
-    tier = VERIFICATION_TIER
-    extra_warn: dict[str, str] = {}
-    if proc_date > PINNED_THROUGH_DATE:
-        tier = "tier1_official_vectors"
-        extra_warn["stale_weight_warning"] = (
-            "Date exceeds pinned schedule horizon (2027-03-31); "
-            "verify gazetted Cap. 344 thresholds."
-        )
-
-    return {
+    res: dict[str, Any] = {
         "ok": True,
         "rule_id": RULE_ID,
-        "verification_tier": tier,
-        **extra_warn,
+        "verification_tier": VERIFICATION_TIER,
         "regime_applied": schedule_regime,
         "schedule_regime": schedule_regime,
         "procurement_date": proc_date.isoformat(),
@@ -356,6 +352,12 @@ def eval_cap344_bmo_procurement(
         "mandatory_cpa_audit_required": mandatory_cpa_audit_required,
         "fact_provenance": [fact_pin_for(FACT_FILE)],
     }
+    return apply_schedule_coverage_guard(
+        res,
+        fact_file=FACT_FILE,
+        governing_date=proc_date.isoformat(),
+        schedule_label="Cap. 344 BMO procurement thresholds",
+    )
 
 
 def handle_hk_cap344_bmo_procurement_eval(arguments: dict[str, Any]) -> dict[str, Any]:
