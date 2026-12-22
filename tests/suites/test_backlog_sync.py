@@ -996,8 +996,15 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert f"Open · #{expected_w6_num}" in w6_card
         assert f">Issue #{expected_w6_num} ↗</a>" in w6_card
 
+    fees_card = _extract_card_by_title(
+        rendered_html,
+        "Cap. 115A Specified Talent & Capital Scheme Two-Tier Visa Fees (26 Feb 2025 HK$600 App + HK$600 / HK$1,300 180-Day Cliff)",
+    )
+    assert "Live · Tier 2" in fees_card
+    assert "MCP · hk_immd_scheme_fees_eval" in fees_card
+    assert "Prove in Lean 4 ↗" in fees_card or "Lean 4 #" in fees_card
+
     for wave7_open_title, expected_w7_num in (
-        ('Cap. 115A Specified Talent & Capital Scheme Two-Tier Visa Fees (26 Feb 2025 HK$600 App + HK$600 / HK$1,300 180-Day Cliff)', 200),
         ('HKEX 1 Jan 2026 Ongoing Public Float Gates (HK$1B + 10% Alternative Threshold, A+H 5% Limb & 18m/12m Cure Clocks)', 201),
         ('HKPC BUD Fund (14 Mar 2025 1:3 Matching, 15 Jun 2026 HK$150k Easy BUD & 1 Jul 2026 EMF Merger) & TVP Sunset Gates', 204),
         ('Cap. 652 Construction Industry Security of Payment Ordinance (28 Aug 2025 HK$5M/HK$500k Cascade, Void Pay-When-Paid & Adjudication Clocks)', 205),
@@ -1006,7 +1013,7 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert f"Open · #{expected_w7_num}" in w7_card
         assert f">Issue #{expected_w7_num} ↗</a>" in w7_card
 
-    for issue_num in (95, 98, 99, 100, 101, 103, 104, 148, 149, 150, 151, 152, 153):
+    for issue_num in (95, 98, 99, 100, 101, 103, 104, 148, 149, 150, 151, 152, 153, 200):
         assert f"Open · #{issue_num}" not in rendered_html
 
 
