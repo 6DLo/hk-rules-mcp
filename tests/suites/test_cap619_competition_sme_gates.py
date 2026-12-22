@@ -1,4 +1,4 @@
-"""Tier 2 boundary sweeps, ?packs=statutes discovery, and HTTP 422 tests for Cap. 619 (#152)."""
+"""Boundary sweeps, ?packs=statutes discovery, and HTTP 422 tests for Cap. 619 (#152)."""
 
 from __future__ import annotations
 

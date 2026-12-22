@@ -1256,7 +1256,7 @@
       "cap": "Cap. 619 Sch. 1 ss. 5–6",
       "effective": "2015-12-14",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 619 Competition Ordinance Conduct Rule Turnover Safe Harbours (HK$200M / HK$40M) & s.93 Penalty Cap",
       "title_zh": "第 619 章《競爭條例》第一及第二行為守則營業額安全港（HK$2 億／HK$4,000 萬）及第 93 條罰款上限",
       "summary_en": "Evaluates Schedule 1 s.5 First Conduct Rule <=HK$200M combined-turnover exclusion (disqualified on Serious Anti-Competitive Conduct), s.6 Second Conduct Rule <=HK$40M exclusion, and s.93 10%x3yr HK penalty cap.",
@@ -1265,11 +1265,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs apply the HK$200M SME safe harbour to hardcore cartel price-fixing or bid-rigging (Serious Anti-Competitive Conduct), or confuse global turnover safe harbours with local HK turnover under s.93.",
       "trap_zh": "大模型常誤將 HK$2 億安全港套用於合謀定價或圍標等嚴重反競爭行為，或混淆附表 1 全球總營業額與第 93 條香港本地營業額罰款基數。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap619",

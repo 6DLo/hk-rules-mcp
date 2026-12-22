@@ -226,6 +226,14 @@ import HKRules
 #print axioms HKRules.Rules.Cap615.AmloCddGates.cap615_former_pep_relief_cutoff_20230601
 #print axioms HKRules.Rules.Cap615.AmloCddGates.cap615_digital_id_s9_cutoff_20230601
 #print axioms HKRules.Rules.Cap615.AmloCddGates.cap615_retention_years_floor_five
+#print axioms HKRules.Rules.Cap619.CompetitionSmeGates.fcr_excluded_iff_within_200m_and_not_serious
+#print axioms HKRules.Rules.Cap619.CompetitionSmeGates.scr_excluded_iff_own_turnover_within_40m
+#print axioms HKRules.Rules.Cap619.CompetitionSmeGates.serious_conduct_never_fcr_excluded_and_ceiling_applies
+#print axioms HKRules.Rules.Cap619.CompetitionSmeGates.fcr_exclusion_antitone_in_combined_turnover
+#print axioms HKRules.Rules.Cap619.CompetitionSmeGates.s93_ceiling_invariant_under_year_order
+#print axioms HKRules.Rules.Cap619.CompetitionSmeGates.s93_ceiling_dominates_any_three_years
+#print axioms HKRules.Rules.Cap619.CompetitionSmeGates.s93_max_penalty_at_most_30pct_of_peak_year
+#print axioms HKRules.Rules.Cap619.CompetitionSmeGates.s93_rounding_below_statutory_10pct_by_under_3_cents
 #print axioms HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone
 #print axioms HKRules.Rules.Cap91.LegalAidMeans.olas_limit_nested_in_slas_ceiling_and_schemes_exclusive
 #print axioms HKRules.Rules.Cap91.LegalAidMeans.assessed_resources_monotone_in_income_and_capital
