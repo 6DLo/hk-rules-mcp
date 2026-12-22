@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import json
 import re
@@ -17,7 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from scripts.emit_pages import _replace_marker, build_outputs, build_tax_scenarios, validate_compiled_outputs  # noqa: E402
-from server.mcp_server import execute_tool  # noqa: E402
+from server.mcp_server import MAX_WEATHER_DATES, execute_tool  # noqa: E402
 
 
 def test_emit_pages_zero_drift_and_clean_terminology() -> None:
@@ -73,6 +74,13 @@ def test_emit_pages_zero_drift_and_clean_terminology() -> None:
         assert f'id="{panel_id}"' in index_html
 
 
+def _run_js(node_bin: str, code: str) -> subprocess.CompletedProcess[str]:
+    """Run `code` over stdin: verifier.js is longer than the 32,767-character Windows command line."""
+    return subprocess.run(
+        [node_bin, "-"], input=code, encoding="utf-8", capture_output=True, check=True, timeout=10
+    )
+
+
 def test_browser_js_bigint_matches_python_engine_across_all_5_tools(tmp_path: Path) -> None:
     node_bin = shutil.which("node")
     if not node_bin:
@@ -106,7 +114,7 @@ const out = {
 process.stdout.write(JSON.stringify(out));
 """
     )
-    proc = subprocess.run([node_bin, "-e", harness], text=True, capture_output=True, check=True, timeout=10)
+    proc = _run_js(node_bin, harness)
     js_out = json.loads(proc.stdout)
 
     expected = {
@@ -172,7 +180,7 @@ process.stdout.write(JSON.stringify(queries.map(query => {
   return [page, openStamp(page.link)];
 })));
 """
-    proc = subprocess.run([node_bin, "-e", harness], text=True, capture_output=True, check=True, timeout=10)
+    proc = _run_js(node_bin, harness)
     results = []
     for query, (page, reopened) in zip(queries, json.loads(proc.stdout), strict=True):
         assert page == reopened, query
@@ -261,7 +269,7 @@ process.stdout.write(JSON.stringify(cases.map(({ tool, lang, ...values }) => {
   };
 })));
 """
-    proc = subprocess.run([node_bin, "-e", harness], text=True, capture_output=True, check=True, timeout=10)
+    proc = _run_js(node_bin, harness)
     return json.loads(proc.stdout)
 
 
@@ -301,6 +309,31 @@ def test_pages_reject_invalid_weather_dates_and_non_saturday_week_end() -> None:
     assert weather["receipt"]["ok"] is False and "T8 or Black Rain date" in weather["secondary"]
     assert blank_items["receipt"]["raw_42d_due_date"] == "2026-06-13"
     assert sunday["primary"] == "—" and "must be a Saturday" in sunday["secondary"]
+
+
+def test_pages_reject_more_weather_dates_than_the_server() -> None:
+    """Dates past the limit must not be dropped unseen, whether or not they are valid."""
+    days = [(dt.date(2026, 6, 13) + dt.timedelta(days=i)).isoformat() for i in range(MAX_WEATHER_DATES + 1)]
+    cases = [
+        _DEADLINE | {"dlRegime": regime, "dlWeather": ",".join(weather), "lang": lang}
+        for regime, weather, lang in (
+            ("cap622_nar1", days[:-1], "en"),
+            ("cap622_nar1", days, "en"),
+            ("cap622_nar1", [*days[:-1], "2026-06-31"], "zh"),
+            ("cap117_stamping_30d", days, "en"),
+        )
+    ]
+    at_limit, *over_limit = _render_receipts(cases)
+    args = {"regime": "cap622_nar1", "anchor_date": "2026-05-02", "submission_date": "2026-06-15"}
+    py = execute_tool("hk_deadline_penalty_eval", args | {"severe_weather_dates": days[:-1]})
+    assert at_limit["receipt"]["effective_on_time_due_date"] == py["effective_on_time_due_date"]
+    with pytest.raises(ValueError, match=f"at most {MAX_WEATHER_DATES} dates"):
+        execute_tool("hk_deadline_penalty_eval", args | {"severe_weather_dates": days})
+    for page, shown in zip(over_limit, ("at most 64", "最多可輸入 64 個", "at most 64"), strict=True):
+        assert set(page["receipt"]) == {"tool", "ok", "error", "explanation"}
+        assert page["receipt"]["ok"] is False
+        assert page["primary"] == "—"
+        assert shown in page["secondary"]
 
 
 def test_pages_dates_computed_past_2100() -> None:
@@ -360,7 +393,7 @@ process.stdout.write(JSON.stringify({
   invalid: evalTaxReceipt("salaries", "500000", "0", "0", "", "1", "2024/25")
 }));
 """
-    proc = subprocess.run([node_bin, "-e", harness], text=True, capture_output=True, check=True, timeout=10)
+    proc = _run_js(node_bin, harness)
     result = json.loads(proc.stdout)
     for js, row in zip(result["examples"], rows, strict=True):
         assert js["tax_reduction_cents"] == js["tax_reduction_maximum_per_case_cents"] == 300_000
@@ -642,21 +675,11 @@ const out = {
   visaNanQmas: evalVisaReceipt("qmas", "0", "0", "0", 0, "1", "NaN").criteria_met,
   dlCovered: evalDeadlineReceipt("cap622_nar1", "2026-05-02", "2026-06-15", "private", ""),
   dlUncovered: evalDeadlineReceipt("cap622_nar1", "2029-05-02", "2029-06-15", "private", ""),
-  dlWeatherCapped: evalDeadlineReceipt(
-    "cap622_nar1",
-    "2026-05-02",
-    "2026-06-15",
-    "private",
-    Array.from({ length: 100 }, (_, i) => {
-      const dt = new Date(Date.UTC(2026, 5, 13 + i));
-      return dt.toISOString().slice(0, 10);
-    }).join(",")
-  ),
 };
 process.stdout.write(JSON.stringify(out));
 """
     )
-    proc = subprocess.run([node_bin, "-e", harness], text=True, capture_output=True, check=True, timeout=10)
+    proc = _run_js(node_bin, harness)
     res = json.loads(proc.stdout)
 
     assert res["invalidDate"] is None
@@ -691,10 +714,6 @@ process.stdout.write(JSON.stringify(out));
     assert res["dlUncovered"]["holiday_coverage_complete"] is False
     assert "Holiday coverage outside pinned 1823 calendar years" in res["dlUncovered"]["stale_weight_warning"]
 
-    # Weather list is capped at MAX_WEATHER_DATES (64), well under MAX_ROLLOVER_DAYS (90);
-    # also test hitting MAX_ROLLOVER_DAYS directly in a 90-day stretch
-    assert res["dlWeatherCapped"]["verification_tier"] == "tier2_boundary_swept"
-
     # Test hitting MAX_ROLLOVER_DAYS=90 when MAX_WEATHER_DATES (64) + Sundays exceed 90 days?
     # Since MAX_WEATHER_DATES is 64 and every 7th day is Sunday (~13 Sundays in 90 days -> 77 days < 90),
     # let's test the rollover cap directly by injecting 90 synthetic holidays in HOLIDAYS_1823 in Node:
@@ -709,7 +728,7 @@ const capped = evalDeadlineReceipt("cap622_nar1", "2026-05-02", "2026-06-15", "p
 process.stdout.write(JSON.stringify(capped));
 """
     )
-    cap_proc = subprocess.run([node_bin, "-e", cap_harness], text=True, capture_output=True, check=True, timeout=10)
+    cap_proc = _run_js(node_bin, cap_harness)
     capped = json.loads(cap_proc.stdout)
     assert capped["verification_tier"] == "tier1_official_vectors"
     assert capped["holiday_coverage_complete"] is False

@@ -89,14 +89,16 @@ function tryParseYmdKey(isoStr) {
   return [y * 10000 + mo * 100 + d, m[0]];
 }
 
+function rejectedReceipt(tool, errorZh, error) {
+  return { tool, ok: false, error, explanation: errorZh + " · " + error };
+}
+
 function invalidDateReceipt(tool, labelZh, labelEn) {
-  const error = "Enter a valid " + labelEn + " (YYYY-MM-DD, year 1900–2100).";
-  return {
+  return rejectedReceipt(
     tool,
-    ok: false,
-    error,
-    explanation: "請輸入有效的" + labelZh + "（YYYY-MM-DD，年份為 1900 至 2100） · " + error
-  };
+    "請輸入有效的" + labelZh + "（YYYY-MM-DD，年份為 1900 至 2100）",
+    "Enter a valid " + labelEn + " (YYYY-MM-DD, year 1900–2100)."
+  );
 }
 
 function evalScale2Post2026(p) {
@@ -397,7 +399,14 @@ function evalDeadlineReceipt(regime, anchorRaw, subRaw, cat, weatherCsv) {
   if (!submissionDate) return invalidDateReceipt("hk_deadline_penalty_eval", "實際交付或加蓋印花日期", "submission date");
   const anchorIso = anchorDate[1];
   const subIso = submissionDate[1];
-  const weatherTokens = String(weatherCsv || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, MAX_WEATHER_DATES);
+  const weatherTokens = String(weatherCsv || "").split(",").map(s => s.trim()).filter(Boolean);
+  if (weatherTokens.length > MAX_WEATHER_DATES) {
+    return rejectedReceipt(
+      "hk_deadline_penalty_eval",
+      "八號風球或黑雨日期最多可輸入 " + MAX_WEATHER_DATES + " 個",
+      "Enter at most " + MAX_WEATHER_DATES + " T8 or Black Rain dates."
+    );
+  }
   if (!weatherTokens.every(tryParseYmdKey)) {
     return invalidDateReceipt("hk_deadline_penalty_eval", "八號風球或黑雨日期", "T8 or Black Rain date");
   }
