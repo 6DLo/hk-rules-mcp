@@ -23,6 +23,7 @@ TYPES = ENTRY_TYPES + ("extension", "change_conditions", "change_and_extend") + 
 OUTCOMES = ("approved", "refused", "withdrawn", "cancelled")
 UNITS = ("days", "weeks", "months")
 MAX_INPUT = 10**15  # Match the server's integer input limit.
+MAX_DEPENDANTS = 100  # Input guard, not a statutory limit. Keeps totals exact in JSON clients.
 TIME_PATTERN = r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
 PERIOD_FIELDS = frozenset({"fixed_period", "fixed_unit", "last_stay_date", "original_last_stay_date"})
 
@@ -46,7 +47,7 @@ _PROPERTIES = {
     },
     "outcome": {"type": "string", "enum": list(OUTCOMES)},
     "dependants": {
-        "type": "integer", "minimum": 0, "maximum": MAX_INPUT, "default": 0,
+        "type": "integer", "minimum": 0, "maximum": MAX_DEPENDANTS, "default": 0,
         "description": "Additional applicants with the same submission, outcome, payment date and relevant period. "
                        "Calculate different cases separately. Use zero for one applicant, including a joining dependant.",
     },
@@ -137,7 +138,7 @@ def handle_hk_immd_scheme_fees_eval(arguments: dict[str, Any]) -> dict[str, Any]
     if kind in CIES_EXCEPTIONS and scheme not in ("cies", "new_cies"):
         raise ValueError("CIES exceptions require cies or new_cies.")
     outcome = req_enum(arguments, "outcome", OUTCOMES)
-    count = 1 + req_int(arguments, "dependants", default=0, min_val=0, max_val=MAX_INPUT)
+    count = 1 + req_int(arguments, "dependants", default=0, min_val=0, max_val=MAX_DEPENDANTS)
     facts = load_fact_json(FACT_FILE)
     submitted = _date(arguments, "submission_date")
     day = submitted.isoformat()

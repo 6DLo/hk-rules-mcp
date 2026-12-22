@@ -248,3 +248,11 @@ def test_http_422_invalid_values_and_combinations(client: TestClient) -> None:
         dict(BASE, outcome="cancelled", last_stay_date="2025-03-01"),
     ):
         reject(case)
+
+
+def test_dependants_limit() -> None:
+    # 101 applicants at HK$600 + HK$1,300 each.
+    args = dict(BASE, submission_date="2025-03-01", fixed_period=6, fixed_unit="months")
+    assert execute_tool(TOOL, dict(args, dependants=100))["total_fee_cents"] == 19_190_000
+    with pytest.raises(ValueError, match="dependants"):
+        execute_tool(TOOL, dict(args, dependants=101))
