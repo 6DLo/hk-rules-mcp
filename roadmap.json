@@ -1116,7 +1116,7 @@
       "cap": "Cap. 117 Sch. 1 Heads 1(2) & 2",
       "effective": "2023-11-17",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 117 Stock Transfer (0.1% Per Note + HK$5) & Lease Term-Tier Stamp Duty",
       "title_zh": "《印花稅條例》港股成交單據（買賣雙方各 0.1% 加 HK$5）及租約年期級距印花稅",
       "summary_en": "Computes Hong Kong stock contract-note duty (0.1% rounded up to HK$1 per note + HK$5 instrument) and lease duty across uncertain, <=1yr (0.25%), 1–3yr (0.5%), and >3yr (1.0%) tiers.",
@@ -1125,11 +1125,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "source_hint": "https://www.elegislation.gov.hk/hk/cap117",
       "mcp_tool": "hk_stamp_duty_eval"
     },
