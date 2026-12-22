@@ -78,6 +78,9 @@ FUTURE_HORIZON_PAYLOADS: dict[str, dict[str, object]] = {
     },
 }
 
+# Wave 4 tools since moved to Tier 3.
+LEAN_BACKED_TOOLS = {"hk_rd_patent_box_eval"}
+
 
 def test_wave4_schemas_enforce_additional_properties_false() -> None:
     by_name = {t["name"]: t for t in TOOLS}
@@ -92,7 +95,8 @@ def test_wave4_unknown_keys_and_explicit_null_rejected_across_all_six_tools() ->
         for tool_name, valid in WAVE4_VALID_PAYLOADS.items():
             ok_res = execute_tool(tool_name, dict(valid))
             assert ok_res["ok"] is True
-            assert ok_res["verification_tier"] == "tier2_boundary_swept"
+            lean_backed = tool_name in LEAN_BACKED_TOOLS
+            assert ok_res["verification_tier"] == ("tier3_lean4_proved" if lean_backed else "tier2_boundary_swept")
             assert "stale_weight_warning" not in ok_res
             if tool_name != "hk_cap571_doi_eval":
                 assert ok_res["schedule_coverage_complete"] is True

@@ -9,7 +9,18 @@ from server.rules import apply_schedule_coverage_guard, fact_pin_for, load_fact_
 PACK = "statutes"
 FACT_FILE = "facts/cap112_rd_patent_box.json"
 RULE_ID = "ird.cap112.sch45_rd_and_sch17fd_patent_box"
-VERIFICATION_TIER = "tier2_boundary_swept"
+# Every input path is modelled by `evalRdPatentBox` in HKRules/Rules/IRD/RdPatentBox.lean and compared by
+# tests/suites/test_cap112_rd_patent_box_lean_parity.py.
+VERIFICATION_TIER = "tier3_lean4_proved"
+LEAN_THEOREMS = (
+    "HKRules.Rules.IRD.RdPatentBox.type_b_deduction_monotone_and_at_least_twice_type_a",
+    "HKRules.Rules.IRD.RdPatentBox.rd_fraction_at_most_one_and_capped_iff_non_eligible_within_30pct",
+    "HKRules.Rules.IRD.RdPatentBox.concessionary_portion_is_exact_fraction_of_ip_profits",
+    "HKRules.Rules.IRD.RdPatentBox.more_eligible_rd_never_lowers_concession_or_raises_tax",
+    "HKRules.Rules.IRD.RdPatentBox.no_concession_without_election_in_force_for_eligible_ip",
+    "HKRules.Rules.IRD.RdPatentBox.s14_5_excludes_two_tiered_rates_only_for_electing_corporations",
+    "HKRules.Rules.IRD.RdPatentBox.election_costs_only_corporations_and_at_most_hk165000",
+)
 STATUTORY_CUTOFFS: dict[str, str] = {
     "cap112_sch17fd_patent_box_gazetted": "2024-07-05",
     "cap112_sch45_rd_enhanced_deduction": "2018-04-01",
@@ -69,7 +80,7 @@ TOOLS: list[dict[str, Any]] = [
         "name": "hk_rd_patent_box_eval",
         "description": (
             "Evaluates Cap. 112 Sch. 45 R&D deductions (300%/200% Type B, 100% Type A), "
-            "Sch. 17FD 5% Patent Box with 130% OECD nexus uplift cap, and s.14(5) two-tiered exclusion in HK cents."
+            "Sch. 17FD 5% Patent Box with 130% OECD nexus uplift cap, and s.14(5) two-tiered exclusion for corporations."
         ),
         "inputSchema": {
             "type": "object",
@@ -84,7 +95,10 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": list(ENTITY_TYPES),
                     "default": "corporation",
-                    "description": "Taxpayer entity type for Cap. 112 standard and two-tiered profits tax rates.",
+                    "description": (
+                        "Taxpayer type for Cap. 112 profits tax rates. The s.14(5) loss of two-tiered rates applies only to "
+                        "corporations. A corporate partner's share of partnership profits is not modelled."
+                    ),
                 },
                 "type_b_hk_direct_or_dlri_rd_cents": {
                     "type": "integer",
@@ -110,13 +124,19 @@ TOOLS: list[dict[str, Any]] = [
                 "patent_box_elected": {
                     "type": "boolean",
                     "default": False,
-                    "description": "True when Sch. 17FD s.4 written Patent Box election is made.",
+                    "description": (
+                        "True when a valid written Sch. 17FD s.4 election covers this year, including one made earlier. "
+                        "The caller checks s.6: some non-HK rights filed from 2026-07-05 need a matching HK right."
+                    ),
                 },
                 "ip_asset_type": {
                     "type": "string",
                     "enum": list(IP_ASSET_TYPES),
                     "default": "patent",
-                    "description": "IP asset category tested for Sch. 17FD Patent Box eligibility.",
+                    "description": (
+                        "IP category; pick an eligible one only if the caller has verified it, including that the IP came "
+                        "from R&D. Standard patents (R) filed from 2026-07-05 are not eligible (Sch. 17FD s.8)."
+                    ),
                 },
                 "eligible_ip_assessable_profits_cents": {
                     "type": "integer",
@@ -259,6 +279,7 @@ def eval_rd_patent_box(
     uplift_num = int(pb_cfg["nexus_uplift_numerator"])
     uplift_den = int(pb_cfg["nexus_uplift_denominator"])
     eligible_ip_types = tuple(pb_cfg["eligible_ip_asset_types"])
+    s14_5_entities = tuple(pb_cfg["s14_5_two_tiered_exclusion_entity_types"])
 
     rates_cfg = params["profits_tax_rates"]
     two_tier_cap_cents = int(rates_cfg["two_tiered_first_band_cap_cents"])
@@ -299,21 +320,26 @@ def eval_rd_patent_box(
 
     # 3. Cap. 112 s.14(5) Two-Tiered Disqualification & Tax Comparison
     total_assessable_profits_cents = eligible_ip_assessable_profits_cents + other_non_ip_assessable_profits_cents
-    if two_tiered_otherwise_available:
-        t1 = min(total_assessable_profits_cents, two_tier_cap_cents)
-        t2 = total_assessable_profits_cents - t1
-        baseline_no_patent_box_tax_cents = (t1 * half_bps + t2 * std_bps) // bps_denom
-    else:
-        baseline_no_patent_box_tax_cents = (total_assessable_profits_cents * std_bps) // bps_denom
 
+    def section_14_tax_bps_cents(profits_cents: int, two_tiered: bool) -> int:
+        first_band = min(profits_cents, two_tier_cap_cents) if two_tiered else 0
+        return first_band * half_bps + (profits_cents - first_band) * std_bps
+
+    baseline_no_patent_box_tax_cents = (
+        section_14_tax_bps_cents(total_assessable_profits_cents, two_tiered_otherwise_available) // bps_denom
+    )
+
+    # s.14(5) names only corporations. Anyone else stays under s.14(2) and Sch. 8A for the profits outside Sch. 17FD.
+    two_tiered_disqualified_by_s14_5 = patent_box_active and entity_type in s14_5_entities
     if patent_box_active:
-        two_tiered_disqualified_by_s14_5 = True
         effective_profits_tax_cents = (
             concessionary_ip_profits_cents * pb_rate_bps
-            + (standard_rate_ip_profits_cents + other_non_ip_assessable_profits_cents) * std_bps
+            + section_14_tax_bps_cents(
+                standard_rate_ip_profits_cents + other_non_ip_assessable_profits_cents,
+                two_tiered_otherwise_available and not two_tiered_disqualified_by_s14_5,
+            )
         ) // bps_denom
     else:
-        two_tiered_disqualified_by_s14_5 = False
         effective_profits_tax_cents = baseline_no_patent_box_tax_cents
 
     patent_box_net_tax_saving_vs_baseline_cents = baseline_no_patent_box_tax_cents - effective_profits_tax_cents
@@ -350,6 +376,7 @@ def eval_rd_patent_box(
         "baseline_no_patent_box_tax_cents": baseline_no_patent_box_tax_cents,
         "effective_profits_tax_cents": effective_profits_tax_cents,
         "patent_box_net_tax_saving_vs_baseline_cents": patent_box_net_tax_saving_vs_baseline_cents,
+        "lean_theorems": list(LEAN_THEOREMS),
         "fact_provenance": [fact_pin_for(FACT_FILE)],
     }
     # Check the YoA end date (YYYY+1-03-31) when within engine.parse_ymd_key's 1900..2100 bound;

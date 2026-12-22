@@ -16,7 +16,7 @@
       "expect": {
         "ok": true,
         "rule_id": "ird.cap112.sch45_rd_and_sch17fd_patent_box",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "type_b_tier1_cents": 200000000,
         "type_b_excess_cents": 300000000,
         "type_b_deduction_cents": 1200000000,
@@ -47,7 +47,7 @@
       "expect": {
         "ok": true,
         "rule_id": "ird.cap112.sch45_rd_and_sch17fd_patent_box",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "yoa_patent_box_in_force": true,
         "ip_asset_qualifies": true,
         "trademark_or_ineligible_ip_excluded": false,
@@ -177,6 +177,31 @@
         "baseline_no_patent_box_tax_cents": 45000000,
         "effective_profits_tax_cents": 45000000,
         "patent_box_net_tax_saving_vs_baseline_cents": 0
+      }
+    },
+    {
+      "id": "rd_pb_synth_07_unincorporated_keeps_two_tiered_rates_on_other_profits",
+      "source_type": "clean_room_synthetic",
+      "summary": "s.14(5) names only corporations: a sole trader electing on HK$1M IP profit pays 5% on it and Sch. 8A 7.5% on HK$2M other profit -> HK$200k tax, HK$100k below baseline.",
+      "tool": "hk_rd_patent_box_eval",
+      "input": {
+        "year_of_assessment_start": 2025,
+        "entity_type": "unincorporated",
+        "patent_box_elected": true,
+        "ip_asset_type": "patent",
+        "eligible_ip_assessable_profits_cents": 100000000,
+        "nexus_eligible_rd_expenditure_cents": 100000000,
+        "other_non_ip_assessable_profits_cents": 200000000,
+        "two_tiered_otherwise_available": true
+      },
+      "expect": {
+        "ok": true,
+        "patent_box_active": true,
+        "concessionary_ip_profits_cents": 100000000,
+        "two_tiered_disqualified_by_s14_5": false,
+        "baseline_no_patent_box_tax_cents": 30000000,
+        "effective_profits_tax_cents": 20000000,
+        "patent_box_net_tax_saving_vs_baseline_cents": 10000000
       }
     }
   ]
