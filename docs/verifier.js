@@ -68,10 +68,6 @@ function formatHkdCents(centsBig, useGrouping = true) {
   return "HK$" + formatHkdAmount(centsBig, useGrouping);
 }
 
-function parseYmdKey(isoStr) {
-  return tryParseYmdKey(isoStr) ?? [20260226, "2026-02-26"];
-}
-
 function tryParseYmdKey(isoStr) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoStr || "").trim());
   if (!m) return null;
@@ -91,6 +87,16 @@ function tryParseYmdKey(isoStr) {
     return null;
   }
   return [y * 10000 + mo * 100 + d, m[0]];
+}
+
+function invalidDateReceipt(tool, labelZh, labelEn) {
+  const error = "Enter a valid " + labelEn + " (YYYY-MM-DD, year 1900–2100).";
+  return {
+    tool,
+    ok: false,
+    error,
+    explanation: "請輸入有效的" + labelZh + "（YYYY-MM-DD，年份為 1900 至 2100） · " + error
+  };
 }
 
 function evalScale2Post2026(p) {
@@ -116,15 +122,7 @@ function evalScale3Post2026(p) {
 
 function evalStampReceipt(kind, priceStr, dateStr, extraStr) {
   const executionDate = tryParseYmdKey(dateStr);
-  if (!executionDate) {
-    const error = "Enter a valid execution date (YYYY-MM-DD, year 1900–2100).";
-    return {
-      tool: "hk_stamp_duty_eval",
-      ok: false,
-      error,
-      band_explanation: "請輸入有效的簽立日期（YYYY-MM-DD，年份為 1900 至 2100） · " + error
-    };
-  }
+  if (!executionDate) return invalidDateReceipt("hk_stamp_duty_eval", "簽立日期", "execution date");
   const p = parseHkdToCentsBig(priceStr);
   const [dKey, dIso] = executionDate;
   const isPost2026 = dKey >= 20260226;
@@ -201,24 +199,22 @@ function evalStampReceipt(kind, priceStr, dateStr, extraStr) {
   };
 }
 
+// The date helpers below take dates that tryParseYmdKey has accepted, or dates computed from them.
 function addDaysIso(isoStr, days) {
-  const [, validIso] = parseYmdKey(isoStr);
-  const [y, m, d] = validIso.split("-").map(Number);
+  const [y, m, d] = isoStr.split("-").map(Number);
   const safeDays = Number.isFinite(days) ? Math.trunc(days) : 0;
   const dt = new Date(Date.UTC(y, m - 1, d + safeDays));
-  if (Number.isNaN(dt.getTime())) return validIso;
+  if (Number.isNaN(dt.getTime())) return isoStr;
   return dt.toISOString().slice(0, 10);
 }
 
 function dayOfWeekUtc(isoStr) {
-  const [, validIso] = parseYmdKey(isoStr);
-  const [y, m, d] = validIso.split("-").map(Number);
+  const [y, m, d] = isoStr.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
 
 function addMonthsCalendarIso(isoStr, months) {
-  const [, validIso] = parseYmdKey(isoStr);
-  const [y0, m0, d0] = validIso.split("-").map(Number);
+  const [y0, m0, d0] = isoStr.split("-").map(Number);
   const totalM = (m0 - 1) + months;
   const yr = y0 + Math.floor(totalM / 12);
   const mo = (totalM % 12) + 1;
@@ -239,14 +235,16 @@ function parseTenths(tok) {
 }
 
 function evalEmp468Receipt(weeksCsv, firstEndIso, priorWeeks) {
-  const [, startIso] = parseYmdKey(firstEndIso);
-  const [sy, sm, sd] = startIso.split("-").map(Number);
-  if (new Date(Date.UTC(sy, sm - 1, sd)).getUTCDay() !== 6) {
+  const firstEnd = tryParseYmdKey(firstEndIso);
+  if (!firstEnd) return invalidDateReceipt("hk_employment_eval", "首週結束日期", "week 1 end date");
+  const startIso = firstEnd[1];
+  if (dayOfWeekUtc(startIso) !== 6) {
     // Issue #107: weeks end on Saturday, matching server/engine.py.
     return {
       tool: "hk_employment_eval",
       ok: false,
       error: "week_end_date " + startIso + " must be a Saturday (week ending Saturday).",
+      explanation: "首週結束日期 " + startIso + " 必須為星期六 · Week 1 end date " + startIso + " must be a Saturday",
       week_verdicts: [],
       longest_consecutive_streak: 0,
       is_continuous_contract: false,
@@ -254,9 +252,12 @@ function evalEmp468Receipt(weeksCsv, firstEndIso, priorWeeks) {
     };
   }
   const tokens = String(weeksCsv || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, MAX_WEEKLY_RECORDS);
+  if (tokens.length && !tryParseYmdKey(addDaysIso(startIso, (tokens.length - 1) * 7))) {
+    return invalidDateReceipt("hk_employment_eval", "最後一週結束日期", "last week end date");
+  }
   const parsed = tokens.map((tok, i) => {
     const endIso = addDaysIso(startIso, i * 7);
-    const [k] = parseYmdKey(endIso);
+    const [k] = tryParseYmdKey(endIso);
     return { date: endIso, key: k, tenths: parseTenths(tok) };
   });
   const rawPrior = Number(priorWeeks || 0);
@@ -390,9 +391,16 @@ function evalVisaReceipt(scheme, incomeStr, uniFlag, grad5Flag, expYears, prereq
 }
 
 function evalDeadlineReceipt(regime, anchorRaw, subRaw, cat, weatherCsv) {
-  const [, anchorIso] = parseYmdKey(anchorRaw);
-  const [, subIso] = parseYmdKey(subRaw);
+  const anchorDate = tryParseYmdKey(anchorRaw);
+  if (!anchorDate) return invalidDateReceipt("hk_deadline_penalty_eval", "申報表日期或文書簽立日", "return or execution date");
+  const submissionDate = tryParseYmdKey(subRaw);
+  if (!submissionDate) return invalidDateReceipt("hk_deadline_penalty_eval", "實際交付或加蓋印花日期", "submission date");
+  const anchorIso = anchorDate[1];
+  const subIso = submissionDate[1];
   const weatherTokens = String(weatherCsv || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, MAX_WEATHER_DATES);
+  if (!weatherTokens.every(tryParseYmdKey)) {
+    return invalidDateReceipt("hk_deadline_penalty_eval", "八號風球或黑雨日期", "T8 or Black Rain date");
+  }
   const weatherSet = new Set(weatherTokens);
   const anchorYear = Number(anchorIso.slice(0, 4));
   if (regime === "cap622_nar1") {
@@ -1485,7 +1493,7 @@ function renderActiveTool(syncUrl) {
     if (Number(extra) > 0) params.set("extra", extra);
     receipt = evalStampReceipt(kind, price, date, extra);
     primary = receipt.duty_hkd ?? "—";
-    secondary = pickLocalizedPair(receipt.band_explanation, zh);
+    secondary = pickLocalizedPair(receipt.band_explanation ?? receipt.explanation, zh);
   } else if (activeTool === "emp468") {
     const weeks = document.getElementById("empWeeks").value;
     const end = document.getElementById("empEnd").value;
@@ -1494,12 +1502,17 @@ function renderActiveTool(syncUrl) {
     params.set("end", end);
     params.set("prior", prior);
     receipt = evalEmp468Receipt(weeks, end, prior);
-    primary = zh
-      ? (receipt.is_continuous_contract ? "連續性合約：符合 468" : "連續性合約：不符合 468")
-      : (receipt.is_continuous_contract ? "Continuous Contract: TRUE" : "Continuous Contract: FALSE");
-    secondary = zh
-      ? ("最長合資格連續週數：" + receipt.longest_consecutive_streak + " 週 · 舊制 418：" + (receipt.legacy_418_would_qualify ? "符合" : "不符合"))
-      : ("Longest qualifying streak: " + receipt.longest_consecutive_streak + " wks · Legacy 418: " + (receipt.legacy_418_would_qualify ? "True" : "False"));
+    if (receipt.ok === false) {
+      primary = "—";
+      secondary = pickLocalizedPair(receipt.explanation, zh);
+    } else {
+      primary = zh
+        ? (receipt.is_continuous_contract ? "連續性合約：符合 468" : "連續性合約：不符合 468")
+        : (receipt.is_continuous_contract ? "Continuous Contract: TRUE" : "Continuous Contract: FALSE");
+      secondary = zh
+        ? ("最長合資格連續週數：" + receipt.longest_consecutive_streak + " 週 · 舊制 418：" + (receipt.legacy_418_would_qualify ? "符合" : "不符合"))
+        : ("Longest qualifying streak: " + receipt.longest_consecutive_streak + " wks · Legacy 418: " + (receipt.legacy_418_would_qualify ? "True" : "False"));
+    }
   } else if (activeTool === "tax") {
     const txType = document.getElementById("txType").value;
     const year = document.getElementById("txYear").value;
@@ -1588,14 +1601,19 @@ function renderActiveTool(syncUrl) {
     if (regime === "cap622_nar1") params.set("cat", cat);
     if (weather.trim()) params.set("weather", weather.trim());
     receipt = evalDeadlineReceipt(regime, anchor, sub, cat, weather);
-    const eff = receipt.effective_on_time_due_date || receipt.effective_due_date;
-    primary = zh
-      ? ((receipt.is_on_time ? "準時交付" : "逾期交付") + (receipt.fee_hkd ? "（" + receipt.fee_hkd + "）" : ""))
-      : ((receipt.is_on_time ? "On Time" : "LATE") + (receipt.fee_hkd ? " (" + receipt.fee_hkd + ")" : ""));
-    const traces = receipt.rollover_trace.map(t => pickLocalizedPair(t, zh));
-    secondary = zh
-      ? ("有效到期日：" + eff + (traces.length ? " · " + traces.join(" | ") : ""))
-      : ("Effective due date: " + eff + (traces.length ? " · " + traces.join(" | ") : ""));
+    if (receipt.ok === false) {
+      primary = "—";
+      secondary = pickLocalizedPair(receipt.explanation, zh);
+    } else {
+      const eff = receipt.effective_on_time_due_date || receipt.effective_due_date;
+      primary = zh
+        ? ((receipt.is_on_time ? "準時交付" : "逾期交付") + (receipt.fee_hkd ? "（" + receipt.fee_hkd + "）" : ""))
+        : ((receipt.is_on_time ? "On Time" : "LATE") + (receipt.fee_hkd ? " (" + receipt.fee_hkd + ")" : ""));
+      const traces = receipt.rollover_trace.map(t => pickLocalizedPair(t, zh));
+      secondary = zh
+        ? ("有效到期日：" + eff + (traces.length ? " · " + traces.join(" | ") : ""))
+        : ("Effective due date: " + eff + (traces.length ? " · " + traces.join(" | ") : ""));
+    }
   }
 
   const qs = "?" + params.toString();

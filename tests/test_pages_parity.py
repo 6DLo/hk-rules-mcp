@@ -234,6 +234,103 @@ def test_stamp_link_lease_rent_labels() -> None:
     assert "1 up to 1 year" in en["bandLabel"] and "1 不超過一年" in zh["bandLabel"]
 
 
+def _render_receipts(cases: list[dict[str, str]]) -> list[dict]:
+    """Render each case (field id -> value, plus "tool" and "lang") and return what the page shows."""
+    node_bin = shutil.which("node")
+    if not node_bin:
+        pytest.skip("JavaScript runtime unavailable")
+    script = build_outputs()["verifier.js"].split('\ndocument.getElementById("lang-en").addEventListener', 1)[0]
+    harness = script + "\nconst cases = " + json.dumps(cases) + r""";
+if (typeof URLSearchParams === "undefined") {
+  globalThis.URLSearchParams = class extends Map {
+    toString() { return Array.from(this, pair => pair.join("=")).join("&"); }
+  };
+}
+let fields;
+const document = { getElementById: id => fields[id] };
+process.stdout.write(JSON.stringify(cases.map(({ tool, lang, ...values }) => {
+  fields = { primaryVerdict: {}, secondaryVerdict: {}, "agent-receipt-json": {}, deepLinkAnchor: { querySelector: () => ({}) } };
+  for (const [id, value] of Object.entries(values)) fields[id] = { value };
+  activeTool = tool;
+  currentLang = lang;
+  renderActiveTool(false);
+  return {
+    primary: fields.primaryVerdict.textContent,
+    secondary: fields.secondaryVerdict.textContent,
+    receipt: JSON.parse(fields["agent-receipt-json"].textContent)
+  };
+})));
+"""
+    proc = subprocess.run([node_bin, "-e", harness], text=True, capture_output=True, check=True, timeout=10)
+    return json.loads(proc.stdout)
+
+
+_EMP468 = {"tool": "emp468", "lang": "en", "empWeeks": "17,17,17,17", "empEnd": "2026-01-31", "empPrior": "0"}
+_DEADLINE = {
+    "tool": "deadline", "lang": "en", "dlRegime": "cap622_nar1", "dlAnchor": "2026-05-02",
+    "dlSub": "2026-06-15", "dlCat": "private", "dlWeather": "",
+}
+_INVALID_DATES = ["2026-02-30", "2026-2-28", "1899-12-31", "2101-01-01", ""]
+
+
+@pytest.mark.parametrize(("base", "field", "label_en", "label_zh"), [
+    (_EMP468, "empEnd", "week 1 end date", "首週結束日期"),
+    (_DEADLINE, "dlAnchor", "return or execution date", "申報表日期或文書簽立日"),
+    (_DEADLINE, "dlSub", "submission date", "實際交付或加蓋印花日期"),
+    (_DEADLINE | {"dlRegime": "cap117_stamping_30d"}, "dlAnchor", "return or execution date", "申報表日期或文書簽立日"),
+    (_DEADLINE | {"dlRegime": "cap117_stamping_30d"}, "dlSub", "submission date", "實際交付或加蓋印花日期"),
+])
+def test_pages_reject_invalid_dates(base: dict[str, str], field: str, label_en: str, label_zh: str) -> None:
+    """An invalid date must not be replaced by a default date and shown as a verified receipt."""
+    pages = _render_receipts([base] + [base | {field: d} for d in _INVALID_DATES] + [base | {field: "", "lang": "zh"}])
+    assert pages[0]["receipt"].get("ok") is not False and pages[0]["primary"] != "—"
+    for date, page in zip([*_INVALID_DATES, "zh"], pages[1:], strict=True):
+        assert set(page["receipt"]) == {"tool", "ok", "error", "explanation"}, date
+        assert page["receipt"]["ok"] is False
+        assert page["primary"] == "—"
+        assert label_en in page["receipt"]["error"]
+        assert (label_zh if date == "zh" else label_en) in page["secondary"]
+
+
+def test_pages_reject_invalid_weather_dates_and_non_saturday_week_end() -> None:
+    weather, blank_items, sunday = _render_receipts([
+        _DEADLINE | {"dlWeather": "2026-06-15,2026-06-31"},
+        _DEADLINE | {"dlWeather": " 2026-06-15 , ,"},
+        _EMP468 | {"empEnd": "2026-02-01"},
+    ])
+    assert weather["receipt"]["ok"] is False and "T8 or Black Rain date" in weather["secondary"]
+    assert blank_items["receipt"]["raw_42d_due_date"] == "2026-06-13"
+    assert sunday["primary"] == "—" and "must be a Saturday" in sunday["secondary"]
+
+
+def test_pages_dates_computed_past_2100() -> None:
+    # 2100-12-05 + 42 days = Sunday 2101-01-16, so NAR1 is due on Monday 17 January 2101.
+    # 2100-12-17 + 30 days is the same Sunday. 2100-12-25 is the last Saturday in range.
+    nar1, stamping, in_range, past_range = _render_receipts([
+        _DEADLINE | {"dlAnchor": "2100-12-05", "dlSub": "2100-12-31"},
+        _DEADLINE | {"dlRegime": "cap117_stamping_30d", "dlAnchor": "2100-12-17", "dlSub": "2100-12-31"},
+        _EMP468 | {"empEnd": "2100-12-18", "empWeeks": "17,17"},
+        _EMP468 | {"empEnd": "2100-12-18", "empWeeks": "17,17,17"},
+    ])
+    assert nar1["receipt"]["raw_42d_due_date"] == "2101-01-16"
+    assert nar1["receipt"]["effective_on_time_due_date"] == "2101-01-17"
+    assert stamping["receipt"]["raw_30d_due_date"] == "2101-01-16"
+    assert stamping["receipt"]["effective_due_date"] == "2101-01-17"
+    for page, regime, anchor, key in (
+        (nar1, "cap622_nar1", "2100-12-05", "effective_on_time_due_date"),
+        (stamping, "cap117_stamping_30d", "2100-12-17", "effective_due_date"),
+    ):
+        py = execute_tool(
+            "hk_deadline_penalty_eval",
+            {"regime": regime, "anchor_date": anchor, "submission_date": "2100-12-31"},
+        )
+        assert page["receipt"][key] == py[key]
+        assert page["receipt"]["is_on_time"] is py["is_on_time"] is True
+    assert in_range["receipt"]["week_verdicts"] == [True, True]
+    # The server rejects weekly records dated after 2100.
+    assert past_range["receipt"]["ok"] is False and "last week end date" in past_range["secondary"]
+
+
 def test_tax_reference_links_and_browser_receipts() -> None:
     # Independently calculated from the IRD rates, then HK$3,000 off each 2025/26 bill.
     expected = [642_000, 5_550_000, 36_930_000, 90_412_000, 32_700_000]
@@ -530,8 +627,8 @@ def test_docs_html_csp_and_verifier_js_hardening(tmp_path: Path) -> None:
         script_body
         + """
 const out = {
-  invalidDate: parseYmdKey("2026-02-30"),
-  addDaysSafe: addDaysIso("2026-02-30", 5),
+  invalidDate: tryParseYmdKey("2026-02-30"),
+  addDaysPastRange: addDaysIso("2100-12-31", 1),
   tenthsValid: parseTenths("17.5"),
   tenthsNeg: parseTenths("-5"),
   tenthsSci: parseTenths("1e5"),
@@ -562,8 +659,8 @@ process.stdout.write(JSON.stringify(out));
     proc = subprocess.run([node_bin, "-e", harness], text=True, capture_output=True, check=True, timeout=10)
     res = json.loads(proc.stdout)
 
-    assert res["invalidDate"] == [20260226, "2026-02-26"]
-    assert res["addDaysSafe"] == "2026-03-03"
+    assert res["invalidDate"] is None
+    assert res["addDaysPastRange"] == "2101-01-01"
     assert res["tenthsValid"] == 175
     assert res["tenthsNeg"] == 0
     assert res["tenthsSci"] == 0
