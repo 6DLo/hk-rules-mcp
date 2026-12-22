@@ -1531,10 +1531,8 @@ def main (args : List String) : IO UInt32 := do
     runCliResult (HKRules.Kernel.ClaimAudit.evalClaimAuditCli claimsSpec)
   | ["scenario-compare", tiersCsv, metricsSpec] =>
     runCliResult (HKRules.Kernel.ClaimAudit.evalScenarioCompareCli tiersCsv metricsSpec)
-  | ["demand-index", pillarStr, topNStr, totalCallsStr, staleFiredStr, liveCountsCsv, unknownCountsCsv] =>
-    runCliResult (HKRules.Rules.AgentEconomics.DemandIndex.evalDemandIndexCli pillarStr topNStr totalCallsStr staleFiredStr liveCountsCsv unknownCountsCsv)
-  | ["demand-index", pillarStr, topNStr, includeLiveStr, totalCallsStr, staleFiredStr, unmappedCallsStr, liveCountsCsv, unknownCountsCsv, chaptersSpec] =>
-    runCliResult (HKRules.Rules.AgentEconomics.DemandIndex.evalDemandIndexFullCli pillarStr topNStr includeLiveStr totalCallsStr staleFiredStr unmappedCallsStr liveCountsCsv unknownCountsCsv chaptersSpec)
+  | ["demand-index", pillarStr, topNStr, includeLiveStr, totalCallsStr, staleFiredStr, unmappedCallsStr, liveCountsCsv, unknownCountsCsv, chaptersSpec, knownToolsCsv] =>
+    runCliResult (HKRules.Rules.AgentEconomics.DemandIndex.evalDemandIndexFullCli pillarStr topNStr includeLiveStr totalCallsStr staleFiredStr unmappedCallsStr liveCountsCsv unknownCountsCsv chaptersSpec knownToolsCsv)
   | ["hkex-ch14a", txDateStr, connLevelStr, flagsStr, consStr, mcapStr, subjAstStr, issAstStr, subjRevStr, issRevStr, subjProfStr, issProfStr, treasuryShStr, consShStr, issuedExclTrStr] =>
     runCliResult (HKRules.Rules.HKEX.Ch14AConnected.evalHkexCh14aCli txDateStr connLevelStr flagsStr consStr mcapStr subjAstStr issAstStr subjRevStr issRevStr subjProfStr issProfStr treasuryShStr consShStr issuedExclTrStr)
   | ["cap622-accounting", fyeIso, flagsStr, realProfStr, realLossStr, unrealProfStr, unrealLossStr, shareCapStr, otherUndistStr, netAssetsSignedStr, propDivStr, req3mStr, nonExemptTxStr] =>

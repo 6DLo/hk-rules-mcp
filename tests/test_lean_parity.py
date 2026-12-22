@@ -2720,18 +2720,20 @@ def test_demand_index_python_vs_lean_parity() -> None:
     roadmap_doc = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
     roadmap_modules = tuple(roadmap_doc["modules"])
     known_names = mcp_server.KNOWN_TOOL_NAMES
+    known_tools_csv = ",".join(sorted(known_names))
 
-    chapters_records: list[str] = []
-    for mod in roadmap_modules:
-        cid = str(mod["id"])
-        raw_slugs = mod.get("candidate_slugs")
-        source_slugs = raw_slugs if isinstance(raw_slugs, list) else demand_index.CANDIDATE_SLUGS_BY_CHAPTER.get(cid, ())
-        slugs = [s for s in source_slugs if isinstance(s, str) and s not in known_names]
-        slugs_str = ",".join(slugs) if slugs else "none"
-        chapters_records.append(
-            f"{cid}|{mod.get('pillar', '')}|{mod.get('cap', '')}|{mod.get('title_en', '')}|{mod.get('status', 'unclaimed')}|{slugs_str}"
-        )
-    chapters_spec = "\n".join(chapters_records)
+    def _chapters_spec(modules: tuple[dict[str, Any], ...]) -> str:
+        # Issue #211: pass every candidate slug, so that Lean strips live tools from the caller's list itself.
+        records: list[str] = []
+        for mod in modules:
+            cid = str(mod["id"])
+            raw_slugs = mod.get("candidate_slugs")
+            slugs = raw_slugs if isinstance(raw_slugs, list) else demand_index.CANDIDATE_SLUGS_BY_CHAPTER.get(cid, ())
+            records.append(
+                f"{cid}|{mod.get('pillar', '')}|{mod.get('cap', '')}|{mod.get('title_en', '')}"
+                f"|{mod.get('status', 'unclaimed')}|{','.join(slugs) or 'none'}"
+            )
+        return "\n".join(records)
 
     def _assert_demand(
         *,
@@ -2743,7 +2745,8 @@ def test_demand_index_python_vs_lean_parity() -> None:
         unmapped_unknown_calls: int = 0,
         calls_by_tool: dict[str, int] | None = None,
         unknown_counts: dict[str, int] | None = None,
-        use_compact_6arg: bool = False,
+        auto_unmapped: bool = False,
+        modules: tuple[dict[str, Any], ...] = roadmap_modules,
     ) -> dict[str, Any]:
         live_map = dict(calls_by_tool or {})
         unk_map = dict(unknown_counts or {})
@@ -2756,28 +2759,26 @@ def test_demand_index_python_vs_lean_parity() -> None:
             unmapped_unknown_calls=unmapped_unknown_calls,
             calls_by_tool=live_map,
             unknown_counts=unk_map,
-            roadmap_modules=roadmap_modules,
+            roadmap_modules=modules,
             known_tool_names=known_names,
         )
         live_csv = ",".join(f"{k}:{v}" for k, v in live_map.items()) if live_map else "none"
         unk_csv = ",".join(f"{k}:{v}" for k, v in unk_map.items()) if unk_map else "none"
-        if use_compact_6arg:
-            ln = invoke_lean(["demand-index", pillar, str(top_n), str(total_calls), str(stale_fired), live_csv, unk_csv])
-        else:
-            ln = invoke_lean(
-                [
-                    "demand-index",
-                    pillar,
-                    str(top_n),
-                    "1" if include_live else "0",
-                    str(total_calls),
-                    str(stale_fired),
-                    str(unmapped_unknown_calls),
-                    live_csv,
-                    unk_csv,
-                    chapters_spec,
-                ]
-            )
+        ln = invoke_lean(
+            [
+                "demand-index",
+                pillar,
+                str(top_n),
+                "1" if include_live else "0",
+                str(total_calls),
+                str(stale_fired),
+                "auto" if auto_unmapped else str(unmapped_unknown_calls),
+                live_csv,
+                unk_csv,
+                _chapters_spec(modules),
+                known_tools_csv,
+            ]
+        )
         assert py == ln, (pillar, top_n, include_live, total_calls, stale_fired, unmapped_unknown_calls)
         assert py["verification_tier"] == "tier3_lean4_proved"
         return ln
@@ -2819,11 +2820,11 @@ def test_demand_index_python_vs_lean_parity() -> None:
             unmapped_unknown_calls=0,
             calls_by_tool=sample_live,
             unknown_counts=sample_unk,
-            use_compact_6arg=True,
+            auto_unmapped=True,
         )
         _assert_demand(
             pillar=pil,
-            top_n=10,
+            top_n=25,
             include_live=True,
             total_calls=35,
             stale_fired=5,
@@ -2845,7 +2846,7 @@ def test_demand_index_python_vs_lean_parity() -> None:
         )
 
     # 3. Zero-call vs prime-denominator (7, 97, 10007) basis-point floor division & stale_fired boundaries
-    _assert_demand(pillar="all", top_n=5, total_calls=0, stale_fired=0, use_compact_6arg=True)
+    _assert_demand(pillar="all", top_n=5, total_calls=0, stale_fired=0, auto_unmapped=True)
     for tot in (7, 97, 10_007):
         for sf in (0, 1, tot // 2, tot):
             _assert_demand(
@@ -2856,38 +2857,48 @@ def test_demand_index_python_vs_lean_parity() -> None:
                 calls_by_tool={"hk_stamp_duty_eval": 3, "hk_tax_eval": 2, "hk_visa_eval": 2},
                 unknown_counts={"hk_cap380_pwif_eval": 1, "hk_unmapped_probe_eval": 1},
                 unmapped_unknown_calls=1,
-                use_compact_6arg=True,
+                auto_unmapped=True,
             )
 
-    # 4. Verify embedded defaultRoadmapCatalog matches roadmap.json when include_live=True
-    py_default_live = demand_index.eval_demand_index_snapshot(
-        pillar="all",
-        top_n=25,
-        include_live=True,
-        total_calls=35,
-        stale_fired=5,
-        unmapped_unknown_calls=6,
-        calls_by_tool=sample_live,
-        unknown_counts=sample_unk,
-        roadmap_modules=roadmap_modules,
-        known_tool_names=known_names,
+    # 4. Lean strips the caller's live tools from candidate slugs (issue #211). No roadmap entry lists one today.
+    probe = {
+        "id": "probe",
+        "pillar": "tax",
+        "cap": "Cap. 0",
+        "title_en": "Probe",
+        "status": "unclaimed",
+        "candidate_slugs": [*sorted(known_names), "hk_probe_eval"],
+    }
+    ln_probe = _assert_demand(
+        pillar="tax",
+        top_n=1,
+        total_calls=9,
+        unknown_counts={"hk_stamp_duty_eval": 5, "hk_probe_eval": 4},
+        unmapped_unknown_calls=5,
+        auto_unmapped=True,
+        modules=(*roadmap_modules, probe),
     )
-    ln_default_live = invoke_lean(
-        [
-            "demand-index",
-            "all",
-            "25",
-            "1",
-            "35",
-            "5",
-            "6",
-            ",".join(f"{k}:{v}" for k, v in sample_live.items()),
-            ",".join(f"{k}:{v}" for k, v in sample_unk.items()),
-            "default",
-        ]
-    )
-    assert py_default_live == ln_default_live
-    assert len(ln_default_live["roadmap_demand_ranking"]) == 25
+    assert ln_probe["roadmap_demand_ranking"][0]["chapter_id"] == "probe"
+    assert ln_probe["roadmap_demand_ranking"][0]["candidate_slugs"] == ["hk_probe_eval"]
+    assert ln_probe["roadmap_demand_ranking"][0]["observed_unfulfilled_calls"] == 4
+
+
+def test_demand_index_lean_cli_requires_caller_supplied_lists() -> None:
+    """Issue #211: Lean embeds no roadmap or tool list, so the old shortcuts must fail instead of using stale data."""
+    counts = ["0", "0", "0", "none", "none"]
+    chapter = "probe|tax|Cap. 0|Probe|unclaimed|hk_probe_eval"
+    ok = invoke_lean(["demand-index", "all", "1", "0", *counts, chapter, "none"])
+    assert ok["roadmap_demand_ranking"][0]["candidate_slugs"] == ["hk_probe_eval"]
+    for args in (
+        ["all", "1", "0", "0", "none", "none"],
+        ["all", "1", "0", *counts, chapter],
+        ["all", "1", "0", *counts, "default", "hk_tax_eval"],
+        ["all", "1", "0", *counts, chapter, "hk_tax_eval,,hk_visa_eval"],
+    ):
+        proc = subprocess.run(
+            [str(resolve_binary()), "demand-index", *args], text=True, capture_output=True, timeout=10
+        )
+        assert proc.returncode != 0, args
 
 
 def test_hkex_ch14a_connected_python_vs_lean_parity() -> None:
