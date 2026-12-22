@@ -3126,9 +3126,15 @@ def test_cap112_beps_hkmtt_2025_python_vs_lean_parity() -> None:
 
     suite = json.loads((REPO_ROOT / "vectors" / "suites" / "cap112_beps_hkmtt_2025.json").read_text(encoding="utf-8"))
     for vec in suite["vectors"]:
-        ln_v = _assert_hkmtt(vec["input"])
+        if vec["input"].get("is_multinational_group") is False:
+            # HkmttInput assumes an MNE. Check the Python-only receipt makes no Lean claim.
+            receipt = cap112_beps_hkmtt_2025.handle_hk_hkmtt_pillar2_eval(vec["input"])
+            assert receipt["verification_tier"] == "tier2_boundary_swept"
+            assert receipt["lean_theorems"] == []
+        else:
+            receipt = _assert_hkmtt(vec["input"])
         for ek, ev in vec["expect"].items():
-            assert ln_v[ek] == ev, (vec["id"], ek)
+            assert receipt[ek] == ev, (vec["id"], ek)
 
     # Pre-2025 vs 2025..2034 SBIE transitional ladder & non-exact ceiling cent rounding
     in_scope_revs = [80_000_000_000, 75_000_000_000, 74_999_999_999, 60_000_000_000]

@@ -30,15 +30,16 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "hk_hkmtt_pillar2_eval",
         "description": (
-            "Evaluates Hong Kong Inland Revenue Ordinance (Cap. 112) Part 4AA & Schedules 61-64 BEPS 2.0 "
-            "Pillar Two Hong Kong Minimum Top-Up Tax (15% HKMTT) and HKAS 12 current top-up tax provisioning: "
-            "2025-01-01 commencement gate, EUR 750M 2-of-4 preceding fiscal year consolidated revenue scope gate, "
-            "Schedule 61 Part 3 Transitional CbCR Safe Harbours (De Minimis, 2025 16% -> 2026 17% Simplified ETR "
-            "step-up, and Routine Profits; requires explicit election and all 4 CbCR inputs in FY 2025/2026; "
-            "stateless calls do not track OECD 'once out, always out' prior-year non-election/failure), "
-            "2025-2033+ transitional Substance-Based Income Exclusion (SBIE) "
-            "carve-out ladder, exact zero-float ceiling top-up tax in HKD cents, and mandatory 6m / 15m (18m "
-            "transition year) IRD portal filing deadlines."
+            "Calculates the 15% Hong Kong minimum top-up tax (HKMTT) under Pillar Two (Cap. 112 Part 4AA "
+            "and Schedules 61-64) and the HKAS 12 current top-up tax provision. Applies to multinational "
+            "groups with consolidated revenue of at least EUR 750M in at least 2 of the 4 preceding years "
+            "for fiscal years starting on or after 2025-01-01. Set is_multinational_group=false for a "
+            "wholly domestic group (no HKMTT or Pillar Two filings). Checks Schedule 61 Part 3 Transitional "
+            "CbCR Safe Harbours (De Minimis, Simplified ETR at 16% in 2025 and 17% in 2026, Routine Profits) "
+            "on election with all 4 CbCR inputs. Does not track prior elections or failures under the OECD "
+            "'once out, always out' rule. Applies the 2025-2033+ Substance-Based Income Exclusion (SBIE), "
+            "rounds up to HKD cents and reports in-scope IRD portal deadlines of 6 and 15 months "
+            "(18 months for the transition-year return)."
         ),
         "inputSchema": {
             "type": "object",
@@ -56,8 +57,18 @@ TOOLS: list[dict[str, Any]] = [
                     "minItems": PRECEDING_WINDOW_YEARS,
                     "maxItems": PRECEDING_WINDOW_YEARS,
                     "description": (
-                        "Consolidated annual MNE group revenues in EUR cents for the 4 immediately preceding "
-                        "fiscal years (in-scope when >= 2 years are >= 75_000_000_000 EUR cents)."
+                        "Consolidated annual group revenues in EUR cents for the 4 immediately preceding "
+                        "fiscal years (revenue test met when >= 2 years are >= 75_000_000_000 EUR cents)."
+                    ),
+                },
+                "is_multinational_group": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": (
+                        "True if the group has an entity or permanent establishment located outside the "
+                        "ultimate parent entity's jurisdiction under GloBE rules (Schedule 61, Art. 1.2). "
+                        "Use true for a Hong Kong group with a foreign permanent establishment even if all "
+                        "entities are in Hong Kong. Use false for a wholly domestic group. Defaults to true."
                     ),
                 },
                 "is_transition_year": {
@@ -171,6 +182,7 @@ def eval_hkmtt_pillar2(
     *,
     fiscal_year_start_date: str,
     preceding_4yr_consolidated_revenues_eur_cents: list[int],
+    is_multinational_group: bool = True,
     is_transition_year: bool = False,
     cbcr_safe_harbour_elected: bool = False,
     cbcr_revenue_eur_cents: int | None = None,
@@ -193,6 +205,8 @@ def eval_hkmtt_pillar2(
     fiscal_year = parsed_fy_start.year
 
     revenues = _validate_preceding_revenues(preceding_4yr_consolidated_revenues_eur_cents)
+    if not isinstance(is_multinational_group, bool):
+        raise ValueError("Field 'is_multinational_group' must be a boolean.")
     if not isinstance(is_transition_year, bool):
         raise ValueError("Field 'is_transition_year' must be a boolean.")
     if not isinstance(cbcr_safe_harbour_elected, bool):
@@ -249,7 +263,9 @@ def eval_hkmtt_pillar2(
 
     years_meeting_750m_eur_threshold = sum(1 for r in revenues if r >= rev_threshold_eur_cents)
     commenced = fy_start_iso >= commencement_date
-    in_pillar2_scope = commenced and (years_meeting_750m_eur_threshold >= min_qual_years)
+    in_pillar2_scope = (
+        commenced and is_multinational_group and years_meeting_750m_eur_threshold >= min_qual_years
+    )
 
     fy_key = str(fiscal_year)
     if not commenced:
@@ -352,8 +368,9 @@ def eval_hkmtt_pillar2(
     return {
         "ok": True,
         "rule_id": RULE_ID,
-        "verification_tier": VERIFICATION_TIER,
-        "lean_theorems": list(LEAN_THEOREMS),
+        # The Lean scope model assumes an MNE group, even before commencement or below the threshold.
+        "verification_tier": VERIFICATION_TIER if is_multinational_group else "tier2_boundary_swept",
+        "lean_theorems": list(LEAN_THEOREMS) if is_multinational_group else [],
         "fiscal_year": fiscal_year,
         "years_meeting_750m_eur_threshold": years_meeting_750m_eur_threshold,
         "in_pillar2_scope": in_pillar2_scope,
@@ -384,10 +401,10 @@ def handle_hk_hkmtt_pillar2_eval(arguments: dict[str, Any]) -> dict[str, Any]:
     fy_start_iso = req_iso_date(arguments["fiscal_year_start_date"], "fiscal_year_start_date").isoformat()
     revenues = _validate_preceding_revenues(arguments.get("preceding_4yr_consolidated_revenues_eur_cents"))
 
-    if "is_transition_year" in arguments and arguments["is_transition_year"] is None:
-        raise ValueError("Field 'is_transition_year' must be a boolean.")
-    if "cbcr_safe_harbour_elected" in arguments and arguments["cbcr_safe_harbour_elected"] is None:
-        raise ValueError("Field 'cbcr_safe_harbour_elected' must be a boolean.")
+    for field in ("is_multinational_group", "is_transition_year", "cbcr_safe_harbour_elected"):
+        if field in arguments and arguments[field] is None:
+            raise ValueError(f"Field {field!r} must be a boolean.")
+    is_multinational_group = req_bool(arguments, "is_multinational_group", default=True)
     is_transition_year = req_bool(arguments, "is_transition_year", default=False)
     cbcr_safe_harbour_elected = req_bool(arguments, "cbcr_safe_harbour_elected", default=False)
 
@@ -454,6 +471,7 @@ def handle_hk_hkmtt_pillar2_eval(arguments: dict[str, Any]) -> dict[str, Any]:
     return eval_hkmtt_pillar2(
         fiscal_year_start_date=fy_start_iso,
         preceding_4yr_consolidated_revenues_eur_cents=revenues,
+        is_multinational_group=is_multinational_group,
         is_transition_year=is_transition_year,
         cbcr_safe_harbour_elected=cbcr_safe_harbour_elected,
         cbcr_revenue_eur_cents=cbcr_revenue_eur_cents,
