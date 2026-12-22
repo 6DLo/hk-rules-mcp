@@ -515,3 +515,53 @@ def test_pillar2_corridor_http_422_bad_inputs() -> None:
             assert r.status_code == 422
     finally:
         RATE_LIMITER.configure(limit_rpm=None)
+
+
+@pytest.mark.parametrize("nested_flag", [False, None])
+def test_pillar2_corridor_top_level_mne_flag_overrides_nested_hk(nested_flag: bool | None) -> None:
+    legs = _base_legs()
+    legs["hk"] = {**legs["hk"], "is_multinational_group": nested_flag}
+    res = execute_tool(
+        "hk_corridor_pillar2_qdmtt_eval",
+        {
+            "fiscal_year_start_date": "2025-01-01",
+            "preceding_4yr_consolidated_revenues_eur_cents": [80_000_000_000, 80_000_000_000, 0, 0],
+            "is_multinational_group": True,
+            "upe_jurisdiction": "UK",
+            **legs,
+        },
+    )
+    hk = res["per_jurisdiction"]["HK"]
+    assert res["is_multinational_group"] is True
+    assert hk["in_pillar2_scope"] is True
+    assert hk["hkmtt_topup_tax_hkd_cents"] > 0
+    assert hk["wholly_domestic_mne_exclusion_applied"] is False
+    assert "HK" in res["in_qdmtt_scope_jurisdictions"]
+    assert "HK" not in res["unshielded_low_tax_foreign_iir_utpr_exposed_jurisdictions"]
+
+
+@pytest.mark.parametrize(
+    ("fy_start", "revenues"),
+    [
+        ("2024-01-01", [80_000_000_000, 80_000_000_000, 0, 0]),
+        ("2025-01-01", [80_000_000_000, 0, 0, 0]),
+    ],
+)
+def test_pillar2_corridor_wholly_domestic_pre_commencement_and_sub_threshold_tier(
+    fy_start: str, revenues: list[int]
+) -> None:
+    res = execute_tool(
+        "hk_corridor_pillar2_qdmtt_eval",
+        {
+            "fiscal_year_start_date": fy_start,
+            "preceding_4yr_consolidated_revenues_eur_cents": revenues,
+            "is_multinational_group": False,
+            **_base_legs(),
+        },
+    )
+    hk = res["per_jurisdiction"]["HK"]
+    assert hk["in_pillar2_scope"] is False
+    assert hk["wholly_domestic_mne_exclusion_applied"] is False
+    assert hk["verification_tier"] == "tier2_boundary_swept"
+    assert "lean_theorems" not in hk
+    assert "lean_theorem_kinds" not in hk

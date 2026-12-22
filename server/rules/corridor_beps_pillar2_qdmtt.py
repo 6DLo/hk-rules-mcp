@@ -13,6 +13,7 @@ from server.rules import (
     req_iso_date,
 )
 from server.rules.cap112_beps_hkmtt_2025 import (
+    FACT_FILE as HK_FACT_FILE,
     PRECEDING_WINDOW_YEARS,
     SIGNED_CENTS_BOUND,
     handle_hk_hkmtt_pillar2_eval,
@@ -327,6 +328,7 @@ def handle_hk_corridor_pillar2_qdmtt_eval(arguments: dict[str, Any]) -> dict[str
             raise ValueError(f"Field {leg!r} must be a JSON object.")
 
     params = load_fact_json(FACT_FILE)
+    hk_params = load_fact_json(HK_FACT_FILE)
 
     # Delegate HK leg directly to live cap112_beps_hkmtt_2025.handle_hk_hkmtt_pillar2_eval
     hk_merged = {
@@ -335,6 +337,7 @@ def handle_hk_corridor_pillar2_qdmtt_eval(arguments: dict[str, Any]) -> dict[str
         "preceding_4yr_consolidated_revenues_eur_cents": arguments.get(
             "preceding_4yr_consolidated_revenues_eur_cents"
         ),
+        "is_multinational_group": is_mne,
         "is_transition_year": is_trans,
     }
     from server.mcp_server import _annotate_lean_theorem_kinds
@@ -342,26 +345,18 @@ def handle_hk_corridor_pillar2_qdmtt_eval(arguments: dict[str, Any]) -> dict[str
     hk_raw = _annotate_lean_theorem_kinds(handle_hk_hkmtt_pillar2_eval(hk_merged))
     years_750m = int(hk_raw["years_meeting_750m_eur_threshold"])
 
-    # Cap. 112 Part 4AA HKMTT/IIR applies strictly to MNE groups; preserve raw HK receipt while applying MNE scope gate if wholly domestic
+    # Standalone handler now enforces Cap. 112 Part 4AA's MNE-group gate directly.
+    hk_commencement = str(hk_params["commencement_date"])
+    hk_min_qual_years = int(hk_params["scope_gate"]["min_qualifying_years"])
+    hk_would_be_in_scope = fy_iso >= hk_commencement and years_750m >= hk_min_qual_years
+
     hk_leg = dict(hk_raw)
-    if not is_mne and hk_leg["in_pillar2_scope"]:
-        hk_leg["wholly_domestic_mne_exclusion_applied"] = True
-        hk_leg["in_pillar2_scope"] = False
-        hk_leg["safe_harbour_qualified"] = False
-        hk_leg["safe_harbour_basis"] = "none"
-        hk_leg["full_globe_calculation_required"] = False
-        hk_leg["excess_profit_hkd_cents"] = 0
-        hk_leg["hkmtt_topup_tax_hkd_cents"] = 0
-        hk_leg["hkas12_current_topup_provision_hkd_cents"] = 0
-        hk_leg["portal_filing_mandatory"] = False
-        hk_leg["topup_tax_notification_due_months_after_fye"] = None
-        hk_leg["topup_tax_return_due_months_after_fye"] = None
-        # Step down HK leg tier when corridor applies the unproved wholly-domestic MNE exclusion override
+    hk_leg["wholly_domestic_mne_exclusion_applied"] = (not is_mne) and hk_would_be_in_scope
+    if not is_mne:
+        # Keep the corridor's HK leg receipt shape uniform across all wholly-domestic inputs.
         hk_leg["verification_tier"] = "tier2_boundary_swept"
         hk_leg.pop("lean_theorems", None)
         hk_leg.pop("lean_theorem_kinds", None)
-    else:
-        hk_leg["wholly_domestic_mne_exclusion_applied"] = False
 
     sg_leg = _eval_foreign_qdmtt_leg(
         code="SG",
