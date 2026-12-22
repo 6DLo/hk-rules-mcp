@@ -844,7 +844,14 @@ TOOLS: list[dict[str, Any]] = [
                 "tvc_cents": {"type": "integer", "minimum": 0},
                 "vhis_per_person_cents": {"type": "array", "items": {"type": "integer", "minimum": 0}, "maxItems": 32},
                 "self_education_cents": {"type": "integer", "minimum": 0},
-                "domestic_rent_cents": {"type": "integer", "minimum": 0},
+                "domestic_rent_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": (
+                        "For salaries: the taxpayer's own share of the rent paid in the year, in HK cents. With co-tenants, "
+                        "enter the total rent divided by the number of co-tenants, not the total."
+                    ),
+                },
                 "domestic_rent_newborn": {"type": "boolean"},
                 "domestic_rent_cotenants": {
                     "type": "integer",
