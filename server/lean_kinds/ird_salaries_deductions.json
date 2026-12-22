@@ -1,0 +1,6 @@
+{
+  "HKRules.Rules.IRD.SalariesDeductions.concessionary_deductions_monotone_reduce_salaries_tax": "general_property",
+  "HKRules.Rules.IRD.SalariesDeductions.s26x_domestic_rent_newborn_and_cotenant_ceiling": "general_property",
+  "HKRules.Rules.IRD.SalariesDeductions.s26za_newborn_ceiling_dominates_standard": "general_property",
+  "HKRules.Rules.IRD.SalariesDeductions.vhis_per_person_no_cross_subsidy": "general_property"
+}

@@ -1,0 +1,7 @@
+{
+  "HKRules.Rules.ImmD.OrdinaryResidence7Yr.para_2d_implies_para_2b_and_requires_immediate_precedence": "general_property",
+  "HKRules.Rules.ImmD.OrdinaryResidence7Yr.rop145_flag_iff_clamped_absence_gt_180": "general_property",
+  "HKRules.Rules.ImmD.OrdinaryResidence7Yr.s2_4_excluded_stays_never_contribute_or_bridge": "general_property",
+  "HKRules.Rules.ImmD.OrdinaryResidence7Yr.seven_year_anniversary_exceeds_2555_days": "general_property",
+  "HKRules.Rules.ImmD.OrdinaryResidence7Yr.talent_3m_window_strictly_wider_than_28d_standard": "general_property"
+}
