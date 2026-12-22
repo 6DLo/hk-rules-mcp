@@ -8,6 +8,8 @@
     "https://www.rvd.gov.hk/en/concession/index.html"
   ],
   "retrieved_date": "2026-12-13",
+  "covered_until": "2027-03-31",
+  "coverage_kind": "finite_published_table",
   "progressive_domestic_effective_date": "2025-01-01",
   "flat_rate_pct": 5,
   "government_rent_rate_pct": 3,

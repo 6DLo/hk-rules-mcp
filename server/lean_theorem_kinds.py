@@ -222,6 +222,7 @@ LEAN_THEOREM_KINDS: dict[str, str] = {
     "HKRules.Rules.IRD.Ufe2026.ufe_spe_100pct_exemption_without_equity_proration": GENERAL_PROPERTY,
     "HKRules.Rules.ImmD.EligibleUniversities.delisting_2026_01_01_date_gate_soundness": GENERAL_PROPERTY,
     "HKRules.Rules.ImmD.EligibleUniversities.honorary_and_branch_exclusions_override_active_match": GENERAL_PROPERTY,
+    "HKRules.Rules.ImmD.EligibleUniversities.listing_2026_01_01_date_gate_soundness": GENERAL_PROPERTY,
     "HKRules.Rules.ImmD.EligibleUniversities.qmas_ineligible_uni_clears_c2_c3_and_ttps_catA_invariance": GENERAL_PROPERTY,
     "HKRules.Rules.ImmD.EligibleUniversities.snapshot_206_partition_invariants": GENERAL_PROPERTY,
     "HKRules.Rules.ImmD.NewCies2026.fihv_2026_03_01_zero_age_relaxation_preserves_2fte_2m_opex_substance": GENERAL_PROPERTY,

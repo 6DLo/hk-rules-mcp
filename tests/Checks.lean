@@ -163,6 +163,7 @@ import HKRules
 #print axioms HKRules.Rules.ImmD.EligibleUniversities.snapshot_206_partition_invariants
 #print axioms HKRules.Rules.ImmD.EligibleUniversities.honorary_and_branch_exclusions_override_active_match
 #print axioms HKRules.Rules.ImmD.EligibleUniversities.delisting_2026_01_01_date_gate_soundness
+#print axioms HKRules.Rules.ImmD.EligibleUniversities.listing_2026_01_01_date_gate_soundness
 #print axioms HKRules.Rules.ImmD.EligibleUniversities.qmas_ineligible_uni_clears_c2_c3_and_ttps_catA_invariance
 #print axioms HKRules.Rules.ImmD.OrdinaryResidence7Yr.seven_year_anniversary_exceeds_2555_days
 #print axioms HKRules.Rules.ImmD.OrdinaryResidence7Yr.s2_4_excluded_stays_never_contribute_or_bridge

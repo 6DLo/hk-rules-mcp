@@ -5,7 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 from server.engine import format_hkd, parse_ymd_key
-from server.rules import fact_pin_for, load_fact_json, req_enum, req_int, req_iso_date
+from server.rules import (
+    apply_schedule_coverage_guard,
+    fact_pin_for,
+    load_fact_json,
+    req_enum,
+    req_int,
+    req_iso_date,
+)
 
 FACT_FILE = "facts/cap310_br.json"
 CERT_SCOPES = ("main", "branch")
@@ -146,12 +153,18 @@ def handle_hk_business_reg_eval(arguments: dict[str, Any]) -> dict[str, Any]:
     comm_iso = req_iso_date(arguments.get("commencement_date"), "commencement_date").isoformat()
     raw_sub = arguments.get("cr_submission_date")
     sub_iso = req_iso_date(raw_sub, "cr_submission_date").isoformat() if raw_sub is not None else None
-    return eval_business_reg(
+    res = eval_business_reg(
         certificate_scope=scope,
         validity_years=years,
         commencement_date=comm_iso,
         application_mode=mode,
         cr_submission_date=sub_iso,
+    )
+    return apply_schedule_coverage_guard(
+        res,
+        fact_file=FACT_FILE,
+        governing_date=res["governing_date_used"],
+        schedule_label="IRD Business Registration fee and PWIF levy table",
     )
 
 

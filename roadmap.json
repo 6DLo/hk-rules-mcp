@@ -885,8 +885,8 @@
       "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 112 Part 4AA BEPS 2.0 Pillar Two HKMTT 15% Top-Up, CbCR Safe Harbours (16%→17%) & SBIE Ladder",
       "title_zh": "《稅務條例》第 4AA 部第二支柱 15% 香港最低補足稅（HKMTT）、安全港（16%→17%）及實質豁除階梯",
-      "summary_en": "Evaluates EUR 750M 2-of-4 MNE scope, 2025 (16%) to 2026 (17%) Transitional CbCR Simplified ETR Safe Harbours, 2025–2033 SBIE payroll/asset carve-outs, and mandatory 6m/15m/18m filings.",
-      "summary_zh": "評估歐元 7.5 億跨國集團門檻、2025（16%）至 2026（17%）過渡國別報告安全港、2025–2033 實質收入豁除率及強制申報限期。",
+      "summary_en": "Assumes an MNE, including a Hong Kong group with a foreign permanent establishment. Set is_multinational_group=false for wholly domestic groups (Tier 2, no HKMTT or Pillar Two filings). Checks EUR 750M in 2 of 4 years, CbCR safe harbours, SBIE and filing deadlines.",
+      "summary_zh": "預設為跨國企業集團，包括在境外設有常設機構的香港集團。純本地集團請設 is_multinational_group=false（Tier 2，無須繳付香港最低補足稅或作第二支柱申報）。另檢查前四年至少兩年收入達 7.5 億歐元的門檻、國別報告安全港、實質收入豁除額及申報期限。",
       "stages": {
         "vectors": "done",
         "fact_pin": "done",
