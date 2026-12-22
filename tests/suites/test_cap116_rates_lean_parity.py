@@ -1,7 +1,7 @@
 """Python-vs-Lean 4.36.0 differential parity for Cap. 116 progressive rates (#78).
 
 Compares the whole `hk_property_rates_eval` output (every field except the Python-only
-`fact_provenance` and `lean_theorem_kinds`) with `hk-rules rates ...` across the band
+`fact_provenance`, `lean_theorem_kinds` and `schedule_*` coverage fields, #142) with `hk-rules rates ...` across the band
 boundaries, odd-cent remainders, every tenement / exemption combination, both Government-rent
 settings, and the first and last day of every pinned concession row in `facts/cap116_rates.json`.
 """
@@ -22,7 +22,14 @@ from server.rules.cap116_rates import DOMESTIC_EXEMPTIONS, LEAN_THEOREMS, TENEME
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 TOOL = "hk_property_rates_eval"
-PYTHON_ONLY_KEYS = {"fact_provenance", "lean_theorem_kinds"}
+PYTHON_ONLY_KEYS = {
+    "fact_provenance",
+    "lean_theorem_kinds",
+    "schedule_covered_until",
+    "schedule_coverage_complete",
+    "schedule_coverage_warning",
+}
+COVERED_UNTIL = "2027-03-31"
 
 
 def _resolve_lean_bin() -> Path | None:
@@ -69,7 +76,15 @@ def _assert_parity(binary: Path, tenement: str, rv: int, q_date: str, exemption:
     )
     code, lean = _run_lean(binary, [tenement, str(rv), q_date, exemption, "1" if gov else "0"])
     assert code == 0, lean
+    # The coverage guard runs in the Python tool layer. Past `covered_until` it lowers the tier, and that is the
+    # only modelled field allowed to differ from Lean: every amount and regime field must still match.
+    covered = q_date <= COVERED_UNTIL
+    assert py["schedule_covered_until"] == COVERED_UNTIL
+    assert py["schedule_coverage_complete"] is covered
+    assert ("schedule_coverage_warning" in py) is (not covered)
+    assert py["verification_tier"] == ("tier3_lean4_proved" if covered else "tier1_official_vectors")
     expected = {k: v for k, v in py.items() if k not in PYTHON_ONLY_KEYS}
+    expected["verification_tier"] = "tier3_lean4_proved"
     assert lean == expected, (tenement, rv, q_date, exemption, gov)
 
 
