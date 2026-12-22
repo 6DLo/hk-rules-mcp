@@ -1563,8 +1563,8 @@ def main (args : List String) : IO UInt32 := do
     runCliResult (HKRules.Rules.ImmD.NewCies2026.evalNewCiesCli appDateIso holdingModeStr whollyOwnedStr ownNetStr famJointStr holdMonthsStr finExclStr ciesPortStr resPriceStr resMortStr nonResEqStr fihvMonthsStr fihvFtesStr fihvOpexStr)
   | ["rates", tStr, rvStr, dateStr, exStr, govStr] =>
     runCliResult (evalRatesCli tStr rvStr dateStr exStr govStr)
-  | ["cap615-amlo", dateIso, instStr, custStr, holdersCsv, ctrlCntStr, smoStr, pepStr, pepHighStr, chanStr, txKindStr, txAmtStr, isOccStr, vaActStr, retExtStr] =>
-    runCliResult (HKRules.Rules.Cap615.AmloCddGates.evalCap615AmloCli dateIso instStr custStr holdersCsv ctrlCntStr smoStr pepStr pepHighStr chanStr txKindStr txAmtStr isOccStr vaActStr retExtStr)
+  | ["cap615-amlo", dateIso, instStr, custStr, holdersCsv, ctrlCntStr, boVerifiedStr, smoStr, pepStr, pepHighStr, chanStr, txKindStr, txAmtStr, isOccStr, vaActStr, retExtStr] =>
+    runCliResult (HKRules.Rules.Cap615.AmloCddGates.evalCap615AmloCli dateIso instStr custStr holdersCsv ctrlCntStr boVerifiedStr smoStr pepStr pepHighStr chanStr txKindStr txAmtStr isOccStr vaActStr retExtStr)
   | ["legal-aid", dateStr, ageStr, forumStr, slasStr, residentStr, homeStr, incomeStr, capitalStr, spouseStr, contraryStr, apartStr, spouseIncomeStr, spouseCapitalStr] =>
     runCliResult (HKRules.Rules.Cap91.LegalAidMeans.evalLegalAidCli dateStr ageStr forumStr slasStr residentStr homeStr incomeStr capitalStr spouseStr contraryStr apartStr spouseIncomeStr spouseCapitalStr)
   | ["sample-grid"] =>

@@ -37,7 +37,7 @@ STATUTORY_CUTOFFS: dict[str, str] = {
 BPS_DENOMINATOR = 10_000
 MAX_EQUITY_HOLDERS = 32
 MAX_SAFE_CENTS = 10**15
-MAX_AUTHORITY_RETENTION_YEARS = 15
+MAX_AUTHORITY_RETENTION_YEARS = 100
 
 MIN_DATE = dt.date(2018, 3, 1)
 CUTOFF_2023_06_01 = dt.date(2023, 6, 1)
@@ -83,6 +83,7 @@ ALLOWED_INPUT_KEYS: frozenset[str] = frozenset(
         "customer_type",
         "equity_holders_bps",
         "controlling_natural_person_count",
+        "beneficial_owners_verified",
         "has_senior_managing_official_verified",
         "pep_category",
         "pep_residual_risk_high",
@@ -151,6 +152,19 @@ TOOLS: list[dict[str, Any]] = [
                     "maximum": MAX_EQUITY_HOLDERS,
                     "default": 0,
                 },
+                "beneficial_owners_verified": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": (
+                        "Asserts that beneficial owners have been identified and verified. For 'corporation', "
+                        "required when ubo_equity_qualifying_count > 0 or controlling_natural_person_count > 0; "
+                        "otherwise falls back to has_senior_managing_official_verified. For 'trust', on/after "
+                        "2023-06-01 (Ord. No. 15 of 2022) covers settlor, trustee, protector/enforcer, vested "
+                        "beneficiaries (no 25% threshold), and ultimate controller; before 2023-06-01 applies "
+                        "Sch. 2 s. 1(1)(c) as originally enacted (no statutory trustee limb and >25% "
+                        "vested-capital-interest threshold for beneficiaries)."
+                    ),
+                },
                 "has_senior_managing_official_verified": {
                     "type": "boolean",
                     "default": False,
@@ -161,8 +175,12 @@ TOOLS: list[dict[str, Any]] = [
                     "default": "none",
                 },
                 "pep_residual_risk_high": {
-                    "type": "boolean",
-                    "default": False,
+                    "type": ["boolean", "null"],
+                    "description": (
+                        "Result of the PEP risk assessment (true = high residual risk, false = assessed as "
+                        "not high). Omitted or null means unassessed; for former_non_hk_pep on/after "
+                        "2023-06-01 in a business relationship, unassessed fails closed to mandatory s. 10 EDD."
+                    ),
                 },
                 "onboarding_channel": {
                     "type": "string",
@@ -192,7 +210,10 @@ TOOLS: list[dict[str, Any]] = [
                 },
                 "is_occasional_transaction": {
                     "type": "boolean",
-                    "default": False,
+                    "description": (
+                        "Defaults to true when transaction_kind is 'standard_occasional', and false otherwise. "
+                        "Cannot be true for 'account_relationship' or false for 'standard_occasional'."
+                    ),
                 },
                 "va_service_activity": {
                     "type": "string",
@@ -210,6 +231,15 @@ TOOLS: list[dict[str, Any]] = [
         },
     }
 ]
+
+
+def _req_opt_bool(arguments: dict[str, Any], key: str) -> bool | None:
+    if key not in arguments or arguments[key] is None:
+        return None
+    val = arguments[key]
+    if not isinstance(val, bool):
+        raise ValueError(f"Field {key!r} must be a boolean or null.")
+    return val
 
 
 def _req_bps_list(arguments: dict[str, Any], key: str) -> list[int]:
@@ -267,19 +297,28 @@ def handle_hk_cap615_amlo_eval(arguments: dict[str, Any]) -> dict[str, Any]:
     equity_holders_bps = _req_bps_list(arguments, "equity_holders_bps")
     if customer_type == "individual" and equity_holders_bps:
         raise ValueError("Field 'equity_holders_bps' must be empty when customer_type is 'individual'.")
+    if customer_type == "trust" and equity_holders_bps:
+        raise ValueError("Field 'equity_holders_bps' must be empty when customer_type is 'trust'.")
 
     controlling_cnt = req_int(
         arguments, "controlling_natural_person_count", default=0, min_val=0, max_val=MAX_EQUITY_HOLDERS
     )
+    bo_verified = req_bool(arguments, "beneficial_owners_verified", default=False)
     smo_verified = req_bool(arguments, "has_senior_managing_official_verified", default=False)
     pep_category = req_enum(arguments, "pep_category", PEP_CATEGORIES, default="none")
-    pep_high = req_bool(arguments, "pep_residual_risk_high", default=False)
+    pep_high = _req_opt_bool(arguments, "pep_residual_risk_high")
     onboarding_channel = req_enum(arguments, "onboarding_channel", ONBOARDING_CHANNELS, default="in_person")
     tx_kind = req_enum(arguments, "transaction_kind", TRANSACTION_KINDS, default="account_relationship")
     tx_amount_cents = req_int(arguments, "transaction_amount_cents", default=0, min_val=0, max_val=MAX_SAFE_CENTS)
-    is_occasional = req_bool(arguments, "is_occasional_transaction", default=False)
+    is_occasional = req_bool(
+        arguments,
+        "is_occasional_transaction",
+        default=(tx_kind == "standard_occasional"),
+    )
     if tx_kind == "account_relationship" and is_occasional:
         raise ValueError("Field 'is_occasional_transaction' cannot be true when transaction_kind is 'account_relationship'.")
+    if tx_kind == "standard_occasional" and not is_occasional:
+        raise ValueError("Field 'is_occasional_transaction' cannot be false when transaction_kind is 'standard_occasional'.")
     va_activity = req_enum(arguments, "va_service_activity", VA_SERVICE_ACTIVITIES, default="none")
     ret_ext_years = req_int(
         arguments, "authority_written_retention_years", default=0, min_val=0, max_val=MAX_AUTHORITY_RETENTION_YEARS
@@ -300,11 +339,12 @@ def handle_hk_cap615_amlo_eval(arguments: dict[str, Any]) -> dict[str, Any]:
     elif customer_type == "corporation":
         ubo_eq_cnt = sum(1 for b in equity_holders_bps if b > ubo_gt_bps)
         ubo_smo_fallback = ubo_eq_cnt == 0 and controlling_cnt == 0
-        ubo_satisfied = (ubo_eq_cnt > 0) or (controlling_cnt > 0) or smo_verified
+        ubo_satisfied = smo_verified if ubo_smo_fallback else bo_verified
     else:
-        ubo_eq_cnt = sum(1 for b in equity_holders_bps if b > ubo_gt_bps)
+        # Sch. 2 s. 1(1)(c) has no percentage threshold for trusts.
+        ubo_eq_cnt = 0
         ubo_smo_fallback = False
-        ubo_satisfied = (ubo_eq_cnt > 0) or (controlling_cnt > 0)
+        ubo_satisfied = bo_verified
 
     covered_transfer = tx_kind == "wire_transfer" or (post_2023 and tx_kind == "va_transfer")
     if covered_transfer:
@@ -324,26 +364,36 @@ def handle_hk_cap615_amlo_eval(arguments: dict[str, Any]) -> dict[str, Any]:
     if pep_category == "none":
         pep_approval = False
         pep_mode = "not_pep"
+    elif is_occasional:
+        # Sch. 2 s. 10(1)-(2) apply to business relationships, not occasional transactions.
+        pep_approval = False
+        pep_mode = "s15_risk_based_occasional_tx" if pep_high is True else "not_applicable_occasional_tx"
     elif pep_category == "non_hk_pep":
         pep_approval = True
         pep_mode = "mandatory_s10_edd"
     elif pep_category == "former_non_hk_pep":
-        if post_2023:
-            pep_approval = pep_high
-            pep_mode = "mandatory_s10_edd" if pep_high else "risk_based_former_pep_s10_3"
+        if post_2023 and pep_high is False:
+            pep_approval = False
+            pep_mode = "risk_based_former_pep_s10_3"
         else:
             pep_approval = True
             pep_mode = "mandatory_s10_edd"
     elif pep_category in ("hk_domestic_pep", "intl_org_pep"):
-        pep_approval = pep_high
-        pep_mode = "mandatory_s10_edd" if pep_high else "risk_based_domestic_or_intl_org_pep"
+        if pep_high is True:
+            pep_approval = True
+            pep_mode = "mandatory_s10_edd"
+        else:
+            pep_approval = False
+            pep_mode = "risk_based_domestic_or_intl_org_pep"
     else:
-        pep_approval = pep_high
-        if pep_high:
+        if pep_high is True:
+            pep_approval = True
             pep_mode = "mandatory_s10_edd"
         elif post_2023:
+            pep_approval = False
             pep_mode = "risk_based_former_pep_s10_3"
         else:
+            pep_approval = False
             pep_mode = "risk_based_domestic_or_intl_org_pep"
 
     if onboarding_channel == "in_person":
