@@ -221,9 +221,11 @@ import HKRules
 #print axioms HKRules.Rules.Cap116.ProgressiveRates.pre_2025_or_exempt_domestic_uses_flat_5pct
 #print axioms HKRules.Rules.Cap116.ProgressiveRates.post_2025_nonexempt_domestic_uses_progressive
 #print axioms HKRules.Rules.Cap615.AmloCddGates.cap615_ubo_strict_gt_2500_bps
+#print axioms HKRules.Rules.Cap615.AmloCddGates.cap615_ubo_verification_evidence
 #print axioms HKRules.Rules.Cap615.AmloCddGates.cap615_occasional_and_travel_rule_floors
 #print axioms HKRules.Rules.Cap615.AmloCddGates.cap615_occasional_cdd_thresholds
 #print axioms HKRules.Rules.Cap615.AmloCddGates.cap615_former_pep_relief_cutoff_20230601
+#print axioms HKRules.Rules.Cap615.AmloCddGates.cap615_occasional_no_pep_approval
 #print axioms HKRules.Rules.Cap615.AmloCddGates.cap615_digital_id_s9_cutoff_20230601
 #print axioms HKRules.Rules.Cap615.AmloCddGates.cap615_retention_years_floor_five
 #print axioms HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone

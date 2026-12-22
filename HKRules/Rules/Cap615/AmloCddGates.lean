@@ -501,6 +501,29 @@ theorem cap615_ubo_strict_gt_2500_bps
       simp [isQualifyingUboHoldingBps, uboStrictGtThresholdBps]; omega
     simp [countQualifyingUboHolders, hfa, hfb, hfc, hfd]
 
+/--
+  Theorem 1a (`cap615_ubo_verification_evidence`):
+  `ubo_verification_satisfied` always follows the evidence for the customer type (Schedule 2 ss. 1-2). A company
+  with no holder over 25% and no controller relies on its senior managing official, and on nothing else; any other
+  company, and every trust, relies on verified beneficial owners. A count of owners alone never satisfies it.
+-/
+theorem cap615_ubo_verification_evidence (inp : Cap615Input) :
+    let r := evalCap615Enacted inp
+    match inp.customerType with
+    | .individual =>
+      r.uboEquityQualifyingCount = 0 ∧ r.uboSeniorManagingOfficialFallbackApplied = false ∧
+        r.uboVerificationSatisfied = true
+    | .trust =>
+      r.uboEquityQualifyingCount = 0 ∧ r.uboSeniorManagingOfficialFallbackApplied = false ∧
+        r.uboVerificationSatisfied = inp.beneficialOwnersVerified
+    | .corporation =>
+      let fallback := r.uboEquityQualifyingCount = 0 ∧ inp.controllingNaturalPersonCount = 0
+      r.uboEquityQualifyingCount = countQualifyingUboHolders inp.equityHoldersBps ∧
+        (r.uboSeniorManagingOfficialFallbackApplied = true ↔ fallback) ∧
+        r.uboVerificationSatisfied =
+          (if fallback then inp.hasSeniorManagingOfficialVerified else inp.beneficialOwnersVerified) := by
+  cases hc : inp.customerType <;> simp [evalCap615Enacted, hc]
+
 /-- Theorem 2a. Covered transfers always trigger the Travel Rule. HK$8,000 selects full information
     and is the occasional CDD floor, independently of whether the transfer is occasional. -/
 theorem cap615_occasional_and_travel_rule_floors (inp : Cap615Input) :
@@ -562,6 +585,33 @@ theorem cap615_former_pep_relief_cutoff_20230601
   · rw [h2]; rfl
   · intro anyPost anyRisk; rfl
 
+private theorem pep_approval_occasional (pep : PepCategory) (post2023 : Bool) (risk : Option Bool) :
+    evalPepMandatorySeniorApproval pep post2023 risk true = false := by
+  cases pep <;> rfl
+
+private theorem pep_mode_occasional (pep : PepCategory) (post2023 : Bool) (risk : Option Bool) :
+    evalPepEddMode pep post2023 risk true =
+      (if pep = .none then "not_pep"
+        else if risk = some true then "s15_risk_based_occasional_tx"
+        else "not_applicable_occasional_tx") := by
+  cases pep <;> rcases risk with _ | _ | _ <;> rfl
+
+/--
+  Theorem 3a (`cap615_occasional_no_pep_approval`):
+  For every PEP category, date and risk assessment, an occasional transaction never needs the s. 10(1)-(2)
+  senior-management approval, which applies to business relationships. A PEP assessed as high risk is reported
+  under s. 15 instead.
+-/
+theorem cap615_occasional_no_pep_approval (inp : Cap615Input) (h : inp.isOccasionalTransaction = true) :
+    let r := evalCap615Enacted inp
+    r.pepMandatorySeniorMgmtApproval = false ∧
+      r.pepEddMode =
+        (if inp.pepCategory = .none then "not_pep"
+          else if inp.pepResidualRiskHigh = some true then "s15_risk_based_occasional_tx"
+          else "not_applicable_occasional_tx") := by
+  simp only [evalCap615Enacted, h]
+  exact ⟨pep_approval_occasional _ _ _, pep_mode_occasional _ _ _⟩
+
 /--
   Theorem 4 (`cap615_digital_id_s9_cutoff_20230601`):
   Remote onboarding via a recognized digital identification system (`Schedule 2 s. 9`) requires
@@ -599,9 +649,11 @@ theorem cap615_retention_years_floor_five
 
 def cap615LeanTheorems : List String := [
   "HKRules.Rules.Cap615.AmloCddGates.cap615_ubo_strict_gt_2500_bps",
+  "HKRules.Rules.Cap615.AmloCddGates.cap615_ubo_verification_evidence",
   "HKRules.Rules.Cap615.AmloCddGates.cap615_occasional_and_travel_rule_floors",
   "HKRules.Rules.Cap615.AmloCddGates.cap615_occasional_cdd_thresholds",
   "HKRules.Rules.Cap615.AmloCddGates.cap615_former_pep_relief_cutoff_20230601",
+  "HKRules.Rules.Cap615.AmloCddGates.cap615_occasional_no_pep_approval",
   "HKRules.Rules.Cap615.AmloCddGates.cap615_digital_id_s9_cutoff_20230601",
   "HKRules.Rules.Cap615.AmloCddGates.cap615_retention_years_floor_five"
 ]
