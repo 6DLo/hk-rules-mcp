@@ -5,7 +5,15 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
-from server.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_int, req_iso_date
+from server.rules import (
+    apply_schedule_coverage_guard,
+    fact_pin_for,
+    load_fact_json,
+    req_bool,
+    req_enum,
+    req_int,
+    req_iso_date,
+)
 
 PACK = "statutes"
 FACT_FILE = "facts/cap57_sickness_maternity_paternity.json"
@@ -21,7 +29,6 @@ MAX_WAGE_CENTS = 10**15
 CUTOFF_MATERNITY_14WK = dt.date(2020, 12, 11)
 CUTOFF_PATERNITY_5D = dt.date(2019, 1, 18)
 FLOOR_PATERNITY_DATE = dt.date(2015, 2, 27)
-PINNED_THROUGH_DATE = dt.date(2027, 3, 31)
 
 _ALLOWED_KEYS = frozenset(
     {
@@ -348,20 +355,10 @@ def eval_sickness_parental_leave(
         total_statutory_pay_cents = four_fifths_pay_for_days(paid_days)
         employer_net_cost_cents = total_statutory_pay_cents
 
-    tier = VERIFICATION_TIER
-    extra_warn: dict[str, str] = {}
-    if commencement_date > PINNED_THROUGH_DATE:
-        tier = "tier1_official_vectors"
-        extra_warn["stale_weight_warning"] = (
-            "Date exceeds pinned schedule horizon (2027-03-31); "
-            "verify gazetted Cap. 57 caps and thresholds."
-        )
-
-    return {
+    res: dict[str, Any] = {
         "ok": True,
         "rule_id": RULE_ID,
-        "verification_tier": tier,
-        **extra_warn,
+        "verification_tier": VERIFICATION_TIER,
         "leave_type": leave_type,
         "leave_commencement_date": commencement_date.isoformat(),
         "schedule_regime": schedule_regime,
@@ -394,6 +391,12 @@ def eval_sickness_parental_leave(
         "rmlp_government_reimbursement_cents": rmlp_government_reimbursement_cents,
         "fact_provenance": [fact_pin_for(FACT_FILE)],
     }
+    return apply_schedule_coverage_guard(
+        res,
+        fact_file=FACT_FILE,
+        governing_date=commencement_date.isoformat(),
+        schedule_label="Cap. 57 sickness, maternity, and paternity leave caps and thresholds",
+    )
 
 
 def handle_hk_sickness_parental_leave_eval(arguments: dict[str, Any]) -> dict[str, Any]:

@@ -32,11 +32,17 @@ FACTS_DIR = REPO_ROOT / "facts"
 # Fact files without `covered_until` are structural (no review calendar), keyed by an enumerated year of
 # assessment that the tools already restrict, or (public holidays) guarded by `coverage_years`.
 EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
+    "cap112_rd_patent_box.json": ("2027-03-31", "annual_review"),
     "cap310_br.json": ("2027-03-31", "finite_published_table"),
     "cap116_rates.json": ("2027-03-31", "finite_published_table"),
+    "cap344_bmo_procurement.json": ("2027-03-31", "annual_review"),
+    "cap57_sickness_maternity_paternity.json": ("2027-03-31", "annual_review"),
+    "cap619_competition_sme_gates.json": ("2027-03-31", "annual_review"),
+    "corridor_dta_wht_bo.json": ("2027-03-31", "annual_review"),
     "ha_income_asset_limits.json": ("2027-03-31", "annual_review"),
     "cap57_leave_smw.json": ("2027-04-30", "annual_review"),
     "immd_eligible_universities.json": ("2026-12-31", "annual_review"),
+    "sfc_takeovers_r26.json": ("2027-03-31", "annual_review"),
 }
 
 TIER1 = "tier1_official_vectors"
@@ -115,6 +121,57 @@ def _stamp(consideration_cents: int) -> dict[str, Any]:
     }
 
 
+def _cap112_rd(date_iso: str) -> dict[str, Any]:
+    # Governing date for YoA starting in Y is (Y+1)-03-31.
+    return {
+        "year_of_assessment_start": int(date_iso[:4]) - 1,
+        "type_b_hk_direct_or_dlri_rd_cents": 100_000_000,
+    }
+
+
+def _cap344(date_iso: str) -> dict[str, Any]:
+    return {
+        "procurement_date": date_iso,
+        "procurement_amount_cents": 25_000_000,
+        "past_annual_expenditures_cents": [200_000_000],
+        "eligible_flats_excl_carparks": 100,
+        "total_owners": 100,
+    }
+
+
+def _cap57_leave(date_iso: str) -> dict[str, Any]:
+    return {
+        "leave_type": "sickness",
+        "leave_commencement_date": date_iso,
+        "total_wages_12m_cents": 36_500_000,
+    }
+
+
+def _cap619(date_iso: str) -> dict[str, Any]:
+    return {
+        "conduct_date": date_iso,
+        "undertaking_global_turnovers_cents": [5_000_000_000],
+    }
+
+
+def _corridor_dta(date_iso: str) -> dict[str, Any]:
+    return {
+        "payment_date": date_iso,
+        "source_jurisdiction": "CN",
+        "income_type": "dividend",
+        "gross_payment_cents": 100_000_000,
+    }
+
+
+def _sfc_r26(date_iso: str) -> dict[str, Any]:
+    return {
+        "transaction_date": date_iso,
+        "total_voting_shares": 1_000_000,
+        "pre_tx_acquirer_voting_shares": 290_000,
+        "acquired_voting_shares": 20_000,
+    }
+
+
 # (tool, argument builder, last covered date, first uncovered date, fields that must not change across the edge)
 BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
     (
@@ -142,6 +199,48 @@ BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
     ),
     ("hk_visa_eval", _ttps, "2026-12-31", "2027-01-01", ("eligible", "category", "ttps_bachelor_institution_eligible")),
     ("hk_visa_eval", _qmas, "2026-12-31", "2027-01-01", ("eligible", "criteria_met", "qmas_postgrad_institution_eligible")),
+    (
+        "hk_rd_patent_box_eval",
+        _cap112_rd,
+        "2027-03-31",
+        "2028-03-31",
+        ("total_sch45_rd_deduction_cents", "effective_profits_tax_cents"),
+    ),
+    (
+        "hk_cap344_bmo_procurement_eval",
+        _cap344,
+        "2027-03-31",
+        "2027-04-01",
+        ("min_tenders_required", "procurement_category", "mandatory_cpa_audit_required"),
+    ),
+    (
+        "hk_sickness_parental_leave_eval",
+        _cap57_leave,
+        "2027-03-31",
+        "2027-04-01",
+        ("daily_four_fifths_adw_cents", "statutory_max_days", "total_statutory_pay_cents"),
+    ),
+    (
+        "hk_cap619_competition_eval",
+        _cap619,
+        "2027-03-31",
+        "2027-04-01",
+        ("fcr_excluded_by_sch1_s5", "scr_excluded_by_sch1_s6", "s93_max_pecuniary_penalty_cents"),
+    ),
+    (
+        "hk_corridor_dta_wht_eval",
+        _corridor_dta,
+        "2027-03-31",
+        "2027-04-01",
+        ("lowest_total_corridor_tax_cents", "tax_advantage_between_routes_cents", "lowest_source_wht_routes"),
+    ),
+    (
+        "hk_sfc_takeovers_r26_eval",
+        _sfc_r26,
+        "2027-03-31",
+        "2027-04-01",
+        ("raw_mgo_triggered", "mandatory_offer_required", "trigger_limb"),
+    ),
 ]
 
 
@@ -187,8 +286,10 @@ def _last_schedule_row_end(doc: dict[str, Any], rows_key: str | None, start_key:
 def test_covered_until_matches_last_schedule_row_and_postdates_retrieval(fact_name: str) -> None:
     doc = json.loads((FACTS_DIR / fact_name).read_text(encoding="utf-8"))
     covered_until, _ = read_schedule_coverage(doc, f"facts/{fact_name}")
-    rows_key, start_key = LAST_SCHEDULE_ROW[fact_name]
-    assert covered_until == _last_schedule_row_end(doc, rows_key, start_key)
+    # Horizon-only pins do not carry a dated table row list; they still must postdate retrieval.
+    if fact_name in LAST_SCHEDULE_ROW:
+        rows_key, start_key = LAST_SCHEDULE_ROW[fact_name]
+        assert covered_until == _last_schedule_row_end(doc, rows_key, start_key)
     # A pin that had already lapsed when the figures were retrieved would warn on every current-date call.
     assert covered_until > dt.date.fromisoformat(doc["retrieved_date"]).isoformat()
 
@@ -472,6 +573,55 @@ def test_compare_and_audit_draft_surface_nested_coverage_gaps() -> None:
         },
     )
     assert "schedule_coverage_complete" not in no_dated
+
+
+@pytest.mark.parametrize(
+    ("tool", "build", "first_gap", "asserted_field"),
+    [
+        ("hk_rd_patent_box_eval", _cap112_rd, "2028-03-31", "total_sch45_rd_deduction_cents"),
+        ("hk_cap344_bmo_procurement_eval", _cap344, "2027-04-01", "min_tenders_required"),
+        ("hk_sickness_parental_leave_eval", _cap57_leave, "2027-04-01", "daily_four_fifths_adw_cents"),
+        ("hk_cap619_competition_eval", _cap619, "2027-04-01", "s93_max_pecuniary_penalty_cents"),
+        ("hk_corridor_dta_wht_eval", _corridor_dta, "2027-04-01", "lowest_total_corridor_tax_cents"),
+        ("hk_sfc_takeovers_r26_eval", _sfc_r26, "2027-04-01", "post_collective_voting_shares"),
+    ],
+)
+def test_compare_and_audit_draft_surface_harmonized_tool_coverage_gaps(
+    tool: str, build: Any, first_gap: str, asserted_field: str
+) -> None:
+    args = build(first_gap)
+    direct = execute_tool(tool, args)
+    compare = execute_tool(
+        "hk_rules_compare",
+        {
+            "scenarios": [
+                {"label": "gap", "rule_id": tool, "arguments": args},
+                {"label": "stamp", "rule_id": "hk_stamp_duty_eval", "arguments": _stamp(300_000_000)},
+            ]
+        },
+    )
+    assert compare["verification_tier"] == TIER1
+    assert compare["schedule_coverage_complete"] is False
+    assert compare["schedule_coverage_warning"].startswith(f"{first_gap} is after 2027-03-31")
+
+    audit = execute_tool(
+        "hk_rules_audit_draft",
+        {
+            "claims": [
+                {
+                    "claim_id": f"{tool}-gap",
+                    "rule_id": tool,
+                    "arguments": args,
+                    "asserted_field": asserted_field,
+                    "claimed_value": direct[asserted_field],
+                },
+            ]
+        },
+    )
+    assert audit["all_passed"] is True
+    assert audit["verification_tier"] == TIER1
+    assert audit["schedule_coverage_complete"] is False
+    assert audit["schedule_coverage_warning"].startswith(f"{first_gap} is after 2027-03-31")
 
 
 def test_rest_receipt_carries_coverage_fields() -> None:

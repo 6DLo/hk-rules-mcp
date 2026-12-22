@@ -6,6 +6,7 @@ import datetime as dt
 from typing import Any
 
 from server.rules import (
+    apply_schedule_coverage_guard,
     fact_pin_for,
     load_fact_json,
     req_enum,
@@ -21,7 +22,6 @@ STATUTORY_CUTOFFS = {"cap619_conduct_rules_commencement": "2015-12-14"}
 
 COMMENCEMENT_DATE = dt.date(2015, 12, 14)
 DEFAULT_CONDUCT_DATE = "2026-12-18"
-PINNED_THROUGH_DATE = dt.date(2027, 3, 31)
 MAX_TURNOVER_CENTS = 10**16
 MAX_UNDERTAKINGS = 50
 MAX_HK_TURNOVER_YEARS = 15
@@ -216,20 +216,10 @@ def eval_cap619_competition(
     else:
         s93_max_pecuniary_penalty_cents = s93_raw_10pct_3yr_ceiling_cents
 
-    tier = VERIFICATION_TIER
-    extra_warn: dict[str, str] = {}
-    if d > PINNED_THROUGH_DATE:
-        tier = "tier1_official_vectors"
-        extra_warn["stale_weight_warning"] = (
-            "Date exceeds pinned schedule horizon (2027-03-31); "
-            "verify gazetted Cap. 619 turnover thresholds."
-        )
-
-    return {
+    res: dict[str, Any] = {
         "ok": True,
         "rule_id": RULE_ID,
-        "verification_tier": tier,
-        **extra_warn,
+        "verification_tier": VERIFICATION_TIER,
         "conduct_date": d.isoformat(),
         "in_force": in_force,
         "conduct_rules_in_force": in_force,
@@ -253,6 +243,12 @@ def eval_cap619_competition(
         "s93_max_pecuniary_penalty_cents": s93_max_pecuniary_penalty_cents,
         "fact_provenance": [fact_pin_for(FACT_FILE)],
     }
+    return apply_schedule_coverage_guard(
+        res,
+        fact_file=FACT_FILE,
+        governing_date=d.isoformat(),
+        schedule_label="Cap. 619 Competition Ordinance turnover thresholds",
+    )
 
 
 def handle_hk_cap619_competition_eval(arguments: dict[str, Any]) -> dict[str, Any]:

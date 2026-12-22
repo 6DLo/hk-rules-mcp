@@ -6,6 +6,7 @@ from typing import Any
 
 from server import engine
 from server.rules import (
+    apply_schedule_coverage_guard,
     fact_pin_for,
     load_fact_json,
     req_bool,
@@ -26,7 +27,6 @@ STATUTORY_CUTOFFS: dict[str, str] = {
 }
 
 MAX_CENTS_BOUND = 10**16
-PINNED_THROUGH_ISO = "2027-03-31"
 JURISDICTIONS = ("CN", "HK", "SG")
 INCOME_TYPES = ("dividend", "royalty")
 ROYALTY_CATEGORIES = (
@@ -636,23 +636,11 @@ def handle_hk_corridor_dta_wht_eval(arguments: dict[str, Any]) -> dict[str, Any]
         r for r in target_recipients if per_jurisdiction[r]["effective_source_wht_cents"] == min_source_wht
     ]
 
-    tier = VERIFICATION_TIER
-    extra_warn: dict[str, str] = {}
-    if pay_iso > PINNED_THROUGH_ISO:
-        tier = "tier1_official_vectors"
-        for r in target_recipients:
-            per_jurisdiction[r]["verification_tier"] = "tier1_official_vectors"
-        extra_warn["stale_weight_warning"] = (
-            "payment_date exceeds pinned DTA/FSIE schedule horizon (2027-03-31); "
-            "verify current treaty protocols and CIT rates."
-        )
-
-    return {
+    res: dict[str, Any] = {
         "ok": True,
         "rule_id": RULE_ID,
         "regime_applied": "corridor_hk_cn_sg_dta_wht_bo_fsie_s13_8",
-        "verification_tier": tier,
-        **extra_warn,
+        "verification_tier": VERIFICATION_TIER,
         "payment_date": pay_iso,
         "source_jurisdiction": source,
         "income_type": income_type,
@@ -670,6 +658,16 @@ def handle_hk_corridor_dta_wht_eval(arguments: dict[str, Any]) -> dict[str, Any]
             fact_pin_for(FACT_FILE),
         ],
     }
+    apply_schedule_coverage_guard(
+        res,
+        fact_file=FACT_FILE,
+        governing_date=pay_iso,
+        schedule_label="HK-CN-SG DTA/FSIE/s.13(8) schedules and CIT rates",
+    )
+    if not res["schedule_coverage_complete"]:
+        for r in target_recipients:
+            per_jurisdiction[r]["verification_tier"] = "tier1_official_vectors"
+    return res
 
 
 HANDLERS = {"hk_corridor_dta_wht_eval": handle_hk_corridor_dta_wht_eval}

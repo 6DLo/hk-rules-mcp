@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from server.rules import fact_pin_for, load_fact_json, req_bool, req_int, req_iso_date
+from server.rules import (
+    apply_schedule_coverage_guard,
+    fact_pin_for,
+    load_fact_json,
+    req_bool,
+    req_int,
+    req_iso_date,
+)
 
 PACK = "securities"
 FACT_FILE = "facts/sfc_takeovers_r26.json"
@@ -15,7 +22,6 @@ MAX_SHARES = 10**15
 MAX_CONCERT_PARTY_MEMBERS = 50
 BPS_SCALE = 10_000
 PCT_SCALE = 100
-PINNED_THROUGH_ISO = "2027-03-31"
 
 _ALLOWED_KEYS = frozenset(
     {
@@ -266,20 +272,10 @@ def handle_hk_sfc_takeovers_r26_eval(arguments: dict[str, Any]) -> dict[str, Any
         pre_acquirer * PCT_SCALE < trig * total_shares
     ) and ((pre_acquirer + acquirer_acquired_shares) * PCT_SCALE >= trig * total_shares)
 
-    tier = VERIFICATION_TIER
-    extra_warn: dict[str, str] = {}
-    if tx_date > PINNED_THROUGH_ISO:
-        tier = "tier1_official_vectors"
-        extra_warn["stale_weight_warning"] = (
-            "Date exceeds pinned schedule horizon (2027-03-31); "
-            "verify SFC Takeovers Code Rule 26 amendments."
-        )
-
-    return {
+    res: dict[str, Any] = {
         "ok": True,
         "rule_id": RULE_ID,
-        "verification_tier": tier,
-        **extra_warn,
+        "verification_tier": VERIFICATION_TIER,
         "transaction_date": tx_date,
         "schedule_regime": schedule_regime,
         "pre_band": pre_band,
@@ -300,6 +296,12 @@ def handle_hk_sfc_takeovers_r26_eval(arguments: dict[str, Any]) -> dict[str, Any
         "max_additional_shares_without_mgo": max_additional_shares_without_mgo,
         "fact_provenance": [fact_pin_for(FACT_FILE)],
     }
+    return apply_schedule_coverage_guard(
+        res,
+        fact_file=FACT_FILE,
+        governing_date=tx_date,
+        schedule_label="SFC Takeovers Code Rule 26 parameters",
+    )
 
 
 HANDLERS = {"hk_sfc_takeovers_r26_eval": handle_hk_sfc_takeovers_r26_eval}

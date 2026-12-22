@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from server.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_int
+from server.rules import apply_schedule_coverage_guard, fact_pin_for, load_fact_json, req_bool, req_enum, req_int
 
 PACK = "statutes"
 FACT_FILE = "facts/cap112_rd_patent_box.json"
@@ -30,7 +30,6 @@ ELIGIBLE_IP_ASSET_TYPES: tuple[str, ...] = (
 )
 MIN_YOA_START = 2018
 MAX_YOA_START = 2100
-PINNED_THROUGH_YOA_START = 2026
 MAX_CENTS_BOUND = 10**16
 
 _ALLOWED_KEYS: frozenset[str] = frozenset(
@@ -319,20 +318,10 @@ def eval_rd_patent_box(
 
     patent_box_net_tax_saving_vs_baseline_cents = baseline_no_patent_box_tax_cents - effective_profits_tax_cents
 
-    tier = VERIFICATION_TIER
-    extra_warn: dict[str, str] = {}
-    if year_of_assessment_start > PINNED_THROUGH_YOA_START:
-        tier = "tier1_official_vectors"
-        extra_warn["stale_weight_warning"] = (
-            "YoA exceeds pinned schedule horizon (2026/27); "
-            "verify gazetted Cap. 112 rates and schedules."
-        )
-
-    return {
+    res: dict[str, Any] = {
         "ok": True,
         "rule_id": RULE_ID,
-        "verification_tier": tier,
-        **extra_warn,
+        "verification_tier": VERIFICATION_TIER,
         "year_of_assessment_start": year_of_assessment_start,
         "entity_type": entity_type,
         "standard_tax_rate_bps": std_bps,
@@ -363,6 +352,19 @@ def eval_rd_patent_box(
         "patent_box_net_tax_saving_vs_baseline_cents": patent_box_net_tax_saving_vs_baseline_cents,
         "fact_provenance": [fact_pin_for(FACT_FILE)],
     }
+    # Check the YoA end date (YYYY+1-03-31) when within engine.parse_ymd_key's 1900..2100 bound;
+    # for MAX_YOA_START (2100), fall back to the YoA start date (2100-04-01).
+    governing_date = (
+        f"{year_of_assessment_start + 1}-03-31"
+        if year_of_assessment_start < 2100
+        else f"{year_of_assessment_start}-04-01"
+    )
+    return apply_schedule_coverage_guard(
+        res,
+        fact_file=FACT_FILE,
+        governing_date=governing_date,
+        schedule_label="Cap. 112 R&D and Patent Box rates and schedules",
+    )
 
 
 def handle_hk_rd_patent_box_eval(arguments: dict[str, Any]) -> dict[str, Any]:
