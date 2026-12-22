@@ -37,7 +37,7 @@ structure DelistedInstitutionEntry where
   pre2026TtpsBachelorEligible : Bool
   pre2026QmasPostgradEligible : Bool
 
-/-- Effective cutoff date (`2026-01-01`) for the 4 removed institutions on the ImmD Aggregate List. -/
+/-- Effective date (`2026-01-01`) of the 5 additions to and 4 removals from the ImmD Aggregate List. -/
 def immdDelistingCutoff : YMD := ⟨2026, 1, 1⟩
 
 /-- Default application date (`2026-12-13`) matching `resolve_immd_university` in `server/engine.py`. -/
@@ -823,7 +823,8 @@ structure UniversityResolution where
     before `4`-institution `2026-01-01` delisted list.
   - Enforces honorary degree exclusion over continuing-education / branch-arm exclusion, overriding even
     active `206`-list university matches.
-  - Applies the `2026-01-01` delisting date gate and QMAS postgraduate-only exclusion on TTPS.
+  - Applies the `2026-01-01` listing (`added2026`) and delisting date gates and the QMAS postgraduate-only
+    exclusion on TTPS.
 -/
 def resolveImmdUniversity
     (universityName : Option String := none)
@@ -887,6 +888,14 @@ def resolveImmdUniversity
         ⟨appIso, matchedEn, matchedZh, some d.pre2026TtpsBachelorEligible,
           some d.pre2026QmasPostgradEligible, none, none, none, none⟩
     | some (.active inst) =>
+      if inst.added2026 && decide (applicationDate.toKey < immdDelistingCutoff.toKey) then
+        let w :=
+          s!"{inst.nameEn} was added to the ImmD Aggregate List effective {immdDelistingCutoff.toISO} " ++
+            s!"(application_date={appIso}); it was not on the previous list, so its graduates were not eligible " ++
+            "under TTPS Categories B/C or QMAS General Points Test Academic Qualifications."
+        ⟨appIso, matchedEn, matchedZh, some false, some false,
+          some "added_effective_2026_01_01", some "added_effective_2026_01_01", some w, some w⟩
+      else
       let ttpsOk := inst.ttpsBachelorEligible
       let qmasOk := inst.qmasPostgradEligible
       let ttpsReason :=
@@ -1033,7 +1042,7 @@ def evalVisaWithUni
       res.matchedUniversityEn, res.matchedUniversityZh,
       res.qmasExclusionReason, overridden, qmasWarn⟩
 
-/-! ## Formal Proofs (Exact 4 Public Theorems) -/
+/-! ## Formal Proofs (Exact 5 Public Theorems) -/
 
 private def subsetPred (inst : InstitutionEntry) : Bool :=
   !inst.ttpsBachelorEligible || inst.qmasPostgradEligible
@@ -1204,6 +1213,51 @@ theorem delisting_2026_01_01_date_gate_soundness
   · exact delisted_gate_for_entry delistedInst2 appDate rfl rfl rfl rfl rfl
   · exact delisted_gate_for_entry delistedInst3 appDate rfl rfl rfl rfl rfl
 
+/-- `query` (an official name, Chinese name or alias) resolves to the active-list entry `inst`. -/
+def ResolvesToActive (query : String) (inst : InstitutionEntry) : Prop :=
+  ∃ u, cleanQueryInput query = some u ∧ lookupImmdInstitution u = some (.active inst)
+
+/--
+  Theorem 4 (`listing_2026_01_01_date_gate_soundness`):
+  For any query that resolves to an active-list institution, without arm/honorary disqualifiers:
+  an institution added on `2026-01-01` yields `(some false, some false)` with exclusion reason
+  `some "added_effective_2026_01_01"` when `appDate.toKey < 20260101`; in every other case the result is the
+  institution's own list flags. The list in force before that date (active TTPS institutions that are not
+  2026 additions, plus the 4 later delisted) has the `199` institutions the Government published for 2025.
+-/
+theorem listing_2026_01_01_date_gate_soundness :
+    (∀ (query : String) (inst : InstitutionEntry) (appDate : YMD), ResolvesToActive query inst →
+      let res := resolveImmdUniversity (some query) none false appDate
+      res.matchedUniversityEn = some inst.nameEn ∧
+        (inst.added2026 = true → appDate.toKey < 20260101 →
+          res.ttpsBachelorInstitutionEligible = some false ∧
+            res.qmasPostgradInstitutionEligible = some false ∧
+            res.ttpsExclusionReason = some "added_effective_2026_01_01" ∧
+            res.qmasExclusionReason = some "added_effective_2026_01_01") ∧
+        (inst.added2026 = false ∨ appDate.toKey ≥ 20260101 →
+          res.ttpsBachelorInstitutionEligible = some inst.ttpsBachelorEligible ∧
+            res.qmasPostgradInstitutionEligible = some inst.qmasPostgradEligible)) ∧
+      (activeInstitutions.filter (·.added2026)).length = 5 ∧
+      (activeInstitutions.filter (fun i => i.ttpsBachelorEligible && !i.added2026)).length +
+        (delistedInstitutions.filter (·.pre2026TtpsBachelorEligible)).length = 199 := by
+  refine ⟨?_, by decide +kernel, by decide +kernel⟩
+  intro query inst appDate ⟨u, hClean, hLookup⟩
+  dsimp only []
+  have hKey : immdDelistingCutoff.toKey = 20260101 := rfl
+  unfold resolveImmdUniversity
+  simp only [hClean, hLookup, hKey]
+  refine ⟨?_, ?_, ?_⟩
+  · by_cases hGate : (inst.added2026 && decide (appDate.toKey < 20260101)) = true <;> simp [hGate]
+  · intro hAdded hLt
+    simp [hAdded, hLt]
+  · intro hOther
+    have hGate : (inst.added2026 && decide (appDate.toKey < 20260101)) = false := by
+      rcases hOther with hNot | hGe
+      · simp [hNot]
+      · have hNotLt : ¬ (appDate.toKey < 20260101) := by omega
+        simp [hNotLt]
+    simp [hGate]
+
 private theorem clearAcademicCriteria_metCount_le (q : QmasCriteria12) :
     (clearAcademicCriteria q).metCount ≤ q.metCount := by
   cases q with
@@ -1220,7 +1274,7 @@ private theorem clearAcademicCriteria_metCount_le (q : QmasCriteria12) :
       omega
 
 /--
-  Theorem 4 (`qmas_ineligible_uni_clears_c2_c3_and_ttps_catA_invariance`):
+  Theorem 5 (`qmas_ineligible_uni_clears_c2_c3_and_ttps_catA_invariance`):
   Clearing QMAS academic criteria `c2` and `c3` to `false` never increases `QmasCriteria12.metCount`,
   while TTPS Category A (`annualIncomeCents ≥ 250000000`) always yields `.categoryA_36Months`
   (`eligible = true`, `category = "Category A"`, `initialStayMonths = 36`) even when
@@ -1305,6 +1359,7 @@ private def ttpsUniLeanTheorems : List String := [
   "HKRules.Rules.ImmD.EligibleUniversities.snapshot_206_partition_invariants",
   "HKRules.Rules.ImmD.EligibleUniversities.honorary_and_branch_exclusions_override_active_match",
   "HKRules.Rules.ImmD.EligibleUniversities.delisting_2026_01_01_date_gate_soundness",
+  "HKRules.Rules.ImmD.EligibleUniversities.listing_2026_01_01_date_gate_soundness",
   "HKRules.Rules.ImmD.EligibleUniversities.qmas_ineligible_uni_clears_c2_c3_and_ttps_catA_invariance"
 ]
 
@@ -1313,6 +1368,7 @@ private def qmasUniLeanTheorems : List String := [
   "HKRules.Rules.ImmD.EligibleUniversities.snapshot_206_partition_invariants",
   "HKRules.Rules.ImmD.EligibleUniversities.honorary_and_branch_exclusions_override_active_match",
   "HKRules.Rules.ImmD.EligibleUniversities.delisting_2026_01_01_date_gate_soundness",
+  "HKRules.Rules.ImmD.EligibleUniversities.listing_2026_01_01_date_gate_soundness",
   "HKRules.Rules.ImmD.EligibleUniversities.qmas_ineligible_uni_clears_c2_c3_and_ttps_catA_invariance"
 ]
 

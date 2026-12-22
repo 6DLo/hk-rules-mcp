@@ -2030,6 +2030,7 @@ def resolve_immd_university(
     app_key, app_iso = parse_ymd_key(application_date)
 
     active_map, delisted_map = _build_immd_lookup_tables(catalog)
+    added_key, added_iso = parse_ymd_key(str(catalog.get("added_effective_date", "2026-01-01")))
 
     matched_kind: str | None = None
     matched_entry: dict[str, Any] | None = None
@@ -2093,6 +2094,14 @@ def resolve_immd_university(
         else:
             ttps_ok = bool(matched_entry.get("pre_2026_ttps_bachelor_eligible", True))
             qmas_ok = bool(matched_entry.get("pre_2026_qmas_postgrad_eligible", True))
+    elif matched_entry is not None and matched_entry.get("added_2026") and app_key < added_key:
+        ttps_ok, qmas_ok = False, False
+        ttps_reason = qmas_reason = "added_effective_2026_01_01"
+        ttps_warning = qmas_warning = (
+            f"{matched_en} was added to the ImmD Aggregate List effective {added_iso} "
+            f"(application_date={app_iso}); it was not on the previous list, so its graduates were not eligible "
+            "under TTPS Categories B/C or QMAS General Points Test Academic Qualifications."
+        )
     elif matched_kind == "active" and matched_entry is not None:
         ttps_ok = bool(matched_entry["ttps_bachelor_eligible"])
         qmas_ok = bool(matched_entry["qmas_postgrad_eligible"])
@@ -2434,6 +2443,7 @@ def eval_visa(
                     "HKRules.Rules.ImmD.EligibleUniversities.snapshot_206_partition_invariants",
                     "HKRules.Rules.ImmD.EligibleUniversities.honorary_and_branch_exclusions_override_active_match",
                     "HKRules.Rules.ImmD.EligibleUniversities.delisting_2026_01_01_date_gate_soundness",
+                    "HKRules.Rules.ImmD.EligibleUniversities.listing_2026_01_01_date_gate_soundness",
                     "HKRules.Rules.ImmD.EligibleUniversities.qmas_ineligible_uni_clears_c2_c3_and_ttps_catA_invariance",
                 ],
             }
@@ -2497,6 +2507,7 @@ def eval_visa(
                 "HKRules.Rules.ImmD.EligibleUniversities.snapshot_206_partition_invariants",
                 "HKRules.Rules.ImmD.EligibleUniversities.honorary_and_branch_exclusions_override_active_match",
                 "HKRules.Rules.ImmD.EligibleUniversities.delisting_2026_01_01_date_gate_soundness",
+                "HKRules.Rules.ImmD.EligibleUniversities.listing_2026_01_01_date_gate_soundness",
                 "HKRules.Rules.ImmD.EligibleUniversities.qmas_ineligible_uni_clears_c2_c3_and_ttps_catA_invariance",
             ],
         }
