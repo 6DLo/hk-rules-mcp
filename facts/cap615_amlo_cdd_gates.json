@@ -25,7 +25,7 @@
   "licensed_vas_provider_occasional_cdd_floor_cents": 800000,
   "full_transfer_information_floor_cents": 800000,
   "min_record_retention_years": 5,
-  "max_authority_retention_years": 15,
+  "max_authority_retention_years": 100,
   "sfc_vatp_min_paid_up_capital_cents": 500000000,
   "va_bill_2026_non_ai_custodian_paid_up_cents": 1000000000,
   "va_bill_2026_non_ai_other_va_paid_up_cents": 500000000,

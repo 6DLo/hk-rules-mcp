@@ -88,7 +88,7 @@ def _resolve_lean_bin() -> Path | None:
 def test_cap615_worked_vectors() -> None:
     suite = json.loads(VECTORS_PATH.read_text(encoding="utf-8"))
     vectors = suite["vectors"]
-    assert len(vectors) == 8
+    assert len(vectors) == 13
     for vec in vectors:
         res = execute_tool(vec["tool"], vec["input"])
         for k, expected_val in vec["expect"].items():
@@ -101,18 +101,212 @@ def test_cap615_ubo_strict_gt_2500_bps_boundary_sweep() -> None:
         (2500, 0, True),
         (2501, 1, False),
     ):
-        res = execute_tool(
+        unverified = execute_tool(
             "hk_cap615_amlo_eval",
             {
                 "assessment_date": "2026-06-01",
                 "customer_type": "corporation",
                 "equity_holders_bps": [bps, 2000],
+                "beneficial_owners_verified": False,
                 "has_senior_managing_official_verified": False,
             },
         )
-        assert res["ubo_equity_qualifying_count"] == expected_cnt
-        assert res["ubo_senior_managing_official_fallback_applied"] is expected_fallback
-        assert res["ubo_verification_satisfied"] is (expected_cnt > 0)
+        assert unverified["ubo_equity_qualifying_count"] == expected_cnt
+        assert unverified["ubo_senior_managing_official_fallback_applied"] is expected_fallback
+        assert unverified["ubo_verification_satisfied"] is False
+
+        bo_only = execute_tool(
+            "hk_cap615_amlo_eval",
+            {
+                "assessment_date": "2026-06-01",
+                "customer_type": "corporation",
+                "equity_holders_bps": [bps, 2000],
+                "beneficial_owners_verified": True,
+                "has_senior_managing_official_verified": False,
+            },
+        )
+        assert bo_only["ubo_verification_satisfied"] is (expected_cnt > 0)
+
+        smo_only = execute_tool(
+            "hk_cap615_amlo_eval",
+            {
+                "assessment_date": "2026-06-01",
+                "customer_type": "corporation",
+                "equity_holders_bps": [bps, 2000],
+                "beneficial_owners_verified": False,
+                "has_senior_managing_official_verified": True,
+            },
+        )
+        assert smo_only["ubo_verification_satisfied"] is expected_fallback
+
+
+def test_cap615_ubo_verification_and_trust_roles() -> None:
+    # Corporation with controlling person bypasses SMO fallback and requires beneficial_owners_verified.
+    ctrl_unverified = execute_tool(
+        "hk_cap615_amlo_eval",
+        {
+            "assessment_date": "2026-12-19",
+            "customer_type": "corporation",
+            "equity_holders_bps": [2500, 2500],
+            "controlling_natural_person_count": 1,
+            "beneficial_owners_verified": False,
+            "has_senior_managing_official_verified": True,
+        },
+    )
+    assert ctrl_unverified["ubo_senior_managing_official_fallback_applied"] is False
+    assert ctrl_unverified["ubo_verification_satisfied"] is False
+
+    ctrl_verified = execute_tool(
+        "hk_cap615_amlo_eval",
+        {
+            "assessment_date": "2026-12-19",
+            "customer_type": "corporation",
+            "equity_holders_bps": [2500, 2500],
+            "controlling_natural_person_count": 1,
+            "beneficial_owners_verified": True,
+            "has_senior_managing_official_verified": False,
+        },
+    )
+    assert ctrl_verified["ubo_senior_managing_official_fallback_applied"] is False
+    assert ctrl_verified["ubo_verification_satisfied"] is True
+
+    # Trusts have no 25% equity threshold; verification relies solely on beneficial_owners_verified.
+    for bo_flag in (False, True):
+        trust_res = execute_tool(
+            "hk_cap615_amlo_eval",
+            {
+                "assessment_date": "2026-12-19",
+                "customer_type": "trust",
+                "equity_holders_bps": [],
+                "controlling_natural_person_count": 1,
+                "beneficial_owners_verified": bo_flag,
+                "has_senior_managing_official_verified": not bo_flag,
+            },
+        )
+        assert trust_res["ubo_equity_qualifying_count"] == 0
+        assert trust_res["ubo_senior_managing_official_fallback_applied"] is False
+        assert trust_res["ubo_verification_satisfied"] is bo_flag
+
+
+def test_cap615_pep_fail_closed_and_occasional_tx_scope() -> None:
+    # Former non-HK PEP: pre-2023 always mandatory s. 10 EDD; post-2023 requires explicit False for relief.
+    for risk_val, exp_pre_appr, exp_pre_mode, exp_post_appr, exp_post_mode in (
+        (None, True, "mandatory_s10_edd", True, "mandatory_s10_edd"),
+        (True, True, "mandatory_s10_edd", True, "mandatory_s10_edd"),
+        (False, True, "mandatory_s10_edd", False, "risk_based_former_pep_s10_3"),
+    ):
+        for assess_date, exp_appr, exp_mode in (
+            ("2023-05-31", exp_pre_appr, exp_pre_mode),
+            ("2023-06-01", exp_post_appr, exp_post_mode),
+        ):
+            payload: dict[str, Any] = {
+                "assessment_date": assess_date,
+                "customer_type": "individual",
+                "pep_category": "former_non_hk_pep",
+                "transaction_kind": "account_relationship",
+                "is_occasional_transaction": False,
+            }
+            if risk_val is not None:
+                payload["pep_residual_risk_high"] = risk_val
+            res = execute_tool("hk_cap615_amlo_eval", payload)
+            assert res["pep_mandatory_senior_mgmt_approval"] is exp_appr, (assess_date, risk_val)
+            assert res["pep_edd_mode"] == exp_mode, (assess_date, risk_val)
+
+            # Explicit null matches omitted.
+            payload["pep_residual_risk_high"] = risk_val
+            res_null = execute_tool("hk_cap615_amlo_eval", payload)
+            assert res_null["pep_mandatory_senior_mgmt_approval"] is exp_appr
+            assert res_null["pep_edd_mode"] == exp_mode
+
+    # Domestic & intl-org PEPs stay risk-based when risk is False or unassessed.
+    for pep_cat in ("hk_domestic_pep", "intl_org_pep"):
+        for risk_val, exp_appr, exp_mode in (
+            (None, False, "risk_based_domestic_or_intl_org_pep"),
+            (False, False, "risk_based_domestic_or_intl_org_pep"),
+            (True, True, "mandatory_s10_edd"),
+        ):
+            res = execute_tool(
+                "hk_cap615_amlo_eval",
+                {
+                    "assessment_date": "2026-12-19",
+                    "customer_type": "individual",
+                    "pep_category": pep_cat,
+                    "pep_residual_risk_high": risk_val,
+                    "transaction_kind": "account_relationship",
+                },
+            )
+            assert res["pep_mandatory_senior_mgmt_approval"] is exp_appr
+            assert res["pep_edd_mode"] == exp_mode
+
+    # Former HK/intl PEP uses s. 10(3) slug post-2023 when not high risk.
+    for assess_date, exp_non_high_mode in (
+        ("2023-05-31", "risk_based_domestic_or_intl_org_pep"),
+        ("2023-06-01", "risk_based_former_pep_s10_3"),
+    ):
+        for risk_val, exp_appr, exp_mode in (
+            (None, False, exp_non_high_mode),
+            (False, False, exp_non_high_mode),
+            (True, True, "mandatory_s10_edd"),
+        ):
+            res = execute_tool(
+                "hk_cap615_amlo_eval",
+                {
+                    "assessment_date": assess_date,
+                    "customer_type": "individual",
+                    "pep_category": "former_hk_or_intl_pep",
+                    "pep_residual_risk_high": risk_val,
+                    "transaction_kind": "account_relationship",
+                },
+            )
+            assert res["pep_mandatory_senior_mgmt_approval"] is exp_appr
+            assert res["pep_edd_mode"] == exp_mode
+
+    # Occasional transactions bypass s. 10(1)-(2) mandatory approval.
+    for pep_cat in ("non_hk_pep", "former_non_hk_pep", "hk_domestic_pep", "intl_org_pep", "former_hk_or_intl_pep"):
+        for risk_val, exp_mode in (
+            (None, "not_applicable_occasional_tx"),
+            (False, "not_applicable_occasional_tx"),
+            (True, "s15_risk_based_occasional_tx"),
+        ):
+            res = execute_tool(
+                "hk_cap615_amlo_eval",
+                {
+                    "assessment_date": "2026-12-19",
+                    "customer_type": "individual",
+                    "pep_category": pep_cat,
+                    "pep_residual_risk_high": risk_val,
+                    "transaction_kind": "standard_occasional",
+                    "transaction_amount_cents": 1,
+                },
+            )
+            assert res["pep_mandatory_senior_mgmt_approval"] is False
+            assert res["pep_edd_mode"] == exp_mode
+
+
+def test_cap615_standard_occasional_default_and_retention_cap() -> None:
+    res = execute_tool(
+        "hk_cap615_amlo_eval",
+        {
+            "assessment_date": "2026-12-19",
+            "customer_type": "individual",
+            "transaction_kind": "standard_occasional",
+            "transaction_amount_cents": 1,
+            "authority_written_retention_years": 16,
+        },
+    )
+    assert res["occasional_cdd_floor_cents"] == 12_000_000
+    assert res["full_cdd_triggered"] is False
+    assert res["min_record_retention_years"] == 16
+
+    res_100 = execute_tool(
+        "hk_cap615_amlo_eval",
+        {
+            "assessment_date": "2026-12-19",
+            "customer_type": "individual",
+            "authority_written_retention_years": 100,
+        },
+    )
+    assert res_100["min_record_retention_years"] == 100
 
 
 def _sch2_boundary_cases() -> Iterator[tuple[dict[str, Any], int, str]]:
@@ -139,6 +333,7 @@ def _sch2_boundary_cases() -> Iterator[tuple[dict[str, Any], int, str]]:
                 "customer_type": "individual",
                 "equity_holders_bps": [],
                 "controlling_natural_person_count": 0,
+                "beneficial_owners_verified": False,
                 "has_senior_managing_official_verified": False,
                 "pep_category": "none",
                 "pep_residual_risk_high": False,
@@ -243,7 +438,7 @@ def test_cap615_regime_diff_via_compare_and_sop_audit_draft() -> None:
                         "onboarding_channel": "remote_recognized_digital_id",
                         "transaction_kind": "va_transfer",
                         "transaction_amount_cents": 800_000,
-                        "is_occasional_transaction": True,
+                        "is_occasional_transaction": False,
                     },
                 },
                 {
@@ -257,7 +452,7 @@ def test_cap615_regime_diff_via_compare_and_sop_audit_draft() -> None:
                         "onboarding_channel": "remote_recognized_digital_id",
                         "transaction_kind": "va_transfer",
                         "transaction_amount_cents": 800_000,
-                        "is_occasional_transaction": True,
+                        "is_occasional_transaction": False,
                     },
                 },
             ],
@@ -313,9 +508,19 @@ def test_cap615_http_422_validation() -> None:
         client = TestClient(app)
         ok_resp = client.post(
             "/v1/eval/hk_cap615_amlo_eval",
-            json={"assessment_date": "2026-12-19", "equity_holders_bps": [2500, 2500]},
+            json={
+                "assessment_date": "2026-12-19",
+                "equity_holders_bps": [2500, 2500],
+                "pep_residual_risk_high": None,
+                "authority_written_retention_years": 16,
+            },
         )
         assert ok_resp.status_code == 200
+        ok_100 = client.post(
+            "/v1/eval/hk_cap615_amlo_eval",
+            json={"assessment_date": "2026-12-19", "authority_written_retention_years": 100},
+        )
+        assert ok_100.status_code == 200
 
         bad_payloads: list[dict[str, Any]] = [
             {},
@@ -327,14 +532,23 @@ def test_cap615_http_422_validation() -> None:
             {"assessment_date": "2026-12-19", "equity_holders_bps": [2500.5]},
             {"assessment_date": "2026-12-19", "equity_holders_bps": [True]},
             {"assessment_date": "2026-12-19", "customer_type": "individual", "equity_holders_bps": [3000]},
+            {"assessment_date": "2026-12-19", "customer_type": "trust", "equity_holders_bps": [3000]},
             {"assessment_date": "2026-12-19", "controlling_natural_person_count": 33},
+            {"assessment_date": "2026-12-19", "beneficial_owners_verified": "true"},
+            {"assessment_date": "2026-12-19", "pep_residual_risk_high": "false"},
+            {"assessment_date": "2026-12-19", "pep_residual_risk_high": 0},
             {
                 "assessment_date": "2026-12-19",
                 "transaction_kind": "account_relationship",
                 "is_occasional_transaction": True,
             },
+            {
+                "assessment_date": "2026-12-19",
+                "transaction_kind": "standard_occasional",
+                "is_occasional_transaction": False,
+            },
             {"assessment_date": "2026-12-19", "authority_written_retention_years": -1},
-            {"assessment_date": "2026-12-19", "authority_written_retention_years": 16},
+            {"assessment_date": "2026-12-19", "authority_written_retention_years": 101},
             {"assessment_date": "2026-12-19", "transaction_amount_cents": -1},
         ]
         for bad in bad_payloads:
@@ -356,13 +570,14 @@ def test_cap615_python_vs_lean_cli_differential_parity() -> None:
             "customer_type": "corporation",
             "equity_holders_bps": [2500, 2500, 2500, 2500],
             "controlling_natural_person_count": 0,
+            "beneficial_owners_verified": False,
             "has_senior_managing_official_verified": True,
             "pep_category": "former_non_hk_pep",
             "pep_residual_risk_high": False,
             "onboarding_channel": "remote_recognized_digital_id",
             "transaction_kind": "va_transfer",
             "transaction_amount_cents": 800_000,
-            "is_occasional_transaction": True,
+            "is_occasional_transaction": False,
             "va_service_activity": "vatp_exchange",
             "authority_written_retention_years": 0,
         },
@@ -372,13 +587,14 @@ def test_cap615_python_vs_lean_cli_differential_parity() -> None:
             "customer_type": "corporation",
             "equity_holders_bps": [2501, 2499, 5000],
             "controlling_natural_person_count": 0,
+            "beneficial_owners_verified": True,
             "has_senior_managing_official_verified": False,
             "pep_category": "former_non_hk_pep",
             "pep_residual_risk_high": False,
             "onboarding_channel": "remote_recognized_digital_id",
             "transaction_kind": "va_transfer",
             "transaction_amount_cents": 800_000,
-            "is_occasional_transaction": True,
+            "is_occasional_transaction": False,
             "va_service_activity": "vatp_exchange",
             "authority_written_retention_years": 7,
         },
@@ -386,8 +602,9 @@ def test_cap615_python_vs_lean_cli_differential_parity() -> None:
             "assessment_date": "2024-06-01",
             "institution_type": "sfc_vatp",
             "customer_type": "trust",
-            "equity_holders_bps": [2500, 2500],
+            "equity_holders_bps": [],
             "controlling_natural_person_count": 1,
+            "beneficial_owners_verified": True,
             "has_senior_managing_official_verified": False,
             "pep_category": "hk_domestic_pep",
             "pep_residual_risk_high": True,
@@ -404,15 +621,50 @@ def test_cap615_python_vs_lean_cli_differential_parity() -> None:
             "customer_type": "individual",
             "equity_holders_bps": [],
             "controlling_natural_person_count": 0,
+            "beneficial_owners_verified": False,
             "has_senior_managing_official_verified": False,
             "pep_category": "non_hk_pep",
-            "pep_residual_risk_high": False,
+            "pep_residual_risk_high": None,
             "onboarding_channel": "in_person",
             "transaction_kind": "standard_occasional",
             "transaction_amount_cents": 12_000_000,
             "is_occasional_transaction": True,
             "va_service_activity": "va_custody",
-            "authority_written_retention_years": 10,
+            "authority_written_retention_years": 16,
+        },
+        {
+            "assessment_date": "2026-12-19",
+            "institution_type": "hkma_ai",
+            "customer_type": "corporation",
+            "equity_holders_bps": [3000, 7000],
+            "controlling_natural_person_count": 0,
+            "beneficial_owners_verified": False,
+            "has_senior_managing_official_verified": True,
+            "pep_category": "former_non_hk_pep",
+            "pep_residual_risk_high": None,
+            "onboarding_channel": "in_person",
+            "transaction_kind": "account_relationship",
+            "transaction_amount_cents": 0,
+            "is_occasional_transaction": False,
+            "va_service_activity": "none",
+            "authority_written_retention_years": 100,
+        },
+        {
+            "assessment_date": "2026-12-19",
+            "institution_type": "hkma_ai",
+            "customer_type": "trust",
+            "equity_holders_bps": [],
+            "controlling_natural_person_count": 0,
+            "beneficial_owners_verified": False,
+            "has_senior_managing_official_verified": True,
+            "pep_category": "former_hk_or_intl_pep",
+            "pep_residual_risk_high": None,
+            "onboarding_channel": "in_person",
+            "transaction_kind": "account_relationship",
+            "transaction_amount_cents": 0,
+            "is_occasional_transaction": False,
+            "va_service_activity": "none",
+            "authority_written_retention_years": 0,
         },
     ]
 
@@ -420,6 +672,8 @@ def test_cap615_python_vs_lean_cli_differential_parity() -> None:
     for case in cases:
         py_res = execute_tool("hk_cap615_amlo_eval", case)
         holders_csv = ",".join(str(x) for x in case["equity_holders_bps"]) if case["equity_holders_bps"] else "none"
+        pep_high_raw = case.get("pep_residual_risk_high")
+        pep_high_cli = "none" if pep_high_raw is None else ("1" if pep_high_raw else "0")
         cli_args = [
             str(lean_bin),
             "cap615-amlo",
@@ -428,9 +682,10 @@ def test_cap615_python_vs_lean_cli_differential_parity() -> None:
             case["customer_type"],
             holders_csv,
             str(case["controlling_natural_person_count"]),
+            "1" if case.get("beneficial_owners_verified", False) else "0",
             "1" if case["has_senior_managing_official_verified"] else "0",
             case["pep_category"],
-            "1" if case["pep_residual_risk_high"] else "0",
+            pep_high_cli,
             case["onboarding_channel"],
             case["transaction_kind"],
             str(case["transaction_amount_cents"]),

@@ -489,6 +489,26 @@ def test_corridor_compare_and_audit_draft_sop_gap_detection() -> None:
     assert audit_res["findings"][0]["actual_value"] == 10
 
 
+def test_corridor_trust_independent_us_ubos() -> None:
+    trust_res = execute_tool(
+        "hk_corridor_aml_sanctions_eval",
+        {
+            "hk": {
+                "assessment_date": "2026-12-19",
+                "customer_type": "trust",
+                "equity_holders_bps": [],
+                "beneficial_owners_verified": True,
+            },
+            "us": {
+                "assessment_date": "2026-12-19",
+                "non_us_ubo_bps": [5000, 5000],
+            },
+        },
+    )
+    assert trust_res["us_fincen_equity_ubo_count"] == 2
+    assert trust_res["hk_domestic_receipt"]["ubo_verification_satisfied"] is True
+
+
 def test_corridor_http_422_validation() -> None:
     RATE_LIMITER.configure(limit_rpm=300)
     try:
@@ -572,6 +592,14 @@ def test_corridor_http_422_validation() -> None:
                 "us": {"assessment_date": "2026-12-19", "usd_amount_cents": 100.5},
             },
             # Entity-only sanctions holdings and control flags rejected for individuals
+            {
+                "hk": {"assessment_date": "2026-12-19", "customer_type": "individual"},
+                "us": {"assessment_date": "2026-12-19", "non_us_ubo_bps": [5000]},
+            },
+            {
+                "hk": {"assessment_date": "2026-12-19", "customer_type": "individual"},
+                "us": {"assessment_date": "2026-12-19", "us_person_ubo_bps": [5000]},
+            },
             {
                 "hk": {"assessment_date": "2026-12-19", "customer_type": "individual"},
                 "us": {"assessment_date": "2026-12-19", "ofac_non_un_sdn_holdings_bps": [2500]},

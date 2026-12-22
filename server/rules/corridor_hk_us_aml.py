@@ -130,8 +130,9 @@ TOOLS: list[dict[str, Any]] = [
                             "maxItems": MAX_HOLDERS,
                             "description": (
                                 "Non-US-person natural-person equity holdings in bps; null is treated as omitted. "
-                                "When hk.equity_holders_bps is non-empty, non_us_ubo_bps + us_person_ubo_bps "
-                                "must be provided and match hk.equity_holders_bps as a multiset."
+                                "For corporations, multiset union with us_person_ubo_bps must match "
+                                "hk.equity_holders_bps; individuals must leave both empty; trusts may supply "
+                                "US statutory-trust equity holdings independently."
                             ),
                         },
                         "us_person_ubo_bps": {
@@ -140,8 +141,9 @@ TOOLS: list[dict[str, Any]] = [
                             "maxItems": MAX_HOLDERS,
                             "description": (
                                 "US-person natural-person equity holdings in bps; null is treated as omitted. "
-                                "When hk.equity_holders_bps is non-empty, non_us_ubo_bps + us_person_ubo_bps "
-                                "must be provided and match hk.equity_holders_bps as a multiset."
+                                "For corporations, multiset union with non_us_ubo_bps must match "
+                                "hk.equity_holders_bps; individuals must leave both empty; trusts may supply "
+                                "US statutory-trust equity holdings independently."
                             ),
                         },
                         "ofac_non_un_sdn_holdings_bps": {
@@ -285,22 +287,35 @@ def handle_hk_corridor_aml_sanctions_eval(arguments: dict[str, Any]) -> dict[str
             raise ValueError("Field 'us.entity_formation_or_registration_date' cannot be after 'us.assessment_date'.")
     us_state_reg = req_bool(us_args, "registered_to_do_business_in_us_state", default=False)
 
+    hk_cust_type = hk_res["customer_type"]
     hk_eq_raw = hk_args.get("equity_holders_bps")
     hk_eq_list = list(hk_eq_raw) if hk_eq_raw is not None else []
     non_us_raw = _req_bps_array(us_args, "non_us_ubo_bps")
     us_person_raw = _req_bps_array(us_args, "us_person_ubo_bps")
-    if hk_eq_list and non_us_raw is None and us_person_raw is None:
-        raise ValueError(
-            "When 'hk.equity_holders_bps' is non-empty, provide 'us.non_us_ubo_bps' and/or 'us.us_person_ubo_bps'."
-        )
     non_us_ubos = non_us_raw if non_us_raw is not None else []
     us_person_ubos = us_person_raw if us_person_raw is not None else []
     if sum(non_us_ubos) + sum(us_person_ubos) > BPS_DENOMINATOR:
         raise ValueError("Combined sum of 'us.non_us_ubo_bps' and 'us.us_person_ubo_bps' cannot exceed 10000 bps.")
-    if sorted(non_us_ubos + us_person_ubos) != sorted(hk_eq_list):
-        raise ValueError(
-            "Multiset union of 'us.non_us_ubo_bps' and 'us.us_person_ubo_bps' must equal 'hk.equity_holders_bps'."
-        )
+    if hk_cust_type == "corporation":
+        if hk_eq_list and non_us_raw is None and us_person_raw is None:
+            raise ValueError(
+                "When 'hk.equity_holders_bps' is non-empty, provide 'us.non_us_ubo_bps' and/or 'us.us_person_ubo_bps'."
+            )
+        if sorted(non_us_ubos + us_person_ubos) != sorted(hk_eq_list):
+            raise ValueError(
+                "Multiset union of 'us.non_us_ubo_bps' and 'us.us_person_ubo_bps' must equal 'hk.equity_holders_bps'."
+            )
+    elif hk_cust_type == "individual":
+        if non_us_ubos:
+            raise ValueError(
+                "Field 'us.non_us_ubo_bps' must be empty when 'hk.customer_type' is 'individual'."
+            )
+        if us_person_ubos:
+            raise ValueError(
+                "Field 'us.us_person_ubo_bps' must be empty when 'hk.customer_type' is 'individual'."
+            )
+    # Trusts may supply US statutory-trust equity holdings (31 CFR 1010.230(e)(1))
+    # independently while HK Cap. 615 requires hk.equity_holders_bps to be empty.
 
     ofac_non_un_bps = _req_bps_array(us_args, "ofac_non_un_sdn_holdings_bps") or []
     un_gazetted_bps = _req_bps_array(us_args, "un_gazetted_holdings_bps") or []

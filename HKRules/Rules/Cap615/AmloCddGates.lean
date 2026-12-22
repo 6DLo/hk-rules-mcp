@@ -35,7 +35,7 @@ def maxSafeCents : Nat :=
   1_000_000_000_000_000
 
 def maxAuthorityRetentionYears : Nat :=
-  15
+  100
 
 def cutoffDnfbp2018_03_01Key : Nat :=
   20180301
@@ -270,35 +270,61 @@ def transferInformationLevel (txKind : TransactionKind) (post2023 : Bool)
     if amountCents ≥ fullTransferInformationFloorCents then .full else .basic
   else .none
 
-/-- Mandatory Schedule 2 s. 10 senior-management approval gate for PEPs. -/
-def evalPepMandatorySeniorApproval (pep : PepCategory) (post2023 : Bool) (residualHigh : Bool) : Bool :=
+/-- Mandatory Schedule 2 s. 10 senior-management approval gate for PEPs (business relationships). -/
+def evalPepMandatorySeniorApproval (pep : PepCategory) (post2023 : Bool)
+    (residualHigh : Option Bool) (isOccasional : Bool) : Bool :=
   match pep with
   | .none => false
-  | .nonHkPep => true
-  | .formerNonHkPep => if post2023 then residualHigh else true
-  | .hkDomesticPep => residualHigh
-  | .intlOrgPep => residualHigh
-  | .formerHkOrIntlPep => residualHigh
+  | _ =>
+    if isOccasional then false
+    else
+      match pep with
+      | .none => false
+      | .nonHkPep => true
+      | .formerNonHkPep =>
+        if post2023 then
+          match residualHigh with
+          | some false => false
+          | some true | Option.none => true
+        else true
+      | .hkDomesticPep | .intlOrgPep | .formerHkOrIntlPep =>
+        match residualHigh with
+        | some true => true
+        | some false | Option.none => false
 
-/-- Schedule 2 s. 10 PEP EDD mode slug. -/
-def evalPepEddMode (pep : PepCategory) (post2023 : Bool) (residualHigh : Bool) : String :=
+/-- Schedule 2 s. 10 PEP EDD mode slug (business relationships vs. occasional transactions). -/
+def evalPepEddMode (pep : PepCategory) (post2023 : Bool)
+    (residualHigh : Option Bool) (isOccasional : Bool) : String :=
   match pep with
   | .none => "not_pep"
-  | .nonHkPep => "mandatory_s10_edd"
-  | .formerNonHkPep =>
-    if post2023 then
-      if residualHigh then "mandatory_s10_edd" else "risk_based_former_pep_s10_3"
+  | _ =>
+    if isOccasional then
+      match residualHigh with
+      | some true => "s15_risk_based_occasional_tx"
+      | some false | Option.none => "not_applicable_occasional_tx"
     else
-      "mandatory_s10_edd"
-  | .hkDomesticPep | .intlOrgPep =>
-    if residualHigh then "mandatory_s10_edd" else "risk_based_domestic_or_intl_org_pep"
-  | .formerHkOrIntlPep =>
-    if residualHigh then
-      "mandatory_s10_edd"
-    else if post2023 then
-      "risk_based_former_pep_s10_3"
-    else
-      "risk_based_domestic_or_intl_org_pep"
+      match pep with
+      | .none => "not_pep"
+      | .nonHkPep => "mandatory_s10_edd"
+      | .formerNonHkPep =>
+        if post2023 then
+          match residualHigh with
+          | some false => "risk_based_former_pep_s10_3"
+          | some true | Option.none => "mandatory_s10_edd"
+        else
+          "mandatory_s10_edd"
+      | .hkDomesticPep | .intlOrgPep =>
+        match residualHigh with
+        | some true => "mandatory_s10_edd"
+        | some false | Option.none => "risk_based_domestic_or_intl_org_pep"
+      | .formerHkOrIntlPep =>
+        match residualHigh with
+        | some true => "mandatory_s10_edd"
+        | some false | Option.none =>
+          if post2023 then
+            "risk_based_former_pep_s10_3"
+          else
+            "risk_based_domestic_or_intl_org_pep"
 
 /-- Schedule 2 s. 9 non-face-to-face supplementary measures gate. -/
 def evalRemoteS9MeasuresRequired (channel : OnboardingChannel) (post2023 : Bool) : Bool :=
@@ -317,9 +343,10 @@ structure Cap615Input where
   customerType : CustomerType
   equityHoldersBps : List Nat
   controllingNaturalPersonCount : Nat
+  beneficialOwnersVerified : Bool
   hasSeniorManagingOfficialVerified : Bool
   pepCategory : PepCategory
-  pepResidualRiskHigh : Bool
+  pepResidualRiskHigh : Option Bool
   onboardingChannel : OnboardingChannel
   transactionKind : TransactionKind
   transactionAmountCents : Cents
@@ -361,6 +388,8 @@ def validateCap615Input (inp : Cap615Input) : Except String Unit := do
     .error s!"Field 'equity_holders_bps' exceeds maxItems={maxEquityHolders}."
   if inp.customerType == .individual && !inp.equityHoldersBps.isEmpty then
     .error "Field 'equity_holders_bps' must be empty when customer_type is 'individual'."
+  if inp.customerType == .trust && !inp.equityHoldersBps.isEmpty then
+    .error "Field 'equity_holders_bps' must be empty when customer_type is 'trust'."
   for b in inp.equityHoldersBps do
     if b > bpsDenominator then
       .error "Each entry in 'equity_holders_bps' must be in 0..10000."
@@ -372,6 +401,8 @@ def validateCap615Input (inp : Cap615Input) : Except String Unit := do
     .error "Field 'transaction_amount_cents' exceeds maximum bound."
   if inp.transactionKind == .accountRelationship && inp.isOccasionalTransaction then
     .error "Field 'is_occasional_transaction' cannot be true when transaction_kind is 'account_relationship'."
+  if inp.transactionKind == .standardOccasional && !inp.isOccasionalTransaction then
+    .error "Field 'is_occasional_transaction' cannot be false when transaction_kind is 'standard_occasional'."
   if inp.authorityWrittenRetentionYears > maxAuthorityRetentionYears then
     .error s!"Field 'authority_written_retention_years' must be in 0..{maxAuthorityRetentionYears}."
   .ok ()
@@ -383,8 +414,8 @@ def evalCap615Enacted (inp : Cap615Input) : Cap615Result :=
   let regime := enactedRegimeSlug dateKey
   let eqCount :=
     match inp.customerType with
-    | .individual => 0
-    | .corporation | .trust => countQualifyingUboHolders inp.equityHoldersBps
+    | .individual | .trust => 0
+    | .corporation => countQualifyingUboHolders inp.equityHoldersBps
   let smoFallback :=
     match inp.customerType with
     | .corporation => decide (eqCount == 0 && inp.controllingNaturalPersonCount == 0)
@@ -393,9 +424,8 @@ def evalCap615Enacted (inp : Cap615Input) : Cap615Result :=
     match inp.customerType with
     | .individual => true
     | .corporation =>
-      decide (eqCount > 0 || inp.controllingNaturalPersonCount > 0) || inp.hasSeniorManagingOfficialVerified
-    | .trust =>
-      decide (eqCount > 0 || inp.controllingNaturalPersonCount > 0)
+      if smoFallback then inp.hasSeniorManagingOfficialVerified else inp.beneficialOwnersVerified
+    | .trust => inp.beneficialOwnersVerified
   let floorCents := occasionalCddFloorCents inp.transactionKind inp.institutionType post2023
   let fullCdd :=
     if inp.isOccasionalTransaction then
@@ -403,8 +433,8 @@ def evalCap615Enacted (inp : Cap615Input) : Cap615Result :=
     else
       true
   let infoLevel := transferInformationLevel inp.transactionKind post2023 inp.transactionAmountCents
-  let pepApproval := evalPepMandatorySeniorApproval inp.pepCategory post2023 inp.pepResidualRiskHigh
-  let pepMode := evalPepEddMode inp.pepCategory post2023 inp.pepResidualRiskHigh
+  let pepApproval := evalPepMandatorySeniorApproval inp.pepCategory post2023 inp.pepResidualRiskHigh inp.isOccasionalTransaction
+  let pepMode := evalPepEddMode inp.pepCategory post2023 inp.pepResidualRiskHigh inp.isOccasionalTransaction
   let remoteS9 := evalRemoteS9MeasuresRequired inp.onboardingChannel post2023
   let (vaReq, vaRoute, vaWindow, vaCap) :=
     match inp.vaServiceActivity with
@@ -507,21 +537,30 @@ theorem cap615_occasional_cdd_thresholds (inp : Cap615Input) :
 
 /--
   Theorem 3 (`cap615_former_pep_relief_cutoff_20230601`):
-  Under Ord. No. 15 of 2022 (`Schedule 2 s. 10(3)`, effective `2023-06-01`), a former non-Hong Kong PEP
-  with non-high residual risk requires mandatory s. 10 senior-management approval before `2023-06-01`,
-  and transitions to risk-based treatment (`false`) from `2023-06-01` onward.
+  Under Ord. No. 15 of 2022 (`Schedule 2 s. 10(3)`, effective `2023-06-01`), in a business
+  relationship a former non-Hong Kong PEP with assessed non-high residual risk (`some false`)
+  requires mandatory s. 10 senior-management approval before `2023-06-01` and transitions to
+  risk-based treatment (`false`) from `2023-06-01` onward, while unassessed residual risk
+  (`Option.none`) fails closed to `true`. Occasional transactions are outside s. 10(1)-(2).
 -/
 theorem cap615_former_pep_relief_cutoff_20230601
     (dPre dPost : YMD)
     (hPre : dPre.toKey < 20230601)
     (hPost : dPost.toKey ≥ 20230601) :
-    evalPepMandatorySeniorApproval .formerNonHkPep (decide (dPre.toKey ≥ cutoffVatpPep2023_06_01Key)) false = true ∧
-    evalPepMandatorySeniorApproval .formerNonHkPep (decide (dPost.toKey ≥ cutoffVatpPep2023_06_01Key)) false = false := by
+    evalPepMandatorySeniorApproval .formerNonHkPep (decide (dPre.toKey ≥ cutoffVatpPep2023_06_01Key)) (some false) false = true ∧
+    evalPepMandatorySeniorApproval .formerNonHkPep (decide (dPost.toKey ≥ cutoffVatpPep2023_06_01Key)) (some false) false = false ∧
+    evalPepMandatorySeniorApproval .formerNonHkPep (decide (dPost.toKey ≥ cutoffVatpPep2023_06_01Key)) Option.none false = true ∧
+    (∀ (anyPost : Bool) (anyRisk : Option Bool),
+      evalPepMandatorySeniorApproval .formerNonHkPep anyPost anyRisk true = false) := by
   have h1 : decide (dPre.toKey ≥ cutoffVatpPep2023_06_01Key) = false := by
     simp [cutoffVatpPep2023_06_01Key]; omega
   have h2 : decide (dPost.toKey ≥ cutoffVatpPep2023_06_01Key) = true := by
     simp [cutoffVatpPep2023_06_01Key]; omega
-  simp [evalPepMandatorySeniorApproval, h1, h2]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [h1]; rfl
+  · rw [h2]; rfl
+  · rw [h2]; rfl
+  · intro anyPost anyRisk; rfl
 
 /--
   Theorem 4 (`cap615_digital_id_s9_cutoff_20230601`):
@@ -578,6 +617,13 @@ private def parseBool01Cli (label s : String) : Except String Bool :=
   | "0" => .ok false
   | _ => .error s!"Invalid 0/1 boolean flag for {label}: {s}"
 
+private def parseOptBool01Cli (label s : String) : Except String (Option Bool) :=
+  match s.trimAscii.toString with
+  | "1" => .ok (some true)
+  | "0" => .ok (some false)
+  | "none" | "null" => .ok Option.none
+  | _ => .error s!"Invalid 0/1/none/null boolean flag for {label}: {s}"
+
 private def parseHoldersCsvCli (csv : String) : Except String (List Nat) := do
   let trimmed := csv.trimAscii.toString
   if trimmed.isEmpty || trimmed == "none" then
@@ -624,7 +670,7 @@ def renderCap615JsonReceipt (r : Cap615Result) : String :=
   ]
 
 def evalCap615AmloCli
-    (dateIso instStr custStr holdersCsv ctrlCntStr smoStr pepStr pepHighStr
+    (dateIso instStr custStr holdersCsv ctrlCntStr boVerifiedStr smoStr pepStr pepHighStr
       chanStr txKindStr txAmtStr isOccStr vaActStr retExtStr : String) :
     Except String String := do
   let dtVal ←
@@ -641,12 +687,13 @@ def evalCap615AmloCli
     | none => .error s!"Unsupported customer_type: {custStr}"
   let holders ← parseHoldersCsvCli holdersCsv
   let ctrlCnt ← parseNatCli "controlling_natural_person_count" ctrlCntStr
+  let boVerified ← parseBool01Cli "beneficial_owners_verified" boVerifiedStr
   let smo ← parseBool01Cli "has_senior_managing_official_verified" smoStr
   let pep ←
     match parsePepCategory pepStr with
     | some v => .ok v
     | none => .error s!"Unsupported pep_category: {pepStr}"
-  let pepHigh ← parseBool01Cli "pep_residual_risk_high" pepHighStr
+  let pepHigh ← parseOptBool01Cli "pep_residual_risk_high" pepHighStr
   let chan ←
     match parseOnboardingChannel chanStr with
     | some v => .ok v
@@ -668,6 +715,7 @@ def evalCap615AmloCli
     customerType := cust
     equityHoldersBps := holders
     controllingNaturalPersonCount := ctrlCnt
+    beneficialOwnersVerified := boVerified
     hasSeniorManagingOfficialVerified := smo
     pepCategory := pep
     pepResidualRiskHigh := pepHigh

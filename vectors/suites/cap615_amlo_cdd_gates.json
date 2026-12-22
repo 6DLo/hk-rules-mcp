@@ -11,6 +11,7 @@
         "customer_type": "corporation",
         "equity_holders_bps": [2500, 2500, 2500, 2500],
         "controlling_natural_person_count": 0,
+        "beneficial_owners_verified": false,
         "has_senior_managing_official_verified": true,
         "pep_category": "none",
         "pep_residual_risk_high": false,
@@ -50,6 +51,7 @@
         "customer_type": "corporation",
         "equity_holders_bps": [2501, 2499, 2500, 2500],
         "controlling_natural_person_count": 0,
+        "beneficial_owners_verified": false,
         "has_senior_managing_official_verified": false,
         "pep_category": "none",
         "pep_residual_risk_high": false,
@@ -66,6 +68,7 @@
         "verification_tier": "tier3_lean4_proved",
         "ubo_equity_qualifying_count": 1,
         "ubo_senior_managing_official_fallback_applied": false,
+        "ubo_verification_satisfied": false,
         "occasional_cdd_floor_cents": 12000000,
         "full_cdd_triggered": false,
         "transfer_information_level": "none",
@@ -76,6 +79,7 @@
     {
       "id": "amlo_synth_03_pre2023_cutoff_former_pep_and_remote_digital_id_strict",
       "source_type": "clean_room_synthetic",
+      "note": "Occasional-tx scope (pep_edd_mode=not_applicable_occasional_tx); see amlo_synth_10 for pre-2023 business-relationship former-PEP rule.",
       "tool": "hk_cap615_amlo_eval",
       "input": {
         "assessment_date": "2023-05-31",
@@ -98,8 +102,8 @@
         "rule_id": "amlo.cap615.sch2_cdd_and_va_gates",
         "regime_applied": "amlo_2018_dnfbp_tcsp",
         "verification_tier": "tier3_lean4_proved",
-        "pep_mandatory_senior_mgmt_approval": true,
-        "pep_edd_mode": "mandatory_s10_edd",
+        "pep_mandatory_senior_mgmt_approval": false,
+        "pep_edd_mode": "not_applicable_occasional_tx",
         "remote_s9_additional_measures_required": true,
         "s13a_va_travel_rule_in_force": false,
         "occasional_cdd_floor_cents": 12000000,
@@ -112,6 +116,7 @@
     {
       "id": "amlo_synth_04_post2023_cutoff_former_pep_relief_digital_id_and_8k_s13a_travel_rule",
       "source_type": "clean_room_synthetic",
+      "note": "Occasional-tx scope (pep_edd_mode=not_applicable_occasional_tx); see amlo_synth_12 for post-2023 business-relationship former-PEP relief.",
       "tool": "hk_cap615_amlo_eval",
       "input": {
         "assessment_date": "2023-06-01",
@@ -135,7 +140,7 @@
         "regime_applied": "amlo_2023_vatp_non_hk_pep",
         "verification_tier": "tier3_lean4_proved",
         "pep_mandatory_senior_mgmt_approval": false,
-        "pep_edd_mode": "risk_based_former_pep_s10_3",
+        "pep_edd_mode": "not_applicable_occasional_tx",
         "remote_s9_additional_measures_required": false,
         "s13a_va_travel_rule_in_force": true,
         "occasional_cdd_floor_cents": 800000,
@@ -178,8 +183,8 @@
         "full_cdd_triggered": false,
         "transfer_information_level": "basic",
         "travel_rule_triggered": true,
-        "pep_mandatory_senior_mgmt_approval": true,
-        "pep_edd_mode": "mandatory_s10_edd",
+        "pep_mandatory_senior_mgmt_approval": false,
+        "pep_edd_mode": "s15_risk_based_occasional_tx",
         "remote_s9_additional_measures_required": true,
         "va_authorization_required": false,
         "va_authorization_route": "outside_enacted_part5b_vatp_scope",
@@ -197,6 +202,7 @@
         "customer_type": "corporation",
         "equity_holders_bps": [3000, 7000],
         "controlling_natural_person_count": 0,
+        "beneficial_owners_verified": true,
         "has_senior_managing_official_verified": true,
         "pep_category": "hk_domestic_pep",
         "pep_residual_risk_high": false,
@@ -262,6 +268,94 @@
         "full_cdd_triggered": true,
         "transfer_information_level": "none",
         "travel_rule_triggered": false
+      }
+    },
+    {
+      "id": "amlo_synth_09_trust_ubo_requires_explicit_role_verification",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap615_amlo_eval",
+      "input": {
+        "assessment_date": "2026-12-19",
+        "institution_type": "hkma_ai",
+        "customer_type": "trust",
+        "equity_holders_bps": [],
+        "beneficial_owners_verified": true,
+        "has_senior_managing_official_verified": false,
+        "transaction_kind": "account_relationship"
+      },
+      "expect": {
+        "customer_type": "trust",
+        "ubo_equity_qualifying_count": 0,
+        "ubo_senior_managing_official_fallback_applied": false,
+        "ubo_verification_satisfied": true
+      }
+    },
+    {
+      "id": "amlo_synth_10_pre2023_business_rel_former_non_hk_pep_mandatory_s10",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap615_amlo_eval",
+      "input": {
+        "assessment_date": "2023-05-31",
+        "customer_type": "individual",
+        "pep_category": "former_non_hk_pep",
+        "pep_residual_risk_high": false,
+        "transaction_kind": "account_relationship"
+      },
+      "expect": {
+        "regime_applied": "amlo_2018_dnfbp_tcsp",
+        "pep_mandatory_senior_mgmt_approval": true,
+        "pep_edd_mode": "mandatory_s10_edd"
+      }
+    },
+    {
+      "id": "amlo_synth_11_post2023_business_rel_former_non_hk_pep_unassessed_fails_closed",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap615_amlo_eval",
+      "input": {
+        "assessment_date": "2023-06-01",
+        "customer_type": "individual",
+        "pep_category": "former_non_hk_pep",
+        "pep_residual_risk_high": null,
+        "transaction_kind": "account_relationship"
+      },
+      "expect": {
+        "regime_applied": "amlo_2023_vatp_non_hk_pep",
+        "pep_mandatory_senior_mgmt_approval": true,
+        "pep_edd_mode": "mandatory_s10_edd"
+      }
+    },
+    {
+      "id": "amlo_synth_12_post2023_business_rel_former_non_hk_pep_assessed_low_risk_relief",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap615_amlo_eval",
+      "input": {
+        "assessment_date": "2023-06-01",
+        "customer_type": "individual",
+        "pep_category": "former_non_hk_pep",
+        "pep_residual_risk_high": false,
+        "transaction_kind": "account_relationship"
+      },
+      "expect": {
+        "regime_applied": "amlo_2023_vatp_non_hk_pep",
+        "pep_mandatory_senior_mgmt_approval": false,
+        "pep_edd_mode": "risk_based_former_pep_s10_3"
+      }
+    },
+    {
+      "id": "amlo_synth_13_standard_occasional_defaults_true_and_16yr_retention_notice",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap615_amlo_eval",
+      "input": {
+        "assessment_date": "2026-12-19",
+        "customer_type": "individual",
+        "transaction_kind": "standard_occasional",
+        "transaction_amount_cents": 1,
+        "authority_written_retention_years": 16
+      },
+      "expect": {
+        "occasional_cdd_floor_cents": 12000000,
+        "full_cdd_triggered": false,
+        "min_record_retention_years": 16
       }
     }
   ]
