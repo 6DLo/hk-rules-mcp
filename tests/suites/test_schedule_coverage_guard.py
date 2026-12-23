@@ -35,6 +35,7 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "cap112_rd_patent_box.json": ("2027-03-31", "annual_review"),
     "cap310_br.json": ("2027-03-31", "finite_published_table"),
     "cap116_rates.json": ("2027-03-31", "finite_published_table"),
+    "cap330_frt_ev.json": ("2028-03-31", "finite_published_table"),
     "cap344_bmo_procurement.json": ("2027-03-31", "annual_review"),
     "cap57_sickness_maternity_paternity.json": ("2027-03-31", "annual_review"),
     "cap619_competition_sme_gates.json": ("2027-03-31", "annual_review"),
@@ -130,6 +131,15 @@ def _cap112_rd(date_iso: str) -> dict[str, Any]:
     }
 
 
+def _cap330(date_iso: str) -> dict[str, Any]:
+    return {
+        "application_date": date_iso,
+        "vehicle_class": "non_van_goods_vehicle",
+        "propulsion_type": "electric",
+        "published_retail_price_cents": 50_000_000,
+    }
+
+
 def _cap344(date_iso: str) -> dict[str, Any]:
     return {
         "procurement_date": date_iso,
@@ -218,6 +228,13 @@ BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
         ("total_sch45_rd_deduction_cents", "effective_profits_tax_cents"),
     ),
     (
+        "hk_vehicle_frt_eval",
+        _cap330,
+        "2028-03-31",
+        "2028-04-01",
+        ("gross_frt_cents", "ev_concession_applied_cents", "net_frt_cents", "regime_applied"),
+    ),
+    (
         "hk_cap344_bmo_procurement_eval",
         _cap344,
         "2027-03-31",
@@ -290,6 +307,7 @@ LAST_SCHEDULE_ROW: dict[str, tuple[str | None, str]] = {
 HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
     {
         "cap112_rd_patent_box.json",
+        "cap330_frt_ev.json",
         "cap344_bmo_procurement.json",
         "cap57_sickness_maternity_paternity.json",
         "cap619_competition_sme_gates.json",
