@@ -29,7 +29,7 @@ from benchmarks.run_trap_benchmark import (  # noqa: E402
     parse_llm_answer,
     validate_remote_url,
 )
-from server.mcp_server import execute_tool  # noqa: E402
+from hk_rules_mcp.mcp_server import execute_tool  # noqa: E402
 
 BENCH_DIR = REPO_ROOT / "benchmarks"
 CORRIDOR_PROMPTS_PATH = BENCH_DIR / "corridor_2026_trap_prompts.json"

@@ -13,8 +13,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from server.lean_theorem_kinds import GENERAL_PROPERTY
-from server.mcp_server import RATE_LIMITER, app, execute_tool
+from hk_rules_mcp.lean_theorem_kinds import GENERAL_PROPERTY
+from hk_rules_mcp.mcp_server import RATE_LIMITER, app, execute_tool
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 VECTORS_PATH = REPO_ROOT / "vectors" / "suites" / "cap615_amlo_cdd_gates.json"
@@ -80,7 +80,9 @@ def _resolve_lean_bin() -> Path | None:
         return candidate
     if os.environ.get("HK_RULES_REQUIRE_LEAN") == "1":
         raise FileNotFoundError(
-            f"Compiled Lean binary not found at {candidate}. Run `lake build` first."
+            f"Compiled Lean binary not found at {candidate}. "
+            "Run `python3 scripts/lean_audit.py --emit-generated && lake build HKRules HKRulesRegistry hk-rules` "
+            "(or `bash scripts/check.sh`) first."
         )
     return None
 
@@ -401,7 +403,7 @@ def test_cap615_tier_step_down_honesty_and_theorem_classification() -> None:
         },
     )
     assert enacted["verification_tier"] == "tier3_lean4_proved"
-    assert len(enacted["lean_theorems"]) == 6
+    assert len(enacted["lean_theorems"]) == 8
     assert all(v == GENERAL_PROPERTY for v in enacted["lean_theorem_kinds"].values())
     assert "verification_scope_note" not in enacted
 

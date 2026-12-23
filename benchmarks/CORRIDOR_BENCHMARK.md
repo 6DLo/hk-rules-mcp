@@ -58,7 +58,7 @@ All monetary receipts in `hk-rules-mcp` are computed in exact integer minor unit
 
 ## 5. Deterministic Zero-Judge Scoring & Tier Honesty Protocol
 
-1. Live Engine and Batch Audit Lock: Before grading any LLM output, `benchmarks/run_corridor_trap_benchmark.py` executes every prompt directly against `server.mcp_server.execute_tool`, resolves dotted nested receipt paths, asserts zero-remainder integer division on whole-currency scaling, and reconciles all 20 claims in one `hk_rules_audit_draft` batch call backed by `HKRules.Kernel.ClaimAudit`.
+1. Live Engine and Batch Audit Lock: Before grading any LLM output, `benchmarks/run_corridor_trap_benchmark.py` executes every prompt directly against `hk_rules_mcp.mcp_server.execute_tool`, resolves dotted nested receipt paths, asserts zero-remainder integer division on whole-currency scaling, and reconciles all 20 claims in one `hk_rules_audit_draft` batch call backed by `HKRules.Kernel.ClaimAudit`.
 2. Tier Honesty Across Domestic and Foreign Legs: Composite corridor receipts emit `tier2_boundary_swept` with no top-level `lean_theorems`, while preserving `tier3_lean4_proved` and all 5 Lean 4 theorems inside `per_jurisdiction.HK` on Cap. 571D and MNE Cap. 112 Part 4AA evaluations (stepping the HK leg down on Prompt 12 when the corridor-level wholly-domestic exclusion overrides raw Cap. 112).
 3. Zero-Judge Parsing and Root-Cause Attribution: Prompts enforce `FINAL_ANSWER: <value>` at `temperature: 0`. Grading uses strict Python type-and-value equality (`type(parsed) is type(truth) and parsed == truth`) with zero floating-point tolerance and maps 39 documented wrong values in `known_failure_modes` to exact statutory root causes.
 

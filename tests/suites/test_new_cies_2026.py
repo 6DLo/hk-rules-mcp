@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from server.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from server.rules.new_cies_2026 import eval_new_cies
+from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.rules.new_cies_2026 import eval_new_cies
 
 
 def test_new_cies_statutes_pack_discovery_and_five_regime_date_cliffs() -> None:

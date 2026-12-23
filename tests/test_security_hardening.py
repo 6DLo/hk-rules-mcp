@@ -15,9 +15,9 @@ from fastapi.testclient import TestClient
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-import server.mcp_server as mcp_mod  # noqa: E402
-from server import rules as rules_pkg  # noqa: E402
-from server.rules import cap112_fund_transition_2026, cap112_ufe_2026  # noqa: E402
+import hk_rules_mcp.mcp_server as mcp_mod  # noqa: E402
+from hk_rules_mcp import rules as rules_pkg  # noqa: E402
+from hk_rules_mcp.rules import cap112_fund_transition_2026, cap112_ufe_2026  # noqa: E402
 
 
 def _make_temp_facts(tmp_path: Path, payload: bytes = b'{"rate_cents": 4200}\n') -> tuple[Path, str]:

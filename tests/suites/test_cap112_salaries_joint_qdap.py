@@ -11,9 +11,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from server import engine
-from server.mcp_server import RATE_LIMITER, app, execute_tool
-from server.rules.cap112_salaries_joint_qdap import YEARS_OF_ASSESSMENT, eval_salaries_joint_qdap
+from hk_rules_mcp import engine
+from hk_rules_mcp.mcp_server import RATE_LIMITER, app, execute_tool
+from hk_rules_mcp.rules.cap112_salaries_joint_qdap import YEARS_OF_ASSESSMENT, eval_salaries_joint_qdap
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 

@@ -1,7 +1,7 @@
 /-
   HKRules.Rules.Cap91.LegalAidMeans
   Clean-room formalization of the civil legal aid means test and contributions, mirroring
-  `eval_legal_aid_means` in `server/rules/cap91_legal_aid_means.py`:
+  `eval_legal_aid_means` in `hk_rules_mcp/rules/cap91_legal_aid_means.py`:
   - Cap. 91 s.5(1) Ordinary Legal Aid Scheme (OLAS) and s.5A Supplementary Legal Aid Scheme
     (SLAS) limits, routed by application date (2026-12-04 and 2026-03-27 schedules)
   - Cap. 91B reg. 2A financial resources: monthly disposable income x 12 + disposable capital

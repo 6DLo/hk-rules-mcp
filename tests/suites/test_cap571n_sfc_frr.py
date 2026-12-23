@@ -6,7 +6,7 @@ from itertools import combinations
 
 from fastapi.testclient import TestClient
 
-from server.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
 
 
 def test_cap571n_securities_pack_discovery_and_ra_combinations() -> None:

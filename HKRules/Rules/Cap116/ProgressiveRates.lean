@@ -1,7 +1,7 @@
 /-
   HKRules.Rules.Cap116.ProgressiveRates
   Clean-room formalization of the Rating Ordinance (Cap. 116) as amended by the
-  Rating (Amendment) Ordinance 2024, mirroring `server/rules/cap116_rates.py`
+  Rating (Amendment) Ordinance 2024, mirroring `hk_rules_mcp/rules/cap116_rates.py`
   (`eval_property_rates`):
   - Progressive domestic general rates from 2025-01-01
     (5% on the first HK$550,000 RV, 8% on the next HK$250,000, 12% above HK$800,000)

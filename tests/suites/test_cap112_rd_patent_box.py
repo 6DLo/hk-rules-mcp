@@ -1,4 +1,4 @@
-"""Tier 2 boundary sweeps, OECD nexus uplift cliffs, s.14(5) two-tiered exclusion tests, and HTTP 422 checks for Cap. 112 R&D & Patent Box."""
+"""Boundary sweeps, OECD nexus uplift cliffs, s.14(5) two-tiered exclusion tests, and HTTP 422 checks for Cap. 112 R&D & Patent Box."""
 
 from __future__ import annotations
 
@@ -10,14 +10,14 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 import pytest
 
-from server.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from server.rules.cap112_rd_patent_box import IP_ASSET_TYPES, eval_rd_patent_box
+from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.rules.cap112_rd_patent_box import IP_ASSET_TYPES, eval_rd_patent_box
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VECTORS_PATH = REPO_ROOT / "vectors" / "suites" / "cap112_rd_patent_box.json"
 FACT_PATH = REPO_ROOT / "facts" / "cap112_rd_patent_box.json"
 PIN_PATH = REPO_ROOT / "facts" / "pins" / "cap112_rd_patent_box.json"
-RULE_PATH = REPO_ROOT / "server" / "rules" / "cap112_rd_patent_box.py"
+RULE_PATH = REPO_ROOT / "hk_rules_mcp" / "rules" / "cap112_rd_patent_box.py"
 FORBIDDEN_MARKERS = (
     "all rights reserved",
     "reproduced with permission",
@@ -45,7 +45,7 @@ def _iter_json_strings(node: object) -> list[str]:
 def test_cap112_rd_patent_box_synthetic_vectors() -> None:
     doc = json.loads(VECTORS_PATH.read_text(encoding="utf-8"))
     vectors = doc["vectors"]
-    assert len(vectors) == 6
+    assert len(vectors) == 7
     for vec in vectors:
         assert vec["source_type"] == "clean_room_synthetic"
         assert len(vec["summary"]) <= 200

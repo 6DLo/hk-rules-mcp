@@ -21,7 +21,7 @@
       },
       "expect": {
         "rule_id": "compcomm.cap619.conduct_safe_harbours_and_s93_cap",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "in_force": true,
         "conduct_rules_in_force": true,
         "combined_global_turnover_cents": 18000000000,
@@ -55,7 +55,7 @@
       },
       "expect": {
         "rule_id": "compcomm.cap619.conduct_safe_harbours_and_s93_cap",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "combined_global_turnover_cents": 1500000000,
         "fcr_turnover_within_200m": true,
         "fcr_sacc_disqualified": true,
@@ -84,7 +84,7 @@
       },
       "expect": {
         "rule_id": "compcomm.cap619.conduct_safe_harbours_and_s93_cap",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "combined_global_turnover_cents": 25000000000,
         "fcr_turnover_within_200m": false,
         "fcr_sacc_disqualified": false,
@@ -114,7 +114,7 @@
       },
       "expect": {
         "rule_id": "compcomm.cap619.conduct_safe_harbours_and_s93_cap",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "subject_global_turnover_cents": 4000000000,
         "scr_turnover_within_40m": true,
         "scr_excluded_by_sch1_s6": true,
@@ -139,7 +139,7 @@
       },
       "expect": {
         "rule_id": "compcomm.cap619.conduct_safe_harbours_and_s93_cap",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "subject_global_turnover_cents": 4000000001,
         "scr_turnover_within_40m": false,
         "scr_excluded_by_sch1_s6": false,
@@ -170,7 +170,7 @@
       },
       "expect": {
         "rule_id": "compcomm.cap619.conduct_safe_harbours_and_s93_cap",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "combined_global_turnover_cents": 26000000000,
         "fcr_sacc_disqualified": true,
         "fcr_excluded_by_sch1_s5": false,

@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from server.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from server.rules.cap622_consolidation_distributable import eval_cap622_accounting_gates
+from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.rules.cap622_consolidation_distributable import eval_cap622_accounting_gates
 
 
 def test_cap622_accounting_pack_discovery_and_compact_dispatch() -> None:

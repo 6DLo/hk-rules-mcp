@@ -84,7 +84,7 @@ def test_lean4_spec_includes_draft_pr_first_and_lean_audit_write_kinds() -> None
         assert "Open a Draft PR (`Closes #<issue>`) early" in sp["body"]
         assert "no need to wait for issue assignment before starting" in sp["body"]
         assert "python3 scripts/lean_audit.py --write-kinds" in sp["body"]
-        assert "server/lean_kinds/" in sp["body"]
+        assert "hk_rules_mcp/lean_kinds/" in sp["body"]
         assert ".lake/build/ChecksGen.lean" in sp["body"]
         assert "def cliCommands" in sp["body"]
 
@@ -102,7 +102,7 @@ def test_skip_open_lean_prs_avoids_duplicate_issues_without_polluting_overlay(tm
             "number": 139,
             "state": "open",
             "title": "feat(lean): prove Wave 3A HKEX Ch. 14A & Cap. 622",
-            "body": "Adds `HKRules/Rules/HKEX/Ch14AConnected.lean` paired with `server/rules/hkex_ch14a_connected.py`.",
+            "body": "Adds `HKRules/Rules/HKEX/Ch14AConnected.lean` paired with `hk_rules_mcp/rules/hkex_ch14a_connected.py`.",
             "pull_request": {"url": "https://api.github.com/repos/DUCKJAIII/hk-rules-mcp/pulls/139"},
         },
         # 2. Open pure-Python PR whose CI summary mentions Lean 4.36.0 jobs -> must NOT false-positive skip cap112_rd_patent_box
@@ -110,7 +110,7 @@ def test_skip_open_lean_prs_avoids_duplicate_issues_without_polluting_overlay(tm
             "number": 160,
             "state": "open",
             "title": "feat(rules): add Wave 4 Python Tier 2 statutory plugins (#150)",
-            "body": "Adds `server/rules/cap112_rd_patent_box.py`. Verified 111/111 Lean 4.36.0 jobs pass.",
+            "body": "Adds `hk_rules_mcp/rules/cap112_rd_patent_box.py`. Verified 111/111 Lean 4.36.0 jobs pass.",
             "pull_request": {"url": "https://api.github.com/repos/DUCKJAIII/hk-rules-mcp/pulls/160"},
         },
         # 3. Closed unmerged Lean PR -> must NOT block issue creation when stages.lean4 remains open

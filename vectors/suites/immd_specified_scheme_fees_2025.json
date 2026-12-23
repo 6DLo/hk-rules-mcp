@@ -1,0 +1,223 @@
+{
+  "vectors": [
+    {
+      "id": "immd_fees_before_cutoff",
+      "tool": "hk_immd_scheme_fees_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "scheme": "ttps",
+        "application_type": "ordinary_visa",
+        "submission_date": "2025-02-26",
+        "outcome": "approved",
+        "submission_time_hkt": "10:59",
+        "payment_date": "2025-09-07"
+      },
+      "expect": {
+        "specified_scheme_application": false,
+        "application_fee_per_person_cents": 0,
+        "total_fee_cents": 23000,
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "immd_fees_old_submission_revised_fee",
+      "tool": "hk_immd_scheme_fees_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "scheme": "gep",
+        "application_type": "single_entry_permit",
+        "submission_date": "2025-02-25",
+        "outcome": "approved",
+        "payment_date": "2025-09-08"
+      },
+      "expect": {
+        "specified_scheme_application": false,
+        "total_fee_cents": 33000,
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "immd_fees_cutoff_180_days",
+      "tool": "hk_immd_scheme_fees_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "scheme": "asmtp",
+        "application_type": "ordinary_visa",
+        "submission_date": "2025-02-26",
+        "outcome": "approved",
+        "submission_time_hkt": "11:00",
+        "fixed_period": 180,
+        "fixed_unit": "days"
+      },
+      "expect": {
+        "specified_scheme_application": true,
+        "relevant_period_days": 180,
+        "application_fee_per_person_cents": 60000,
+        "issuance_fee_per_person_cents": 60000,
+        "total_fee_cents": 120000
+      }
+    },
+    {
+      "id": "immd_fees_181_days_family",
+      "tool": "hk_immd_scheme_fees_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "scheme": "qmas",
+        "application_type": "single_entry_permit",
+        "submission_date": "2025-02-27",
+        "outcome": "approved",
+        "fixed_period": 181,
+        "fixed_unit": "days",
+        "dependants": 2
+      },
+      "expect": {
+        "applicant_count": 3,
+        "total_application_fee_cents": 180000,
+        "total_issuance_fee_cents": 390000,
+        "total_fee_cents": 570000
+      }
+    },
+    {
+      "id": "immd_fees_six_calendar_months",
+      "tool": "hk_immd_scheme_fees_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "scheme": "iang",
+        "application_type": "ordinary_visa",
+        "submission_date": "2025-03-01",
+        "outcome": "approved",
+        "fixed_period": 6,
+        "fixed_unit": "months"
+      },
+      "expect": {
+        "relevant_period_months": 6,
+        "issuance_band": "long",
+        "total_fee_cents": 190000
+      }
+    },
+    {
+      "id": "immd_fees_table3_last_date",
+      "tool": "hk_immd_scheme_fees_eval",
+      "source_type": "immd_table_3",
+      "input": {
+        "scheme": "ttps",
+        "application_type": "ordinary_visa",
+        "submission_date": "2025-02-27",
+        "outcome": "approved",
+        "payment_date": "2025-03-01",
+        "last_stay_date": "2025-03-31"
+      },
+      "expect": {
+        "period_basis": "payment",
+        "relevant_period_days": 30,
+        "issuance_fee_per_person_cents": 60000,
+        "total_fee_cents": 120000
+      }
+    },
+    {
+      "id": "immd_fees_table3_extension",
+      "tool": "hk_immd_scheme_fees_eval",
+      "source_type": "immd_table_3",
+      "input": {
+        "scheme": "gep",
+        "application_type": "extension",
+        "submission_date": "2025-02-28",
+        "outcome": "approved",
+        "original_last_stay_date": "2025-03-01",
+        "last_stay_date": "2025-03-31"
+      },
+      "expect": {
+        "period_basis": "original_expiry",
+        "relevant_period_days": 30,
+        "total_fee_cents": 120000
+      }
+    },
+    {
+      "id": "immd_fees_note6_payment_on_last_day",
+      "tool": "hk_immd_scheme_fees_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "scheme": "assg",
+        "application_type": "change_conditions",
+        "submission_date": "2025-03-15",
+        "outcome": "approved",
+        "payment_date": "2025-03-31",
+        "last_stay_date": "2025-03-31"
+      },
+      "expect": {
+        "relevant_period_days": 1,
+        "issuance_fee_per_person_cents": 60000,
+        "total_fee_cents": 120000
+      }
+    },
+    {
+      "id": "immd_fees_change_and_extend",
+      "tool": "hk_immd_scheme_fees_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "scheme": "techtas",
+        "application_type": "change_and_extend",
+        "submission_date": "2025-02-27",
+        "outcome": "approved",
+        "payment_date": "2025-03-01",
+        "original_last_stay_date": "2025-03-20",
+        "last_stay_date": "2025-03-31"
+      },
+      "expect": {
+        "period_basis": "payment",
+        "relevant_period_days": 30,
+        "total_fee_cents": 120000
+      }
+    },
+    {
+      "id": "immd_fees_new_cies_exclusion",
+      "tool": "hk_immd_scheme_fees_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "scheme": "new_cies",
+        "application_type": "cies_unconditional_stay",
+        "submission_date": "2025-09-08",
+        "outcome": "approved",
+        "payment_date": "2025-09-08"
+      },
+      "expect": {
+        "specified_scheme_application": false,
+        "total_fee_cents": 33000,
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "immd_fees_withdrawn_family",
+      "tool": "hk_immd_scheme_fees_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "scheme": "vpas",
+        "application_type": "ordinary_visa",
+        "submission_date": "2025-09-08",
+        "outcome": "withdrawn",
+        "dependants": 1
+      },
+      "expect": {
+        "total_application_fee_cents": 120000,
+        "total_issuance_fee_cents": 0,
+        "total_fee_cents": 120000
+      }
+    },
+    {
+      "id": "immd_fees_refused",
+      "tool": "hk_immd_scheme_fees_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "scheme": "cies",
+        "application_type": "extension",
+        "submission_date": "2025-09-08",
+        "outcome": "refused"
+      },
+      "expect": {
+        "application_fee_per_person_cents": 60000,
+        "issuance_fee_per_person_cents": 0,
+        "total_fee_cents": 60000
+      }
+    }
+  ]
+}

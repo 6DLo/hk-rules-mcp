@@ -59,7 +59,7 @@ def isValidYmd (d : YMD) : Bool :=
 /--
   Return exact Gregorian calendar date 6 months after `d`, clamping month-end days
   (e.g. `Aug 31 -> Feb 28` or `Feb 29`), mirroring `add_6_calendar_months` in
-  `server/rules/cap380_pwif_exgratia.py`.
+  `hk_rules_mcp/rules/cap380_pwif_exgratia.py`.
 -/
 def add6CalendarMonths (d : YMD) : YMD :=
   let targetMonth0 := (d.month - 1) + 6
@@ -165,7 +165,7 @@ structure PwifInput where
   untakenStatutoryHolidaysWithin4mCents : Cents := 0
   deriving Repr, DecidableEq
 
-/-- Structured output receipt mirroring `eval_pwif_insolvency` in `server/rules/cap380_pwif_exgratia.py`. -/
+/-- Structured output receipt mirroring `eval_pwif_insolvency` in `hk_rules_mcp/rules/cap380_pwif_exgratia.py`. -/
 structure PwifResult where
   scheduleRegime : ScheduleRegime
   lastDayDeadline6mDate : YMD
@@ -185,7 +185,7 @@ structure PwifResult where
   residualLiquidationClaimCents : Cents
   deriving Repr, DecidableEq
 
-/-- Validate domain invariants matching `eval_pwif_insolvency` in `server/rules/cap380_pwif_exgratia.py`. -/
+/-- Validate domain invariants matching `eval_pwif_insolvency` in `hk_rules_mcp/rules/cap380_pwif_exgratia.py`. -/
 def validatePwifInput (inp : PwifInput) : Except String Unit := do
   if !isValidYmd inp.lastDayOfService then
     .error s!"Invalid last_day_of_service: {inp.lastDayOfService.toISO}"
@@ -205,7 +205,7 @@ def validatePwifInput (inp : PwifInput) : Except String Unit := do
 
 /--
   Deterministic Cap. 380 PWIF 4-head ex-gratia payout and residual liquidation claim evaluator,
-  mirroring `eval_pwif_insolvency` in `server/rules/cap380_pwif_exgratia.py`.
+  mirroring `eval_pwif_insolvency` in `hk_rules_mcp/rules/cap380_pwif_exgratia.py`.
 -/
 def evalPwifInsolvency (inp : PwifInput) : PwifResult :=
   let regime := scheduleRegimeFor inp.terminationDate

@@ -12,10 +12,10 @@ namespace HKRules.Rules.AgentEconomics.DemandIndex
 
 open HKRules.Kernel.Json
 
-/-- Canonical rule identifier matching `server/rules/demand_index.py`. -/
+/-- Canonical rule identifier matching `hk_rules_mcp/rules/demand_index.py`. -/
 def demandIndexRuleId : String := "hk_rules.agent_economics.demand_index"
 
-/-- Canonical regime identifier matching `server/rules/demand_index.py`. -/
+/-- Canonical regime identifier matching `hk_rules_mcp/rules/demand_index.py`. -/
 def demandIndexRegimeApplied : String := "hk_agentic_statutory_demand_index_mit"
 
 /-- Verification tier emitted by the Lean 4 proved engine. -/
@@ -33,7 +33,7 @@ def demandIndexLicense : String := "MIT"
 /-- Zero-PII recording policy tag. -/
 def demandIndexPiiPolicy : String := "zero_payload_values_recorded"
 
-/-- Scope note matching `server/rules/demand_index.py`. -/
+/-- Scope note matching `hk_rules_mcp/rules/demand_index.py`. -/
 def demandIndexScopeNote : String :=
   "Zero-PII aggregate process-memory MCP/REST tool-call shares, stale-weight trap rates (bps), and unfulfilled hk_* slug counts mapped against roadmap.json."
 
@@ -946,7 +946,7 @@ private def encodeRankedChapterJson (item : RankedRoadmapChapter) : String :=
     ("observed_unfulfilled_calls", jNat item.observedUnfulfilledCalls)
   ]
 
-/-- Deterministic JSON serializer for `DemandIndexSnapshot` matching `server/rules/demand_index.py`. -/
+/-- Deterministic JSON serializer for `DemandIndexSnapshot` matching `hk_rules_mcp/rules/demand_index.py`. -/
 def encodeDemandIndexSnapshotJson (snap : DemandIndexSnapshot) : String :=
   let liveWindowJson := jObj [
     ("window_scope", jStr snap.windowScope),
@@ -1007,7 +1007,7 @@ private def parseSlugCountsCsv (label csv : String) : Except String (List (Strin
           | _ => .error s!"Malformed slug:count entry in {label}: {tok}")
       []
 
-/-- Parse the caller's comma-separated live tool names (`KNOWN_TOOL_NAMES` in `server/mcp_server.py`). -/
+/-- Parse the caller's comma-separated live tool names (`KNOWN_TOOL_NAMES` in `hk_rules_mcp/mcp_server.py`). -/
 private def parseKnownToolsCsv (csv : String) : Except String (List String) :=
   let trimmed := csv.trimAscii.toString
   if trimmed == "" || trimmed == "none" || trimmed == "-" then

@@ -21,7 +21,7 @@ Deterministic 10-prompt evaluation suite measuring raw LLM answers against `hk-r
 
 ## Deterministic Zero-Judge Scoring Protocol
 
-1. **Live Engine Oracle Lock**: Before scoring any transcript, `run_trap_benchmark.py` executes every prompt's canonical `mcp_args` against `server.mcp_server.execute_tool` (converting integer `*_cents` receipts via `receipt_divisor: 100` with exact zero-remainder assertions) so benchmark answers can never drift from the live engine.
+1. **Live Engine Oracle Lock**: Before scoring any transcript, `run_trap_benchmark.py` executes every prompt's canonical `mcp_args` against `hk_rules_mcp.mcp_server.execute_tool` (converting integer `*_cents` receipts via `receipt_divisor: 100` with exact zero-remainder assertions) so benchmark answers can never drift from the live engine.
 2. **Zero-Judge Answer Extraction (`temperature: 0`)**: Prompts append `system_instruction` requiring `FINAL_ANSWER: <exact integer or true/false>`. `parse_llm_answer()` applies a deterministic 3-tier fallback — last `FINAL_ANSWER:` token, JSON `{"answer": ...}`, or final non-empty line — and checks strict type-and-value equality (`type(parsed) is type(truth) and parsed == truth`, zero float tolerance or LLM-as-judge grading).
 3. **Failure-Mode Attribution**: `hk_2026_trap_prompts.json` maps `15` documented wrong answers (`known_failure_modes`) across stale pre-2026 brackets, Scale 3 cross-scale overgeneralization, statutory `HK$1` ceiling rounding, Saturday `NAR1` non-extension, and transition/Note 1 cutoffs.
 

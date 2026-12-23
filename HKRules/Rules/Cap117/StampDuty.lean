@@ -190,7 +190,7 @@ inductive LeaseTermBand where
   deriving Repr, DecidableEq
 
 /--
-  `hk_stamp_duty_eval` lease band codes (`secondary_cents_or_band`), as in `server/engine.py`:
+  `hk_stamp_duty_eval` lease band codes (`secondary_cents_or_band`), as in `hk_rules_mcp/engine.py`:
   `0` uncertain, `1` up to 1 year, `2` over 1 to 3 years, `3` or more over 3 years.
 -/
 def leaseBandOfCode : Nat → LeaseTermBand
@@ -1047,7 +1047,7 @@ theorem lease_duty_is_band_rate_rounded_up_to_hk1 (band : LeaseTermBand) (rentBa
 
 /--
   `hk_stamp_duty_eval` band codes `0` and `1` charge 0.25%, code `2` charges 0.5% and codes `3` and
-  above charge 1%, as the band table in `server/engine.py` does.
+  above charge 1%, as the band table in `hk_rules_mcp/engine.py` does.
 -/
 theorem lease_band_codes_route_to_statutory_rates (rentBasisCents : Nat) :
     evalLeaseDuty (leaseBandOfCode 0) rentBasisCents = ceilDivDollar rentBasisCents 40000 ∧
