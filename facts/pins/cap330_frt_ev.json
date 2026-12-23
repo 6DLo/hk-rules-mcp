@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap330_frt_ev.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap330",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-23",
+  "sha256": "e7a9e1ccbb255ee4748cb9e1cf510dc2e64bbe26e5a73d7a23b4d067117b3a14",
+  "bytes": 2569
+}

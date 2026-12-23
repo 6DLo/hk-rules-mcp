@@ -1,0 +1,277 @@
+{
+  "vectors": [
+    {
+      "id": "cap330_synth_01_ice_private_car_progressive_600k",
+      "source_type": "clean_room_synthetic",
+      "summary": "ICE private car at HK$600,000 taxable value under post-2021-02-24 progressive brackets (46%/86%/115%/132%) yields HK$560,000 gross and net FRT.",
+      "tool": "hk_vehicle_frt_eval",
+      "input": {
+        "application_date": "2026-06-01",
+        "vehicle_class": "private_car",
+        "propulsion_type": "ice_or_hybrid",
+        "published_retail_price_cents": 60000000
+      },
+      "expect": {
+        "rule_id": "td.cap330.motor_vehicle_frt_and_ev_2026",
+        "verification_tier": "tier3_lean4_proved",
+        "regime_applied": "not_applicable_non_ev",
+        "taxable_value_cents": 60000000,
+        "gross_frt_cents": 56000000,
+        "exceeds_500k_cliff": false,
+        "total_concession_cents": 0,
+        "net_frt_cents": 56000000,
+        "concessions_stacked": false
+      }
+    },
+    {
+      "id": "cap330_synth_02_epc_ordinary_ofo_exact_500k",
+      "source_type": "clean_room_synthetic",
+      "summary": "Electric private car on 2026-03-31 (last ordinary window day) at exact HK$500,000 taxable value with eligible OfO old car receives HK$172,500 cap (net HK$255,500).",
+      "tool": "hk_vehicle_frt_eval",
+      "input": {
+        "application_date": "2026-03-31",
+        "vehicle_class": "private_car",
+        "propulsion_type": "electric",
+        "published_retail_price_cents": 50000000,
+        "ofo_replacement_elected": true,
+        "old_pc_hk_reg_years": 6,
+        "old_pc_continuous_ownership_months": 18,
+        "old_pc_licensed_months_in_12m": 10
+      },
+      "expect": {
+        "rule_id": "td.cap330.motor_vehicle_frt_and_ev_2026",
+        "verification_tier": "tier3_lean4_proved",
+        "regime_applied": "epc_ordinary_ofo",
+        "taxable_value_cents": 50000000,
+        "gross_frt_cents": 42800000,
+        "exceeds_500k_cliff": false,
+        "in_ordinary_epc_window": true,
+        "transitional_gate_qualified": false,
+        "ofo_eligible": true,
+        "concession_applied_kind": "epc_one_for_one_concession",
+        "ev_concession_applied_cents": 17250000,
+        "total_concession_cents": 17250000,
+        "net_frt_cents": 25550000
+      }
+    },
+    {
+      "id": "cap330_synth_03_epc_transitional_bundled_accessories_500001_cliff",
+      "source_type": "clean_room_synthetic",
+      "summary": "Transitional OfO e-PC ordered 2026-02-25: bundled accessories, extended warranty, and TD469 post-reg accessories push taxable value to HK$500,001, triggering hard cliff to HK$0 concession.",
+      "tool": "hk_vehicle_frt_eval",
+      "input": {
+        "application_date": "2026-06-15",
+        "vehicle_class": "private_car",
+        "propulsion_type": "electric",
+        "published_retail_price_cents": 47500000,
+        "optional_accessories_cents": 1500000,
+        "extended_warranty_cents": 800000,
+        "td469_post_reg_accessories_cents": 200100,
+        "order_or_shipment_date": "2026-02-25",
+        "ofo_replacement_elected": true,
+        "old_pc_hk_reg_years": 7,
+        "old_pc_continuous_ownership_months": 24,
+        "old_pc_licensed_months_in_24m": 20
+      },
+      "expect": {
+        "rule_id": "td.cap330.motor_vehicle_frt_and_ev_2026",
+        "verification_tier": "tier3_lean4_proved",
+        "regime_applied": "epc_transitional_500k_cliff_zero",
+        "taxable_value_cents": 50000100,
+        "gross_frt_cents": 42800132,
+        "exceeds_500k_cliff": true,
+        "transitional_gate_qualified": true,
+        "ofo_eligible": true,
+        "concession_applied_kind": "none",
+        "ev_concession_potential_cents": 0,
+        "total_concession_cents": 0,
+        "net_frt_cents": 42800132
+      }
+    },
+    {
+      "id": "cap330_synth_04_epc_expired_post_20260401_late_order",
+      "source_type": "clean_room_synthetic",
+      "summary": "e-PC applied 2026-04-01 with order date 2026-02-26 (one day past transitional cutoff) loses both general and OfO concessions (HK$0 concession).",
+      "tool": "hk_vehicle_frt_eval",
+      "input": {
+        "application_date": "2026-04-01",
+        "vehicle_class": "private_car",
+        "propulsion_type": "electric",
+        "published_retail_price_cents": 30000000,
+        "order_or_shipment_date": "2026-02-26",
+        "ofo_replacement_elected": true,
+        "old_pc_hk_reg_years": 8,
+        "old_pc_continuous_ownership_months": 30,
+        "old_pc_licensed_months_in_12m": 12
+      },
+      "expect": {
+        "rule_id": "td.cap330.motor_vehicle_frt_and_ev_2026",
+        "verification_tier": "tier3_lean4_proved",
+        "regime_applied": "epc_expired_post_2026-04-01",
+        "taxable_value_cents": 30000000,
+        "gross_frt_cents": 19800000,
+        "in_ordinary_epc_window": false,
+        "transitional_gate_qualified": false,
+        "ev_concession_potential_cents": 0,
+        "concession_applied_kind": "none",
+        "net_frt_cents": 19800000
+      }
+    },
+    {
+      "id": "cap330_synth_05_epc_transitional_general_deadline_day",
+      "source_type": "clean_room_synthetic",
+      "summary": "e-PC ordered 2026-02-20 and applied on exact transitional deadline 2027-02-24 without OfO receives HK$58,500 general concession.",
+      "tool": "hk_vehicle_frt_eval",
+      "input": {
+        "application_date": "2027-02-24",
+        "vehicle_class": "private_car",
+        "propulsion_type": "electric",
+        "published_retail_price_cents": 30000000,
+        "order_or_shipment_date": "2026-02-20"
+      },
+      "expect": {
+        "rule_id": "td.cap330.motor_vehicle_frt_and_ev_2026",
+        "verification_tier": "tier3_lean4_proved",
+        "regime_applied": "epc_transitional_general",
+        "taxable_value_cents": 30000000,
+        "gross_frt_cents": 19800000,
+        "transitional_gate_qualified": true,
+        "concession_applied_kind": "epc_general_concession",
+        "ev_concession_applied_cents": 5850000,
+        "total_concession_cents": 5850000,
+        "net_frt_cents": 13950000
+      }
+    },
+    {
+      "id": "cap330_synth_06_epc_disabled_vs_ofo_mutual_exclusivity",
+      "source_type": "clean_room_synthetic",
+      "summary": "Disabled driver exemption (HK$198,000 cap) and eligible transitional OfO (HK$172,500) elected together on HK$400,000 e-PC: strictly mutually exclusive, never stacked.",
+      "tool": "hk_vehicle_frt_eval",
+      "input": {
+        "application_date": "2026-05-01",
+        "vehicle_class": "private_car",
+        "propulsion_type": "electric",
+        "published_retail_price_cents": 40000000,
+        "order_or_shipment_date": "2026-02-10",
+        "ofo_replacement_elected": true,
+        "old_pc_hk_reg_years": 6,
+        "old_pc_continuous_ownership_months": 20,
+        "old_pc_licensed_months_in_12m": 11,
+        "disabled_driver_exemption_elected": true,
+        "disabled_driver_used_within_5_years": false
+      },
+      "expect": {
+        "rule_id": "td.cap330.motor_vehicle_frt_and_ev_2026",
+        "verification_tier": "tier3_lean4_proved",
+        "regime_applied": "epc_transitional_ofo",
+        "taxable_value_cents": 40000000,
+        "gross_frt_cents": 31300000,
+        "ev_concession_potential_cents": 17250000,
+        "disabled_driver_exemption_eligible": true,
+        "disabled_driver_exemption_potential_cents": 19800000,
+        "mutual_exclusion_triggered": true,
+        "concessions_stacked": false,
+        "concession_applied_kind": "disabled_driver_exemption",
+        "ev_concession_applied_cents": 0,
+        "disabled_driver_exemption_applied_cents": 19800000,
+        "total_concession_cents": 19800000,
+        "net_frt_cents": 11500000
+      }
+    },
+    {
+      "id": "cap330_synth_07_motorcycle_ice_35pct",
+      "source_type": "clean_room_synthetic",
+      "summary": "ICE motorcycle at HK$100,000 taxable value pays flat 35% FRT (HK$35,000).",
+      "tool": "hk_vehicle_frt_eval",
+      "input": {
+        "application_date": "2026-06-01",
+        "vehicle_class": "motorcycle_or_tricycle",
+        "propulsion_type": "ice_or_hybrid",
+        "published_retail_price_cents": 10000000
+      },
+      "expect": {
+        "rule_id": "td.cap330.motor_vehicle_frt_and_ev_2026",
+        "verification_tier": "tier3_lean4_proved",
+        "gross_frt_cents": 3500000,
+        "total_concession_cents": 0,
+        "net_frt_cents": 3500000
+      }
+    },
+    {
+      "id": "cap330_synth_08_van_lgv_le_1_9t_progressive_400k",
+      "source_type": "clean_room_synthetic",
+      "summary": "ICE van-type LGV <= 1.9t GVW at HK$400,000 under progressive 35%/65%/85% brackets pays HK$235,000.",
+      "tool": "hk_vehicle_frt_eval",
+      "input": {
+        "application_date": "2026-06-01",
+        "vehicle_class": "van_lgv_le_1_9t",
+        "propulsion_type": "ice_or_hybrid",
+        "published_retail_price_cents": 40000000
+      },
+      "expect": {
+        "rule_id": "td.cap330.motor_vehicle_frt_and_ev_2026",
+        "verification_tier": "tier3_lean4_proved",
+        "gross_frt_cents": 23500000,
+        "net_frt_cents": 23500000
+      }
+    },
+    {
+      "id": "cap330_synth_09_van_lgv_gt_1_9t_17pct",
+      "source_type": "clean_room_synthetic",
+      "summary": "ICE van-type LGV > 1.9t GVW at HK$500,000 pays flat 17% FRT (HK$85,000).",
+      "tool": "hk_vehicle_frt_eval",
+      "input": {
+        "application_date": "2026-06-01",
+        "vehicle_class": "van_lgv_gt_1_9t",
+        "propulsion_type": "ice_or_hybrid",
+        "published_retail_price_cents": 50000000
+      },
+      "expect": {
+        "rule_id": "td.cap330.motor_vehicle_frt_and_ev_2026",
+        "verification_tier": "tier3_lean4_proved",
+        "gross_frt_cents": 8500000,
+        "net_frt_cents": 8500000
+      }
+    },
+    {
+      "id": "cap330_synth_10_non_van_goods_ev_post_2028_coverage_stepdown",
+      "source_type": "clean_room_synthetic",
+      "summary": "Electric non-van goods vehicle applied 2028-04-01 (past covered_until 2028-03-31) preserves latest 100% waiver (net HK$0) while stepping verification_tier down to tier1_official_vectors.",
+      "tool": "hk_vehicle_frt_eval",
+      "input": {
+        "application_date": "2028-04-01",
+        "vehicle_class": "non_van_goods_vehicle",
+        "propulsion_type": "electric",
+        "published_retail_price_cents": 80000000
+      },
+      "expect": {
+        "rule_id": "td.cap330.motor_vehicle_frt_and_ev_2026",
+        "verification_tier": "tier1_official_vectors",
+        "regime_applied": "ev_commercial_or_mc_full_waiver",
+        "gross_frt_cents": 12000000,
+        "ev_concession_applied_cents": 12000000,
+        "net_frt_cents": 0,
+        "schedule_coverage_complete": false,
+        "schedule_covered_until": "2028-03-31"
+      }
+    },
+    {
+      "id": "cap330_synth_11_taxi_bus_spv_3_7pct",
+      "source_type": "clean_room_synthetic",
+      "summary": "ICE taxi/bus/light bus/SPV at HK$1,000,000 pays flat 3.7% FRT (HK$37,000).",
+      "tool": "hk_vehicle_frt_eval",
+      "input": {
+        "application_date": "2026-06-01",
+        "vehicle_class": "taxi_bus_lightbus_spv",
+        "propulsion_type": "ice_or_hybrid",
+        "published_retail_price_cents": 100000000
+      },
+      "expect": {
+        "rule_id": "td.cap330.motor_vehicle_frt_and_ev_2026",
+        "verification_tier": "tier3_lean4_proved",
+        "gross_frt_cents": 3700000,
+        "net_frt_cents": 3700000
+      }
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "dataset_id": "td-cap330-frt-ev-2026",
+  "ordinance": "Motor Vehicles (First Registration Tax) Ordinance (Cap. 330) s. 4E & Schedule",
+  "source_provider": "Department of Justice & Transport Department, HKSAR Government",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap330",
+  "supplementary_url": "https://www.td.gov.hk/en/public_services/licences_and_permits/vehicle_first_registration/new_frt_concessions_for_electric_vehicles_2018/index.html",
+  "retrieved_date": "2026-12-23",
+  "covered_until": "2028-03-31",
+  "coverage_kind": "finite_published_table",
+  "effective_dates": {
+    "private_car_brackets_start": "2021-02-24",
+    "epc_2024_concession_start": "2024-04-01",
+    "epc_transitional_order_cutoff": "2026-02-25",
+    "epc_ordinary_concession_end": "2026-03-31",
+    "epc_concession_expiry": "2026-04-01",
+    "epc_transitional_application_deadline": "2027-02-24",
+    "ev_commercial_waiver_end": "2028-03-31"
+  },
+  "private_car_brackets": [
+    {
+      "band_width_cents": 15000000,
+      "rate_numerator": 46,
+      "rate_denominator": 100
+    },
+    {
+      "band_width_cents": 15000000,
+      "rate_numerator": 86,
+      "rate_denominator": 100
+    },
+    {
+      "band_width_cents": 20000000,
+      "rate_numerator": 115,
+      "rate_denominator": 100
+    },
+    {
+      "band_width_cents": null,
+      "rate_numerator": 132,
+      "rate_denominator": 100
+    }
+  ],
+  "van_lgv_le_1_9t_brackets": [
+    {
+      "band_width_cents": 15000000,
+      "rate_numerator": 35,
+      "rate_denominator": 100
+    },
+    {
+      "band_width_cents": 15000000,
+      "rate_numerator": 65,
+      "rate_denominator": 100
+    },
+    {
+      "band_width_cents": null,
+      "rate_numerator": 85,
+      "rate_denominator": 100
+    }
+  ],
+  "flat_rates": {
+    "motorcycle_or_tricycle": {
+      "numerator": 35,
+      "denominator": 100
+    },
+    "non_van_goods_vehicle": {
+      "numerator": 15,
+      "denominator": 100
+    },
+    "van_lgv_gt_1_9t": {
+      "numerator": 17,
+      "denominator": 100
+    },
+    "taxi_bus_lightbus_spv": {
+      "numerator": 37,
+      "denominator": 1000
+    }
+  },
+  "epc_concessions": {
+    "general_cap_cents": 5850000,
+    "one_for_one_cap_cents": 17250000,
+    "pre_tax_hard_cliff_cents": 50000000,
+    "ofo_min_old_pc_hk_reg_years": 6,
+    "ofo_min_continuous_ownership_months": 18,
+    "ofo_min_licensed_months_in_12m": 10,
+    "ofo_min_licensed_months_in_24m": 20
+  },
+  "disabled_driver_exemption": {
+    "taxable_value_cap_cents": 30000000,
+    "max_exemption_cents": 19800000,
+    "cooldown_years": 5
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "HKRules.Rules.Cap330.VehicleFrtEv.cap330_disabled_vs_ofo_exclusivity": "general_property",
+  "HKRules.Rules.Cap330.VehicleFrtEv.cap330_ev_500k_cliff_jump": "general_property",
+  "HKRules.Rules.Cap330.VehicleFrtEv.cap330_other_classes_and_ev_waiver_exact": "general_property",
+  "HKRules.Rules.Cap330.VehicleFrtEv.cap330_post_20260401_epc_expiry": "general_property",
+  "HKRules.Rules.Cap330.VehicleFrtEv.cap330_private_car_frt_monotone": "general_property",
+  "HKRules.Rules.Cap330.VehicleFrtEv.cap330_taxable_value_and_disabled_cap": "general_property"
+}

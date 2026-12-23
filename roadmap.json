@@ -1671,28 +1671,24 @@
       "pillar": "tax",
       "cap": "Cap. 330 & 2026 EV Transitional Gate",
       "effective": "2026-04-01",
-      "status": "unclaimed",
-      "tier": "Tier 2 · Boundary Swept",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
+      "mcp_tool": "hk_vehicle_frt_eval",
       "title_en": "Cap. 330 Motor Vehicle First Registration Tax Brackets & 1 Apr 2026 Electric Private Car Concession Expiry",
       "title_zh": "第 330 章汽車首次登記稅累進稅階及 2026 年 4 月電動私家車寬減屆滿與過渡安排門檻",
       "summary_en": "Computes progressive Private Car FRT (46% / 86% / 115% / 132%), commercial EV waivers through 2028-03-31, 1 Apr 2026 e-PC concession expiry with the 25 Feb 2026 order cutoff, and the HK$500,000 hard pre-tax cliff.",
       "summary_zh": "計算私家車累進首次登記稅（46%／86%／115%／132%）、電動商用車免稅期（至 2028-03-31）、2026-04-01 電動私家車寬減屆滿與 2026-02-25 訂購過渡門檻及稅前 HK$50 萬硬性懸崖。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
-        "lean4": "open"
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs grant expired HK$172,500 / HK$58,500 e-PC concessions to post-2026-02-25 orders, treat the HK$500,000 pre-tax cap as marginal instead of a hard cliff to HK$0, or omit bundled warranties from PRP.",
       "trap_zh": "大模型常向 2026-02-25 後訂購之電動私家車誤批已屆滿的一換一寬減、將稅前 50 萬上限誤作邊際扣減而非歸零懸崖，或漏計隨車配件與延長保用價值。",
       "source_hint": "https://www.td.gov.hk/en/public_services/licences_and_permits/vehicle_first_registration/new_frt_concessions_for_electric_vehicles_2018/index.html",
       "candidate_slugs": [
-        "hk_vehicle_frt_eval",
         "hk_ev_one_for_one_frt_eval",
         "hk_cap330_first_registration_tax_eval"
       ]
