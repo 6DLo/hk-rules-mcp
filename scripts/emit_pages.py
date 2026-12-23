@@ -25,8 +25,8 @@ from urllib.parse import quote, urlparse
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from server import engine  # noqa: E402
-from server.mcp_server import TOOLS, VALID_PACKS, execute_tool, load_ha_limits, load_holidays, load_lock  # noqa: E402
+from hk_rules_mcp import engine  # noqa: E402
+from hk_rules_mcp.mcp_server import TOOLS, VALID_PACKS, execute_tool, load_ha_limits, load_holidays, load_lock  # noqa: E402
 
 DOCS_DIR = REPO_ROOT / "docs"
 ROADMAP_PATH = REPO_ROOT / "roadmap.json"
@@ -415,7 +415,7 @@ def build_lean4_claim_url(repo_url: str, m: dict[str, Any], p_info: dict[str, An
         f"- **Summary:** {m['summary_en']}\n\n"
         f"### Target Constructive Theorems (Auto-Audited via `.lake/build/ChecksGen.lean`)\n"
         f"- [ ] Formalize pure `Lean 4.36.0` definitions and constructive monotonicity, ceiling-bound, conservation, or effective-date routing theorems under `HKRules/Rules/` (auto-discovered by Lake globs and `.lake/build/ChecksGen.lean`)\n"
-        f"- [ ] Generate the per-module theorem-kind fragment `server/lean_kinds/<module>.json` via `python3 scripts/lean_audit.py --write-kinds`\n\n"
+        f"- [ ] Generate the per-module theorem-kind fragment `hk_rules_mcp/lean_kinds/<module>.json` via `python3 scripts/lean_audit.py --write-kinds`\n\n"
         f"### CLI Subcommand & Differential Parity Sweep (`tests/test_lean_parity.py`)\n"
         f"- [ ] Export `def cliCommands` in the rule module (auto-registered in `HKRulesRegistry`) and add Python-vs-Lean differential parity sweeps in `tests/test_lean_parity.py` (or `tests/suites/test_{mod_id}_lean_parity.py`)\n"
     )
@@ -632,7 +632,7 @@ def build_roadmap_board_html() -> str:
                 f"## 4-Role Contribution Checklist (Unpaid MIT Open Source)\n"
                 f"- [ ] **1. Domain Vectors (No Code):** Submit 3+ official worked examples in `vectors/suites/<module>.json`\n"
                 f"- [ ] **2. Fact Pin (JSON):** Lock official rate/threshold schedule SHA-256 in `facts/pins/<module>.json`\n"
-                f"- [ ] **3. Python Dev:** Implement integer-cent evaluator in `server/rules/<module>.py` + `tests/suites/test_<module>.py` boundary sweeps\n"
+                f"- [ ] **3. Python Dev:** Implement integer-cent evaluator in `hk_rules_mcp/rules/<module>.py` + `tests/suites/test_<module>.py` boundary sweeps\n"
                 f"- [ ] **4. Lean 4 Prover:** Formalize monotonicity theorem in `HKRules/Rules/` + parity test\n"
             )
             claim_url = f"{repo_url}/issues/new?title={quote(claim_title, safe='')}&body={quote(claim_body, safe='')}"

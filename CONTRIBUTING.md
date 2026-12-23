@@ -10,8 +10,8 @@ Welcome! If you know how a Hong Kong ordinance, tax deduction, regulatory thresh
 | :--- | :--- | :---: | :---: |
 | **1. Worked Test Vectors** | `vectors/suites/<slug>.json` (`3+` worked examples) | No | ~5 min |
 | **2. Clean-Room Fact Pin** | `facts/<slug>.json` + `SHA-256` pin in `facts/pins/<slug>.json` | No | ~10 min |
-| **3. Python Rule Plugin (`Tier 1 / 2`)** | `server/rules/<slug>.py` + `tests/suites/test_<slug>.py` (+ fact pin & vectors) | No (`--fast`) | ~15 min |
-| **4. Lean `4.36.0` Proof (`Tier 3`)** | `HKRules/Rules/.../*.lean` (with `cliCommands`) + `server/lean_kinds/<module>.json` + parity test | Yes | ~30 min |
+| **3. Python Rule Plugin (`Tier 1 / 2`)** | `hk_rules_mcp/rules/<slug>.py` + `tests/suites/test_<slug>.py` (+ fact pin & vectors) | No (`--fast`) | ~15 min |
+| **4. Lean `4.36.0` Proof (`Tier 3`)** | `HKRules/Rules/.../*.lean` (with `cliCommands`) + `hk_rules_mcp/lean_kinds/<module>.json` + parity test | Yes | ~30 min |
 
 ## Before You Start
 
@@ -25,11 +25,11 @@ Welcome! If you know how a Hong Kong ordinance, tax deduction, regulatory thresh
    bash scripts/check.sh --fast
    ```
    *(Seeing skipped Lean parity tests during `bash scripts/check.sh --fast` is normal — CI runs the full Lean `4.36.0` kernel automatically on your PR.)*
-3. **Merge conflicts caused by merge order**: If your PR is marked *Ready for review* and falls behind `main` only because other PRs merged first, a maintainer may merge `main` into your branch (when *Allow edits by maintainers* is enabled) to resolve purely mechanical conflicts — for example entries in `roadmap.json`. New Lean 4 proof modules use drop-in Lake globs, auto-generated `.lake/build/ChecksGen.lean` / `HKRulesRegistry.lean`, and per-module `server/lean_kinds/<module>.json` fragments so parallel proof PRs do not collide. Maintainers use a merge commit (never a rebase or force-push), run the full `bash scripts/check.sh`, and comment on the PR right away, so please `git pull` before pushing again. Draft PRs and conflicts that touch your logic are always left to you.
+3. **Merge conflicts caused by merge order**: If your PR is marked *Ready for review* and falls behind `main` only because other PRs merged first, a maintainer may merge `main` into your branch (when *Allow edits by maintainers* is enabled) to resolve purely mechanical conflicts — for example entries in `roadmap.json`. New Lean 4 proof modules use drop-in Lake globs, auto-generated `.lake/build/ChecksGen.lean` / `HKRulesRegistry.lean`, and per-module `hk_rules_mcp/lean_kinds/<module>.json` fragments so parallel proof PRs do not collide. Maintainers use a merge commit (never a rebase or force-push), run the full `bash scripts/check.sh`, and comment on the PR right away, so please `git pull` before pushing again. Draft PRs and conflicts that touch your logic are always left to you.
 
 ## 10-Minute Python Plugin Quickstart (4 Conflict-Free Files)
 
-New rules use auto-discovered modular files so parallel contributor PRs never collide on `server/mcp_server.py`, `facts/lock.json`, `vectors/official_test_vectors.json`, or `tests/test_mcp_e2e.py`:
+New rules use auto-discovered modular files so parallel contributor PRs never collide on `hk_rules_mcp/mcp_server.py`, `facts/lock.json`, `vectors/official_test_vectors.json`, or `tests/test_mcp_e2e.py`:
 
 ### 1. Clean-Room Schedule & SHA-256 Pin (`facts/<slug>.json` + `facts/pins/<slug>.json`)
 
@@ -47,16 +47,16 @@ Extract **bare numerical rates, thresholds, ratios, and `YYYY-MM-DD` effective d
 
 If the figures stop on a published date or are revised on a regular review date (for example a fee table that runs to 31 March, or limits reviewed every 1 April), also pin `"covered_until": "YYYY-MM-DD"` (the last date the figures cover) and `"coverage_kind"` (`"finite_published_table"` or `"annual_review"`) in `facts/<slug>.json`. `"annual_review"` also covers pinned annual verification horizons when no embedded dated table row list is stored. Leave both out for structural statutes with neither a review calendar nor a verification horizon. If your evaluator accepts dates before the figures start instead of rejecting them, pin `"covered_from"` (the first date they cover) as well.
 
-### 2. Modular Rule Evaluator (`server/rules/<slug>.py`)
+### 2. Modular Rule Evaluator (`hk_rules_mcp/rules/<slug>.py`)
 
-Export `TOOLS`, `HANDLERS`, optional `PACK` (`"statutes"`, `"funds"`, `"securities"`, or `"accounting"`), and optional `STATUTORY_CUTOFFS`. Use exact integer cents (`HK$1 = 100`) and the strict validators from `server.rules`:
+Export `TOOLS`, `HANDLERS`, optional `PACK` (`"statutes"`, `"funds"`, `"securities"`, or `"accounting"`), and optional `STATUTORY_CUTOFFS`. Use exact integer cents (`HK$1 = 100`) and the strict validators from `hk_rules_mcp.rules`:
 
 > **Signature heads-up:** `req_int`, `req_bool` (`default=...` required), and `req_enum` take `arguments` first, whereas `req_iso_date(arguments.get("field"), "field")` takes the raw field value directly.
 
 ```python
 from __future__ import annotations
 from typing import Any
-from server.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_int, req_iso_date
+from hk_rules_mcp.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_int, req_iso_date
 
 PACK = "statutes"
 STATUTORY_CUTOFFS = {"my_rule_cutoff": "2026-04-01"}
@@ -98,7 +98,7 @@ def handle_hk_example_eval(arguments: dict[str, Any]) -> dict[str, Any]:
 HANDLERS = {"hk_example_eval": handle_hk_example_eval}
 ```
 
-If `facts/<slug>.json` pins `covered_until`, pass the receipt through `apply_schedule_coverage_guard` (also from `server.rules`) before returning it: `return apply_schedule_coverage_guard(res, fact_file="facts/<slug>.json", governing_date=eff_date, schedule_label="...")`. Past `covered_until` it keeps the latest pinned figures, adds `schedule_coverage_complete: false` and `schedule_coverage_warning`, and steps `verification_tier` down to `tier1_official_vectors`. Dates before a pinned `covered_from` are treated the same way.
+If `facts/<slug>.json` pins `covered_until`, pass the receipt through `apply_schedule_coverage_guard` (also from `hk_rules_mcp.rules`) before returning it: `return apply_schedule_coverage_guard(res, fact_file="facts/<slug>.json", governing_date=eff_date, schedule_label="...")`. Past `covered_until` it keeps the latest pinned figures, adds `schedule_coverage_complete: false` and `schedule_coverage_warning`, and steps `verification_tier` down to `tier1_official_vectors`. Dates before a pinned `covered_from` are treated the same way.
 
 ### 3. Worked Vector Suite (`vectors/suites/<slug>.json`)
 
@@ -124,7 +124,7 @@ Sweep `threshold - 1`, `threshold`, and `threshold + 1` to qualify for `"tier2_b
 
 ```python
 from fastapi.testclient import TestClient
-from server.mcp_server import RATE_LIMITER, app
+from hk_rules_mcp.mcp_server import RATE_LIMITER, app
 
 
 def test_example_http_422_guards() -> None:
@@ -139,11 +139,11 @@ def test_example_http_422_guards() -> None:
 
 ## Five Precision Checks That Save Review Round-Trips
 
-1. **Zero Floats Anywhere**: `float` literals (`0.05`) and `float()` casts are AST-banned across `server/engine.py`, `server/rules/**/*.py`, and `HKRules/**/*.lean`. Use integer cents (`1 HKD = 100`), integer hour tenths (`17.5h = 175`), and exact statutory time units (`term_months > 60`, not coarse years).
+1. **Zero Floats Anywhere**: `float` literals (`0.05`) and `float()` casts are AST-banned across `hk_rules_mcp/engine.py`, `hk_rules_mcp/rules/**/*.py`, and `HKRules/**/*.lean`. Use integer cents (`1 HKD = 100`), integer hour tenths (`17.5h = 175`), and exact statutory time units (`term_months > 60`, not coarse years).
 2. **Exact Statutory Rounding & Cap Scope**: Match the ordinance's exact rounding (e.g., Cap. 117 rounds **up** to `HK$1`, whereas percentage levies may truncate or round half-up) and check per-person caps (`sum(min(x, cap) ...)`, e.g., VHIS) vs. shared pooled caps (`min(a + b, cap)`, e.g., `QDAP + TVC` `HK$60,000`).
 3. **Never Overwrite Historical Regimes**: Route statutory amendments explicitly by `YYYY-MM-DD` effective dates (`2024-10-01` DPS, `2025-05-01` MPF offset, `2026-01-18` `"468"`, `2026-02-26` Stamp Duty).
-4. **Strict Validation & Array Bounds**: Never use raw `int()`, `bool()`, or `str()` on JSON inputs (`isinstance(True, int)` is `True` in Python). Use `req_*` in plugins (`_req_*` only when editing core tools in `server/mcp_server.py`), cap every array (`maxItems` + `len(items) <= MAX_*`), and never `import subprocess` in `server/`.
-5. **Honest `verification_tier` & Tier 3 Lean `4.36.0` Parity**: Report `"tier1_official_vectors"` or `"tier2_boundary_swept"` unless every active parameter path is proved in pure Lean `4.36.0` (zero `Mathlib`, zero `sorry` / `admit` / `axiom` / `native_decide` / `Float`), auto-discovered via `lakefile.toml` globs and audited via `.lake/build/ChecksGen.lean`, classified in its own `server/lean_kinds/<module>.json` fragment via `python3 scripts/lean_audit.py --write-kinds`, exporting `def cliCommands` (auto-registered in `HKRulesRegistry`), and parity-tested in `tests/suites/test_<slug>_lean_parity.py` (or `tests/test_lean_parity.py` for core rules) via `bash scripts/check.sh`. Step `verification_tier` down dynamically whenever unproved optional parameters are active.
+4. **Strict Validation & Array Bounds**: Never use raw `int()`, `bool()`, or `str()` on JSON inputs (`isinstance(True, int)` is `True` in Python). Use `req_*` in plugins (`_req_*` only when editing core tools in `hk_rules_mcp/mcp_server.py`), cap every array (`maxItems` + `len(items) <= MAX_*`), and never `import subprocess` in `hk_rules_mcp/`.
+5. **Honest `verification_tier` & Tier 3 Lean `4.36.0` Parity**: Report `"tier1_official_vectors"` or `"tier2_boundary_swept"` unless every active parameter path is proved in pure Lean `4.36.0` (zero `Mathlib`, zero `sorry` / `admit` / `axiom` / `native_decide` / `Float`), auto-discovered via `lakefile.toml` globs and audited via `.lake/build/ChecksGen.lean`, classified in its own `hk_rules_mcp/lean_kinds/<module>.json` fragment via `python3 scripts/lean_audit.py --write-kinds`, exporting `def cliCommands` (auto-registered in `HKRulesRegistry`), and parity-tested in `tests/suites/test_<slug>_lean_parity.py` (or `tests/test_lean_parity.py` for core rules) via `bash scripts/check.sh`. Step `verification_tier` down dynamically whenever unproved optional parameters are active.
 
 *(Feature PRs never need manual `docs/` edits — `scripts/check.sh` runs `python3 scripts/emit_pages.py --check` in memory, and `.github/workflows/deploy-pages.yml` deploys GitHub Pages automatically after merge to `main`.)*
 
@@ -161,7 +161,7 @@ By submitting a contribution, you confirm your work is clean-room authored per [
 - **Automated Cloud Run Deploys on `main` (`.github/workflows/deploy-cloudrun-hk.yml`)**:
   Configure **all four** required GitHub repository variables — `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`, and `GCP_RUNTIME_SA` (plus optional `HK_RULES_PUBLIC_URL`) — so merges to `main` deploy automatically via GitHub OIDC.
 - **Tagged Releases to PyPI & Official MCP Registry (`.github/workflows/release.yml`)**:
-  Keep version strings synchronized across all 4 locations (`pyproject.toml`, `server/__init__.py:__version__`, and both `version` fields in `server.json`, while preserving `<!-- mcp-name: io.github.DUCKJAIII/hk-rules-mcp -->` in `README.md`), then push a `v*` tag:
+  Keep version strings synchronized across all 4 locations (`pyproject.toml`, `hk_rules_mcp/__init__.py:__version__`, and both `version` fields in `server.json`, while preserving `<!-- mcp-name: io.github.DUCKJAIII/hk-rules-mcp -->` in `README.md`), then push a `v*` tag:
   ```bash
   git tag v0.1.0 && git push origin v0.1.0
   # Or validate & publish server.json manually:

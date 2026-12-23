@@ -7,8 +7,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from server.mcp_server import KNOWN_TOOL_NAMES, RATE_LIMITER, TELEMETRY, app, execute_tool
-from server.rules.demand_index import CANDIDATE_SLUGS_BY_CHAPTER
+from hk_rules_mcp.mcp_server import KNOWN_TOOL_NAMES, RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.rules.demand_index import CANDIDATE_SLUGS_BY_CHAPTER
 
 
 def test_demand_index_catalog_matches_roadmap_and_no_known_collisions() -> None:

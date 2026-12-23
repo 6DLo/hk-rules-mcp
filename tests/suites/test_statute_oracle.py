@@ -21,7 +21,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from server.mcp_server import TOOLS, execute_tool  # noqa: E402
+from hk_rules_mcp.mcp_server import TOOLS, execute_tool  # noqa: E402
 
 ORACLE_DIR = REPO_ROOT / "vectors" / "statute_oracle"
 OFFICIAL_URL_PREFIXES = (

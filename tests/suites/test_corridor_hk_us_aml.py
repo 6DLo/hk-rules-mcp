@@ -8,7 +8,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from server.mcp_server import RATE_LIMITER, app, execute_tool
+from hk_rules_mcp.mcp_server import RATE_LIMITER, app, execute_tool
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 VECTORS_PATH = REPO_ROOT / "vectors" / "suites" / "corridor_hk_us_aml.json"
@@ -401,7 +401,7 @@ def test_corridor_un_gazetted_control_only_ofac_no_nexus_and_retention_over_10y(
     assert ret_12y["retention_gap_years"] == 0
 
     # Explicit null accepted for all 4 US bps arrays when hk.equity_holders_bps is empty
-    from server.rules.corridor_hk_us_aml import TOOLS
+    from hk_rules_mcp.rules.corridor_hk_us_aml import TOOLS
 
     us_props = TOOLS[0]["inputSchema"]["properties"]["us"]["properties"]
     for field in (

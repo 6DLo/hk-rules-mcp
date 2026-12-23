@@ -19,9 +19,9 @@ from typing import Any
 
 import pytest
 
-from server.lean_theorem_kinds import GENERAL_PROPERTY, LEAN_THEOREM_KINDS
-from server.mcp_server import execute_tool
-from server.rules.cap112_rd_patent_box import (
+from hk_rules_mcp.lean_theorem_kinds import GENERAL_PROPERTY, LEAN_THEOREM_KINDS
+from hk_rules_mcp.mcp_server import execute_tool
+from hk_rules_mcp.rules.cap112_rd_patent_box import (
     ENTITY_TYPES,
     IP_ASSET_TYPES,
     LEAN_THEOREMS,

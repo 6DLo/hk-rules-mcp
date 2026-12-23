@@ -10,14 +10,14 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 import pytest
 
-from server.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from server.rules.cap619_competition_sme_gates import eval_cap619_competition
+from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.rules.cap619_competition_sme_gates import eval_cap619_competition
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VECTORS_PATH = REPO_ROOT / "vectors" / "suites" / "cap619_competition_sme_gates.json"
 FACTS_PATH = REPO_ROOT / "facts" / "cap619_competition_sme_gates.json"
 PIN_PATH = REPO_ROOT / "facts" / "pins" / "cap619_competition_sme_gates.json"
-RULE_PATH = REPO_ROOT / "server" / "rules" / "cap619_competition_sme_gates.py"
+RULE_PATH = REPO_ROOT / "hk_rules_mcp" / "rules" / "cap619_competition_sme_gates.py"
 
 
 def test_cap619_clean_room_synthetic_vectors() -> None:

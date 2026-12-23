@@ -3,7 +3,7 @@
   Clean-room formalization of Hong Kong Anti-Money Laundering and Counter-Terrorist
   Financing Ordinance (Cap. 615) Schedule 2 CDD, Strict >25% UBO, Wire and VA Transfer
   Information, 2023-06-01 Former-PEP & Digital-ID Cutoffs, 5-Year Record-Keeping Floor,
-  and Enacted Part 5B VATP Licensing Gates (mirroring `server/rules/cap615_amlo_cdd_gates.py`).
+  and Enacted Part 5B VATP Licensing Gates (mirroring `hk_rules_mcp/rules/cap615_amlo_cdd_gates.py`).
 -/
 
 import HKRules.Kernel.Money

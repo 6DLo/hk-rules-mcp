@@ -10,14 +10,14 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 import pytest
 
-from server.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from server.rules.cap112_rd_patent_box import IP_ASSET_TYPES, eval_rd_patent_box
+from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.rules.cap112_rd_patent_box import IP_ASSET_TYPES, eval_rd_patent_box
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VECTORS_PATH = REPO_ROOT / "vectors" / "suites" / "cap112_rd_patent_box.json"
 FACT_PATH = REPO_ROOT / "facts" / "cap112_rd_patent_box.json"
 PIN_PATH = REPO_ROOT / "facts" / "pins" / "cap112_rd_patent_box.json"
-RULE_PATH = REPO_ROOT / "server" / "rules" / "cap112_rd_patent_box.py"
+RULE_PATH = REPO_ROOT / "hk_rules_mcp" / "rules" / "cap112_rd_patent_box.py"
 FORBIDDEN_MARKERS = (
     "all rights reserved",
     "reproduced with permission",

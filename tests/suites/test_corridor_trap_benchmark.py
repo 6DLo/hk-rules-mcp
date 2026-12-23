@@ -21,7 +21,7 @@ from benchmarks.run_corridor_trap_benchmark import (  # noqa: E402
     verify_ground_truth,
 )
 from benchmarks.run_trap_benchmark import load_jsonl_responses, validate_remote_url  # noqa: E402
-from server.mcp_server import execute_tool  # noqa: E402
+from hk_rules_mcp.mcp_server import execute_tool  # noqa: E402
 
 
 def test_corridor_20_prompt_ground_truth_and_lean_claim_audit_reconciliation() -> None:

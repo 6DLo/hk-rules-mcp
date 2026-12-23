@@ -20,7 +20,7 @@ open HKRules.Kernel.Money
 open HKRules.Kernel.Json
 open HKRules.Rules.IRD.Tax2026
 
-/-- Canonical rule identifier matching `eval_property_tax` in `server/engine.py`. -/
+/-- Canonical rule identifier matching `eval_property_tax` in `hk_rules_mcp/engine.py`. -/
 def propertyTaxRuleId : String := "ird.property_tax.vs_pa_2026"
 
 /-- Verification tier emitted by the Lean 4 proved engine. -/
@@ -78,7 +78,7 @@ inductive PropertyTaxElection where
   | separateAssessments
   deriving Repr, DecidableEq
 
-/-- Canonical wire slug matching `eval_property_tax` in `server/engine.py`. -/
+/-- Canonical wire slug matching `eval_property_tax` in `hk_rules_mcp/engine.py`. -/
 def PropertyTaxElection.toSlug : PropertyTaxElection → String
   | .personalAssessment => "personal_assessment"
   | .separateAssessments => "separate_assessments"
@@ -100,7 +100,7 @@ def resolvePersonalAllowancesCents (inp : PropertyTaxInput) : Cents :=
   | some a => a
   | none => inp.yearOfAssessment.defaultBasicAllowanceCents
 
-/-- Result record mirroring `eval_property_tax` in `server/engine.py`. -/
+/-- Result record mirroring `eval_property_tax` in `hk_rules_mcp/engine.py`. -/
 structure PropertyTaxResult where
   ruleId : String
   verificationTier : String
@@ -182,7 +182,7 @@ def evalPropertyTaxStaleWeightWarning
 
 /--
   Evaluate Cap. 112 s.5 & s.5B standalone Property Tax + separate Salaries Tax vs.
-  Part 7 s.42(1) Personal Assessment election, mirroring `eval_property_tax` in `server/engine.py`.
+  Part 7 s.42(1) Personal Assessment election, mirroring `eval_property_tax` in `hk_rules_mcp/engine.py`.
   Both totals are after the one-off reduction, so the recommendation compares final tax.
 -/
 def evalPropertyTax (inp : PropertyTaxInput) : PropertyTaxResult :=

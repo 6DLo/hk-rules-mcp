@@ -25,7 +25,7 @@ open HKRules.Kernel.Money
 open HKRules.Kernel.EffectiveDate
 open HKRules.Kernel.Json
 
-/-- Canonical rule identifier matching `eval_hkmtt_pillar2` in `server/rules/cap112_beps_hkmtt_2025.py`. -/
+/-- Canonical rule identifier matching `eval_hkmtt_pillar2` in `hk_rules_mcp/rules/cap112_beps_hkmtt_2025.py`. -/
 def hkmttRuleId : String := "ird.cap112.part4aa_hkmtt_pillar2"
 
 /-- Verification tier emitted by the Lean 4 kernel-verified evaluator. -/

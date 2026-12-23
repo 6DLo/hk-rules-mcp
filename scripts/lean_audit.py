@@ -8,8 +8,8 @@ Static checks (no Lean toolchain needed, run by `scripts/check.sh --fast`):
   --checks              Verify `>= 30` discovered public theorems, zero duplicate theorem FQNames,
                         zero duplicate CLI subcommand names across `coreCommands` and plugin
                         `cliCommands`, and that every `"HKRules.*"` theorem referenced in
-                        `HKRules/**/*.lean`, `server/engine.py`, and `server/rules/*.py` exists.
-  --kinds               Require `server/lean_kinds/*.json` to match the per-module theorem
+                        `HKRules/**/*.lean`, `hk_rules_mcp/engine.py`, and `hk_rules_mcp/rules/*.py` exists.
+  --kinds               Require `hk_rules_mcp/lean_kinds/*.json` to match the per-module theorem
                         classification derived from the Lean source (regenerate with `--write-kinds`).
 
 Generators:
@@ -35,7 +35,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 HKRULES_DIR = REPO_ROOT / "HKRules"
 RULES_DIR = HKRULES_DIR / "Rules"
 MAIN_PATH = HKRULES_DIR / "Main.lean"
-KINDS_DIR = REPO_ROOT / "server" / "lean_kinds"
+KINDS_DIR = REPO_ROOT / "hk_rules_mcp" / "lean_kinds"
 CHECKS_GEN_PATH = REPO_ROOT / ".lake" / "build" / "ChecksGen.lean"
 REGISTRY_GEN_PATH = REPO_ROOT / ".lake" / "build" / "gen" / "HKRulesRegistry.lean"
 
@@ -347,7 +347,7 @@ def write_kind_fragments(
     paths: list[Path] | None = None,
     root: Path = REPO_ROOT,
 ) -> tuple[list[str], list[str]]:
-    """Generate/update `server/lean_kinds/*.json` fragments and remove stale files."""
+    """Generate/update `hk_rules_mcp/lean_kinds/*.json` fragments and remove stale files."""
     expected = expected_kind_fragments(paths, root)
     kinds_dir.mkdir(parents=True, exist_ok=True)
     written: list[str] = []
@@ -368,48 +368,48 @@ def check_kind_fragments(
     paths: list[Path] | None = None,
     root: Path = REPO_ROOT,
 ) -> list[str]:
-    """Validate `server/lean_kinds/*.json` matches derived per-module theorem kinds exactly."""
+    """Validate `hk_rules_mcp/lean_kinds/*.json` matches derived per-module theorem kinds exactly."""
     problems: list[str] = []
     try:
         expected = expected_kind_fragments(paths, root)
     except ValueError as exc:
         return [str(exc)]
     if not kinds_dir.is_dir():
-        return ["server/lean_kinds/ is missing: run `python3 scripts/lean_audit.py --write-kinds`"]
+        return ["hk_rules_mcp/lean_kinds/ is missing: run `python3 scripts/lean_audit.py --write-kinds`"]
     existing_files = {p.name: p for p in sorted(kinds_dir.glob("*.json"))}
     seen_in: dict[str, str] = {}
     for frag_name, frag_path in sorted(existing_files.items()):
         try:
             data = json.loads(frag_path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
-            problems.append(f"server/lean_kinds/{frag_name}: invalid JSON ({exc})")
+            problems.append(f"hk_rules_mcp/lean_kinds/{frag_name}: invalid JSON ({exc})")
             continue
         if not isinstance(data, dict):
-            problems.append(f"server/lean_kinds/{frag_name}: expected JSON object")
+            problems.append(f"hk_rules_mcp/lean_kinds/{frag_name}: expected JSON object")
             continue
         for name, kind in data.items():
             if kind not in VALID_KINDS:
-                problems.append(f"server/lean_kinds/{frag_name}: invalid kind {kind!r} for {name!r}")
+                problems.append(f"hk_rules_mcp/lean_kinds/{frag_name}: invalid kind {kind!r} for {name!r}")
             if name in seen_in:
                 problems.append(
-                    f"duplicate theorem kind `{name}` across server/lean_kinds/{seen_in[name]} and server/lean_kinds/{frag_name}"
+                    f"duplicate theorem kind `{name}` across hk_rules_mcp/lean_kinds/{seen_in[name]} and hk_rules_mcp/lean_kinds/{frag_name}"
                 )
             else:
                 seen_in[name] = frag_name
         if frag_name not in expected:
             problems.append(
-                f"server/lean_kinds/{frag_name}: stale fragment file (run `python3 scripts/lean_audit.py --write-kinds`)"
+                f"hk_rules_mcp/lean_kinds/{frag_name}: stale fragment file (run `python3 scripts/lean_audit.py --write-kinds`)"
             )
             continue
         want_text = _render_fragment_json(expected[frag_name])
         actual_text = frag_path.read_text(encoding="utf-8")
         if actual_text != want_text:
             problems.append(
-                f"server/lean_kinds/{frag_name} is out of date: run `python3 scripts/lean_audit.py --write-kinds`"
+                f"hk_rules_mcp/lean_kinds/{frag_name} is out of date: run `python3 scripts/lean_audit.py --write-kinds`"
             )
     for frag_name in sorted(set(expected) - set(existing_files)):
         problems.append(
-            f"server/lean_kinds/{frag_name} is missing: run `python3 scripts/lean_audit.py --write-kinds`"
+            f"hk_rules_mcp/lean_kinds/{frag_name} is missing: run `python3 scripts/lean_audit.py --write-kinds`"
         )
     return problems
 
@@ -713,10 +713,10 @@ def _referenced_theorems(root: Path = REPO_ROOT) -> set[str]:
     hk_dir = root / "HKRules"
     if hk_dir.is_dir():
         targets.extend(sorted(hk_dir.rglob("*.lean")))
-    engine_path = root / "server" / "engine.py"
+    engine_path = root / "hk_rules_mcp" / "engine.py"
     if engine_path.is_file():
         targets.append(engine_path)
-    rules_py_dir = root / "server" / "rules"
+    rules_py_dir = root / "hk_rules_mcp" / "rules"
     if rules_py_dir.is_dir():
         targets.extend(sorted(rules_py_dir.glob("*.py")))
     refs: set[str] = set()
@@ -790,7 +790,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.write_kinds:
         written, removed = write_kind_fragments()
-        print(f"WROTE: {len(written)} updated, {len(removed)} removed in server/lean_kinds/")
+        print(f"WROTE: {len(written)} updated, {len(removed)} removed in hk_rules_mcp/lean_kinds/")
 
     problems: list[str] = []
     if args.source:

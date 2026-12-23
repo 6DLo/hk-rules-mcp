@@ -223,7 +223,7 @@ def collect_backlog_specs(roadmap: dict[str, Any], overlay: dict[str, Any] | Non
                 f"### Proposed Inputs, Receipt Fields & Worked Vectors\n\n"
                 f"- **Scope Summary:** {m['summary_en']}\n"
                 f"- [ ] Pin clean-room numerical schedule parameters (`SHA-256` + byte length, zero verbatim upstream prose) in `facts/{mod_id}.json` and `facts/pins/{mod_id}.json`\n"
-                f"- [ ] Implement exact integer-cent evaluator (`0` floats, strict `req_*` validators from `server.rules`) in `server/rules/{mod_id}.py`\n"
+                f"- [ ] Implement exact integer-cent evaluator (`0` floats, strict `req_*` validators from `hk_rules_mcp.rules`) in `hk_rules_mcp/rules/{mod_id}.py`\n"
                 f"- [ ] Add `3+` worked vectors in `vectors/suites/{mod_id}.json` and boundary-sweep + HTTP `422` tests in `tests/suites/test_{mod_id}.py`\n"
                 f"- [ ] Verify `bash scripts/check.sh --fast` passes locally\n"
             )
@@ -267,7 +267,7 @@ def collect_backlog_specs(roadmap: dict[str, Any], overlay: dict[str, Any] | Non
                 f"### Target Constructive Theorems (Auto-Audited via `.lake/build/ChecksGen.lean`)\n\n"
                 f"- [ ] Formalize pure `Lean 4.36.0` kernel definitions and decision rules under `HKRules/Rules/` (`0` `Mathlib`, `0` `Float`; auto-discovered by Lake globs and `.lake/build/ChecksGen.lean`)\n"
                 f"- [ ] Prove constructive monotonicity, ceiling-bound, conservation, or effective-date routing theorems (automatically audited via `#print axioms` in `.lake/build/ChecksGen.lean`)\n"
-                f"- [ ] Generate the per-module fragment `server/lean_kinds/<module>.json` via `python3 scripts/lean_audit.py --write-kinds`\n\n"
+                f"- [ ] Generate the per-module fragment `hk_rules_mcp/lean_kinds/<module>.json` via `python3 scripts/lean_audit.py --write-kinds`\n\n"
                 f"### CLI Subcommand & Differential Parity Sweep (`tests/test_lean_parity.py`)\n\n"
                 f"- [ ] Export `def cliCommands` in the rule module (auto-registered in `HKRulesRegistry`) matching `{target_tool}` integer inputs and receipt fields\n"
                 f"- [ ] Add Python-vs-Lean differential parity sweeps against `.lake/build/bin/hk-rules` in `tests/suites/test_{mod_id}_lean_parity.py` (or `tests/test_lean_parity.py`) and verify full `bash scripts/check.sh`\n"

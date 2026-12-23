@@ -31,7 +31,7 @@ def ValidYMD (d : YMD) : Prop :=
 
 /--
   Add `months` calendar months to `d` with Gregorian month-end clamping
-  (mirroring `_add_calendar_months_clamped` in `server/engine.py`).
+  (mirroring `_add_calendar_months_clamped` in `hk_rules_mcp/engine.py`).
 -/
 def addCalendarMonthsClamped (d : YMD) (months : Nat) : YMD :=
   let month0 := (d.month - 1) + months
@@ -87,7 +87,7 @@ structure AgmInput where
   isDormant : Bool := false
   deriving Repr, DecidableEq
 
-/-- Structured result mirroring `eval_cap622_agm` in `server/engine.py`. -/
+/-- Structured result mirroring `eval_cap622_agm` in `hk_rules_mcp/engine.py`. -/
 structure AgmResult where
   prescribedMonths : Nat
   firstArpOver12m : Bool
@@ -101,7 +101,7 @@ structure AgmResult where
   staleWeightWarning : Option String
   deriving Repr, DecidableEq
 
-/-- Validate domain invariants matching `eval_cap622_agm` in `server/engine.py`. -/
+/-- Validate domain invariants matching `eval_cap622_agm` in `hk_rules_mcp/engine.py`. -/
 def validateAgmInput (inp : AgmInput) : Except String Unit := do
   if inp.isDormant && inp.companyCategory != .«private» then
     .error "Only private companies qualify for dormant status under Cap. 622 s.5."
@@ -119,7 +119,7 @@ def validateAgmInput (inp : AgmInput) : Except String Unit := do
 
 /--
   Pure kernel evaluator for Cap. 622 s.610 AGM & s.431 financial-statement laying deadlines,
-  mirroring `eval_cap622_agm` in `server/engine.py`.
+  mirroring `eval_cap622_agm` in `hk_rules_mcp/engine.py`.
 -/
 def evalCap622Agm (inp : AgmInput) : AgmResult :=
   let pMonths := prescribedMonths inp.companyCategory inp.isSubsidiaryOfPublicCompany

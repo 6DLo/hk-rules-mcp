@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from server.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -33,7 +33,7 @@ def _iter_json_strings(node: object) -> list[str]:
 
 
 def test_sfc_takeovers_r26_zero_float_ast_pin_integrity_and_vector_suite() -> None:
-    rule_py = REPO_ROOT / "server" / "rules" / "sfc_takeovers_r26.py"
+    rule_py = REPO_ROOT / "hk_rules_mcp" / "rules" / "sfc_takeovers_r26.py"
     tree = ast.parse(rule_py.read_text(encoding="utf-8"), filename=str(rule_py))
     float_constants = [
         node for node in ast.walk(tree) if isinstance(node, ast.Constant) and isinstance(node.value, float)

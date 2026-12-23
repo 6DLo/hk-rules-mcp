@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from server.mcp_server import RATE_LIMITER, app, execute_tool
+from hk_rules_mcp.mcp_server import RATE_LIMITER, app, execute_tool
 
 
 def test_cap310_all_four_windows_main_and_branch() -> None:

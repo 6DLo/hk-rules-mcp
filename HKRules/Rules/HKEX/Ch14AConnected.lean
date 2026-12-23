@@ -23,7 +23,7 @@ open HKRules.Kernel.Money
 open HKRules.Kernel.EffectiveDate
 open HKRules.Kernel.Json
 
-/-- Canonical rule identifier matching `server/rules/hkex_ch14a_connected.py`. -/
+/-- Canonical rule identifier matching `hk_rules_mcp/rules/hkex_ch14a_connected.py`. -/
 def ch14aRuleId : String := "hkex.mb_ch14a.connected_de_minimis"
 
 /-- Canonical Tier 3 verification label emitted in Proof-Carrying JSON receipts. -/

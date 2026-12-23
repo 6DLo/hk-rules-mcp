@@ -5,13 +5,15 @@ on:
     branches:
       - main
     paths:
-      - "server/**"
+      - "hk_rules_mcp/**"
       - "facts/**"
       - "Dockerfile"
+      - ".dockerignore"
       - "requirements.lock"
       - "requirements-dev.lock"
       - "pyproject.toml"
       - "server.json"
+      - "roadmap.json"
       - ".github/workflows/deploy-cloudrun-hk.yml"
   workflow_dispatch:
 

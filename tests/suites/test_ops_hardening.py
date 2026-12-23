@@ -146,7 +146,7 @@ def test_setup_rejects_symlinked_packaging_inputs(tmp_path: Path) -> None:
     staging.mkdir()
     for fname in ("setup.py", "pyproject.toml", "README.md", "LICENSE", "MANIFEST.in", "server.json", "roadmap.json"):
         shutil.copy2(REPO_ROOT / fname, staging / fname)
-    shutil.copytree(REPO_ROOT / "server", staging / "server", ignore=shutil.ignore_patterns("__pycache__", "_data"))
+    shutil.copytree(REPO_ROOT / "hk_rules_mcp", staging / "hk_rules_mcp", ignore=shutil.ignore_patterns("__pycache__", "_data"))
     real_facts = staging / "real_facts"
     shutil.copytree(REPO_ROOT / "facts", real_facts)
 

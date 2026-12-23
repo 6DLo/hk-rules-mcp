@@ -2,7 +2,7 @@
   HKRules.Rules.ImmD.NewCies2026
   Clean-room formalization of Hong Kong New Capital Investment Entrant Scheme (New CIES)
   2024-2026 Portfolio, Real-Estate Sub-Caps & Cap. 112 Schedule 16E FIHV Gates
-  (mirroring `server/rules/new_cies_2026.py` and `facts/new_cies_2026.json`):
+  (mirroring `hk_rules_mcp/rules/new_cies_2026.py` and `facts/new_cies_2026.json`):
   - Five statutory effective-date regimes from 2024-03-01 through 2026-03-01+:
     * `2024-03-01_launch` (2024-03-01..2024-10-15): 24-month HK$30M own net-asset gate,
       residential real estate excluded, HK$10M non-residential aggregate real-estate cap,
@@ -32,7 +32,7 @@ open HKRules.Kernel.Money
 open HKRules.Kernel.EffectiveDate
 open HKRules.Kernel.Json
 
-/-- Canonical rule identifier matching `RULE_ID` in `server/rules/new_cies_2026.py`. -/
+/-- Canonical rule identifier matching `RULE_ID` in `hk_rules_mcp/rules/new_cies_2026.py`. -/
 def newCiesRuleId : String :=
   "investhk.new_cies.portfolio_gates"
 
@@ -64,7 +64,7 @@ def cutoffRes30mRe15m2025_09_17Key : Nat :=
 def cutoffFihvZeroAge2026_03_01Key : Nat :=
   20260301
 
-/-- Upper integer sanity bound (`10^18`) matching `MAX_SAFE_INT` in `server/rules/new_cies_2026.py`. -/
+/-- Upper integer sanity bound (`10^18`) matching `MAX_SAFE_INT` in `hk_rules_mcp/rules/new_cies_2026.py`. -/
 def maxSafeInt : Nat :=
   1_000_000_000_000_000_000
 
@@ -218,7 +218,7 @@ def regimeConfig : NewCiesRegime → RegimeConfig
       minFihvIncorporationMonths := some 0
     }
 
-/-- Structured input mirroring `eval_new_cies` in `server/rules/new_cies_2026.py`. -/
+/-- Structured input mirroring `eval_new_cies` in `hk_rules_mcp/rules/new_cies_2026.py`. -/
 structure NewCiesInput where
   appDate : YMD
   ownNetAssetsCents : Cents
@@ -236,7 +236,7 @@ structure NewCiesInput where
   fihvAnnualHkOpexCents : Cents := 0
   deriving Repr
 
-/-- Structured output receipt mirroring `eval_new_cies` in `server/rules/new_cies_2026.py`. -/
+/-- Structured output receipt mirroring `eval_new_cies` in `hk_rules_mcp/rules/new_cies_2026.py`. -/
 structure NewCiesResult where
   appDate : YMD
   holdingMode : HoldingMode
@@ -287,7 +287,7 @@ def evalHoldingVehicleGate
 
 /--
   Deterministic New CIES net-asset, investment, real-estate sub-cap, and FIHV evaluator
-  mirroring `eval_new_cies` in `server/rules/new_cies_2026.py`.
+  mirroring `eval_new_cies` in `hk_rules_mcp/rules/new_cies_2026.py`.
 -/
 def evalNewCies (inp : NewCiesInput) : NewCiesResult :=
   let reg := selectNewCiesRegime inp.appDate

@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 import pytest
 
-from server.mcp_server import RATE_LIMITER, TOOLS, app, execute_tool
+from hk_rules_mcp.mcp_server import RATE_LIMITER, TOOLS, app, execute_tool
 
 WAVE4_VALID_PAYLOADS: dict[str, dict[str, object]] = {
     "hk_sickness_parental_leave_eval": {

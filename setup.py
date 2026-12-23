@@ -10,12 +10,12 @@ from setuptools.command.build_py import build_py
 
 
 class BundleFactsBuildPy(build_py):
-    """Copy SHA-256-locked `facts/**/*.json`, `server.json`, and `roadmap.json` into `server/_data/` inside wheels."""
+    """Copy SHA-256-locked `facts/**/*.json`, `server.json`, and `roadmap.json` into `hk_rules_mcp/_data/` inside wheels."""
 
     def run(self) -> None:
         super().run()
         root = Path(__file__).resolve().parent
-        target_dir = Path(self.build_lib) / "server" / "_data"
+        target_dir = Path(self.build_lib) / "hk_rules_mcp" / "_data"
         if target_dir.exists():
             shutil.rmtree(target_dir)
 

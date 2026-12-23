@@ -30,7 +30,7 @@ from typing import Any
 
 import pytest
 
-from server.mcp_server import RATE_LIMITER, execute_tool, load_holidays
+from hk_rules_mcp.mcp_server import RATE_LIMITER, execute_tool, load_holidays
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 TIER3 = "tier3_lean4_proved"

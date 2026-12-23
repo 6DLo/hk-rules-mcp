@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from server.mcp_server import RATE_LIMITER, app, execute_tool
-from server.rules.cap116_rates import eval_property_rates
+from hk_rules_mcp.mcp_server import RATE_LIMITER, app, execute_tool
+from hk_rules_mcp.rules.cap116_rates import eval_property_rates
 
 
 def test_cap116_progressive_boundaries_and_monotonicity() -> None:

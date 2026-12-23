@@ -8,8 +8,8 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 import pytest
 
-from server.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from server.rules.cap91_legal_aid_means import FORUMS, eval_legal_aid_means
+from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.rules.cap91_legal_aid_means import FORUMS, eval_legal_aid_means
 
 VECTORS_PATH = Path(__file__).resolve().parents[2] / "vectors" / "suites" / "cap91_legal_aid_means.json"
 

@@ -7,4 +7,4 @@ __pycache__/
 *.egg-info/
 build/
 dist/
-server/_data/
+hk_rules_mcp/_data/

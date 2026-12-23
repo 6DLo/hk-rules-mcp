@@ -18,8 +18,8 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-import server  # noqa: E402
-from server.mcp_server import SERVER_INFO, cli_main, load_lock, main  # noqa: E402
+import hk_rules_mcp  # noqa: E402
+from hk_rules_mcp.mcp_server import SERVER_INFO, cli_main, load_lock, main  # noqa: E402
 
 
 def test_cli_version_and_mutually_exclusive_transport_flags(capsys: pytest.CaptureFixture[str]) -> None:
@@ -27,13 +27,13 @@ def test_cli_version_and_mutually_exclusive_transport_flags(capsys: pytest.Captu
         cli_main(["--version"])
     assert exc_cli.value.code == 0
     out_cli = capsys.readouterr().out.strip()
-    assert out_cli == f"hk-rules-mcp {server.__version__}"
-    assert SERVER_INFO["version"] == server.__version__
+    assert out_cli == f"hk-rules-mcp {hk_rules_mcp.__version__}"
+    assert SERVER_INFO["version"] == hk_rules_mcp.__version__
 
     with pytest.raises(SystemExit) as exc_mod:
         main(["--version"])
     assert exc_mod.value.code == 0
-    assert capsys.readouterr().out.strip() == f"hk-rules-mcp {server.__version__}"
+    assert capsys.readouterr().out.strip() == f"hk-rules-mcp {hk_rules_mcp.__version__}"
 
     with pytest.raises(SystemExit) as exc_conflict:
         cli_main(["--stdio", "--http"])
@@ -67,7 +67,7 @@ def test_cli_main_defaults_to_stdio_without_flags() -> None:
         + "\n"
     )
     proc = subprocess.run(
-        [sys.executable, "-c", "from server.mcp_server import cli_main; raise SystemExit(cli_main([]))"],
+        [sys.executable, "-c", "from hk_rules_mcp.mcp_server import cli_main; raise SystemExit(cli_main([]))"],
         cwd=str(REPO_ROOT),
         input=req_lines,
         text=True,
@@ -78,7 +78,7 @@ def test_cli_main_defaults_to_stdio_without_flags() -> None:
     assert proc.stderr == ""
     responses = [json.loads(ln) for ln in proc.stdout.strip().splitlines()]
     assert len(responses) == 2
-    assert responses[0]["result"]["serverInfo"] == {"name": "hk-rules-mcp", "version": server.__version__}
+    assert responses[0]["result"]["serverInfo"] == {"name": "hk-rules-mcp", "version": hk_rules_mcp.__version__}
     assert responses[1]["result"]["structuredContent"]["duty_cents"] == 575_000_000
 
 
@@ -87,7 +87,7 @@ def test_stdio_malformed_json_batch_and_non_numeric_port_env() -> None:
     for bad_port in ("", "not-a-port"):
         env["PORT"] = bad_port
         ver_proc = subprocess.run(
-            [sys.executable, "-c", "from server.mcp_server import cli_main; raise SystemExit(cli_main(['--version']))"],
+            [sys.executable, "-c", "from hk_rules_mcp.mcp_server import cli_main; raise SystemExit(cli_main(['--version']))"],
             cwd=str(REPO_ROOT),
             env=env,
             text=True,
@@ -95,7 +95,7 @@ def test_stdio_malformed_json_batch_and_non_numeric_port_env() -> None:
             check=True,
             timeout=15,
         )
-        assert ver_proc.stdout.strip() == f"hk-rules-mcp {server.__version__}"
+        assert ver_proc.stdout.strip() == f"hk-rules-mcp {hk_rules_mcp.__version__}"
 
         req_lines = "\n".join(
             [
@@ -112,7 +112,7 @@ def test_stdio_malformed_json_batch_and_non_numeric_port_env() -> None:
             ]
         ) + "\n"
         stdio_proc = subprocess.run(
-            [sys.executable, "-c", "from server.mcp_server import cli_main; raise SystemExit(cli_main(['--stdio']))"],
+            [sys.executable, "-c", "from hk_rules_mcp.mcp_server import cli_main; raise SystemExit(cli_main(['--stdio']))"],
             cwd=str(REPO_ROOT),
             env=env,
             input=req_lines,
@@ -135,7 +135,7 @@ def test_stdio_malformed_json_batch_and_non_numeric_port_env() -> None:
 
 def test_wheel_and_sdist_bundle_locked_facts_and_run_outside_repo(tmp_path: Path) -> None:
     build_root = tmp_path / "build_work"
-    stale_file = build_root / "lib" / "server" / "_data" / "stale_leftover.json"
+    stale_file = build_root / "lib" / "hk_rules_mcp" / "_data" / "stale_leftover.json"
     stale_file.parent.mkdir(parents=True, exist_ok=True)
     stale_file.write_text("{}", encoding="utf-8")
 
@@ -163,8 +163,8 @@ def test_wheel_and_sdist_bundle_locked_facts_and_run_outside_repo(tmp_path: Path
     )
     assert build_proc.returncode == 0, f"Wheel/sdist build failed:\n{build_proc.stderr}"
 
-    # Working tree must remain completely untouched (no server/_data generated in-place)
-    assert not (REPO_ROOT / "server" / "_data").exists()
+    # Working tree must remain completely untouched (no hk_rules_mcp/_data generated in-place)
+    assert not (REPO_ROOT / "hk_rules_mcp" / "_data").exists()
 
     wheels = list(dist_dir.glob("hk_rules_mcp-*.whl"))
     sdists = list(dist_dir.glob("hk_rules_mcp-*.tar.gz"))
@@ -175,7 +175,7 @@ def test_wheel_and_sdist_bundle_locked_facts_and_run_outside_repo(tmp_path: Path
 
     with tarfile.open(sdists[0], "r:gz") as tf:
         sdist_names = set(tf.getnames())
-    prefix = f"hk_rules_mcp-{server.__version__}"
+    prefix = f"hk_rules_mcp-{hk_rules_mcp.__version__}"
     for rel in ("LICENSE", "README.md", "pyproject.toml", "setup.py", "server.json", "facts/lock.json"):
         assert f"{prefix}/{rel}" in sdist_names, f"Missing {rel} in sdist archive"
     for pin in lock_doc["pins"]:
@@ -183,7 +183,7 @@ def test_wheel_and_sdist_bundle_locked_facts_and_run_outside_repo(tmp_path: Path
     for pin_frag in sorted((REPO_ROOT / "facts" / "pins").glob("*.json")):
         rel_frag = pin_frag.relative_to(REPO_ROOT).as_posix()
         assert f"{prefix}/{rel_frag}" in sdist_names, f"Missing {rel_frag} in sdist archive"
-    kind_frags = sorted((REPO_ROOT / "server" / "lean_kinds").glob("*.json"))
+    kind_frags = sorted((REPO_ROOT / "hk_rules_mcp" / "lean_kinds").glob("*.json"))
     assert len(kind_frags) >= 40
     for kind_frag in kind_frags:
         rel_kind = kind_frag.relative_to(REPO_ROOT).as_posix()
@@ -194,29 +194,29 @@ def test_wheel_and_sdist_bundle_locked_facts_and_run_outside_repo(tmp_path: Path
 
     with zipfile.ZipFile(wheels[0]) as zf:
         wheel_names = set(zf.namelist())
-        assert "server/rules/__init__.py" in wheel_names
-        assert "server/_data/server.json" in wheel_names
-        assert "server/_data/facts/lock.json" in wheel_names
-        assert "server/_data/stale_leftover.json" not in wheel_names
-        # Never pollute top-level site-packages with bare facts/ or server.json
-        assert not any(n.startswith("facts/") or n == "server.json" for n in wheel_names)
+        assert "hk_rules_mcp/rules/__init__.py" in wheel_names
+        assert "hk_rules_mcp/_data/server.json" in wheel_names
+        assert "hk_rules_mcp/_data/facts/lock.json" in wheel_names
+        assert "hk_rules_mcp/_data/stale_leftover.json" not in wheel_names
+        # Never pollute top-level site-packages with bare facts/, server/, or server.json
+        assert not any(n.startswith(("facts/", "server/")) or n == "server.json" for n in wheel_names)
 
         ep_files = [n for n in wheel_names if n.endswith(".dist-info/entry_points.txt")]
         assert len(ep_files) == 1
         ep_text = zf.read(ep_files[0]).decode("utf-8")
-        assert "hk-rules-mcp = server.mcp_server:cli_main" in ep_text
+        assert "hk-rules-mcp = hk_rules_mcp.mcp_server:cli_main" in ep_text
 
         for pin in lock_doc["pins"]:
             rel_path = Path(pin["file"]).as_posix()
             assert rel_path.startswith("facts/")
-            bundled_path = f"server/_data/{rel_path}"
+            bundled_path = f"hk_rules_mcp/_data/{rel_path}"
             assert bundled_path in wheel_names, f"Missing bundled fact {bundled_path} in wheel"
             raw_bytes = zf.read(bundled_path)
             assert hashlib.sha256(raw_bytes).hexdigest() == pin["sha256"]
 
         for fact_json in sorted((REPO_ROOT / "facts").rglob("*.json")):
             rel_fact = fact_json.relative_to(REPO_ROOT).as_posix()
-            bundled_fact = f"server/_data/{rel_fact}"
+            bundled_fact = f"hk_rules_mcp/_data/{rel_fact}"
             assert bundled_fact in wheel_names, f"Missing bundled JSON {bundled_fact} in wheel"
             assert hashlib.sha256(zf.read(bundled_fact)).hexdigest() == hashlib.sha256(
                 fact_json.read_bytes()
@@ -239,9 +239,9 @@ def test_wheel_and_sdist_bundle_locked_facts_and_run_outside_repo(tmp_path: Path
 
     probe_code = """
 import json, pathlib, sys
-import server
+import hk_rules_mcp
 from fastapi.testclient import TestClient
-from server import mcp_server
+from hk_rules_mcp import mcp_server
 
 expected_root = pathlib.Path(sys.argv[1]).resolve()
 pkg_file = pathlib.Path(mcp_server.__file__).resolve()
@@ -311,7 +311,7 @@ def test_setup_bundles_facts_pins_subdirs_and_rejects_missing_lock_or_manifest(t
     staging.mkdir()
     for fname in ("setup.py", "pyproject.toml", "README.md", "LICENSE", "MANIFEST.in", "server.json"):
         shutil.copy2(REPO_ROOT / fname, staging / fname)
-    shutil.copytree(REPO_ROOT / "server", staging / "server", ignore=shutil.ignore_patterns("__pycache__", "_data"))
+    shutil.copytree(REPO_ROOT / "hk_rules_mcp", staging / "hk_rules_mcp", ignore=shutil.ignore_patterns("__pycache__", "_data"))
     shutil.copytree(REPO_ROOT / "facts", staging / "facts")
 
     sample_pin_file = staging / "facts" / "pins" / "sample_pin.json"
@@ -341,7 +341,7 @@ def test_setup_bundles_facts_pins_subdirs_and_rejects_missing_lock_or_manifest(t
     wheels = list(dist_dir.glob("hk_rules_mcp-*.whl"))
     assert len(wheels) == 1
     with zipfile.ZipFile(wheels[0]) as zf:
-        assert "server/_data/facts/pins/sample_pin.json" in set(zf.namelist())
+        assert "hk_rules_mcp/_data/facts/pins/sample_pin.json" in set(zf.namelist())
 
     (staging / "server.json").unlink()
     missing_manifest = subprocess.run(

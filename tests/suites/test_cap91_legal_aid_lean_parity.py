@@ -16,9 +16,9 @@ from typing import Any
 
 import pytest
 
-from server.lean_theorem_kinds import GENERAL_PROPERTY, LEAN_THEOREM_KINDS
-from server.mcp_server import execute_tool
-from server.rules.cap91_legal_aid_means import FORUMS, LEAN_THEOREMS, MAX_CAPITAL_BOUND, SIGNED_INCOME_BOUND
+from hk_rules_mcp.lean_theorem_kinds import GENERAL_PROPERTY, LEAN_THEOREM_KINDS
+from hk_rules_mcp.mcp_server import execute_tool
+from hk_rules_mcp.rules.cap91_legal_aid_means import FORUMS, LEAN_THEOREMS, MAX_CAPITAL_BOUND, SIGNED_INCOME_BOUND
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 TOOL = "hk_legal_aid_means_eval"

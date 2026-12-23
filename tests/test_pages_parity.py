@@ -18,7 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from scripts.emit_pages import _replace_marker, build_outputs, build_tax_scenarios, validate_compiled_outputs  # noqa: E402
-from server.mcp_server import MAX_WEATHER_DATES, execute_tool  # noqa: E402
+from hk_rules_mcp.mcp_server import MAX_WEATHER_DATES, execute_tool  # noqa: E402
 
 
 def test_emit_pages_zero_drift_and_clean_terminology() -> None:
@@ -418,7 +418,7 @@ def test_modular_dropin_pins_vectors_and_decoupled_docs_check(
 ) -> None:
     """Parallel PRs can add facts/pins/*.json and vectors/suites/*.json without touching docs/index.html."""
     import scripts.emit_pages as emit_mod
-    import server.mcp_server as mcp_mod
+    import hk_rules_mcp.mcp_server as mcp_mod
     from tests.test_mcp_e2e import load_official_vectors
 
     facts_tmp = tmp_path / "facts"

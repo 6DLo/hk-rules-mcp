@@ -1,7 +1,7 @@
 /-
   HKRules.Rules.Cap619.CompetitionSmeGates
   Clean-room formalization of the Competition Ordinance (Cap. 619) turnover exclusions and penalty
-  ceiling, mirroring `eval_cap619_competition` in `server/rules/cap619_competition_sme_gates.py`:
+  ceiling, mirroring `eval_cap619_competition` in `hk_rules_mcp/rules/cap619_competition_sme_gates.py`:
   - Schedule 1 s.5: agreements of lesser significance (combined turnover of at most HK$200M), not
     available for serious anti-competitive conduct (s.2(1))
   - Schedule 1 s.6: conduct of lesser significance (turnover of at most HK$40M)

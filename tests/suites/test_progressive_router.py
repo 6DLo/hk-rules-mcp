@@ -13,8 +13,8 @@ from fastapi.testclient import TestClient
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from server import __version__  # noqa: E402
-from server.mcp_server import (  # noqa: E402
+from hk_rules_mcp import __version__  # noqa: E402
+from hk_rules_mcp.mcp_server import (  # noqa: E402
     COMPACT_TOOL_NAMES,
     RATE_LIMITER,
     TELEMETRY,
@@ -102,7 +102,7 @@ def test_stdio_profile_compact_and_packs_silent_stderr() -> None:
         + "\n"
     )
     proc = subprocess.run(
-        [sys.executable, "-m", "server.mcp_server", "--stdio", "--profile", "compact"],
+        [sys.executable, "-m", "hk_rules_mcp.mcp_server", "--stdio", "--profile", "compact"],
         input=req,
         text=True,
         capture_output=True,
@@ -116,7 +116,7 @@ def test_stdio_profile_compact_and_packs_silent_stderr() -> None:
     assert [t["name"] for t in lines[1]["result"]["tools"]] == list(COMPACT_TOOL_NAMES)
 
     proc_funds = subprocess.run(
-        [sys.executable, "-m", "server.mcp_server", "--stdio", "--packs", "funds"],
+        [sys.executable, "-m", "hk_rules_mcp.mcp_server", "--stdio", "--packs", "funds"],
         input=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}) + "\n",
         text=True,
         capture_output=True,

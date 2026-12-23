@@ -16,8 +16,8 @@ from fastapi.testclient import TestClient
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from server import engine  # noqa: E402
-from server.mcp_server import RATE_LIMITER, app, execute_tool  # noqa: E402
+from hk_rules_mcp import engine  # noqa: E402
+from hk_rules_mcp.mcp_server import RATE_LIMITER, app, execute_tool  # noqa: E402
 
 
 def _salaries(gross: int, **extra: object) -> dict:

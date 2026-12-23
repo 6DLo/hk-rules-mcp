@@ -520,7 +520,7 @@ def test_emit_pages_live_tier1_tier2_lean4_links_and_tier3_exclusion(
     assert "<!-- hk-rules-backlog: cap116_rates:lean4 -->" in claim_body
     assert "`hk_property_rates_eval`" in claim_body
     assert ".lake/build/ChecksGen.lean" in claim_body
-    assert "server/lean_kinds/" in claim_body
+    assert "hk_rules_mcp/lean_kinds/" in claim_body
     assert "def cliCommands" in claim_body
     assert "tests/test_lean_parity.py" in claim_body
 

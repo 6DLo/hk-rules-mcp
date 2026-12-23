@@ -11,14 +11,14 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 import pytest
 
-from server.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from server.rules.cap571_part_xv_doi import eval_cap571_doi
+from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.rules.cap571_part_xv_doi import eval_cap571_doi
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VECTORS_PATH = REPO_ROOT / "vectors" / "suites" / "cap571_part_xv_doi.json"
 FACT_PATH = REPO_ROOT / "facts" / "cap571_part_xv_doi.json"
 PIN_PATH = REPO_ROOT / "facts" / "pins" / "cap571_part_xv_doi.json"
-MODULE_PATH = REPO_ROOT / "server" / "rules" / "cap571_part_xv_doi.py"
+MODULE_PATH = REPO_ROOT / "hk_rules_mcp" / "rules" / "cap571_part_xv_doi.py"
 
 
 def test_cap571_doi_synthetic_vectors() -> None:

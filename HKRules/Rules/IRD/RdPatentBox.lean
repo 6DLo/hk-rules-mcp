@@ -1,7 +1,7 @@
 /-
   HKRules.Rules.IRD.RdPatentBox
   Clean-room formalization of the Cap. 112 R&D deduction and patent box concession, mirroring
-  `eval_rd_patent_box` in `server/rules/cap112_rd_patent_box.py`:
+  `eval_rd_patent_box` in `hk_rules_mcp/rules/cap112_rd_patent_box.py`:
   - Schedule 45 s.13: Type A expenditure at 100%; Type B at 300% for the first HK$2M and 200% above it
   - Schedule 17FD ss.3-4, 10 and 12: the concessionary portion P = I x F of the profits from an eligible
     intellectual property is charged at 5% once an election is made, where F = 130% x EE / (EE + NE),

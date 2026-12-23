@@ -17,8 +17,8 @@ from typing import Any
 
 import pytest
 
-from server.mcp_server import execute_tool
-from server.rules.cap619_competition_sme_gates import (
+from hk_rules_mcp.mcp_server import execute_tool
+from hk_rules_mcp.rules.cap619_competition_sme_gates import (
     CONDUCT_RULES,
     LEAN_THEOREMS,
     MAX_TURNOVER_CENTS,

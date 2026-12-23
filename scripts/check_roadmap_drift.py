@@ -4,10 +4,10 @@
 Verifies:
 1. No non-live (`unclaimed`, `open`, `in_review`) module in `roadmap.json` references
    an already-registered live MCP tool (`KNOWN_TOOL_NAMES`) via `mcp_tool` or
-   `candidate_slugs`, or corresponds to a registered `server/rules/<id>.py` plugin.
+   `candidate_slugs`, or corresponds to a registered `hk_rules_mcp/rules/<id>.py` plugin.
 2. Every live `status == "live"` module with an `mcp_tool` resolves to `KNOWN_TOOL_NAMES`,
    and `stages.lean4 == "done"` modules carry `"Tier 3"` in `tier` with empty `needs_roles`.
-3. Every domain plugin tool registered under `server/rules/*.py` is represented by at
+3. Every domain plugin tool registered under `hk_rules_mcp/rules/*.py` is represented by at
    least one `status == "live"` module in `roadmap.json`.
 """
 
@@ -24,18 +24,18 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from server.mcp_server import KNOWN_TOOL_NAMES  # noqa: E402
+from hk_rules_mcp.mcp_server import KNOWN_TOOL_NAMES  # noqa: E402
 
 
 def discover_plugin_tools(rules_dir: Path | None = None) -> dict[str, set[str]]:
-    target_dir = rules_dir if rules_dir is not None else (REPO_ROOT / "server" / "rules")
+    target_dir = rules_dir if rules_dir is not None else (REPO_ROOT / "hk_rules_mcp" / "rules")
     by_stem: dict[str, set[str]] = {}
     if not target_dir.is_dir():
         return by_stem
     for py_file in sorted(target_dir.glob("*.py")):
         if py_file.name.startswith("_"):
             continue
-        mod = importlib.import_module(f"server.rules.{py_file.stem}")
+        mod = importlib.import_module(f"hk_rules_mcp.rules.{py_file.stem}")
         handlers = getattr(mod, "HANDLERS", {})
         if isinstance(handlers, dict) and handlers:
             by_stem[py_file.stem] = {str(k) for k in handlers.keys()}
@@ -83,7 +83,7 @@ def find_roadmap_drift(
                 )
             if mod_id in plugins:
                 errors.append(
-                    f"Non-live roadmap module {mod_id!r} (status={status!r}) already has a live registered plugin server/rules/{mod_id}.py ({sorted(plugins[mod_id])})."
+                    f"Non-live roadmap module {mod_id!r} (status={status!r}) already has a live registered plugin hk_rules_mcp/rules/{mod_id}.py ({sorted(plugins[mod_id])})."
                 )
         else:
             if isinstance(mcp_tool, str) and mcp_tool:
@@ -114,7 +114,7 @@ def find_roadmap_drift(
         unmapped = sorted(tool_names - live_roadmap_tools)
         if unmapped:
             errors.append(
-                f"Live plugin server/rules/{stem}.py registers {unmapped} without a matching status='live' mcp_tool entry in roadmap.json."
+                f"Live plugin hk_rules_mcp/rules/{stem}.py registers {unmapped} without a matching status='live' mcp_tool entry in roadmap.json."
             )
 
     return errors

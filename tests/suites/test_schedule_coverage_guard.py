@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from server.mcp_server import (
+from hk_rules_mcp.mcp_server import (
     RATE_LIMITER,
     SCHEDULE_COVERAGE_KINDS,
     _apply_schedule_coverage_guard,

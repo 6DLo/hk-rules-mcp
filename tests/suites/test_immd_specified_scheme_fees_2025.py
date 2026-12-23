@@ -10,7 +10,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 import pytest
 
-from server.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_immd_scheme_fees_eval"

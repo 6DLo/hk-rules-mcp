@@ -13,8 +13,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from server.lean_theorem_kinds import GENERAL_PROPERTY
-from server.mcp_server import RATE_LIMITER, app, execute_tool
+from hk_rules_mcp.lean_theorem_kinds import GENERAL_PROPERTY
+from hk_rules_mcp.mcp_server import RATE_LIMITER, app, execute_tool
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 VECTORS_PATH = REPO_ROOT / "vectors" / "suites" / "cap615_amlo_cdd_gates.json"

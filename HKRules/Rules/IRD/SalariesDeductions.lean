@@ -30,10 +30,10 @@ open HKRules.Kernel.Money
 open HKRules.Kernel.Json
 open HKRules.Rules.IRD.Tax2026
 
-/-- Canonical rule identifier matching `eval_tax("salaries", ...)` in `server/engine.py`. -/
+/-- Canonical rule identifier matching `eval_tax("salaries", ...)` in `hk_rules_mcp/engine.py`. -/
 def salariesDeductionsRuleId : String := "ird.salaries_tax.2026_27"
 
-/-- Canonical regime label matching `eval_tax("salaries", ...)` in `server/engine.py`. -/
+/-- Canonical regime label matching `eval_tax("salaries", ...)` in `hk_rules_mcp/engine.py`. -/
 def salariesDeductionsRegimeApplied : String :=
   "IRD 2025/26 & 2026/27 Salaries Tax (lower of 2%-17% progressive vs 15%/16% standard)"
 

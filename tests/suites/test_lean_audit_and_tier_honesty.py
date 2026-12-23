@@ -13,9 +13,9 @@ sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 import lean_audit  # noqa: E402
-from server import engine  # noqa: E402
-from server.lean_theorem_kinds import GENERAL_PROPERTY, KERNEL_CHECKED_EXAMPLE, LEAN_THEOREM_KINDS  # noqa: E402
-from server.mcp_server import execute_tool  # noqa: E402
+from hk_rules_mcp import engine  # noqa: E402
+from hk_rules_mcp.lean_theorem_kinds import GENERAL_PROPERTY, KERNEL_CHECKED_EXAMPLE, LEAN_THEOREM_KINDS  # noqa: E402
+from hk_rules_mcp.mcp_server import execute_tool  # noqa: E402
 
 
 # --- 1. Tier step-down honesty -------------------------------------------------------------------
@@ -79,7 +79,7 @@ def test_receipts_classify_each_cited_theorem() -> None:
 
 def test_every_theorem_cited_by_python_exists_and_is_classified() -> None:
     cited: set[str] = set()
-    for path in (REPO_ROOT / "server").rglob("*.py"):
+    for path in (REPO_ROOT / "hk_rules_mcp").rglob("*.py"):
         if path.name == "lean_theorem_kinds.py":
             continue
         cited |= set(re.findall(r"\"(HKRules\.[A-Za-z0-9_.]+)\"", path.read_text(encoding="utf-8")))
@@ -219,7 +219,7 @@ def test_axioms_log_distinguishes_benign_error_word_from_lean_diagnostic() -> No
 def test_load_lean_theorem_kinds_rejects_duplicates_and_invalid_kinds(tmp_path: Path) -> None:
     import json
 
-    from server.lean_theorem_kinds import load_lean_theorem_kinds
+    from hk_rules_mcp.lean_theorem_kinds import load_lean_theorem_kinds
 
     frag_dir = tmp_path / "kinds"
     frag_dir.mkdir()
@@ -301,7 +301,7 @@ def test_emit_checks_and_registry_for_drop_in_plugin_module(tmp_path: Path) -> N
 def test_load_lean_theorem_kinds_rejects_empty_and_missing_dirs(tmp_path: Path) -> None:
     import json
 
-    from server.lean_theorem_kinds import load_lean_theorem_kinds
+    from hk_rules_mcp.lean_theorem_kinds import load_lean_theorem_kinds
 
     missing_dir = tmp_path / "does_not_exist"
     with pytest.raises(FileNotFoundError):

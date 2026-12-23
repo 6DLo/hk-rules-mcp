@@ -129,7 +129,7 @@ function evalStampReceipt(kind, priceStr, dateStr, extraStr) {
   const [dKey, dIso] = executionDate;
   const isPost2026 = dKey >= 20260226;
   if (dKey < 20250226) {
-    // Issue #112: fail closed before the 2025-02-26 schedule, matching server/engine.py.
+    // Issue #112: fail closed before the 2025-02-26 schedule, matching hk_rules_mcp/engine.py.
     return {
       tool: "hk_stamp_duty_eval",
       ok: false,
@@ -241,7 +241,7 @@ function evalEmp468Receipt(weeksCsv, firstEndIso, priorWeeks) {
   if (!firstEnd) return invalidDateReceipt("hk_employment_eval", "首週結束日期", "week 1 end date");
   const startIso = firstEnd[1];
   if (dayOfWeekUtc(startIso) !== 6) {
-    // Issue #107: weeks end on Saturday, matching server/engine.py.
+    // Issue #107: weeks end on Saturday, matching hk_rules_mcp/engine.py.
     return {
       tool: "hk_employment_eval",
       ok: false,
@@ -1327,7 +1327,7 @@ function renderEditorialChrome() {
     },
     stdio: {
       tag: zh ? "claude_desktop_config.json · 本機 Python stdio" : "claude_desktop_config.json · Local Python stdio",
-      code: JSON.stringify({ mcpServers: { "hk-rules": { command: "python3", args: ["-m", "server.mcp_server", "--stdio"] } } }, null, 2)
+      code: JSON.stringify({ mcpServers: { "hk-rules": { command: "python3", args: ["-m", "hk_rules_mcp.mcp_server", "--stdio"] } } }, null, 2)
     },
     curl: {
       tag: zh ? "curl · HTTPS JSON-RPC 2.0 請求" : "curl · JSON-RPC 2.0 over HTTPS",

@@ -1,4 +1,4 @@
-"""Differential parity oracle comparing pure-Python `server/engine.py` against compiled Lean 4 `hk-rules`.
+"""Differential parity oracle comparing pure-Python `hk_rules_mcp/engine.py` against compiled Lean 4 `hk-rules`.
 
 - On fast Python-only runs (`--fast` / laptops without Lean installed), skips cleanly unless
   `HK_RULES_REQUIRE_LEAN=1` is set.
@@ -23,7 +23,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from server import engine  # noqa: E402
+from hk_rules_mcp import engine  # noqa: E402
 
 
 def _is_runnable_binary(p: Path) -> bool:
@@ -230,7 +230,7 @@ def test_cap57_468_python_vs_lean_differential_parity() -> None:
 
 
 def test_cap117_stamping_rollover_python_vs_lean_differential_parity() -> None:
-    from server.mcp_server import load_holidays
+    from hk_rules_mcp.mcp_server import load_holidays
 
     gazetted_holidays = load_holidays()
     hol_csv_full = ",".join(sorted(gazetted_holidays.keys()))
@@ -488,7 +488,7 @@ def test_lean_cli_strict_rejection_and_rfc8259_control_escaping() -> None:
 
 
 def test_cap310_br_python_vs_lean_parity() -> None:
-    from server.rules.cap310_br import eval_business_reg
+    from hk_rules_mcp.rules.cap310_br import eval_business_reg
 
     parity_keys = (
         "ok",
@@ -583,7 +583,7 @@ def test_cap310_br_python_vs_lean_parity() -> None:
 
 
 def test_cap7_sdu_tenancy_python_vs_lean_parity() -> None:
-    from server.rules.cap7_tenancy import eval_sdu_tenancy
+    from hk_rules_mcp.rules.cap7_tenancy import eval_sdu_tenancy
 
     parity_keys = (
         "ok",
@@ -685,7 +685,7 @@ def test_cap7_sdu_tenancy_python_vs_lean_parity() -> None:
 
 
 def test_cap338_sct_python_vs_lean_parity() -> None:
-    from server.rules.cap338_sct import ALL_CAUSES, eval_small_claims
+    from hk_rules_mcp.rules.cap338_sct import ALL_CAUSES, eval_small_claims
 
     parity_keys = (
         "ok",
@@ -773,7 +773,7 @@ def test_cap338_sct_python_vs_lean_parity() -> None:
 
 
 def test_cap485_mpf_python_vs_lean_parity() -> None:
-    from server.rules.cap485_mpf import eval_mpf
+    from hk_rules_mcp.rules.cap485_mpf import eval_mpf
 
     parity_keys = (
         "ok",
@@ -836,7 +836,7 @@ def test_cap485_mpf_python_vs_lean_parity() -> None:
 
 
 def test_cap112_fund_transition_2026_python_vs_lean_parity() -> None:
-    from server.rules.cap112_fund_transition_2026 import eval_fund_2526_transition
+    from hk_rules_mcp.rules.cap112_fund_transition_2026 import eval_fund_2526_transition
 
     parity_keys = (
         "ok",
@@ -954,7 +954,7 @@ def test_cap112_fund_transition_2026_python_vs_lean_parity() -> None:
 
 
 def test_cap112_depreciation_python_vs_lean_parity() -> None:
-    from server.rules.cap112_depreciation import ASSET_TREATMENTS, eval_depreciation
+    from hk_rules_mcp.rules.cap112_depreciation import ASSET_TREATMENTS, eval_depreciation
 
     parity_keys = (
         "ok",
@@ -1037,7 +1037,7 @@ def test_cap112_depreciation_python_vs_lean_parity() -> None:
 
 
 def test_cap112_fihv_2026_python_vs_lean_parity() -> None:
-    from server.rules.cap112_fihv_2026 import eval_fihv_family_office
+    from hk_rules_mcp.rules.cap112_fihv_2026 import eval_fihv_family_office
 
     parity_keys = (
         "ok",
@@ -1174,7 +1174,7 @@ def test_cap112_fihv_2026_python_vs_lean_parity() -> None:
 
 
 def test_cap112_ufe_2026_python_vs_lean_parity() -> None:
-    from server.rules.cap112_ufe_2026 import VEHICLE_TYPES, eval_ufe_fund
+    from hk_rules_mcp.rules.cap112_ufe_2026 import VEHICLE_TYPES, eval_ufe_fund
 
     parity_keys = (
         "ok",
@@ -1827,7 +1827,7 @@ def test_cap57_leave_smw_python_vs_lean_parity() -> None:
 
 
 def test_cap571n_sfc_frr_python_vs_lean_parity() -> None:
-    from server.rules.cap571n_sfc_frr import TYPE1_MODES, eval_sfc_frr_capital
+    from hk_rules_mcp.rules.cap571n_sfc_frr import TYPE1_MODES, eval_sfc_frr_capital
 
     def _assert_frr(
         *,
@@ -1903,7 +1903,7 @@ def test_cap571n_sfc_frr_python_vs_lean_parity() -> None:
 
 
 def test_cap282_ec_caps_python_vs_lean_parity() -> None:
-    from server.rules.cap282_ec_caps import CLAIM_TYPES, eval_employees_comp
+    from hk_rules_mcp.rules.cap282_ec_caps import CLAIM_TYPES, eval_employees_comp
 
     def _assert_ec(
         *,
@@ -1992,7 +1992,7 @@ def test_cap282_ec_caps_python_vs_lean_parity() -> None:
 
 def test_cap571d_pi_private_placement_python_vs_lean_parity() -> None:
     import datetime as dt
-    from server.rules.cap571d_pi_private_placement import INVESTOR_TYPES, eval_pi_private_placement
+    from hk_rules_mcp.rules.cap571d_pi_private_placement import INVESTOR_TYPES, eval_pi_private_placement
 
     def _assert_pi(
         *,
@@ -2556,7 +2556,7 @@ def test_claim_audit_and_scenario_compare_python_vs_lean_parity() -> None:
         load_jsonl_responses,
         parse_llm_answer,
     )
-    from server import mcp_server
+    from hk_rules_mcp import mcp_server
 
     def _assert_claim_audit(specs: list[dict[str, Any]]) -> dict[str, Any]:
         py = engine.eval_claim_audit_batch(specs)
@@ -2757,8 +2757,8 @@ def test_claim_audit_and_scenario_compare_python_vs_lean_parity() -> None:
 
 
 def test_demand_index_python_vs_lean_parity() -> None:
-    from server import mcp_server
-    from server.rules import demand_index
+    from hk_rules_mcp import mcp_server
+    from hk_rules_mcp.rules import demand_index
 
     roadmap_doc = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
     roadmap_modules = tuple(roadmap_doc["modules"])
@@ -2945,7 +2945,7 @@ def test_demand_index_lean_cli_requires_caller_supplied_lists() -> None:
 
 
 def test_hkex_ch14a_connected_python_vs_lean_parity() -> None:
-    from server.rules import hkex_ch14a_connected
+    from hk_rules_mcp.rules import hkex_ch14a_connected
 
     def _assert_ch14a(args: dict[str, Any]) -> dict[str, Any]:
         py = hkex_ch14a_connected.handle_hk_hkex_ch14a_connected_eval(args)
@@ -3046,7 +3046,7 @@ def test_hkex_ch14a_connected_python_vs_lean_parity() -> None:
 
 
 def test_cap622_consolidation_distributable_python_vs_lean_parity() -> None:
-    from server.rules import cap622_consolidation_distributable
+    from hk_rules_mcp.rules import cap622_consolidation_distributable
 
     def _assert_cap622_acc(args: dict[str, Any]) -> dict[str, Any]:
         py = cap622_consolidation_distributable.handle_hk_cap622_accounting_gates_eval(args)
@@ -3145,7 +3145,7 @@ def test_cap622_consolidation_distributable_python_vs_lean_parity() -> None:
 
 
 def test_cap112_beps_hkmtt_2025_python_vs_lean_parity() -> None:
-    from server.rules import cap112_beps_hkmtt_2025
+    from hk_rules_mcp.rules import cap112_beps_hkmtt_2025
 
     def _assert_hkmtt(args: dict[str, Any]) -> dict[str, Any]:
         py = cap112_beps_hkmtt_2025.handle_hk_hkmtt_pillar2_eval(args)
@@ -3233,7 +3233,7 @@ def test_cap112_beps_hkmtt_2025_python_vs_lean_parity() -> None:
 
 
 def test_cap380_pwif_exgratia_python_vs_lean_parity() -> None:
-    from server.rules import cap380_pwif_exgratia
+    from hk_rules_mcp.rules import cap380_pwif_exgratia
 
     def _assert_pwif(args: dict[str, Any]) -> dict[str, Any]:
         py = cap380_pwif_exgratia.handle_hk_pwif_insolvency_eval(args)
@@ -3314,7 +3314,7 @@ def test_cap380_pwif_exgratia_python_vs_lean_parity() -> None:
 
 
 def test_hkma_mortgage_ltv_dsr_python_vs_lean_parity() -> None:
-    from server.rules import hkma_mortgage_ltv_dsr
+    from hk_rules_mcp.rules import hkma_mortgage_ltv_dsr
 
     def _assert_ltv(args: dict[str, Any]) -> dict[str, Any]:
         py = hkma_mortgage_ltv_dsr.handle_hk_mortgage_ltv_dsr_eval(args)
@@ -3407,7 +3407,7 @@ def test_hkma_mortgage_ltv_dsr_python_vs_lean_parity() -> None:
 
 
 def test_new_cies_2026_python_vs_lean_parity() -> None:
-    from server.rules import new_cies_2026
+    from hk_rules_mcp.rules import new_cies_2026
 
     def _assert_cies(args: dict[str, Any]) -> dict[str, Any]:
         py = new_cies_2026.handle_hk_new_cies_eval(args)

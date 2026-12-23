@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from server.mcp_server import RATE_LIMITER, app, execute_tool
-from server.rules.cap112_fund_roundtrip_2026 import INVESTOR_CATEGORIES, eval_fund_roundtrip_2026
+from hk_rules_mcp.mcp_server import RATE_LIMITER, app, execute_tool
+from hk_rules_mcp.rules.cap112_fund_roundtrip_2026 import INVESTOR_CATEGORIES, eval_fund_roundtrip_2026
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
