@@ -1,0 +1,10 @@
+{
+  "HKRules.Rules.Cap656.StablecoinFrs.cap656_capital_and_reserve_monotonic": "general_property",
+  "HKRules.Rules.Cap656.StablecoinFrs.cap656_commencement_and_s5_extraterritorial_hkd_trigger": "general_property",
+  "HKRules.Rules.Cap656.StablecoinFrs.cap656_non_ai_capital_gate": "general_property",
+  "HKRules.Rules.Cap656.StablecoinFrs.cap656_penalty_ceilings_exact": "general_property",
+  "HKRules.Rules.Cap656.StablecoinFrs.cap656_redemption_par_and_t1_gate": "general_property",
+  "HKRules.Rules.Cap656.StablecoinFrs.cap656_reserve_includes_frozen_tokens": "general_property",
+  "HKRules.Rules.Cap656.StablecoinFrs.cap656_retail_offer_requires_hkma_license": "general_property",
+  "HKRules.Rules.Cap656.StablecoinFrs.cap656_zero_interest_invariant": "general_property"
+}

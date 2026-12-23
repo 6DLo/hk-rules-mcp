@@ -1,0 +1,269 @@
+{
+  "vectors": [
+    {
+      "id": "cap656_synth_01_fully_compliant_hkma_licensed_retail",
+      "source_type": "clean_room_synthetic",
+      "summary": "Post-commencement HKMA-licensed non-bank issuer with HK$25M capital, 100% segregated reserves covering active plus frozen tokens, T+1 par redemption, 0 bps yield, and permitted retail offering.",
+      "tool": "hk_stablecoin_frs_eval",
+      "input": {
+        "assessment_date": "2025-08-01",
+        "issued_in_hk": true,
+        "references_hkd": true,
+        "is_authorized_institution": false,
+        "paid_up_capital_cents": 2000000000,
+        "approved_resources_cents": 500000000,
+        "reserve_market_value_cents": 10500000000,
+        "circulating_active_par_cents": 10000000000,
+        "frozen_par_cents": 500000000,
+        "reserve_in_segregated_trust": true,
+        "redemption_settlement_business_days": 1,
+        "ma_approved_redemption_extension": false,
+        "redemption_at_par": true,
+        "holder_yield_bps": 0,
+        "is_permitted_offeror": true,
+        "is_hkma_licensed_frs": true,
+        "is_ma_exempt": false,
+        "investor_class": "retail",
+        "unauthorized_advertising": false,
+        "continuing_offence_days": 0
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "hkma.cap656.stablecoin_frs_gates",
+        "verification_tier": "tier3_lean4_proved",
+        "in_force": true,
+        "hkma_license_required": true,
+        "s5_extraterritorial_hkd_trigger": false,
+        "required_capital_floor_cents": 2500000000,
+        "total_capital_cents": 2500000000,
+        "capital_compliant": true,
+        "capital_shortfall_cents": 0,
+        "total_par_outstanding_cents": 10500000000,
+        "reserve_amount_sufficient": true,
+        "reserve_frozen_trap_triggered": false,
+        "reserve_compliant": true,
+        "redemption_timely": true,
+        "redemption_compliant": true,
+        "zero_interest_compliant": true,
+        "licensee_compliant": true,
+        "offering_lawful": true,
+        "offering_gate_reason": "retail_permitted_licensed",
+        "principal_offence_exposed": false,
+        "max_summary_fine_cents": 0,
+        "max_indictment_fine_cents": 0,
+        "max_advertising_fine_cents": 0,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap656_synth_02_pre_commencement_2025_07_31",
+      "source_type": "clean_room_synthetic",
+      "summary": "Day before Cap. 656 commencement (2025-07-31): licensing trigger, offering bars, and criminal penalties are not yet in force.",
+      "tool": "hk_stablecoin_frs_eval",
+      "input": {
+        "assessment_date": "2025-07-31",
+        "issued_in_hk": false,
+        "references_hkd": true,
+        "is_permitted_offeror": false,
+        "is_hkma_licensed_frs": false,
+        "investor_class": "retail",
+        "unauthorized_advertising": true,
+        "continuing_offence_days": 10
+      },
+      "expect": {
+        "ok": true,
+        "in_force": false,
+        "hkma_license_required": false,
+        "s5_extraterritorial_hkd_trigger": false,
+        "offering_lawful": true,
+        "offering_gate_reason": "pre_commencement",
+        "unlicensed_issuance_offence": false,
+        "unauthorized_offer_offence": false,
+        "principal_offence_exposed": false,
+        "advertising_offence_exposed": false,
+        "max_summary_fine_cents": 0,
+        "max_indictment_fine_cents": 0,
+        "max_advertising_fine_cents": 0,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap656_synth_03_offshore_hkd_s5_extraterritorial_penalty",
+      "source_type": "clean_room_synthetic",
+      "summary": "Offshore issuer outside HK minting an HKD-referenced FRS without an HKMA licence triggers s. 5 licensing and exposes ss. 8-9 criminal ceilings with 5 continuing-offence days plus s. 10 advertising fine.",
+      "tool": "hk_stablecoin_frs_eval",
+      "input": {
+        "assessment_date": "2025-08-01",
+        "issued_in_hk": false,
+        "references_hkd": true,
+        "is_permitted_offeror": true,
+        "is_hkma_licensed_frs": false,
+        "is_ma_exempt": false,
+        "investor_class": "cap571_professional_investor",
+        "unauthorized_advertising": true,
+        "continuing_offence_days": 5
+      },
+      "expect": {
+        "ok": true,
+        "in_force": true,
+        "hkma_license_required": true,
+        "s5_extraterritorial_hkd_trigger": true,
+        "offering_lawful": true,
+        "offering_gate_reason": "pi_permitted_unlicensed_frs",
+        "unlicensed_issuance_offence": true,
+        "unauthorized_offer_offence": false,
+        "principal_offence_exposed": true,
+        "advertising_offence_exposed": true,
+        "max_summary_fine_cents": 55000000,
+        "max_summary_imprisonment_months": 24,
+        "max_indictment_fine_cents": 550000000,
+        "max_indictment_imprisonment_months": 84,
+        "max_advertising_fine_cents": 5000000,
+        "max_advertising_imprisonment_months": 6,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap656_synth_04_frozen_token_reserve_trap",
+      "source_type": "clean_room_synthetic",
+      "summary": "Reserve pool covers active tokens (HK$100M) but excludes HK$5M of frozen/blacklisted tokens, failing Sch. 2 s. 5 100% reserve backing by HK$5M.",
+      "tool": "hk_stablecoin_frs_eval",
+      "input": {
+        "assessment_date": "2026-03-15",
+        "issued_in_hk": true,
+        "references_hkd": true,
+        "paid_up_capital_cents": 2500000000,
+        "reserve_market_value_cents": 10000000000,
+        "circulating_active_par_cents": 10000000000,
+        "frozen_par_cents": 500000000,
+        "reserve_in_segregated_trust": true,
+        "is_hkma_licensed_frs": true,
+        "is_permitted_offeror": true,
+        "investor_class": "retail"
+      },
+      "expect": {
+        "ok": true,
+        "capital_compliant": true,
+        "total_par_outstanding_cents": 10500000000,
+        "reserve_active_only_sufficient": true,
+        "reserve_amount_sufficient": false,
+        "reserve_frozen_trap_triggered": true,
+        "reserve_shortfall_cents": 500000000,
+        "reserve_compliant": false,
+        "licensee_compliant": false,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap656_synth_05_authorized_institution_exempt_from_25m_floor",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 155 Authorized Institution with 0 paid-up capital reported is exempt from the HK$25M capital floor under Sch. 2 s. 4.",
+      "tool": "hk_stablecoin_frs_eval",
+      "input": {
+        "assessment_date": "2026-03-15",
+        "issued_in_hk": true,
+        "references_hkd": false,
+        "is_authorized_institution": true,
+        "paid_up_capital_cents": 0,
+        "approved_resources_cents": 0,
+        "reserve_market_value_cents": 5000000000,
+        "circulating_active_par_cents": 5000000000,
+        "frozen_par_cents": 0,
+        "is_hkma_licensed_frs": true,
+        "is_permitted_offeror": true,
+        "investor_class": "retail"
+      },
+      "expect": {
+        "ok": true,
+        "required_capital_floor_cents": 0,
+        "capital_compliant": true,
+        "capital_shortfall_cents": 0,
+        "reserve_compliant": true,
+        "licensee_compliant": true,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap656_synth_06_yield_bearing_and_t2_redemption_fail",
+      "source_type": "clean_room_synthetic",
+      "summary": "HKMA-licensed issuer paying 100 bps interest and settling at T+2 without MA approval fails both Sch. 2 s. 15 zero-interest and Sch. 2 s. 6 / HKMA Guideline T+1 redemption invariants.",
+      "tool": "hk_stablecoin_frs_eval",
+      "input": {
+        "assessment_date": "2026-06-01",
+        "issued_in_hk": true,
+        "references_hkd": true,
+        "paid_up_capital_cents": 2500000000,
+        "reserve_market_value_cents": 2000000000,
+        "circulating_active_par_cents": 2000000000,
+        "redemption_settlement_business_days": 2,
+        "ma_approved_redemption_extension": false,
+        "redemption_at_par": true,
+        "holder_yield_bps": 100,
+        "is_hkma_licensed_frs": true,
+        "is_permitted_offeror": true,
+        "investor_class": "retail"
+      },
+      "expect": {
+        "ok": true,
+        "capital_compliant": true,
+        "reserve_compliant": true,
+        "redemption_timely": false,
+        "redemption_compliant": false,
+        "zero_interest_compliant": false,
+        "licensee_compliant": false,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap656_synth_07_retail_offer_unlicensed_frs_prohibited",
+      "source_type": "clean_room_synthetic",
+      "summary": "Permitted intermediary offering an unlicensed offshore USD-pegged FRS to HK retail investors breaches s. 9 and exposes principal offence ceilings.",
+      "tool": "hk_stablecoin_frs_eval",
+      "input": {
+        "assessment_date": "2026-06-01",
+        "issued_in_hk": false,
+        "references_hkd": false,
+        "is_permitted_offeror": true,
+        "is_hkma_licensed_frs": false,
+        "is_ma_exempt": false,
+        "investor_class": "retail"
+      },
+      "expect": {
+        "ok": true,
+        "hkma_license_required": false,
+        "s5_extraterritorial_hkd_trigger": false,
+        "offering_lawful": false,
+        "offering_gate_reason": "retail_unlicensed_frs_prohibited",
+        "unlicensed_issuance_offence": false,
+        "unauthorized_offer_offence": true,
+        "principal_offence_exposed": true,
+        "max_summary_fine_cents": 50000000,
+        "max_indictment_fine_cents": 500000000,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap656_synth_08_unlicensed_frs_permitted_intermediary_to_pi_lawful",
+      "source_type": "clean_room_synthetic",
+      "summary": "Permitted intermediary offering an offshore non-HKD unlicensed FRS strictly to Cap. 571/571D Professional Investors is lawful under s. 9 / L.N. 126 of 2025.",
+      "tool": "hk_stablecoin_frs_eval",
+      "input": {
+        "assessment_date": "2026-06-01",
+        "issued_in_hk": false,
+        "references_hkd": false,
+        "is_permitted_offeror": true,
+        "is_hkma_licensed_frs": false,
+        "is_ma_exempt": false,
+        "investor_class": "cap571_professional_investor"
+      },
+      "expect": {
+        "ok": true,
+        "hkma_license_required": false,
+        "offering_lawful": true,
+        "offering_gate_reason": "pi_permitted_unlicensed_frs",
+        "principal_offence_exposed": false,
+        "overall_compliant": true
+      }
+    }
+  ]
+}

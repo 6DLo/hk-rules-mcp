@@ -1789,28 +1789,24 @@
       "pillar": "securities",
       "cap": "Cap. 656",
       "effective": "2025-08-01",
-      "status": "unclaimed",
-      "tier": "Tier 2 · Boundary Swept",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Stablecoins Ordinance (Cap. 656, 1 Aug 2025) HKMA FRS Capital (HK$25M), 100% Frozen-Inclusive Reserve & Retail Gates",
       "title_zh": "第 656 章《穩定幣條例》（2025 年 8 月生效）HK$2,500 萬股本、100% 儲備（含凍結代幣）、T+1 贖回及零售銷售門檻",
       "summary_en": "Evaluates Cap. 656 s.5 extraterritorial HKD-pegged triggers, HK$25M non-AI paid-up capital, 100% liquid reserve backing inclusive of frozen tokens, T+1 par redemption, 0 bps yield ban, and retail vs Cap. 571D PI offer gates.",
       "summary_zh": "評估第 656 章境外港元穩定幣發牌觸發點、非銀行持牌人 HK$2,500 萬繳足股本、包含凍結代幣在內之 100% 儲備資產覆蓋、T+1 面值贖回、零利息禁令及零售與專業投資者銷售限制。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
-        "lean4": "open"
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
-      ],
+      "needs_roles": [],
+      "mcp_tool": "hk_stablecoin_frs_eval",
       "trap_en": "LLMs exclude frozen/blacklisted tokens from the 100% reserve denominator, impose the HK$25M share-capital floor on Cap. 155 banks, or miss s.5 extraterritorial licensing on offshore HKD-referenced stablecoins.",
       "trap_zh": "大模型常誤從 100% 儲備分母剔除被凍結代幣、誤對第 155 章持牌銀行套用 2,500 萬股本要求，或忽略境外發行港元掛鈎穩定幣之第 5 條發牌規定。",
       "source_hint": "https://www.hkma.gov.hk/media/eng/doc/key-functions/ifc/stablecoin-issuers/Explanatory_Notes_on_Licensing_of_Stablecoin_Issuers_eng.pdf",
       "candidate_slugs": [
-        "hk_stablecoin_frs_eval",
         "hk_cap656_stablecoin_eval",
         "hk_hkma_stablecoin_issuer_eval"
       ]
