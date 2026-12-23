@@ -58,6 +58,7 @@ WAVE4_IN_HORIZON_TIER: dict[str, str] = {
     "hk_cap619_competition_eval": "tier3_lean4_proved",
     "hk_rd_patent_box_eval": "tier3_lean4_proved",
     "hk_sfc_takeovers_r26_eval": "tier3_lean4_proved",
+    "hk_sickness_parental_leave_eval": "tier3_lean4_proved",
 }
 
 FUTURE_HORIZON_PAYLOADS: dict[str, dict[str, object]] = {

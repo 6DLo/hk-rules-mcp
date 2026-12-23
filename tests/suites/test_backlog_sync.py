@@ -944,6 +944,7 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         ("Cap. 380 Protection of Wages on Insolvency Fund (PWIF) 21 Mar 2025 HK$200k+50% SP Cap & 4-Head Limits", "hk_pwif_insolvency_eval"),
         ("HKMA 16 Oct 2024 Uniform 70% LTV / 50% DSR Gate & HKMC MIP 80%/90% High-LTV Notches", "hk_mortgage_ltv_dsr_eval"),
         ("New Capital Investment Entrant Scheme (New CIES) HK$30M Portfolio, Real-Estate Sub-Caps & 1 Mar 2026 FIHV Gates", "hk_new_cies_eval"),
+        ("Cap. 57 Sickness Allowance (4-Day Gate & 120d Cap), 14-Week Maternity HK$80k Cap & 5-Day Paternity Pay", "hk_sickness_parental_leave_eval"),
         ("Cap. 91 & Cap. 91B Legal Aid Financial Eligibility (4 Dec 2026 HK$461,370 OLAS / HK$2,306,830 SLAS & Age-60 Disregard)", "hk_legal_aid_means_eval"),
         ("Cap. 117 Stock Transfer (0.1% Per Note + HK$5) & Lease Term-Tier Stamp Duty", "hk_stamp_duty_eval"),
         ("Cap. 112 Sch. 45 R&D Super-Deduction (300% / 200%) & Sch. 17FD 5% Patent Box Nexus Regime", "hk_rd_patent_box_eval"),
@@ -959,16 +960,6 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert f"MCP · {expected_tool}" in card
         assert "Prove in Lean 4 ↗" not in card
         assert "Lean 4 #" not in card
-
-    for wave4_live_title, expected_tool, expected_lean_num in (
-        ("Cap. 57 Sickness Allowance (4-Day Gate & 120d Cap), 14-Week Maternity HK$80k Cap & 5-Day Paternity Pay", "hk_sickness_parental_leave_eval", 161),
-    ):
-        card = _extract_card_by_title(rendered_html, wave4_live_title)
-        assert "Live · Tier 2" in card
-        assert f"MCP · {expected_tool}" in card
-        assert f"https://github.com/DUCKJAIII/hk-rules-mcp/issues/{expected_lean_num}" in card
-        assert f"Lean 4 #{expected_lean_num} ↗" in card
-        assert "Prove in Lean 4 ↗" not in card
 
     for wave5_open_title, expected_w5_num in (
         ('SWD Old Age Living Allowance (1 Feb 2026 HK$4,345) & WFSFAA Working Family Allowance (2026/27) Benefit-Cliff Compositor', 170),
