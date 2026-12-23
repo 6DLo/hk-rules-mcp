@@ -1,0 +1,29 @@
+{
+  "dataset_id": "immd-specified-scheme-fees-2025",
+  "ordinance": "Cap. 115A reg. 11, Sch. 2 Pt. 1 and Pt. 2 items 5, 7, 14, 25",
+  "source_provider": "Hong Kong Immigration Department",
+  "upstream_url": "https://www.immd.gov.hk/eng/specifiedschemes.html",
+  "secondary_urls": [
+    "https://www.immd.gov.hk/eng/services/fee-tables/",
+    "https://www.elegislation.gov.hk/hk/cap115A!en/sch2",
+    "https://www.legco.gov.hk/yr18-19/english/subleg/negative/2019ln009-e.pdf",
+    "https://www.legco.gov.hk/yr2025/english/subleg/negative/2025ln033-e.pdf",
+    "https://www.legco.gov.hk/yr2025/english/subleg/negative/2025ln141-e.pdf",
+    "https://www.immd.gov.hk/eng/press/press-releases/20250625a.html"
+  ],
+  "retrieved_date": "2026-12-22",
+  "other_fee_start": "2019-03-25",
+  "other_fee_cents": 23000,
+  "other_fee_revision": "2025-09-08",
+  "revised_other_fee_cents": 33000,
+  "commencement_date": "2025-02-26",
+  "commencement_time_hkt": "11:00",
+  "specified_schemes": [
+    "ttps", "gep", "asmtp", "qmas", "iang", "assg", "new_cies", "cies", "techtas", "vpas"
+  ],
+  "application_fee_cents": 60000,
+  "short_period_max_days": 180,
+  "long_period_min_months": 6,
+  "short_issuance_fee_cents": 60000,
+  "long_issuance_fee_cents": 130000
+}

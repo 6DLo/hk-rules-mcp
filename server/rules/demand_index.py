@@ -72,7 +72,7 @@ CANDIDATE_SLUGS_BY_CHAPTER: dict[str, tuple[str, ...]] = {
     "cap485_mpf_default_withdrawal": ("hk_mpf_default_eval", "hk_cap485_surcharge_withdrawal_eval", "hk_mpf_early_withdrawal_eval"),
     "cap41_ia_levy_cobp": ("hk_ia_levy_card_cap_eval", "hk_insurance_levy_eval", "hk_card_unauthorized_loss_eval"),
     "cap622_part5_share_capital": ("hk_share_capital_part5_eval", "hk_cap622_capital_reduction_eval", "hk_financial_assistance_s283_eval"),
-    "immd_specified_scheme_fees_2025": ('hk_immd_scheme_fees_eval', 'hk_visa_fee_2025_eval', 'hk_talent_visa_fee_eval'),
+    "immd_specified_scheme_fees_2025": ("hk_visa_fee_2025_eval", "hk_talent_visa_fee_eval"),
     "hkex_public_float_2026": ('hk_hkex_public_float_eval', 'hk_listing_public_float_eval', 'hk_public_float_shortfall_eval'),
     "hkpc_bud_grant_sunset_gates": ('hk_sme_grant_bud_eval', 'hk_bud_fund_easy_bud_eval', 'hk_tvp_emf_grant_eval'),
     "cap652_cispo_payment_security": ('hk_cap652_cispo_eval', 'hk_construction_security_of_payment_eval', 'hk_cispo_adjudication_eval'),
