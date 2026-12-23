@@ -7,7 +7,7 @@
   - A non-holiday, non-severe-weather Saturday does NOT extend the 42-day period (Companies Registry rule).
   - Consecutive Sundays, gazetted public holidays and severe-weather days (Gale T8+ / Black Rainstorm) roll
     the due date forward to the next unblocked day, reusing `rolloverDayNum` from
-    `HKRules.Rules.Cap117.StampingRollover` with `fuel := 90` (`MAX_ROLLOVER_DAYS` in `server/mcp_server.py`).
+    `HKRules.Rules.Cap117.StampingRollover` with `fuel := 90` (`MAX_ROLLOVER_DAYS` in `hk_rules_mcp/mcp_server.py`).
   - Late-delivery bands use the 3 / 6 / 9 calendar-month cutoffs from `addCalendarMonthsClamped`
     (`HKRules.Rules.Cap622.AgmDeadline`, same formula as `add_months_approx_calendar`), and these cutoffs
     are NOT rolled forward: Cap. 1 s.71(1)(b) only extends the 42-day prescribed time (maintainer decision
@@ -30,6 +30,7 @@
   `#print axioms` lists no axioms.
 -/
 
+import HKRules.Kernel.Json
 import HKRules.Rules.Cap117.StampingRollover
 import HKRules.Rules.Cap622.AgmDeadline
 import HKRules.Rules.Cap622.AnnualReturn
@@ -37,6 +38,7 @@ import HKRules.Rules.Cap622.AnnualReturn
 namespace HKRules.Rules.Cap622.Nar1Deadline
 
 open HKRules.Kernel.EffectiveDate
+open HKRules.Kernel.Json
 open HKRules.Kernel.Money
 open HKRules.Rules.Cap117.StampingRollover (toDayNum fromDayNum dayOfWeek isSundayDay isSaturdayDay isBlockedDay
   rolloverDayNum stamping_rollover_idempotent_unblocked rollover_some_iff_next_eligible_within_fuel
@@ -49,7 +51,7 @@ open HKRules.Rules.Cap622.AnnualReturn (CompanyCategory DeliveryBand evalNar1Fee
 def nar1PrescribedDays : Nat := 42
 
 /--
-  Rollover fuel mirroring `MAX_ROLLOVER_DAYS = 90` in `server/mcp_server.py`: at most 90 rollover steps;
+  Rollover fuel mirroring `MAX_ROLLOVER_DAYS = 90` in `hk_rules_mcp/mcp_server.py`: at most 90 rollover steps;
   a 91st consecutive blocked day is an error in Python and `none` here.
 -/
 def nar1MaxRolloverDays : Nat := 90
@@ -126,7 +128,7 @@ def nar1VerdictOf (cat : CompanyCategory) (anchor sub : YMD) (holDays weathDays 
 
 /--
   Option-returning Form NAR1 deadline evaluator mirroring the `cap622_nar1` branch of
-  `hk_deadline_penalty_eval` in `server/mcp_server.py`. Returns `none` exactly when the rollover needs
+  `hk_deadline_penalty_eval` in `hk_rules_mcp/mcp_server.py`. Returns `none` exactly when the rollover needs
   more than `fuel` steps (Python raises `ValueError` past `MAX_ROLLOVER_DAYS`).
 -/
 def evalNar1Deadline? (cat : CompanyCategory) (anchor sub : YMD) (holidays severeWeather : List YMD)
@@ -676,5 +678,90 @@ theorem nar1_band_cutoff_boundaries_2026_08_31_example :
         some (2, hkd 1740), some (2, hkd 1740), some (2, hkd 1740), some (3, hkd 2610), some (3, hkd 2610),
         some (3, hkd 2610), some (4, hkd 3480)] := by
   decide +kernel
+
+/-! ### CLI subcommand -/
+
+private def parseIsoStrict (label s : String) : Except String YMD :=
+  match parseISO s with
+  | some d => .ok d
+  | none => .error s!"Invalid YYYY-MM-DD date for {label}: {s}"
+
+private def parseIsoCsv (label csv : String) : Except String (List YMD) :=
+  let trimmed := csv.trimAscii.toString
+  if trimmed.isEmpty || trimmed == "-" || trimmed == "none" then
+    .ok []
+  else
+    (trimmed.splitOn ",").mapM (fun tok => parseIsoStrict label tok)
+
+/--
+  Issue #143: the theorems cited by the Form NAR1 calendar receipt (`engine.NAR1_DEADLINE_LEAN_THEOREMS`
+  in Python). They are about `evalNar1Deadline?`, which computes every field of the receipt below.
+-/
+private def nar1DeadlineLeanTheorems : List String := [
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_effective_due_is_first_eligible_day",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_saturday_day42_does_not_extend",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_sunday_or_holiday_day42_rolls_to_next_eligible_day",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_on_time_iff_band_zero",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_band_monotone_in_submission",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_fee_monotone_in_submission",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_month_cutoffs_not_rolled",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_2026_09_25_month3_cutoff_not_rolled_example"
+]
+
+/--
+  Issue #143: the `cap622_nar1` receipt of `hk_deadline_penalty_eval`. The 42-day due date, the Saturday
+  non-extension rule, the Sunday / holiday / severe-weather rollover (at most 90 days, `MAX_ROLLOVER_DAYS`),
+  the unrolled 3 / 6 / 9-month bands and the Cap. 622K fee all come from `evalNar1Deadline?`. Python alone
+  adds `rollover_trace` (it names the 1823 holidays), `fact_provenance` and the holiday-coverage guard.
+-/
+private def evalNar1DeadlineCli (catStr anchorStr subStr holCsv weatherCsv : String) : Except String String := do
+  let cat ←
+    if catStr == "public" then .ok CompanyCategory.publicWithShareCapital
+    else if catStr == "guarantee" then .ok CompanyCategory.companyLimitedByGuarantee
+    else if catStr == "private" then .ok CompanyCategory.privateWithShareCapital
+    else .error s!"Invalid NAR1 company category: {catStr}"
+  let anchor ← parseIsoStrict "anchor_date" anchorStr
+  let sub ← parseIsoStrict "submission_date" subStr
+  let hols ← parseIsoCsv "holidays_csv" holCsv
+  let weath ← parseIsoCsv "weather_csv" weatherCsv
+  match evalNar1Deadline? cat anchor sub hols weath with
+  | some v =>
+    .ok (jObj [
+      ("ok", jBool true),
+      ("rule_id", jStr "cap622k.nar1.annual_return_fee"),
+      ("verification_tier", jStr "tier3_lean4_proved"),
+      ("regime_applied", jStr "Cap. 622 s.662 & Cap. 622K Form NAR1 escalating registration fee"),
+      ("fee_cents", jNat v.feeCents),
+      ("fee_hkd", jStr (formatHKD v.feeCents)),
+      ("saturday_deadline_extends", jBool false),
+      ("lean_theorems", jArr (nar1DeadlineLeanTheorems.map jStr)),
+      ("anchor_date", jStr anchor.toISO),
+      ("submission_date", jStr sub.toISO),
+      ("raw_42d_due_date", jStr v.rawDue.toISO),
+      ("effective_on_time_due_date", jStr v.effectiveDue.toISO),
+      ("is_on_time", jBool v.isOnTime),
+      ("delay_band_index", jNat v.band.rank)
+    ])
+  | none =>
+    .error s!"Deadline rollover exceeded {nar1MaxRolloverDays} days."
+
+private def runNar1DeadlineCli (args : List String) : IO UInt32 := do
+  match args with
+  | [cat, anchor, sub, holidays, weather] =>
+    match evalNar1DeadlineCli cat anchor sub holidays weather with
+    | .ok out =>
+      IO.println out
+      return 0
+    | .error err =>
+      IO.println (jObj [("ok", jBool false), ("error", jStr err)])
+      return 1
+  | _ =>
+    IO.eprintln "Usage: hk-rules nar1-deadline <private|guarantee|public> <return_date> <delivery_date> <holidays_csv> <weather_csv>"
+    return 1
+
+/-- Drop-in CLI command table auto-registered by `HKRulesRegistry`. -/
+def cliCommands : List (String × (List String → IO UInt32)) := [
+  ("nar1-deadline", runNar1DeadlineCli)
+]
 
 end HKRules.Rules.Cap622.Nar1Deadline

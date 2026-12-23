@@ -1,0 +1,321 @@
+{
+  "version": 1,
+  "description": "Labour Department worked examples and tables (issue #164). Same format and rules as ird_ld_worked_examples.json: expected values are published figures (HKD converted to cents), never tool output. expect_nearest_dollar holds figures the publication prints in whole dollars (value in HKD).",
+  "examples": [
+    {
+      "id": "ld_concise_guide_app2_example1_sp",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/public/wcp/ConciseGuide/Appendix2.pdf",
+      "source_locator": "A Concise Guide to the Employment Ordinance, Appendix 2, Example 1 (employed 1 May 2025 to 30 April 2030, wages $18,000, mandatory MPF $50,000)",
+      "retrieved_date": "2026-12-20",
+      "tool": "hk_severance_lsp_eval",
+      "input": {"payment_type": "sp", "commencement_date": "2025-05-01", "termination_date": "2030-04-30", "termination_monthly_wage_cents": 1800000, "employer_mandatory_mpf_cents": 5000000},
+      "expect": {"post_transition_cents": 6000000, "total_sp_lsp_cents": 6000000, "ermc_offset_cents": 0, "total_offset_cents": 0, "ermc_retained_by_employee_cents": 5000000}
+    },
+    {
+      "id": "ld_concise_guide_app2_example1_lsp",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/public/wcp/ConciseGuide/Appendix2.pdf",
+      "source_locator": "A Concise Guide to the Employment Ordinance, Appendix 2, Example 1 (employed 1 May 2025 to 30 April 2030, wages $18,000, mandatory MPF $50,000)",
+      "retrieved_date": "2026-12-20",
+      "tool": "hk_severance_lsp_eval",
+      "input": {"payment_type": "lsp", "commencement_date": "2025-05-01", "termination_date": "2030-04-30", "termination_monthly_wage_cents": 1800000, "employer_mandatory_mpf_cents": 5000000},
+      "expect": {"post_transition_cents": 6000000, "total_sp_lsp_cents": 6000000, "ermc_offset_cents": 0, "total_offset_cents": 0, "ermc_retained_by_employee_cents": 5000000}
+    },
+    {
+      "id": "ld_concise_guide_app2_example2_sp",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/public/wcp/ConciseGuide/Appendix2.pdf",
+      "source_locator": "A Concise Guide to the Employment Ordinance, Appendix 2, Example 2 (employed 1 May 2022 to 30 April 2030, wages $15,000 / $18,000, mandatory MPF $80,000)",
+      "retrieved_date": "2026-12-20",
+      "tool": "hk_severance_lsp_eval",
+      "input": {"payment_type": "sp", "commencement_date": "2022-05-01", "termination_date": "2030-04-30", "pre_transition_monthly_wage_cents": 1500000, "termination_monthly_wage_cents": 1800000, "employer_mandatory_mpf_cents": 8000000},
+      "expect": {"pre_transition_cents": 3000000, "post_transition_cents": 6000000, "total_sp_lsp_cents": 9000000, "ermc_offset_cents": 3000000, "ermc_retained_by_employee_cents": 5000000}
+    },
+    {
+      "id": "ld_concise_guide_app2_example2_lsp",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/public/wcp/ConciseGuide/Appendix2.pdf",
+      "source_locator": "A Concise Guide to the Employment Ordinance, Appendix 2, Example 2 (employed 1 May 2022 to 30 April 2030, wages $15,000 / $18,000, mandatory MPF $80,000)",
+      "retrieved_date": "2026-12-20",
+      "tool": "hk_severance_lsp_eval",
+      "input": {"payment_type": "lsp", "commencement_date": "2022-05-01", "termination_date": "2030-04-30", "pre_transition_monthly_wage_cents": 1500000, "termination_monthly_wage_cents": 1800000, "employer_mandatory_mpf_cents": 8000000},
+      "expect": {"pre_transition_cents": 3000000, "post_transition_cents": 6000000, "total_sp_lsp_cents": 9000000, "ermc_offset_cents": 3000000, "ermc_retained_by_employee_cents": 5000000}
+    },
+    {
+      "id": "ld_concise_guide_app2_example3_sp",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/public/wcp/ConciseGuide/Appendix2.pdf",
+      "source_locator": "A Concise Guide to the Employment Ordinance, Appendix 2, Example 3 (MPF-exempted ORSO, employed 1 May 2025 to 30 April 2030, wages $18,000, vested benefits $90,000)",
+      "retrieved_date": "2026-12-20",
+      "note": "Published split of the $90,000: carved-out $54,000, remaining $36,000. The ORSO 'carved-out' benefits are entered as employer mandatory MPF and the 'remaining' benefits as voluntary MPF, which is how the guide treats them for offsetting.",
+      "tool": "hk_severance_lsp_eval",
+      "input": {"payment_type": "sp", "commencement_date": "2025-05-01", "termination_date": "2030-04-30", "termination_monthly_wage_cents": 1800000, "employer_mandatory_mpf_cents": 5400000, "employer_voluntary_mpf_or_gratuity_cents": 3600000},
+      "expect": {"total_sp_lsp_cents": 6000000, "total_offset_cents": 3600000, "ermc_retained_by_employee_cents": 5400000}
+    },
+    {
+      "id": "ld_concise_guide_app2_example3_lsp",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/public/wcp/ConciseGuide/Appendix2.pdf",
+      "source_locator": "A Concise Guide to the Employment Ordinance, Appendix 2, Example 3 (MPF-exempted ORSO, employed 1 May 2025 to 30 April 2030, wages $18,000, vested benefits $90,000)",
+      "retrieved_date": "2026-12-20",
+      "note": "Published split of the $90,000: carved-out $54,000, remaining $36,000. The ORSO 'carved-out' benefits are entered as employer mandatory MPF and the 'remaining' benefits as voluntary MPF, which is how the guide treats them for offsetting.",
+      "tool": "hk_severance_lsp_eval",
+      "input": {"payment_type": "lsp", "commencement_date": "2025-05-01", "termination_date": "2030-04-30", "termination_monthly_wage_cents": 1800000, "employer_mandatory_mpf_cents": 5400000, "employer_voluntary_mpf_or_gratuity_cents": 3600000},
+      "expect": {"total_sp_lsp_cents": 6000000, "total_offset_cents": 3600000, "ermc_retained_by_employee_cents": 5400000}
+    },
+    {
+      "id": "ld_concise_guide_app2_example4_sp",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/public/wcp/ConciseGuide/Appendix2.pdf",
+      "source_locator": "A Concise Guide to the Employment Ordinance, Appendix 2, Example 4 (MPF-exempted ORSO, employed 1 May 2021 to 30 April 2028, wages $15,000 / $18,000, vested benefits $100,000)",
+      "retrieved_date": "2026-12-20",
+      "note": "Published split of the $100,000: carved-out $75,600, remaining $24,400. The ORSO 'carved-out' benefits are entered as employer mandatory MPF and the 'remaining' benefits as voluntary MPF, which is how the guide treats them for offsetting.",
+      "tool": "hk_severance_lsp_eval",
+      "input": {"payment_type": "sp", "commencement_date": "2021-05-01", "termination_date": "2028-04-30", "pre_transition_monthly_wage_cents": 1500000, "termination_monthly_wage_cents": 1800000, "employer_mandatory_mpf_cents": 7560000, "employer_voluntary_mpf_or_gratuity_cents": 2440000},
+      "expect": {"pre_transition_cents": 4000000, "post_transition_cents": 3600000, "total_sp_lsp_cents": 7600000, "ermc_offset_cents": 4000000, "ervc_offset_cents": 2440000, "ermc_retained_by_employee_cents": 3560000}
+    },
+    {
+      "id": "ld_concise_guide_app2_example4_lsp",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/public/wcp/ConciseGuide/Appendix2.pdf",
+      "source_locator": "A Concise Guide to the Employment Ordinance, Appendix 2, Example 4 (MPF-exempted ORSO, employed 1 May 2021 to 30 April 2028, wages $15,000 / $18,000, vested benefits $100,000)",
+      "retrieved_date": "2026-12-20",
+      "note": "Published split of the $100,000: carved-out $75,600, remaining $24,400. The ORSO 'carved-out' benefits are entered as employer mandatory MPF and the 'remaining' benefits as voluntary MPF, which is how the guide treats them for offsetting.",
+      "tool": "hk_severance_lsp_eval",
+      "input": {"payment_type": "lsp", "commencement_date": "2021-05-01", "termination_date": "2028-04-30", "pre_transition_monthly_wage_cents": 1500000, "termination_monthly_wage_cents": 1800000, "employer_mandatory_mpf_cents": 7560000, "employer_voluntary_mpf_or_gratuity_cents": 2440000},
+      "expect": {"pre_transition_cents": 4000000, "post_transition_cents": 3600000, "total_sp_lsp_cents": 7600000, "ermc_offset_cents": 4000000, "ervc_offset_cents": 2440000, "ermc_retained_by_employee_cents": 3560000}
+    },
+    {
+      "id": "ld_concise_guide_app1_calculation_example1_average_daily_wage",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/public/wcp/ConciseGuide/Appendix1.pdf",
+      "source_locator": "A Concise Guide to the Employment Ordinance, Appendix 1, Examples on Calculation, Example 1 (2022 wages $154,500; 52 rest days and 4 statutory holidays without pay)",
+      "retrieved_date": "2026-12-20",
+      "note": "The published example is holiday pay for 1 January 2023, which no tool computes. Appendix 1 uses the same average daily wage for every leave entitlement, so only that figure is checked. counted_days is the published 365 - 52 - 4.",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {"leave_type": "sickness", "leave_commencement_date": "2023-01-01", "total_wages_12m_cents": 15450000, "excluded_wages_12m_cents": 0, "period_calendar_days": 365, "excluded_days_12m": 56},
+      "expect": {"counted_days": 309, "average_daily_wage_cents": 50000}
+    },
+    {
+      "id": "ld_concise_guide_app1_calculation_example2_sickness_allowance",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/public/wcp/ConciseGuide/Appendix1.pdf",
+      "source_locator": "A Concise Guide to the Employment Ordinance, Appendix 1, Examples on Calculation, Example 2 (4 sickness days in October 2023, 12-month wages $180,000)",
+      "retrieved_date": "2026-12-20",
+      "note": "The guide rounds the average daily wage to $493 before multiplying (493 x 4/5 x 4 = 1,577.6) and prints whole dollars; the tool keeps cents (157,808). Both round to the published $1,578. The guide gives the month only; 3 October is chosen.",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {"leave_type": "sickness", "leave_commencement_date": "2023-10-03", "total_wages_12m_cents": 18000000, "period_calendar_days": 365, "leave_days_requested": 4},
+      "expect": {"paid_days": 4, "counted_days": 365},
+      "expect_nearest_dollar": {"average_daily_wage_cents": 493, "total_statutory_pay_cents": 1578}
+    },
+    {
+      "id": "ld_faq_annual_leave_1_years_of_service",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/cap57i_whole.htm",
+      "source_locator": "FAQ on the Employment Ordinance, Annual Leave, A1 table: 1 year(s) of service, 7 days",
+      "retrieved_date": "2026-12-20",
+      "note": "Hours and wages are placeholders.",
+      "tool": "hk_employment_eval",
+      "input": {"mode": "leave_smw", "evaluation_date": "2026-06-01", "completed_years_of_service": 1, "duty_hours_tenths": 2000, "wages_payable_for_period_cents": 1760000, "is_monthly_wage_period": true},
+      "expect": {"annual_leave_days": 7}
+    },
+    {
+      "id": "ld_faq_annual_leave_2_years_of_service",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/cap57i_whole.htm",
+      "source_locator": "FAQ on the Employment Ordinance, Annual Leave, A1 table: 2 year(s) of service, 7 days",
+      "retrieved_date": "2026-12-20",
+      "note": "Hours and wages are placeholders.",
+      "tool": "hk_employment_eval",
+      "input": {"mode": "leave_smw", "evaluation_date": "2026-06-01", "completed_years_of_service": 2, "duty_hours_tenths": 2000, "wages_payable_for_period_cents": 1760000, "is_monthly_wage_period": true},
+      "expect": {"annual_leave_days": 7}
+    },
+    {
+      "id": "ld_faq_annual_leave_3_years_of_service",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/cap57i_whole.htm",
+      "source_locator": "FAQ on the Employment Ordinance, Annual Leave, A1 table: 3 year(s) of service, 8 days",
+      "retrieved_date": "2026-12-20",
+      "note": "Hours and wages are placeholders.",
+      "tool": "hk_employment_eval",
+      "input": {"mode": "leave_smw", "evaluation_date": "2026-06-01", "completed_years_of_service": 3, "duty_hours_tenths": 2000, "wages_payable_for_period_cents": 1760000, "is_monthly_wage_period": true},
+      "expect": {"annual_leave_days": 8}
+    },
+    {
+      "id": "ld_faq_annual_leave_4_years_of_service",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/cap57i_whole.htm",
+      "source_locator": "FAQ on the Employment Ordinance, Annual Leave, A1 table: 4 year(s) of service, 9 days",
+      "retrieved_date": "2026-12-20",
+      "note": "Hours and wages are placeholders.",
+      "tool": "hk_employment_eval",
+      "input": {"mode": "leave_smw", "evaluation_date": "2026-06-01", "completed_years_of_service": 4, "duty_hours_tenths": 2000, "wages_payable_for_period_cents": 1760000, "is_monthly_wage_period": true},
+      "expect": {"annual_leave_days": 9}
+    },
+    {
+      "id": "ld_faq_annual_leave_5_years_of_service",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/cap57i_whole.htm",
+      "source_locator": "FAQ on the Employment Ordinance, Annual Leave, A1 table: 5 year(s) of service, 10 days",
+      "retrieved_date": "2026-12-20",
+      "note": "Hours and wages are placeholders.",
+      "tool": "hk_employment_eval",
+      "input": {"mode": "leave_smw", "evaluation_date": "2026-06-01", "completed_years_of_service": 5, "duty_hours_tenths": 2000, "wages_payable_for_period_cents": 1760000, "is_monthly_wage_period": true},
+      "expect": {"annual_leave_days": 10}
+    },
+    {
+      "id": "ld_faq_annual_leave_6_years_of_service",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/cap57i_whole.htm",
+      "source_locator": "FAQ on the Employment Ordinance, Annual Leave, A1 table: 6 year(s) of service, 11 days",
+      "retrieved_date": "2026-12-20",
+      "note": "Hours and wages are placeholders.",
+      "tool": "hk_employment_eval",
+      "input": {"mode": "leave_smw", "evaluation_date": "2026-06-01", "completed_years_of_service": 6, "duty_hours_tenths": 2000, "wages_payable_for_period_cents": 1760000, "is_monthly_wage_period": true},
+      "expect": {"annual_leave_days": 11}
+    },
+    {
+      "id": "ld_faq_annual_leave_7_years_of_service",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/cap57i_whole.htm",
+      "source_locator": "FAQ on the Employment Ordinance, Annual Leave, A1 table: 7 year(s) of service, 12 days",
+      "retrieved_date": "2026-12-20",
+      "note": "Hours and wages are placeholders.",
+      "tool": "hk_employment_eval",
+      "input": {"mode": "leave_smw", "evaluation_date": "2026-06-01", "completed_years_of_service": 7, "duty_hours_tenths": 2000, "wages_payable_for_period_cents": 1760000, "is_monthly_wage_period": true},
+      "expect": {"annual_leave_days": 12}
+    },
+    {
+      "id": "ld_faq_annual_leave_8_years_of_service",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/cap57i_whole.htm",
+      "source_locator": "FAQ on the Employment Ordinance, Annual Leave, A1 table: 8 year(s) of service, 13 days",
+      "retrieved_date": "2026-12-20",
+      "note": "Hours and wages are placeholders.",
+      "tool": "hk_employment_eval",
+      "input": {"mode": "leave_smw", "evaluation_date": "2026-06-01", "completed_years_of_service": 8, "duty_hours_tenths": 2000, "wages_payable_for_period_cents": 1760000, "is_monthly_wage_period": true},
+      "expect": {"annual_leave_days": 13}
+    },
+    {
+      "id": "ld_faq_annual_leave_9_years_of_service",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/cap57i_whole.htm",
+      "source_locator": "FAQ on the Employment Ordinance, Annual Leave, A1 table: 9 or above year(s) of service, 14 days",
+      "retrieved_date": "2026-12-20",
+      "note": "Hours and wages are placeholders.",
+      "tool": "hk_employment_eval",
+      "input": {"mode": "leave_smw", "evaluation_date": "2026-06-01", "completed_years_of_service": 9, "duty_hours_tenths": 2000, "wages_payable_for_period_cents": 1760000, "is_monthly_wage_period": true},
+      "expect": {"annual_leave_days": 14}
+    },
+    {
+      "id": "ld_faq_annual_leave_15_years_of_service",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/cap57i_whole.htm",
+      "source_locator": "FAQ on the Employment Ordinance, Annual Leave, A1 table: 9 or above year(s) of service, 14 days",
+      "retrieved_date": "2026-12-20",
+      "note": "15 years stands for the table's '9 or above' row. Hours and wages are placeholders.",
+      "tool": "hk_employment_eval",
+      "input": {"mode": "leave_smw", "evaluation_date": "2026-06-01", "completed_years_of_service": 15, "duty_hours_tenths": 2000, "wages_payable_for_period_cents": 1760000, "is_monthly_wage_period": true},
+      "expect": {"annual_leave_days": 14}
+    },
+    {
+      "id": "ld_faq_statutory_holidays_2026",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/cap57f_whole.htm",
+      "source_locator": "FAQ on the Employment Ordinance, Statutory Holidays, A1: 15 holidays listed, Easter Monday added from 2026",
+      "retrieved_date": "2026-12-20",
+      "note": "Hours and wages are placeholders.",
+      "tool": "hk_employment_eval",
+      "input": {"mode": "leave_smw", "evaluation_date": "2026-06-01", "completed_years_of_service": 0, "duty_hours_tenths": 2000, "wages_payable_for_period_cents": 1760000, "is_monthly_wage_period": true},
+      "expect": {"statutory_holiday_count": 15}
+    },
+    {
+      "id": "ld_faq_statutory_holidays_2028",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/cap57f_whole.htm",
+      "source_locator": "FAQ on the Employment Ordinance, Statutory Holidays, A1: Good Friday added, total 16",
+      "retrieved_date": "2026-12-20",
+      "note": "Hours and wages are placeholders.",
+      "tool": "hk_employment_eval",
+      "input": {"mode": "leave_smw", "evaluation_date": "2028-06-01", "completed_years_of_service": 0, "duty_hours_tenths": 2000, "wages_payable_for_period_cents": 1760000, "is_monthly_wage_period": true},
+      "expect": {"statutory_holiday_count": 16}
+    },
+    {
+      "id": "ld_faq_statutory_holidays_2030",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/cap57f_whole.htm",
+      "source_locator": "FAQ on the Employment Ordinance, Statutory Holidays, A1: the day following Good Friday added, total 17",
+      "retrieved_date": "2026-12-20",
+      "note": "Hours and wages are placeholders.",
+      "tool": "hk_employment_eval",
+      "input": {"mode": "leave_smw", "evaluation_date": "2030-06-01", "completed_years_of_service": 0, "duty_hours_tenths": 2000, "wages_payable_for_period_cents": 1760000, "is_monthly_wage_period": true},
+      "expect": {"statutory_holiday_count": 17}
+    },
+    {
+      "id": "ld_faq_smw_hours_record_not_required_at_monthly_cap",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/smw_keeping_record.htm",
+      "source_locator": "FAQ on the Minimum Wage Ordinance, Requirement of employers recording hours, A1 and A4 ($17,600 cap and $43.1 per hour from 1 May 2026)",
+      "retrieved_date": "2026-12-20",
+      "tool": "hk_employment_eval",
+      "input": {"mode": "leave_smw", "evaluation_date": "2026-06-01", "completed_years_of_service": 0, "duty_hours_tenths": 2000, "wages_payable_for_period_cents": 1760000, "is_monthly_wage_period": true},
+      "expect": {"smw_hourly_rate_cents": 4310, "hours_recording_monthly_cap_cents": 1760000, "employer_must_record_hours": false}
+    },
+    {
+      "id": "ld_faq_smw_hours_record_required_below_monthly_cap",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/smw_keeping_record.htm",
+      "source_locator": "FAQ on the Minimum Wage Ordinance, Requirement of employers recording hours, A1 (record required when wages are less than the cap)",
+      "retrieved_date": "2026-12-20",
+      "note": "Wages one cent below the published cap.",
+      "tool": "hk_employment_eval",
+      "input": {"mode": "leave_smw", "evaluation_date": "2026-06-01", "completed_years_of_service": 0, "duty_hours_tenths": 2000, "wages_payable_for_period_cents": 1759999, "is_monthly_wage_period": true},
+      "expect": {"employer_must_record_hours": true}
+    },
+    {
+      "id": "ld_faq_paternity_child_born_2019_01_17",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/cap57n_whole.htm",
+      "source_locator": "FAQ on the Employment Ordinance, Paternity Leave, A1 and A3 table: child born on 2019-01-17, 3 days",
+      "retrieved_date": "2026-12-20",
+      "note": "The entitlement follows the birth date, not the leave date, so both entries start leave on 16 January 2019. Wages are a placeholder.",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {"leave_type": "paternity", "leave_commencement_date": "2019-01-16", "confinement_or_birth_date": "2019-01-17", "total_wages_12m_cents": 18000000},
+      "expect": {"statutory_max_days": 3}
+    },
+    {
+      "id": "ld_faq_paternity_child_born_2019_01_18",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/cap57n_whole.htm",
+      "source_locator": "FAQ on the Employment Ordinance, Paternity Leave, A1 and A3 table: child born on 2019-01-18, 5 days",
+      "retrieved_date": "2026-12-20",
+      "note": "The entitlement follows the birth date, not the leave date, so both entries start leave on 16 January 2019. Wages are a placeholder.",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {"leave_type": "paternity", "leave_commencement_date": "2019-01-16", "confinement_or_birth_date": "2019-01-18", "total_wages_12m_cents": 18000000},
+      "expect": {"statutory_max_days": 5}
+    },
+    {
+      "id": "ld_faq_maternity_confinement_2020_12_10",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/cap57h_whole.htm",
+      "source_locator": "FAQ on the Employment Ordinance, Maternity Leave, A1: confinement before 11 December 2020: 10 weeks",
+      "retrieved_date": "2026-12-20",
+      "note": "40 weeks of continuous service is the published minimum for paid leave. Wages are a placeholder.",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {"leave_type": "maternity", "leave_commencement_date": "2020-12-01", "confinement_or_birth_date": "2020-12-10", "total_wages_12m_cents": 18000000, "continuous_employment_weeks": 40},
+      "expect": {"statutory_max_days": 70, "paid_leave_eligible": true}
+    },
+    {
+      "id": "ld_faq_maternity_confinement_2020_12_11",
+      "authority": "Labour Department",
+      "source_url": "https://www.labour.gov.hk/eng/faq/cap57h_whole.htm",
+      "source_locator": "FAQ on the Employment Ordinance, Maternity Leave, A1: confinement 14 weeks",
+      "retrieved_date": "2026-12-20",
+      "note": "40 weeks of continuous service is the published minimum for paid leave. Wages are a placeholder.",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {"leave_type": "maternity", "leave_commencement_date": "2020-12-01", "confinement_or_birth_date": "2020-12-11", "total_wages_12m_cents": 18000000, "continuous_employment_weeks": 40},
+      "expect": {"statutory_max_days": 98, "paid_leave_eligible": true}
+    }
+  ]
+}

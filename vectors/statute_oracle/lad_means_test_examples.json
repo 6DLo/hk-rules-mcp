@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "description": "Legal Aid Department worked means-test examples. Inputs are the published monthly disposable income and disposable capital before any age-60 disregard; expected values are copied from the publication (HKD converted to cents). The examples name no forum, so a qualifying one is used, and ages are 40 unless stated.",
+  "examples": [
+    {
+      "id": "lad_olas_example1_nil_contribution",
+      "authority": "Legal Aid Department",
+      "source_url": "https://www.lad.gov.hk/eng/documents/ppr/publication/OLAS1_e.pdf",
+      "source_locator": "Examples of Means Tests for Applications under OLAS (updated 4 December 2026), Example 1",
+      "retrieved_date": "2026-12-18",
+      "note": "Monthly disposable income of -$4,860 is treated as zero. The wife is unemployed.",
+      "tool": "hk_legal_aid_means_eval",
+      "input": {"application_date": "2026-12-04", "applicant_age": 40, "forum": "district_court", "has_spouse": true, "applicant_monthly_disposable_income_cents": -486000, "applicant_disposable_capital_excl_primary_home_cents": 2200000},
+      "expect": {"counted_monthly_disposable_income_cents": 0, "assessed_financial_resources_cents": 2200000, "olas_eligible": true, "olas_zero_contribution_band": true}
+    },
+    {
+      "id": "lad_olas_example2_contribution_payable",
+      "authority": "Legal Aid Department",
+      "source_url": "https://www.lad.gov.hk/eng/documents/ppr/publication/OLAS2_e.pdf",
+      "source_locator": "Examples of Means Tests for Applications under OLAS (updated 4 December 2026), Example 2",
+      "retrieved_date": "2026-12-18",
+      "note": "Applicant aged 40.",
+      "tool": "hk_legal_aid_means_eval",
+      "input": {"application_date": "2026-12-04", "applicant_age": 40, "forum": "district_court", "applicant_monthly_disposable_income_cents": 792500, "applicant_disposable_capital_excl_primary_home_cents": 5000000},
+      "expect": {"assessed_financial_resources_cents": 14510000, "olas_eligible": true, "olas_zero_contribution_band": false}
+    },
+    {
+      "id": "lad_olas_example3_age_62_disregard",
+      "authority": "Legal Aid Department",
+      "source_url": "https://www.lad.gov.hk/eng/documents/ppr/publication/OLAS2_e.pdf",
+      "source_locator": "Examples of Means Tests for Applications under OLAS (updated 4 December 2026), Example 3",
+      "retrieved_date": "2026-12-18",
+      "note": "Capital of $250,000 less the $461,370 disregard is treated as zero.",
+      "tool": "hk_legal_aid_means_eval",
+      "input": {"application_date": "2026-12-04", "applicant_age": 62, "forum": "district_court", "applicant_monthly_disposable_income_cents": 1058500, "applicant_disposable_capital_excl_primary_home_cents": 25000000},
+      "expect": {"elder_capital_disregard_cents": 46137000, "counted_disposable_capital_cents": 0, "assessed_financial_resources_cents": 12702000, "olas_eligible": true, "olas_zero_contribution_band": false}
+    },
+    {
+      "id": "lad_olas_example4_over_on_means",
+      "authority": "Legal Aid Department",
+      "source_url": "https://www.lad.gov.hk/eng/documents/ppr/publication/OLAS3_e.pdf",
+      "source_locator": "Examples of Means Tests for Applications under OLAS (updated 4 December 2026), Example 4",
+      "retrieved_date": "2026-12-18",
+      "note": "Resources exceed the OLAS limit.",
+      "tool": "hk_legal_aid_means_eval",
+      "input": {"application_date": "2026-12-04", "applicant_age": 40, "forum": "district_court", "applicant_monthly_disposable_income_cents": 1490500, "applicant_disposable_capital_excl_primary_home_cents": 35000000},
+      "expect": {"assessed_financial_resources_cents": 52886000, "olas_means_pass": false, "olas_eligible": false}
+    },
+    {
+      "id": "lad_slas_example1_contribution_payable",
+      "authority": "Legal Aid Department",
+      "source_url": "https://www.lad.gov.hk/eng/documents/ppr/publication/SLAS1_e.pdf",
+      "source_locator": "Examples of Means Tests for Applications under SLAS (updated 4 December 2026), Example 1",
+      "retrieved_date": "2026-12-18",
+      "note": "Applicant with one daughter aged 14.",
+      "tool": "hk_legal_aid_means_eval",
+      "input": {"application_date": "2026-12-04", "applicant_age": 40, "forum": "court_of_first_instance", "is_slas_covered_proceeding": true, "applicant_monthly_disposable_income_cents": 3954500, "applicant_disposable_capital_excl_primary_home_cents": 30000000},
+      "expect": {"assessed_financial_resources_cents": 77454000, "slas_eligible": true, "eligible_scheme": "slas"}
+    },
+    {
+      "id": "lad_slas_example2_age_62_disregard",
+      "authority": "Legal Aid Department",
+      "source_url": "https://www.lad.gov.hk/eng/documents/ppr/publication/SLAS1_e.pdf",
+      "source_locator": "Examples of Means Tests for Applications under SLAS (updated 4 December 2026), Example 2",
+      "retrieved_date": "2026-12-18",
+      "note": "Capital of $1,400,000 less the $461,370 disregard.",
+      "tool": "hk_legal_aid_means_eval",
+      "input": {"application_date": "2026-12-04", "applicant_age": 62, "forum": "court_of_first_instance", "is_slas_covered_proceeding": true, "applicant_monthly_disposable_income_cents": 800500, "applicant_disposable_capital_excl_primary_home_cents": 140000000},
+      "expect": {"counted_disposable_capital_cents": 93863000, "assessed_financial_resources_cents": 103469000, "slas_eligible": true, "eligible_scheme": "slas"}
+    },
+    {
+      "id": "lad_slas_example3_over_on_means",
+      "authority": "Legal Aid Department",
+      "source_url": "https://www.lad.gov.hk/eng/documents/ppr/publication/SLAS2_e.pdf",
+      "source_locator": "Examples of Means Tests for Applications under SLAS (updated 4 December 2026), Example 3",
+      "retrieved_date": "2026-12-18",
+      "note": "Resources exceed the SLAS limit.",
+      "tool": "hk_legal_aid_means_eval",
+      "input": {"application_date": "2026-12-04", "applicant_age": 40, "forum": "court_of_first_instance", "is_slas_covered_proceeding": true, "applicant_monthly_disposable_income_cents": 5238500, "applicant_disposable_capital_excl_primary_home_cents": 175000000},
+      "expect": {"assessed_financial_resources_cents": 237862000, "slas_means_pass": false, "eligible_scheme": "ineligible"}
+    }
+  ]
+}

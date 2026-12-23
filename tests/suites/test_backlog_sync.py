@@ -111,6 +111,13 @@ EXPECTED_12_WAVE6_PYTHON_ISSUES: dict[str, int] = {
     "cap622_part5_share_capital": 193,
 }
 
+EXPECTED_4_WAVE7_PYTHON_ISSUES: dict[str, int] = {
+    "immd_specified_scheme_fees_2025": 200,
+    "hkex_public_float_2026": 201,
+    "hkpc_bud_grant_sunset_gates": 204,
+    "cap652_cispo_payment_security": 205,
+}
+
 
 def _extract_card_by_title(index_html: str, title_en: str) -> str:
     escaped_title = html.escape(title_en)
@@ -122,7 +129,7 @@ def _extract_card_by_title(index_html: str, title_en: str) -> str:
 
 def _build_full_current_and_wave3_roadmap(base_roadmap: dict[str, Any]) -> dict[str, Any]:
     wave_rm = copy.deepcopy(base_roadmap)
-    wave4_ids = set(EXPECTED_6_WAVE4_PYTHON_ISSUES) | set(EXPECTED_8_WAVE5_PYTHON_ISSUES) | set(EXPECTED_12_WAVE6_PYTHON_ISSUES) | {"cap117_stock_lease"}
+    wave4_ids = set(EXPECTED_6_WAVE4_PYTHON_ISSUES) | set(EXPECTED_8_WAVE5_PYTHON_ISSUES) | set(EXPECTED_12_WAVE6_PYTHON_ISSUES) | set(EXPECTED_4_WAVE7_PYTHON_ISSUES) | {"cap117_stock_lease"}
     wave_rm["modules"] = [m for m in wave_rm["modules"] if m["id"] not in wave4_ids]
     if not any(p["id"] == "agent_economics" for p in wave_rm["pillars"]):
         wave_rm["pillars"].append(
@@ -255,6 +262,7 @@ def test_committed_roadmap_issues_overlay_maps_all_31_live_open_issues() -> None
         **EXPECTED_6_WAVE4_PYTHON_ISSUES,
         **EXPECTED_8_WAVE5_PYTHON_ISSUES,
         **EXPECTED_12_WAVE6_PYTHON_ISSUES,
+        **EXPECTED_4_WAVE7_PYTHON_ISSUES,
     }
     _validate_overlay_schema_and_baselines(
         overlay_doc,
@@ -388,14 +396,16 @@ def test_emit_pages_auto_promotes_unclaimed_wave3_chapter_with_overlaid_issue(
 def test_emit_pages_live_tier1_tier2_lean4_links_and_tier3_exclusion(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # A. Default committed roadmap + 31-issue overlay renders live Lean 4 #<N> links across mapped live cards
+    # A. Default committed roadmap + 31-issue overlay: Tier 3 rules (cap116_rates, proved for #78) drop the Lean 4 link
     default_outputs = emit_pages.build_outputs()
     emit_pages.validate_compiled_outputs(default_outputs)
     default_html = default_outputs["index.html"]
 
     rates_default = _extract_card_by_title(default_html, "Progressive Residential Rates (5% / 8% / 12%)")
-    assert "https://github.com/DUCKJAIII/hk-rules-mcp/issues/78" in rates_default
-    assert "<span class='lang-en'>Lean 4 #78 ↗</span><span class='lang-zh'>Lean 4 #78 ↗</span>" in rates_default
+    assert "Live · Tier 3" in rates_default
+    assert "MCP · hk_property_rates_eval" in rates_default
+    assert "issues/78" not in rates_default
+    assert "Prove in Lean 4" not in rates_default
 
     ded_default = _extract_card_by_title(
         default_html,
@@ -410,6 +420,10 @@ def test_emit_pages_live_tier1_tier2_lean4_links_and_tier3_exclusion(
     # B. Partial overlay verifies both mapped (#72) and unmapped (Prove in Lean 4 ↗) live Tier 1/2 cards + Tier 3 exclusion
     base_roadmap = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
     custom_roadmap = copy.deepcopy(base_roadmap)
+    # Step cap116_rates back down so it stays the unmapped MCP-only Tier 2 example
+    rates_module = next(m for m in custom_roadmap["modules"] if m["id"] == "cap116_rates")
+    rates_module.update(tier="Tier 2 · Boundary Swept", needs_roles=["lean4"])
+    rates_module["stages"]["lean4"] = "open"
     for m in custom_roadmap["modules"]:
         if m["id"] == "cap112_deductions":
             m["tier"] = "Tier 1 · Official Vectors"
@@ -501,7 +515,9 @@ def test_emit_pages_live_tier1_tier2_lean4_links_and_tier3_exclusion(
     claim_body = parsed_qs["body"][0]
     assert "<!-- hk-rules-backlog: cap116_rates:lean4 -->" in claim_body
     assert "`hk_property_rates_eval`" in claim_body
-    assert "tests/Checks.lean" in claim_body
+    assert ".lake/build/ChecksGen.lean" in claim_body
+    assert "hk_rules_mcp/lean_kinds/" in claim_body
+    assert "def cliCommands" in claim_body
     assert "tests/test_lean_parity.py" in claim_body
 
     # 3. Unmapped live Tier 1 rule with browser calculator keeps Open Schedule + Calculator AND appends Prove in Lean 4
@@ -928,6 +944,10 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         ("Cap. 380 Protection of Wages on Insolvency Fund (PWIF) 21 Mar 2025 HK$200k+50% SP Cap & 4-Head Limits", "hk_pwif_insolvency_eval"),
         ("HKMA 16 Oct 2024 Uniform 70% LTV / 50% DSR Gate & HKMC MIP 80%/90% High-LTV Notches", "hk_mortgage_ltv_dsr_eval"),
         ("New Capital Investment Entrant Scheme (New CIES) HK$30M Portfolio, Real-Estate Sub-Caps & 1 Mar 2026 FIHV Gates", "hk_new_cies_eval"),
+        ("Cap. 91 & Cap. 91B Legal Aid Financial Eligibility (4 Dec 2026 HK$461,370 OLAS / HK$2,306,830 SLAS & Age-60 Disregard)", "hk_legal_aid_means_eval"),
+        ("Cap. 117 Stock Transfer (0.1% Per Note + HK$5) & Lease Term-Tier Stamp Duty", "hk_stamp_duty_eval"),
+        ("Cap. 112 Sch. 45 R&D Super-Deduction (300% / 200%) & Sch. 17FD 5% Patent Box Nexus Regime", "hk_rd_patent_box_eval"),
+        ("Cap. 619 Competition Ordinance Conduct Rule Turnover Safe Harbours (HK$200M / HK$40M) & s.93 Penalty Cap", "hk_cap619_competition_eval"),
     ):
         card = _extract_card_by_title(rendered_html, tier3_wave3_title)
         assert "Live · Tier 3" in card
@@ -935,22 +955,10 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert "Prove in Lean 4 ↗" not in card
         assert "Lean 4 #" not in card
 
-    for tier2_mapped_title, expected_tool, expected_lean_num in (
-        ("Cap. 117 Stock Transfer (0.1% Per Note + HK$5) & Lease Term-Tier Stamp Duty", "hk_stamp_duty_eval", 144),
-        ("Cap. 91 & Cap. 91B Legal Aid Financial Eligibility (4 Dec 2026 HK$461,370 OLAS / HK$2,306,830 SLAS & Age-60 Disregard)", "hk_legal_aid_means_eval", 147),
-    ):
-        card = _extract_card_by_title(rendered_html, tier2_mapped_title)
-        assert "Live · Tier 2" in card
-        assert f"MCP · {expected_tool}" in card
-        assert f"Lean 4 #{expected_lean_num} ↗" in card
-        assert "Prove in Lean 4 ↗" not in card
-
     for wave4_live_title, expected_tool, expected_lean_num in (
         ("SFC Takeovers Code Rule 26.1 Mandatory General Offer (30% Trigger & 2% 12-Month Creeper)", "hk_sfc_takeovers_r26_eval", 180),
         ("Cap. 571 Part XV Disclosure of Interests (5% Threshold, Whole-Pct Crossing & 1% Short Position)", "hk_cap571_doi_eval", 180),
-        ("Cap. 112 Sch. 45 R&D Super-Deduction (300% / 200%) & Sch. 17FD 5% Patent Box Nexus Regime", "hk_rd_patent_box_eval", 163),
         ("Cap. 57 Sickness Allowance (4-Day Gate & 120d Cap), 14-Week Maternity HK$80k Cap & 5-Day Paternity Pay", "hk_sickness_parental_leave_eval", 161),
-        ("Cap. 619 Competition Ordinance Conduct Rule Turnover Safe Harbours (HK$200M / HK$40M) & s.93 Penalty Cap", "hk_cap619_competition_eval", 180),
         ("Cap. 344 Building Management (13 Jul 2025) High-Value Tender, HK$30k/Flat Works & In-Person Quorum Gates", "hk_cap344_bmo_procurement_eval", 162),
     ):
         card = _extract_card_by_title(rendered_html, wave4_live_title)
@@ -992,7 +1000,24 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert f"Open · #{expected_w6_num}" in w6_card
         assert f">Issue #{expected_w6_num} ↗</a>" in w6_card
 
-    for issue_num in (95, 98, 99, 100, 101, 103, 104, 148, 149, 150, 151, 152, 153):
+    fees_card = _extract_card_by_title(
+        rendered_html,
+        "Cap. 115A Specified Talent & Capital Scheme Two-Tier Visa Fees (26 Feb 2025 HK$600 App + HK$600 / HK$1,300 180-Day Cliff)",
+    )
+    assert "Live · Tier 2" in fees_card
+    assert "MCP · hk_immd_scheme_fees_eval" in fees_card
+    assert "Prove in Lean 4 ↗" in fees_card or "Lean 4 #" in fees_card
+
+    for wave7_open_title, expected_w7_num in (
+        ('HKEX 1 Jan 2026 Ongoing Public Float Gates (HK$1B + 10% Alternative Threshold, A+H 5% Limb & 18m/12m Cure Clocks)', 201),
+        ('HKPC BUD Fund (14 Mar 2025 1:3 Matching, 15 Jun 2026 HK$150k Easy BUD & 1 Jul 2026 EMF Merger) & TVP Sunset Gates', 204),
+        ('Cap. 652 Construction Industry Security of Payment Ordinance (28 Aug 2025 HK$5M/HK$500k Cascade, Void Pay-When-Paid & Adjudication Clocks)', 205),
+    ):
+        w7_card = _extract_card_by_title(rendered_html, wave7_open_title)
+        assert f"Open · #{expected_w7_num}" in w7_card
+        assert f">Issue #{expected_w7_num} ↗</a>" in w7_card
+
+    for issue_num in (95, 98, 99, 100, 101, 103, 104, 148, 149, 150, 151, 152, 153, 200):
         assert f"Open · #{issue_num}" not in rendered_html
 
 

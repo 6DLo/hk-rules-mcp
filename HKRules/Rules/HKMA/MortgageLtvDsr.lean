@@ -356,7 +356,7 @@ def evalDsrPass
 
 /--
   Deterministic HKMA macroprudential LTV / DSR / tenor & HKMC MIP evaluator,
-  mirroring `eval_hk_mortgage_ltv_dsr` in `server/rules/hkma_mortgage_ltv_dsr.py`.
+  mirroring `eval_hk_mortgage_ltv_dsr` in `hk_rules_mcp/rules/hkma_mortgage_ltv_dsr.py`.
 -/
 def evalMortgageLtvDsr (inp : MortgageInput) : MortgageResult :=
   let maxTenor := evalMaxTenorMonths inp.propertyType

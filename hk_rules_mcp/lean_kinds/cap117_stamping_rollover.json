@@ -1,0 +1,18 @@
+{
+  "HKRules.Rules.Cap117.StampingRollover.hinnant_calendar_anchors_verified": "kernel_checked_example",
+  "HKRules.Rules.Cap117.StampingRollover.ird_circular_02_2024_christmas_weather_chain": "kernel_checked_example",
+  "HKRules.Rules.Cap117.StampingRollover.rollover_first_eligible_day": "general_property",
+  "HKRules.Rules.Cap117.StampingRollover.rollover_fuel_monotone": "general_property",
+  "HKRules.Rules.Cap117.StampingRollover.rollover_idempotent": "general_property",
+  "HKRules.Rules.Cap117.StampingRollover.rollover_monotone_in_raw": "general_property",
+  "HKRules.Rules.Cap117.StampingRollover.rollover_none_iff_all_blocked_within_fuel": "general_property",
+  "HKRules.Rules.Cap117.StampingRollover.rollover_some_iff_next_eligible_within_fuel": "general_property",
+  "HKRules.Rules.Cap117.StampingRollover.stamping_effective_due_is_first_eligible_day": "general_property",
+  "HKRules.Rules.Cap117.StampingRollover.stamping_effective_due_monotone_in_anchor": "general_property",
+  "HKRules.Rules.Cap117.StampingRollover.stamping_on_time_antitone_in_submission": "general_property",
+  "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_error_iff_all_blocked_within_fuel": "general_property",
+  "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_idempotent_unblocked": "general_property",
+  "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_lands_on_unblocked_day": "general_property",
+  "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_non_regressing_and_bounded": "general_property",
+  "HKRules.Rules.Cap117.StampingRollover.stamping_saturday_non_holiday_does_not_roll": "general_property"
+}

@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from server.mcp_server import execute_tool
+from hk_rules_mcp.mcp_server import execute_tool
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DAY = dt.timedelta(days=1)

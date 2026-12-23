@@ -1,0 +1,7 @@
+{
+  "HKRules.Rules.IRD.FundTransition2026.carry_and_fihv_substance_active_from_yoa_2025_26": "general_property",
+  "HKRules.Rules.IRD.FundTransition2026.pre_april_2025_carry_accrual_excluded": "general_property",
+  "HKRules.Rules.IRD.FundTransition2026.s64_one_month_clamped_deadline_routing": "general_property",
+  "HKRules.Rules.IRD.FundTransition2026.transition_action_partition_exhaustive": "general_property",
+  "HKRules.Rules.IRD.FundTransition2026.ufe_substance_deferred_until_yoa_2027_28": "general_property"
+}

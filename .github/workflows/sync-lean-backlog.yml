@@ -7,7 +7,7 @@ on:
     paths:
       - "roadmap.json"
       - "roadmap_issues.json"
-      - "server/rules/**"
+      - "hk_rules_mcp/rules/**"
       - "scripts/sync_backlog_issues.py"
   workflow_dispatch:
     inputs:

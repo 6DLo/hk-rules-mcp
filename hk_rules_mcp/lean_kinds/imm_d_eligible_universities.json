@@ -1,0 +1,7 @@
+{
+  "HKRules.Rules.ImmD.EligibleUniversities.delisting_2026_01_01_date_gate_soundness": "general_property",
+  "HKRules.Rules.ImmD.EligibleUniversities.honorary_and_branch_exclusions_override_active_match": "general_property",
+  "HKRules.Rules.ImmD.EligibleUniversities.listing_2026_01_01_date_gate_soundness": "general_property",
+  "HKRules.Rules.ImmD.EligibleUniversities.qmas_ineligible_uni_clears_c2_c3_and_ttps_catA_invariance": "general_property",
+  "HKRules.Rules.ImmD.EligibleUniversities.snapshot_206_partition_invariants": "general_property"
+}

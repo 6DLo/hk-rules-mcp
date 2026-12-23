@@ -1,0 +1,8 @@
+{
+  "HKRules.Rules.HKEX.Ch14Notifiable.ch14_fv_disparity_consideration_monotone": "general_property",
+  "HKRules.Rules.HKEX.Ch14Notifiable.ch14_ordinary_course_revenue_always_exempt": "general_property",
+  "HKRules.Rules.HKEX.Ch14Notifiable.ch14_ratio_threshold_monotone": "general_property",
+  "HKRules.Rules.HKEX.Ch14Notifiable.ch14_sub5pct_rounding_immunity": "kernel_checked_example",
+  "HKRules.Rules.HKEX.Ch14Notifiable.ch14_treasury_shares_sub5pct_triggers_share_transaction": "general_property",
+  "HKRules.Rules.HKEX.Ch14Notifiable.ch14_vsd_75pct_asymmetry_below_vsa_100pct": "general_property"
+}

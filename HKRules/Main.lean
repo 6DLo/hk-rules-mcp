@@ -1,12 +1,13 @@
 /-
   HKRules.Main
   Native CLI interface (`lake exe hk-rules`) invoked by:
-  1. The stateless MCP / HTTP server (`hk-rules stamp|emp468|tax|nar1|visa|dps ...`)
+  1. The stateless MCP / HTTP server (`hk-rules stamp|emp468|tax|nar1|visa|dps|rates ...`)
   2. The static GitHub Pages & `llms.txt` emitter (`hk-rules sample-grid`)
   3. The 5-gate CI referee (`hk-rules version`)
 -/
 
 import HKRules
+import HKRulesRegistry
 
 open HKRules.Kernel.Money
 open HKRules.Kernel.EffectiveDate
@@ -62,18 +63,23 @@ private def parseIsoStrict (label s : String) : Except String YMD :=
   | some d => .ok d
   | none => .error s!"Invalid YYYY-MM-DD date for {label}: {s}"
 
+/-- Issue #112/#114 refusal for instruments executed before the 2025-02-26 schedule. -/
+private def stampPre2025Refusal (d : YMD) : String :=
+  jObj [
+    ("ok", jBool false),
+    ("error", jStr s!"hk_stamp_duty_eval covers instruments executed on or after 2025-02-26; execution_date {d.toISO} is earlier. Pre-2025-02-26 schedules (including the 22 Feb 2023 11:00 a.m. Scale 2 change, the Part 1 of Scale 1 / Scale 2 buyer-eligibility split and the pre-2023-11-17 stock duty rate) are not modelled. Use instrument_type='scale1_part2' for the historical Part 2 of Scale 1 schedule.")
+  ]
+
 private def evalStampCli (kind : String) (centsStr dateStr extraStr : String) : Except String String := do
   let cents ← parseNatStrict "cents" centsStr
   let extraNat ← parseNatStrict "extra" extraStr
   let d ← parseIsoStrict "effective_date" dateStr
   if kind != "residential" && kind != "non_residential" && kind != "scale1_part2" && kind != "stock" && kind != "lease" then
     .error s!"Invalid stamp kind: {kind}"
-  else if kind != "scale1_part2" && decide (d.toKey < cap117Budget2025Cutoff.toKey) then
+  else if (kind == "residential" || kind == "non_residential") && decide (d.toKey < cap117Budget2025Cutoff.toKey) then
     -- Issue #112/#114: fail closed before the 2025-02-26 schedule (historical `scale1_part2` stays available).
-    .ok (jObj [
-      ("ok", jBool false),
-      ("error", jStr s!"hk_stamp_duty_eval covers instruments executed on or after 2025-02-26; execution_date {d.toISO} is earlier. Pre-2025-02-26 schedules (including the 22 Feb 2023 11:00 a.m. Scale 2 change, the Part 1 of Scale 1 / Scale 2 buyer-eligibility split and the pre-2023-11-17 stock duty rate) are not modelled. Use instrument_type='scale1_part2' for the historical Part 2 of Scale 1 schedule.")
-    ])
+    -- Stock and lease refuse through the verified `evalStockTransferOn?` / `evalLeaseDutyOn?` below.
+    .ok (stampPre2025Refusal d)
   else
   let isPost2026 := YMD.le cap117Budget2026Cutoff d
   if kind == "residential" then
@@ -140,40 +146,51 @@ private def evalStampCli (kind : String) (centsStr dateStr extraStr : String) : 
       ])
     ])
   else if kind == "stock" then
-    let br := evalStockTransfer cents extraNat true
-    .ok (jObj [
-      ("ok", jBool true),
-      ("rule_id", jStr "cap117.head2.stock_transfer"),
-      ("verification_tier", jStr "tier2_boundary_swept"),
-      ("effective_date_used", jStr d.toISO),
-      ("regime_applied", jStr "Cap. 117 First Schedule Head 2 (0.1% bought + 0.1% sold rounded up to HK$1 + HK$5 transfer)"),
-      ("tax_base_cents", jNat br.taxBaseCents),
-      ("buyer_note_cents", jNat br.buyerNoteCents),
-      ("seller_note_cents", jNat br.sellerNoteCents),
-      ("instrument_cents", jNat br.instrumentCents),
-      ("duty_cents", jNat br.totalCents),
-      ("duty_hkd", jStr (formatHKD br.totalCents)),
-      ("lean_theorems", jArr ([] : List String))
-    ])
+    match evalStockTransferOn? d cents extraNat with
+    | none => .ok (stampPre2025Refusal d)
+    | some br =>
+      .ok (jObj [
+        ("ok", jBool true),
+        ("rule_id", jStr "cap117.head2.stock_transfer"),
+        ("verification_tier", jStr "tier3_lean4_proved"),
+        ("effective_date_used", jStr d.toISO),
+        ("regime_applied", jStr "Cap. 117 First Schedule Head 2 (0.1% bought + 0.1% sold rounded up to HK$1 + HK$5 transfer)"),
+        ("tax_base_cents", jNat br.taxBaseCents),
+        ("buyer_note_cents", jNat br.buyerNoteCents),
+        ("seller_note_cents", jNat br.sellerNoteCents),
+        ("instrument_cents", jNat br.instrumentCents),
+        ("duty_cents", jNat br.totalCents),
+        ("duty_hkd", jStr (formatHKD br.totalCents)),
+        ("lean_theorems", jArr [
+          jStr "HKRules.Rules.Cap117.StampDuty.stock_duty_two_notes_on_higher_of_price_and_value_plus_hk5",
+          jStr "HKRules.Rules.Cap117.StampDuty.stock_note_0_1pct_of_base_rounded_up_to_hk1000",
+          jStr "HKRules.Rules.Cap117.StampDuty.stock_per_note_rounding_dominates_combined_0_2pct",
+          jStr "HKRules.Rules.Cap117.StampDuty.stock_duty_monotone_in_consideration_and_value",
+          jStr "HKRules.Rules.Cap117.StampDuty.stock_lease_duty_date_invariant_from_2025_02_26"
+        ])
+      ])
   else
-    let band :=
-      match extraNat with
-      | 0 => LeaseTermBand.uncertain
-      | 1 => LeaseTermBand.upTo1Year
-      | 2 => LeaseTermBand.over1To3Years
-      | _ => LeaseTermBand.over3Years
-    let duty := evalLeaseDuty band cents 0 0
-    .ok (jObj [
-      ("ok", jBool true),
-      ("rule_id", jStr "cap117.head1.lease"),
-      ("verification_tier", jStr "tier2_boundary_swept"),
-      ("effective_date_used", jStr d.toISO),
-      ("regime_applied", jStr "Cap. 117 First Schedule Head 1(2) Lease Duty (0.25% / 0.5% / 1.0% rounded up to HK$1)"),
-      ("rent_basis_cents", jNat cents),
-      ("duty_cents", jNat duty),
-      ("duty_hkd", jStr (formatHKD duty)),
-      ("lean_theorems", jArr ([] : List String))
-    ])
+    match evalLeaseDutyOn? d (leaseBandOfCode extraNat) cents with
+    | none => .ok (stampPre2025Refusal d)
+    | some duty =>
+      .ok (jObj [
+        ("ok", jBool true),
+        ("rule_id", jStr "cap117.head1.lease"),
+        ("verification_tier", jStr "tier3_lean4_proved"),
+        ("effective_date_used", jStr d.toISO),
+        ("regime_applied", jStr "Cap. 117 First Schedule Head 1(2) Lease Duty (0.25% / 0.5% / 1.0% rounded up to HK$1)"),
+        ("rent_basis_cents", jNat cents),
+        ("duty_cents", jNat duty),
+        ("duty_hkd", jStr (formatHKD duty)),
+        ("lean_theorems", jArr [
+          jStr "HKRules.Rules.Cap117.StampDuty.lease_duty_is_band_rate_rounded_up_to_hk1",
+          jStr "HKRules.Rules.Cap117.StampDuty.lease_band_codes_route_to_statutory_rates",
+          jStr "HKRules.Rules.Cap117.StampDuty.lease_duty_monotone_in_rent_key_money_and_counterparts",
+          jStr "HKRules.Rules.Cap117.StampDuty.lease_12_month_step_up_strict_iff_rent_over_hk200",
+          jStr "HKRules.Rules.Cap117.StampDuty.lease_36_month_step_up_strict_iff_rent_over_hk100",
+          jStr "HKRules.Rules.Cap117.StampDuty.stock_lease_duty_date_invariant_from_2025_02_26"
+        ])
+      ])
 
 private def parseWeekPair (tok : String) : Except String WeekRecord :=
   match tok.trimAscii.toString.splitOn ":" with
@@ -282,18 +299,26 @@ private def evalCarry2026Cli
     ])
   ])
 
-private def evalTaxCli (kind gStr mStr dStr aStr twoTierStr : String) : Except String String := do
+private def evalTaxCli (kind gStr mStr dStr aStr twoTierStr : String) (yaStr : String := "2026/27") :
+    Except String String := do
+  let some maxReduction := taxReductionMaxPerCaseForYear? yaStr
+    | throw s!"Unsupported year_of_assessment: {yaStr}"
   let gross ← parseNatStrict "gross" gStr
   let mpf ← parseNatStrict "mpf" mStr
   let ded ← parseNatStrict "ded" dStr
   let allow ← parseNatStrict "allow" aStr
   let twoTier ← parseBool01Strict "two_tier" twoTierStr
   if kind == "salaries" then
-    let (payable, prog, std) := evalSalariesTaxPayableCents gross mpf ded allow
+    let (assessed, prog, std) := evalSalariesTaxPayableCents gross mpf ded allow
+    let payable := evalTaxAfterReductionCents assessed maxReduction
     .ok (jObj [
       ("ok", jBool true),
       ("rule_id", jStr "ird.salaries_tax.2026_27"),
       ("regime_applied", jStr "IRD 2025/26 & 2026/27 Salaries Tax (lower of 2%-17% progressive vs 15%/16% standard)"),
+      ("year_of_assessment", jStr yaStr),
+      ("tax_before_reduction_cents", jNat assessed),
+      ("tax_reduction_maximum_per_case_cents", jNat maxReduction),
+      ("tax_reduction_cents", jNat (evalOneOffReductionCents assessed maxReduction)),
       ("tax_payable_cents", jNat payable),
       ("tax_payable_hkd", jStr (formatHKD payable)),
       ("progressive_cents", jNat prog),
@@ -302,6 +327,7 @@ private def evalTaxCli (kind gStr mStr dStr aStr twoTierStr : String) : Except S
       ("lean_theorems", jArr [
         jStr "HKRules.Rules.IRD.Tax2026.salaries_tax_never_exceeds_standard_rate",
         jStr "HKRules.Rules.IRD.Tax2026.salaries_progressive_monotone",
+        jStr "HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone",
         jStr "HKRules.Rules.IRD.SalariesDeductions.vhis_per_person_no_cross_subsidy",
         jStr "HKRules.Rules.IRD.SalariesDeductions.s26x_domestic_rent_newborn_and_cotenant_ceiling",
         jStr "HKRules.Rules.IRD.SalariesDeductions.s26za_newborn_ceiling_dominates_standard",
@@ -311,16 +337,25 @@ private def evalTaxCli (kind gStr mStr dStr aStr twoTierStr : String) : Except S
   else if kind == "profits" || kind == "profits_corp" then
     let tax := evalCorpProfitsTaxCents gross twoTier
     let flatTax := evalCorpProfitsTaxCents gross false
+    let payable := evalTaxAfterReductionCents tax maxReduction
+    let flatPayable := evalTaxAfterReductionCents flatTax maxReduction
     .ok (jObj [
       ("ok", jBool true),
       ("rule_id", jStr "ird.profits_tax.corp_two_tier"),
       ("regime_applied", jStr "IRD Corporate Two-Tiered Profits Tax (8.25% first HK$2M / 16.5% excess)"),
       ("assessable_profits_cents", jNat gross),
       ("two_tier_elected", jBool twoTier),
-      ("tax_payable_cents", jNat tax),
-      ("tax_payable_hkd", jStr (formatHKD tax)),
-      ("two_tier_savings_cents", jNat (flatTax - tax)),
-      ("lean_theorems", jArr [jStr "HKRules.Rules.IRD.Tax2026.corp_profits_two_tier_le_flat"])
+      ("year_of_assessment", jStr yaStr),
+      ("tax_before_reduction_cents", jNat tax),
+      ("tax_reduction_maximum_per_case_cents", jNat maxReduction),
+      ("tax_reduction_cents", jNat (evalOneOffReductionCents tax maxReduction)),
+      ("tax_payable_cents", jNat payable),
+      ("tax_payable_hkd", jStr (formatHKD payable)),
+      ("two_tier_savings_cents", jNat (flatPayable - payable)),
+      ("lean_theorems", jArr [
+        jStr "HKRules.Rules.IRD.Tax2026.corp_profits_two_tier_le_flat",
+        jStr "HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone"
+      ])
     ])
   else
     .error s!"Invalid tax kind: {kind}"
@@ -361,7 +396,8 @@ private def evalTaxJointCli (yaStr s1Spec s2Spec : String) (paStr : String := "0
   let (yaLabel, basicAllow) ← resolveTaxJointYa yaStr
   let s1 ← parseSpouseSpec "spouse1" s1Spec
   let s2 ← parseSpouseSpec "spouse2" s2Spec
-  let maxPerCase := if yaLabel == "2025/26" then taxReduction2025MaxPerCaseCents else 0
+  let some maxPerCase := taxReductionMaxPerCaseForYear? yaLabel
+    | throw s!"Invalid year_of_assessment for tax-joint: {yaLabel}"
   let rr := evalMarriedSalariesElectionReduced basicAllow maxPerCase s1 s2 spouseSeparatePA
   let r := rr.base
   .ok (jObj [
@@ -468,58 +504,6 @@ private def evalStamping30dCli (anchorStr subStr holCsv weatherCsv : String) : E
     ])
   | none =>
     .error "Deadline rollover exceeded 366 days."
-
-/--
-  Issue #143: the theorems cited by the Form NAR1 calendar receipt (`engine.NAR1_DEADLINE_LEAN_THEOREMS`
-  in Python). They are about `evalNar1Deadline?`, which computes every field of the receipt below.
--/
-private def nar1DeadlineLeanTheorems : List String := [
-  "HKRules.Rules.Cap622.Nar1Deadline.nar1_effective_due_is_first_eligible_day",
-  "HKRules.Rules.Cap622.Nar1Deadline.nar1_saturday_day42_does_not_extend",
-  "HKRules.Rules.Cap622.Nar1Deadline.nar1_sunday_or_holiday_day42_rolls_to_next_eligible_day",
-  "HKRules.Rules.Cap622.Nar1Deadline.nar1_on_time_iff_band_zero",
-  "HKRules.Rules.Cap622.Nar1Deadline.nar1_band_monotone_in_submission",
-  "HKRules.Rules.Cap622.Nar1Deadline.nar1_fee_monotone_in_submission",
-  "HKRules.Rules.Cap622.Nar1Deadline.nar1_month_cutoffs_not_rolled",
-  "HKRules.Rules.Cap622.Nar1Deadline.nar1_2026_09_25_month3_cutoff_not_rolled_example"
-]
-
-/--
-  Issue #143: the `cap622_nar1` receipt of `hk_deadline_penalty_eval`. The 42-day due date, the Saturday
-  non-extension rule, the Sunday / holiday / severe-weather rollover (at most 90 days, `MAX_ROLLOVER_DAYS`),
-  the unrolled 3 / 6 / 9-month bands and the Cap. 622K fee all come from `evalNar1Deadline?`. Python alone
-  adds `rollover_trace` (it names the 1823 holidays), `fact_provenance` and the holiday-coverage guard.
--/
-private def evalNar1DeadlineCli (catStr anchorStr subStr holCsv weatherCsv : String) : Except String String := do
-  let cat ←
-    if catStr == "public" then .ok CompanyCategory.publicWithShareCapital
-    else if catStr == "guarantee" then .ok CompanyCategory.companyLimitedByGuarantee
-    else if catStr == "private" then .ok CompanyCategory.privateWithShareCapital
-    else .error s!"Invalid NAR1 company category: {catStr}"
-  let anchor ← parseIsoStrict "anchor_date" anchorStr
-  let sub ← parseIsoStrict "submission_date" subStr
-  let hols ← parseIsoCsv "holidays_csv" holCsv
-  let weath ← parseIsoCsv "weather_csv" weatherCsv
-  match HKRules.Rules.Cap622.Nar1Deadline.evalNar1Deadline? cat anchor sub hols weath with
-  | some v =>
-    .ok (jObj [
-      ("ok", jBool true),
-      ("rule_id", jStr "cap622k.nar1.annual_return_fee"),
-      ("verification_tier", jStr "tier3_lean4_proved"),
-      ("regime_applied", jStr "Cap. 622 s.662 & Cap. 622K Form NAR1 escalating registration fee"),
-      ("fee_cents", jNat v.feeCents),
-      ("fee_hkd", jStr (formatHKD v.feeCents)),
-      ("saturday_deadline_extends", jBool false),
-      ("lean_theorems", jArr (nar1DeadlineLeanTheorems.map jStr)),
-      ("anchor_date", jStr anchor.toISO),
-      ("submission_date", jStr sub.toISO),
-      ("raw_42d_due_date", jStr v.rawDue.toISO),
-      ("effective_on_time_due_date", jStr v.effectiveDue.toISO),
-      ("is_on_time", jBool v.isOnTime),
-      ("delay_band_index", jNat v.band.rank)
-    ])
-  | none =>
-    .error s!"Deadline rollover exceeded {HKRules.Rules.Cap622.Nar1Deadline.nar1MaxRolloverDays} days."
 
 private def evalVisaCli (scheme aStr bStr cStr dStr : String) : Except String String := do
   let a ← parseNatStrict "a" aStr
@@ -1428,104 +1412,251 @@ private def runCliResult (res : Except String String) : IO UInt32 := do
     IO.println (jObj [("ok", jBool false), ("error", jStr err)])
     return 1
 
+private def runUsageError (cmd : String) : IO UInt32 := do
+  IO.eprintln s!"Usage: hk-rules {cmd} ..."
+  return 1
+
+private def coreCommands : List (String × (List String → IO UInt32)) := [
+  ("stamp", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [kind, centsStr, dateStr, extraStr] =>
+      runCliResult (evalStampCli kind centsStr dateStr extraStr)
+    | _ => runUsageError "stamp")),
+  ("emp468", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [spec, priorStr] =>
+      runCliResult (eval468Cli spec priorStr)
+    | [spec, priorStr, priorHoursCsv] =>
+      runCliResult (eval468Cli spec priorStr priorHoursCsv)
+    | _ => runUsageError "emp468")),
+  ("carry2026", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [flagsStr, scopeStr, targetStr, otherStr, dateStr, empStr, opexStr, mgrAllocStr, empAllocStr] =>
+      runCliResult (evalCarry2026Cli flagsStr scopeStr targetStr otherStr dateStr empStr opexStr mgrAllocStr empAllocStr)
+    | _ => runUsageError "carry2026")),
+  ("tax", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [kind, gStr, mStr, dStr, aStr, twoTierStr] =>
+      runCliResult (evalTaxCli kind gStr mStr dStr aStr twoTierStr)
+    | [kind, gStr, mStr, dStr, aStr, twoTierStr, yaStr] =>
+      runCliResult (evalTaxCli kind gStr mStr dStr aStr twoTierStr yaStr)
+    | _ => runUsageError "tax")),
+  ("tax-joint", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [s1Spec, s2Spec] =>
+      runCliResult (evalTaxJointCli "2026/27" s1Spec s2Spec)
+    | [yaStr, s1Spec, s2Spec] =>
+      runCliResult (evalTaxJointCli yaStr s1Spec s2Spec)
+    | [yaStr, s1Spec, s2Spec, paFlag] =>
+      runCliResult (evalTaxJointCli yaStr s1Spec s2Spec paFlag)
+    | _ => runUsageError "tax-joint")),
+  ("nar1", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [catStr, bandStr] =>
+      runCliResult (evalNar1Cli catStr bandStr)
+    | _ => runUsageError "nar1")),
+  ("stamping30d", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [anchorStr, subStr, holCsv, weatherCsv] =>
+      runCliResult (evalStamping30dCli anchorStr subStr holCsv weatherCsv)
+    | _ => runUsageError "stamping30d")),
+  ("visa", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [scheme, aStr, bStr, cStr, dStr] =>
+      runCliResult (evalVisaCli scheme aStr bStr cStr dStr)
+    | _ => runUsageError "visa")),
+  ("dps", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [memberStr, dateStr, spec] =>
+      runCliResult (evalDpsCli memberStr dateStr spec)
+    | _ => runUsageError "dps")),
+  ("roundtrip2026", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [catStr, bpsStr, flagsStr, loanStr, metalStr, otherStr] =>
+      runCliResult (evalRoundtrip2026Cli catStr bpsStr flagsStr loanStr metalStr otherStr)
+    | _ => runUsageError "roundtrip2026")),
+  ("hkex-ch14", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [txTypeStr, dateStr, sAst, iAst, cons, mcap, sFv, sRev, iRev, pMode, sProf, iProf, nSh, tSh, iSh, flagsStr] =>
+      runCliResult (evalHkexCh14Cli txTypeStr dateStr sAst iAst cons mcap sFv sRev iRev pMode sProf iProf nSh tSh iSh flagsStr)
+    | _ => runUsageError "hkex-ch14")),
+  ("cap622-sch3", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [entStr, priorRouteStr, revStr, astStr, empStr, mStr, voteStr, flagsStr] =>
+      runCliResult (evalCap622Sch3Cli entStr priorRouteStr revStr astStr empStr mStr voteStr flagsStr)
+    | _ => runUsageError "cap622-sch3")),
+  ("br", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [scopeStr, yearsStr, modeStr, commStr, crSubStr] =>
+      runCliResult (evalBrCli scopeStr yearsStr modeStr commStr crSubStr)
+    | _ => runUsageError "br")),
+  ("sdu", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [firstRentStr, indexBpsStr, proposedRentStr, officialBillStr, tenantSumStr, nonPermStr, commStr] =>
+      runCliResult (evalSduCli firstRentStr indexBpsStr proposedRentStr officialBillStr tenantSumStr nonPermStr commStr)
+    | _ => runUsageError "sdu")),
+  ("sct", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [claimStr, causeStr, flagsStr, witnessStr] =>
+      runCliResult (evalSctCli claimStr causeStr flagsStr witnessStr)
+    | _ => runUsageError "sct")),
+  ("mpf", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [incomeStr, periodStr, startStr] =>
+      runCliResult (evalMpfCli incomeStr periodStr startStr)
+    | _ => runUsageError "mpf")),
+  ("fund-transition-2026", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [regimeStr, yoaStr, accrualStr, flagsStr, noticeStr, evalStr, empsStr, opexStr] =>
+      runCliResult (evalFundTransition2026Cli regimeStr yoaStr accrualStr flagsStr noticeStr evalStr empsStr opexStr)
+    | _ => runUsageError "fund-transition-2026")),
+  ("depreciation", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [treatStr, leasedStr, fbRateStr, openWdvStr, additionsStr, disposalStr] =>
+      runCliResult (evalDepreciationCli treatStr leasedStr fbRateStr openWdvStr additionsStr disposalStr)
+    | _ => runUsageError "depreciation")),
+  ("fihv2026", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [famBpsStr, charBpsStr, fihvCntStr, currNavStr, p1NavStr, p2NavStr, empsStr, opexStr, nonBulProfStr, bulProfStr, ovProfStr, bulBpsStr, bulAssocStr] =>
+      runCliResult (evalFihv2026Cli famBpsStr charBpsStr fihvCntStr currNavStr p1NavStr p2NavStr empsStr opexStr nonBulProfStr bulProfStr ovProfStr bulBpsStr bulAssocStr)
+    | _ => runUsageError "fihv2026")),
+  ("ufe2026", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [vehStr, flagsStr, yoaStr, directNavStr, speNavStr, speBpsStr, prior2yNavStr, qifInvStr, qifExtBpsStr, origBpsStr, empsStr, opexStr, coreProfStr, commProfStr, commVolStr, totCommVolStr, hkPropProfStr, ovProfStr, speProfStr] =>
+      runCliResult (evalUfe2026Cli vehStr flagsStr yoaStr directNavStr speNavStr speBpsStr prior2yNavStr qifInvStr qifExtBpsStr origBpsStr empsStr opexStr coreProfStr commProfStr commVolStr totCommVolStr hkPropProfStr ovProfStr speProfStr)
+    | _ => runUsageError "ufe2026")),
+  ("agm", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [catStr, arpIso, propIso, incStr, flagsStr] =>
+      runCliResult (HKRules.Rules.Cap622.AgmDeadline.evalAgmCli catStr arpIso propIso incStr flagsStr)
+    | _ => runUsageError "agm")),
+  ("housing", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [schemeStr, sizeStr, unbornStr, grossStr, mpfStr, earnersStr, assetsStr, appDateStr, flagsStr] =>
+      runCliResult (HKRules.Rules.HousingAuthority.Eligibility2026.evalHousingCli schemeStr sizeStr unbornStr grossStr mpfStr earnersStr assetsStr appDateStr flagsStr)
+    | _ => runUsageError "housing")),
+  ("splsp", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [payTypeStr, termDateStr, commDateStr, preWageStr, termWageStr, splitSpec, ermcStr, ervcStr] =>
+      runCliResult (HKRules.Rules.Cap57.SeveranceLsp.evalSplspCli payTypeStr termDateStr commDateStr preWageStr termWageStr splitSpec ermcStr ervcStr)
+    | _ => runUsageError "splsp")),
+  ("leave-smw", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [evalDateStr, serviceYearsStr, dutyTenthsStr, mealTenthsStr, mealCountedStr, wagesCentsStr, isMonthlyStr, wageDaysStr, exemptionStr] =>
+      runCliResult (HKRules.Rules.Cap57.LeaveAndSmw.evalLeaveSmwCli evalDateStr serviceYearsStr dutyTenthsStr mealTenthsStr mealCountedStr wagesCentsStr isMonthlyStr wageDaysStr exemptionStr)
+    | _ => runUsageError "leave-smw")),
+  ("sfc-frr", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [rasCsv, holdsAssetsStr, type1ModeStr, paidUpStr, liquidCapSignedStr, adjLiabStr, evalDateStr] =>
+      runCliResult (HKRules.Rules.SFC.FrrCapital.evalSfcFrrCli rasCsv holdsAssetsStr type1ModeStr paidUpStr liquidCapSignedStr adjLiabStr evalDateStr)
+    | _ => runUsageError "sfc-frr")),
+  ("ec-caps", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [accDateStr, claimTypeStr, ageStr, earningsStr, funeralStr, attnStr, bpsStr, postEarnStr, sickDaysStr, headcountStr] =>
+      runCliResult (HKRules.Rules.Cap282.EmployeesComp.evalEmployeesCompCli accDateStr claimTypeStr ageStr earningsStr funeralStr attnStr bpsStr postEarnStr sickDaysStr headcountStr)
+    | _ => runUsageError "ec-caps")),
+  ("pi-placement", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [dateStr, invTypeStr, ownStr, reStr, famStr, assocStr, holdersStr, writtenBpsStr, ihcStr, assetsStr, flagsStr, nonPiCntStr, minSubStr, totalOfferStr] =>
+      runCliResult (HKRules.Rules.SFC.PiPrivatePlacement.evalPiPlacementCli dateStr invTypeStr ownStr reStr famStr assocStr holdersStr writtenBpsStr ihcStr assetsStr flagsStr nonPiCntStr minSubStr totalOfferStr)
+    | _ => runUsageError "pi-placement")),
+  ("visa-uni", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [schemeStr, uniStr, unitStr, branchFlagStr, appDateStr, aStr, bStr, cStr, dStr] =>
+      runCliResult (HKRules.Rules.ImmD.EligibleUniversities.evalVisaUniCli schemeStr uniStr unitStr branchFlagStr appDateStr aStr bStr cStr dStr)
+    | _ => runUsageError "visa-uni")),
+  ("pr7yr", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [paraModeStr, evalIso, residencesCsv, absencesCsv, expiryStr] =>
+      runCliResult (HKRules.Rules.ImmD.OrdinaryResidence7Yr.evalPr7YrCli paraModeStr evalIso residencesCsv absencesCsv expiryStr)
+    | _ => runUsageError "pr7yr")),
+  ("tax-deductions", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [grossStr, mpfStr, otherDedStr, allowStr, qdapStr, tvcStr, vhisCsvStr, selfEduStr, rentStr, newbornStr, cotenantsStr] =>
+      runCliResult (HKRules.Rules.IRD.SalariesDeductions.evalTaxDeductionsCli grossStr mpfStr otherDedStr allowStr qdapStr tvcStr vhisCsvStr selfEduStr rentStr newbornStr cotenantsStr)
+    | [grossStr, mpfStr, otherDedStr, allowStr, qdapStr, tvcStr, vhisCsvStr, selfEduStr, rentStr, newbornStr, cotenantsStr, yaStr] =>
+      runCliResult (HKRules.Rules.IRD.SalariesDeductions.evalTaxDeductionsCli grossStr mpfStr otherDedStr allowStr qdapStr tvcStr vhisCsvStr selfEduStr rentStr newbornStr cotenantsStr yaStr)
+    | _ => runUsageError "tax-deductions")),
+  ("property-tax", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [yaStr, grossRentStr, irrecRentStr, ownerRatesStr, mortIntStr, salNetStr, allowStr] =>
+      runCliResult (HKRules.Rules.IRD.PropertyTax2026.evalPropertyTaxCli yaStr grossRentStr irrecRentStr ownerRatesStr mortIntStr salNetStr allowStr)
+    | _ => runUsageError "property-tax")),
+  ("claim-audit", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [claimsSpec] =>
+      runCliResult (HKRules.Kernel.ClaimAudit.evalClaimAuditCli claimsSpec)
+    | _ => runUsageError "claim-audit")),
+  ("scenario-compare", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [tiersCsv, metricsSpec] =>
+      runCliResult (HKRules.Kernel.ClaimAudit.evalScenarioCompareCli tiersCsv metricsSpec)
+    | _ => runUsageError "scenario-compare")),
+  ("demand-index", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [pillarStr, topNStr, includeLiveStr, totalCallsStr, staleFiredStr, unmappedCallsStr, liveCountsCsv, unknownCountsCsv, chaptersSpec, knownToolsCsv] =>
+      runCliResult (HKRules.Rules.AgentEconomics.DemandIndex.evalDemandIndexFullCli pillarStr topNStr includeLiveStr totalCallsStr staleFiredStr unmappedCallsStr liveCountsCsv unknownCountsCsv chaptersSpec knownToolsCsv)
+    | _ => runUsageError "demand-index")),
+  ("hkex-ch14a", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [txDateStr, connLevelStr, flagsStr, consStr, mcapStr, subjAstStr, issAstStr, subjRevStr, issRevStr, subjProfStr, issProfStr, treasuryShStr, consShStr, issuedExclTrStr] =>
+      runCliResult (HKRules.Rules.HKEX.Ch14AConnected.evalHkexCh14aCli txDateStr connLevelStr flagsStr consStr mcapStr subjAstStr issAstStr subjRevStr issRevStr subjProfStr issProfStr treasuryShStr consShStr issuedExclTrStr)
+    | _ => runUsageError "hkex-ch14a")),
+  ("cap622-accounting", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [fyeIso, flagsStr, realProfStr, realLossStr, unrealProfStr, unrealLossStr, shareCapStr, otherUndistStr, netAssetsSignedStr, propDivStr, req3mStr, nonExemptTxStr] =>
+      runCliResult (HKRules.Rules.Cap622.ConsolidationDistributable.evalCap622AccountingCli fyeIso flagsStr realProfStr realLossStr unrealProfStr unrealLossStr shareCapStr otherUndistStr netAssetsSignedStr propDivStr req3mStr nonExemptTxStr)
+    | _ => runUsageError "cap622-accounting")),
+  ("hkmtt-pillar2", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [fyStartIso, rev4Csv, flagsStr, cbcrRevStr, cbcrPbtEurStr, cbcrPbtHkdStr, cbcrTaxHkdStr, globeIncHkdStr, covTaxHkdStr, payrollHkdStr, assetsHkdStr] =>
+      runCliResult (HKRules.Rules.IRD.BepsHkmtt2025.evalHkmttPillar2Cli fyStartIso rev4Csv flagsStr cbcrRevStr cbcrPbtEurStr cbcrPbtHkdStr cbcrTaxHkdStr globeIncHkdStr covTaxHkdStr payrollHkdStr assetsHkdStr)
+    | _ => runUsageError "hkmtt-pillar2")),
+  ("pwif", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [lastDayIso, termIsoOrNone, appIso, oneMonthWagesStr, arrears4mStr, arrearsOldStr, wilonOwedStr, entTypeStr, entOwedStr, annualLeaveStr, statHolsStr] =>
+      runCliResult (HKRules.Rules.Cap380.PwifExGratia.evalPwifCli lastDayIso termIsoOrNone appIso oneMonthWagesStr arrears4mStr arrearsOldStr wilonOwedStr entTypeStr entOwedStr annualLeaveStr statHolsStr)
+    | _ => runUsageError "pwif")),
+  ("mortgage-ltv", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [appDateIso, propTypeStr, assessBasisStr, flagsStr, propValStr, reqLoanStr, reqTenorStr, existCntStr, grossIncStr, newPmtStr, otherDebtStr] =>
+      runCliResult (HKRules.Rules.HKMA.MortgageLtvDsr.evalMortgageLtvCli appDateIso propTypeStr assessBasisStr flagsStr propValStr reqLoanStr reqTenorStr existCntStr grossIncStr newPmtStr otherDebtStr)
+    | _ => runUsageError "mortgage-ltv")),
+  ("new-cies", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [appDateIso, holdingModeStr, whollyOwnedStr, ownNetStr, famJointStr, holdMonthsStr, finExclStr, ciesPortStr, resPriceStr, resMortStr, nonResEqStr, fihvMonthsStr, fihvFtesStr, fihvOpexStr] =>
+      runCliResult (HKRules.Rules.ImmD.NewCies2026.evalNewCiesCli appDateIso holdingModeStr whollyOwnedStr ownNetStr famJointStr holdMonthsStr finExclStr ciesPortStr resPriceStr resMortStr nonResEqStr fihvMonthsStr fihvFtesStr fihvOpexStr)
+    | _ => runUsageError "new-cies")),
+  ("legal-aid", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [dateStr, ageStr, forumStr, slasStr, residentStr, homeStr, incomeStr, capitalStr, spouseStr, contraryStr, apartStr, spouseIncomeStr, spouseCapitalStr] =>
+      runCliResult (HKRules.Rules.Cap91.LegalAidMeans.evalLegalAidCli dateStr ageStr forumStr slasStr residentStr homeStr incomeStr capitalStr spouseStr contraryStr apartStr spouseIncomeStr spouseCapitalStr)
+    | _ => runUsageError "legal-aid")),
+  ("sample-grid", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [] => do
+      IO.println emitBoundaryGrid
+      return 0
+    | _ => runUsageError "sample-grid")),
+  ("version", (show List String → IO UInt32 from fun (args : List String) =>
+    match args with
+    | [] => do
+      IO.println "{\"name\": \"hk-rules-mcp\", \"version\": \"0.1.0\", \"lean\": \"4.36.0\"}"
+      return 0
+    | _ => runUsageError "version"))
+]
+
 def main (args : List String) : IO UInt32 := do
+  let allCommands := coreCommands ++ HKRulesRegistry.pluginCommands
   match args with
-  | ["stamp", kind, centsStr, dateStr, extraStr] =>
-    runCliResult (evalStampCli kind centsStr dateStr extraStr)
-  | ["emp468", spec, priorStr] =>
-    runCliResult (eval468Cli spec priorStr)
-  | ["emp468", spec, priorStr, priorHoursCsv] =>
-    runCliResult (eval468Cli spec priorStr priorHoursCsv)
-  | ["carry2026", flagsStr, scopeStr, targetStr, otherStr, dateStr, empStr, opexStr, mgrAllocStr, empAllocStr] =>
-    runCliResult (evalCarry2026Cli flagsStr scopeStr targetStr otherStr dateStr empStr opexStr mgrAllocStr empAllocStr)
-  | ["tax", kind, gStr, mStr, dStr, aStr, twoTierStr] =>
-    runCliResult (evalTaxCli kind gStr mStr dStr aStr twoTierStr)
-  | ["tax-joint", s1Spec, s2Spec] =>
-    runCliResult (evalTaxJointCli "2026/27" s1Spec s2Spec)
-  | ["tax-joint", yaStr, s1Spec, s2Spec] =>
-    runCliResult (evalTaxJointCli yaStr s1Spec s2Spec)
-  | ["tax-joint", yaStr, s1Spec, s2Spec, paFlag] =>
-    runCliResult (evalTaxJointCli yaStr s1Spec s2Spec paFlag)
-  | ["nar1", catStr, bandStr] =>
-    runCliResult (evalNar1Cli catStr bandStr)
-  | ["stamping30d", anchorStr, subStr, holCsv, weatherCsv] =>
-    runCliResult (evalStamping30dCli anchorStr subStr holCsv weatherCsv)
-  | ["nar1-deadline", catStr, anchorStr, subStr, holCsv, weatherCsv] =>
-    runCliResult (evalNar1DeadlineCli catStr anchorStr subStr holCsv weatherCsv)
-  | ["visa", scheme, aStr, bStr, cStr, dStr] =>
-    runCliResult (evalVisaCli scheme aStr bStr cStr dStr)
-  | ["dps", memberStr, dateStr, spec] =>
-    runCliResult (evalDpsCli memberStr dateStr spec)
-  | ["roundtrip2026", catStr, bpsStr, flagsStr, loanStr, metalStr, otherStr] =>
-    runCliResult (evalRoundtrip2026Cli catStr bpsStr flagsStr loanStr metalStr otherStr)
-  | ["hkex-ch14", txTypeStr, dateStr, sAst, iAst, cons, mcap, sFv, sRev, iRev, pMode, sProf, iProf, nSh, tSh, iSh, flagsStr] =>
-    runCliResult (evalHkexCh14Cli txTypeStr dateStr sAst iAst cons mcap sFv sRev iRev pMode sProf iProf nSh tSh iSh flagsStr)
-  | ["cap622-sch3", entStr, priorRouteStr, revStr, astStr, empStr, mStr, voteStr, flagsStr] =>
-    runCliResult (evalCap622Sch3Cli entStr priorRouteStr revStr astStr empStr mStr voteStr flagsStr)
-  | ["br", scopeStr, yearsStr, modeStr, commStr, crSubStr] =>
-    runCliResult (evalBrCli scopeStr yearsStr modeStr commStr crSubStr)
-  | ["sdu", firstRentStr, indexBpsStr, proposedRentStr, officialBillStr, tenantSumStr, nonPermStr, commStr] =>
-    runCliResult (evalSduCli firstRentStr indexBpsStr proposedRentStr officialBillStr tenantSumStr nonPermStr commStr)
-  | ["sct", claimStr, causeStr, flagsStr, witnessStr] =>
-    runCliResult (evalSctCli claimStr causeStr flagsStr witnessStr)
-  | ["mpf", incomeStr, periodStr, startStr] =>
-    runCliResult (evalMpfCli incomeStr periodStr startStr)
-  | ["fund-transition-2026", regimeStr, yoaStr, accrualStr, flagsStr, noticeStr, evalStr, empsStr, opexStr] =>
-    runCliResult (evalFundTransition2026Cli regimeStr yoaStr accrualStr flagsStr noticeStr evalStr empsStr opexStr)
-  | ["depreciation", treatStr, leasedStr, fbRateStr, openWdvStr, additionsStr, disposalStr] =>
-    runCliResult (evalDepreciationCli treatStr leasedStr fbRateStr openWdvStr additionsStr disposalStr)
-  | ["fihv2026", famBpsStr, charBpsStr, fihvCntStr, currNavStr, p1NavStr, p2NavStr, empsStr, opexStr, nonBulProfStr, bulProfStr, ovProfStr, bulBpsStr, bulAssocStr] =>
-    runCliResult (evalFihv2026Cli famBpsStr charBpsStr fihvCntStr currNavStr p1NavStr p2NavStr empsStr opexStr nonBulProfStr bulProfStr ovProfStr bulBpsStr bulAssocStr)
-  | ["ufe2026", vehStr, flagsStr, yoaStr, directNavStr, speNavStr, speBpsStr, prior2yNavStr, qifInvStr, qifExtBpsStr, origBpsStr, empsStr, opexStr, coreProfStr, commProfStr, commVolStr, totCommVolStr, hkPropProfStr, ovProfStr, speProfStr] =>
-    runCliResult (evalUfe2026Cli vehStr flagsStr yoaStr directNavStr speNavStr speBpsStr prior2yNavStr qifInvStr qifExtBpsStr origBpsStr empsStr opexStr coreProfStr commProfStr commVolStr totCommVolStr hkPropProfStr ovProfStr speProfStr)
-  | ["agm", catStr, arpIso, propIso, incStr, flagsStr] =>
-    runCliResult (HKRules.Rules.Cap622.AgmDeadline.evalAgmCli catStr arpIso propIso incStr flagsStr)
-  | ["housing", schemeStr, sizeStr, unbornStr, grossStr, mpfStr, earnersStr, assetsStr, appDateStr, flagsStr] =>
-    runCliResult (HKRules.Rules.HousingAuthority.Eligibility2026.evalHousingCli schemeStr sizeStr unbornStr grossStr mpfStr earnersStr assetsStr appDateStr flagsStr)
-  | ["splsp", payTypeStr, termDateStr, commDateStr, preWageStr, termWageStr, splitSpec, ermcStr, ervcStr] =>
-    runCliResult (HKRules.Rules.Cap57.SeveranceLsp.evalSplspCli payTypeStr termDateStr commDateStr preWageStr termWageStr splitSpec ermcStr ervcStr)
-  | ["leave-smw", evalDateStr, serviceYearsStr, dutyTenthsStr, mealTenthsStr, mealCountedStr, wagesCentsStr, isMonthlyStr, wageDaysStr, exemptionStr] =>
-    runCliResult (HKRules.Rules.Cap57.LeaveAndSmw.evalLeaveSmwCli evalDateStr serviceYearsStr dutyTenthsStr mealTenthsStr mealCountedStr wagesCentsStr isMonthlyStr wageDaysStr exemptionStr)
-  | ["sfc-frr", rasCsv, holdsAssetsStr, type1ModeStr, paidUpStr, liquidCapSignedStr, adjLiabStr, evalDateStr] =>
-    runCliResult (HKRules.Rules.SFC.FrrCapital.evalSfcFrrCli rasCsv holdsAssetsStr type1ModeStr paidUpStr liquidCapSignedStr adjLiabStr evalDateStr)
-  | ["ec-caps", accDateStr, claimTypeStr, ageStr, earningsStr, funeralStr, attnStr, bpsStr, postEarnStr, sickDaysStr, headcountStr] =>
-    runCliResult (HKRules.Rules.Cap282.EmployeesComp.evalEmployeesCompCli accDateStr claimTypeStr ageStr earningsStr funeralStr attnStr bpsStr postEarnStr sickDaysStr headcountStr)
-  | ["pi-placement", dateStr, invTypeStr, ownStr, reStr, famStr, assocStr, holdersStr, writtenBpsStr, ihcStr, assetsStr, flagsStr, nonPiCntStr, minSubStr, totalOfferStr] =>
-    runCliResult (HKRules.Rules.SFC.PiPrivatePlacement.evalPiPlacementCli dateStr invTypeStr ownStr reStr famStr assocStr holdersStr writtenBpsStr ihcStr assetsStr flagsStr nonPiCntStr minSubStr totalOfferStr)
-  | ["visa-uni", schemeStr, uniStr, unitStr, branchFlagStr, appDateStr, aStr, bStr, cStr, dStr] =>
-    runCliResult (HKRules.Rules.ImmD.EligibleUniversities.evalVisaUniCli schemeStr uniStr unitStr branchFlagStr appDateStr aStr bStr cStr dStr)
-  | ["pr7yr", paraModeStr, evalIso, residencesCsv, absencesCsv, expiryStr] =>
-    runCliResult (HKRules.Rules.ImmD.OrdinaryResidence7Yr.evalPr7YrCli paraModeStr evalIso residencesCsv absencesCsv expiryStr)
-  | ["tax-deductions", grossStr, mpfStr, otherDedStr, allowStr, qdapStr, tvcStr, vhisCsvStr, selfEduStr, rentStr, newbornStr, cotenantsStr] =>
-    runCliResult (HKRules.Rules.IRD.SalariesDeductions.evalTaxDeductionsCli grossStr mpfStr otherDedStr allowStr qdapStr tvcStr vhisCsvStr selfEduStr rentStr newbornStr cotenantsStr)
-  | ["property-tax", yaStr, grossRentStr, irrecRentStr, ownerRatesStr, mortIntStr, salNetStr, allowStr] =>
-    runCliResult (HKRules.Rules.IRD.PropertyTax2026.evalPropertyTaxCli yaStr grossRentStr irrecRentStr ownerRatesStr mortIntStr salNetStr allowStr)
-  | ["claim-audit", claimsSpec] =>
-    runCliResult (HKRules.Kernel.ClaimAudit.evalClaimAuditCli claimsSpec)
-  | ["scenario-compare", tiersCsv, metricsSpec] =>
-    runCliResult (HKRules.Kernel.ClaimAudit.evalScenarioCompareCli tiersCsv metricsSpec)
-  | ["demand-index", pillarStr, topNStr, totalCallsStr, staleFiredStr, liveCountsCsv, unknownCountsCsv] =>
-    runCliResult (HKRules.Rules.AgentEconomics.DemandIndex.evalDemandIndexCli pillarStr topNStr totalCallsStr staleFiredStr liveCountsCsv unknownCountsCsv)
-  | ["demand-index", pillarStr, topNStr, includeLiveStr, totalCallsStr, staleFiredStr, unmappedCallsStr, liveCountsCsv, unknownCountsCsv, chaptersSpec] =>
-    runCliResult (HKRules.Rules.AgentEconomics.DemandIndex.evalDemandIndexFullCli pillarStr topNStr includeLiveStr totalCallsStr staleFiredStr unmappedCallsStr liveCountsCsv unknownCountsCsv chaptersSpec)
-  | ["hkex-ch14a", txDateStr, connLevelStr, flagsStr, consStr, mcapStr, subjAstStr, issAstStr, subjRevStr, issRevStr, subjProfStr, issProfStr, treasuryShStr, consShStr, issuedExclTrStr] =>
-    runCliResult (HKRules.Rules.HKEX.Ch14AConnected.evalHkexCh14aCli txDateStr connLevelStr flagsStr consStr mcapStr subjAstStr issAstStr subjRevStr issRevStr subjProfStr issProfStr treasuryShStr consShStr issuedExclTrStr)
-  | ["cap622-accounting", fyeIso, flagsStr, realProfStr, realLossStr, unrealProfStr, unrealLossStr, shareCapStr, otherUndistStr, netAssetsSignedStr, propDivStr, req3mStr, nonExemptTxStr] =>
-    runCliResult (HKRules.Rules.Cap622.ConsolidationDistributable.evalCap622AccountingCli fyeIso flagsStr realProfStr realLossStr unrealProfStr unrealLossStr shareCapStr otherUndistStr netAssetsSignedStr propDivStr req3mStr nonExemptTxStr)
-  | ["hkmtt-pillar2", fyStartIso, rev4Csv, flagsStr, cbcrRevStr, cbcrPbtEurStr, cbcrPbtHkdStr, cbcrTaxHkdStr, globeIncHkdStr, covTaxHkdStr, payrollHkdStr, assetsHkdStr] =>
-    runCliResult (HKRules.Rules.IRD.BepsHkmtt2025.evalHkmttPillar2Cli fyStartIso rev4Csv flagsStr cbcrRevStr cbcrPbtEurStr cbcrPbtHkdStr cbcrTaxHkdStr globeIncHkdStr covTaxHkdStr payrollHkdStr assetsHkdStr)
-  | ["pwif", lastDayIso, termIsoOrNone, appIso, oneMonthWagesStr, arrears4mStr, arrearsOldStr, wilonOwedStr, entTypeStr, entOwedStr, annualLeaveStr, statHolsStr] =>
-    runCliResult (HKRules.Rules.Cap380.PwifExGratia.evalPwifCli lastDayIso termIsoOrNone appIso oneMonthWagesStr arrears4mStr arrearsOldStr wilonOwedStr entTypeStr entOwedStr annualLeaveStr statHolsStr)
-  | ["mortgage-ltv", appDateIso, propTypeStr, assessBasisStr, flagsStr, propValStr, reqLoanStr, reqTenorStr, existCntStr, grossIncStr, newPmtStr, otherDebtStr] =>
-    runCliResult (HKRules.Rules.HKMA.MortgageLtvDsr.evalMortgageLtvCli appDateIso propTypeStr assessBasisStr flagsStr propValStr reqLoanStr reqTenorStr existCntStr grossIncStr newPmtStr otherDebtStr)
-  | ["new-cies", appDateIso, holdingModeStr, whollyOwnedStr, ownNetStr, famJointStr, holdMonthsStr, finExclStr, ciesPortStr, resPriceStr, resMortStr, nonResEqStr, fihvMonthsStr, fihvFtesStr, fihvOpexStr] =>
-    runCliResult (HKRules.Rules.ImmD.NewCies2026.evalNewCiesCli appDateIso holdingModeStr whollyOwnedStr ownNetStr famJointStr holdMonthsStr finExclStr ciesPortStr resPriceStr resMortStr nonResEqStr fihvMonthsStr fihvFtesStr fihvOpexStr)
-  | ["sample-grid"] =>
-    IO.println emitBoundaryGrid
-    return 0
-  | ["version"] =>
-    IO.println "{\"name\": \"hk-rules-mcp\", \"version\": \"0.1.0\", \"lean\": \"4.36.0\"}"
-    return 0
-  | _ =>
-    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|nar1-deadline|stamping30d|visa|dps|roundtrip2026|hkex-ch14|cap622-sch3|br|sdu|sct|mpf|fund-transition-2026|depreciation|fihv2026|ufe2026|agm|housing|splsp|leave-smw|sfc-frr|ec-caps|pi-placement|visa-uni|pr7yr|tax-deductions|property-tax|claim-audit|scenario-compare|demand-index|hkex-ch14a|cap622-accounting|hkmtt-pillar2|pwif|mortgage-ltv|new-cies|sample-grid|version> ..."
+  | cmd :: rest =>
+    match allCommands.find? (fun entry => entry.1 == cmd) with
+    | some (_, handler) => handler rest
+    | none =>
+      let names := String.intercalate "|" (allCommands.map Prod.fst)
+      IO.eprintln s!"Usage: hk-rules <{names}> ..."
+      return 1
+  | [] =>
+    let names := String.intercalate "|" (allCommands.map Prod.fst)
+    IO.eprintln s!"Usage: hk-rules <{names}> ..."
     return 1

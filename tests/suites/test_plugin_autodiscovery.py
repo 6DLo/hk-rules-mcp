@@ -1,4 +1,4 @@
-"""Verification tests for conflict-free `server/rules/*.py` and `tests/suites/test_*.py` auto-discovery."""
+"""Verification tests for conflict-free `hk_rules_mcp/rules/*.py` and `tests/suites/test_*.py` auto-discovery."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typing import Iterator
 
 import pytest
 
-import server.rules as rules_pkg
+import hk_rules_mcp.rules as rules_pkg
 
 
 @contextmanager
@@ -25,7 +25,7 @@ def _with_fake_plugins(
     for stem, source in modules.items():
         mod_file = fake_pkg_dir / f"{stem}.py"
         mod_file.write_text(source, encoding="utf-8")
-        mod_files[f"server.rules.{stem}"] = mod_file
+        mod_files[f"hk_rules_mcp.rules.{stem}"] = mod_file
 
     real_import = importlib.import_module
 

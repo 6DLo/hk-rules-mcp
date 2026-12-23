@@ -26,7 +26,7 @@ open HKRules.Kernel.Money
 open HKRules.Kernel.EffectiveDate
 open HKRules.Kernel.Json
 
-/-- Canonical rule identifier matching `server/rules/cap571d_pi_private_placement.py`. -/
+/-- Canonical rule identifier matching `hk_rules_mcp/rules/cap571d_pi_private_placement.py`. -/
 def piPlacementRuleId : String := "sfc.cap571d.pi_and_cap32_sch17"
 
 /-- Cap. 571D L.N. 99 of 2018 expanded aggregation commencement cutoff: 13 July 2018. -/

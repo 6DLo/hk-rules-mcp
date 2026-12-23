@@ -11,9 +11,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from server import engine
-from server.mcp_server import RATE_LIMITER, app, execute_tool
-from server.rules.cap112_salaries_joint_qdap import YEARS_OF_ASSESSMENT, eval_salaries_joint_qdap
+from hk_rules_mcp import engine
+from hk_rules_mcp.mcp_server import RATE_LIMITER, app, execute_tool
+from hk_rules_mcp.rules.cap112_salaries_joint_qdap import YEARS_OF_ASSESSMENT, eval_salaries_joint_qdap
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -158,7 +158,10 @@ def test_ird_shared_cap_and_married_election_python_vs_lean_differential_parity(
     for ya, basic_allow in (("2025/26", 13_200_000), ("2026/27", 14_500_000)):
         for qdap in (0, 3_000_000, 5_999_999, 6_000_000, 7_000_000):
             for tvc in (0, 3_000_000, 6_000_001):
-                py_single = engine.eval_tax("salaries", 50_000_000, mpf=2_000_000, allow=basic_allow, qdap=qdap, tvc=tvc)
+                py_single = engine.eval_tax(
+                    "salaries", 50_000_000, mpf=2_000_000, allow=basic_allow, qdap=qdap, tvc=tvc,
+                    year_of_assessment=ya,
+                )
                 proc = subprocess.run(
                     [
                         str(binary),
@@ -174,10 +177,13 @@ def test_ird_shared_cap_and_married_election_python_vs_lean_differential_parity(
                     timeout=10,
                 )
                 ln_single = json.loads(proc.stdout)
-                assert ln_single["year_of_assessment"] == ya
+                assert py_single["year_of_assessment"] == ln_single["year_of_assessment"] == ya
                 assert ln_single["basic_allowance_cents"] == basic_allow
                 assert py_single["capped_qdap_tvc_cents"] == ln_single["spouse1_capped_qdap_tvc_cents"]
-                assert py_single["tax_payable_cents"] == ln_single["spouse1_separate_tax_cents"]
+                assert py_single["tax_before_reduction_cents"] == ln_single["spouse1_separate_tax_cents"]
+                assert py_single["tax_reduction_cents"] == ln_single["spouse1_tax_reduction_cents"]
+                # Spouse 2 has zero income, so the separate payable total is spouse 1's final tax.
+                assert py_single["tax_payable_cents"] == ln_single["separate_total_tax_payable_cents"]
 
     # 2. Married couple separate vs. joint election parity across YA 2025/26 & 2026/27,
     #    s.12B(2)(b) unabsorbed-deduction profiles, dual-earner, and standard-rate >HK$5M caps

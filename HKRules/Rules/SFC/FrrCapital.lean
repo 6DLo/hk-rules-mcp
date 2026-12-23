@@ -22,7 +22,7 @@ open HKRules.Kernel.Money
 open HKRules.Kernel.EffectiveDate
 open HKRules.Kernel.Json
 
-/-- Canonical rule identifier matching `server/rules/cap571n_sfc_frr.py`. -/
+/-- Canonical rule identifier matching `hk_rules_mcp/rules/cap571n_sfc_frr.py`. -/
 def frrRuleId : String := "sfc.cap571n.frr_capital_floors"
 
 /-- Verification tier emitted by the Lean 4 proved engine. -/
@@ -107,7 +107,7 @@ inductive Type1Mode where
   | marginFinancingOrPrivateOfcCustodian
   deriving Repr, DecidableEq
 
-/-- Wire slug matching `TYPE1_MODES` in `server/rules/cap571n_sfc_frr.py`. -/
+/-- Wire slug matching `TYPE1_MODES` in `hk_rules_mcp/rules/cap571n_sfc_frr.py`. -/
 def Type1Mode.toSlug : Type1Mode → String
   | .standard => "standard"
   | .introducingAgentOrTraderNoClientAssets => "introducing_agent_or_trader_no_client_assets"
@@ -201,7 +201,7 @@ structure SfcFrrInput where
   evaluationDate : YMD := { year := 2026, month := 12, day := 14 }
   deriving Repr, DecidableEq
 
-/-- Validate domain invariants matching `eval_sfc_frr_capital` in `server/rules/cap571n_sfc_frr.py`. -/
+/-- Validate domain invariants matching `eval_sfc_frr_capital` in `hk_rules_mcp/rules/cap571n_sfc_frr.py`. -/
 def validateSfcFrrInput (inp : SfcFrrInput) : Except String Unit :=
   if inp.regulatedActivities.isEmpty || inp.regulatedActivities.length > maxRaItems then
     .error s!"Field 'regulated_activities' must be a list of 1..{maxRaItems} integers."
@@ -213,7 +213,7 @@ def validateSfcFrrInput (inp : SfcFrrInput) : Except String Unit :=
   else
     .ok ()
 
-/-- Deterministic evaluation output matching `eval_sfc_frr_capital` in `server/rules/cap571n_sfc_frr.py`. -/
+/-- Deterministic evaluation output matching `eval_sfc_frr_capital` in `hk_rules_mcp/rules/cap571n_sfc_frr.py`. -/
 structure SfcFrrResult where
   evaluationDate : YMD
   regulatedActivities : List RegulatedActivity

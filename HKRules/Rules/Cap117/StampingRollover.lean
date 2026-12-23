@@ -415,7 +415,7 @@ theorem rollover_idempotent
 
 /--
   Theorem 10 (fuel only bounds the loop): a rollover that succeeds within `fuel` steps returns the same day
-  and step count with any larger fuel. A 90-step result (`MAX_ROLLOVER_DAYS` in `server/mcp_server.py`)
+  and step count with any larger fuel. A 90-step result (`MAX_ROLLOVER_DAYS` in `hk_rules_mcp/mcp_server.py`)
   is therefore also the 366-step result used by the `stamping30d` CLI.
 -/
 theorem rollover_fuel_monotone

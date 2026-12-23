@@ -209,7 +209,7 @@ structure EcResult where
   s40MinInsuranceCoverCents : Cents
   deriving Repr, DecidableEq
 
-/-- Validate domain constraints matching `eval_employees_comp` in `server/rules/cap282_ec_caps.py`. -/
+/-- Validate domain constraints matching `eval_employees_comp` in `hk_rules_mcp/rules/cap282_ec_caps.py`. -/
 def validateEmployeesCompInput (inp : EcInput) : Except String Unit := do
   if decide (inp.accidentDate.toKey < minSupportedDate.toKey) then
     .error s!"Unsupported accident_date {inp.accidentDate.toISO}: must be on or after {minSupportedDate.toISO}."

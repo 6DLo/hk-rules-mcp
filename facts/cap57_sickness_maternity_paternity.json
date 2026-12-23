@@ -4,6 +4,8 @@
   "source_provider": "Department of Justice & Labour Department, HKSAR Government",
   "upstream_url": "https://www.elegislation.gov.hk/hk/cap57",
   "retrieved_date": "2026-12-18",
+  "covered_until": "2027-03-31",
+  "coverage_kind": "annual_review",
   "daily_pay_fraction_numerator": 4,
   "daily_pay_fraction_denominator": 5,
   "adw_default_period_calendar_days": 365,

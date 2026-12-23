@@ -5,10 +5,18 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 import pytest
 
-from server.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from server.rules.cap112_beps_hkmtt_2025 import eval_hkmtt_pillar2
+from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.rules.cap112_beps_hkmtt_2025 import eval_hkmtt_pillar2
 
 IN_SCOPE_REVS = [80_000_000_000, 78_000_000_000, 72_000_000_000, 70_000_000_000]
+LARGE_GROUP = {
+    "fiscal_year_start_date": "2025-01-01",
+    "preceding_4yr_consolidated_revenues_eur_cents": [80_000_000_000] * 4,
+    "net_globe_income_hkd_cents": 10_000_000_000,
+    "adjusted_covered_taxes_hkd_cents": 1_000_000_000,
+    "eligible_payroll_hkd_cents": 0,
+    "eligible_tangible_assets_hkd_cents": 0,
+}
 
 
 def test_cap112_hkmtt_accounting_pack_discovery_and_manifest() -> None:
@@ -18,9 +26,13 @@ def test_cap112_hkmtt_accounting_pack_discovery_and_manifest() -> None:
     try:
         acc_resp = client.post("/mcp?packs=accounting", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
         assert acc_resp.status_code == 200
-        acc_names = {t["name"] for t in acc_resp.json()["result"]["tools"]}
-        assert "hk_hkmtt_pillar2_eval" in acc_names
-        assert "hk_stamp_duty_eval" not in acc_names
+        tools = {t["name"]: t for t in acc_resp.json()["result"]["tools"]}
+        assert "hk_stamp_duty_eval" not in tools
+        schema = tools["hk_hkmtt_pillar2_eval"]["inputSchema"]
+        flag = schema["properties"]["is_multinational_group"]
+        assert "is_multinational_group" not in schema["required"]
+        assert flag["type"] == "boolean" and flag["default"] is True
+        assert "permanent establishment" in flag["description"].lower()
 
         manifest_acc = execute_tool("hk_rules_manifest", {"pack": "accounting"})
         assert "hk_hkmtt_pillar2_eval" in manifest_acc["tools"]
@@ -31,6 +43,78 @@ def test_cap112_hkmtt_accounting_pack_discovery_and_manifest() -> None:
     finally:
         TELEMETRY.reset()
         RATE_LIMITER.configure(limit_rpm=None)
+
+
+def test_cap112_hkmtt_large_domestic_group_and_foreign_pe() -> None:
+    # Issue #210. A Hong Kong group with a qualifying foreign PE meets Art. 1.2.1.
+    mne = execute_tool("hk_hkmtt_pillar2_eval", {**LARGE_GROUP, "is_multinational_group": True})
+    assert execute_tool("hk_hkmtt_pillar2_eval", LARGE_GROUP) == mne
+    assert mne["in_pillar2_scope"] is True
+    # HK$100M x (15% - 10%) = HK$5M, with no substance-based exclusion.
+    assert mne["hkmtt_topup_tax_hkd_cents"] == 500_000_000
+    assert mne["hkas12_current_topup_provision_hkd_cents"] == 500_000_000
+    assert mne["portal_filing_mandatory"] is True
+    assert mne["topup_tax_notification_due_months_after_fye"] == 6
+    assert mne["topup_tax_return_due_months_after_fye"] == 15
+    assert mne["verification_tier"] == "tier3_lean4_proved"
+    assert len(mne["lean_theorems"]) == 5
+
+    domestic = execute_tool("hk_hkmtt_pillar2_eval", {**LARGE_GROUP, "is_multinational_group": False})
+    assert domestic["years_meeting_750m_eur_threshold"] == 4
+    assert domestic["in_pillar2_scope"] is False
+    assert domestic["safe_harbour_qualified"] is False
+    assert domestic["safe_harbour_basis"] == "none"
+    assert domestic["full_globe_calculation_required"] is False
+    assert domestic["excess_profit_hkd_cents"] == 0
+    assert domestic["hkmtt_topup_tax_hkd_cents"] == 0
+    assert domestic["hkas12_current_topup_provision_hkd_cents"] == 0
+    assert domestic["portal_filing_mandatory"] is False
+    assert domestic["topup_tax_notification_due_months_after_fye"] is None
+    assert domestic["topup_tax_return_due_months_after_fye"] is None
+    assert domestic["verification_tier"] == "tier2_boundary_swept"
+    assert domestic["lean_theorems"] == []
+    assert "lean_theorem_kinds" not in domestic
+
+
+@pytest.mark.parametrize(
+    ("start", "is_mne", "scope_if_threshold_met"),
+    [
+        ("2024-12-31", False, False),
+        ("2024-12-31", True, False),
+        ("2025-01-01", False, False),
+        ("2025-01-01", True, True),
+        ("2025-01-02", False, False),
+        ("2025-01-02", True, True),
+    ],
+)
+def test_cap112_hkmtt_group_scope_boundaries(start: str, is_mne: bool, scope_if_threshold_met: bool) -> None:
+    # One year already qualifies. Vary the second year by one EUR cent around EUR 750M.
+    for revenue, years, in_scope in (
+        (74_999_999_999, 1, False),
+        (75_000_000_000, 2, scope_if_threshold_met),
+        (75_000_000_001, 2, scope_if_threshold_met),
+    ):
+        args = {
+            **LARGE_GROUP,
+            "fiscal_year_start_date": start,
+            "preceding_4yr_consolidated_revenues_eur_cents": [80_000_000_000, revenue, 0, 0],
+            "is_transition_year": True,
+        }
+        result = execute_tool("hk_hkmtt_pillar2_eval", {**args, "is_multinational_group": is_mne})
+        assert result["years_meeting_750m_eur_threshold"] == years
+        assert result["in_pillar2_scope"] is in_scope
+        assert result["hkmtt_topup_tax_hkd_cents"] == (500_000_000 if in_scope else 0)
+        assert result["hkas12_current_topup_provision_hkd_cents"] == (500_000_000 if in_scope else 0)
+        assert result["portal_filing_mandatory"] is in_scope
+        assert result["topup_tax_notification_due_months_after_fye"] == (6 if in_scope else None)
+        assert result["topup_tax_return_due_months_after_fye"] == (18 if in_scope else None)
+        if is_mne:
+            assert result == execute_tool("hk_hkmtt_pillar2_eval", args)
+            assert result["verification_tier"] == "tier3_lean4_proved"
+        else:
+            assert result["verification_tier"] == "tier2_boundary_swept"
+            assert result["lean_theorems"] == []
+            assert "lean_theorem_kinds" not in result
 
 
 def test_cap112_hkmtt_sbie_2025_to_2033_plus_ladder_and_pre2025_date_gate() -> None:
@@ -363,6 +447,14 @@ def test_cap112_hkmtt_rest_and_422_validation() -> None:
         ok_resp = client.post("/v1/eval/hk_hkmtt_pillar2_eval", json=base)
         assert ok_resp.status_code == 200
         assert ok_resp.json()["hkmtt_topup_tax_hkd_cents"] == 439_500_000
+
+        for invalid in (None, 0, 1, 1.0, "false", "true", [], {}):
+            invalid_args = {**base, "is_multinational_group": invalid}
+            with pytest.raises(ValueError, match="is_multinational_group"):
+                eval_hkmtt_pillar2(**invalid_args)
+            resp = client.post("/v1/eval/hk_hkmtt_pillar2_eval", json=invalid_args)
+            assert resp.status_code == 422
+            assert "is_multinational_group" in resp.text
 
         bad_bodies = [
             {k: v for k, v in base.items() if k != "fiscal_year_start_date"},

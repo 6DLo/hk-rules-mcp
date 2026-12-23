@@ -1,13 +1,14 @@
 name = "hk-rules-mcp"
 version = "0.1.0"
-defaultTargets = ["HKRules", "Checks", "hk-rules"]
+defaultTargets = ["HKRules", "HKRulesRegistry", "hk-rules"]
 
 [[lean_lib]]
 name = "HKRules"
+globs = ["HKRules", "HKRules.Kernel.+", "HKRules.Rules.+"]
 
 [[lean_lib]]
-name = "Checks"
-srcDir = "tests"
+name = "HKRulesRegistry"
+srcDir = ".lake/build/gen"
 
 [[lean_exe]]
 name = "hk-rules"

@@ -1,0 +1,7 @@
+{
+  "HKRules.Rules.Cap282.EmployeesComp.ec_2025_04_17_schedule_dominates_prior_schedule": "general_property",
+  "HKRules.Rules.Cap282.EmployeesComp.ec_age_multiplier_antitone_and_pti_exceeds_fatal": "general_property",
+  "HKRules.Rules.Cap282.EmployeesComp.ec_lump_sum_bounded_by_floor_and_ceiling": "general_property",
+  "HKRules.Rules.Cap282.EmployeesComp.ec_s10_periodical_pay_uncapped_above_monthly_ceiling": "general_property",
+  "HKRules.Rules.Cap282.EmployeesComp.ec_s40_compulsory_insurance_step_at_200_headcount": "general_property"
+}

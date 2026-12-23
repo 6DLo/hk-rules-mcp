@@ -9,12 +9,12 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 import pytest
 
-from server.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from server.rules.cap344_bmo_procurement import eval_cap344_bmo_procurement
+from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.rules.cap344_bmo_procurement import eval_cap344_bmo_procurement
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VECTORS_PATH = REPO_ROOT / "vectors" / "suites" / "cap344_bmo_procurement.json"
-RULE_PATH = REPO_ROOT / "server" / "rules" / "cap344_bmo_procurement.py"
+RULE_PATH = REPO_ROOT / "hk_rules_mcp" / "rules" / "cap344_bmo_procurement.py"
 
 
 def test_cap344_clean_room_synthetic_vectors() -> None:

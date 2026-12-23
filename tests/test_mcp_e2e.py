@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from server.mcp_server import (  # noqa: E402
+from hk_rules_mcp.mcp_server import (  # noqa: E402
     RATE_LIMITER,
     TELEMETRY,
     TOOLS,
@@ -51,7 +51,28 @@ BANNED_LEAN_RE = re.compile(
 
 
 def test_lean_source_hygiene_and_reachability() -> None:
-    root_lean = (REPO_ROOT / "HKRules.lean").read_text(encoding="utf-8")
+    import tomllib
+
+    lakefile = tomllib.loads((REPO_ROOT / "lakefile.toml").read_text(encoding="utf-8"))
+    hk_lib = next((lib for lib in lakefile.get("lean_lib", []) if lib.get("name") == "HKRules"), None)
+    assert hk_lib is not None, "lakefile.toml must define [[lean_lib]] name = 'HKRules'"
+    globs = list(hk_lib.get("globs", []))
+    assert globs, "HKRules library in lakefile.toml must declare recursive globs"
+
+    def _covered_by_globs(mod_name: str) -> bool:
+        for pat in globs:
+            if pat.endswith(".+"):
+                prefix = pat[:-2] + "."
+                if mod_name.startswith(prefix):
+                    return True
+            elif pat.endswith(".*"):
+                prefix = pat[:-2]
+                if mod_name == prefix or mod_name.startswith(prefix + "."):
+                    return True
+            elif mod_name == pat:
+                return True
+        return False
+
     lean_files = sorted((REPO_ROOT / "HKRules").rglob("*.lean"))
     assert len(lean_files) >= 8
 
@@ -61,23 +82,22 @@ def test_lean_source_hygiene_and_reachability() -> None:
         assert hit is None, f"Banned unproven/float token {hit.group(0)!r} found in {lf}"
         if lf.name != "Main.lean":
             rel_mod = ".".join(lf.relative_to(REPO_ROOT).with_suffix("").parts)
-            assert f"import {rel_mod}" in root_lean, f"{rel_mod} is not imported in HKRules.lean"
+            assert _covered_by_globs(rel_mod), f"{rel_mod} is not covered by HKRules globs {globs} in lakefile.toml"
 
 
 def test_lean_checks_covers_all_referenced_theorems() -> None:
-    checks_src = (REPO_ROOT / "tests" / "Checks.lean").read_text(encoding="utf-8")
-    checked_theorems = set(
-        re.findall(r"^#print\s+axioms\s+(HKRules\.[A-Za-z0-9_.]+)", checks_src, re.MULTILINE)
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    import lean_audit  # noqa: E402
+
+    discovered_theorems = set(lean_audit.public_theorems())
+    assert len(discovered_theorems) >= 30
+
+    referenced = lean_audit._referenced_theorems(REPO_ROOT)
+
+    missing = sorted(referenced - discovered_theorems)
+    assert not missing, (
+        f"Theorems referenced in HKRules/**/*.lean / engine.py / rules/*.py missing from Lean sources: {missing}"
     )
-    assert len(checked_theorems) >= 30
-
-    referenced: set[str] = set()
-    for path in (REPO_ROOT / "HKRules" / "Main.lean", REPO_ROOT / "server" / "engine.py"):
-        src = path.read_text(encoding="utf-8")
-        referenced.update(re.findall(r'"(HKRules\.[A-Za-z0-9_.]+\.[a-z][A-Za-z0-9_]*)"', src))
-
-    missing = sorted(referenced - checked_theorems)
-    assert not missing, f"Theorems referenced in Main.lean / engine.py missing from tests/Checks.lean: {missing}"
 
 
 def test_fact_lock_sha256_integrity() -> None:
@@ -558,8 +578,8 @@ def test_per_ip_rate_limiter_enforces_429_and_exempts_health(monkeypatch: pytest
 
 
 def test_ha_housing_prh_hos_gsh_gates_and_boundaries() -> None:
-    from server import engine
-    from server.mcp_server import load_ha_limits
+    from hk_rules_mcp import engine
+    from hk_rules_mcp.mcp_server import load_ha_limits
 
     RATE_LIMITER.configure(limit_rpm=300)
     TELEMETRY.reset()
@@ -767,7 +787,7 @@ def test_cap117_scale1_part2_rates_and_boundaries() -> None:
         assert actual["ok"] is True
         for k, expected_val in vec["expect"].items():
             assert actual[k] == expected_val, f"Vector {vec['id']} key {k}: expected {expected_val}, got {actual.get(k)}"
-    from server import engine
+    from hk_rules_mcp import engine
 
     RATE_LIMITER.configure(limit_rpm=300)
     TELEMETRY.reset()
@@ -1362,8 +1382,8 @@ def test_immd_eligible_universities_snapshot_and_exclusions() -> None:
 
 
 def test_cap117_stamping_30d_rollover_tier3() -> None:
-    from server import engine
-    from server.mcp_server import MAX_WEATHER_DATES, load_holidays
+    from hk_rules_mcp import engine
+    from hk_rules_mcp.mcp_server import MAX_WEATHER_DATES, load_holidays
 
     RATE_LIMITER.configure(limit_rpm=300)
     TELEMETRY.reset()
@@ -1490,9 +1510,9 @@ def test_docs_disabled_and_no_subprocess_in_server() -> None:
     def _is_banned_os_attr(attr: str) -> bool:
         return attr in {"system", "popen", "fork"} or attr.startswith(("exec", "spawn", "posix_spawn"))
 
-    for src_path in sorted((REPO_ROOT / "server").rglob("*.py")):
+    for src_path in sorted((REPO_ROOT / "hk_rules_mcp").rglob("*.py")):
         rel_src = src_path.relative_to(REPO_ROOT)
-        is_rules_init = rel_src.as_posix() == "server/rules/__init__.py"
+        is_rules_init = rel_src.as_posix() == "hk_rules_mcp/rules/__init__.py"
         tree = ast.parse(src_path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
@@ -1543,7 +1563,7 @@ def test_mcp_stdio_transport() -> None:
         ]
     ) + "\n"
     proc = subprocess.run(
-        [sys.executable, "-m", "server.mcp_server", "--stdio"],
+        [sys.executable, "-m", "hk_rules_mcp.mcp_server", "--stdio"],
         cwd=str(REPO_ROOT),
         input=req_lines,
         text=True,
@@ -1561,7 +1581,7 @@ def test_mcp_stdio_transport() -> None:
 
 def test_python_engine_zero_float_and_tier2_boundary_sweep() -> None:
     import ast
-    from server import engine
+    from hk_rules_mcp import engine
 
     banned_numeric_modules = {"math", "cmath", "decimal", "fractions", "statistics"}
 
@@ -1572,8 +1592,8 @@ def test_python_engine_zero_float_and_tier2_boundary_sweep() -> None:
             return True
         return False
 
-    rule_sources = [REPO_ROOT / "server" / "engine.py"]
-    rules_dir = REPO_ROOT / "server" / "rules"
+    rule_sources = [REPO_ROOT / "hk_rules_mcp" / "engine.py"]
+    rules_dir = REPO_ROOT / "hk_rules_mcp" / "rules"
     if rules_dir.is_dir():
         rule_sources.extend(sorted(rules_dir.rglob("*.py")))
     for src_path in rule_sources:
@@ -1659,7 +1679,7 @@ def test_hk_2026_statutory_trap_benchmark_suite() -> None:
 
 
 def test_cap581_dps_and_tier2_boundaries() -> None:
-    from server import engine
+    from hk_rules_mcp import engine
 
     RATE_LIMITER.configure(limit_rpm=100)
     client = TestClient(app)
@@ -2100,7 +2120,7 @@ def test_telemetry_allowlist_drops_unmapped_slugs_and_counts_candidates(capsys: 
 
 
 def test_bounded_json_depth_and_oversized_int_http_resilience() -> None:
-    from server.mcp_server import _parse_bounded_json
+    from hk_rules_mcp.mcp_server import _parse_bounded_json
 
     assert _parse_bounded_json(("[" * 32) + "1" + ("]" * 32)) == [
         [
@@ -2148,7 +2168,7 @@ def test_stdio_bounded_json_and_line_size_resilience() -> None:
 
     stdin_stream = "\n".join([deep_line, big_int_line, oversized_line, ping_line, tools_list_line]) + "\n"
     proc = subprocess.run(
-        [sys.executable, "-m", "server.mcp_server", "--stdio"],
+        [sys.executable, "-m", "hk_rules_mcp.mcp_server", "--stdio"],
         cwd=str(REPO_ROOT),
         input=stdin_stream,
         text=True,
@@ -2171,7 +2191,7 @@ def test_extract_client_ip_trusted_hops_and_uvicorn_access_log_default(monkeypat
     from types import SimpleNamespace
     import uvicorn
 
-    from server.mcp_server import extract_client_ip, main
+    from hk_rules_mcp.mcp_server import extract_client_ip, main
 
     def _fake_request(xff: str | None, client_host: str | None = "10.0.0.5") -> object:
         headers = {"x-forwarded-for": xff} if xff is not None else {}
@@ -2210,7 +2230,7 @@ def test_stdio_invalid_utf8_and_bounded_line_reads() -> None:
     import os
     from types import SimpleNamespace
 
-    from server.mcp_server import MAX_REQUEST_BODY_BYTES, _iter_bounded_stdio_lines
+    from hk_rules_mcp.mcp_server import MAX_REQUEST_BODY_BYTES, _iter_bounded_stdio_lines
 
     class _RecordingBinaryStream:
         def __init__(self, data: bytes) -> None:
@@ -2233,7 +2253,7 @@ def test_stdio_invalid_utf8_and_bounded_line_reads() -> None:
     binary_stream = b"\xff\xfe\n" + oversized_bin + valid_ping
     env = {**os.environ, "PYTHONUTF8": "1"}
     proc = subprocess.run(
-        [sys.executable, "-m", "server.mcp_server", "--stdio"],
+        [sys.executable, "-m", "hk_rules_mcp.mcp_server", "--stdio"],
         cwd=str(REPO_ROOT),
         input=binary_stream,
         env=env,
@@ -2255,7 +2275,7 @@ def test_http_startup_warns_when_public_url_unset(
 ) -> None:
     import uvicorn
 
-    from server.mcp_server import main
+    from hk_rules_mcp.mcp_server import main
 
     monkeypatch.setattr(uvicorn, "run", lambda _app, **_kwargs: None)
     monkeypatch.delenv("HK_RULES_PUBLIC_URL", raising=False)

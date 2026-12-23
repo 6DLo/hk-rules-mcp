@@ -22,7 +22,6 @@ import HKRules.Rules.IRD.MachineryDepreciation
 import HKRules.Rules.IRD.Fihv2026
 import HKRules.Rules.IRD.Ufe2026
 import HKRules.Rules.Cap622.AgmDeadline
-import HKRules.Rules.Cap622.Nar1Deadline
 import HKRules.Rules.HousingAuthority.Eligibility2026
 import HKRules.Rules.Cap57.SeveranceLsp
 import HKRules.Rules.Cap57.LeaveAndSmw
@@ -40,7 +39,9 @@ import HKRules.Rules.IRD.BepsHkmtt2025
 import HKRules.Rules.Cap380.PwifExGratia
 import HKRules.Rules.HKMA.MortgageLtvDsr
 import HKRules.Rules.ImmD.NewCies2026
+import HKRules.Rules.Cap91.LegalAidMeans
 
 /-!
-  Root library entrypoint importing every verified Hong Kong statutory module.
+  Root library entrypoint importing the core verified Hong Kong statutory modules.
+  Drop-in modules under `HKRules/Rules/` are auto-discovered by `lakefile.toml` globs.
 -/

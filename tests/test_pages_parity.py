@@ -10,14 +10,15 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from scripts.emit_pages import _replace_marker, build_outputs, validate_compiled_outputs  # noqa: E402
-from server.mcp_server import execute_tool  # noqa: E402
+from scripts.emit_pages import _replace_marker, build_outputs, build_tax_scenarios, validate_compiled_outputs  # noqa: E402
+from hk_rules_mcp.mcp_server import MAX_WEATHER_DATES, execute_tool  # noqa: E402
 
 
 def test_emit_pages_zero_drift_and_clean_terminology() -> None:
@@ -73,6 +74,13 @@ def test_emit_pages_zero_drift_and_clean_terminology() -> None:
         assert f'id="{panel_id}"' in index_html
 
 
+def _run_js(node_bin: str, code: str) -> subprocess.CompletedProcess[str]:
+    """Run `code` over stdin: verifier.js is longer than the 32,767-character Windows command line."""
+    return subprocess.run(
+        [node_bin, "-"], input=code, encoding="utf-8", capture_output=True, check=True, timeout=10
+    )
+
+
 def test_browser_js_bigint_matches_python_engine_across_all_5_tools(tmp_path: Path) -> None:
     node_bin = shutil.which("node")
     if not node_bin:
@@ -94,7 +102,7 @@ const out = {
   t05: evalEmp468Receipt("10,10,50,20", "2026-01-31", 0).is_continuous_contract,
   t06: evalEmp468Receipt("20,20,18,10", "2026-01-31", 0).is_continuous_contract,
   t07: evalEmp468Receipt("17.5,17.5,17.5,17.5", "2026-01-17", 0).is_continuous_contract,
-  tax_sal: evalTaxReceipt("salaries", "600000", "30000", "0", "132000", "1").tax_payable_cents,
+  tax_sal: evalTaxReceipt("salaries", "600000", "30000", "0", "", "1", "2025/26").tax_payable_cents,
   tax_corp: evalTaxReceipt("profits_corp", "3000000", "0", "0", "0", "1").tax_payable_cents,
   visa_ttps: evalVisaReceipt("ttps", "2800000", "0", "0", 0, "1", 0).initial_stay_months,
   visa_qmas: evalVisaReceipt("qmas", "0", "0", "0", 0, "1", 6).eligible,
@@ -106,7 +114,7 @@ const out = {
 process.stdout.write(JSON.stringify(out));
 """
     )
-    proc = subprocess.run([node_bin, "-e", harness], text=True, capture_output=True, check=True, timeout=10)
+    proc = _run_js(node_bin, harness)
     js_out = json.loads(proc.stdout)
 
     expected = {
@@ -117,8 +125,8 @@ process.stdout.write(JSON.stringify(out));
         "t05": False,
         "t06": True,
         "t07": False,
-        "tax_sal": execute_tool("hk_tax_eval", {"tax_type": "salaries", "gross_or_profits_cents": 60_000_000, "mpf_paid_cents": 3_000_000, "allowances_cents": 13_200_000})["tax_payable_cents"],
-        "tax_corp": execute_tool("hk_tax_eval", {"tax_type": "profits_corp", "gross_or_profits_cents": 300_000_000, "two_tier_elected": True})["tax_payable_cents"],
+        "tax_sal": 5_550_000,  # HK$450,000 chargeable, HK$58,500 less HK$3,000
+        "tax_corp": 33_000_000,  # Default 2026/27, no reduction
         "visa_ttps": execute_tool("hk_visa_eval", {"scheme": "ttps", "annual_income_cents": 280_000_000})["initial_stay_months"],
         "visa_qmas": execute_tool("hk_visa_eval", {"scheme": "qmas", "qmas_prerequisites_all_met": True, "qmas_criteria_flags": [True] * 6 + [False] * 6})["eligible"],
         "dl_sat": execute_tool("hk_deadline_penalty_eval", {"regime": "cap622_nar1", "anchor_date": "2026-05-02", "submission_date": "2026-06-15", "company_category": "private"})["fee_cents"],
@@ -129,12 +137,288 @@ process.stdout.write(JSON.stringify(out));
     assert js_out == expected
 
 
+def _stamp_links(queries: list[str]) -> list[dict]:
+    """Run the Pages query parser, field formatting, renderer and generated share link."""
+    node_bin = shutil.which("node")
+    if not node_bin:
+        pytest.skip("JavaScript runtime unavailable")
+    script = build_outputs()["verifier.js"].split('\ndocument.getElementById("lang-en").addEventListener', 1)[0]
+    harness = script + "\nconst queries = " + json.dumps(queries) + r""";
+// Standalone JS shells lack URLSearchParams. These fixtures use unique, URL-safe keys and values.
+if (typeof URLSearchParams === "undefined") {
+  globalThis.URLSearchParams = class extends Map {
+    constructor(search = "") {
+      super(search ? search.slice(1).split("&").map(pair => pair.split("=")) : []);
+    }
+    toString() { return Array.from(this, pair => pair.join("=")).join("&"); }
+  };
+}
+const kinds = ["residential", "non_residential", "stock", "lease"];
+let fields;
+const document = { getElementById: id => fields[id], querySelectorAll: () => [] };
+function openStamp(search) {
+  fields = {
+    stKind: {value: "residential", options: kinds.map(value => ({value}))},
+    stPrice: {id: "stPrice", value: "", labels: [{dataset: {}}]}, stDate: {value: "2026-06-15"},
+    stExtra: {id: "stExtra", value: "0", labels: [{dataset: {}}]},
+    primaryVerdict: {}, secondaryVerdict: {}, "agent-receipt-json": {},
+    deepLinkAnchor: {querySelector: () => ({})}
+  };
+  applyQueryParamsFromSearch(search);
+  fields.stPrice.labels[0].textContent = I18N[currentLang].stPriceLbl;
+  renderActiveTool(true);
+  return {
+    price: fields.stPrice.value, label: fields.stPrice.labels[0].textContent,
+    bandLabel: fields.stExtra.labels[0].textContent,
+    primary: fields.primaryVerdict.textContent, secondary: fields.secondaryVerdict.textContent,
+    receipt: JSON.parse(fields["agent-receipt-json"].textContent),
+    link: fields.deepLinkAnchor.href.split("#")[0]
+  };
+}
+process.stdout.write(JSON.stringify(queries.map(query => {
+  const page = openStamp(query);
+  return [page, openStamp(page.link)];
+})));
+"""
+    proc = _run_js(node_bin, harness)
+    results = []
+    for query, (page, reopened) in zip(queries, json.loads(proc.stdout), strict=True):
+        assert page == reopened, query
+        results.append(page)
+    return results
+
+
+@pytest.mark.parametrize(("kind", "field", "extra", "cases"), [
+    # IRSD123, Head 2. Round each 0.1% note up to HK$1, then add one HK$5 deed.
+    ("stock", "tax_base_cents", "", [(99_999, 7), (100_000, 7), (100_001, 9),
+                                     (100_010, 9), (999_999_999_999_999, 20_000_000_005),
+                                     (10**15, 20_000_000_005)]),
+    # IRSD119 para. 5, notes 1–2. Round total rent up to HK$100, then 0.25% up to HK$1.
+    ("lease", "rent_basis_cents", "&extra=1", [(39_999, 1), (40_000, 1), (40_001, 2), (4_000_000, 100)]),
+    # 2025 Scale 2. HK$100 up to HK$4M, then 20% on the excess, rounded up to HK$1.
+    ("residential", "consideration_cents", "", [(400_000_000, 100), (400_000_001, 101)]),
+    ("non_residential", "consideration_cents", "", [(400_000_000, 100), (400_000_001, 101)]),
+])
+def test_stamp_link_cents(kind: str, field: str, extra: str, cases: list[tuple[int, int]]) -> None:
+    queries = [f"?instrument_type={kind}&consideration_cents={c}&execution_date=2025-02-26{extra}" for c, _ in cases]
+    for (cents, duty), page in zip(cases, _stamp_links(queries), strict=True):
+        receipt = page["receipt"]
+        assert receipt["duty_cents"] == 100 * duty, cents
+        assert receipt[field] == cents
+        assert receipt["verification_tier"] == "tier3_lean4_proved"
+        assert page["primary"] == f"HK${duty:,}"
+        whole, fraction = divmod(cents, 100)
+        price = f"{whole:,}" + (f".{fraction:02}" if fraction else "")
+        assert page["price"] == price
+        assert parse_qs(urlsplit(page["link"]).query)["price"] == [price.replace(",", "")]
+
+
+@pytest.mark.parametrize("kind", ["stock", "lease", "residential", "non_residential"])
+def test_stamp_link_dates(kind: str) -> None:
+    query = f"?instrument_type={kind}&consideration_cents=100001&execution_date="
+    invalid = ["2025-2-25", "2026-02-30", "1899-12-31", "2101-01-01", ""]
+    dates = invalid + ["2025-02-25", "2026-02-26", "2028-02-29", "2100-12-31"]
+    pages = _stamp_links([query + d for d in dates] + [query + "&lang=zh"])
+    for date, page in zip(dates, pages[:-1], strict=True):
+        receipt = page["receipt"]
+        if date in invalid or date == "2025-02-25":
+            assert receipt.get("ok") is False, date
+            assert "duty_cents" not in receipt and "verification_tier" not in receipt
+            assert page["primary"] == "—"
+            if date in invalid:
+                assert "effective_date_used" not in receipt and "duty_hkd" not in receipt
+                assert "execution date" in page["secondary"].lower()
+            else:
+                assert receipt["effective_date_used"] == date
+        else:
+            assert receipt["verification_tier"] == "tier3_lean4_proved"
+    assert "簽立日期" in pages[-1]["secondary"]
+
+
+def test_stamp_link_lease_rent_labels() -> None:
+    en, zh = _stamp_links(["?instrument_type=lease&extra=1&lang=" + lang for lang in ("en", "zh")])
+    assert "total rent" in en["label"] and "average annual rent" in en["label"]
+    assert "全期租金" in zh["label"] and "平均年租" in zh["label"]
+    assert "1 up to 1 year" in en["bandLabel"] and "1 不超過一年" in zh["bandLabel"]
+
+
+def _render_receipts(cases: list[dict[str, str]]) -> list[dict]:
+    """Render each case (field id -> value, plus "tool" and "lang") and return what the page shows."""
+    node_bin = shutil.which("node")
+    if not node_bin:
+        pytest.skip("JavaScript runtime unavailable")
+    script = build_outputs()["verifier.js"].split('\ndocument.getElementById("lang-en").addEventListener', 1)[0]
+    harness = script + "\nconst cases = " + json.dumps(cases) + r""";
+if (typeof URLSearchParams === "undefined") {
+  globalThis.URLSearchParams = class extends Map {
+    toString() { return Array.from(this, pair => pair.join("=")).join("&"); }
+  };
+}
+let fields;
+const document = { getElementById: id => fields[id] };
+process.stdout.write(JSON.stringify(cases.map(({ tool, lang, ...values }) => {
+  fields = { primaryVerdict: {}, secondaryVerdict: {}, "agent-receipt-json": {}, deepLinkAnchor: { querySelector: () => ({}) } };
+  for (const [id, value] of Object.entries(values)) fields[id] = { value };
+  activeTool = tool;
+  currentLang = lang;
+  renderActiveTool(false);
+  return {
+    primary: fields.primaryVerdict.textContent,
+    secondary: fields.secondaryVerdict.textContent,
+    receipt: JSON.parse(fields["agent-receipt-json"].textContent)
+  };
+})));
+"""
+    proc = _run_js(node_bin, harness)
+    return json.loads(proc.stdout)
+
+
+_EMP468 = {"tool": "emp468", "lang": "en", "empWeeks": "17,17,17,17", "empEnd": "2026-01-31", "empPrior": "0"}
+_DEADLINE = {
+    "tool": "deadline", "lang": "en", "dlRegime": "cap622_nar1", "dlAnchor": "2026-05-02",
+    "dlSub": "2026-06-15", "dlCat": "private", "dlWeather": "",
+}
+_INVALID_DATES = ["2026-02-30", "2026-2-28", "1899-12-31", "2101-01-01", ""]
+
+
+@pytest.mark.parametrize(("base", "field", "label_en", "label_zh"), [
+    (_EMP468, "empEnd", "week 1 end date", "首週結束日期"),
+    (_DEADLINE, "dlAnchor", "return or execution date", "申報表日期或文書簽立日"),
+    (_DEADLINE, "dlSub", "submission date", "實際交付或加蓋印花日期"),
+    (_DEADLINE | {"dlRegime": "cap117_stamping_30d"}, "dlAnchor", "return or execution date", "申報表日期或文書簽立日"),
+    (_DEADLINE | {"dlRegime": "cap117_stamping_30d"}, "dlSub", "submission date", "實際交付或加蓋印花日期"),
+])
+def test_pages_reject_invalid_dates(base: dict[str, str], field: str, label_en: str, label_zh: str) -> None:
+    """An invalid date must not be replaced by a default date and shown as a verified receipt."""
+    pages = _render_receipts([base] + [base | {field: d} for d in _INVALID_DATES] + [base | {field: "", "lang": "zh"}])
+    assert pages[0]["receipt"].get("ok") is not False and pages[0]["primary"] != "—"
+    for date, page in zip([*_INVALID_DATES, "zh"], pages[1:], strict=True):
+        assert set(page["receipt"]) == {"tool", "ok", "error", "explanation"}, date
+        assert page["receipt"]["ok"] is False
+        assert page["primary"] == "—"
+        assert label_en in page["receipt"]["error"]
+        assert (label_zh if date == "zh" else label_en) in page["secondary"]
+
+
+def test_pages_reject_invalid_weather_dates_and_non_saturday_week_end() -> None:
+    weather, blank_items, sunday = _render_receipts([
+        _DEADLINE | {"dlWeather": "2026-06-15,2026-06-31"},
+        _DEADLINE | {"dlWeather": " 2026-06-15 , ,"},
+        _EMP468 | {"empEnd": "2026-02-01"},
+    ])
+    assert weather["receipt"]["ok"] is False and "T8 or Black Rain date" in weather["secondary"]
+    assert blank_items["receipt"]["raw_42d_due_date"] == "2026-06-13"
+    assert sunday["primary"] == "—" and "must be a Saturday" in sunday["secondary"]
+
+
+def test_pages_reject_more_weather_dates_than_the_server() -> None:
+    """Dates past the limit must not be dropped unseen, whether or not they are valid."""
+    days = [(dt.date(2026, 6, 13) + dt.timedelta(days=i)).isoformat() for i in range(MAX_WEATHER_DATES + 1)]
+    cases = [
+        _DEADLINE | {"dlRegime": regime, "dlWeather": ",".join(weather), "lang": lang}
+        for regime, weather, lang in (
+            ("cap622_nar1", days[:-1], "en"),
+            ("cap622_nar1", days, "en"),
+            ("cap622_nar1", [*days[:-1], "2026-06-31"], "zh"),
+            ("cap117_stamping_30d", days, "en"),
+        )
+    ]
+    at_limit, *over_limit = _render_receipts(cases)
+    args = {"regime": "cap622_nar1", "anchor_date": "2026-05-02", "submission_date": "2026-06-15"}
+    py = execute_tool("hk_deadline_penalty_eval", args | {"severe_weather_dates": days[:-1]})
+    assert at_limit["receipt"]["effective_on_time_due_date"] == py["effective_on_time_due_date"]
+    with pytest.raises(ValueError, match=f"at most {MAX_WEATHER_DATES} dates"):
+        execute_tool("hk_deadline_penalty_eval", args | {"severe_weather_dates": days})
+    for page, shown in zip(over_limit, ("at most 64", "最多可輸入 64 個", "at most 64"), strict=True):
+        assert set(page["receipt"]) == {"tool", "ok", "error", "explanation"}
+        assert page["receipt"]["ok"] is False
+        assert page["primary"] == "—"
+        assert shown in page["secondary"]
+
+
+def test_pages_dates_computed_past_2100() -> None:
+    # 2100-12-05 + 42 days = Sunday 2101-01-16, so NAR1 is due on Monday 17 January 2101.
+    # 2100-12-17 + 30 days is the same Sunday. 2100-12-25 is the last Saturday in range.
+    nar1, stamping, in_range, past_range = _render_receipts([
+        _DEADLINE | {"dlAnchor": "2100-12-05", "dlSub": "2100-12-31"},
+        _DEADLINE | {"dlRegime": "cap117_stamping_30d", "dlAnchor": "2100-12-17", "dlSub": "2100-12-31"},
+        _EMP468 | {"empEnd": "2100-12-18", "empWeeks": "17,17"},
+        _EMP468 | {"empEnd": "2100-12-18", "empWeeks": "17,17,17"},
+    ])
+    assert nar1["receipt"]["raw_42d_due_date"] == "2101-01-16"
+    assert nar1["receipt"]["effective_on_time_due_date"] == "2101-01-17"
+    assert stamping["receipt"]["raw_30d_due_date"] == "2101-01-16"
+    assert stamping["receipt"]["effective_due_date"] == "2101-01-17"
+    for page, regime, anchor, key in (
+        (nar1, "cap622_nar1", "2100-12-05", "effective_on_time_due_date"),
+        (stamping, "cap117_stamping_30d", "2100-12-17", "effective_due_date"),
+    ):
+        py = execute_tool(
+            "hk_deadline_penalty_eval",
+            {"regime": regime, "anchor_date": anchor, "submission_date": "2100-12-31"},
+        )
+        assert page["receipt"][key] == py[key]
+        assert page["receipt"]["is_on_time"] is py["is_on_time"] is True
+    assert in_range["receipt"]["week_verdicts"] == [True, True]
+    # The server rejects weekly records dated after 2100.
+    assert past_range["receipt"]["ok"] is False and "last week end date" in past_range["secondary"]
+
+
+def test_tax_reference_links_and_browser_receipts() -> None:
+    # Independently calculated from the IRD rates, then HK$3,000 off each 2025/26 bill.
+    expected = [642_000, 5_550_000, 36_930_000, 90_412_000, 32_700_000]
+    rows = build_tax_scenarios()
+    calls = []
+    for row, payable in zip(rows, expected, strict=True):
+        query = parse_qs(urlsplit(row["deep_link"]).query)
+        assert query["year_of_assessment"] == [row["args"]["year_of_assessment"]] == ["2025/26"]
+        assert row["res"]["tax_payable_cents"] == payable
+        calls.append([
+            query["type"][0], query["income"][0], query.get("mpf", ["0"])[0], query.get("ded", ["0"])[0],
+            query.get("allow", [""])[0], query.get("twotier", ["1"])[0], query["year_of_assessment"][0],
+        ])
+
+    node_bin = shutil.which("node")
+    if not node_bin:
+        pytest.skip("JavaScript runtime unavailable")
+    script = build_outputs()["verifier.js"].split("\nlet activeTool =", 1)[0]
+    harness = script + "\nconst calls = " + json.dumps(calls) + """;
+process.stdout.write(JSON.stringify({
+  examples: calls.map(args => evalTaxReceipt(...args)),
+  omitted: evalTaxReceipt("salaries", "500000", "0", "0", "", "1"),
+  zero: evalTaxReceipt("salaries", "500000", "0", "0", "0", "1", "2026/27"),
+  small: evalTaxReceipt("salaries", "182000", "0", "0", "", "1", "2025/26"),
+  tiered: evalTaxReceipt("profits_corp", "20000", "0", "0", "", "1", "2025/26"),
+  flat: evalTaxReceipt("profits_corp", "20000", "0", "0", "", "0", "2025/26"),
+  invalid: evalTaxReceipt("salaries", "500000", "0", "0", "", "1", "2024/25")
+}));
+"""
+    proc = _run_js(node_bin, harness)
+    result = json.loads(proc.stdout)
+    for js, row in zip(result["examples"], rows, strict=True):
+        assert js["tax_reduction_cents"] == js["tax_reduction_maximum_per_case_cents"] == 300_000
+        for key, value in js.items():
+            if key != "tool":
+                assert value == row["res"][key], (row["deep_link"], key)
+    assert result["omitted"]["year_of_assessment"] == "2026/27"
+    assert result["omitted"]["tax_reduction_cents"] == 0
+    assert result["omitted"]["tax_payable_cents"] == 4_235_000
+    assert result["zero"]["tax_payable_cents"] == 6_700_000
+    assert result["small"]["tax_before_reduction_cents"] == result["small"]["tax_reduction_cents"] == 100_000
+    assert result["small"]["tax_payable_cents"] == 0
+    assert result["tiered"]["tax_payable_cents"] == 0
+    assert result["tiered"]["two_tier_savings_cents"] == result["flat"]["tax_payable_cents"] == 30_000
+    assert result["flat"]["two_tier_savings_cents"] == 0
+    assert result["invalid"]["ok"] is False
+    assert "tax_payable_cents" not in result["invalid"]
+
+
 def test_modular_dropin_pins_vectors_and_decoupled_docs_check(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Parallel PRs can add facts/pins/*.json and vectors/suites/*.json without touching docs/index.html."""
     import scripts.emit_pages as emit_mod
-    import server.mcp_server as mcp_mod
+    import hk_rules_mcp.mcp_server as mcp_mod
     from tests.test_mcp_e2e import load_official_vectors
 
     facts_tmp = tmp_path / "facts"
@@ -142,6 +426,8 @@ def test_modular_dropin_pins_vectors_and_decoupled_docs_check(
     pins_tmp.mkdir(parents=True)
     for fpath in (REPO_ROOT / "facts").glob("*.json"):
         shutil.copy2(fpath, facts_tmp / fpath.name)
+    # Pages tax scenarios read the same verified reduction schedule as joint assessment.
+    shutil.copy2(REPO_ROOT / "facts" / "pins" / "ird_salaries_deductions_2026.json", pins_tmp)
 
     new_fact_rel = "facts/_ci_smoke_module.json"
     raw = b'{"module":"ci_smoke"}\n'
@@ -374,44 +660,48 @@ def test_docs_html_csp_and_verifier_js_hardening(tmp_path: Path) -> None:
         script_body
         + """
 const out = {
-  invalidDate: parseYmdKey("2026-02-30"),
-  addDaysSafe: addDaysIso("2026-02-30", 5),
+  invalidDate: tryParseYmdKey("2026-02-30"),
+  addDaysPastRange: addDaysIso("2100-12-31", 1),
   tenthsValid: parseTenths("17.5"),
   tenthsNeg: parseTenths("-5"),
   tenthsSci: parseTenths("1e5"),
   tenthsInf: parseTenths("Infinity"),
   centsClamped: parseHkdToCentsBig("999999999999999").toString(),
   stampNanBand: evalStampReceipt("lease", "100000", "2026-06-15", "abc").lease_band,
+  stampStock: evalStampReceipt("stock", "100001", "2026-06-15", "0"),
+  stampLease: evalStampReceipt("lease", "100001", "2026-06-15", "2"),
   empNanPrior: evalEmp468Receipt("20,20,18,10", "2026-01-31", "NaN").prior_employment_weeks,
   empWeekCap: evalEmp468Receipt(Array(300).fill("20").join(","), "2026-01-31", 0).week_verdicts.length,
   visaNanQmas: evalVisaReceipt("qmas", "0", "0", "0", 0, "1", "NaN").criteria_met,
   dlCovered: evalDeadlineReceipt("cap622_nar1", "2026-05-02", "2026-06-15", "private", ""),
   dlUncovered: evalDeadlineReceipt("cap622_nar1", "2029-05-02", "2029-06-15", "private", ""),
-  dlWeatherCapped: evalDeadlineReceipt(
-    "cap622_nar1",
-    "2026-05-02",
-    "2026-06-15",
-    "private",
-    Array.from({ length: 100 }, (_, i) => {
-      const dt = new Date(Date.UTC(2026, 5, 13 + i));
-      return dt.toISOString().slice(0, 10);
-    }).join(",")
-  ),
 };
 process.stdout.write(JSON.stringify(out));
 """
     )
-    proc = subprocess.run([node_bin, "-e", harness], text=True, capture_output=True, check=True, timeout=10)
+    proc = _run_js(node_bin, harness)
     res = json.loads(proc.stdout)
 
-    assert res["invalidDate"] == [20260226, "2026-02-26"]
-    assert res["addDaysSafe"] == "2026-03-03"
+    assert res["invalidDate"] is None
+    assert res["addDaysPastRange"] == "2101-01-01"
     assert res["tenthsValid"] == 175
     assert res["tenthsNeg"] == 0
     assert res["tenthsSci"] == 0
     assert res["tenthsInf"] == 0
     assert res["centsClamped"] == "1000000000000000"
     assert res["stampNanBand"] == 0
+    for key, kind, extra in (("stampStock", "stock", 0), ("stampLease", "lease", 2)):
+        py = execute_tool(
+            "hk_stamp_duty_eval",
+            {
+                "instrument_type": kind,
+                "consideration_cents": 10_000_100,
+                "execution_date": "2026-06-15",
+                "secondary_cents_or_band": extra,
+            },
+        )
+        assert res[key]["verification_tier"] == py["verification_tier"] == "tier3_lean4_proved"
+        assert res[key]["duty_cents"] == py["duty_cents"]
     assert res["empNanPrior"] == 0
     assert res["empWeekCap"] == 260
     assert res["visaNanQmas"] == 0
@@ -429,10 +719,6 @@ process.stdout.write(JSON.stringify(out));
     assert res["dlUncovered"]["holiday_coverage_complete"] is False
     assert "Holiday coverage outside pinned 1823 calendar years" in res["dlUncovered"]["stale_weight_warning"]
 
-    # Weather list is capped at MAX_WEATHER_DATES (64), well under MAX_ROLLOVER_DAYS (90);
-    # also test hitting MAX_ROLLOVER_DAYS directly in a 90-day stretch
-    assert res["dlWeatherCapped"]["verification_tier"] == "tier3_lean4_proved"
-
     # Test hitting MAX_ROLLOVER_DAYS=90 when MAX_WEATHER_DATES (64) + Sundays exceed 90 days?
     # Since MAX_WEATHER_DATES is 64 and every 7th day is Sunday (~13 Sundays in 90 days -> 77 days < 90),
     # let's test the rollover cap directly by injecting 90 synthetic holidays in HOLIDAYS_1823 in Node:
@@ -447,7 +733,7 @@ const capped = evalDeadlineReceipt("cap622_nar1", "2026-05-02", "2026-06-15", "p
 process.stdout.write(JSON.stringify(capped));
 """
     )
-    cap_proc = subprocess.run([node_bin, "-e", cap_harness], text=True, capture_output=True, check=True, timeout=10)
+    cap_proc = _run_js(node_bin, cap_harness)
     capped = json.loads(cap_proc.stdout)
     assert capped["verification_tier"] == "tier1_official_vectors"
     assert capped["holiday_coverage_complete"] is False

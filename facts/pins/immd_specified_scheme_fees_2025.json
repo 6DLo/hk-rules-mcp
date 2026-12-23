@@ -1,0 +1,9 @@
+{
+  "file": "facts/immd_specified_scheme_fees_2025.json",
+  "upstream_url": "https://www.immd.gov.hk/eng/specifiedschemes.html",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-22",
+  "sha256": "e9cc6f80b4e60a0c97e5ba8d7af9a1cea10352f78f650e1f52bb4fa7ca0658fe",
+  "bytes": 1245
+}

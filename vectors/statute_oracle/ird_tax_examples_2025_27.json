@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "description": "IRD and GovHK worked examples for 2025/26 and 2026/27 (issue #164). Same format and rules as ird_ld_worked_examples.json: expected values are published figures (HKD converted to cents), never tool output. known_gaps lists published figures the tool does not reproduce yet (strict expected failures).",
+  "examples": [
+    {
+      "id": "ird_budget_2026_27_example1_single_2025_26",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/pdf/2026/example2627.pdf",
+      "source_locator": "2026-27 Budget, worked examples, 'After Implementation of Budget Proposals', Example 1 (single, income $380,000), 2025/26 final",
+      "retrieved_date": "2026-12-20",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "salaries", "year_of_assessment": "2025/26", "gross_or_profits_cents": 38000000, "allowances_cents": 13200000},
+      "expect": {"progressive_cents": 2416000, "tax_before_reduction_cents": 2416000, "tax_reduction_cents": 300000, "tax_payable_cents": 2116000}
+    },
+    {
+      "id": "ird_budget_2026_27_example1_single_2026_27",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/pdf/2026/example2627.pdf",
+      "source_locator": "2026-27 Budget, worked examples, 'After Implementation of Budget Proposals', Example 1 (single, income $380,000), 2026/27 provisional",
+      "retrieved_date": "2026-12-20",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "salaries", "year_of_assessment": "2026/27", "gross_or_profits_cents": 38000000, "allowances_cents": 14500000},
+      "expect": {"tax_payable_cents": 2195000}
+    },
+    {
+      "id": "ird_budget_2026_27_example2_single_parent_2025_26",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/pdf/2026/example2627.pdf",
+      "source_locator": "2026-27 Budget, worked examples, 'After Implementation of Budget Proposals', Example 2 (single parent, one child, income $500,000, TVC $60,000), 2025/26 final",
+      "retrieved_date": "2026-12-20",
+      "note": "Allowances: basic $132,000, single parent $132,000, child $130,000.",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "salaries", "year_of_assessment": "2025/26", "gross_or_profits_cents": 50000000, "allowances_cents": 39400000, "tvc_cents": 6000000},
+      "expect": {"tax_before_reduction_cents": 92000, "tax_reduction_cents": 92000, "tax_payable_cents": 0}
+    },
+    {
+      "id": "ird_budget_2026_27_example2_single_parent_2026_27",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/pdf/2026/example2627.pdf",
+      "source_locator": "2026-27 Budget, worked examples, 'After Implementation of Budget Proposals', Example 2 (single parent, one child, income $500,000, TVC $60,000), 2026/27 provisional",
+      "retrieved_date": "2026-12-20",
+      "note": "Allowances: basic $145,000, single parent $145,000, child $140,000.",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "salaries", "year_of_assessment": "2026/27", "gross_or_profits_cents": 50000000, "allowances_cents": 43000000, "tvc_cents": 6000000},
+      "expect": {"tax_payable_cents": 20000}
+    },
+    {
+      "id": "ird_budget_2026_27_example3_vhis_and_newborn_rent_2025_26",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/pdf/2026/example2627.pdf",
+      "source_locator": "2026-27 Budget, worked examples, 'After Implementation of Budget Proposals', Example 3 (joint assessment, incomes $800,000 + $120,000, VHIS $8,000, rent $120,000 at the additional ceiling), 2025/26 final",
+      "retrieved_date": "2026-12-20",
+      "note": "The couple's joint income entered as one taxpayer. Allowances: married $264,000, child $130,000, additional child $130,000, dependent parents $75,000, additional dependent parents $75,000.",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "salaries", "year_of_assessment": "2025/26", "gross_or_profits_cents": 92000000, "allowances_cents": 67400000, "vhis_per_person_cents": [800000], "domestic_rent_cents": 12000000, "domestic_rent_newborn": true},
+      "expect": {"capped_domestic_rent_cents": 12000000, "tax_before_reduction_cents": 580000, "tax_reduction_cents": 300000, "tax_payable_cents": 280000}
+    },
+    {
+      "id": "ird_budget_2026_27_example3_vhis_and_newborn_rent_2026_27",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/pdf/2026/example2627.pdf",
+      "source_locator": "2026-27 Budget, worked examples, 'After Implementation of Budget Proposals', Example 3 (joint assessment, incomes $800,000 + $120,000, VHIS $8,000, rent $120,000 at the additional ceiling), 2026/27 provisional",
+      "retrieved_date": "2026-12-20",
+      "note": "The couple's joint income entered as one taxpayer. Allowances: married $290,000, child $140,000, additional child $140,000, dependent parents $82,500, additional dependent parents $82,500.",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "salaries", "year_of_assessment": "2026/27", "gross_or_profits_cents": 92000000, "allowances_cents": 73500000, "vhis_per_person_cents": [800000], "domestic_rent_cents": 12000000, "domestic_rent_newborn": true},
+      "expect": {"capped_domestic_rent_cents": 12000000, "tax_payable_cents": 142000}
+    },
+    {
+      "id": "ird_budget_2026_27_example3_joint_assessment_2025_26",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/pdf/2026/example2627.pdf",
+      "source_locator": "2026-27 Budget, worked examples, 'After Implementation of Budget Proposals', Example 3 (joint assessment, incomes $800,000 + $120,000), 2025/26 final",
+      "retrieved_date": "2026-12-20",
+      "note": "Allowances: married $264,000, child $130,000, additional child $130,000, dependent parents $75,000, additional dependent parents $75,000. VHIS and rent are entered as other deductions.",
+      "tool": "hk_salaries_joint_qdap_eval",
+      "input": {"year_of_assessment": "2025/26", "spouse1_gross_income_cents": 80000000, "spouse1_other_deductions_cents": 12800000, "spouse1_extra_allowances_cents": 41000000, "spouse2_gross_income_cents": 12000000},
+      "expect": {"joint_net_income_cents": 79200000, "joint_total_tax_cents": 580000, "joint_tax_reduction_cents": 300000, "joint_total_tax_payable_cents": 280000}
+    },
+    {
+      "id": "ird_budget_2026_27_example3_joint_assessment_2026_27",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/pdf/2026/example2627.pdf",
+      "source_locator": "2026-27 Budget, worked examples, 'After Implementation of Budget Proposals', Example 3 (joint assessment, incomes $800,000 + $120,000), 2026/27 provisional",
+      "retrieved_date": "2026-12-20",
+      "note": "Allowances: married $290,000, child $140,000, additional child $140,000, dependent parents $82,500, additional dependent parents $82,500. VHIS and rent are entered as other deductions.",
+      "tool": "hk_salaries_joint_qdap_eval",
+      "input": {"year_of_assessment": "2026/27", "spouse1_gross_income_cents": 80000000, "spouse1_other_deductions_cents": 12800000, "spouse1_extra_allowances_cents": 44500000, "spouse2_gross_income_cents": 12000000},
+      "expect": {"joint_net_income_cents": 79200000, "joint_total_tax_cents": 142000, "joint_total_tax_payable_cents": 142000}
+    },
+    {
+      "id": "ird_budget_2026_27_example4_two_tier_standard_rate_2025_26",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/pdf/2026/example2627.pdf",
+      "source_locator": "2026-27 Budget, worked examples, 'After Implementation of Budget Proposals', Example 4 (married, income $5,300,000, home loan interest and elderly care $200,000), 2025/26 final",
+      "retrieved_date": "2026-12-20",
+      "note": "Elderly residential care expenses are entered after the $100,000 limit.",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "salaries", "year_of_assessment": "2025/26", "gross_or_profits_cents": 530000000, "allowances_cents": 26400000, "other_deductions_cents": 20000000},
+      "expect": {"progressive_cents": 80412000, "standard_rate_cents": 76600000, "tax_before_reduction_cents": 76600000, "tax_reduction_cents": 300000, "tax_payable_cents": 76300000}
+    },
+    {
+      "id": "ird_budget_2026_27_example4_two_tier_standard_rate_2026_27",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/pdf/2026/example2627.pdf",
+      "source_locator": "2026-27 Budget, worked examples, 'After Implementation of Budget Proposals', Example 4 (married, income $5,300,000, home loan interest and elderly care $210,000), 2026/27 provisional",
+      "retrieved_date": "2026-12-20",
+      "note": "Elderly residential care expenses are entered after the $110,000 limit.",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "salaries", "year_of_assessment": "2026/27", "gross_or_profits_cents": 530000000, "allowances_cents": 29000000, "other_deductions_cents": 21000000},
+      "expect": {"progressive_cents": 79800000, "standard_rate_cents": 76440000, "tax_payable_cents": 76440000}
+    },
+    {
+      "id": "ird_budget_2026_27_example5_husband_salaries_tax",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/pdf/2026/example2627.pdf",
+      "source_locator": "2026-27 Budget, worked examples, 'After Implementation of Budget Proposals', Example 5 (Mr. Chan: income $335,000, annuity premiums $60,000), 2025/26 salaries tax",
+      "retrieved_date": "2026-12-20",
+      "note": "Allowances: basic $132,000, dependent parents $75,000.",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "salaries", "year_of_assessment": "2025/26", "gross_or_profits_cents": 33500000, "allowances_cents": 20700000, "qdap_cents": 6000000},
+      "expect": {"tax_before_reduction_cents": 208000, "tax_reduction_cents": 208000, "tax_payable_cents": 0}
+    },
+    {
+      "id": "ird_budget_2026_27_example5_wife_salaries_tax",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/pdf/2026/example2627.pdf",
+      "source_locator": "2026-27 Budget, worked examples, 'After Implementation of Budget Proposals', Example 5 (Mrs. Chan: income $180,000), 2025/26 salaries tax",
+      "retrieved_date": "2026-12-20",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "salaries", "year_of_assessment": "2025/26", "gross_or_profits_cents": 18000000, "allowances_cents": 13200000},
+      "expect": {"tax_before_reduction_cents": 96000, "tax_reduction_cents": 96000, "tax_payable_cents": 0}
+    },
+    {
+      "id": "ird_budget_2026_27_example5_separate_personal_assessment",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/pdf/2026/example2627.pdf",
+      "source_locator": "2026-27 Budget, worked examples, 'After Implementation of Budget Proposals', Example 5 (Mr. Chan elects Personal Assessment separately; rent $120,000), 2025/26",
+      "retrieved_date": "2026-12-20",
+      "note": "Salaries income is entered after the $60,000 annuity deduction. Allowances: basic $132,000, dependent parents $75,000.",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "property", "year_of_assessment": "2025/26", "gross_rental_income_cents": 12000000, "salaries_net_income_before_allowances_cents": 27500000, "personal_allowances_cents": 20700000},
+      "expect": {"net_assessable_value_cents": 9600000, "standalone_property_tax_cents": 1440000, "standalone_salaries_tax_cents": 208000, "separate_total_tax_cents": 1440000, "pa_progressive_tax_cents": 1096000, "pa_tax_reduction_cents": 300000, "personal_assessment_total_tax_cents": 796000, "recommended_election": "personal_assessment"}
+    },
+    {
+      "id": "ird_budget_2026_27_example5_joint_personal_assessment",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/pdf/2026/example2627.pdf",
+      "source_locator": "2026-27 Budget, worked examples, 'After Implementation of Budget Proposals', Example 5 (Mr. and Mrs. Chan elect Personal Assessment jointly; rent $120,000), 2025/26",
+      "retrieved_date": "2026-12-20",
+      "note": "The couple's joint income entered as one taxpayer, so only the Personal Assessment figures are checked. Allowances: married $264,000, dependent parents $75,000.",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "property", "year_of_assessment": "2025/26", "gross_rental_income_cents": 12000000, "salaries_net_income_before_allowances_cents": 45500000, "personal_allowances_cents": 33900000},
+      "expect": {"pa_progressive_tax_cents": 1804000, "pa_tax_reduction_cents": 300000, "personal_assessment_total_tax_cents": 1504000}
+    },
+    {
+      "id": "ird_pam37_2025_26_example4_married_couple",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/pdf/pam37e.pdf",
+      "source_locator": "A Brief Guide to Personal Assessment, PAM 37(e) (May 2026), Example 4 (business profits $480,000; rent $20,000 a month, mortgage interest $72,000)",
+      "retrieved_date": "2026-12-20",
+      "note": "The tool has no business-profits field: the $480,000 is entered as the other income, so only the Personal Assessment figures are checked. Allowance: married $264,000.",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "property", "year_of_assessment": "2025/26", "gross_rental_income_cents": 24000000, "rental_mortgage_interest_cents": 7200000, "salaries_net_income_before_allowances_cents": 48000000, "personal_allowances_cents": 26400000},
+      "expect": {"net_assessable_value_cents": 19200000, "pa_deductible_mortgage_interest_cents": 7200000, "pa_progressive_tax_cents": 3912000, "pa_tax_reduction_cents": 300000, "personal_assessment_total_tax_cents": 3612000}
+    },
+    {
+      "id": "govhk_property_tax_example1_full_year_letting",
+      "authority": "GovHK / IRD",
+      "source_url": "https://www.gov.hk/en/residents/taxes/property/propertycompute.htm",
+      "source_locator": "How Property Tax is Computed, Example 1 (2025/26, rent $10,000 a month, rates paid by the tenant)",
+      "retrieved_date": "2026-12-20",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "property", "year_of_assessment": "2025/26", "gross_rental_income_cents": 12000000},
+      "expect": {"net_assessable_value_cents": 9600000, "standalone_property_tax_cents": 1440000}
+    },
+    {
+      "id": "govhk_property_tax_example2_owner_pays_rates",
+      "authority": "GovHK / IRD",
+      "source_url": "https://www.gov.hk/en/residents/taxes/property/propertycompute.htm",
+      "source_locator": "How Property Tax is Computed, Example 2 (let from 1 July 2025 at $30,000 a month, rates of $12,000 paid by the owner), 2025/26 final",
+      "retrieved_date": "2026-12-20",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "property", "year_of_assessment": "2025/26", "gross_rental_income_cents": 27000000, "owner_paid_rates_cents": 1200000},
+      "expect": {"net_assessable_value_cents": 20640000, "standalone_property_tax_cents": 3096000}
+    },
+    {
+      "id": "ird_domestic_rent_example1_full_year",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/tax/budget/eg_domestic_rent.htm",
+      "source_locator": "Deduction for domestic rent for 2025/26, worked examples, Example 1 (one tenant, rent $240,000, 12 months)",
+      "retrieved_date": "2026-12-20",
+      "note": "The publication gives no income; $600,000 is a placeholder, so only the rent deduction is checked.",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "salaries", "year_of_assessment": "2025/26", "gross_or_profits_cents": 60000000, "domestic_rent_cents": 24000000, "domestic_rent_cotenants": 1, "domestic_rent_newborn": false},
+      "expect": {"capped_domestic_rent_cents": 10000000, "domestic_rent_cotenants": 1}
+    },
+    {
+      "id": "ird_domestic_rent_example2_six_month_tenancy",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/tax/budget/eg_domestic_rent.htm",
+      "source_locator": "Deduction for domestic rent for 2025/26, worked examples, Example 2 (one tenant, rent $120,000, 6 months)",
+      "retrieved_date": "2026-12-20",
+      "note": "The publication gives no income; $600,000 is a placeholder, so only the rent deduction is checked.",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "salaries", "year_of_assessment": "2025/26", "gross_or_profits_cents": 60000000, "domestic_rent_cents": 12000000, "domestic_rent_cotenants": 1, "domestic_rent_newborn": false},
+      "expect": {"domestic_rent_cotenants": 1},
+      "known_gaps": {"capped_domestic_rent_cents": {"published": 5000000, "reason": "IRD reduces the ceiling to 6/12 for a tenancy covering 6 months of the year; hk_tax_eval has no tenancy-months input and allows the full-year ceiling."}}
+    },
+    {
+      "id": "ird_domestic_rent_example4_two_cotenants",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/tax/budget/eg_domestic_rent.htm",
+      "source_locator": "Deduction for domestic rent for 2025/26, worked examples, Example 4 (two co-tenants, rent $240,000, 12 months), each tenant",
+      "retrieved_date": "2026-12-20",
+      "note": "The publication gives no income; $600,000 is a placeholder, so only the rent deduction is checked. domestic_rent_cents is the taxpayer's own share (the published 'qualifying rental amount': rent paid divided by the number of tenants).",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "salaries", "year_of_assessment": "2025/26", "gross_or_profits_cents": 60000000, "domestic_rent_cents": 12000000, "domestic_rent_cotenants": 2, "domestic_rent_newborn": false},
+      "expect": {"capped_domestic_rent_cents": 5000000, "domestic_rent_cotenants": 2}
+    },
+    {
+      "id": "ird_domestic_rent_additional_example1_full_year",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/tax/eg_adrd.htm",
+      "source_locator": "Deduction for domestic rent additional deduction for 2025/26, worked examples, Example 1 (one tenant, rent $150,000, 12 months, child born 1 January 2025)",
+      "retrieved_date": "2026-12-20",
+      "note": "The publication gives no income; $600,000 is a placeholder, so only the rent deduction is checked.",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "salaries", "year_of_assessment": "2025/26", "gross_or_profits_cents": 60000000, "domestic_rent_cents": 15000000, "domestic_rent_cotenants": 1, "domestic_rent_newborn": true},
+      "expect": {"capped_domestic_rent_cents": 12000000, "domestic_rent_cotenants": 1}
+    },
+    {
+      "id": "ird_domestic_rent_additional_example2_six_month_tenancy",
+      "authority": "IRD",
+      "source_url": "https://www.ird.gov.hk/eng/tax/eg_adrd.htm",
+      "source_locator": "Deduction for domestic rent additional deduction for 2025/26, worked examples, Example 2 (one tenant, rent $120,000, 6 months, child born 1 January 2025)",
+      "retrieved_date": "2026-12-20",
+      "note": "The publication gives no income; $600,000 is a placeholder, so only the rent deduction is checked.",
+      "tool": "hk_tax_eval",
+      "input": {"tax_type": "salaries", "year_of_assessment": "2025/26", "gross_or_profits_cents": 60000000, "domestic_rent_cents": 12000000, "domestic_rent_cotenants": 1, "domestic_rent_newborn": true},
+      "expect": {"domestic_rent_cotenants": 1},
+      "known_gaps": {"capped_domestic_rent_cents": {"published": 6000000, "reason": "IRD reduces the ceiling to 6/12 for a tenancy covering 6 months of the year; hk_tax_eval has no tenancy-months input and allows the full-year ceiling."}}
+    }
+  ]
+}

@@ -22,7 +22,7 @@ from typing import Any
 
 import pytest
 
-from server.mcp_server import add_months_approx_calendar, execute_tool, load_holidays
+from hk_rules_mcp.mcp_server import add_months_approx_calendar, execute_tool, load_holidays
 
 FEES_CENTS: dict[str, list[int]] = {
     "private": [10_500, 87_000, 174_000, 261_000, 348_000],
