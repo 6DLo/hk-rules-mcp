@@ -1,5 +1,5 @@
-"""Issue #110: statute-oracle vectors whose expected values come from IRD, GovHK, Labour Department and
-Legal Aid Department publications rather than from either implementation (`vectors/statute_oracle/*.json`).
+"""Issue #110: statute-oracle vectors from IRD, GovHK, the Labour Department, the Legal Aid Department
+and the Insurance Authority (`vectors/statute_oracle/*.json`).
 
 - `expect` values must match `execute_tool` exactly.
 - `expect_nearest_dollar` holds figures printed in whole dollars (value in HKD); the receipt's cents must
@@ -30,6 +30,7 @@ OFFICIAL_URL_PREFIXES = (
     "https://www.labour.gov.hk/",
     "https://www.op.labour.gov.hk/",
     "https://www.lad.gov.hk/",
+    "https://www.ia.org.hk/",
 )
 # Same clean-room markers as tests/test_mcp_e2e.py applies to facts/ and vectors/suites/.
 FORBIDDEN_MARKERS = ("all rights reserved", "reproduced with permission", "ifrs foundation", "illustrative example")

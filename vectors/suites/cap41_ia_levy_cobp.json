@@ -1,0 +1,250 @@
+{
+  "vectors": [
+    {
+      "id": "ia_cobp_early_life",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2019-03-31",
+        "business": "long_term",
+        "scheduled": true,
+        "interval_months": 12,
+        "payments_cents": [
+          15000000
+        ]
+      },
+      "expect": {
+        "rate_ppm": 400,
+        "levy_cents": 4000
+      }
+    },
+    {
+      "id": "ia_cobp_monthly_extras",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2021-04-01",
+        "business": "long_term",
+        "scheduled": true,
+        "interval_months": 1,
+        "payments_cents": [
+          6000000,
+          3000000
+        ],
+        "extra_payments_cents": [
+          5000000
+        ]
+      },
+      "expect": {
+        "levy_cents": 10000,
+        "cap_scope": "policy_year"
+      }
+    },
+    {
+      "id": "ia_cobp_partial_interval",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2021-04-01",
+        "business": "long_term",
+        "scheduled": true,
+        "interval_months": 12,
+        "payments_cents": [
+          15000000
+        ],
+        "partial_month": true
+      },
+      "expect": {
+        "cap_months": 13,
+        "levy_cents": 10833
+      }
+    },
+    {
+      "id": "ia_cobp_unscheduled",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2020-04-01",
+        "business": "long_term",
+        "scheduled": false,
+        "payments_cents": [
+          30000000,
+          30000000
+        ]
+      },
+      "expect": {
+        "rate_ppm": 850,
+        "cap_scope": "per_payment",
+        "levy_cents": 17000
+      }
+    },
+    {
+      "id": "ia_cobp_group_medical",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2021-04-01",
+        "business": "class_I_and_2",
+        "scheduled": true,
+        "interval_months": 12,
+        "payments_cents": [
+          620000000
+        ]
+      },
+      "expect": {
+        "cap_category": "general",
+        "levy_cents": 500000
+      }
+    },
+    {
+      "id": "ia_cobp_cargo",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2021-04-01",
+        "business": "general",
+        "scheduled": true,
+        "interval_months": 12,
+        "payments_cents": [
+          15000000
+        ],
+        "general_class": 7
+      },
+      "expect": {
+        "exclusions": [
+          "outside_specified_general_business"
+        ],
+        "levy_cents": 0
+      }
+    },
+    {
+      "id": "ia_cobp_pre_notice",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "card",
+        "loss_date": "2023-12-07",
+        "card_type": "credit",
+        "private_individual": true,
+        "event": "unauthorized_transaction",
+        "loss_cents": 50001,
+        "fraudulent": false,
+        "gross_negligence": false,
+        "prompt_notice": true
+      },
+      "expect": {
+        "result": "capped",
+        "max_liability_cents": 50000
+      }
+    },
+    {
+      "id": "ia_cobp_lower_limit",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "card",
+        "loss_date": "2023-12-07",
+        "card_type": "eps",
+        "private_individual": true,
+        "event": "unauthorized_transaction",
+        "loss_cents": 50001,
+        "fraudulent": false,
+        "gross_negligence": false,
+        "prompt_notice": true,
+        "issuer_limit_cents": 20000
+      },
+      "expect": {
+        "result": "capped",
+        "max_liability_cents": 20000
+      }
+    },
+    {
+      "id": "ia_cobp_post_notice",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "card",
+        "loss_date": "2023-12-07",
+        "card_type": "credit",
+        "private_individual": true,
+        "event": "unauthorized_transaction",
+        "loss_cents": 50001,
+        "fraudulent": false,
+        "gross_negligence": false,
+        "prompt_notice": true,
+        "after_adequate_notice": true
+      },
+      "expect": {
+        "result": "issuer_bears_loss",
+        "holder_liability_cents": 0
+      }
+    },
+    {
+      "id": "ia_cobp_cash_advance",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "card",
+        "loss_date": "2023-12-07",
+        "card_type": "atm",
+        "private_individual": true,
+        "event": "cash_advance",
+        "loss_cents": 50001,
+        "fraudulent": false,
+        "gross_negligence": false,
+        "prompt_notice": true
+      },
+      "expect": {
+        "result": "cap_not_applicable",
+        "cash_advance_cap": "not_applicable"
+      }
+    },
+    {
+      "id": "ia_cobp_late_report",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "card",
+        "loss_date": "2023-12-07",
+        "card_type": "credit",
+        "private_individual": true,
+        "event": "unauthorized_transaction",
+        "loss_cents": 50001,
+        "fraudulent": false,
+        "gross_negligence": false,
+        "prompt_notice": false
+      },
+      "expect": {
+        "result": "undetermined",
+        "max_liability_cents": 50001
+      }
+    },
+    {
+      "id": "ia_cobp_holder_fraud",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "card",
+        "loss_date": "2023-12-07",
+        "card_type": "credit",
+        "private_individual": true,
+        "event": "unauthorized_transaction",
+        "loss_cents": 50001,
+        "fraudulent": true,
+        "gross_negligence": false,
+        "prompt_notice": true,
+        "after_adequate_notice": true
+      },
+      "expect": {
+        "result": "full_loss",
+        "holder_liability_cents": 50001
+      }
+    }
+  ]
+}

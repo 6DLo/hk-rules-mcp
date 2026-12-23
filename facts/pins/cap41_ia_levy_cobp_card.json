@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap41_ia_levy_cobp_card.json",
+  "upstream_url": "https://brdr.hkma.gov.hk/eng/doc-ldg/docId/getPdf/20231207-1-EN/20231207-1-EN.pdf",
+  "authority_class": "hk_regulator_nonstatutory",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-22",
+  "sha256": "6789c11d3ec4965334bceb74a66e6b81605702be73280d8778812129d9297768",
+  "bytes": 447
+}

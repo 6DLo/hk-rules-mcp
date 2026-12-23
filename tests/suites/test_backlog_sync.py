@@ -980,6 +980,15 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert f"Open · #{expected_w5_num}" in w5_card
         assert f">Issue #{expected_w5_num} ↗</a>" in w5_card
 
+    levy_card = _extract_card_by_title(
+        rendered_html,
+        "Cap. 41J Insurance Levy Caps and Code of Banking Practice ss. 37 and 39 (s. 39.3 Card Loss Limit up to HK$500)",
+    )
+    assert "Live · Tier 2" in levy_card
+    assert "MCP · hk_ia_levy_card_cap_eval" in levy_card
+    assert "Prove in Lean 4 ↗" in levy_card or "Lean 4 #" in levy_card
+    assert "Open · #192" not in rendered_html
+
     for wave6_open_title, expected_w6_num in (
         ('Cap. 545 Compulsory Sale for Redevelopment (6 Dec 2024 65%–90% Thresholds & 7 Designated Areas)', 182),
         ('Cap. 237 (+25%) & Cap. 240 (+50%) 1 Jan 2026 Traffic Fixed Penalties, Cap. 375 15-Point DOP & P-Plate Gates', 183),
@@ -991,7 +1000,6 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         ('Cap. 112 Special Corporate Regimes: QCTC 8.25%, 2024 Aircraft Leasing Reform & Dec 2026 Ship Leasing (0% / 8.25% / 15%)', 189),
         ('Stablecoins Ordinance (Cap. 656, 1 Aug 2025) HKMA FRS Capital (HK$25M), 100% Frozen-Inclusive Reserve & Retail Gates', 190),
         ('Cap. 485 MPF 10th-Day Saturday/Holiday Rollover, s.18 5% Default Surcharge, Penalty Tiers & 6 Early-Withdrawal Gates', 191),
-        ("Cap. 41 Insurance Authority Policyholders' Levy Caps (HK$100 / HK$5,000, >12m Pro-Rata) & CoBP s.32.3 HK$500 Card Cap", 192),
         ('Cap. 622 Part 5 Court-Free Capital Reduction & Buy-Back Out of Capital (15d SR & 5–7w Window) & s.283 5% Financial Assistance', 193),
     ):
         w6_card = _extract_card_by_title(rendered_html, wave6_open_title)
