@@ -21,7 +21,12 @@ import pytest
 
 from hk_rules_mcp.lean_theorem_kinds import GENERAL_PROPERTY, LEAN_THEOREM_KINDS
 from hk_rules_mcp.mcp_server import execute_tool
-from hk_rules_mcp.rules.cap57_sickness_maternity_paternity import LEAN_THEOREMS, LEAVE_TYPES, eval_sickness_parental_leave
+from hk_rules_mcp.rules.cap57_sickness_maternity_paternity import (
+    LEAN_THEOREMS,
+    LEAVE_TYPES,
+    TOOLS,
+    eval_sickness_parental_leave,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_sickness_parental_leave_eval"
@@ -217,7 +222,7 @@ def test_cap57_leave_parity_maternity_cap_and_days(lean_bin: Path) -> None:
         # The actual date decides, whichever side of the change the leave itself falls on.
         ("maternity", "2020-11-13", "2020-12-10", 70),
         ("maternity", "2020-11-13", "2020-12-11", 98),
-        ("paternity", "2019-01-17", "2019-01-18", 5),
+        ("paternity", "2019-01-18", "2019-01-18", 5),
         ("paternity", "2019-01-18", "2019-01-17", 3),
     ],
 )
@@ -233,6 +238,65 @@ def test_cap57_actual_date_decides_the_regime(lean_bin: Path, leave: str, starts
     assert assumed["verification_tier"] == "tier1_official_vectors"
     assert assumed["lean_theorems"] == []
     assert "supply the actual date" in assumed["verification_scope_note"]
+
+
+def test_cap57_paternity_leave_before_the_birth_is_in_doubt(lean_bin: Path) -> None:
+    # s.15E(3)(a) counts from 4 weeks before the expected date of delivery, which is not an input.
+    for starts, birth, days, early in (
+        ("2026-06-01", "2026-06-01", None, False),
+        ("2026-06-02", "2026-06-01", None, False),
+        ("2026-05-31", "2026-06-01", None, True),
+        ("2026-05-31", "2026-06-01", 1, True),
+        ("2026-05-31", "2026-06-01", 0, False),
+        ("2026-05-01", "2026-06-01", None, True),
+        ("2025-12-31", "2026-01-01", None, True),
+        ("2020-01-01", "2026-06-01", None, True),
+        ("2019-01-17", "2019-01-18", None, True),
+        ("2015-02-27", "2015-03-20", None, True),
+    ):
+        res = _assert_parity(
+            lean_bin, leave_type="paternity", leave_commencement_date=starts, confinement_or_birth_date=birth,
+            leave_days_requested=days,
+        )  # fmt: skip
+        assert ("before the birth" in res.get("verification_scope_note", "")) is early, (starts, birth, days)
+        assert res["verification_tier"] == ("tier1_official_vectors" if early else "tier3_lean4_proved")
+        assert (res["lean_theorems"] == []) is early
+        # The doubt is about whether the days count. The figures are still those for leave that does.
+        full = 5 if birth >= "2019-01-18" else 3
+        assert res["total_statutory_pay_cents"] == 80_000 * (full if days is None else days)
+
+
+def test_cap57_no_paternity_leave_before_part_iiia_commenced(lean_bin: Path) -> None:
+    for starts, birth, ok in (
+        ("2015-02-10", "2015-02-27", False),
+        ("2015-02-26", "2015-02-27", False),
+        ("2015-02-26", "2015-03-20", False),
+        ("2015-02-26", None, False),
+        ("2015-02-27", "2015-02-26", False),
+        ("2015-02-27", "2015-02-27", True),
+        ("2015-02-27", "2015-03-20", True),
+        ("2015-02-27", None, True),
+    ):
+        for days in (None, 0, 1):
+            res = _assert_parity(
+                lean_bin, leave_type="paternity", leave_commencement_date=starts, confinement_or_birth_date=birth,
+                leave_days_requested=days,
+            )  # fmt: skip
+            assert res["ok"] is ok, (starts, birth)
+            assert ok or "commenced on 2015-02-27" in res["error"]
+
+
+def test_cap57_schema_defaults_give_the_same_receipt_as_leaving_fields_out() -> None:
+    # Some clients fill in every declared default, so a default must never change or break a call.
+    properties = TOOLS[0]["inputSchema"]["properties"]
+    defaults = {key: spec["default"] for key, spec in properties.items() if "default" in spec}
+    assert "completed_continuous_months" not in defaults and len(defaults) == 8
+    calls = [{"leave_type": leave} for leave in LEAVE_TYPES]
+    calls += [{"accumulated_paid_sickness_days_override": total} for total in (0, 20, 24, 25, 116, 120)]
+    calls += [{"accumulated_paid_sickness_days_override": 116, "category_1_sickness_days_override": 32}]
+    required = {k: DEFAULTS[k] for k in ("leave_type", "leave_commencement_date", "total_wages_12m_cents")}
+    for call in calls:
+        assert execute_tool(TOOL, defaults | required | call) == execute_tool(TOOL, required | call), call
 
 
 def test_cap57_missing_confinement_only_matters_before_the_2020_change(lean_bin: Path) -> None:
@@ -370,17 +434,29 @@ def test_cap57_recorded_balance_without_months_of_service(lean_bin: Path) -> Non
         assert res["gross_accrued_sickness_days"] is None
 
 
-def _every_record(last_month: int) -> Iterator[tuple[int, set[tuple[int, int, int]]]]:
-    """Each month's reachable (category 1, category 2, days used), taking any number of days after each accrual."""
-    states = {(0, 0, 0)}
+def _every_record(last_month: int) -> Iterator[tuple[int, dict[tuple[int, int], int]]]:
+    """Each month's reachable records, taking any number of days after each accrual.
+
+    Maps (category 1, category 2) to a bitmask of the days used so far, so no record is lost or approximated.
+    """
+    records = {(0, 0): 1}
     for month, days in enumerate(_months(1, last_month), start=1):
-        accrued = {(min(36, a + days), min(84, b + max(0, a + days - 36)), u) for a, b, u in states}
-        states = {
-            (a - min(a, taken), b - max(0, taken - a), u + taken)
-            for a, b, u in accrued
-            for taken in range(a + b + 1)
-        }
-        yield month, states
+        accrued: dict[tuple[int, int], int] = {}
+        for (a, b), used in records.items():
+            key = (min(36, a + days), min(84, b + max(0, a + days - 36)))
+            accrued[key] = accrued.get(key, 0) | used
+        records = accrued
+        # Taking several days is taking one day several times: category 1 first, then category 2.
+        for total in range(120, 0, -1):
+            for a in range(max(0, total - 84), min(36, total) + 1):
+                if used := records.get((a, total - a), 0):
+                    key = (a - 1, total - a) if a else (0, total - 1)
+                    records[key] = records.get(key, 0) | used << 1
+        yield month, records
+
+
+def _bits(mask: int) -> list[int]:
+    return [i for i in range(mask.bit_length()) if mask >> i & 1]
 
 
 def test_cap57_steps_down_exactly_when_records_disagree() -> None:
@@ -388,15 +464,16 @@ def test_cap57_steps_down_exactly_when_records_disagree() -> None:
     base = {k: v for k, v in DEFAULTS.items() if v is not None}
     del base["prior_used_paid_sickness_days"]
     checked = 0
-    for month, states in _every_record(40):
+    for month, records in _every_record(40):
         if month not in (1, 2, 11, 12, 13, 15, 16, 17, 25, 35, 36, 37, 38, 40):
             continue
         args = base | {"completed_continuous_months": month}
         by_used: dict[int, set[tuple[int, int]]] = {}
         by_total: dict[int, set[tuple[int, int]]] = {}
-        for a, b, used in states:
-            by_used.setdefault(used, set()).add((a, b))
+        for (a, b), used_days in records.items():
             by_total.setdefault(a + b, set()).add((a, b))
+            for used in _bits(used_days):
+                by_used.setdefault(used, set()).add((a, b))
         gross = sum(_months(1, month))
         assert set(by_used) == set(range(gross + 1)) and set(by_total) == set(range(min(120, gross) + 1))
         for field, groups in (
@@ -636,6 +713,9 @@ def test_cap57_leave_parity_random_cases(lean_bin: Path) -> None:
         ("confinement_or_birth_date", ""),
         ("total_wages_12m_cents", "1_000"),
         ("total_wages_12m_cents", "-1"),
+        ("total_wages_12m_cents", str(10**15 + 1)),
+        ("continuous_employment_weeks", "-1"),
+        ("flags", "8"),
         ("completed_continuous_months", "1.5"),
         ("category_1_sickness_days_override", "-"),
         ("leave_days_requested", ""),
@@ -643,6 +723,6 @@ def test_cap57_leave_parity_random_cases(lean_bin: Path) -> None:
 )
 def test_cap57_lean_cli_rejects_malformed_input(lean_bin: Path, field: str, value: str) -> None:
     args = _cli_args({})
-    args[list(DEFAULTS).index(field)] = value
+    args[[*DEFAULTS, "flags"].index(field)] = value
     code, out = _run_lean(lean_bin, args)
     assert code == 1 and out["ok"] is False and out["error"]

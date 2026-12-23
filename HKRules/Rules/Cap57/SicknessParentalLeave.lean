@@ -111,11 +111,6 @@ def validateAdwCrossFields (a : AdwInput) : Except String Unit := do
     .error "excluded_days_12m must be strictly less than period_calendar_days."
   .ok ()
 
-/-- Validate the ADW inputs with the same bounds and messages as the Python plugin. -/
-def validateAdwInput (a : AdwInput) : Except String Unit := do
-  validateAdwBounds a
-  validateAdwCrossFields a
-
 /-! ### Cap. 57 Part V sickness allowance -/
 
 /-- Completed months of service accrued at the initial tier rate. -/
@@ -271,11 +266,7 @@ def evalSickness (inp : SicknessInput) : SicknessResult :=
     employerNetCostCents := pay
   }
 
-/--
-  Validate sickness inputs with the same bounds, messages and check order as the Python plugin
-  (every range check, then the cross-field checks), so the first error reported matches Python
-  even when several inputs are invalid.
--/
+/-- Range check of a recorded category 1 figure, with the Python plugin's message. -/
 def validateCategory1Bounds (category1 : Option Nat) : Except String Unit :=
   match category1 with
   | some c =>
@@ -314,23 +305,6 @@ def validateSicknessRecord (inp : SicknessInput) : Except String Unit :=
     else if gross - category1MaxDays < t - inp.category1SicknessDaysOverride.getD t then
       .error "The sickness day overrides leave more category 2 days than could have accrued."
     else .ok ()
-
-@[inherit_doc validateCategory1Bounds]
-def validateSicknessInput (inp : SicknessInput) : Except String Unit := do
-  validateAdwBounds inp.adw
-  if inp.completedContinuousMonths > 1200 then
-    .error "Field 'completed_continuous_months' out of range (0..1200)."
-  if inp.priorUsedPaidSicknessDays > 10000 then
-    .error "Field 'prior_used_paid_sickness_days' out of range (0..10000)."
-  if let some o := inp.accumulatedPaidSicknessDaysOverride then
-    if o > 120 then
-      .error "Field 'accumulated_paid_sickness_days_override' out of range (0..120)."
-  validateCategory1Bounds inp.category1SicknessDaysOverride
-  if let some d := inp.leaveDaysRequested then
-    if d > 120 then
-      .error "Field 'leave_days_requested' out of range (0..120)."
-  validateAdwCrossFields inp.adw
-  validateCategory1Cross inp.accumulatedPaidSicknessDaysOverride inp.category1SicknessDaysOverride
 
 /-! ### Theorems -/
 
@@ -1797,7 +1771,8 @@ def validateLeaveFields (inp : LeaveInput) : Except String Unit := do
 
 /--
   The check for the leave type: a possible s.37 record; maternity leave starting no later than the confinement
-  (s.12(2)(a)); a birth on or after 27 February 2015 (s.15E(5)(b)).
+  (s.12(2)(a)); a birth (s.15E(5)(b)) and a first day of paternity leave on or after 27 February 2015, when
+  Part IIIA commenced.
 -/
 def validateLeaveFacts (inp : LeaveInput) : Except String Unit :=
   match inp.leaveType with
@@ -1808,7 +1783,8 @@ def validateLeaveFacts (inp : LeaveInput) : Except String Unit :=
         "Check leave_commencement_date and confinement_or_birth_date.")
     else .ok ()
   | .paternity =>
-    if inp.routingDate.toKey < paternityCommencementFloor.toKey then .error paternityFloorMessage
+    if inp.routingDate.toKey < paternityCommencementFloor.toKey ∨
+        inp.leaveCommencementDate.toKey < paternityCommencementFloor.toKey then .error paternityFloorMessage
     else .ok ()
 
 /-- Validation of `hk_sickness_parental_leave_eval`, called by the CLI, in the Python plugin's order. -/
@@ -2111,7 +2087,7 @@ theorem service_40_week_threshold_cliff_shared_by_all_leave_types
 /--
   Theorem 19 (the check for the leave type is exact): once the field checks pass, the CLI's validation accepts
   maternity leave exactly when it does not start after a known confinement, and paternity leave exactly when the
-  birth (or, if unknown, the first day of leave) is on or after 27 February 2015.
+  first day of leave and any known birth are both on or after 27 February 2015.
 -/
 theorem leave_dates_accepted_iff_statute_allows_them (inp : LeaveInput)
     (hFields : validateLeaveFields inp = .ok ()) :
@@ -2120,7 +2096,8 @@ theorem leave_dates_accepted_iff_statute_allows_them (inp : LeaveInput)
           ∀ d, inp.confinementOrBirthDate = some d → inp.leaveCommencementDate.toKey ≤ d.toKey)) ∧
       (inp.leaveType = .paternity →
         (validateLeaveInput inp = .ok () ↔
-          paternityCommencementFloor.toKey ≤ inp.routingDate.toKey)) := by
+          paternityCommencementFloor.toKey ≤ inp.leaveCommencementDate.toKey ∧
+            ∀ d, inp.confinementOrBirthDate = some d → paternityCommencementFloor.toKey ≤ d.toKey)) := by
   have hv : validateLeaveInput inp = validateLeaveFacts inp := by
     simp [validateLeaveInput, hFields, bind, Except.bind]
   rw [hv]
@@ -2130,15 +2107,18 @@ theorem leave_dates_accepted_iff_statute_allows_them (inp : LeaveInput)
     | some d =>
       by_cases h : d.toKey < inp.leaveCommencementDate.toKey <;>
         simp [validateLeaveFacts, hl, LeaveInput.startsAfterConfinement, hc, h] <;> omega
-  · simp only [validateLeaveFacts, hl]
-    by_cases h : inp.routingDate.toKey < paternityCommencementFloor.toKey <;> simp [h] <;> omega
+  · by_cases hs : inp.leaveCommencementDate.toKey < paternityCommencementFloor.toKey <;>
+      cases hc : inp.confinementOrBirthDate with
+      | none => simp [validateLeaveFacts, hl, LeaveInput.routingDate, hc, hs] <;> omega
+      | some d =>
+        by_cases h : d.toKey < paternityCommencementFloor.toKey <;>
+          simp [validateLeaveFacts, hl, LeaveInput.routingDate, hc, hs, h] <;> omega
 
 /--
   Theorem 24 (fixed cases of the Python check order, kernel-checked):
   These are examples for inputs that have already been parsed. The CLI parses its arguments first, so it can
   name a different field than the Python tool when several are malformed.
-  With several invalid fields the unified validator and the sickness validator report the
-  Python plugin's first error: a range error (completed months, service weeks) before the
+  With several invalid fields the validator reports the Python plugin's first error: a range error (completed months, service weeks) before the
   excluded-wages cross-field error, the service-weeks range error before the requested-days range
   error, the cross-field error before the paternity commencement floor; and in-range inputs on
   either side of the 27 February 2015 floor are accepted or rejected as in Python.
@@ -2156,11 +2136,7 @@ theorem leave_validation_follows_python_check_order :
       adw := { totalWages12mCents := 36500000, excludedDays12m := exclDays }
     }
     validateLeaveInput bad = .error "Field 'completed_continuous_months' out of range (0..1200)." ∧
-      validateSicknessInput bad.toSicknessInput =
-        .error "Field 'completed_continuous_months' out of range (0..1200)." ∧
       validateLeaveInput { bad with completedContinuousMonths := 12 } =
-        .error "excluded_wages_12m_cents cannot exceed total_wages_12m_cents." ∧
-      validateSicknessInput { bad with completedContinuousMonths := 12 }.toSicknessInput =
         .error "excluded_wages_12m_cents cannot exceed total_wages_12m_cents." ∧
       validateLeaveInput { bad with continuousEmploymentWeeks := 5001 } =
         .error "Field 'continuous_employment_weeks' out of range (0..5000)." ∧
@@ -2172,9 +2148,11 @@ theorem leave_validation_follows_python_check_order :
         .error "excluded_days_12m must be strictly less than period_calendar_days." ∧
       validateLeaveInput (pat 2015 2 26 0) = .error paternityFloorMessage ∧
       validateLeaveInput (pat 2015 2 27 0) = .ok () ∧
+      validateLeaveInput { pat 2015 2 26 0 with
+        confinementOrBirthDate := some { year := 2015, month := 2, day := 27 } } = .error paternityFloorMessage ∧
       validateLeaveInput { pat 2015 2 26 0 with leaveType := .maternity } = .ok () := by
   dsimp only
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     (set_option maxRecDepth 100000 in rfl)
 
 /--
@@ -2269,6 +2247,10 @@ def paternityServiceNote : String :=
   "The 40 weeks are tested for each day (s.15H). Evaluate the days from the first one with 40 full weeks " ++
   "before it separately, with wages and days counted up to the start of the whole run (s.15I)."
 
+def paternityEarlyNote : String :=
+  "This leave starts before the birth. Paternity leave counts only from 4 weeks before the expected date of " ++
+  "delivery (s.15E(3)(a)), which is not an input. Check that date."
+
 def paternityPeriodNote : String :=
   "Only the days after the period in s.15E(3) are in doubt. They count only if notified under s.15F(1) for " ++
   "a rest day, holiday or annual leave, so that s.15G(4) allows the day right after it. Check them."
@@ -2294,6 +2276,14 @@ def LeaveInput.paternityServiceDoubt (inp : LeaveInput) : Bool :=
 def paternityPeriodDays (birth : YMD) : Nat :=
   if maternity14WeekCutoff.toKey ≤ birth.toKey then 98 else 70
 
+/--
+  Paternity leave starting before the birth. The period begins 4 weeks before the expected date of delivery
+  (s.15E(3)(a)), which is not an input.
+-/
+def LeaveInput.paternityEarlyDoubt (inp : LeaveInput) : Bool :=
+  decide (0 < inp.toPaternityInput.effectiveDays) &&
+    decide (inp.leaveCommencementDate.toKey < inp.routingDate.toKey)
+
 /-- Paternity leave with a day after the end of that period. -/
 def LeaveInput.paternityPeriodDoubt (inp : LeaveInput) : Bool :=
   let days := inp.toPaternityInput.effectiveDays
@@ -2310,6 +2300,7 @@ def LeaveInput.leaveNotes (inp : LeaveInput) : List String :=
     | .maternity => if inp.maternityServiceDoubt then [maternityServiceNote] else []
     | .paternity =>
       (if inp.paternityServiceDoubt then [paternityServiceNote] else []) ++
+        (if inp.paternityEarlyDoubt then [paternityEarlyNote] else []) ++
         (if inp.paternityPeriodDoubt then [paternityPeriodNote] else [])
 
 /-- The tier and note for an input whose figures leave the result in doubt, as in the Python plugin. -/
@@ -2347,6 +2338,43 @@ theorem leave_without_the_actual_date_is_never_more_certain (inp : LeaveInput)
     refine hDoubt.imp (fun h1 => ?_) (fun h1 => ?_)
     · simp_all [LeaveInput.dateNeedsConfirming]
     · simp_all [LeaveInput.maternityServiceDoubt, LeaveInput.shortOnlyOfService, LeaveInput.routingDate]
+
+/--
+  Theorem 27 (paternity leave raises no doubt only inside the part of the s.15E(3) period that the inputs show):
+  the birth is known and, if any day is taken, the first day is on or after the birth and the last day is within
+  the 14 weeks from it (10 weeks for a birth before 11 December 2020).
+-/
+theorem paternity_leave_without_doubt_is_within_the_statutory_period (inp : LeaveInput)
+    (hl : inp.leaveType = .paternity) (h : inp.stepDown = none) :
+    ∃ birth, inp.confinementOrBirthDate = some birth ∧
+      (0 < inp.toPaternityInput.effectiveDays →
+        birth.toKey ≤ inp.leaveCommencementDate.toKey ∧
+          Cap117.StampingRollover.toDayNum inp.leaveCommencementDate + inp.toPaternityInput.effectiveDays ≤
+            Cap117.StampingRollover.toDayNum birth +
+              (if 20201211 ≤ birth.toKey then 98 else 70)) := by
+  have hNotes : inp.leaveNotes = [] := by
+    cases hn : inp.leaveNotes with
+    | nil => rfl
+    | cons a as => simp [LeaveInput.stepDown, hl, hn] at h
+  cases hc : inp.confinementOrBirthDate with
+  | none => simp [LeaveInput.leaveNotes, LeaveInput.dateNeedsConfirming, hl, hc] at hNotes
+  | some birth =>
+    refine ⟨birth, rfl, fun hDays => ?_⟩
+    have hr : inp.routingDate = birth := by simp [LeaveInput.routingDate, hc]
+    have hEarly : inp.paternityEarlyDoubt = false := by
+      cases he : inp.paternityEarlyDoubt with
+      | false => rfl
+      | true => simp [LeaveInput.leaveNotes, hl, he] at hNotes
+    have hLate : inp.paternityPeriodDoubt = false := by
+      cases he : inp.paternityPeriodDoubt with
+      | false => rfl
+      | true => simp [LeaveInput.leaveNotes, hl, he] at hNotes
+    have hKey : maternity14WeekCutoff.toKey = 20201211 := by decide
+    simp only [LeaveInput.paternityEarlyDoubt, hr, hDays, decide_true, Bool.true_and,
+      decide_eq_false_iff_not] at hEarly
+    simp only [LeaveInput.paternityPeriodDoubt, hr, hDays, decide_true, Bool.true_and,
+      decide_eq_false_iff_not, paternityPeriodDays, hKey] at hLate
+    omega
 
 /-- Tier fields. The dates the pinned facts cover are checked only in the Python tool layer. -/
 def leaveReceiptTierFields (inp : LeaveInput) : List (String × String) :=

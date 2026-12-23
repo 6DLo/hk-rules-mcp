@@ -364,7 +364,7 @@ def test_cap57_tier3_receipt_and_honest_step_downs() -> None:
         {"leave_type": "maternity", "leave_commencement_date": "2027-03-31"},
         # The actual date is part of the Lean model.
         {"leave_type": "maternity", "leave_commencement_date": "2020-11-20", "confinement_or_birth_date": "2020-12-15"},
-        {"leave_type": "paternity", "leave_commencement_date": "2019-01-10", "confinement_or_birth_date": "2019-01-20"},
+        {"leave_type": "paternity", "leave_commencement_date": "2019-01-20", "confinement_or_birth_date": "2019-01-10"},
         # Sickness allowance has no such date.
         {"leave_type": "sickness", "confinement_or_birth_date": "2020-01-01"},
     )
@@ -379,6 +379,7 @@ def test_cap57_tier3_receipt_and_honest_step_downs() -> None:
     doubtful = (
         ({"leave_type": "maternity", "leave_commencement_date": "2020-11-20"}, "tier1_official_vectors"),
         ({"leave_type": "paternity"}, "tier1_official_vectors"),
+        ({"leave_type": "paternity", "confinement_or_birth_date": "2026-12-19"}, "tier1_official_vectors"),
         ({**served, "completed_continuous_months": 37}, "tier1_official_vectors"),
         ({**served, "completed_continuous_months": 16}, "tier2_boundary_swept"),
     )
@@ -386,7 +387,7 @@ def test_cap57_tier3_receipt_and_honest_step_downs() -> None:
         res = execute_tool("hk_sickness_parental_leave_eval", {**base, **case})
         assert res["verification_tier"] == tier, case
         assert res["lean_theorems"] == [] and "lean_theorem_kinds" not in res
-        assert "upply" in res["verification_scope_note"]
+        assert "upply" in res["verification_scope_note"] or "Check that date" in res["verification_scope_note"]
 
 
 def test_cap57_zero_float_ast_and_pin_hygiene() -> None:

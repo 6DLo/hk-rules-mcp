@@ -94,7 +94,8 @@ TOOLS: list[dict[str, Any]] = [
                 "leave_commencement_date": {
                     "type": "string",
                     "description": (
-                        "First day of leave (YYYY-MM-DD). Basic maternity leave starts no later than the confinement."
+                        "First day of leave (YYYY-MM-DD). Basic maternity leave starts no later than the confinement. "
+                        "Paternity leave starts from 2015-02-27; before the birth, the result is not certain."
                     ),
                 },
                 "confinement_or_birth_date": {
@@ -150,10 +151,10 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 1200,
-                    "default": 12,
+                    # No "default" here: omitting the months beside a recorded balance is not the same as 12 months.
                     "description": (
-                        "Completed continuous months for sickness day accrual (default 12). Below 1, no sickness "
-                        "allowance. Supply it with a recorded balance so that the two can be checked."
+                        "Completed continuous months for sickness day accrual. Below 1, no sickness allowance. If omitted, "
+                        "12 is assumed, but a recorded balance is used unchecked; supply both to have them checked."
                     ),
                 },
                 "prior_used_paid_sickness_days": {
@@ -248,6 +249,10 @@ MATERNITY_SERVICE_NOTE = (
 PATERNITY_SERVICE_NOTE = (
     "The 40 weeks are tested for each day (s.15H). Evaluate the days from the first one with 40 full weeks "
     "before it separately, with wages and days counted up to the start of the whole run (s.15I)."
+)
+PATERNITY_EARLY_NOTE = (
+    "This leave starts before the birth. Paternity leave counts only from 4 weeks before the expected date of "
+    "delivery (s.15E(3)(a)), which is not an input. Check that date."
 )
 PATERNITY_PERIOD_NOTE = (
     "Only the days after the period in s.15E(3) are in doubt. They count only if notified under s.15F(1) for "
@@ -478,7 +483,8 @@ def eval_sickness_parental_leave(
 
     else:
         p_facts = facts["paternity_leave"]
-        if cutoff_ref_date < FLOOR_PATERNITY_DATE:
+        # s.15E(5)(b) excludes births before Part IIIA commenced, and no leave could be taken under it before then.
+        if min(commencement_date, cutoff_ref_date) < FLOOR_PATERNITY_DATE:
             raise ValueError("Statutory paternity leave under Cap. 57 Part IIIA commenced on 2015-02-27.")
         gate_weeks = int(p_facts["paid_service_gate_weeks"])
         is_5d = cutoff_ref_date >= CUTOFF_PATERNITY_5D
@@ -539,6 +545,8 @@ def eval_sickness_parental_leave(
             # At most 5 days in a run, so only the 40th week can be completed during it.
             if short_only_of_service and continuous_employment_weeks == gate_weeks - 1 and eff_days > 1:
                 notes.append(PATERNITY_SERVICE_NOTE)
+            if eff_days > 0 and commencement_date < cutoff_ref_date:
+                notes.append(PATERNITY_EARLY_NOTE)
             period_days = (
                 PATERNITY_PERIOD_DAYS
                 if cutoff_ref_date >= CUTOFF_MATERNITY_14WK
