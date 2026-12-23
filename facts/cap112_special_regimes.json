@@ -1,0 +1,44 @@
+{
+  "dataset_id": "hksar-cap112-special-corporate-regimes",
+  "ordinance": "Inland Revenue Ordinance (Cap. 112) ss. 14C-14F (QCTC), ss. 14G-14N (Aircraft Leasing), ss. 14O-14RH (Ship Leasing)",
+  "source_provider": "HKSAR Inland Revenue Department & Department of Justice",
+  "upstream_url": "https://www.ird.gov.hk/eng/tax/bus_ala.htm",
+  "retrieved_date": "2026-12-23",
+  "bps_denominator": 10000,
+  "standard_corp_rate_bps": 1650,
+  "half_rate_bps": 825,
+  "ship_zero_rate_bps": 0,
+  "ship_elective_15_rate_bps": 1500,
+  "qctc": {
+    "effective_from_yoa_start": 2016,
+    "concessionary_rate_bps": 825,
+    "safe_harbour_pct": 75,
+    "source_url": "https://www.ird.gov.hk/eng/pdf/dipn52.pdf"
+  },
+  "aircraft_leasing": {
+    "effective_from_yoa_start": 2017,
+    "amendment_2024_from_yoa_start": 2023,
+    "concessionary_rate_bps": 825,
+    "legacy_tax_base_pct": 20,
+    "lessor_min_fte": 1,
+    "lessor_min_opex_cents": 200000000,
+    "manager_min_fte": 2,
+    "manager_min_opex_cents": 100000000,
+    "source_url": "https://www.ird.gov.hk/eng/faq/ala.htm"
+  },
+  "ship_leasing": {
+    "effective_from_yoa_start": 2020,
+    "amendment_2026_from_yoa_start": 2025,
+    "legacy_tax_base_pct": 20,
+    "notional_annual_allowance_pct": 10,
+    "lessor_zero_rate_min_fte": 2,
+    "lessor_zero_rate_min_opex_cents": 780000000,
+    "lessor_15pct_min_fte": 1,
+    "lessor_15pct_min_opex_cents": 390000000,
+    "manager_standard_min_fte": 1,
+    "manager_standard_min_opex_cents": 100000000,
+    "manager_15pct_min_fte": 1,
+    "manager_15pct_min_opex_cents": 50000000,
+    "source_url": "https://www.ird.gov.hk/eng/tax/ship_leasing.htm"
+  }
+}

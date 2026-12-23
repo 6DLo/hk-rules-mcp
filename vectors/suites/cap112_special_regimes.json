@@ -1,0 +1,307 @@
+{
+  "vectors": [
+    {
+      "id": "cap112_sr_synth_01_qctc_dedicated_825bps",
+      "source_type": "clean_room_synthetic",
+      "summary": "Dedicated Qualifying Corporate Treasury Centre (ss.14C-14D) with HK CMC and election qualifies for 8.25% half-rate.",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "qctc",
+        "year_of_assessment_start": 2025,
+        "qualifying_profits_cents": 10000000000,
+        "election_made": true,
+        "is_financial_institution": false,
+        "central_mgmt_control_in_hk": true,
+        "qctc_track": "dedicated"
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "ird.cap112.special_corporate_regimes",
+        "verification_tier": "tier3_lean4_proved",
+        "concession_eligible": true,
+        "applied_tax_rate_bps": 825,
+        "assessable_profits_cents": 10000000000,
+        "effective_tax_cents": 825000000,
+        "baseline_standard_corp_tax_cents": 1650000000,
+        "tax_saving_vs_standard_cents": 825000000
+      }
+    },
+    {
+      "id": "cap112_sr_synth_02_qctc_safe_harbour_1yr_cliff_fail",
+      "source_type": "clean_room_synthetic",
+      "summary": "QCTC 1-year safe harbour fails when corporate treasury profits are 1 cent below 75% of total profits.",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "qctc",
+        "year_of_assessment_start": 2025,
+        "qualifying_profits_cents": 1000000000,
+        "qctc_track": "safe_harbour_1yr",
+        "qctc_ctp_cents": 74999999,
+        "qctc_total_profits_cents": 100000000,
+        "qctc_cta_cents": 80000000,
+        "qctc_total_assets_cents": 100000000
+      },
+      "expect": {
+        "ok": true,
+        "qctc_ctp_safe_harbour_met": false,
+        "qctc_cta_safe_harbour_met": true,
+        "qctc_gate_met": false,
+        "concession_eligible": false,
+        "applied_tax_rate_bps": 1650,
+        "effective_tax_cents": 165000000,
+        "tax_saving_vs_standard_cents": 0
+      }
+    },
+    {
+      "id": "cap112_sr_synth_03_qctc_safe_harbour_3yr_exact_75pct",
+      "source_type": "clean_room_synthetic",
+      "summary": "QCTC 3-year safe harbour passes at exact 75% CTP and 75% CTA thresholds.",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "qctc",
+        "year_of_assessment_start": 2026,
+        "qualifying_profits_cents": 1000000000,
+        "qctc_track": "safe_harbour_3yr",
+        "qctc_ctp_cents": 75000000,
+        "qctc_total_profits_cents": 100000000,
+        "qctc_cta_cents": 75000000,
+        "qctc_total_assets_cents": 100000000
+      },
+      "expect": {
+        "ok": true,
+        "qctc_ctp_safe_harbour_met": true,
+        "qctc_cta_safe_harbour_met": true,
+        "qctc_gate_met": true,
+        "concession_eligible": true,
+        "applied_tax_rate_bps": 825,
+        "effective_tax_cents": 82500000,
+        "tax_saving_vs_standard_cents": 82500000
+      }
+    },
+    {
+      "id": "cap112_sr_synth_04_aircraft_grandfathered_20pct_base",
+      "source_type": "clean_room_synthetic",
+      "summary": "Aircraft acquired and used in qualifying operating leasing before YA 2023/24 retains the 20% deemed tax base (1.65% effective rate).",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "aircraft_lessor",
+        "year_of_assessment_start": 2024,
+        "qualifying_profits_cents": 1000000000,
+        "hk_fte_count": 1,
+        "hk_opex_cents": 200000000,
+        "lease_type": "operating_lease",
+        "acquired_before_ya_2023_24": true,
+        "used_in_qualifying_before_ya_2023_24": true,
+        "elected_actual_basis": false,
+        "connected_person_unclawedback_foreign_allowance": false
+      },
+      "expect": {
+        "ok": true,
+        "substance_met": true,
+        "concession_eligible": true,
+        "eligible_for_20pct_tax_base": true,
+        "applied_tax_rate_bps": 825,
+        "effective_rate_bps_on_base": 165,
+        "assessable_profits_cents": 200000000,
+        "effective_tax_cents": 16500000,
+        "baseline_standard_corp_tax_cents": 165000000,
+        "tax_saving_vs_standard_cents": 148500000
+      }
+    },
+    {
+      "id": "cap112_sr_synth_05_aircraft_ya2024_no_20pct_base_trap",
+      "source_type": "clean_room_synthetic",
+      "summary": "Trap catch: aircraft acquired in YA 2024/25 cannot use legacy 20% base; actual profits minus 100% capex deduction taxed at 8.25%.",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "aircraft_lessor",
+        "year_of_assessment_start": 2024,
+        "qualifying_profits_cents": 1000000000,
+        "hk_fte_count": 1,
+        "hk_opex_cents": 200000000,
+        "lease_type": "operating_lease",
+        "acquired_before_ya_2023_24": false,
+        "used_in_qualifying_before_ya_2023_24": false,
+        "acquisition_cost_cents": 600000000,
+        "notional_allowance_cents": 0
+      },
+      "expect": {
+        "ok": true,
+        "concession_eligible": true,
+        "eligible_for_20pct_tax_base": false,
+        "capex_deduction_cents": 600000000,
+        "applied_tax_rate_bps": 825,
+        "effective_rate_bps_on_base": 825,
+        "assessable_profits_cents": 400000000,
+        "effective_tax_cents": 33000000,
+        "baseline_standard_corp_tax_cents": 66000000,
+        "tax_saving_vs_standard_cents": 33000000
+      }
+    },
+    {
+      "id": "cap112_sr_synth_06_aircraft_conduit_interest_disallowed",
+      "source_type": "clean_room_synthetic",
+      "summary": "Interest paid to a non-HK associated conduit entity fails the beneficial ownership test and is disallowed.",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "aircraft_lessor",
+        "year_of_assessment_start": 2025,
+        "qualifying_profits_cents": 500000000,
+        "hk_fte_count": 1,
+        "hk_opex_cents": 200000000,
+        "associated_interest_paid_cents": 100000000,
+        "lender_is_non_hk_associate": true,
+        "lender_overseas_tax_rate_bps": 1500,
+        "lender_tax_actually_paid": true,
+        "lender_is_beneficial_owner": false
+      },
+      "expect": {
+        "ok": true,
+        "concession_eligible": true,
+        "deductible_interest_cents": 0,
+        "disallowed_or_deferred_interest_cents": 100000000,
+        "interest_deduction_status": "disallowed_conduit_not_beneficial_owner",
+        "assessable_profits_cents": 500000000,
+        "effective_tax_cents": 41250000
+      }
+    },
+    {
+      "id": "cap112_sr_synth_07_aircraft_stt_below_reference_rate",
+      "source_type": "clean_room_synthetic",
+      "summary": "Interest paid to non-HK associated lender taxed at 5% (< 8.25% borrower HK reference rate) fails subject-to-tax gate.",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "aircraft_lessor",
+        "year_of_assessment_start": 2025,
+        "qualifying_profits_cents": 500000000,
+        "hk_fte_count": 1,
+        "hk_opex_cents": 200000000,
+        "associated_interest_paid_cents": 100000000,
+        "lender_is_non_hk_associate": true,
+        "lender_overseas_tax_rate_bps": 500,
+        "lender_tax_actually_paid": true,
+        "lender_is_beneficial_owner": true
+      },
+      "expect": {
+        "ok": true,
+        "interest_reference_rate_bps": 825,
+        "deductible_interest_cents": 0,
+        "disallowed_or_deferred_interest_cents": 100000000,
+        "interest_deduction_status": "disallowed_below_reference_tax_rate",
+        "assessable_profits_cents": 500000000,
+        "effective_tax_cents": 41250000
+      }
+    },
+    {
+      "id": "cap112_sr_synth_08_aircraft_manager_substance_fail",
+      "source_type": "clean_room_synthetic",
+      "summary": "Aircraft leasing manager with 1 FTE (below >=2 FTE floor) loses 8.25% concession and reverts to 16.5% standard rate.",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "aircraft_leasing_manager",
+        "year_of_assessment_start": 2025,
+        "qualifying_profits_cents": 400000000,
+        "hk_fte_count": 1,
+        "hk_opex_cents": 100000000
+      },
+      "expect": {
+        "ok": true,
+        "substance_floor_applies": true,
+        "min_fte_required": 2,
+        "min_opex_cents_required": 100000000,
+        "substance_met": false,
+        "concession_eligible": false,
+        "applied_tax_rate_bps": 1650,
+        "effective_tax_cents": 66000000,
+        "tax_saving_vs_standard_cents": 0
+      }
+    },
+    {
+      "id": "cap112_sr_synth_09_ship_lessor_s14rh_clawback_32_of_46",
+      "source_type": "clean_room_synthetic",
+      "summary": "Ship lessor disposal in YA 2027/28 applies s.14RH(2) completed-months clawback (32 / (14 + 32) of HK$7M = HK$4,869,565.21) capped by prior HK$8.1M s.14RA deduction.",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "ship_lessor",
+        "year_of_assessment_start": 2027,
+        "qualifying_profits_cents": 200000000,
+        "hk_fte_count": 2,
+        "hk_opex_cents": 780000000,
+        "prior_da_granted_cents": 810000000,
+        "disposal_consideration_cents": 700000000,
+        "s14r2_completed_months": 14,
+        "s14ra_completed_months": 32
+      },
+      "expect": {
+        "ok": true,
+        "concession_eligible": true,
+        "applied_tax_rate_bps": 0,
+        "disposal_clawback_cap_cents": 810000000,
+        "disposal_clawback_raw_cents": 486956521,
+        "disposal_clawback_cents": 486956521,
+        "disposal_clawback_capped": false,
+        "assessable_profits_cents": 686956521,
+        "effective_tax_cents": 0,
+        "baseline_standard_corp_tax_cents": 113347825,
+        "tax_saving_vs_standard_cents": 113347825
+      }
+    },
+    {
+      "id": "cap112_sr_synth_10_ship_lessor_15pct_s14ra_3yr_notional",
+      "source_type": "clean_room_synthetic",
+      "summary": "Ship lessor electing 15% from YA 2025/26 qualifies with >=1 FTE and HK$3.9M OPEX and claims s.14RA deduction after 3 years of 10% reducing-balance notional allowance (HK$10M -> HK$7.29M).",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "ship_lessor",
+        "year_of_assessment_start": 2025,
+        "qualifying_profits_cents": 1000000000,
+        "hk_fte_count": 1,
+        "hk_opex_cents": 390000000,
+        "elect_15pct_rate": true,
+        "acquisition_cost_cents": 1000000000,
+        "prior_s14r2_years": 3
+      },
+      "expect": {
+        "ok": true,
+        "elect_15pct_applied": true,
+        "min_fte_required": 1,
+        "min_opex_cents_required": 390000000,
+        "substance_met": true,
+        "concession_eligible": true,
+        "applied_tax_rate_bps": 1500,
+        "capex_deduction_cents": 729000000,
+        "assessable_profits_cents": 271000000,
+        "effective_tax_cents": 40650000,
+        "baseline_standard_corp_tax_cents": 44715000,
+        "tax_saving_vs_standard_cents": 4065000
+      }
+    },
+    {
+      "id": "cap112_sr_synth_11_ship_manager_15pct_500k_opex",
+      "source_type": "clean_room_synthetic",
+      "summary": "Ship leasing manager electing 15% from YA 2025/26 satisfies the halved HK$500,000 OPEX floor.",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "ship_leasing_manager",
+        "year_of_assessment_start": 2025,
+        "qualifying_profits_cents": 200000000,
+        "hk_fte_count": 1,
+        "hk_opex_cents": 50000000,
+        "elect_15pct_rate": true,
+        "is_associated_management": false
+      },
+      "expect": {
+        "ok": true,
+        "elect_15pct_applied": true,
+        "min_fte_required": 1,
+        "min_opex_cents_required": 50000000,
+        "substance_met": true,
+        "concession_eligible": true,
+        "applied_tax_rate_bps": 1500,
+        "effective_tax_cents": 30000000,
+        "baseline_standard_corp_tax_cents": 33000000,
+        "tax_saving_vs_standard_cents": 3000000
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "HKRules.Rules.IRD.SpecialCorporateRegimes.cap112_aircraft_20pct_base_gate": "general_property",
+  "HKRules.Rules.IRD.SpecialCorporateRegimes.cap112_concession_le_standard_corp": "general_property",
+  "HKRules.Rules.IRD.SpecialCorporateRegimes.cap112_effective_tax_le_baseline": "general_property",
+  "HKRules.Rules.IRD.SpecialCorporateRegimes.cap112_interest_gate_requires_bo_and_stt": "general_property",
+  "HKRules.Rules.IRD.SpecialCorporateRegimes.cap112_qctc_safe_harbour_requires_75pct": "general_property",
+  "HKRules.Rules.IRD.SpecialCorporateRegimes.cap112_ship_manager_rate_routing": "general_property",
+  "HKRules.Rules.IRD.SpecialCorporateRegimes.cap112_ship_s14rh_clawback_bounded": "general_property",
+  "HKRules.Rules.IRD.SpecialCorporateRegimes.cap112_substance_gate_monotone": "general_property"
+}

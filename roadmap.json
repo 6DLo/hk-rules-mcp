@@ -1758,31 +1758,23 @@
       "pillar": "tax",
       "cap": "Cap. 112 ss. 14C–14RH",
       "effective": "2026-12-07",
-      "status": "unclaimed",
-      "tier": "Tier 2 · Boundary Swept",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
+      "mcp_tool": "hk_corporate_concession_eval",
       "title_en": "Cap. 112 Special Corporate Regimes: QCTC 8.25%, 2024 Aircraft Leasing Reform & Dec 2026 Ship Leasing (0% / 8.25% / 15%)",
       "title_zh": "《稅務條例》特別企業稅制：企業財資中心 8.25%、2024 飛機租賃新制及 2026 年 12 月船舶租賃改革（0%／8.25%／15%）",
       "summary_en": "Evaluates QCTC 8.25% half-rate, Aircraft Leasing pre-YA 2023/24 20%-base grandfathering vs 100% capex deduction (FTE/OPEX substance & financier subject-to-tax), and Dec 2026 Ship Leasing s.14RA cost deduction & s.14RH(2) clawback.",
       "summary_zh": "評估合資格企業財資中心 8.25% 半稅、飛機租賃 2023/24 課稅年度前後 20% 稅基過渡與全額資本開支扣減（全職人數及營運開支門檻），以及 2026 船舶租賃 0%／8.25%／15% 稅率與第 14RH(2) 條出售回撥。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
-        "lean4": "open"
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs apply the grandfathered 1.65% effective aircraft-leasing tax base (20% x 8.25%) to aircraft acquired in or after YA 2023/24 or miss the s.14RH(2) month-proportioned ship disposal clawback.",
       "trap_zh": "大模型常誤將 2023/24 課稅年度前舊制 1.65% 有效稅率（20% 稅基乘 8.25%）套用於新購置飛機，或漏計船舶出售時按月比例回撥的第 14RH(2) 條扣減額。",
-      "source_hint": "https://www.ird.gov.hk/eng/tax/bus_ala.htm",
-      "candidate_slugs": [
-        "hk_corporate_concession_eval",
-        "hk_aircraft_ship_leasing_tax_eval",
-        "hk_qctc_treasury_tax_eval"
-      ]
+      "source_hint": "https://www.ird.gov.hk/eng/tax/bus_ala.htm"
     },
     {
       "id": "cap656_stablecoin_frs",
