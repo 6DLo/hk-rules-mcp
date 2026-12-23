@@ -287,6 +287,51 @@
         "result": "issuer_bears_loss",
         "holder_liability_cents": 0
       }
+    },
+    {
+      "id": "ia_cobp_statement_day_60",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "card",
+        "loss_date": "2024-01-01",
+        "card_type": "credit",
+        "private_individual": true,
+        "event": "unauthorized_transaction",
+        "loss_cents": 500000,
+        "fraudulent": false,
+        "gross_negligence": false,
+        "prompt_notice": true,
+        "statement_date": "2024-01-31",
+        "notice_received_date": "2024-03-31"
+      },
+      "expect": {
+        "result": "capped",
+        "max_liability_cents": 50000
+      }
+    },
+    {
+      "id": "ia_cobp_statement_day_61",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "card",
+        "loss_date": "2024-01-01",
+        "card_type": "credit",
+        "private_individual": true,
+        "event": "unauthorized_transaction",
+        "loss_cents": 500000,
+        "fraudulent": false,
+        "gross_negligence": false,
+        "prompt_notice": true,
+        "statement_date": "2024-01-31",
+        "notice_received_date": "2024-04-01"
+      },
+      "expect": {
+        "result": "undetermined",
+        "section": "37.1",
+        "max_liability_cents": 500000
+      }
     }
   ]
 }

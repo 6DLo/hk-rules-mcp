@@ -73,8 +73,8 @@ _CARD = {
     "loss_date": {**_DATE, "description": "Date of the disputed transaction or direct loss, from 2023-12-07."},
     "card_type": {"type": "string", "enum": list(CARD_TYPES), "description": "Excludes stored value facilities."},
     "private_individual": {
-        "type": "boolean", "const": True,
-        "description": "Personal customer only. Business and corporate accounts are outside this tool.",
+        "type": "boolean",
+        "description": "Must be true. Personal customer only. Business and corporate accounts are outside this tool.",
     },
     "event": {
         "type": "string", "enum": list(EVENTS),
@@ -91,11 +91,13 @@ _CARD = {
                        "notice followed within a reasonable time (s. 38.3). Does not affect undelivered or "
                        "counterfeit cards or system faults.",
     },
-    "never_received": {**_FLAG, "description": "Misuse before the card arrived."},
+    "never_received": {**_FLAG, "description": "Misuse before the card arrived. Not for system_fault."},
     "after_adequate_notice": {
-        **_FLAG, "description": "Unauthorized use after adequate notice of loss, theft or compromise to the issuer.",
+        **_FLAG,
+        "description": "Unauthorized use after adequate notice of loss, theft or compromise to the issuer. "
+                       "Not for system_fault.",
     },
-    "counterfeit": _FLAG,
+    "counterfeit": {**_FLAG, "description": "Counterfeit card used. Not for system_fault."},
     "fault_obvious_or_warned": {
         "type": "boolean", "description": "Required only for system_fault. Obvious fault or displayed warning.",
     },
@@ -103,7 +105,8 @@ _CARD = {
         **_CENTS, "description": "Optional issuer limit. If omitted, only the Code's outer ceiling is available.",
     },
     "statement_date": {**_DATE, "description": "Optional credit card statement date for s. 37.1."},
-    "notice_received_date": {**_DATE, "description": "Optional date the issuer received the transaction dispute."},
+    "notice_received_date": {**_DATE, "description": "Optional date the issuer received the transaction dispute. "
+                                            "Checked against the 60-day period if statement_date is given."},
 }
 _LEVY_REQUIRED = ["policy_year_start", "business", "scheduled", "payments_cents"]
 _CARD_REQUIRED = ["loss_date", "card_type", "private_individual", "event", "loss_cents",
@@ -115,12 +118,15 @@ TOOLS = [{
                    "non-statutory December 2023 Code of Banking Practice (card). Amounts are in HK cents.",
     "inputSchema": {
         "type": "object",
-        "properties": {"mode": {"type": "string", "enum": ["levy", "card"]}, **_LEVY, **_CARD},
+        "properties": {
+            "mode": {
+                "type": "string", "enum": ["levy", "card"],
+                "description": f"levy requires {', '.join(_LEVY_REQUIRED)}. card requires {', '.join(_CARD_REQUIRED)}. "
+                               "Fields of the other mode are rejected.",
+            },
+            **_LEVY, **_CARD,
+        },
         "required": ["mode"],
-        "oneOf": [
-            {"properties": {"mode": {"const": "levy"}}, "required": _LEVY_REQUIRED},
-            {"properties": {"mode": {"const": "card"}}, "required": _CARD_REQUIRED},
-        ],
         "additionalProperties": False,
     },
 }]
@@ -260,6 +266,8 @@ def _dispute(args: dict[str, Any], facts: dict[str, Any], loss: date) -> dict[st
             if start < loss:
                 raise ValueError(f"{key} cannot precede the disputed transaction.")
             guidance[field] = (start + timedelta(days=limit)).isoformat()
+    if "report_by" in guidance and "notice_received_date" in args:
+        guidance["within_statement_window"] = args["notice_received_date"] <= guidance["report_by"]
     return guidance
 
 
@@ -282,9 +290,15 @@ def _card(args: dict[str, Any]) -> dict[str, Any]:
     if (event == "system_fault") != ("fault_obvious_or_warned" in args):
         raise ValueError("Supply fault_obvious_or_warned exactly for a direct system fault.")
     fault_excluded = req_bool(args, "fault_obvious_or_warned", default=False)
+    if event == "system_fault" and (never_received or after_notice or counterfeit):
+        raise ValueError(
+            "never_received, after_adequate_notice and counterfeit describe card misuse, not a system_fault. "
+            "Use event=unauthorized_transaction or cash_advance."
+        )
     ceiling = facts["card_limit_cents"]
     limit = req_int(args, "issuer_limit_cents", default=ceiling, max_val=MAX_CENTS)
 
+    dispute = _dispute(args, facts, loss_date)
     receipt: dict[str, Any] = {
         "rule_id": "cobp.card_loss",
         "authority": "Non-statutory Code of Banking Practice (December 2023), issued on a voluntary basis by the "
@@ -293,7 +307,7 @@ def _card(args: dict[str, Any]) -> dict[str, Any]:
         "loss_date": loss_date.isoformat(),
         "card_type": card,
         "event": event,
-        "dispute": _dispute(args, facts, loss_date),
+        "dispute": dispute,
         "fact_provenance": [fact_pin_for(CARD_FILE)],
     }
     if loss_date.isoformat() < facts["transition_ends"]:
@@ -319,14 +333,24 @@ def _card(args: dict[str, Any]) -> dict[str, Any]:
         )
     elif not issuer_case and (gross or late):
         receipt.update(result="undetermined", section="39.4", max_liability_cents=loss)
-    elif issuer_case or (after_notice and event != "system_fault"):
+    elif event == "system_fault" and fault_excluded:
+        # A visible or announced fault alone establishes neither full liability nor a card-loss cap.
+        receipt.update(result="undetermined", section="39.1(c)", max_liability_cents=loss)
+    elif dispute.get("within_statement_window") is False:
+        # s. 37.1 is not limited to losses under the s. 39.3 cap, so it also puts the s. 39.1 cases in doubt.
+        receipt.update(
+            result="undetermined", section="37.1", max_liability_cents=loss,
+            statement_note="Reported after the statement period, so the issuer may treat the statement as conclusive. "
+                           "It should not do so for (a) third-party forgery or fraud where it failed to exercise "
+                           "reasonable care and skill, (b) forgery or fraud by its own staff or agents, or (c) other "
+                           "transactions arising from its own or their default or negligence. The Code does not say "
+                           "how s. 37.1 affects the loss allocation in s. 39.",
+        )
+    elif issuer_case or after_notice:
         receipt.update(result="issuer_bears_loss", section="39.1", holder_liability_cents=0,
                        issuer_scope="Incorrect account charges and related interest (s. 39.2).")
     elif event == "cash_advance":
         receipt.update(result="cap_not_applicable", section="39.3")
-    elif event == "system_fault":
-        # A visible or announced fault alone establishes neither full liability nor a card-loss cap.
-        receipt.update(result="undetermined", section="39.1(c)", max_liability_cents=loss)
     else:
         receipt.update(
             result="capped", section="39.3", max_liability_cents=min(loss, limit, ceiling),
@@ -343,9 +367,9 @@ def handle_hk_ia_levy_card_cap_eval(arguments: dict[str, Any]) -> dict[str, Any]
         raise ValueError(f"Unknown or inapplicable fields for {mode} mode.")
     if any(value is None for value in arguments.values()):
         raise ValueError("Omit optional fields instead of passing null.")
-    for key in required:
-        if key not in arguments:
-            raise ValueError(f"Missing {key}.")
+    missing = [key for key in required if key not in arguments]
+    if missing:
+        raise ValueError(f"Missing for {mode} mode: {', '.join(missing)}.")
     result = _levy(arguments) if mode == "levy" else _card(arguments)
     return {"ok": True, "mode": mode, "verification_tier": "tier2_boundary_swept", **result}
 

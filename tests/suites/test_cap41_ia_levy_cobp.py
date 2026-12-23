@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.rules.cap41_ia_levy_cobp import TOOLS
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_ia_levy_card_cap_eval"
@@ -218,8 +219,8 @@ def test_s39_4_conduct_leaves_other_losses_undetermined(trigger) -> None:
 
 
 def test_system_fault_warning_and_cash_advance_exclusion() -> None:
-    # Neither late notice nor notice of a lost card decides who bears an obvious fault.
-    for extra in ({}, {"prompt_notice": False}, {"after_adequate_notice": True}):
+    # Late notice of a lost card does not decide who bears an obvious fault.
+    for extra in ({}, {"prompt_notice": False}):
         r = receipt(CARD, event="system_fault", fault_obvious_or_warned=True, **extra)
         assert r["result"] == "undetermined" and r["section"] == "39.1(c)"
     # Before notice, the s. 39.3 limit does not cover cash advances and no figure is given.
@@ -245,6 +246,55 @@ def test_dispute_calendar_days_and_qualifications() -> None:
     assert all(s in dispute["interest_rule"] for s in ("before payment", "without interest", "unfounded"))
     # The 60-day statement rule does not establish prompt loss notification.
     assert receipt(CARD, prompt_notice=False, statement_date="2023-12-31")["result"] == "undetermined"
+
+
+STATEMENT = {"loss_date": "2024-01-01", "statement_date": "2024-01-31"}  # Day 60 is 2024-03-31.
+
+
+@pytest.mark.parametrize("trigger", [{}, {"event": "cash_advance"}, *ISSUER_CASES, *AFTER_NOTICE])
+def test_s37_1_late_statement_report_certifies_no_favourable_result(trigger) -> None:
+    base = receipt(CARD, **trigger, **STATEMENT)
+    assert "within_statement_window" not in base["dispute"]
+    for day in ("2024-01-01", "2024-03-30", "2024-03-31"):
+        r = receipt(CARD, **trigger, **STATEMENT, notice_received_date=day)
+        assert r["dispute"].pop("within_statement_window") is True and r["dispute"].pop("investigation_target")
+        assert r == base and "statement_note" not in r
+    for day in ("2024-04-01", "2024-06-01"):
+        late = dict(STATEMENT, notice_received_date=day)
+        r = receipt(CARD, **trigger, **late)
+        assert r["dispute"]["report_by"] == "2024-03-31" and r["dispute"]["within_statement_window"] is False
+        assert (r["result"], r["section"], r["max_liability_cents"]) == ("undetermined", "37.1", 85_000)
+        assert "holder_liability_cents" not in r and "limit_note" not in r
+        assert all(s in r["statement_note"] for s in ("conclusive", "(a)", "(b)", "(c)"))
+        # Conduct rules still come first, and the flag stays visible.
+        assert receipt(CARD, **trigger, **late, fraudulent=True)["result"] == "full_loss"
+        gross = receipt(CARD, **trigger, **late, gross_negligence=True)
+        assert gross["result"] == "undetermined" and "39.4" in gross["section"]
+        assert gross["dispute"]["within_statement_window"] is False
+
+
+@pytest.mark.parametrize("obvious", (True, False))
+def test_system_fault_rejects_card_misuse_flags(client, obvious) -> None:
+    fault = dict(CARD, event="system_fault", fault_obvious_or_warned=obvious)
+    for flag in ("never_received", "after_adequate_notice", "counterfeit"):
+        assert receipt(fault, **{flag: False}) == receipt(fault)
+        for conduct in ({}, {"fraudulent": True}, {"gross_negligence": True}):
+            r = client.post(f"/v1/eval/{TOOL}", json={**fault, **conduct, flag: True})
+            assert r.status_code == 422 and "system_fault" in r.text
+    r = receipt(fault, **STATEMENT, notice_received_date="2024-04-01")
+    assert (r["result"], r["section"]) == ("undetermined", "39.1(c)" if obvious else "37.1")
+
+
+def test_flat_schema_and_missing_field_errors() -> None:
+    schema = TOOLS[0]["inputSchema"]
+    assert schema["type"] == "object" and schema["required"] == ["mode"]
+    assert not {"oneOf", "anyOf", "allOf", "not", "if"} & schema.keys()
+    assert '"const"' not in json.dumps(schema)
+    for case in (LEVY, CARD):
+        with pytest.raises(ValueError) as error:
+            execute_tool("hk_rules_evaluate", {"rule_id": TOOL, "arguments": {"mode": case["mode"]}})
+        for key in case.keys() - {"mode", "interval_months"}:
+            assert key in str(error.value) and key in schema["properties"]["mode"]["description"]
 
 
 @pytest.fixture
