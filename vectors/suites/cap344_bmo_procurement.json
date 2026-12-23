@@ -17,7 +17,7 @@
       },
       "expect": {
         "rule_id": "had.cap344.bmo_2025_procurement_and_quorum",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2025-07-13_amended",
         "reference_amount_floor_cents": 800000000,
         "twenty_pct_reference_floor_cents": 160000000,
@@ -52,7 +52,7 @@
       },
       "expect": {
         "rule_id": "had.cap344.bmo_2025_procurement_and_quorum",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2025-07-13_amended",
         "lsmp_per_flat_threshold_cents": 7200000000,
         "is_large_scale_maintenance": true,
@@ -82,7 +82,7 @@
       },
       "expect": {
         "rule_id": "had.cap344.bmo_2025_procurement_and_quorum",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2025-07-13_amended",
         "reference_amount_floor_cents": 1000000000,
         "twenty_pct_reference_floor_cents": 200000000,
@@ -115,7 +115,7 @@
       },
       "expect": {
         "rule_id": "had.cap344.bmo_2025_procurement_and_quorum",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "pre_2025-07-13_s20a",
         "reference_amount_floor_cents": 120000000,
         "twenty_pct_reference_floor_cents": 24000000,
@@ -146,7 +146,7 @@
       },
       "expect": {
         "rule_id": "had.cap344.bmo_2025_procurement_and_quorum",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2025-07-13_amended",
         "reference_amount_floor_cents": 200000000,
         "twenty_pct_reference_floor_cents": 40000000,
@@ -176,7 +176,7 @@
       },
       "expect": {
         "rule_id": "had.cap344.bmo_2025_procurement_and_quorum",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2025-07-13_amended",
         "exceeds_20pct_reference": false,
         "is_large_scale_maintenance": false,
@@ -203,7 +203,7 @@
       },
       "expect": {
         "rule_id": "had.cap344.bmo_2025_procurement_and_quorum",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2025-07-13_amended",
         "reference_amount_floor_cents": 41000000,
         "twenty_pct_reference_floor_cents": 8200000,

@@ -1277,7 +1277,7 @@
       "cap": "Cap. 344",
       "effective": "2025-07-13",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 344 Building Management (13 Jul 2025) High-Value Tender, HK$30k/Flat Works & In-Person Quorum Gates",
       "title_zh": "第 344 章《建築物管理條例》（2025 年 7 月新制）高價值採購招標、每戶 3 萬大型維修及親身投票門檻",
       "summary_en": "Routes pre/post-2025-07-13 OC procurement across 3-year average expenditure reference amounts, Type 1 (>HK$200k) / Type 2 (>20%) tenders, >HK$30k/flat works with min(5%, 100) in-person voting, and >HK$500k audit gates.",
@@ -1286,11 +1286,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs apply the pre-2025-07-13 single-year budget rule instead of the 3-year average expenditure reference amount, miss the >HK$30,000/flat Large-Scale Maintenance category, or count proxies toward min(5%, 100) in-person votes.",
       "trap_zh": "大模型常沿用 2025-07-13 前單一年度預算規則而非 3 年平均開支參考金額、漏判每戶逾 HK$3 萬大型維修類別，或誤將授權票計入親身投票最低門檻。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap344",
