@@ -958,6 +958,7 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         ("Cap. 652 Construction Industry Security of Payment Ordinance (28 Aug 2025 HK$5M/HK$500k Cascade, Void Pay-When-Paid & Adjudication Clocks)", "hk_cap652_cispo_eval"),
         ("HKEX 1 Jan 2026 Ongoing Public Float Gates (HK$1B + 10% Alternative Threshold, A+H 5% Limb & 18m/12m Cure Clocks)", "hk_hkex_public_float_eval"),
         ("Cap. 112 Special Corporate Regimes: QCTC 8.25%, 2024 Aircraft Leasing Reform & Dec 2026 Ship Leasing (0% / 8.25% / 15%)", "hk_corporate_concession_eval"),
+        ("Cap. 622 Part 5 Court-Free Capital Reduction & Buy-Back Out of Capital (15d SR & 5–7w Window) & s.283 5% Financial Assistance", "hk_share_capital_part5_eval"),
     ):
         card = _extract_card_by_title(rendered_html, tier3_wave3_title)
         assert "Live · Tier 3" in card
@@ -995,7 +996,6 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         ('Cap. 192 Maintenance Arrears Piecewise Judgment Interest (s.28AA), 100% Surcharge Cap & AIO Wage Priority', 185),
         ('Cap. 109 Dutiable Commodities: 16 Oct 2024 Two-Tier >30% Liquor Duty (>1L Normalization), Tobacco & Passenger Gates', 187),
         ('Cap. 6 Bankruptcy & Cap. 32 Winding-Up: HK$10k 21-Day Statutory Demand, 4y/5y/8y Discharge & Clawback Windows', 188),
-        ('Cap. 622 Part 5 Court-Free Capital Reduction & Buy-Back Out of Capital (15d SR & 5–7w Window) & s.283 5% Financial Assistance', 193),
     ):
         w6_card = _extract_card_by_title(rendered_html, wave6_open_title)
         assert f"Open · #{expected_w6_num}" in w6_card
@@ -1015,7 +1015,7 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
     assert "Live · Tier 3" in mpf_default_card
     assert "MCP · hk_mpf_default_eval" in mpf_default_card
 
-    for issue_num in (95, 98, 99, 100, 101, 103, 104, 148, 149, 150, 151, 152, 153, 186, 189, 190, 191, 200, 201, 205):
+    for issue_num in (95, 98, 99, 100, 101, 103, 104, 148, 149, 150, 151, 152, 153, 186, 189, 190, 191, 193, 200, 201, 205):
         assert f"Open · #{issue_num}" not in rendered_html
 
 

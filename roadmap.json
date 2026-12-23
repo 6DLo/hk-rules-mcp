@@ -1864,31 +1864,27 @@
       "pillar": "corporate",
       "cap": "Cap. 622 Pt. 5",
       "effective": "2014-03-03",
-      "status": "unclaimed",
-      "tier": "Tier 2 · Boundary Swept",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 622 Part 5 Court-Free Capital Reduction & Buy-Back Out of Capital (15d SR & 5–7w Window) & s.283 5% Financial Assistance",
       "title_zh": "《公司條例》第 5 部免經法院股本削減及從股本贖回／回購（15 日特別決議及 5 至 7 週窗口）與第 283 條 5% 資助門檻",
       "summary_en": "Evaluates all-director Form NSC17 solvency statements, 15-day special resolution gates, strict day-36-to-49 (5–7 week) Form NSC19 / buy-back payment windows, and s.283 cumulative 5% shareholders'-funds financial assistance.",
       "summary_zh": "評估全體董事簽署 NSC17 償付能力陳述書後 15 日內通過特別決議限期、決議後第 5 至 7 週（第 36 至 49 日）交付 NSC19 或從股本付款窗口，以及第 283 條累計不逾股東資金 5% 財務資助安全港。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
-        "lean4": "open"
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs quote 14 days instead of 15 days after NSC17 for passing the special resolution, file NSC19 or pay out of capital before the 5-week creditor window closes, or omit prior unrepaid s.283 assistance from the 5% cap.",
       "trap_zh": "大模型常將償付能力陳述書後 15 日決議期誤作 14 日、於 5 星期債權人反對期屆滿前提交 NSC19 或付款，或漏計過往未償還第 283 條資助餘額。",
       "source_hint": "https://www.cr.gov.hk/en/faq/companies-ordinance/transaction-share-capital.htm",
       "candidate_slugs": [
-        "hk_share_capital_part5_eval",
         "hk_cap622_capital_reduction_eval",
         "hk_financial_assistance_s283_eval"
-      ]
+      ],
+      "mcp_tool": "hk_share_capital_part5_eval"
     },
     {
       "id": "immd_specified_scheme_fees_2025",

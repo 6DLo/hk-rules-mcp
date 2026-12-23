@@ -1,0 +1,51 @@
+{
+  "dataset_id": "hksar-cap622-part5-share-capital",
+  "module": "cap622_part5_share_capital",
+  "ordinance": "Companies Ordinance (Cap. 622) Part 5 ss. 204-207, 215-225, 257-266, 270, 283-289 & s. 622",
+  "source_provider": "HKSAR Companies Registry & Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.cr.gov.hk/en/faq/companies-ordinance/transaction-share-capital.htm",
+  "secondary_url": "https://www.cr.gov.hk/en/companies_ordinance/docs/part5-e.pdf",
+  "retrieved_date": "2026-12-23",
+  "cutoffs": {
+    "cap622_part5_commencement": "2014-03-03"
+  },
+  "solvency_statement": {
+    "cashflow_horizon_months": 12,
+    "auditor_report_required": false,
+    "cap_red_buyback_form": "NSC17",
+    "cap_red_buyback_signers": "all_directors",
+    "fa_signers": "directors_voting_in_favour",
+    "fa_same_day_as_board_resolution": true
+  },
+  "court_free_capital_reduction_and_buyback": {
+    "sr_after_solvency_max_days": 15,
+    "sr_registration_max_days": 15,
+    "nsc17_latest_filing": "earliest_notice_date",
+    "creditor_objection_period_days": 35,
+    "unopposed_window_min_day_exclusive": 35,
+    "unopposed_window_min_day_inclusive": 36,
+    "unopposed_window_max_day_inclusive": 49,
+    "capital_reduction_return_form": "NSC19",
+    "opposed_s225_nsc19_max_days": 15,
+    "buyback_return_form": "NSC2",
+    "buyback_nsc2_max_days_after_delivery": 15
+  },
+  "financial_assistance": {
+    "solvency_validity_months": 12,
+    "s283_max_shareholders_funds_num": 1,
+    "s283_max_shareholders_funds_denom": 20,
+    "s283_member_notice_max_days": 15,
+    "s284_requires_unanimous_written_approval": true,
+    "s285_prior_member_info_notice_min_days": 14,
+    "s285_waiting_period_min_days": 28,
+    "s286_standing_section": "s.286(1)",
+    "s286_share_company_uses_voting_rights_only": true,
+    "s286_non_share_company_uses_members_only": true,
+    "s286_disqualifies_consenting_members_section": "s.286(2)",
+    "s286_minority_voting_rights_denom": 20,
+    "s286_minority_members_denom": 20,
+    "s286_court_app_notice_form": "NSC9",
+    "s286_nsc9_max_days_after_service": 7,
+    "s289_court_order_filing_max_days": 15
+  }
+}
