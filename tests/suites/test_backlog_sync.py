@@ -985,9 +985,9 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         rendered_html,
         "Cap. 41J Insurance Levy Caps and Code of Banking Practice ss. 37 and 39 (s. 39.3 Card Loss Limit up to HK$500)",
     )
-    assert "Live · Tier 2" in levy_card
+    assert "Live · Tier 3" in levy_card
     assert "MCP · hk_ia_levy_card_cap_eval" in levy_card
-    assert "Prove in Lean 4 ↗" in levy_card or "Lean 4 #" in levy_card
+    assert "Prove in Lean 4 ↗" not in levy_card and "Lean 4 #" not in levy_card
     assert "Open · #192" not in rendered_html
 
     for wave6_open_title, expected_w6_num in (

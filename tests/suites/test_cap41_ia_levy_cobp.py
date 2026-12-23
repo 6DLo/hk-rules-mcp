@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from hk_rules_mcp.rules.cap41_ia_levy_cobp import TOOLS
+from hk_rules_mcp.rules.cap41_ia_levy_cobp import CARD_LEAN_THEOREMS, LEVY_LEAN_THEOREMS, TOOLS
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_ia_levy_card_cap_eval"
@@ -33,8 +33,8 @@ PHASES = [
 def receipt(case: dict, **changes) -> dict:
     r = execute_tool(TOOL, {**case, **changes})
     assert r["ok"] is True and r["mode"] == case["mode"]
-    assert r["verification_tier"] == "tier2_boundary_swept"
-    assert "lean_theorems" not in r
+    assert r["verification_tier"] == "tier3_lean4_proved"
+    assert r["lean_theorems"] == list(LEVY_LEAN_THEOREMS if case["mode"] == "levy" else CARD_LEAN_THEOREMS)
     return r
 
 
