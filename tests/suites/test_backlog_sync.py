@@ -966,7 +966,6 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
 
     for wave5_open_title, expected_w5_num in (
         ('SWD Old Age Living Allowance (1 Feb 2026 HK$4,345) & WFSFAA Working Family Allowance (2026/27) Benefit-Cliff Compositor', 170),
-        ('Cap. 57 Part IIA End-of-Year Payment (ss.11A–11F Probation/Pro-Rata Split) & s.32 Wage-Deduction Dual/50% Ceilings', 171),
         ('Foreign Domestic Helper (FDH) ID 407 Package (3 Oct 2026 HK$5,220 MAW, HK$1,236 Food Floor, SMW/MPF Exemptions & 10% Agency Cap)', 172),
         ("Cap. 73 Intestates' Estates Distribution Waterfall (HK$500k / HK$1M Spouse Legacy) & Cap. 10 Small-Estate Gates (HK$50k / HK$150k)", 173),
         ('Cap. 163 Money Lenders Effective Interest Caps (30 Dec 2022 48% / 36% Reform), s.22 No-Compound Gate & 1 Aug 2026 Low-Income DSR Caps', 174),
@@ -977,6 +976,14 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         w5_card = _extract_card_by_title(rendered_html, wave5_open_title)
         assert f"Open · #{expected_w5_num}" in w5_card
         assert f">Issue #{expected_w5_num} ↗</a>" in w5_card
+
+    eoy_card = _extract_card_by_title(
+        rendered_html,
+        "Cap. 57 Part IIA End-of-Year Payment (ss.11A–11F Probation/Pro-Rata Split) & s.32 Wage-Deduction Dual/50% Ceilings",
+    )
+    assert "Live · Tier 2" in eoy_card
+    assert "MCP · hk_cap57_eoy_deductions_eval" in eoy_card
+    assert "Open · #171" not in rendered_html
 
     levy_card = _extract_card_by_title(
         rendered_html,
