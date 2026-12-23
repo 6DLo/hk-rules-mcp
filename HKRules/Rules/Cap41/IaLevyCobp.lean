@@ -10,7 +10,11 @@
   - The ceiling of the penalty for levies not remitted (Cap. 41I s. 4(4)) is worked out for information.
 
   `card`: who bears a personal card loss under ss. 37 and 39 of the Code of Banking Practice (December 2023). The Code
-  is not legislation. Where it does not settle who bears the loss, the outcome is `undetermined`.
+  is not legislation. The outcome is `undetermined` in the cases listed at
+  `result_is_left_open_exactly_for_conduct_visible_faults_and_late_reports`. That is a label of this tool, not a list of
+  everything that the Code leaves open.
+  - Not modelled: a loss that arose because the issuer's reporting channels were down. The issuer bears it if notice
+    follows within a reasonable time (s. 38.3). No input says that a loss was of this kind, and the receipt says so.
 
   The inputs are facts that the caller supplies, such as the start of the policy year, or whether notice was prompt.
   Nothing here shows that they are right. The Order does not say how to round an exact half cent. Rounding it up is a
@@ -354,8 +358,9 @@ theorem nearest_cent_is_the_only_one_within_half_a_cent (n d c : Nat) (hd : 0 < 
   omega
 
 /--
-  s. 7 rounds the amount payable once. The tool rounds the maximum first and then takes the smaller figure. For every
-  total of whole cents and every maximum `n / d`, that is the same as rounding the smaller of the two.
+  The tool rounds the maximum first and then takes the smaller figure. For every total of whole cents and every maximum
+  `n / d`, that is the same as rounding the smaller of the two. The total is in whole cents because the charge on each
+  premium is rounded on its own. This does not say that rounding the sum of the exact charges would give the same.
 -/
 theorem rounding_the_maximum_first_changes_nothing (total n d : Nat) (hd : 0 < d) :
     min total (nearestCent n d) = nearestCent (min (d * total) n) d := by
@@ -579,7 +584,7 @@ private theorem levy_mono (i j : LevyInput) (hS : i.scheduled = j.scheduled)
     exact Nat.le_min.mpr ⟨Nat.le_trans (Nat.min_le_left _ _) hSum, Nat.le_trans (Nat.min_le_right _ _) hMax⟩
   | false => simpa using hEach
 
-/-- A larger premium never lowers the levy, everything else being equal. -/
+/-- A larger premium in `payments` never lowers the levy, everything else being equal. -/
 theorem larger_premium_never_lowers_the_levy
     (inp : LevyInput) (before after : List Cents) (p q : Cents) (hpq : p ≤ q) (r₁ r₂ : LevyReceipt)
     (h₁ : evalLevy { inp with payments := before ++ p :: after } = .ok r₁)
@@ -724,7 +729,9 @@ private def leafletLevy (business : Business) (generalClass : Option Nat) (inter
 /--
   The 16 amounts in the four worked examples of the Insurance Authority's leaflet: monthly general premiums of
   HK$1,000; yearly life premiums of HK$150,000; a general premium of HK$6 million every nine months; and a life
-  premium of HK$300,000 every 18 months. The policy years start on the dates printed there.
+  premium of HK$300,000 every 18 months. Each printed date is entered as the start of the policy year. In the fourth
+  example that is an assumption: if the policy began on 1 January 2018, the payment on 1 July 2019 would fall in the
+  policy year from 1 January 2019, at the earlier rate.
 -/
 theorem insurance_authority_leaflet_amounts :
     [(2018, 4, 1), (2019, 4, 1), (2020, 4, 1), (2021, 4, 1)].map
@@ -839,7 +846,9 @@ private theorem ofMarchYear_valid (era yoe doy : Nat) (hDoy : doy ≤ 365)
     omega
 
 /--
-  Adding `n` days with `addDays` gives a real date that is exactly `n` days later, across month ends and leap years.
+  Adding `n` days with `addDays` gives a valid month and day whose day number is exactly `n` higher, across month ends
+  and leap years. Start from a real date from year 1 on: `addDays` moves an impossible one, such as 29 February 2025,
+  to a real date without saying so. The CLI only passes on dates that `parsed_dates_are_real` covers.
 -/
 theorem adding_days_gives_the_real_date_that_many_days_later (d : YMD) (n : Nat) :
     ValidYMD (addDays d n) ∧ toDayNum (addDays d n) = toDayNum d + n := by
@@ -937,7 +946,10 @@ structure CardInput where
   lossCents : Cents
   fraudulent : Bool
   grossNegligence : Bool
-  /-- Reported as soon as reasonably practicable after the loss, theft or compromise was found (s. 38.1). -/
+  /--
+  Reported as soon as reasonably practicable after the loss, theft or compromise was found (s. 38.1). It does not say
+  that a loss arose while the issuer's reporting channels were down (s. 38.3).
+  -/
   promptNotice : Bool
   /-- Misuse before the card arrived. -/
   neverReceived : Bool := false
@@ -1003,7 +1015,10 @@ def CardInput.isIssuerCase (inp : CardInput) : Bool :=
   inp.neverReceived || inp.counterfeit ||
     (decide (inp.event = .systemFault) && !inp.faultObviousOrWarned.getD false)
 
-/-- s. 39.4: a lost or stolen card not reported in time. This says nothing about a system fault. -/
+/--
+  Notice was not given as soon as reasonably practicable (ss. 38.1 and 39.3). s. 39.4 names lost or stolen cards; the
+  tool treats compromised card details in the same way. This says nothing about a system fault.
+-/
 def CardInput.isLateNotice (inp : CardInput) : Bool :=
   !inp.promptNotice && decide (inp.event ≠ .systemFault)
 
@@ -1254,8 +1269,8 @@ theorem cardholder_bears_the_whole_loss_exactly_for_fraud
 /--
   s. 39.1. The receipt puts the loss on the issuer, and nothing on the cardholder, exactly when the card had not
   arrived, was counterfeit, or a system fault gave no warning (a, c, d), or when the issuer already had adequate
-  notice, given in time (b). Fraud or gross negligence (s. 39.4) or a report after the statement period (s. 37.1)
-  rules this out.
+  notice, given in time (b). Fraud or gross negligence (s. 39.4) or a report that the dates show to be after the
+  statement period (s. 37.1) rules this out. Losses under s. 38.3 are outside the model.
 -/
 theorem issuer_bears_the_loss_exactly_in_the_section_39_1_cases
     (inp : CardInput) (r : CardReceipt) (h : evalCard inp = .ok r) :
@@ -1279,7 +1294,7 @@ theorem issuer_bears_the_loss_exactly_in_the_section_39_1_cases
 /--
   s. 39.3. The limit applies exactly to an unauthorized transaction before the issuer had notice, where s. 39.1 does
   not apply, the cardholder was neither fraudulent nor grossly negligent, the loss of the card was reported in time,
-  and so was the transaction. The figure is the smallest of the loss, the issuer's own limit and HK$500, and it is a
+  and the dates do not show that the transaction was reported late. Without both dates, that is not tested. The figure is the smallest of the loss, the issuer's own limit and HK$500, and it is a
   ceiling, not what the cardholder owes.
 -/
 theorem limit_applies_exactly_to_the_section_39_3_losses
@@ -1326,11 +1341,12 @@ theorem no_figure_is_given_for_a_cash_advance_before_notice
     simp [hO]
 
 /--
-  The receipt leaves the result open, up to the whole loss, exactly where the Code does not settle it. There is no
-  fraud, and there is gross negligence (s. 39.4), a visible or announced fault (s. 39.1(c)), a report after the
-  statement period (s. 37.1), or late notice of a lost or stolen card that had arrived and was not counterfeit (s. 39.4).
+  The receipt leaves the result open, up to the whole loss, exactly in these cases. There is no fraud, and there is
+  gross negligence (s. 39.4), a visible or announced fault (s. 39.1(c)), a report after the statement period (s. 37.1),
+  or late notice for a card that had arrived and was not counterfeit (s. 39.4). In each of them the Code does not settle
+  who bears the loss. It can leave other cases open too, such as a cash advance before notice, which has its own label.
 -/
-theorem result_is_left_open_exactly_where_the_code_does_not_settle_it
+theorem result_is_left_open_exactly_for_conduct_visible_faults_and_late_reports
     (inp : CardInput) (r : CardReceipt) (h : evalCard inp = .ok r) :
     (r.ground.outcome = .undetermined ↔
         inp.fraudulent = false ∧
@@ -1352,7 +1368,11 @@ theorem result_is_left_open_exactly_where_the_code_does_not_settle_it
 
 /-! ## Card loss: comparisons -/
 
-/-- The most the cardholder may have to bear: the figure on the receipt or, if there is none, the whole loss. -/
+/--
+  A cautious upper bound on what the cardholder may have to bear: the figure on the receipt or, if there is none, the
+  whole loss. The Code does not say that a cardholder with no figure bears it all. The comparisons below are about this
+  bound, not about the amount finally borne.
+-/
 def CardReceipt.worstCase (r : CardReceipt) (loss : Cents) : Cents :=
   (r.holderLiability.or r.maxLiability).getD loss
 
@@ -1430,8 +1450,8 @@ private theorem severity_mono (i j : CardInput) (hIssuer : i.isIssuerCase = j.is
     grind
 
 /--
-  ss. 38.1 and 39.4. Fraud, gross negligence or late notice of a lost card never helps the cardholder. With worse
-  conduct, everything else being equal, the most the cardholder may have to bear does not fall.
+  ss. 38.1 and 39.4. With fraud, gross negligence or late notice, everything else being equal, the upper bound does not
+  fall.
 -/
 theorem worse_conduct_never_lowers_the_worst_case
     (inp : CardInput) (f₁ g₁ p₁ f₂ g₂ p₂ : Bool) (hFraud : f₁ = true → f₂ = true) (hGross : g₁ = true → g₂ = true)
@@ -1445,7 +1465,7 @@ theorem worse_conduct_never_lowers_the_worst_case
   simp only [CardInput.isLateNotice]
   cases p₁ <;> cases p₂ <;> simp_all
 
-/-- s. 37.1. Reporting a transaction later never helps the cardholder. -/
+/-- s. 37.1. Reporting a transaction later never lowers the upper bound. -/
 theorem later_report_never_lowers_the_worst_case
     (inp : CardInput) (n₁ n₂ : YMD) (hLater : toDayNum n₁ ≤ toDayNum n₂) (r₁ r₂ : CardReceipt)
     (h₁ : evalCard { inp with noticeReceivedDate := some n₁ } = .ok r₁)
@@ -1459,7 +1479,7 @@ theorem later_report_never_lowers_the_worst_case
   cases hN
   exact ⟨statement, n₂, hS, rfl, Nat.lt_of_lt_of_le hDays hLater⟩
 
-/-- s. 39.1(b). If the issuer already had adequate notice when the card was used, the cardholder is never worse off. -/
+/-- s. 39.1(b). If the issuer already had adequate notice when the card was used, the upper bound is never higher. -/
 theorem earlier_notice_never_raises_the_worst_case
     (inp : CardInput) (r₁ r₂ : CardReceipt)
     (h₁ : evalCard { inp with afterAdequateNotice := true } = .ok r₁)
@@ -1697,7 +1717,7 @@ def cardLeanTheorems : List String := [
   "HKRules.Rules.Cap41.IaLevyCobp.issuer_bears_the_loss_exactly_in_the_section_39_1_cases",
   "HKRules.Rules.Cap41.IaLevyCobp.limit_applies_exactly_to_the_section_39_3_losses",
   "HKRules.Rules.Cap41.IaLevyCobp.no_figure_is_given_for_a_cash_advance_before_notice",
-  "HKRules.Rules.Cap41.IaLevyCobp.result_is_left_open_exactly_where_the_code_does_not_settle_it",
+  "HKRules.Rules.Cap41.IaLevyCobp.result_is_left_open_exactly_for_conduct_visible_faults_and_late_reports",
   "HKRules.Rules.Cap41.IaLevyCobp.deadlines_are_60_and_90_days_later",
   "HKRules.Rules.Cap41.IaLevyCobp.in_time_flag_agrees_with_the_deadline_shown"
 ]
@@ -1770,6 +1790,9 @@ def evalCardCli (lossDateStr privateStr typeStr eventStr lossStr fraudStr grossS
     ("card_type", jStr inp.cardType.toSlug),
     ("event", jStr inp.event.toSlug),
     ("dispute", jObj dispute),
+    ("reporting_outage_note", jStr ("Not tested here. If the issuer's reporting channels were down, the issuer is " ++
+      "liable for any loss due to non-notification, provided the cardholder gives notice within a reasonable time " ++
+      "after they are back (s. 38.3).")),
     ("result", jStr r.ground.outcome.toSlug),
     ("section", jStr r.ground.sections)] ++
     (if r.inTransition then [("transition_note", jStr ("Institutions had 6 months from 7 December 2023 to comply " ++

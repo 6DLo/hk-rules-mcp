@@ -232,6 +232,15 @@ def test_system_fault_warning_and_cash_advance_exclusion() -> None:
         assert receipt(advance, **flags)["cash_advance_cap"] == "not_applicable"
 
 
+def test_losses_while_reporting_channels_were_down_are_out_of_scope() -> None:
+    # s. 38.3 puts them on the issuer, and no input identifies them. The tool must not say that prompt_notice covers them.
+    text = TOOLS[0]["inputSchema"]["properties"]["prompt_notice"]["description"]
+    assert "outside this tool" in text and "38.3" in text and "Use true" not in text
+    for changes in ({}, {"event": "cash_advance"}, {"prompt_notice": False}, {"counterfeit": True}, {"fraudulent": True}):
+        note = receipt(CARD, **changes)["reporting_outage_note"]
+        assert note.startswith("Not tested here.") and "issuer is liable" in note and "reasonable time" in note
+
+
 def test_transition_note_covers_the_first_year_of_the_code() -> None:
     for day, noted in (("2023-12-07", True), ("2024-12-06", True), ("2024-12-07", False)):
         assert ("transition_note" in receipt(CARD, loss_date=day)) is noted

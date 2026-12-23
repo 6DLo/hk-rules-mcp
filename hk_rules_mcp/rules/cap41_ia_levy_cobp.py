@@ -25,7 +25,7 @@ CARD_LEAN_THEOREMS: tuple[str, ...] = (
     "HKRules.Rules.Cap41.IaLevyCobp.issuer_bears_the_loss_exactly_in_the_section_39_1_cases",
     "HKRules.Rules.Cap41.IaLevyCobp.limit_applies_exactly_to_the_section_39_3_losses",
     "HKRules.Rules.Cap41.IaLevyCobp.no_figure_is_given_for_a_cash_advance_before_notice",
-    "HKRules.Rules.Cap41.IaLevyCobp.result_is_left_open_exactly_where_the_code_does_not_settle_it",
+    "HKRules.Rules.Cap41.IaLevyCobp.result_is_left_open_exactly_for_conduct_visible_faults_and_late_reports",
     "HKRules.Rules.Cap41.IaLevyCobp.deadlines_are_60_and_90_days_later",
     "HKRules.Rules.Cap41.IaLevyCobp.in_time_flag_agrees_with_the_deadline_shown",
 )
@@ -107,9 +107,9 @@ _CARD = {
     "prompt_notice": {
         "type": "boolean",
         "description": "Reported as soon as reasonably practicable on finding the card lost, stolen or compromised, "
-                       "independent of statement deadlines. Use true if the issuer's reporting channels were down and "
-                       "notice followed within a reasonable time (s. 38.3). Does not affect undelivered or "
-                       "counterfeit cards or system faults.",
+                       "independent of statement deadlines. Does not affect undelivered or counterfeit cards or system "
+                       "faults. A loss that arose because the issuer's reporting channels were down is outside this "
+                       "tool, whatever is entered here (s. 38.3).",
     },
     "never_received": {**_FLAG, "description": "Misuse before the card arrived. Not for system_fault."},
     "after_adequate_notice": {
@@ -329,6 +329,9 @@ def _card(args: dict[str, Any]) -> dict[str, Any]:
         "card_type": card,
         "event": event,
         "dispute": dispute,
+        "reporting_outage_note": "Not tested here. If the issuer's reporting channels were down, the issuer is liable for "
+                                 "any loss due to non-notification, provided the cardholder gives notice within a "
+                                 "reasonable time after they are back (s. 38.3).",
         "fact_provenance": [fact_pin_for(CARD_FILE)],
     }
     if loss_date.isoformat() < facts["transition_ends"]:

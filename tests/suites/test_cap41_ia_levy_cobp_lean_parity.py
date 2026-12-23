@@ -117,8 +117,12 @@ def _nearest_cent(amount: Fraction) -> int:
 def _levy_under_cap41j(c: dict[str, Any]) -> dict[str, Any]:
     periods = [row for row in SCHEDULE if row[0] <= c["policy_year_start"]]
     transport = c["business"] == "general" and c["general_class"] in (5, 6, 7, 11, 12)  # Outside s. 2.
-    if not periods or transport or c["reinsurance"] or c["captive_insurer"]:  # s. 4
-        return {"levy_cents": 0, "effective_cap_cents": 0, "cap_category": None}
+    paid = sum(1 for key in ("payments_cents", "extra_payments_cents") for _ in c[key] or [])
+    reasons = {"outside_schedule": not periods, "outside_specified_general_business": transport,
+               "reinsurance": bool(c["reinsurance"]), "captive_insurer": bool(c["captive_insurer"])}  # s. 4
+    if any(reasons.values()):
+        return {"levy_cents": 0, "effective_cap_cents": 0, "cap_category": None, "payment_count": paid,
+                "exclusions": [reason for reason, applies in reasons.items() if applies]}
     _, rate, general, long_term = periods[-1]
     maximum = Fraction(100 * (long_term if c["business"] == "long_term" else general))
     levies = [_nearest_cent(p * rate) for p in c["payments_cents"] + (c["extra_payments_cents"] or [])]  # ss. 5 and 7
@@ -134,6 +138,7 @@ def _levy_under_cap41j(c: dict[str, Any]) -> dict[str, Any]:
         "effective_cap_cents": _nearest_cent(maximum),
         "cap_category": "long_term" if c["business"] == "long_term" else "general",
         "exclusions": [],
+        "payment_count": paid,
     }
     return expected
 
@@ -188,7 +193,9 @@ def _assert_parity(binary: Path, base: dict[str, Any], **changes: Any) -> dict[s
         assert (code, lean) == (1, {"ok": False, "error": str(exc)}), case
         return lean
     assert code == 0, (case, lean)
-    assert lean == {k: v for k, v in py.items() if k not in PYTHON_ONLY_KEYS}, case
+    # As JSON text, because 0 == False in Python.
+    shared = {k: v for k, v in py.items() if k not in PYTHON_ONLY_KEYS}
+    assert json.dumps(lean, sort_keys=True) == json.dumps(shared, sort_keys=True), case
     if mode == "levy":
         expected = _levy_under_cap41j(case)
         assert {k: py[k] for k in expected} == expected, case
@@ -275,6 +282,10 @@ def test_levy_parity_many_payments_and_penalty(lean_bin: Path) -> None:
     for schedule in (UNSCHEDULED, {"interval_months": 1, "extra_payments_cents": most}):
         assert _assert_parity(lean_bin, LEVY, payments_cents=most, **schedule)["ok"] is True
         assert _assert_parity(lean_bin, LEVY, payments_cents=[*most, 1], **schedule)["ok"] is False
+    assert _assert_parity(lean_bin, LEVY, extra_payments_cents=[*most, 1])["ok"] is False
+    for months in (6, 12, 18):
+        res = _assert_parity(lean_bin, LEVY, interval_months=months, extra_payments_cents=[10_000_000, 1])
+        assert res["payment_count"] == 3
     for amount in (1, 49_999, 50_000, 50_001, 10**14):
         res = _assert_parity(lean_bin, LEVY, unremitted_levy_cents=amount)
         assert res["penalty_limits_for_information_only"]["nonremittance_max_cents"] == max(1_000_000, 20 * amount)
@@ -310,6 +321,15 @@ def test_card_parity_limits_for_every_card(lean_bin: Path) -> None:
         assert res["result"] == "capped" and res["issuer_limit_supplied"] is (limit is not None)
 
 
+def test_card_parity_conduct_with_no_loss(lean_bin: Path) -> None:
+    for loss in (0, 1):
+        res = _assert_parity(lean_bin, CARD, loss_cents=loss, fraudulent=True)
+        assert (res["result"], res["holder_liability_cents"]) == ("full_loss", loss)
+        for conduct in ({"gross_negligence": True}, {"prompt_notice": False}):
+            res = _assert_parity(lean_bin, CARD, loss_cents=loss, **conduct)
+            assert (res["result"], res["max_liability_cents"]) == ("undetermined", loss)
+
+
 def test_card_parity_dates(lean_bin: Path) -> None:
     for statement in ("2023-12-07", "2023-12-31", "2024-02-29", "2025-02-28", "2026-11-02", "2096-12-31", "2100-10-01"):
         day = dt.date.fromisoformat(statement)
@@ -319,6 +339,12 @@ def test_card_parity_dates(lean_bin: Path) -> None:
                 notice_received_date=(day + offset * DAY).isoformat(),
             )  # fmt: skip
             assert res["dispute"]["within_statement_window"] is (offset <= 60)
+    # The dispute can be reported before the statement that shows the transaction, but not before the transaction.
+    dated = {"loss_date": "2025-01-01", "statement_date": "2025-01-31"}
+    for notice in ("2025-01-01", "2025-01-02", "2025-01-30"):
+        res = _assert_parity(lean_bin, CARD, **dated, notice_received_date=notice)
+        assert res["dispute"]["within_statement_window"] is True and res["result"] == "capped"
+    assert _assert_parity(lean_bin, CARD, **dated, notice_received_date="2024-12-31")["ok"] is False
     for day, noted in (("2024-12-06", True), ("2024-12-07", False)):
         assert ("transition_note" in _assert_parity(lean_bin, CARD, loss_date=day)) is noted
     assert _assert_parity(lean_bin, CARD, card_type="debit", notice_received_date="2100-12-31")["ok"] is True
@@ -331,6 +357,10 @@ def test_card_parity_dates(lean_bin: Path) -> None:
         (LEVY, {"business": "general", "general_class": 0}),
         (LEVY, {"business": "general", "general_class": 18}),
         (LEVY, {"general_class": 1}),
+        # A field that is supplied counts even if its value is 0.
+        (LEVY, {"general_class": 0}),
+        (LEVY, {**UNSCHEDULED, "interval_months": 0}),
+        (LEVY, {**UNSCHEDULED, "extra_payments_cents": [0]}),
         (LEVY, {"business": "class_I_and_2", "general_class": 2}),
         (LEVY, {"payments_cents": [10**15 + 1]}),
         (LEVY, {"scheduled": False}),
@@ -450,6 +480,8 @@ def test_card_parity_random_cases(lean_bin: Path) -> None:
         (LEVY, "policy_year_start", "2021-02-29"),
         (LEVY, "policy_year_start", "2021-4-01"),
         (LEVY, "business", "life"),
+        (LEVY, "business", " long_term"),
+        (LEVY, "business", "long_term "),
         (LEVY, "general_class", "-1"),
         (LEVY, "reinsurance", "true"),
         (LEVY, "scheduled", "none"),
@@ -466,7 +498,9 @@ def test_card_parity_random_cases(lean_bin: Path) -> None:
         (CARD, "loss_date", "2024-13-01"),
         (CARD, "private_individual", "yes"),
         (CARD, "card_type", "CREDIT"),
+        (CARD, "card_type", " credit"),
         (CARD, "event", "theft"),
+        (CARD, "event", "cash_advance\n"),
         (CARD, "loss_cents", "-1"),
         (CARD, "loss_cents", "\u0661"),
         (CARD, "fraudulent", "2"),
