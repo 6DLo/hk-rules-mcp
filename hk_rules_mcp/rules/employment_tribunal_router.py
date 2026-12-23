@@ -109,12 +109,16 @@ TOOLS = [{
     },
 }]
 
-_NOTE_LATE_SMALL_CLAIM = (
-    "The amounts are within the Board's limits, but all or part of the claim arose more than 12 months before filing. The Labour "
-    "Department says that such a claim goes to the Labour Tribunal (guide to the Board, 2016, and leaflet on time limits, August "
-    "2026), whose own 12-month limit was repealed in 1999. The Ordinances are less clear: the Labour Tribunal may not hear claims specified in the Cap. 453 Schedule, "
-    "and Cap. 453 s. 7(3) mentions only the Small Claims Tribunal, the District Court and the Court of First Instance. Ask the "
-    "Labour Tribunal registry before filing."
+_LATE_CLAIM_NOTE = (
+    "The Board cannot hear a claim that arose more than 12 months before filing unless the parties agree. Its jurisdiction in the "
+    "Cap. 453 Schedule is subject to section 7, so the claim is not one that Cap. 25 leaves to the Board. The Labour Department's "
+    "guide to the Board also says that it goes to the Labour Tribunal. Cap. 453 s. 7(3) does not name that Tribunal, and no "
+    "judgment on this was found."
+)
+_NOTE_PARTLY_LATE = (
+    "The amounts are within the Board's limits, but only part of the claim arose more than 12 months before filing. This treats it "
+    "as one claim. Filed separately, the part from the last 12 months would belong to the Board. Ask the Labour Tribunal registry "
+    "before filing."
 )
 _NOTE_MIXED_AMOUNTS = (
     "Some claimants are above the Board's limit and some are not. This treats them as one claim. Filed separately, the smaller "
@@ -245,9 +249,10 @@ def _money(args: dict[str, Any], days: dict[str, date], facts: dict[str, Any], n
         ("over_12_months" if board_status == "out_of_time" else "partly_over_12_months", late),
     ) if applies]
 
-    if outside and outside[0] in ("over_12_months", "partly_over_12_months"):
-        notes.append(_NOTE_LATE_SMALL_CLAIM)
-    if excess and not abandoned and not too_many and min(amounts) <= limit:
+    all_late = late and board_status == "out_of_time"  # Then no part of the claim could go to the Board.
+    if outside == ["partly_over_12_months"]:
+        notes.append(_NOTE_PARTLY_LATE)
+    if excess and not abandoned and not too_many and not all_late and min(amounts) <= limit:
         notes.append(_NOTE_MIXED_AMOUNTS)
     if not outside and limitation != "in_time":
         notes.append(_NOTE_LATE_BEFORE_BOARD)
@@ -280,6 +285,8 @@ def _money(args: dict[str, Any], days: dict[str, date], facts: dict[str, Any], n
                     "a written acknowledgment of the debt.",
         },
     }
+    if outside == ["over_12_months"]:
+        out["late_claim_note"] = _LATE_CLAIM_NOTE
     if late and board_status == "partly_in_time":
         out["mecab"]["severance_of_late_part"] = (
             "Cap. 453 s. 7(2): if the parties consent, the Board may hear only the part that arose in the last 12 months."

@@ -116,7 +116,7 @@
     {
       "id": "employment_forum_synth_04_small_but_late",
       "source_type": "clean_room_synthetic",
-      "summary": "HK$15,000 that fell due 13 months ago, with no agreement: the Labour Tribunal under official guidance, but the text is unclear.",
+      "summary": "HK$15,000 that fell due 13 months ago, with no agreement: the Labour Tribunal.",
       "tool": "hk_employment_tribunal_eval",
       "input": {
         "claim_type": "contract_or_ordinance",
@@ -127,7 +127,7 @@
         "right_of_action_from": "2025-11-01"
       },
       "expect": {
-        "verification_tier": "tier1_official_vectors",
+        "verification_tier": "tier2_boundary_swept",
         "forum": "labour_tribunal",
         "filing_fee_cents": 5000,
         "mecab": {

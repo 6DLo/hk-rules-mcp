@@ -93,16 +93,17 @@ def test_twelve_months() -> None:
                             ("2024-12-31", "2025-12-31")):
         for late in (-1, 0, 1, 7, 8, 400):
             case = dict(WAGES, filing_date=shift(last_day, late), right_of_action_from=arose)
-            r = run(case, TIER1 if late > 0 else TIER2)
+            r = run(case, TIER1 if 0 < late <= 7 else TIER2)  # The last day may have been a closed day.
             assert r["forum"] == ("labour_tribunal" if late > 0 else "mecab")
             assert r["mecab"]["last_filing_day_for_earliest_part"] == last_day
             assert r["mecab"]["time_status"] == ("out_of_time" if late > 0 else "in_time")
             assert r["mecab"]["outside_because"] == (["over_12_months"] if late > 0 else [])
             assert "severance_of_late_part" not in r["mecab"]
+            assert ("late_claim_note" in r) is (late > 0)
             if late > 0:
-                note = r["verification_scope_note"]
                 assert r["mecab"]["possible_with"] == ["memorandum_filed"]
-                assert "s. 7(3)" in note and ("7 days or less" in note) is (late <= 7)
+                assert "subject to section 7" in r["late_claim_note"] and "s. 7(3)" in r["late_claim_note"]
+                assert late > 7 or "7 days or less" in r["verification_scope_note"]
             assert run(case, memorandum_filed=True)["forum"] == "mecab"  # s. 7(1)
 
 
@@ -111,10 +112,22 @@ def test_a_claim_across_the_twelve_months() -> None:
     r = run(case, TIER1)
     assert (r["forum"], r["mecab"]["outside_because"]) == ("labour_tribunal", ["partly_over_12_months"])
     assert r["mecab"]["time_status"] == "partly_in_time" and "s. 7(2)" in r["mecab"]["severance_of_late_part"]
+    assert "only part of the claim" in r["verification_scope_note"] and "late_claim_note" not in r
     assert (r["mecab"]["last_filing_day_for_earliest_part"], r["mecab"]["last_filing_day_for_latest_part"]) \
         == ("2026-10-01", "2027-02-01")
     agreed = run(case, memorandum_filed=True)
     assert agreed["forum"] == "mecab" and "severance_of_late_part" not in agreed["mecab"]
+
+
+def test_late_joint_claim_with_different_amounts() -> None:
+    # Nothing in a claim that is wholly late could go to the Board, so it does not matter that one claimant is within the limit.
+    case = dict(WAGES, claimant_amounts_cents=[1_500_001, 700_000])
+    r = run(case, right_of_action_from="2025-06-01")
+    assert r["mecab"]["outside_because"] == ["over_amount_limit", "over_12_months"] and "late_claim_note" not in r
+    for changes in ({}, {"right_of_action_from": "2025-06-01", "right_of_action_to": "2026-06-01"},
+                    {"right_of_action_from": "2025-06-01", "memorandum_filed": True}):
+        r = run(case, TIER1, **changes)
+        assert r["forum"] == "labour_tribunal" and "Some claimants are above" in r["verification_scope_note"]
 
 
 def test_the_inverse_time_limit() -> None:
@@ -358,8 +371,8 @@ def test_random_money_claims() -> None:
         near = any(not ok and within(str(d), str(filing - timedelta(days=7)), months, False)
                    for d, ok, months in [(first, parts[0], 12), (last, parts[1], 12)][:0 if memorandum else 2]
                    + [(first, six_years[0], 72), (last, six_years[1], 72)])
-        unclear = (not board and count <= 10 and not over) or (not board and count <= 10 and 0 < len(over) < count) \
-            or (board and not all(six_years))
+        # Some claimant or some part of the claim could go to the Board alone. That cannot be so if everything is late.
+        unclear = not all(six_years) if board else count <= 10 and len(over) < count and (memorandum or any(parts))
         assert r["verification_tier"] == (TIER1 if near or unclear else TIER2), (case, r)
         seen[r["forum"], r["verification_tier"], r["mecab"]["time_status"]] += 1
     # Forum, tier and time status in every combination but one: a claim within 12 months is also within 6 years.
