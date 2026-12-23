@@ -1,0 +1,564 @@
+{
+  "vectors": [
+    {
+      "id": "cap73_synth_01_spouse_and_issue",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$3.1M with HK$100,000 of personal chattels: the spouse takes those, HK$500,000 and half of HK$2.5M; two children share the rest, and the parents take nothing.",
+      "tool": "hk_intestacy_probate_eval",
+      "input": {
+        "mode": "distribution",
+        "death_date": "2026-06-01",
+        "residuary_estate_cents": 310000000,
+        "surviving_spouse": true,
+        "personal_chattels_cents": 10000000,
+        "surviving_parents": 2,
+        "relatives": [
+          {
+            "id": 1,
+            "relation": "child",
+            "survived": true,
+            "adult_or_married": true
+          },
+          {
+            "id": 2,
+            "relation": "child",
+            "survived": true,
+            "adult_or_married": true
+          }
+        ]
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "spouse_and_issue",
+        "section": "4(3)",
+        "spouse_total_cents": 185000000,
+        "shares": [
+          {
+            "beneficiary": "spouse",
+            "amount_cents": 185000000
+          },
+          {
+            "beneficiary": "relative",
+            "id": 1,
+            "vested": true,
+            "amount_cents": 62500000
+          },
+          {
+            "beneficiary": "relative",
+            "id": 2,
+            "vested": true,
+            "amount_cents": 62500000
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap73_synth_02_spouse_and_parents",
+      "source_type": "clean_room_synthetic",
+      "summary": "No issue: HK$1M and half of the remaining HK$2M to the spouse, and the other half to the parents, not the sister.",
+      "tool": "hk_intestacy_probate_eval",
+      "input": {
+        "mode": "distribution",
+        "death_date": "2026-06-01",
+        "residuary_estate_cents": 300000000,
+        "surviving_spouse": true,
+        "personal_chattels_cents": 0,
+        "surviving_parents": 2,
+        "relatives": [
+          {
+            "id": 1,
+            "relation": "whole_blood_sibling",
+            "survived": true,
+            "adult_or_married": true
+          }
+        ]
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "spouse_and_parents",
+        "section": "4(4)",
+        "shares": [
+          {
+            "beneficiary": "spouse",
+            "amount_cents": 200000000
+          },
+          {
+            "beneficiary": "parent",
+            "amount_cents": 50000000
+          },
+          {
+            "beneficiary": "parent",
+            "amount_cents": 50000000
+          }
+        ],
+        "relatives_not_taking": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "cap73_synth_03_spouse_and_niece",
+      "source_type": "clean_room_synthetic",
+      "summary": "No issue or parent. The only sister of the whole blood died first and left a niece, who takes the half.",
+      "tool": "hk_intestacy_probate_eval",
+      "input": {
+        "mode": "distribution",
+        "death_date": "2026-06-01",
+        "residuary_estate_cents": 300000000,
+        "surviving_spouse": true,
+        "personal_chattels_cents": 0,
+        "surviving_parents": 0,
+        "relatives": [
+          {
+            "id": 1,
+            "relation": "whole_blood_sibling",
+            "survived": false
+          },
+          {
+            "id": 2,
+            "child_of": 1,
+            "survived": true,
+            "adult_or_married": true
+          }
+        ]
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "spouse_and_whole_blood_siblings",
+        "section": "4(4)",
+        "shares": [
+          {
+            "beneficiary": "spouse",
+            "amount_cents": 200000000
+          },
+          {
+            "beneficiary": "relative",
+            "id": 2,
+            "vested": true,
+            "amount_cents": 100000000
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap73_synth_04_spouse_and_half_brother",
+      "source_type": "clean_room_synthetic",
+      "summary": "A brother of the half blood takes nothing if there is a spouse.",
+      "tool": "hk_intestacy_probate_eval",
+      "input": {
+        "mode": "distribution",
+        "death_date": "2026-06-01",
+        "residuary_estate_cents": 300000000,
+        "surviving_spouse": true,
+        "personal_chattels_cents": 0,
+        "surviving_parents": 0,
+        "relatives": [
+          {
+            "id": 1,
+            "relation": "half_blood_sibling",
+            "survived": true,
+            "adult_or_married": true
+          }
+        ]
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "spouse_only",
+        "section": "4(2)",
+        "shares": [
+          {
+            "beneficiary": "spouse",
+            "amount_cents": 300000000
+          }
+        ],
+        "relatives_not_taking": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "cap73_synth_05_below_the_net_sum",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$480,000 beyond the chattels is less than HK$500,000, so the child takes nothing.",
+      "tool": "hk_intestacy_probate_eval",
+      "input": {
+        "mode": "distribution",
+        "death_date": "2026-06-01",
+        "residuary_estate_cents": 50000000,
+        "surviving_spouse": true,
+        "personal_chattels_cents": 2000000,
+        "surviving_parents": 0,
+        "relatives": [
+          {
+            "id": 1,
+            "relation": "child",
+            "survived": true,
+            "adult_or_married": true
+          }
+        ]
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "spouse_and_issue",
+        "spouse_net_sum_cents": 48000000,
+        "spouse_share_of_balance_cents": 0,
+        "shares": [
+          {
+            "beneficiary": "spouse",
+            "amount_cents": 50000000
+          },
+          {
+            "beneficiary": "relative",
+            "id": 1,
+            "vested": true,
+            "amount_cents": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap73_synth_06_three_generations",
+      "source_type": "clean_room_synthetic",
+      "summary": "Per stirpes: one living child takes half. The dead child's half is split between a grandchild and, for another who died, two great-grandchildren.",
+      "tool": "hk_intestacy_probate_eval",
+      "input": {
+        "mode": "distribution",
+        "death_date": "2026-06-01",
+        "residuary_estate_cents": 80000000,
+        "surviving_spouse": false,
+        "surviving_parents": 2,
+        "relatives": [
+          {
+            "id": 1,
+            "relation": "child",
+            "survived": true,
+            "adult_or_married": true
+          },
+          {
+            "id": 2,
+            "relation": "child",
+            "survived": false
+          },
+          {
+            "id": 3,
+            "child_of": 2,
+            "survived": true,
+            "adult_or_married": true
+          },
+          {
+            "id": 4,
+            "child_of": 2,
+            "survived": false
+          },
+          {
+            "id": 5,
+            "child_of": 4,
+            "survived": true,
+            "adult_or_married": true
+          },
+          {
+            "id": 6,
+            "child_of": 4,
+            "survived": true,
+            "adult_or_married": true
+          },
+          {
+            "id": 7,
+            "child_of": 1,
+            "survived": true,
+            "adult_or_married": true
+          }
+        ]
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "issue",
+        "section": "4(5)",
+        "shares": [
+          {
+            "beneficiary": "relative",
+            "id": 1,
+            "vested": true,
+            "amount_cents": 40000000
+          },
+          {
+            "beneficiary": "relative",
+            "id": 3,
+            "vested": true,
+            "amount_cents": 20000000
+          },
+          {
+            "beneficiary": "relative",
+            "id": 5,
+            "vested": true,
+            "amount_cents": 10000000
+          },
+          {
+            "beneficiary": "relative",
+            "id": 6,
+            "vested": true,
+            "amount_cents": 10000000
+          }
+        ],
+        "relatives_not_taking": [
+          2,
+          4,
+          7
+        ]
+      }
+    },
+    {
+      "id": "cap73_synth_07_cents_left_over",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$100.00 between three children: the odd cent goes to the first listed.",
+      "tool": "hk_intestacy_probate_eval",
+      "input": {
+        "mode": "distribution",
+        "death_date": "2026-06-01",
+        "residuary_estate_cents": 10000,
+        "surviving_spouse": false,
+        "surviving_parents": 0,
+        "relatives": [
+          {
+            "id": 1,
+            "relation": "child",
+            "survived": true,
+            "adult_or_married": true
+          },
+          {
+            "id": 2,
+            "relation": "child",
+            "survived": true,
+            "adult_or_married": true
+          },
+          {
+            "id": 3,
+            "relation": "child",
+            "survived": true,
+            "adult_or_married": true
+          }
+        ]
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "shares": [
+          {
+            "beneficiary": "relative",
+            "id": 1,
+            "vested": true,
+            "amount_cents": 3334
+          },
+          {
+            "beneficiary": "relative",
+            "id": 2,
+            "vested": true,
+            "amount_cents": 3333
+          },
+          {
+            "beneficiary": "relative",
+            "id": 3,
+            "vested": true,
+            "amount_cents": 3333
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap73_synth_08_lifetime_gift",
+      "source_type": "clean_room_synthetic",
+      "summary": "A HK$200,000 gift counts towards one child's share of HK$1M: (1,000,000 + 200,000) / 3 each, less the gift.",
+      "tool": "hk_intestacy_probate_eval",
+      "input": {
+        "mode": "distribution",
+        "death_date": "2026-06-01",
+        "residuary_estate_cents": 100000000,
+        "surviving_spouse": false,
+        "surviving_parents": 0,
+        "relatives": [
+          {
+            "id": 1,
+            "relation": "child",
+            "survived": true,
+            "adult_or_married": true,
+            "advancement_cents": 20000000
+          },
+          {
+            "id": 2,
+            "relation": "child",
+            "survived": true,
+            "adult_or_married": true
+          },
+          {
+            "id": 3,
+            "relation": "child",
+            "survived": true,
+            "adult_or_married": true
+          }
+        ]
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "shares": [
+          {
+            "beneficiary": "relative",
+            "id": 1,
+            "vested": true,
+            "amount_cents": 20000000
+          },
+          {
+            "beneficiary": "relative",
+            "id": 2,
+            "vested": true,
+            "amount_cents": 40000000
+          },
+          {
+            "beneficiary": "relative",
+            "id": 3,
+            "vested": true,
+            "amount_cents": 40000000
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap73_synth_09_minor_child",
+      "source_type": "clean_room_synthetic",
+      "summary": "A child under 18 has not vested, so the receipt steps down.",
+      "tool": "hk_intestacy_probate_eval",
+      "input": {
+        "mode": "distribution",
+        "death_date": "2026-06-01",
+        "residuary_estate_cents": 100000000,
+        "surviving_spouse": false,
+        "surviving_parents": 1,
+        "relatives": [
+          {
+            "id": 1,
+            "relation": "child",
+            "survived": true,
+            "adult_or_married": false
+          }
+        ]
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "result": "issue",
+        "shares": [
+          {
+            "beneficiary": "relative",
+            "id": 1,
+            "vested": false,
+            "amount_cents": 100000000
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap73_synth_10_grandparents_before_uncles",
+      "source_type": "clean_room_synthetic",
+      "summary": "Three grandparents take before an uncle.",
+      "tool": "hk_intestacy_probate_eval",
+      "input": {
+        "mode": "distribution",
+        "death_date": "2026-06-01",
+        "residuary_estate_cents": 90000000,
+        "surviving_spouse": false,
+        "surviving_parents": 0,
+        "relatives": [
+          {
+            "id": 1,
+            "relation": "whole_blood_uncle_aunt",
+            "survived": true,
+            "adult_or_married": true
+          }
+        ],
+        "surviving_grandparents": 3
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "grandparents",
+        "section": "4(8)",
+        "shares": [
+          {
+            "beneficiary": "grandparent",
+            "amount_cents": 30000000
+          },
+          {
+            "beneficiary": "grandparent",
+            "amount_cents": 30000000
+          },
+          {
+            "beneficiary": "grandparent",
+            "amount_cents": 30000000
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap73_synth_11_bona_vacantia",
+      "source_type": "clean_room_synthetic",
+      "summary": "No relative who can take: the estate goes to the Government.",
+      "tool": "hk_intestacy_probate_eval",
+      "input": {
+        "mode": "distribution",
+        "death_date": "2026-06-01",
+        "residuary_estate_cents": 90000000,
+        "surviving_spouse": false,
+        "surviving_parents": 0,
+        "relatives": [],
+        "surviving_grandparents": 0
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "government",
+        "section": "4(9)",
+        "shares": [
+          {
+            "beneficiary": "government",
+            "amount_cents": 90000000
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap73_synth_12_small_estate_money",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$50,000 in the bank and nothing else.",
+      "tool": "hk_intestacy_probate_eval",
+      "input": {
+        "mode": "small_estate",
+        "death_date": "2026-06-01",
+        "held_property_for_others": false,
+        "estate_value_cents": 5000000,
+        "money_only": true
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "confirmation_notice_possible": true,
+        "summary_administration_possible": true
+      }
+    },
+    {
+      "id": "cap73_synth_13_small_estate_shares",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$60,000, partly in shares: no confirmation notice, but s. 15 is open.",
+      "tool": "hk_intestacy_probate_eval",
+      "input": {
+        "mode": "small_estate",
+        "death_date": "2026-06-01",
+        "held_property_for_others": false,
+        "estate_value_cents": 6000000,
+        "money_only": false
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "confirmation_notice_possible": false,
+        "confirmation_notice_barred_by": [
+          "not_money_only",
+          "over_50000"
+        ],
+        "summary_administration_possible": true
+      }
+    }
+  ]
+}

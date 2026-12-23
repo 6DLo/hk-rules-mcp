@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap73_intestacy_probate_gates.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap73",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-23",
+  "sha256": "f0ca06d3dcc109735c279a6c97c0ed219617708c4bff93bed1f6c6c63396897c",
+  "bytes": 666
+}
