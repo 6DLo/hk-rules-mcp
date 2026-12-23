@@ -1,0 +1,326 @@
+{
+  "vectors": [
+    {
+      "id": "cap192_synth_01_10_days_at_8_percent",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$365,000 due on 1 April 2026 and unpaid on 11 April: ten days at 8% is HK$800.",
+      "tool": "hk_maintenance_arrears_eval",
+      "input": {
+        "mode": "arrears",
+        "calculation_date": "2026-04-11",
+        "instalments": [
+          {
+            "due_date": "2026-04-01",
+            "amount_cents": 36500000
+          }
+        ],
+        "payments": []
+      },
+      "expect": {
+        "maintenance_unpaid_cents": 36500000,
+        "interest_unpaid_cents": 80000,
+        "total_owed_cents": 36580000,
+        "surcharge_ceiling_cents": 36500000,
+        "leave": "not_needed",
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "cap192_synth_02_rate_changes_on_1_april_2026",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$365,000 due on 30 March 2026: two days at 8.107% and one at 8.000%.",
+      "tool": "hk_maintenance_arrears_eval",
+      "input": {
+        "mode": "arrears",
+        "calculation_date": "2026-04-02",
+        "instalments": [
+          {
+            "due_date": "2026-03-30",
+            "amount_cents": 36500000
+          }
+        ],
+        "payments": []
+      },
+      "expect": {
+        "interest_unpaid_cents": 24214
+      }
+    },
+    {
+      "id": "cap192_synth_03_leap_year",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$366,000 unpaid through all of 2024 at 8.875%: 366 days out of 366, so HK$32,482.50.",
+      "tool": "hk_maintenance_arrears_eval",
+      "input": {
+        "mode": "arrears",
+        "calculation_date": "2025-01-01",
+        "instalments": [
+          {
+            "due_date": "2024-01-01",
+            "amount_cents": 36600000
+          }
+        ],
+        "payments": [],
+        "proceedings_begun_date": "2024-06-01"
+      },
+      "expect": {
+        "interest_unpaid_cents": 3248250
+      }
+    },
+    {
+      "id": "cap192_synth_04_interest_first_then_latest_instalment",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$365,000 due on 1 April and on 1 May 2026. On 11 May HK$4,000 of interest is paid first, then the May instalment.",
+      "tool": "hk_maintenance_arrears_eval",
+      "input": {
+        "mode": "arrears",
+        "calculation_date": "2026-05-11",
+        "instalments": [
+          {
+            "due_date": "2026-04-01",
+            "amount_cents": 36500000
+          },
+          {
+            "due_date": "2026-05-01",
+            "amount_cents": 36500000
+          }
+        ],
+        "payments": [
+          {
+            "paid_date": "2026-05-11",
+            "amount_cents": 36900000
+          }
+        ]
+      },
+      "expect": {
+        "interest_unpaid_cents": 0,
+        "maintenance_unpaid_cents": 36500000,
+        "unpaid_instalments": [
+          {
+            "due_date": "2026-04-01",
+            "unpaid_cents": 36500000,
+            "over_12_months": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap192_synth_05_arrears_from_before_may_2005",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$365,000 due on 30 April 2005 is still owed but earns no interest and bears no surcharge.",
+      "tool": "hk_maintenance_arrears_eval",
+      "input": {
+        "mode": "arrears",
+        "calculation_date": "2005-05-31",
+        "instalments": [
+          {
+            "due_date": "2005-04-30",
+            "amount_cents": 36500000
+          }
+        ],
+        "payments": []
+      },
+      "expect": {
+        "interest_unpaid_cents": 0,
+        "maintenance_unpaid_cents": 36500000,
+        "surcharge_ceiling_cents": 0
+      }
+    },
+    {
+      "id": "cap192_synth_06_surcharge_costs_and_ordered_arrears",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$800 of interest, HK$1,000 of surcharge and HK$500 of costs come before the instalment, and HK$700 of ordered arrears after it.",
+      "tool": "hk_maintenance_arrears_eval",
+      "input": {
+        "mode": "arrears",
+        "calculation_date": "2026-04-11",
+        "instalments": [
+          {
+            "due_date": "2026-04-01",
+            "amount_cents": 36500000
+          }
+        ],
+        "payments": [
+          {
+            "paid_date": "2026-04-11",
+            "amount_cents": 36730000
+          }
+        ],
+        "court_orders": [
+          {
+            "kind": "arrears",
+            "payable_date": "2026-04-11",
+            "amount_cents": 70000
+          },
+          {
+            "kind": "costs",
+            "payable_date": "2026-04-11",
+            "amount_cents": 50000
+          },
+          {
+            "kind": "surcharge",
+            "payable_date": "2026-04-11",
+            "amount_cents": 100000
+          }
+        ]
+      },
+      "expect": {
+        "interest_unpaid_cents": 0,
+        "surcharge_unpaid_cents": 0,
+        "costs_unpaid_cents": 0,
+        "maintenance_unpaid_cents": 0,
+        "ordered_arrears_unpaid_cents": 70000,
+        "total_owed_cents": 70000
+      }
+    },
+    {
+      "id": "cap192_synth_07_over_12_months_needs_leave",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$1,000 due on 10 April 2025 had been due for more than 12 months on 11 April 2026, and HK$1,000 due a day later had not.",
+      "tool": "hk_maintenance_arrears_eval",
+      "input": {
+        "mode": "arrears",
+        "calculation_date": "2026-04-11",
+        "instalments": [
+          {
+            "due_date": "2025-04-10",
+            "amount_cents": 100000
+          },
+          {
+            "due_date": "2025-04-11",
+            "amount_cents": 100000
+          }
+        ],
+        "payments": []
+      },
+      "expect": {
+        "leave": "needed",
+        "surcharge_ceiling_cents": 100000,
+        "maintenance_unpaid_cents": 200000
+      }
+    },
+    {
+      "id": "cap192_synth_08_leave_granted_from_a_date",
+      "source_type": "clean_room_synthetic",
+      "summary": "With leave from 6 April 2026, an instalment from June 2024 earns five days of interest and one from 1 April earns ten.",
+      "tool": "hk_maintenance_arrears_eval",
+      "input": {
+        "mode": "arrears",
+        "calculation_date": "2026-04-11",
+        "instalments": [
+          {
+            "due_date": "2024-06-01",
+            "amount_cents": 36500000
+          },
+          {
+            "due_date": "2026-04-01",
+            "amount_cents": 36500000
+          }
+        ],
+        "payments": [],
+        "leave_from_date": "2026-04-06"
+      },
+      "expect": {
+        "leave": "granted",
+        "interest_unpaid_cents": 120000,
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap192_synth_09_early_payment_is_credited",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$1,000.50 paid two days early covers the instalment of HK$1,000 and leaves a credit of 50 cents.",
+      "tool": "hk_maintenance_arrears_eval",
+      "input": {
+        "mode": "arrears",
+        "calculation_date": "2026-04-11",
+        "instalments": [
+          {
+            "due_date": "2026-04-01",
+            "amount_cents": 100000
+          }
+        ],
+        "payments": [
+          {
+            "paid_date": "2026-03-30",
+            "amount_cents": 100050
+          }
+        ]
+      },
+      "expect": {
+        "total_owed_cents": 0,
+        "credit_cents": 50
+      }
+    },
+    {
+      "id": "cap192_synth_10_wages_too_low_for_the_order",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$6,000 is attached from wages of HK$6,500 less HK$1,000 of other deductions: HK$5,500 is paid over.",
+      "tool": "hk_maintenance_arrears_eval",
+      "input": {
+        "mode": "attachment",
+        "order_served_date": "2026-06-01",
+        "attached_amount_cents": 600000,
+        "income_cents": 650000,
+        "income_is_wages": true,
+        "section_32_deductions_cents": 100000
+      },
+      "expect": {
+        "pay_to_payee_cents": 550000,
+        "shortfall_cents": 50000,
+        "income_left_cents": 0,
+        "comply_from_date": "2026-06-15"
+      }
+    },
+    {
+      "id": "cap192_synth_11_statement_of_verification",
+      "source_type": "clean_room_synthetic",
+      "summary": "An order of 1 June 2026 to verify income gives the employer until 15 June.",
+      "tool": "hk_maintenance_arrears_eval",
+      "input": {
+        "mode": "deadline",
+        "event": "verification_order_made",
+        "event_date": "2026-06-01"
+      },
+      "expect": {
+        "last_date": "2026-06-15",
+        "days": 14
+      }
+    },
+    {
+      "id": "cap192_synth_12_child_turns_18",
+      "source_type": "clean_room_synthetic",
+      "summary": "A child born on 15 June 2008 and in no education or training cannot be given an order on their 18th birthday.",
+      "tool": "hk_maintenance_arrears_eval",
+      "input": {
+        "mode": "child_order",
+        "birth_date": "2008-06-15",
+        "order_date": "2026-06-15",
+        "education_or_training": false,
+        "special_circumstances": false
+      },
+      "expect": {
+        "order_possible": false,
+        "can_run_past_18": false,
+        "turns_18_on": "2026-06-15"
+      }
+    },
+    {
+      "id": "cap192_synth_13_student_over_18",
+      "source_type": "clean_room_synthetic",
+      "summary": "A student aged 19 can still be given an order.",
+      "tool": "hk_maintenance_arrears_eval",
+      "input": {
+        "mode": "child_order",
+        "birth_date": "2008-06-15",
+        "order_date": "2027-06-15",
+        "education_or_training": true,
+        "special_circumstances": false
+      },
+      "expect": {
+        "order_possible": true,
+        "can_run_past_18": true,
+        "under_18_on_order_date": false
+      }
+    }
+  ]
+}
