@@ -1816,28 +1816,24 @@
       "pillar": "employment",
       "cap": "Cap. 485 ss. 15, 18 & 43B",
       "effective": "2026-04-30",
-      "status": "unclaimed",
-      "tier": "Tier 2 · Boundary Swept",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 485 MPF 10th-Day Saturday/Holiday Rollover, s.18 5% Default Surcharge, Penalty Tiers & 6 Early-Withdrawal Gates",
       "title_zh": "第 485 章強積金供款日（10 號星期六及假期順延）、5% 拖欠附加費、扣薪未供刑事級距及 6 項提早提取門檻",
       "summary_en": "Computes 10th-day MPF remittance rollover across Saturdays/holidays, flat 5% employee surcharge vs max(HK$5k, 10%) admin penalty, deducted (HK$450k/4y) vs undeducted (HK$350k/3y) s.43B tiers, and 6 early-withdrawal gates.",
       "summary_zh": "計算每月 10 號供款日逢星期六及公眾假期順延、5% 僱員帳戶附加費與 max(HK$5,000, 10%) 罰款分拆、已扣薪未供款（45 萬／4 年）與未扣薪（35 萬／3 年）刑責及 6 項提早提取強積金條件。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
-        "lean4": "open"
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
-      ],
+      "needs_roles": [],
+      "mcp_tool": "hk_mpf_default_eval",
       "trap_en": "LLMs fail to roll Saturday 10th contribution days to Monday, conflate the 5% surcharge with MPFA's max(HK$5k, 10%) penalty, or approve <=HK$5,000 small-balance withdrawals when other MPF accounts exist.",
       "trap_zh": "大模型常忽略 10 號供款日逢星期六可順延至下一個工作日、混淆 5% 附加費與積金局行政罰款，或在成員持有其他強積金帳戶時誤批 HK$5,000 小額結餘提取。",
       "source_hint": "https://www.mpfa.org.hk/en/enforcement/enforcement-against-employers/enforcement-measures-and-penalties",
       "candidate_slugs": [
-        "hk_mpf_default_eval",
         "hk_cap485_surcharge_withdrawal_eval",
         "hk_mpf_early_withdrawal_eval"
       ]

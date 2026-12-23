@@ -995,7 +995,6 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         ('Cap. 109 Dutiable Commodities: 16 Oct 2024 Two-Tier >30% Liquor Duty (>1L Normalization), Tobacco & Passenger Gates', 187),
         ('Cap. 6 Bankruptcy & Cap. 32 Winding-Up: HK$10k 21-Day Statutory Demand, 4y/5y/8y Discharge & Clawback Windows', 188),
         ('Cap. 112 Special Corporate Regimes: QCTC 8.25%, 2024 Aircraft Leasing Reform & Dec 2026 Ship Leasing (0% / 8.25% / 15%)', 189),
-        ('Cap. 485 MPF 10th-Day Saturday/Holiday Rollover, s.18 5% Default Surcharge, Penalty Tiers & 6 Early-Withdrawal Gates', 191),
         ('Cap. 622 Part 5 Court-Free Capital Reduction & Buy-Back Out of Capital (15d SR & 5–7w Window) & s.283 5% Financial Assistance', 193),
     ):
         w6_card = _extract_card_by_title(rendered_html, wave6_open_title)
@@ -1009,7 +1008,14 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert f"Open · #{expected_w7_num}" in w7_card
         assert f">Issue #{expected_w7_num} ↗</a>" in w7_card
 
-    for issue_num in (95, 98, 99, 100, 101, 103, 104, 148, 149, 150, 151, 152, 153, 186, 190, 200, 201, 205):
+    mpf_default_card = _extract_card_by_title(
+        rendered_html,
+        "Cap. 485 MPF 10th-Day Saturday/Holiday Rollover, s.18 5% Default Surcharge, Penalty Tiers & 6 Early-Withdrawal Gates",
+    )
+    assert "Live · Tier 3" in mpf_default_card
+    assert "MCP · hk_mpf_default_eval" in mpf_default_card
+
+    for issue_num in (95, 98, 99, 100, 101, 103, 104, 148, 149, 150, 151, 152, 153, 186, 190, 191, 200, 201, 205):
         assert f"Open · #{issue_num}" not in rendered_html
 
 

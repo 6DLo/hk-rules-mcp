@@ -1,0 +1,271 @@
+{
+  "vectors": [
+    {
+      "id": "cap485_default_01_sat_10th_rollover_timely",
+      "source_type": "clean_room_synthetic",
+      "summary": "December 2025 contribution due 2026-01-10 (Saturday) rolls to Monday 2026-01-12 under Cap. 485A s. 122; remittance on 2026-01-12 incurs zero surcharge and zero penalty.",
+      "tool": "hk_mpf_default_eval",
+      "input": {
+        "contribution_period_end_date": "2025-12-31",
+        "payment_date": "2026-01-12",
+        "arrears_cents": 150000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "hk_statutes.cap485.mpf_default_withdrawal",
+        "verification_tier": "tier3_lean4_proved",
+        "raw_contribution_day": "2026-01-10",
+        "effective_contribution_day": "2026-01-12",
+        "rolled_over_days": 2,
+        "skipped_days": ["2026-01-10", "2026-01-11"],
+        "days_late": 0,
+        "is_default": false,
+        "s18_surcharge_cents": 0,
+        "admin_financial_penalty_cents": 0,
+        "criminal_tier": "none",
+        "criminal_max_fine_cents": 0,
+        "criminal_max_imprisonment_years": 0,
+        "holiday_coverage_complete": true
+      }
+    },
+    {
+      "id": "cap485_default_02_sun_10th_rollover_and_weather",
+      "source_type": "clean_room_synthetic",
+      "summary": "April 2026 contribution due 2026-05-10 (Sunday) with severe-weather warning on Monday 2026-05-11 rolls forward to Tuesday 2026-05-12.",
+      "tool": "hk_mpf_default_eval",
+      "input": {
+        "contribution_period_end_date": "2026-04-30",
+        "severe_weather_days": ["2026-05-11"],
+        "payment_date": "2026-05-12",
+        "arrears_cents": 200000
+      },
+      "expect": {
+        "ok": true,
+        "raw_contribution_day": "2026-05-10",
+        "effective_contribution_day": "2026-05-12",
+        "rolled_over_days": 2,
+        "skipped_days": ["2026-05-10", "2026-05-11"],
+        "days_late": 0,
+        "is_default": false,
+        "s18_surcharge_cents": 0,
+        "admin_financial_penalty_cents": 0
+      }
+    },
+    {
+      "id": "cap485_default_03_new_hire_60th_day_rolls_sat",
+      "source_type": "clean_room_synthetic",
+      "summary": "New employee hired 2025-11-01 reaches day 60 on 2025-12-30; first contribution is due 2026-01-10 (Saturday), rolling to Monday 2026-01-12.",
+      "tool": "hk_mpf_default_eval",
+      "input": {
+        "contribution_period_end_date": "2025-11-30",
+        "is_first_contribution": true,
+        "employment_start_date": "2025-11-01",
+        "payment_date": "2026-01-13",
+        "arrears_cents": 150000
+      },
+      "expect": {
+        "ok": true,
+        "raw_contribution_day": "2026-01-10",
+        "effective_contribution_day": "2026-01-12",
+        "rolled_over_days": 2,
+        "days_late": 1,
+        "is_default": true,
+        "s18_surcharge_cents": 7500,
+        "admin_financial_penalty_cents": 500000,
+        "criminal_tier": "undeducted_failure_to_pay",
+        "criminal_max_fine_cents": 35000000,
+        "criminal_max_imprisonment_years": 3
+      }
+    },
+    {
+      "id": "cap485_default_04_small_arrears_admin_floor",
+      "source_type": "clean_room_synthetic",
+      "summary": "Unpaid HK$1,000 arrears incurs HK$50 flat 5% employee surcharge and separate HK$5,000 MPFA administrative penalty floor (distinct from surcharge).",
+      "tool": "hk_mpf_default_eval",
+      "input": {
+        "contribution_period_end_date": "2026-01-31",
+        "arrears_cents": 100000,
+        "deducted_employee_share": false
+      },
+      "expect": {
+        "ok": true,
+        "raw_contribution_day": "2026-02-10",
+        "effective_contribution_day": "2026-02-10",
+        "rolled_over_days": 0,
+        "is_default": true,
+        "s18_surcharge_cents": 5000,
+        "admin_financial_penalty_cents": 500000,
+        "s18_surcharge_and_admin_penalty_distinct": true,
+        "criminal_tier": "undeducted_failure_to_pay",
+        "criminal_max_fine_cents": 35000000,
+        "criminal_max_imprisonment_years": 3,
+        "total_credited_to_employee_accounts_cents": 105000,
+        "total_monetary_exposure_employer_cents": 605000
+      }
+    },
+    {
+      "id": "cap485_default_05_large_arrears_deducted_120d_bill_flag",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$100,000 arrears with employee 5% deducted from wages paid 120 days late triggers HK$5,000 surcharge, HK$10,000 (10%) admin penalty, stricter HK$450k/4y s. 43B tier, and unenacted Nov 2026 Bill flag.",
+      "tool": "hk_mpf_default_eval",
+      "input": {
+        "contribution_period_end_date": "2026-01-31",
+        "payment_date": "2026-06-10",
+        "arrears_cents": 10000000,
+        "deducted_employee_share": true
+      },
+      "expect": {
+        "ok": true,
+        "effective_contribution_day": "2026-02-10",
+        "days_late": 120,
+        "is_default": true,
+        "s18_surcharge_cents": 500000,
+        "admin_financial_penalty_cents": 1000000,
+        "unenacted_two_tier_bill_flagged": true,
+        "criminal_tier": "deducted_employee_share",
+        "criminal_max_fine_cents": 45000000,
+        "criminal_max_imprisonment_years": 4,
+        "total_credited_to_employee_accounts_cents": 10500000,
+        "total_monetary_exposure_employer_cents": 11500000
+      }
+    },
+    {
+      "id": "cap485_default_06_pay_record_subsequent_and_notice",
+      "source_type": "clean_room_synthetic",
+      "summary": "Third s. 139 pay-record failure carries HK$50,000 penalty; MPFA Payment Notice dated 2026-06-01 gives 14-day objection deadline 2026-06-15.",
+      "tool": "hk_mpf_default_eval",
+      "input": {
+        "contribution_period_end_date": "2026-05-31",
+        "pay_record_issued_within_7_wd": false,
+        "prior_pay_record_breaches": 2,
+        "payment_notice_date": "2026-06-01"
+      },
+      "expect": {
+        "ok": true,
+        "is_default": false,
+        "pay_record_penalty_cents": 5000000,
+        "total_monetary_exposure_employer_cents": 5000000,
+        "payment_notice_objection_days": 14,
+        "objection_deadline_date": "2026-06-15"
+      }
+    },
+    {
+      "id": "cap485_default_07_early_retirement_age60_eligible",
+      "source_type": "clean_room_synthetic",
+      "summary": "Member aged 60 with statutory declaration of permanent cessation of all employment qualifies for early retirement under Cap. 485A s. 160.",
+      "tool": "hk_mpf_default_eval",
+      "input": {
+        "contribution_period_end_date": "2026-03-31",
+        "withdrawal_ground": "early_retirement",
+        "member_age_years": 60,
+        "ceased_all_employment_declared": true
+      },
+      "expect": {
+        "ok": true,
+        "withdrawal_ground": "early_retirement",
+        "withdrawal_eligible": true,
+        "withdrawal_disqualification_reasons": [],
+        "withdrawal_statutory_citation": "Cap. 485 s. 15(2); Cap. 485A s. 160"
+      }
+    },
+    {
+      "id": "cap485_default_08_permanent_departure_repeat_barred",
+      "source_type": "clean_room_synthetic",
+      "summary": "Second permanent-departure claim is strictly barred once in a lifetime even with fresh statutory declaration and overseas residency proof.",
+      "tool": "hk_mpf_default_eval",
+      "input": {
+        "contribution_period_end_date": "2026-03-31",
+        "withdrawal_ground": "permanent_departure",
+        "prior_permanent_departure_claimed": true,
+        "departure_statutory_declaration": true,
+        "non_hk_residency_proof": true
+      },
+      "expect": {
+        "ok": true,
+        "withdrawal_ground": "permanent_departure",
+        "withdrawal_eligible": false,
+        "withdrawal_disqualification_reasons": ["prior_permanent_departure_claimed"],
+        "withdrawal_statutory_citation": "Cap. 485 s. 15(2); Cap. 485A s. 163"
+      }
+    },
+    {
+      "id": "cap485_default_09_small_balance_other_scheme_trap",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$4,000 target balance fails the Cap. 485A s. 165 small-balance gate when the member holds even HK$0.01 in another MPF scheme.",
+      "tool": "hk_mpf_default_eval",
+      "input": {
+        "contribution_period_end_date": "2026-03-31",
+        "withdrawal_ground": "small_balance",
+        "account_balance_cents": 400000,
+        "other_schemes_balance_cents": 1,
+        "months_since_last_contribution": 12,
+        "no_intent_to_work_declared": true
+      },
+      "expect": {
+        "ok": true,
+        "withdrawal_ground": "small_balance",
+        "withdrawal_eligible": false,
+        "withdrawal_disqualification_reasons": ["other_schemes_balance_nonzero"],
+        "withdrawal_statutory_citation": "Cap. 485 s. 15(2); Cap. 485A s. 165"
+      }
+    },
+    {
+      "id": "cap485_default_10_small_balance_eligible_exact_5000",
+      "source_type": "clean_room_synthetic",
+      "summary": "Exact HK$5,000 single-scheme balance with HK$0 elsewhere, 12 months elapsed, and no-work declaration qualifies under Cap. 485A s. 165.",
+      "tool": "hk_mpf_default_eval",
+      "input": {
+        "contribution_period_end_date": "2026-03-31",
+        "withdrawal_ground": "small_balance",
+        "account_balance_cents": 500000,
+        "other_schemes_balance_cents": 0,
+        "months_since_last_contribution": 12,
+        "no_intent_to_work_declared": true
+      },
+      "expect": {
+        "ok": true,
+        "withdrawal_ground": "small_balance",
+        "withdrawal_eligible": true,
+        "withdrawal_disqualification_reasons": [],
+        "withdrawal_statutory_citation": "Cap. 485 s. 15(2); Cap. 485A s. 165"
+      }
+    },
+    {
+      "id": "cap485_default_11_terminal_illness_expired_cert",
+      "source_type": "clean_room_synthetic",
+      "summary": "Terminal illness claim with a 13-month-old medical certificate fails the 12-month validity window under Cap. 485A s. 164A.",
+      "tool": "hk_mpf_default_eval",
+      "input": {
+        "contribution_period_end_date": "2026-03-31",
+        "withdrawal_ground": "terminal_illness",
+        "terminal_illness_medical_cert": true,
+        "terminal_illness_cert_age_months": 13
+      },
+      "expect": {
+        "ok": true,
+        "withdrawal_ground": "terminal_illness",
+        "withdrawal_eligible": false,
+        "withdrawal_disqualification_reasons": ["terminal_illness_cert_expired"],
+        "withdrawal_statutory_citation": "Cap. 485 s. 15(2); Cap. 485A s. 164A"
+      }
+    },
+    {
+      "id": "cap485_default_12_death_by_personal_rep",
+      "source_type": "clean_room_synthetic",
+      "summary": "Death claim lodged by the deceased member's personal representative qualifies under Cap. 485 s. 15(4) and Cap. 485A s. 161.",
+      "tool": "hk_mpf_default_eval",
+      "input": {
+        "contribution_period_end_date": "2026-03-31",
+        "withdrawal_ground": "death",
+        "death_claim_by_personal_rep": true
+      },
+      "expect": {
+        "ok": true,
+        "withdrawal_ground": "death",
+        "withdrawal_eligible": true,
+        "withdrawal_disqualification_reasons": [],
+        "withdrawal_statutory_citation": "Cap. 485 s. 15(4); Cap. 485A s. 161"
+      }
+    }
+  ]
+}
