@@ -53,6 +53,7 @@ OPTIONAL_NON_NULL_FIELD: dict[str, str] = {
 
 # Wave 4 tools promoted to Tier 3 Lean 4 Proved; the rest are still Tier 2 Boundary Swept.
 WAVE4_IN_HORIZON_TIER: dict[str, str] = {
+    "hk_cap344_bmo_procurement_eval": "tier3_lean4_proved",
     "hk_cap619_competition_eval": "tier3_lean4_proved",
     "hk_rd_patent_box_eval": "tier3_lean4_proved",
 }
