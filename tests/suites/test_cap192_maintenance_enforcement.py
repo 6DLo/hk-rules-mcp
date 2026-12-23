@@ -444,6 +444,23 @@ def test_attachment_start() -> None:
 def test_deadlines(event, last, rule, who) -> None:
     r = run(DEADLINE, event=event)
     assert (r["last_date"], r["section"], r["who"]) == (last, f"Cap. 13A r. {rule}", who)
+    # Cap. 1 s. 71(1A)(c): closed days do not count in 7 days to do something at a court office. Rule 8(3) has 7 days too, but
+    # for notice to the payee.
+    assert ("s. 71(1A)(c)" in r["deadline_note"]) is (rule in ("5(2)(b)", "7(4)"))
+    assert ("notice to the specified payee" in r["deadline_note"]) is (rule == "7(4)")
+    assert ("payee_note" in r) is rule.startswith("8(")
+
+
+def test_what_the_payer_has_to_say() -> None:
+    assert "new income source" in run(DEADLINE, event="payer_income_increased")["action"]
+    assert "no income that can be attached" in run(DEADLINE, event="payer_left_income_source")["action"]
+
+
+def test_arrears_fixed_by_a_court_earn_no_interest() -> None:
+    order = [{"kind": "arrears", "payable_date": "2025-01-01", "amount_cents": 10_000_000}]
+    plain, ordered = run(ARREARS), run(ARREARS, court_orders=order)
+    assert ordered["interest_unpaid_cents"] == plain["interest_unpaid_cents"]
+    assert ordered["ordered_arrears_unpaid_cents"] == 10_000_000 and "earn no interest" in ordered["scope_note"]
 
 
 # --- Orders for a child (s. 10) --------------------------------------------------------------------

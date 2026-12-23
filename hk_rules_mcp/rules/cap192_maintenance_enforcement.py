@@ -41,14 +41,19 @@ DEADLINES = {
     "application_served_on_payer": (
         "payer", "file a statement of means, then serve a copy on the designated payee at once", "4(1)"),
     "payer_income_increased": (
-        "payer", "notify the payee in writing, if the amount attached is less than the maintenance ordered", "8(3)"),
+        "payer", "notify the payee in writing of the increase or the new income source, if the amount attached is less than the "
+                 "maintenance ordered", "8(3)"),
     "payer_left_income_source": (
-        "payer", "notify the court and the payee in writing and, with a new income source, apply for a new attachment order "
-                 "or say why not", "8(4) and (6)"),
+        "payer", "notify the court and the payee in writing. With a new income source, name it, and apply for a new attachment "
+                 "order or say why not. Without one, state that there is no income that can be attached", "8(4) and (6)"),
     "payer_entitled_to_new_income": (
         "payer", "notify the court and the payee in writing, and apply for a new attachment order or say why not",
         "8(5) and (6)"),
 }
+# Events with 7 days to notify the court. Days on which the court office is closed do not count (Cap. 1 s. 71(1A)(c)).
+COURT_WITHIN_7_DAYS = (
+    "verification_order_but_not_income_source", "attachment_order_received_but_not_income_source", "income_source_ceased",
+)
 
 _CENTS = {"type": "integer", "minimum": 0, "maximum": MAX_CENTS}
 _DAY = {"type": "string", "format": "date"}
@@ -114,7 +119,8 @@ _FIELDS: dict[str, dict[str, Any]] = {
     "deadline": {
         "event": {
             "type": "string", "enum": list(DEADLINES),
-            "description": "What happened in the attachment of income proceedings (Cap. 13A).",
+            "description": "What happened in the attachment of income proceedings (Cap. 13A). payer_income_increased also covers a "
+                           "new income source while the attachment order stays in force.",
         },
         "event_date": {
             **_DAY, "description": "The date it happened. For verification_order events, the date of the order, not of service.",
@@ -359,8 +365,9 @@ def _arrears(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any
         "surcharge_note": "A ceiling, not an amount due: 100% of the maintenance still unpaid, if the surcharge were paid on "
                           "calculation_date. The court may order one, on application, for repeated default without reasonable "
                           "excuse (s. 28AB). Arrears entered in court_orders and arrears needing leave are left out.",
-        "scope_note": "For orders under Cap. 192. Not covered: a reduced sum of interest (s. 28AA(8)), arrears the court remits "
-                      "(s. 12(2)), and interest on a surcharge or costs.",
+        "scope_note": "For orders under Cap. 192. Arrears entered in court_orders earn no interest, as in the HYAB scenario. Not "
+                      "covered: a reduced sum of interest (s. 28AA(8)), arrears the court remits (s. 12(2)), and interest on a "
+                      "surcharge or costs.",
     }, notes, None if own_rate else until - timedelta(days=1)
 
 
@@ -410,7 +417,16 @@ def _deadline(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, An
         "days": days,
         "last_date": (day + timedelta(days=days)).isoformat(),
         "deadline_note": "The event date is not counted. This date is not moved for holidays or severe weather, which can only "
-                         "make the deadline later (Cap. 1 s. 71). The court can also shorten a time limit (s. 28(6A)).",
+                         "make the deadline later (Cap. 1 s. 71). The court can also shorten a time limit (s. 28(6A))." + (
+                             " For notice to the court, the 7 days leave out days when the court office is closed, such as "
+                             "Saturdays, Sundays and public holidays, so its last day is always later than this date (Cap. 1 "
+                             "s. 71(1A)(c))." + (
+                                 "" if event == "verification_order_but_not_income_source" else
+                                 " That does not apply to notice to the specified payee."
+                             ) if event in COURT_WITHIN_7_DAYS else ""
+                         ),
+        **({"payee_note": "The payee means the designated payee and, if someone else, also the specified payee (r. 2)."}
+           if rule.startswith("8(") else {}),
     }, [], None
 
 
