@@ -93,6 +93,12 @@ function rejectedReceipt(tool, errorZh, error) {
   return { tool, ok: false, error, explanation: errorZh + " · " + error };
 }
 
+/** A late result with no weather dates entered assumes there was no warning on the due date. */
+function uncheckedWeatherNote(dueIso) {
+  return "未輸入天氣日期，假設 " + dueIso + " 當日沒有八號或以上風球或黑雨警告；若有，限期會順延 · " +
+    "No weather dates entered. Assumes no T8+ gale or Black Rainstorm warning on " + dueIso + ", which would extend the deadline.";
+}
+
 function invalidDateReceipt(tool, labelZh, labelEn) {
   return rejectedReceipt(
     tool,
@@ -413,6 +419,13 @@ function evalDeadlineReceipt(regime, anchorRaw, subRaw, cat, weatherCsv) {
   const weatherSet = new Set(weatherTokens);
   const anchorYear = Number(anchorIso.slice(0, 4));
   if (regime === "cap622_nar1") {
+    if (subIso < anchorIso) {
+      return rejectedReceipt(
+        "hk_deadline_penalty_eval",
+        "NAR1 不可在申報表日期之前交付",
+        "Form NAR1 cannot be delivered before the return date."
+      );
+    }
     const rawDue = addDaysIso(anchorIso, 42);
     let effDue = rawDue;
     const notes = [];
@@ -454,7 +467,7 @@ function evalDeadlineReceipt(regime, anchorRaw, subRaw, cat, weatherCsv) {
     const receipt = {
       tool: "hk_deadline_penalty_eval",
       rule_id: "cap622k.nar1.annual_return_fee",
-      verification_tier: coverageComplete ? "tier2_boundary_swept" : "tier1_official_vectors",
+      verification_tier: coverageComplete ? "tier3_lean4_proved" : "tier1_official_vectors",
       holiday_coverage_complete: coverageComplete,
       anchor_date: anchorIso,
       submission_date: subIso,
@@ -466,6 +479,7 @@ function evalDeadlineReceipt(regime, anchorRaw, subRaw, cat, weatherCsv) {
       fee_hkd: formatHkdCents(BigInt(fee)),
       rollover_trace: notes
     };
+    if (!weatherTokens.length && !receipt.is_on_time) receipt.severe_weather_note = uncheckedWeatherNote(effDue);
     if (!coverageComplete) {
       receipt.stale_weight_warning = HOLIDAY_COVERAGE_WARNING;
     }
@@ -508,6 +522,7 @@ function evalDeadlineReceipt(regime, anchorRaw, subRaw, cat, weatherCsv) {
     is_on_time: subIso <= effDue,
     rollover_trace: notes
   };
+  if (!weatherTokens.length && !receipt.is_on_time) receipt.severe_weather_note = uncheckedWeatherNote(effDue);
   if (!coverageComplete) {
     receipt.stale_weight_warning = HOLIDAY_COVERAGE_WARNING;
   }
@@ -1618,7 +1633,7 @@ function renderActiveTool(syncUrl) {
       primary = zh
         ? ((receipt.is_on_time ? "準時交付" : "逾期交付") + (receipt.fee_hkd ? "（" + receipt.fee_hkd + "）" : ""))
         : ((receipt.is_on_time ? "On Time" : "LATE") + (receipt.fee_hkd ? " (" + receipt.fee_hkd + ")" : ""));
-      const traces = receipt.rollover_trace.map(t => pickLocalizedPair(t, zh));
+      const traces = receipt.rollover_trace.concat(receipt.severe_weather_note || []).map(t => pickLocalizedPair(t, zh));
       secondary = zh
         ? ("有效到期日：" + eff + (traces.length ? " · " + traces.join(" | ") : ""))
         : ("Effective due date: " + eff + (traces.length ? " · " + traces.join(" | ") : ""));

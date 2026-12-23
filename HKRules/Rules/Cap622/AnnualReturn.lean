@@ -84,4 +84,9 @@ theorem nar1_public_fee_monotone (b1 b2 : DeliveryBand) (h : b1.rank ≤ b2.rank
     evalNar1FeeCents .publicWithShareCapital b1 ≤ evalNar1FeeCents .publicWithShareCapital b2 := by
   cases b1 <;> cases b2 <;> simp [DeliveryBand.rank, evalNar1FeeCents, hkd] at * <;> omega
 
+/-- Companies limited by guarantee pay the private-company fee for each band, so their fee is monotone too (#143). -/
+theorem nar1_guarantee_fee_monotone (b1 b2 : DeliveryBand) (h : b1.rank ≤ b2.rank) :
+    evalNar1FeeCents .companyLimitedByGuarantee b1 ≤ evalNar1FeeCents .companyLimitedByGuarantee b2 := by
+  cases b1 <;> cases b2 <;> simp [DeliveryBand.rank, evalNar1FeeCents, hkd] at * <;> omega
+
 end HKRules.Rules.Cap622.AnnualReturn

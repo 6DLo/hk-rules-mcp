@@ -497,7 +497,9 @@ private def evalStamping30dCli (anchorStr subStr holCsv weatherCsv : String) : E
         jStr "HKRules.Rules.Cap117.StampingRollover.stamping_saturday_non_holiday_does_not_roll",
         jStr "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_non_regressing_and_bounded",
         jStr "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_lands_on_unblocked_day",
-        jStr "HKRules.Rules.Cap117.StampingRollover.ird_circular_02_2024_christmas_weather_chain"
+        jStr "HKRules.Rules.Cap117.StampingRollover.ird_circular_02_2024_christmas_weather_chain",
+        jStr "HKRules.Rules.Cap117.StampingRollover.stamping_effective_due_is_first_eligible_day",
+        jStr "HKRules.Rules.Cap117.StampingRollover.stamping_on_time_antitone_in_submission"
       ])
     ])
   | none =>

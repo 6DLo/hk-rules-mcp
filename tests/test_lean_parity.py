@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
 import subprocess
@@ -299,6 +300,194 @@ def test_cap117_stamping_rollover_python_vs_lean_differential_parity() -> None:
         for k in parity_keys:
             assert py_res[k] == ln_res[k], f"Parity mismatch on {k} for ({anchor_iso}, {sub_iso}, {weather_list}): py={py_res[k]!r} vs lean={ln_res[k]!r}"
 
+    # Every execution date in 2026, stamped on the due date and on the day after in turn.
+    for n in range(365):
+        executed = dt.date(2026, 1, 1) + dt.timedelta(days=n)
+        due = engine.eval_stamping_30d(executed.isoformat(), executed.isoformat(), gazetted_holidays, [])["effective_due_date"]
+        stamped = (dt.date.fromisoformat(due) + dt.timedelta(days=n % 2)).isoformat()
+        py_res = engine.eval_stamping_30d(executed.isoformat(), stamped, gazetted_holidays, [])
+        ln_res = invoke_lean(["stamping30d", executed.isoformat(), stamped, hol_csv_full, ""])
+        assert ln_res == {k: v for k, v in py_res.items() if k != "rollover_trace"}, (executed, stamped)
+
+
+# Issue #143: every field of the `cap622_nar1` receipt that `hk-rules nar1-deadline` computes. Python alone adds
+# `rollover_trace` (1823 holiday names), `fact_provenance` and the holiday-coverage fields, and steps
+# `verification_tier` down outside the pinned holiday years (checked separately below).
+NAR1_DEADLINE_PARITY_KEYS = (
+    "ok",
+    "rule_id",
+    "regime_applied",
+    "lean_theorems",
+    "anchor_date",
+    "submission_date",
+    "raw_42d_due_date",
+    "effective_on_time_due_date",
+    "is_on_time",
+    "delay_band_index",
+    "fee_cents",
+    "fee_hkd",
+    "saturday_deadline_extends",
+)
+
+
+def test_cap622_nar1_deadline_python_vs_lean_differential_parity(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Issue #143: the Form NAR1 calendar path of `hk_deadline_penalty_eval` (42-day due date, Saturday
+    non-extension, Sunday / holiday / severe-weather rollover capped at 90 days, unrolled 3 / 6 / 9-month bands
+    and the fee) against `hk-rules nar1-deadline`, on the pinned 1823 holidays and on synthetic holiday lists."""
+    import datetime as dt
+    import random
+
+    from hk_rules_mcp import mcp_server
+
+    gazetted = mcp_server.load_holidays()
+    add_months = mcp_server.add_months_approx_calendar
+
+    def check(cat: str, anchor: dt.date, sub: dt.date, weather: list[str], holidays: dict[str, str]) -> dict[str, Any]:
+        args: dict[str, Any] = {
+            "regime": "cap622_nar1",
+            "company_category": cat,
+            "anchor_date": anchor.isoformat(),
+            "submission_date": sub.isoformat(),
+        }
+        if weather:
+            args["severe_weather_dates"] = weather
+        monkeypatch.setattr(mcp_server, "load_holidays", lambda: dict(holidays))
+        ctx = (cat, anchor.isoformat(), sub.isoformat(), weather, len(holidays))
+        lean_args = ["nar1-deadline", cat, anchor.isoformat(), sub.isoformat(), ",".join(sorted(holidays)), ",".join(weather)]
+        try:
+            py_res = mcp_server.execute_tool("hk_deadline_penalty_eval", args)
+        except ValueError as exc:
+            proc = subprocess.run([str(resolve_binary()), *lean_args], check=False, text=True, capture_output=True, timeout=10)
+            assert proc.returncode == 1, ctx
+            assert json.loads(proc.stdout) == {"ok": False, "error": str(exc)}, ctx
+            return {"error": str(exc)}
+        ln_res = invoke_lean(lean_args)
+        for k in NAR1_DEADLINE_PARITY_KEYS:
+            assert py_res[k] == ln_res[k], f"NAR1 parity mismatch on {k} for {ctx}: py={py_res[k]!r} vs lean={ln_res[k]!r}"
+        assert ln_res["verification_tier"] == "tier3_lean4_proved", ctx
+        expected_py_tier = "tier3_lean4_proved" if py_res["holiday_coverage_complete"] else "tier1_official_vectors"
+        assert py_res["verification_tier"] == expected_py_tier, ctx
+        return py_res
+
+    d = dt.date.fromisoformat
+    days = dt.timedelta
+
+    # 1. Worked cases on the pinned 1823 holidays (2025-2027), every company category.
+    worked: list[tuple[str, str, list[str], str, int]] = [
+        # (return date, delivery date, severe-weather dates, effective due date, band)
+        ("2026-05-02", "2026-06-13", [], "2026-06-13", 0),  # day 42 is a non-holiday Saturday: no extension
+        ("2026-05-02", "2026-06-15", [], "2026-06-13", 1),  # ... so the Monday delivery is late
+        ("2026-05-02", "2026-06-15", ["2026-06-13"], "2026-06-15", 0),  # unless that Saturday has severe weather
+        ("2026-11-13", "2026-12-28", [], "2026-12-28", 0),  # Christmas Day, first weekday after it, Sunday
+        ("2026-11-13", "2026-12-29", [], "2026-12-28", 1),
+        ("2026-09-25", "2026-12-25", [], "2026-11-06", 1),  # 3-month cutoff on Christmas Day itself
+        ("2026-09-25", "2026-12-28", [], "2026-11-06", 2),  # the cutoff is not rolled: HK$1,740, not HK$870
+        ("2026-11-20", "2027-01-02", [], "2027-01-02", 0),  # 2027-01-01 rolls onto a non-holiday Saturday
+        ("2026-11-20", "2027-01-04", [], "2027-01-02", 1),
+        ("2026-02-20", "2026-04-08", [], "2026-04-08", 0),  # Easter + Ching Ming 2026: five blocked days
+        ("2026-12-28", "2027-02-10", [], "2027-02-10", 0),  # Lunar New Year 2027
+        ("2025-11-30", "2026-02-28", [], "2026-01-12", 1),  # Sunday day 42; month-end clamped 3-month cutoff
+        ("2026-01-31", "2026-04-30", [], "2026-03-14", 1),  # Saturday day 42; 3-month cutoff 2026-04-30
+        ("2026-03-10", "2026-04-22", ["2026-04-21"], "2026-04-22", 0),  # severe weather on day 42
+        ("2026-03-10", "2026-06-11", ["2026-04-21", "2026-06-10"], "2026-04-22", 2),  # 3-month cutoff not moved
+        ("2026-08-31", "2026-11-30", [], "2026-10-12", 1),  # month-end clamping: 2026-11-30
+        ("2026-08-31", "2026-12-01", [], "2026-10-12", 2),
+        ("2026-08-31", "2027-02-28", [], "2026-10-12", 2),  # 2027-02-28 is a Sunday and is not rolled
+        ("2026-08-31", "2027-03-01", [], "2026-10-12", 3),
+        ("2026-08-31", "2027-05-31", [], "2026-10-12", 3),
+        ("2026-08-31", "2027-06-01", [], "2026-10-12", 4),
+        ("2027-02-28", "2027-11-28", [], "2027-04-12", 3),
+    ]
+    for cat in ("private", "guarantee", "public"):
+        for anchor_iso, sub_iso, weather, eff_iso, band in worked:
+            res = check(cat, d(anchor_iso), d(sub_iso), weather, gazetted)
+            assert (res["effective_on_time_due_date"], res["delay_band_index"]) == (eff_iso, band), (anchor_iso, sub_iso)
+
+    # 2. Synthetic holiday lists: an empty calendar, a holiday on a day-42 Saturday, and the 90-day rollover cap
+    #    (90 blocked days still resolve; a 91st consecutive blocked day is an error on both sides).
+    assert check("private", d("2026-05-03"), d("2026-06-15"), [], {})["effective_on_time_due_date"] == "2026-06-15"
+    sat_hol = check("private", d("2026-05-02"), d("2026-06-15"), [], {"2026-06-13": "Synthetic Saturday holiday"})
+    assert (sat_hol["effective_on_time_due_date"], sat_hol["is_on_time"]) == ("2026-06-15", True)
+    raw = d("2026-03-04") + days(42)  # Wednesday 2026-04-15; raw + 90 is Tuesday 2026-07-14
+    ninety = {(raw + days(k)).isoformat(): "Synthetic" for k in range(90)}
+    capped = check("public", d("2026-03-04"), d("2026-07-14"), [], ninety)
+    assert (capped["effective_on_time_due_date"], capped["delay_band_index"]) == ("2026-07-14", 0)
+    # A return delivered before its made-up date is rejected with the same message, even where the rollover would fail.
+    early = {"error": "Form NAR1 cannot be delivered before the return date (anchor_date)."}
+    for cat in ("private", "guarantee", "public"):
+        assert check(cat, d("2026-05-02"), d("2026-05-01"), [], gazetted) == early
+        assert check(cat, d("2026-05-02"), d("2026-05-02"), [], gazetted)["delay_band_index"] == 0
+    ninety_one = {**ninety, (raw + days(90)).isoformat(): "Synthetic"}
+    assert check("public", d("2026-03-04"), d("2026-07-14"), [], ninety_one) == {
+        "error": "Deadline rollover exceeded 90 days."
+    }
+    assert check("public", d("2026-03-04"), d("2026-03-03"), [], ninety_one) == early
+
+    # 3. Seeded random sweep: return dates 1900-2100 (mostly 2024-10 to 2028-03, so pinned and unpinned holiday
+    #    years both occur), day-42 targets on weekends and holidays, delivery dates at the 42-day and 3 / 6 / 9-month
+    #    boundaries, random severe-weather days, and synthetic holiday blocks up to past the 90-day cap.
+    rng = random.Random(143)
+    lo, hi = d("1900-01-01"), d("2100-12-31")
+    targets = [
+        x
+        for x in (d("2025-01-01") + days(k) for k in range(1095))
+        if x.weekday() >= 5 or x.isoformat() in gazetted
+    ]
+    bands_seen: set[int] = set()
+    errors: set[str] = set()
+    for _ in range(500):
+        cat = rng.choice(("private", "guarantee", "public"))
+        pick = rng.random()
+        if pick < 0.4:
+            anchor = rng.choice(targets) - days(42)
+        elif pick < 0.8:
+            anchor = d("2024-10-01") + days(rng.randrange(1278))
+        else:
+            anchor = lo + days(rng.randrange((hi - lo).days + 1))
+        raw = anchor + days(42)
+        holidays = gazetted
+        if rng.random() < 0.2:
+            start = raw + days(rng.choice((0, 0, -1, 2)))
+            holidays = {(start + days(k)).isoformat(): "Synthetic" for k in range(rng.choice((1, 4, 30, 89, 90, 91, 95)))}
+            holidays = {k: v for k, v in holidays.items() if k <= "2100-12-31"}
+        weather: list[str] = []
+        if rng.random() < 0.3:
+            weather = sorted({(raw + days(rng.randrange(-2, 8))).isoformat() for _ in range(rng.randint(1, 5))})
+            weather = [w for w in weather if w <= "2100-12-31"]
+        cutoffs = [add_months(anchor, n) for n in (3, 6, 9)]
+        s = rng.random()
+        if s < 0.35:
+            sub = raw + days(rng.randrange(-2, 9))
+        elif s < 0.7:
+            sub = rng.choice(cutoffs) + days(rng.choice((-1, 0, 1)))
+        else:
+            sub = anchor + days(rng.randrange(-20, 420))
+        sub = min(max(sub, lo), hi)
+        res = check(cat, anchor, sub, weather, holidays)
+        assert (res == early) is (sub < anchor)
+        if "error" in res:
+            errors.add(res["error"])
+        else:
+            bands_seen.add(res["delay_band_index"])
+    assert bands_seen == {0, 1, 2, 3, 4}
+    assert errors == {early["error"], "Deadline rollover exceeded 90 days."}
+
+    # 4. Invalid dates are rejected on both sides (Python and Lean word the errors differently).
+    for anchor_iso, sub_iso in (("2026-02-30", "2026-06-15"), ("2026-05-02", "1899-12-31"), ("2101-01-01", "2026-06-15")):
+        with pytest.raises(ValueError):
+            mcp_server.execute_tool(
+                "hk_deadline_penalty_eval",
+                {"regime": "cap622_nar1", "anchor_date": anchor_iso, "submission_date": sub_iso},
+            )
+        proc = subprocess.run(
+            [str(resolve_binary()), "nar1-deadline", "private", anchor_iso, sub_iso, "", ""],
+            check=False,
+            text=True,
+            capture_output=True,
+            timeout=10,
+        )
+        assert proc.returncode == 1 and json.loads(proc.stdout)["ok"] is False
+
 
 def test_tax_nar1_visa_python_vs_lean_differential_parity() -> None:
     for inc in (20_000_000, 60_000_000, 150_000_000, 800_000_000):
@@ -435,6 +624,10 @@ def test_lean_cli_strict_rejection_and_rfc8259_control_escaping() -> None:
         ["nar1", "bogus", "0"],
         ["nar1", "private", "5"],
         ["stamping30d", "2026-11-13", "2026-12-13", "2026-02-30", ""],
+        ["nar1-deadline", "bogus", "2026-05-02", "2026-06-15", "", ""],
+        ["nar1-deadline", "private", "2026-02-30", "2026-06-15", "", ""],
+        ["nar1-deadline", "private", "2026-05-02", "2026-06-15", "2026-12-25,bad", ""],
+        ["nar1-deadline", "private", "2026-05-02", "2026-06-15", "", "2026-6-13"],
         ["visa", "bogus", "0", "0", "0", "0"],
         ["dps", "2", "2026-12-13", "none"],
         ["dps", "1", "2026-12-13", "1000:bogus_kind:0:1"],
@@ -2653,8 +2846,8 @@ def test_claim_audit_and_scenario_compare_python_vs_lean_parity() -> None:
         ln_res = _assert_claim_audit(batch_specs)
         assert ln_res["passed_count"] == exp_passed
         assert ln_res["total_abs_drift_cents"] == exp_drift
-        # Issue #109: cap622_nar1 receipt is tier2_boundary_swept, so batch tier steps down monotonically.
-        assert ln_res["verification_tier"] == "tier2_boundary_swept"
+        # Issue #143: every benchmark receipt (the cap622_nar1 one included) is tier3, so the batch stays tier3.
+        assert ln_res["verification_tier"] == "tier3_lean4_proved"
 
     # 2. Sub-dollar whole-HKD scale=100 remainder traps, non-cent drift_units isolation, missing fields & tier monotonicity
     edge_specs = [

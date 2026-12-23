@@ -349,6 +349,15 @@ def load_holiday_coverage_years() -> frozenset[int]:
         return _HOLIDAY_COVERAGE_YEARS_CACHE
 
 
+def _note_unchecked_weather(res: dict[str, Any], raw_weather: Any, due_date: dt.date) -> None:
+    """Say that a late result assumes no warning on the due date. A warning can only extend the deadline."""
+    if raw_weather is None and not res["is_on_time"]:
+        res["severe_weather_note"] = (
+            f"Assumes no gale (No. 8 or above) or black rainstorm warning on {due_date.isoformat()}. A warning on any "
+            "part of that day extends the deadline (Cap. 1 s.71(1)(b)); list such dates in severe_weather_dates."
+        )
+
+
 def _apply_holiday_coverage_guard(
     res: dict[str, Any],
     years_checked: tuple[int, ...],
@@ -1005,7 +1014,7 @@ TOOLS: list[dict[str, Any]] = [
                 },
                 "submission_date": {
                     "type": "string",
-                    "description": "Actual or planned delivery date in YYYY-MM-DD.",
+                    "description": "Actual or planned delivery date in YYYY-MM-DD. For NAR1, not before the return date.",
                 },
                 "company_category": {
                     "type": "string",
@@ -1014,7 +1023,10 @@ TOOLS: list[dict[str, Any]] = [
                 "severe_weather_dates": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "Optional ISO dates with HKO Gale (T8+) or Black Rainstorm warnings.",
+                    "description": (
+                        "Optional ISO dates with HKO Gale (T8+) or Black Rainstorm warnings. If omitted, a late result "
+                        "states that none is assumed; pass [] if you checked and there were none."
+                    ),
                 },
             },
             "required": ["regime"],
@@ -2145,6 +2157,9 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
 
         if regime == "cap622_nar1":
             cat = _req_enum(arguments, "company_category", ("private", "guarantee", "public"), default="private")
+            if sub < anchor:
+                # The Companies Registry does not accept a return delivered before its made-up date.
+                raise ValueError("Form NAR1 cannot be delivered before the return date (anchor_date).")
             raw_due = anchor + dt.timedelta(days=42)
             eff_due = raw_due
             rollover_notes: list[str] = []
@@ -2196,15 +2211,14 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                         fact_pin_for("facts/cap622_nar1_fees.json"),
                         fact_pin_for("facts/hk_public_holidays.json"),
                     ],
-                    # Issue #109: Lean covers only the band -> fee table; the 42-day due date, Saturday /
-                    # holiday / weather rollover and 3/6/9-month band selection run in Python only.
-                    "verification_tier": "tier2_boundary_swept",
-                    "verification_scope_note": (
-                        "Fee per delivery band is Lean-proved (tier3); the 42-day due date, rollovers and "
-                        "3/6/9-month band selection are Python-only, so this receipt is tier2_boundary_swept."
-                    ),
+                    # Issue #143: the 42-day due date, Saturday / holiday / weather rollover, unrolled
+                    # 3/6/9-month band selection and fee are proved in HKRules/Rules/Cap622/Nar1Deadline.lean
+                    # and parity-tested against `hk-rules nar1-deadline` (tests/test_lean_parity.py).
+                    "verification_tier": "tier3_lean4_proved",
+                    "lean_theorems": list(engine.NAR1_DEADLINE_LEAN_THEOREMS),
                 }
             )
+            _note_unchecked_weather(res, raw_weather, eff_due)
             _apply_holiday_coverage_guard(res, (raw_due.year, eff_due.year), load_holiday_coverage_years())
             return res
 
@@ -2218,6 +2232,7 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         res["fact_provenance"] = [fact_pin_for("facts/hk_public_holidays.json")]
         raw_due = dt.date.fromisoformat(res["raw_30d_due_date"])
         eff_due = dt.date.fromisoformat(res["effective_due_date"])
+        _note_unchecked_weather(res, raw_weather, eff_due)
         _apply_holiday_coverage_guard(res, (raw_due.year, eff_due.year), load_holiday_coverage_years())
         return res
 
