@@ -1,8 +1,8 @@
 """Python-vs-Lean 4.36.0 differential parity for the Cap. 115A Sch. 2 specified scheme visa fees (#241).
 
 Compares the whole `hk_immd_scheme_fees_eval` receipt with `hk-rules immd-scheme-fees ...`, except the fields only the
-Python tool layer adds, and the message of every failed check. `_statutory_figures` works out the period and fees
-separately from Schedule 2, Parts 1 and 2, by listing the days counted.
+Python tool layer adds, and the message when a check between fields fails. `_statutory_figures` works out the period and
+fees separately from Schedule 2, Parts 1 and 2, by listing the days counted.
 """
 
 from __future__ import annotations
@@ -26,6 +26,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_immd_scheme_fees_eval"
 PYTHON_ONLY_KEYS = {"fact_provenance", "lean_theorem_kinds"}
 DAY = dt.timedelta(days=1)
+# ImmD's Table 1.
+SPECIFIED_SCHEMES = {"ttps", "gep", "asmtp", "qmas", "iang", "assg", "new_cies", "cies", "techtas", "vpas"}
 
 # CLI argument order. None means that the field is not supplied.
 DEFAULTS: dict[str, Any] = {
@@ -73,7 +75,7 @@ def _statutory_figures(case: dict[str, Any]) -> dict[str, Any]:
     submitted = dt.datetime.fromisoformat(f"{c['submission_date']}T{c['submission_time_hkt'] or '12:00'}")
     specified = (
         submitted >= dt.datetime(2025, 2, 26, 11)
-        and c["scheme"] != "other"
+        and c["scheme"] in SPECIFIED_SCHEMES
         and c["application_type"] not in ("cies_unconditional_stay", "cies_visit_visa")
     )
     approved = c["outcome"] == "approved"
@@ -88,8 +90,11 @@ def _statutory_figures(case: dict[str, Any]) -> dict[str, Any]:
             last = dt.date.fromisoformat(c["last_stay_date"])
             extension = c["application_type"] == "extension"
             start = dt.date.fromisoformat(c["original_last_stay_date"]) if extension else paid
-            # The period begins on the day after `start` and ends on `last`. Para. (c): 1 day if they are the same.
-            length = sum(1 for _ in range(start.toordinal() + 1, last.toordinal() + 1)) or 1
+            # The period begins on the day after `start` and ends on `last`.
+            length = sum(1 for _ in range(start.toordinal() + 1, last.toordinal() + 1))
+            if not extension:
+                length = max(length, 1)  # Para. (c): 1 day if paid on the last day.
+            expected["period_basis"] = "original_expiry" if extension else "payment"
         elif unit == "weeks":
             length *= 7
         if unit == "months":
@@ -159,16 +164,18 @@ def test_immd_scheme_fees_parity_every_route_at_the_commencement(lean_bin: Path)
 def test_immd_scheme_fees_parity_period_edges(lean_bin: Path) -> None:
     for unit, lengths in (("days", (1, 179, 180, 181)), ("weeks", (25, 26)), ("months", (1, 5, 6, 7, 10**15))):
         for length, kind in product(lengths, ("ordinary_visa", "single_entry_permit")):
-            _assert_parity(lean_bin, application_type=kind, fixed_unit=unit, fixed_period=length)
+            res = _assert_parity(lean_bin, application_type=kind, fixed_unit=unit, fixed_period=length)
+            assert res["ok"] is True and res["period_basis"] == "fixed"
     for start in (dt.date(2025, 3, 1), dt.date(2027, 9, 3), dt.date(2099, 11, 30)):
         for days, kind in product((0, 1, 179, 180, 181, 366), TYPES[:5]):
             case = {"application_type": kind, "last_stay_date": (start + days * DAY).isoformat()}
             paid = {"payment_date": start.isoformat()}
             if kind == "extension":
                 for extra in ({}, paid):
-                    _assert_parity(lean_bin, **case, **extra, original_last_stay_date=start.isoformat())
+                    res = _assert_parity(lean_bin, **case, **extra, original_last_stay_date=start.isoformat())
+                    assert res["ok"] is (days > 0)  # An extension must add at least a day.
             else:
-                _assert_parity(lean_bin, **case, **paid)
+                assert _assert_parity(lean_bin, **case, **paid)["ok"] is True
 
 
 def test_immd_scheme_fees_six_months_and_180_days_agree_on_the_calendar() -> None:
@@ -296,3 +303,18 @@ def test_immd_scheme_fees_lean_cli_rejects_malformed_input(lean_bin: Path, field
     args[list(DEFAULTS).index(field)] = value
     code, out = _run_lean(lean_bin, args)
     assert code == 1 and out["ok"] is False and out["error"]
+
+
+@pytest.mark.parametrize("padded", [" {}", "{} ", "\t{}\n"])
+def test_immd_scheme_fees_both_sides_reject_spaces_around_a_date(lean_bin: Path, padded: str) -> None:
+    extension = {
+        "application_type": "extension",
+        "payment_date": "2025-03-01",
+        "last_stay_date": "2025-08-29",
+        "original_last_stay_date": "2025-03-01",
+    }
+    assert _assert_parity(lean_bin, **extension)["ok"] is True
+    for field in ("submission_date", "payment_date", "last_stay_date", "original_last_stay_date"):
+        case = {**DEFAULTS, **extension}
+        res = _assert_parity(lean_bin, **{**case, field: padded.format(case[field])})
+        assert res == {"ok": False, "error": f"{field} must use YYYY-MM-DD."}

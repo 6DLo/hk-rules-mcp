@@ -14,6 +14,7 @@ RULE_ID = "immd.cap115a.specified_scheme_fees"
 LEAN_THEOREMS: tuple[str, ...] = (
     "HKRules.Rules.ImmD.SpecifiedSchemeFees.specified_scheme_application_iff_made_from_commencement",
     "HKRules.Rules.ImmD.SpecifiedSchemeFees.specified_scheme_fee_is_1300_iff_the_period_is_long",
+    "HKRules.Rules.ImmD.SpecifiedSchemeFees.fixed_period_is_used_as_stated_and_decides_the_fee",
     "HKRules.Rules.ImmD.SpecifiedSchemeFees.relevant_period_follows_schedule_2_part_1",
     "HKRules.Rules.ImmD.SpecifiedSchemeFees.six_month_line_matches_180_days_from_every_start_date",
     "HKRules.Rules.ImmD.SpecifiedSchemeFees.flat_fee_follows_the_payment_date",

@@ -10,7 +10,8 @@
   - The relevant period (Part 1) is the fixed period stated on the visa or permit; the days after the previous
     expiry for a pure extension; or the days after payment, counted as 1 day if paid on the last day of stay.
 
-  Days are differences of Hinnant day numbers (`toDayNum`). A fixed period in calendar months stays in months:
+  Days are differences of Hinnant day numbers (`toDayNum`), while the two cutoffs compare `YYYYMMDD` keys.
+  `date_keys_and_day_numbers_have_the_same_order` shows that both put real dates in the same order. A fixed period in calendar months stays in months:
   six months or more is a long period, and `six_month_line_matches_180_days_from_every_start_date` shows that
   this gives the same answer as counting days.
 
@@ -220,7 +221,7 @@ def SchemeFeeInput.relevantPeriod (inp : SchemeFeeInput) : RelevantPeriod :=
     else
       { basis := .payment, length := max 1 (daysAfter (inp.paid.getD last) last) }
 
-/-- The flat fee was paid from 8 September 2025 for an application made before that date. -/
+/-- Paid on or after 8 September 2025. -/
 def SchemeFeeInput.paidAfterRevision (inp : SchemeFeeInput) : Bool :=
   inp.paid.any fun d => decide (otherFeeRevision.toKey ≤ d.toKey)
 
@@ -364,6 +365,18 @@ private theorem accepted_facts (inp : SchemeFeeInput) (h : inp.firstError = none
     | none => simp [hA, hS, hP] at hRest
     | some d => exact ⟨d, rfl⟩
 
+private theorem fixed_facts (inp : SchemeFeeInput) (h : inp.periodError = none) (n : Nat)
+    (hN : inp.fixedPeriod = some n) :
+    (inp.kind = .ordinaryVisa ∨ inp.kind = .singleEntryPermit) ∧ 1 ≤ n ∧ ∃ u, inp.fixedUnit = some u := by
+  unfold SchemeFeeInput.periodError at h
+  simp only [hN, Option.isSome_some, Bool.true_or, ite_true, check_passes, not_or, Bool.or_eq_true] at h
+  obtain ⟨⟨⟨hKind, -⟩, -⟩, ⟨hPos, -⟩, hUnit, -⟩ := h
+  refine ⟨?_, by omega, ?_⟩
+  · cases hK : inp.kind <;> simp [hK, ApplicationType.isEntry] at hKind ⊢
+  · cases hU : inp.fixedUnit with
+    | none => simp [hU] at hUnit
+    | some u => exact ⟨u, rfl⟩
+
 private theorem period_facts (inp : SchemeFeeInput) (h : inp.periodError = none) (hFixed : inp.fixedPeriod = none) :
     ∃ last, inp.lastStay = some last ∧
       (inp.kind = .extension →
@@ -503,14 +516,66 @@ theorem flat_fee_uncertain_iff_made_before_and_paid_from_the_revision
 /-! ## The relevant period -/
 
 /--
-  Schedule 2, Part 1, when no fixed period is stated. A pure extension counts the days after the previous expiry,
-  at least 1. Anything else counts the days after payment, or 1 day if paid on the last day of stay.
+  Schedule 2, Part 1, paragraph (a)(i), from the input to the fee. Only an ordinary visa or a single-entry permit
+  can state a fixed period. It is used as it stands, with a week as seven days, and the fee for issue is HK$1,300
+  from 181 days, 26 weeks or 6 months, and HK$600 below that.
+-/
+theorem fixed_period_is_used_as_stated_and_decides_the_fee
+    (inp : SchemeFeeInput) (r : SchemeFeeReceipt) (h : evalSchemeFees inp = .ok r)
+    (hOutcome : inp.outcome = .approved) (hSpecified : r.specified = true)
+    (n : Nat) (hN : inp.fixedPeriod = some n) :
+    (inp.kind = .ordinaryVisa ∨ inp.kind = .singleEntryPermit) ∧ 1 ≤ n ∧
+      ((inp.fixedUnit = some .days ∧ r.period = some { basis := .fixed, length := n } ∧
+          r.issuanceFeePerPersonCents = (if 181 ≤ n then hkd 1300 else hkd 600)) ∨
+        (inp.fixedUnit = some .weeks ∧ r.period = some { basis := .fixed, length := 7 * n } ∧
+          r.issuanceFeePerPersonCents = (if 26 ≤ n then hkd 1300 else hkd 600)) ∨
+        (inp.fixedUnit = some .months ∧ r.period = some { basis := .fixed, length := n, inMonths := true } ∧
+          r.issuanceFeePerPersonCents = (if 6 ≤ n then hkd 1300 else hkd 600))) := by
+  obtain ⟨hOk, rfl⟩ := (eval_ok_iff inp r).mp h
+  have hS : inp.isSpecified = true := by simpa only [SchemeFeeInput.receipt] using hSpecified
+  have hA : inp.isApproved = true := by simp [SchemeFeeInput.isApproved, hOutcome]
+  obtain ⟨hKind, hPos, u, hU⟩ := fixed_facts inp ((accepted_facts inp hOk).2.1 hA hS) n hN
+  refine ⟨hKind, hPos, ?_⟩
+  simp only [SchemeFeeInput.receipt, SchemeFeeInput.issuanceFee, hA, hS, Bool.and_self, Bool.not_true,
+    Bool.false_eq_true, ite_true, ite_false]
+  cases u with
+  | days =>
+    left
+    have hR : inp.relevantPeriod = { basis := .fixed, length := n } := by
+      simp only [SchemeFeeInput.relevantPeriod, hN, hU]
+    rw [hR]
+    refine ⟨hU, rfl, ?_⟩
+    by_cases hL : 181 ≤ n
+    · simp [RelevantPeriod.isLong, shortPeriodMaxDays, longIssuanceFeeCents, hL, show 180 < n by omega]
+    · simp [RelevantPeriod.isLong, shortPeriodMaxDays, shortIssuanceFeeCents, hL, show ¬180 < n by omega]
+  | weeks =>
+    right; left
+    have hR : inp.relevantPeriod = { basis := .fixed, length := 7 * n } := by
+      simp only [SchemeFeeInput.relevantPeriod, hN, hU, Nat.mul_comm]
+    rw [hR]
+    refine ⟨hU, rfl, ?_⟩
+    by_cases hL : 26 ≤ n
+    · simp [RelevantPeriod.isLong, shortPeriodMaxDays, longIssuanceFeeCents, hL, show 180 < 7 * n by omega]
+    · simp [RelevantPeriod.isLong, shortPeriodMaxDays, shortIssuanceFeeCents, hL, show ¬180 < 7 * n by omega]
+  | months =>
+    right; right
+    have hR : inp.relevantPeriod = { basis := .fixed, length := n, inMonths := true } := by
+      simp only [SchemeFeeInput.relevantPeriod, hN, hU]
+    rw [hR]
+    refine ⟨hU, rfl, ?_⟩
+    by_cases hL : 6 ≤ n
+    · simp [RelevantPeriod.isLong, longPeriodMinMonths, longIssuanceFeeCents, hL]
+    · simp [RelevantPeriod.isLong, longPeriodMinMonths, shortIssuanceFeeCents, hL]
+
+/--
+  Schedule 2, Part 1, when no fixed period is stated. Every approved specified scheme application then has a
+  period in days. A pure extension counts the days after the previous expiry, at least 1. Anything else counts
+  the days after payment, or 1 day if paid on the last day of stay.
 -/
 theorem relevant_period_follows_schedule_2_part_1
     (inp : SchemeFeeInput) (r : SchemeFeeReceipt) (h : evalSchemeFees inp = .ok r)
-    (p : RelevantPeriod) (hP : r.period = some p) (hFixed : inp.fixedPeriod = none) :
-    p.inMonths = false ∧ 1 ≤ p.length ∧
-      ∃ last, inp.lastStay = some last ∧
+    (hOutcome : inp.outcome = .approved) (hSpecified : r.specified = true) (hFixed : inp.fixedPeriod = none) :
+    ∃ p last, r.period = some p ∧ p.inMonths = false ∧ 1 ≤ p.length ∧ inp.lastStay = some last ∧
         (inp.kind = .extension →
           p.basis = .originalExpiry ∧
             ∃ original, inp.originalLastStay = some original ∧ p.length = daysAfter original last) ∧
@@ -519,32 +584,29 @@ theorem relevant_period_follows_schedule_2_part_1
             ∃ d, inp.paid = some d ∧ (toDayNum d = toDayNum last → p.length = 1) ∧
               (toDayNum d ≠ toDayNum last → p.length = daysAfter d last)) := by
   obtain ⟨hOk, rfl⟩ := (eval_ok_iff inp r).mp h
-  simp only [SchemeFeeInput.receipt] at hP
-  split at hP
-  · rename_i hBoth
-    obtain ⟨hA, hS⟩ := Bool.and_eq_true_iff.mp hBoth
-    obtain ⟨last, hLast, hExt, hPay⟩ := period_facts inp ((accepted_facts inp hOk).2.1 hA hS) hFixed
-    cases hP
-    by_cases hK : inp.kind = .extension
-    · obtain ⟨original, hO, hLt⟩ := hExt hK
-      have hR : inp.relevantPeriod = { basis := .originalExpiry, length := daysAfter original last } := by
-        simp [SchemeFeeInput.relevantPeriod, hFixed, hLast, hK, hO]
-      rw [hR]
-      refine ⟨rfl, ?_, last, hLast, fun _ => ⟨rfl, original, hO, rfl⟩, fun hN => absurd hK hN⟩
+  have hS : inp.isSpecified = true := by simpa only [SchemeFeeInput.receipt] using hSpecified
+  have hA : inp.isApproved = true := by simp [SchemeFeeInput.isApproved, hOutcome]
+  obtain ⟨last, hLast, hExt, hPay⟩ := period_facts inp ((accepted_facts inp hOk).2.1 hA hS) hFixed
+  refine ⟨inp.relevantPeriod, last, by simp only [SchemeFeeInput.receipt, hA, hS, Bool.and_self, ite_true], ?_⟩
+  by_cases hK : inp.kind = .extension
+  · obtain ⟨original, hO, hLt⟩ := hExt hK
+    have hR : inp.relevantPeriod = { basis := .originalExpiry, length := daysAfter original last } := by
+      simp [SchemeFeeInput.relevantPeriod, hFixed, hLast, hK, hO]
+    rw [hR]
+    refine ⟨rfl, ?_, hLast, fun _ => ⟨rfl, original, hO, rfl⟩, fun hN => absurd hK hN⟩
+    simp only [daysAfter]
+    omega
+  · obtain ⟨d, hD, hLe⟩ := hPay hK
+    have hR : inp.relevantPeriod = { basis := .payment, length := max 1 (daysAfter d last) } := by
+      simp [SchemeFeeInput.relevantPeriod, hFixed, hLast, hK, hD]
+    rw [hR]
+    refine ⟨rfl, Nat.le_max_left _ _, hLast, fun hE => absurd hE hK, fun _ => ⟨rfl, d, hD, ?_, ?_⟩⟩
+    · intro hEq
       simp only [daysAfter]
       omega
-    · obtain ⟨d, hD, hLe⟩ := hPay hK
-      have hR : inp.relevantPeriod = { basis := .payment, length := max 1 (daysAfter d last) } := by
-        simp [SchemeFeeInput.relevantPeriod, hFixed, hLast, hK, hD]
-      rw [hR]
-      refine ⟨rfl, Nat.le_max_left _ _, last, hLast, fun hE => absurd hE hK, fun _ => ⟨rfl, d, hD, ?_, ?_⟩⟩
-      · intro hEq
-        simp only [daysAfter]
-        omega
-      · intro hNe
-        simp only [daysAfter]
-        omega
-  · cases hP
+    · intro hNe
+      simp only [daysAfter]
+      omega
 
 /-- Part 1, paragraph (b)(iii): the date on which a pure extension is paid for changes nothing. -/
 theorem pure_extension_ignores_the_payment_date
@@ -745,10 +807,72 @@ private theorem day_number_from_the_first (y m d : Nat) (hD : 1 ≤ d) :
   simp only [toDayNum]
   omega
 
+private theorem earlier_date_has_a_smaller_day_number (a b : YMD) (hYear : 0 < a.year)
+    (hA : ValidYMD a) (hB : ValidYMD b) (hKey : a.toKey < b.toKey) : toDayNum a < toDayNum b := by
+  rcases a with ⟨y₁, m₁, d₁⟩
+  rcases b with ⟨y₂, m₂, d₂⟩
+  obtain ⟨a1, a2, a3, a4⟩ := hA
+  obtain ⟨b1, b2, b3, b4⟩ := hB
+  dsimp only at hYear a1 a2 a3 a4 b1 b2 b3 b4
+  have hLen₁ := days_in_month_bounds y₁ a1 a2
+  have hLen₂ := days_in_month_bounds y₂ b1 b2
+  simp only [YMD.toKey] at hKey
+  rw [day_number_from_the_first y₁ m₁ d₁ a3, day_number_from_the_first y₂ m₂ d₂ b3]
+  by_cases hSame : y₁ = y₂ ∧ m₁ = m₂
+  · obtain ⟨rfl, rfl⟩ := hSame
+    omega
+  · have hMonths : 12 * y₁ + m₁ < 12 * y₂ + m₂ := by omega
+    obtain ⟨k, hK⟩ : ∃ k, 12 * y₂ + m₂ = 12 * y₁ + m₁ + 1 + k := ⟨12 * y₂ + m₂ - (12 * y₁ + m₁ + 1), by omega⟩
+    have hFirst₁ : firstAfter y₁ m₁ 0 = toDayNum { year := y₁, month := m₁, day := 1 } := by
+      have hy : yearAfter y₁ m₁ 0 = y₁ := by unfold yearAfter; omega
+      have hm : monthAfter m₁ 0 = m₁ := by unfold monthAfter; omega
+      rw [firstAfter, hy, hm]
+    have hFirst₂ : firstAfter y₁ m₁ (1 + k) = toDayNum { year := y₂, month := m₂, day := 1 } := by
+      have hy : yearAfter y₁ m₁ (1 + k) = y₂ := by unfold yearAfter; omega
+      have hm : monthAfter m₁ (1 + k) = m₂ := by unfold monthAfter; omega
+      rw [firstAfter, hy, hm]
+    have hNext := first_after_succ y₁ m₁ 0 hYear
+    have hy : yearAfter y₁ m₁ 0 = y₁ := by unfold yearAfter; omega
+    have hm : monthAfter m₁ 0 = m₁ := by unfold monthAfter; omega
+    rw [hy, hm] at hNext
+    have hMono := first_after_mono y₁ m₁ 1 k hYear
+    simp only [Nat.zero_add] at hNext
+    omega
+
 /--
-  The regulation counts days, but a visa can state its period in months. For every start date, `n` calendar months
-  (ending on the last day of the month if it is too short) are more than 180 days exactly when `n` is at least 6.
-  So the six-month line in `RelevantPeriod.isLong` never differs from counting the days.
+  The cutoffs compare `YYYYMMDD` keys and the stay periods compare day numbers. For real dates (from year 1) the two
+  always agree on which date is earlier.
+-/
+theorem date_keys_and_day_numbers_have_the_same_order
+    (a b : YMD) (hYearA : 0 < a.year) (hYearB : 0 < b.year) (hA : ValidYMD a) (hB : ValidYMD b) :
+    a.toKey < b.toKey ↔ toDayNum a < toDayNum b := by
+  refine ⟨earlier_date_has_a_smaller_day_number a b hYearA hA hB, fun h => ?_⟩
+  apply Nat.lt_of_not_le
+  intro hKey
+  rcases Nat.lt_or_eq_of_le hKey with hLt | hEq
+  · have := earlier_date_has_a_smaller_day_number b a hYearB hB hA hLt
+    omega
+  · have hSame : a = b := by
+      rcases a with ⟨y₁, m₁, d₁⟩
+      rcases b with ⟨y₂, m₂, d₂⟩
+      obtain ⟨a1, a2, a3, a4⟩ := hA
+      obtain ⟨b1, b2, b3, b4⟩ := hB
+      dsimp only at a1 a2 a3 a4 b1 b2 b3 b4
+      have hLen₁ := days_in_month_bounds y₁ a1 a2
+      have hLen₂ := days_in_month_bounds y₂ b1 b2
+      simp only [YMD.toKey] at hEq
+      have hy : y₁ = y₂ := by omega
+      have hm : m₁ = m₂ := by omega
+      have hd : d₁ = d₂ := by omega
+      rw [hy, hm, hd]
+    subst hSame
+    omega
+
+/--
+  The regulation counts days, but a visa can state its period in months. For every start date, moving `n` calendar
+  months on in one step (to the last day of the month if it is too short) is more than 180 days exactly when `n` is
+  at least 6. This is a fact about the calendar. It supports the six-month line in `RelevantPeriod.isLong`, which
+  ImmD's Table 3 also uses.
 -/
 theorem six_month_line_matches_180_days_from_every_start_date
     (start : YMD) (n : Nat) (hYear : 0 < start.year) (hValid : ValidYMD start) :
@@ -817,6 +941,7 @@ theorem day_180_and_181_family_example :
 def schemeFeeLeanTheorems : List String := [
   "HKRules.Rules.ImmD.SpecifiedSchemeFees.specified_scheme_application_iff_made_from_commencement",
   "HKRules.Rules.ImmD.SpecifiedSchemeFees.specified_scheme_fee_is_1300_iff_the_period_is_long",
+  "HKRules.Rules.ImmD.SpecifiedSchemeFees.fixed_period_is_used_as_stated_and_decides_the_fee",
   "HKRules.Rules.ImmD.SpecifiedSchemeFees.relevant_period_follows_schedule_2_part_1",
   "HKRules.Rules.ImmD.SpecifiedSchemeFees.six_month_line_matches_180_days_from_every_start_date",
   "HKRules.Rules.ImmD.SpecifiedSchemeFees.flat_fee_follows_the_payment_date",
@@ -834,9 +959,10 @@ private def parseNatStrict (label s : String) : Except String Nat :=
   | some n => .ok n
   | none => .error s!"Invalid non-negative integer for {label}: {s}"
 
+/-- `parseISO` ignores spaces around the date. The Python tool does not, so they are rejected here. -/
 private def parseIsoStrict (label s : String) : Except String YMD :=
   match parseISO s with
-  | some d => .ok d
+  | some d => if d.toISO == s then .ok d else .error s!"{label} must use YYYY-MM-DD."
   | none => .error s!"Invalid YYYY-MM-DD date for {label}: {s}"
 
 /-- `HH:MM` on the 24-hour clock, as minutes after midnight. -/
@@ -863,8 +989,9 @@ private def parseOpt {α : Type} (parse : String → Except String α) (s : Stri
 /--
   `hk-rules immd-scheme-fees <scheme> <application_type> <submission_date> <submission_time_hkt|none> <outcome>
   <dependants> <payment_date|none> <fixed_period|none> <fixed_unit|none> <last_stay_date|none>
-  <original_last_stay_date|none>`. The checks and every calculated field come from `evalSchemeFees`. Python alone
-  adds `fact_provenance`.
+  <original_last_stay_date|none>`. The checks between fields and every calculated field come from `evalSchemeFees`.
+  Every argument is read first, so with several malformed fields the CLI may name a different one from Python.
+  Python alone adds `fact_provenance` and `lean_theorem_kinds`.
 -/
 def evalSchemeFeesCli (schemeStr kindStr submittedStr timeStr outcomeStr dependantsStr paidStr periodStr unitStr
     lastStr originalStr : String) : Except String String := do

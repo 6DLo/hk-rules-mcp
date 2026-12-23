@@ -1,6 +1,8 @@
 {
   "HKRules.Rules.ImmD.SpecifiedSchemeFees.commencement_minute_example": "kernel_checked_example",
+  "HKRules.Rules.ImmD.SpecifiedSchemeFees.date_keys_and_day_numbers_have_the_same_order": "general_property",
   "HKRules.Rules.ImmD.SpecifiedSchemeFees.day_180_and_181_family_example": "kernel_checked_example",
+  "HKRules.Rules.ImmD.SpecifiedSchemeFees.fixed_period_is_used_as_stated_and_decides_the_fee": "general_property",
   "HKRules.Rules.ImmD.SpecifiedSchemeFees.flat_fee_follows_the_payment_date": "general_property",
   "HKRules.Rules.ImmD.SpecifiedSchemeFees.flat_fee_uncertain_iff_made_before_and_paid_from_the_revision": "general_property",
   "HKRules.Rules.ImmD.SpecifiedSchemeFees.later_payment_never_raises_a_specified_scheme_fee": "general_property",
