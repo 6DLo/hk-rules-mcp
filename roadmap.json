@@ -1195,7 +1195,7 @@
       "cap": "Cap. 112 Sch. 45 & Sch. 17FD",
       "effective": "2024-07-05",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 112 Sch. 45 R&D Super-Deduction (300% / 200%) & Sch. 17FD 5% Patent Box Nexus Regime",
       "title_zh": "《稅務條例》附表 45 研發開支超級扣稅（300% / 200%）及附表 17FD 5%「專利盒」關聯比率",
       "summary_en": "Computes Schedule 45 Type A (100%) vs. Type B (300% first HK$2M / 200% excess) R&D deductions, Schedule 17FD 5% Patent Box OECD nexus concessionary profits (30% uplift cap), and s.14(5) two-tier exclusion.",
@@ -1204,11 +1204,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs apply 300%/200% Type B rates to non-DLRI overseas contractors, omit the OECD R&D nexus fraction on 5% Patent Box profits, include trademarks, or stack two-tiered 8.25% rates with Sch. 17FD.",
       "trap_zh": "大模型常誤將 300%/200% 乙類扣稅套用於境外非指定外判開支、漏乘專利盒研發關聯分數、誤納商標或同時套用 8.25% 兩級制利得稅。",
       "source_hint": "https://www.ird.gov.hk/eng/tax/bus_patentbox.htm",

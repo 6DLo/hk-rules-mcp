@@ -1,4 +1,4 @@
-"""Tier 2 boundary sweeps, OECD nexus uplift cliffs, s.14(5) two-tiered exclusion tests, and HTTP 422 checks for Cap. 112 R&D & Patent Box."""
+"""Boundary sweeps, OECD nexus uplift cliffs, s.14(5) two-tiered exclusion tests, and HTTP 422 checks for Cap. 112 R&D & Patent Box."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def _iter_json_strings(node: object) -> list[str]:
 def test_cap112_rd_patent_box_synthetic_vectors() -> None:
     doc = json.loads(VECTORS_PATH.read_text(encoding="utf-8"))
     vectors = doc["vectors"]
-    assert len(vectors) == 6
+    assert len(vectors) == 7
     for vec in vectors:
         assert vec["source_type"] == "clean_room_synthetic"
         assert len(vec["summary"]) <= 200
