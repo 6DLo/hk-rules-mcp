@@ -39,8 +39,6 @@ import HKRules.Rules.IRD.BepsHkmtt2025
 import HKRules.Rules.Cap380.PwifExGratia
 import HKRules.Rules.HKMA.MortgageLtvDsr
 import HKRules.Rules.ImmD.NewCies2026
-import HKRules.Rules.Cap116.ProgressiveRates
-import HKRules.Rules.Cap615.AmloCddGates
 import HKRules.Rules.Cap91.LegalAidMeans
 
 /-!

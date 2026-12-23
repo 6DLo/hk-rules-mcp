@@ -206,8 +206,93 @@ def test_axioms_log_distinguishes_benign_error_word_from_lean_diagnostic() -> No
     assert lean_audit.check_axioms_log(benign_log, ["A.zero_error_bound"]) == []
 
     diag_log = (
-        "info: tests/Checks.lean:9:0: 'A.ok' does not depend on any axioms\n"
-        "tests/Checks.lean:10:0: error: Unknown identifier `A.missing`\n"
+        "info: .lake/build/ChecksGen.lean:9:0: 'A.ok' does not depend on any axioms\n"
+        ".lake/build/ChecksGen.lean:10:0: error: Unknown identifier `A.missing`\n"
     )
     problems = lean_audit.check_axioms_log(diag_log, ["A.ok"])
-    assert "Lean reported an error while elaborating tests/Checks.lean" in problems
+    assert "Lean reported an error while elaborating generated ChecksGen.lean" in problems
+
+
+# --- 4. Fragment loader & generated ChecksGen / HKRulesRegistry (#169) ---------------------------
+
+
+def test_load_lean_theorem_kinds_rejects_duplicates_and_invalid_kinds(tmp_path: Path) -> None:
+    import json
+
+    from server.lean_theorem_kinds import load_lean_theorem_kinds
+
+    frag_dir = tmp_path / "kinds"
+    frag_dir.mkdir()
+    (frag_dir / "a.json").write_text(json.dumps({"HKRules.Rules.A.t1": GENERAL_PROPERTY}), encoding="utf-8")
+    (frag_dir / "b.json").write_text(json.dumps({"HKRules.Rules.A.t1": KERNEL_CHECKED_EXAMPLE}), encoding="utf-8")
+    with pytest.raises(ValueError, match="Duplicate theorem kind entry"):
+        load_lean_theorem_kinds(frag_dir)
+
+    (frag_dir / "b.json").write_text(json.dumps({"HKRules.Rules.B.t2": "bogus_kind"}), encoding="utf-8")
+    with pytest.raises(ValueError, match="invalid theorem kind"):
+        load_lean_theorem_kinds(frag_dir)
+
+    (frag_dir / "b.json").write_text(json.dumps({"HKRules.Rules.B.t2": KERNEL_CHECKED_EXAMPLE}), encoding="utf-8")
+    assert load_lean_theorem_kinds(frag_dir) == {
+        "HKRules.Rules.A.t1": GENERAL_PROPERTY,
+        "HKRules.Rules.B.t2": KERNEL_CHECKED_EXAMPLE,
+    }
+
+
+def test_module_to_fragment_name_and_kind_fragment_checks(tmp_path: Path) -> None:
+    assert lean_audit.module_to_fragment_name("HKRules.Rules.Cap117.StampDuty") == "cap117_stamp_duty.json"
+    assert lean_audit.module_to_fragment_name("HKRules.Kernel.ClaimAudit") == "kernel_claim_audit.json"
+
+    mod_dir = tmp_path / "HKRules" / "Rules" / "Demo"
+    mod_dir.mkdir(parents=True)
+    src = mod_dir / "Widget.lean"
+    src.write_text(
+        "namespace HKRules.Rules.Demo.Widget\n"
+        "theorem widget_mono (n : Nat) : n ≤ n := Nat.le_refl n\n"
+        "end HKRules.Rules.Demo.Widget\n",
+        encoding="utf-8",
+    )
+    kinds_dir = tmp_path / "lean_kinds"
+    written, removed = lean_audit.write_kind_fragments(kinds_dir=kinds_dir, paths=[src], root=tmp_path)
+    assert written == ["demo_widget.json"]
+    assert removed == []
+    assert lean_audit.check_kind_fragments(kinds_dir=kinds_dir, paths=[src], root=tmp_path) == []
+
+    # Stale fragment is detected and removed on rewrite.
+    (kinds_dir / "stale_mod.json").write_text('{"HKRules.Rules.Old.t": "general_property"}\n', encoding="utf-8")
+    problems = lean_audit.check_kind_fragments(kinds_dir=kinds_dir, paths=[src], root=tmp_path)
+    assert any("stale_mod.json" in p for p in problems)
+    _, removed2 = lean_audit.write_kind_fragments(kinds_dir=kinds_dir, paths=[src], root=tmp_path)
+    assert removed2 == ["stale_mod.json"]
+
+
+def test_emit_checks_and_registry_for_drop_in_plugin_module(tmp_path: Path) -> None:
+    mod_dir = tmp_path / "HKRules" / "Rules" / "Cap999"
+    mod_dir.mkdir(parents=True)
+    plugin = mod_dir / "DropIn.lean"
+    plugin.write_text(
+        "namespace HKRules.Rules.Cap999.DropIn\n"
+        "theorem dropin_ok (n : Nat) : n = n := rfl\n"
+        "-- comment mentioning def cliCommands should be ignored\n"
+        'def cliCommands : List (String × (List String → IO UInt32)) := [\n'
+        '  ("cap999-dropin", fun _ => return 0)\n'
+        "]\n"
+        "end HKRules.Rules.Cap999.DropIn\n",
+        encoding="utf-8",
+    )
+    checks_out = tmp_path / "ChecksGen.lean"
+    reg_out = tmp_path / "HKRulesRegistry.lean"
+    lean_audit.emit_checks(out_path=checks_out, paths=[plugin], root=tmp_path)
+    lean_audit.emit_registry(out_path=reg_out, paths=[plugin], root=tmp_path)
+
+    checks_text = checks_out.read_text(encoding="utf-8")
+    assert "import HKRules.Rules.Cap999.DropIn" in checks_text
+    assert "#print axioms HKRules.Rules.Cap999.DropIn.dropin_ok" in checks_text
+
+    reg_text = reg_out.read_text(encoding="utf-8")
+    assert "import HKRules.Rules.Cap999.DropIn" in reg_text
+    assert "namespace HKRulesRegistry" in reg_text
+    assert "HKRules.Rules.Cap999.DropIn.cliCommands" in reg_text
+
+    plugins = lean_audit.discover_cli_plugins(paths=[plugin], root=tmp_path)
+    assert plugins == [("HKRules.Rules.Cap999.DropIn", "HKRules.Rules.Cap999.DropIn.cliCommands", ["cap999-dropin"])]

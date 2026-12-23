@@ -51,7 +51,28 @@ BANNED_LEAN_RE = re.compile(
 
 
 def test_lean_source_hygiene_and_reachability() -> None:
-    root_lean = (REPO_ROOT / "HKRules.lean").read_text(encoding="utf-8")
+    import tomllib
+
+    lakefile = tomllib.loads((REPO_ROOT / "lakefile.toml").read_text(encoding="utf-8"))
+    hk_lib = next((lib for lib in lakefile.get("lean_lib", []) if lib.get("name") == "HKRules"), None)
+    assert hk_lib is not None, "lakefile.toml must define [[lean_lib]] name = 'HKRules'"
+    globs = list(hk_lib.get("globs", []))
+    assert globs, "HKRules library in lakefile.toml must declare recursive globs"
+
+    def _covered_by_globs(mod_name: str) -> bool:
+        for pat in globs:
+            if pat.endswith(".+"):
+                prefix = pat[:-2] + "."
+                if mod_name.startswith(prefix):
+                    return True
+            elif pat.endswith(".*"):
+                prefix = pat[:-2]
+                if mod_name == prefix or mod_name.startswith(prefix + "."):
+                    return True
+            elif mod_name == pat:
+                return True
+        return False
+
     lean_files = sorted((REPO_ROOT / "HKRules").rglob("*.lean"))
     assert len(lean_files) >= 8
 
@@ -61,23 +82,26 @@ def test_lean_source_hygiene_and_reachability() -> None:
         assert hit is None, f"Banned unproven/float token {hit.group(0)!r} found in {lf}"
         if lf.name != "Main.lean":
             rel_mod = ".".join(lf.relative_to(REPO_ROOT).with_suffix("").parts)
-            assert f"import {rel_mod}" in root_lean, f"{rel_mod} is not imported in HKRules.lean"
+            assert _covered_by_globs(rel_mod), f"{rel_mod} is not covered by HKRules globs {globs} in lakefile.toml"
 
 
 def test_lean_checks_covers_all_referenced_theorems() -> None:
-    checks_src = (REPO_ROOT / "tests" / "Checks.lean").read_text(encoding="utf-8")
-    checked_theorems = set(
-        re.findall(r"^#print\s+axioms\s+(HKRules\.[A-Za-z0-9_.]+)", checks_src, re.MULTILINE)
-    )
-    assert len(checked_theorems) >= 30
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    import lean_audit  # noqa: E402
+
+    discovered_theorems = set(lean_audit.public_theorems())
+    assert len(discovered_theorems) >= 30
 
     referenced: set[str] = set()
-    for path in (REPO_ROOT / "HKRules" / "Main.lean", REPO_ROOT / "server" / "engine.py"):
+    ref_paths = [REPO_ROOT / "HKRules" / "Main.lean", REPO_ROOT / "server" / "engine.py"] + sorted(
+        (REPO_ROOT / "server" / "rules").glob("*.py")
+    )
+    for path in ref_paths:
         src = path.read_text(encoding="utf-8")
         referenced.update(re.findall(r'"(HKRules\.[A-Za-z0-9_.]+\.[a-z][A-Za-z0-9_]*)"', src))
 
-    missing = sorted(referenced - checked_theorems)
-    assert not missing, f"Theorems referenced in Main.lean / engine.py missing from tests/Checks.lean: {missing}"
+    missing = sorted(referenced - discovered_theorems)
+    assert not missing, f"Theorems referenced in Main.lean / engine.py / rules/*.py missing from Lean sources: {missing}"
 
 
 def test_fact_lock_sha256_integrity() -> None:

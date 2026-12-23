@@ -1,0 +1,7 @@
+{
+  "HKRules.Rules.Cap57.SeveranceLsp.cap_390k_excess_reduces_post_tranche_first": "general_property",
+  "HKRules.Rules.Cap57.SeveranceLsp.ermc_offset_strictly_isolated_to_pre_transition": "general_property",
+  "HKRules.Rules.Cap57.SeveranceLsp.sp_lsp_cash_and_mpf_conservation": "general_property",
+  "HKRules.Rules.Cap57.SeveranceLsp.sp_lsp_total_never_exceeds_390k_ceiling": "general_property",
+  "HKRules.Rules.Cap57.SeveranceLsp.tranche_wage_clamped_at_22500_hkd": "general_property"
+}

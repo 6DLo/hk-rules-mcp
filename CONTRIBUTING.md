@@ -11,7 +11,7 @@ Welcome! If you know how a Hong Kong ordinance, tax deduction, regulatory thresh
 | **1. Worked Test Vectors** | `vectors/suites/<slug>.json` (`3+` worked examples) | No | ~5 min |
 | **2. Clean-Room Fact Pin** | `facts/<slug>.json` + `SHA-256` pin in `facts/pins/<slug>.json` | No | ~10 min |
 | **3. Python Rule Plugin (`Tier 1 / 2`)** | `server/rules/<slug>.py` + `tests/suites/test_<slug>.py` (+ fact pin & vectors) | No (`--fast`) | ~15 min |
-| **4. Lean `4.36.0` Proof (`Tier 3`)** | `HKRules/Rules/.../*.lean` + `tests/Checks.lean` + `server/lean_theorem_kinds.py` + parity test | Yes | ~30 min |
+| **4. Lean `4.36.0` Proof (`Tier 3`)** | `HKRules/Rules/.../*.lean` (with `cliCommands`) + `server/lean_kinds/<module>.json` + parity test | Yes | ~30 min |
 
 ## Before You Start
 
@@ -25,7 +25,7 @@ Welcome! If you know how a Hong Kong ordinance, tax deduction, regulatory thresh
    bash scripts/check.sh --fast
    ```
    *(Seeing skipped Lean parity tests during `bash scripts/check.sh --fast` is normal — CI runs the full Lean `4.36.0` kernel automatically on your PR.)*
-3. **Merge conflicts caused by merge order**: If your PR is marked *Ready for review* and falls behind `main` only because other PRs merged first, a maintainer may merge `main` into your branch (when *Allow edits by maintainers* is enabled) to resolve purely mechanical conflicts — for example registry lines in `tests/Checks.lean`, `server/lean_theorem_kinds.py`, or `roadmap.json`. Maintainers use a merge commit (never a rebase or force-push), run the full `bash scripts/check.sh`, and comment on the PR right away, so please `git pull` before pushing again. Draft PRs and conflicts that touch your logic are always left to you.
+3. **Merge conflicts caused by merge order**: If your PR is marked *Ready for review* and falls behind `main` only because other PRs merged first, a maintainer may merge `main` into your branch (when *Allow edits by maintainers* is enabled) to resolve purely mechanical conflicts — for example entries in `roadmap.json`. New Lean 4 proof modules use drop-in Lake globs, auto-generated `.lake/build/ChecksGen.lean` / `HKRulesRegistry.lean`, and per-module `server/lean_kinds/<module>.json` fragments so parallel proof PRs do not collide. Maintainers use a merge commit (never a rebase or force-push), run the full `bash scripts/check.sh`, and comment on the PR right away, so please `git pull` before pushing again. Draft PRs and conflicts that touch your logic are always left to you.
 
 ## 10-Minute Python Plugin Quickstart (4 Conflict-Free Files)
 
@@ -143,7 +143,7 @@ def test_example_http_422_guards() -> None:
 2. **Exact Statutory Rounding & Cap Scope**: Match the ordinance's exact rounding (e.g., Cap. 117 rounds **up** to `HK$1`, whereas percentage levies may truncate or round half-up) and check per-person caps (`sum(min(x, cap) ...)`, e.g., VHIS) vs. shared pooled caps (`min(a + b, cap)`, e.g., `QDAP + TVC` `HK$60,000`).
 3. **Never Overwrite Historical Regimes**: Route statutory amendments explicitly by `YYYY-MM-DD` effective dates (`2024-10-01` DPS, `2025-05-01` MPF offset, `2026-01-18` `"468"`, `2026-02-26` Stamp Duty).
 4. **Strict Validation & Array Bounds**: Never use raw `int()`, `bool()`, or `str()` on JSON inputs (`isinstance(True, int)` is `True` in Python). Use `req_*` in plugins (`_req_*` only when editing core tools in `server/mcp_server.py`), cap every array (`maxItems` + `len(items) <= MAX_*`), and never `import subprocess` in `server/`.
-5. **Honest `verification_tier` & Tier 3 Lean `4.36.0` Parity**: Report `"tier1_official_vectors"` or `"tier2_boundary_swept"` unless every active parameter path is proved in pure Lean `4.36.0` (zero `Mathlib`, zero `sorry` / `admit` / `axiom` / `native_decide` / `Float`), audited via `#print axioms` in `tests/Checks.lean`, classified in `server/lean_theorem_kinds.py` via `python3 scripts/lean_audit.py --write-kinds`, wired in `HKRules/Main.lean`, and parity-tested in `tests/suites/test_<slug>_lean_parity.py` (or `tests/test_lean_parity.py` for core rules) via `bash scripts/check.sh`. Step `verification_tier` down dynamically whenever unproved optional parameters are active.
+5. **Honest `verification_tier` & Tier 3 Lean `4.36.0` Parity**: Report `"tier1_official_vectors"` or `"tier2_boundary_swept"` unless every active parameter path is proved in pure Lean `4.36.0` (zero `Mathlib`, zero `sorry` / `admit` / `axiom` / `native_decide` / `Float`), auto-discovered via `lakefile.toml` globs and audited via `.lake/build/ChecksGen.lean`, classified in its own `server/lean_kinds/<module>.json` fragment via `python3 scripts/lean_audit.py --write-kinds`, exporting `def cliCommands` (auto-registered in `HKRulesRegistry`), and parity-tested in `tests/suites/test_<slug>_lean_parity.py` (or `tests/test_lean_parity.py` for core rules) via `bash scripts/check.sh`. Step `verification_tier` down dynamically whenever unproved optional parameters are active.
 
 *(Feature PRs never need manual `docs/` edits — `scripts/check.sh` runs `python3 scripts/emit_pages.py --check` in memory, and `.github/workflows/deploy-pages.yml` deploys GitHub Pages automatically after merge to `main`.)*
 
