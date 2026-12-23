@@ -400,20 +400,18 @@
       "cap": "Cap. 622 / 117",
       "effective": "2026",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4",
       "title_en": "NAR1 & 1823 Holiday Rollovers",
       "title_zh": "第 622 章 NAR1 限期與 1823 公眾假期順延",
-      "summary_en": "Calculates 42-day NAR1 deadlines (Saturday non-extension trap, 5 escalating fee tiers) and Cap. 117 30-day stamping limits across 51 1823 holidays.",
-      "summary_zh": "計算 NAR1 42 日限期（星期六不順延陷阱及五級遞增費用）及第 117 章 30 日打釐印期限，並按 51 個 1823 憲報假期順延。",
+      "summary_en": "Calculates 42-day NAR1 deadlines (Saturday non-extension trap, Sunday / holiday / severe-weather rollover, unrolled 3/6/9-month bands, 5 escalating fee tiers) and Cap. 117 30-day stamping limits across 51 1823 holidays, all proved in Lean 4.",
+      "summary_zh": "計算 NAR1 42 日限期（星期六不順延陷阱、星期日／假期／惡劣天氣順延、不順延的 3／6／9 個月界線及五級遞增費用）及第 117 章 30 日打釐印期限，並按 51 個 1823 憲報假期順延，全部以 Lean 4 證明。",
       "stages": {
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "ref_id": "ref-deadline",
       "tool": "deadline"
     },
@@ -1137,7 +1135,7 @@
       "cap": "SFC Takeovers Code r. 26.1",
       "effective": "2001-10-19",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "SFC Takeovers Code Rule 26.1 Mandatory General Offer (30% Trigger & 2% 12-Month Creeper)",
       "title_zh": "證監會《收購守則》規則 26.1 強制全面要約（30% 觸發點及 12 個月 2% 自由增購率）",
       "summary_en": "Evaluates 30% concert-party voting-rights mandatory offer triggers, 30%–50% trailing 12-month lowest-percentage + 2% creeper ceilings, Note 11 disposal resets, and >50% unconditional control.",
@@ -1146,11 +1144,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs measure the 2% 12-month creeper from current or year-start holdings instead of the trailing 12-month lowest concert-party voting percentage or misclassify 1-share crossings via floats.",
       "trap_zh": "大模型常以現有或年初持股而非過去 12 個月最低一致行動持股計算 2% 自由增購率，或因浮點誤差誤判單股跨越門檻。",
       "source_hint": "https://www.sfc.hk/en/Regulatory-functions/Corporates/Takeovers-and-mergers",
@@ -1166,7 +1162,7 @@
       "cap": "Cap. 571 Pt. XV",
       "effective": "2003-04-01",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 571 Part XV Disclosure of Interests (5% Threshold, Whole-Pct Crossing & 1% Short Position)",
       "title_zh": "第 571 章第 XV 部權益披露（5% 大股東門檻、整數百分點跨越及 1% 淡倉申報）",
       "summary_en": "Evaluates 5% substantial-shareholder acquisition/cessation, truncated whole-percentage band crossings, non-netted 1% short-position gates, director Form 3A rules, and 3-business-day deadlines.",
@@ -1175,11 +1171,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs net long and short positions, round percentages instead of truncating to whole integer bands (5.1% to 5.9% needs no filing), or count calendar days instead of 3 HK business days.",
       "trap_zh": "大模型常誤將好倉與淡倉對銷、四捨五入而非截斷整數百分點（5.1% 升至 5.9% 無須申報），或以日曆日代替 3 個香港營業日。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap571",
@@ -1277,7 +1271,7 @@
       "cap": "Cap. 344",
       "effective": "2025-07-13",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 344 Building Management (13 Jul 2025) High-Value Tender, HK$30k/Flat Works & In-Person Quorum Gates",
       "title_zh": "第 344 章《建築物管理條例》（2025 年 7 月新制）高價值採購招標、每戶 3 萬大型維修及親身投票門檻",
       "summary_en": "Routes pre/post-2025-07-13 OC procurement across 3-year average expenditure reference amounts, Type 1 (>HK$200k) / Type 2 (>20%) tenders, >HK$30k/flat works with min(5%, 100) in-person voting, and >HK$500k audit gates.",
@@ -1286,11 +1280,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs apply the pre-2025-07-13 single-year budget rule instead of the 3-year average expenditure reference amount, miss the >HK$30,000/flat Large-Scale Maintenance category, or count proxies toward min(5%, 100) in-person votes.",
       "trap_zh": "大模型常沿用 2025-07-13 前單一年度預算規則而非 3 年平均開支參考金額、漏判每戶逾 HK$3 萬大型維修類別，或誤將授權票計入親身投票最低門檻。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap344",
@@ -1926,7 +1918,7 @@
       "cap": "Cap. 115A Sch. 2",
       "effective": "2025-02-26",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 115A Specified Talent & Capital Scheme Two-Tier Visa Fees (26 Feb 2025 HK$600 App + HK$600 / HK$1,300 180-Day Cliff)",
       "title_zh": "第 115A 章指定人才及資本入境計劃雙層簽證費新制（2025 年 2 月 HK$600 申請費及 180 日 HK$600／HK$1,300 簽發費）",
       "summary_en": "Routes 26 Feb 2025 11:00 a.m. commencement across 10 Specified Schemes, non-refundable HK$600 per-person application fees, HK$600 (<=180d) vs HK$1,300 (>180d / >=6m) issuance tiers, and 4 Table 3 relevant-period formulas.",
@@ -1935,11 +1927,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs quote the legacy flat HK$230 fee, subtract payment date instead of prior expiry date on pure extensions of stay, or apply Specified Scheme fees to New CIES unconditional-stay filings.",
       "trap_zh": "大模型常沿用舊制劃一 HK$230 簽證費、在純延長逗留期限時誤減繳費日而非原逗留期屆滿日，或誤對新資本投資者無條件限制逗留申請收費。",
       "source_hint": "https://www.immd.gov.hk/eng/specifiedschemes.html",

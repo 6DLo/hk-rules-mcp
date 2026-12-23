@@ -1,0 +1,17 @@
+{
+  "HKRules.Rules.ImmD.SpecifiedSchemeFees.commencement_minute_example": "kernel_checked_example",
+  "HKRules.Rules.ImmD.SpecifiedSchemeFees.date_keys_and_day_numbers_have_the_same_order": "general_property",
+  "HKRules.Rules.ImmD.SpecifiedSchemeFees.day_180_and_181_family_example": "kernel_checked_example",
+  "HKRules.Rules.ImmD.SpecifiedSchemeFees.fixed_period_is_used_as_stated_and_decides_the_fee": "general_property",
+  "HKRules.Rules.ImmD.SpecifiedSchemeFees.flat_fee_follows_the_payment_date": "general_property",
+  "HKRules.Rules.ImmD.SpecifiedSchemeFees.flat_fee_uncertain_iff_made_before_and_paid_from_the_revision": "general_property",
+  "HKRules.Rules.ImmD.SpecifiedSchemeFees.later_payment_never_raises_a_specified_scheme_fee": "general_property",
+  "HKRules.Rules.ImmD.SpecifiedSchemeFees.longer_stay_never_lowers_the_total": "general_property",
+  "HKRules.Rules.ImmD.SpecifiedSchemeFees.pure_extension_ignores_the_payment_date": "general_property",
+  "HKRules.Rules.ImmD.SpecifiedSchemeFees.relevant_period_follows_schedule_2_part_1": "general_property",
+  "HKRules.Rules.ImmD.SpecifiedSchemeFees.six_month_line_matches_180_days_from_every_start_date": "general_property",
+  "HKRules.Rules.ImmD.SpecifiedSchemeFees.specified_scheme_application_iff_made_from_commencement": "general_property",
+  "HKRules.Rules.ImmD.SpecifiedSchemeFees.specified_scheme_fee_is_1300_iff_the_period_is_long": "general_property",
+  "HKRules.Rules.ImmD.SpecifiedSchemeFees.total_is_the_same_fees_for_each_applicant": "general_property",
+  "HKRules.Rules.ImmD.SpecifiedSchemeFees.unsuccessful_application_pays_only_the_application_fee": "general_property"
+}

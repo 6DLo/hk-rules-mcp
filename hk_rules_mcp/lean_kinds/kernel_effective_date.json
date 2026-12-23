@@ -1,3 +1,9 @@
 {
-  "HKRules.Kernel.EffectiveDate.cutoff_order_2025_2026": "kernel_checked_example"
+  "HKRules.Kernel.EffectiveDate.applyBatchScheduleCoverage_tier1_if_any_outside": "general_property",
+  "HKRules.Kernel.EffectiveDate.cutoff_order_2025_2026": "kernel_checked_example",
+  "HKRules.Kernel.EffectiveDate.stepDownIfPast_monotone_before_start": "general_property",
+  "HKRules.Kernel.EffectiveDate.stepDownIfPast_monotone_past_end": "general_property",
+  "HKRules.Kernel.EffectiveDate.stepDownIfPast_never_upgrades": "general_property",
+  "HKRules.Kernel.EffectiveDate.stepDownIfPast_preserves_in_coverage": "general_property",
+  "HKRules.Kernel.EffectiveDate.stepDownIfPast_tier1_when_outside_coverage": "general_property"
 }

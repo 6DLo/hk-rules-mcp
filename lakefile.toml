@@ -4,7 +4,7 @@ defaultTargets = ["HKRules", "HKRulesRegistry", "hk-rules"]
 
 [[lean_lib]]
 name = "HKRules"
-globs = ["HKRules", "HKRules.Kernel.+", "HKRules.Rules.+"]
+globs = ["HKRules", "HKRules.Kernel.+", "HKRules.Rules.+", "HKRules.Invariants.+"]
 
 [[lean_lib]]
 name = "HKRulesRegistry"

@@ -41,6 +41,7 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "corridor_dta_wht_bo.json": ("2027-03-31", "annual_review"),
     "ha_income_asset_limits.json": ("2027-03-31", "annual_review"),
     "cap57_leave_smw.json": ("2027-04-30", "annual_review"),
+    "cap91_legal_aid_means.json": ("2027-12-03", "annual_review"),
     "immd_eligible_universities.json": ("2026-12-31", "annual_review"),
     "sfc_takeovers_r26.json": ("2027-03-31", "annual_review"),
 }
@@ -163,6 +164,16 @@ def _corridor_dta(date_iso: str) -> dict[str, Any]:
     }
 
 
+def _cap91(date_iso: str) -> dict[str, Any]:
+    return {
+        "application_date": date_iso,
+        "applicant_age": 40,
+        "forum": "district_court",
+        "applicant_monthly_disposable_income_cents": 1_500_000,
+        "applicant_disposable_capital_excl_primary_home_cents": 10_000_000,
+    }
+
+
 def _sfc_r26(date_iso: str) -> dict[str, Any]:
     return {
         "transaction_date": date_iso,
@@ -235,6 +246,13 @@ BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
         ("lowest_total_corridor_tax_cents", "tax_advantage_between_routes_cents", "lowest_source_wht_routes"),
     ),
     (
+        "hk_legal_aid_means_eval",
+        _cap91,
+        "2027-12-03",
+        "2027-12-04",
+        ("olas_limit_cents", "slas_limit_cents", "assessed_financial_resources_cents", "eligible_scheme"),
+    ),
+    (
         "hk_sfc_takeovers_r26_eval",
         _sfc_r26,
         "2027-03-31",
@@ -264,6 +282,7 @@ LAST_SCHEDULE_ROW: dict[str, tuple[str | None, str]] = {
     "cap116_rates.json": ("quarterly_concessions", "start_date"),
     "ha_income_asset_limits.json": (None, "effective_date"),
     "cap57_leave_smw.json": ("smw_and_recording_cap_periods", "start_date"),
+    "cap91_legal_aid_means.json": ("schedules", "effective_from"),
     "immd_eligible_universities.json": (None, "delisted_effective_date"),
 }
 
@@ -290,8 +309,11 @@ def _last_schedule_row_end(doc: dict[str, Any], rows_key: str | None, start_key:
         row = doc
     else:
         rows = doc[rows_key]
-        row = max(rows, key=lambda r: r[start_key])
-        assert row is rows[-1], f"{rows_key} must list its latest row last"
+        if isinstance(rows, dict):
+            row = max(rows.values(), key=lambda r: r[start_key])
+        else:
+            row = max(rows, key=lambda r: r[start_key])
+            assert row is rows[-1], f"{rows_key} must list its latest row last"
     end = row.get("end_date")
     if end is not None:
         return dt.date.fromisoformat(end).isoformat()
@@ -592,6 +614,42 @@ def test_compare_and_audit_draft_surface_nested_coverage_gaps() -> None:
         },
     )
     assert "schedule_coverage_complete" not in no_dated
+
+
+def test_compare_and_audit_draft_surface_cap91_coverage_gap() -> None:
+    args = _cap91("2027-12-04")
+    direct = execute_tool("hk_legal_aid_means_eval", args)
+    compare = execute_tool(
+        "hk_rules_compare",
+        {
+            "scenarios": [
+                {"label": "gap", "rule_id": "hk_legal_aid_means_eval", "arguments": args},
+                {"label": "stamp", "rule_id": "hk_stamp_duty_eval", "arguments": _stamp(300_000_000)},
+            ]
+        },
+    )
+    assert compare["verification_tier"] == TIER1
+    assert compare["schedule_coverage_complete"] is False
+    assert compare["schedule_coverage_warning"].startswith("2027-12-04 is after 2027-12-03")
+
+    audit = execute_tool(
+        "hk_rules_audit_draft",
+        {
+            "claims": [
+                {
+                    "claim_id": "cap91-gap",
+                    "rule_id": "hk_legal_aid_means_eval",
+                    "arguments": args,
+                    "asserted_field": "assessed_financial_resources_cents",
+                    "claimed_value": direct["assessed_financial_resources_cents"],
+                },
+            ]
+        },
+    )
+    assert audit["all_passed"] is True
+    assert audit["verification_tier"] == TIER1
+    assert audit["schedule_coverage_complete"] is False
+    assert audit["schedule_coverage_warning"].startswith("2027-12-04 is after 2027-12-03")
 
 
 @pytest.mark.parametrize(

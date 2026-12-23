@@ -1,0 +1,10 @@
+{
+  "HKRules.Rules.Cap344.BmoProcurement.exceeds_20pct_reference_exact_and_mono": "general_property",
+  "HKRules.Rules.Cap344.BmoProcurement.gm_resolution_and_voting_gates_exact": "general_property",
+  "HKRules.Rules.Cap344.BmoProcurement.in_person_floor_proxy_invariant_and_capped_at_100": "general_property",
+  "HKRules.Rules.Cap344.BmoProcurement.lsmp_monotone_in_amount_and_antitone_in_flats": "general_property",
+  "HKRules.Rules.Cap344.BmoProcurement.lsmp_threshold_boundary_and_subject_exclusion": "general_property",
+  "HKRules.Rules.Cap344.BmoProcurement.regime_routing_at_2025_07_13": "general_property",
+  "HKRules.Rules.Cap344.BmoProcurement.s27_cpa_audit_gate_routing": "general_property",
+  "HKRules.Rules.Cap344.BmoProcurement.tender_band_classification_and_monotonicity": "general_property"
+}

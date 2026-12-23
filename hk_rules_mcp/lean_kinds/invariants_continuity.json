@@ -1,0 +1,9 @@
+{
+  "HKRules.Invariants.Continuity.scale1Part2_bounded_drop_1hkd": "general_property",
+  "HKRules.Invariants.Continuity.scale1Part2_lipschitz_20pct": "general_property",
+  "HKRules.Invariants.Continuity.scale1Part2_one_cent_jump_le_hk1": "general_property",
+  "HKRules.Invariants.Continuity.scale2Post2026_lipschitz_30pct": "general_property",
+  "HKRules.Invariants.Continuity.scale2Post2026_one_cent_step_le_hk1": "general_property",
+  "HKRules.Invariants.Continuity.scale3Post2026_lipschitz_20pct": "general_property",
+  "HKRules.Invariants.Continuity.scale3Post2026_one_cent_step_le_hk1": "general_property"
+}

@@ -17,7 +17,17 @@ from hk_rules_mcp.rules import (
 PACK = "statutes"
 FACT_FILE = "facts/cap344_bmo_procurement.json"
 RULE_ID = "had.cap344.bmo_2025_procurement_and_quorum"
-VERIFICATION_TIER = "tier2_boundary_swept"
+VERIFICATION_TIER = "tier3_lean4_proved"
+LEAN_THEOREMS = (
+    "HKRules.Rules.Cap344.BmoProcurement.regime_routing_at_2025_07_13",
+    "HKRules.Rules.Cap344.BmoProcurement.exceeds_20pct_reference_exact_and_mono",
+    "HKRules.Rules.Cap344.BmoProcurement.tender_band_classification_and_monotonicity",
+    "HKRules.Rules.Cap344.BmoProcurement.lsmp_threshold_boundary_and_subject_exclusion",
+    "HKRules.Rules.Cap344.BmoProcurement.lsmp_monotone_in_amount_and_antitone_in_flats",
+    "HKRules.Rules.Cap344.BmoProcurement.in_person_floor_proxy_invariant_and_capped_at_100",
+    "HKRules.Rules.Cap344.BmoProcurement.gm_resolution_and_voting_gates_exact",
+    "HKRules.Rules.Cap344.BmoProcurement.s27_cpa_audit_gate_routing",
+)
 STATUTORY_CUTOFFS = {
     "cap344_bmo_2024_amendment_commencement": "2025-07-13",
 }
@@ -350,6 +360,7 @@ def eval_cap344_bmo_procurement(
         ),
         "audit_basis_cents": audit_basis_cents,
         "mandatory_cpa_audit_required": mandatory_cpa_audit_required,
+        "lean_theorems": list(LEAN_THEOREMS),
         "fact_provenance": [fact_pin_for(FACT_FILE)],
     }
     return apply_schedule_coverage_guard(
