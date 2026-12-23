@@ -6,6 +6,8 @@
   "secondary_url": "https://www.lad.gov.hk/eng/wnew/highlights_2026.html",
   "contribution_table_url": "https://www.lad.gov.hk/eng/documents/wnew/FinInfoSheet_e.pdf",
   "retrieved_date": "2026-12-18",
+  "covered_until": "2027-12-03",
+  "coverage_kind": "annual_review",
   "minimum_supported_application_date": "2026-03-27",
   "upgrade_effective_date": "2026-12-04",
   "elder_disregard_min_age": 60,

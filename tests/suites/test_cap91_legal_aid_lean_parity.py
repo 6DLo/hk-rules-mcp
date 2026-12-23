@@ -1,7 +1,7 @@
 """Python-vs-Lean 4.36.0 differential parity for the Cap. 91 / 91B legal aid means test (#147).
 
 Compares the whole `hk_legal_aid_means_eval` output (every field except the Python-only
-`fact_provenance` and `lean_theorem_kinds`) with `hk-rules legal-aid ...`.
+`fact_provenance`, `lean_theorem_kinds`, and `schedule_*` coverage fields, #166) with `hk-rules legal-aid ...`.
 """
 
 from __future__ import annotations
@@ -22,7 +22,14 @@ from hk_rules_mcp.rules.cap91_legal_aid_means import FORUMS, LEAN_THEOREMS, MAX_
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 TOOL = "hk_legal_aid_means_eval"
-PYTHON_ONLY_KEYS = {"fact_provenance", "lean_theorem_kinds"}
+PYTHON_ONLY_KEYS = {
+    "fact_provenance",
+    "lean_theorem_kinds",
+    "schedule_covered_until",
+    "schedule_coverage_complete",
+    "schedule_coverage_warning",
+}
+COVERED_UNTIL = "2027-12-03"
 
 # CLI argument order, with the value used when a case does not set the field.
 DEFAULTS: dict[str, Any] = {
@@ -82,10 +89,20 @@ def _cli_args(case: dict[str, Any]) -> list[str]:
 
 
 def _assert_parity(binary: Path, **case: Any) -> dict[str, Any]:
-    py = execute_tool(TOOL, {**DEFAULTS, **case})
+    merged = {**DEFAULTS, **case}
+    py = execute_tool(TOOL, merged)
     code, lean = _run_lean(binary, _cli_args(case))
     assert code == 0, (case, lean)
-    assert lean == {k: v for k, v in py.items() if k not in PYTHON_ONLY_KEYS}, case
+    # The coverage guard runs in the Python tool layer. Past `covered_until` it lowers the tier, and that is the
+    # only modelled field allowed to differ from Lean: every amount and regime field must still match.
+    covered = merged["application_date"] <= COVERED_UNTIL
+    assert py["schedule_covered_until"] == COVERED_UNTIL
+    assert py["schedule_coverage_complete"] is covered
+    assert ("schedule_coverage_warning" in py) is (not covered)
+    assert py["verification_tier"] == ("tier3_lean4_proved" if covered else "tier1_official_vectors")
+    expected = {k: v for k, v in py.items() if k not in PYTHON_ONLY_KEYS}
+    expected["verification_tier"] = "tier3_lean4_proved"
+    assert lean == expected, case
     return py
 
 

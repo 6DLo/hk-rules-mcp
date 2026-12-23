@@ -5,7 +5,15 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
-from hk_rules_mcp.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_int, req_iso_date
+from hk_rules_mcp.rules import (
+    apply_schedule_coverage_guard,
+    fact_pin_for,
+    load_fact_json,
+    req_bool,
+    req_enum,
+    req_int,
+    req_iso_date,
+)
 
 PACK = "statutes"
 FACT_FILE = "facts/cap91_legal_aid_means.json"
@@ -384,7 +392,7 @@ def handle_hk_legal_aid_means_eval(arguments: dict[str, Any]) -> dict[str, Any]:
         min_val=0,
         max_val=MAX_CAPITAL_BOUND,
     )
-    return eval_legal_aid_means(
+    res = eval_legal_aid_means(
         application_date=app_date.isoformat(),
         applicant_age=applicant_age,
         forum=forum,
@@ -398,6 +406,12 @@ def handle_hk_legal_aid_means_eval(arguments: dict[str, Any]) -> dict[str, Any]:
         living_separate_and_apart=living_separate_and_apart,
         spouse_monthly_disposable_income_cents=spouse_monthly_disposable_income_cents,
         spouse_disposable_capital_excl_primary_home_cents=spouse_disposable_capital_excl_primary_home_cents,
+    )
+    return apply_schedule_coverage_guard(
+        res,
+        fact_file=FACT_FILE,
+        governing_date=app_date.isoformat(),
+        schedule_label="Cap. 91/91B legal aid financial eligibility limits",
     )
 
 
