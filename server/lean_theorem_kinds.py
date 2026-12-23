@@ -16,9 +16,12 @@ def load_lean_theorem_kinds(kinds_dir: Path | None = None) -> dict[str, str]:
     target = DEFAULT_KINDS_DIR if kinds_dir is None else kinds_dir
     if not target.is_dir():
         raise FileNotFoundError(f"Lean theorem-kind fragments directory not found: {target}")
+    frags = sorted(target.glob("*.json"))
+    if not frags:
+        raise ValueError(f"No Lean theorem-kind fragment (*.json) files found in {target}")
     merged: dict[str, str] = {}
     seen_in: dict[str, str] = {}
-    for frag in sorted(target.glob("*.json")):
+    for frag in frags:
         data = json.loads(frag.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             raise ValueError(f"{frag.name}: expected JSON object mapping theorem name to kind")
@@ -36,6 +39,8 @@ def load_lean_theorem_kinds(kinds_dir: Path | None = None) -> dict[str, str]:
                 )
             merged[name] = kind
             seen_in[name] = frag.name
+    if not merged:
+        raise ValueError(f"Lean theorem-kind fragments in {target} contain no theorem entries")
     return dict(sorted(merged.items()))
 
 

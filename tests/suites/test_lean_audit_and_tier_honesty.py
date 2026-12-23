@@ -183,9 +183,9 @@ def test_mutual_and_partial_end_namespace_stack(tmp_path: Path) -> None:
 
 def test_axioms_log_allowlist_and_coverage() -> None:
     log = (
-        "info: tests/Checks.lean:9:0: 'A.ok' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n"
-        "info: tests/Checks.lean:10:0: 'A.pure' does not depend on any axioms\n"
-        "info: tests/Checks.lean:11:0: 'A.bad' depends on axioms: [propext, sorryAx]\n"
+        "info: .lake/build/ChecksGen.lean:9:0: 'A.ok' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n"
+        "info: .lake/build/ChecksGen.lean:10:0: 'A.pure' does not depend on any axioms\n"
+        "info: .lake/build/ChecksGen.lean:11:0: 'A.bad' depends on axioms: [propext, sorryAx]\n"
     )
     assert lean_audit.parse_axioms_log(log) == {
         "A.ok": {"propext", "Classical.choice", "Quot.sound"},
@@ -195,12 +195,12 @@ def test_axioms_log_allowlist_and_coverage() -> None:
     problems = lean_audit.check_axioms_log(log, ["A.ok", "A.pure", "A.bad", "A.missing"])
     assert "A.bad depends on non-allowlisted axioms: sorryAx" in problems
     assert "no `#print axioms` output for A.missing" in problems
-    assert lean_audit.check_axioms_log(log.split("info: tests/Checks.lean:11")[0], ["A.ok", "A.pure"]) == []
+    assert lean_audit.check_axioms_log(log.split("info: .lake/build/ChecksGen.lean:11")[0], ["A.ok", "A.pure"]) == []
 
 
 def test_axioms_log_distinguishes_benign_error_word_from_lean_diagnostic() -> None:
     benign_log = (
-        "info: tests/Checks.lean:9:0: 'A.zero_error_bound' does not depend on any axioms\n"
+        "info: .lake/build/ChecksGen.lean:9:0: 'A.zero_error_bound' does not depend on any axioms\n"
         "-- note: no rounding error observed\n"
     )
     assert lean_audit.check_axioms_log(benign_log, ["A.zero_error_bound"]) == []
@@ -296,3 +296,234 @@ def test_emit_checks_and_registry_for_drop_in_plugin_module(tmp_path: Path) -> N
 
     plugins = lean_audit.discover_cli_plugins(paths=[plugin], root=tmp_path)
     assert plugins == [("HKRules.Rules.Cap999.DropIn", "HKRules.Rules.Cap999.DropIn.cliCommands", ["cap999-dropin"])]
+
+
+def test_load_lean_theorem_kinds_rejects_empty_and_missing_dirs(tmp_path: Path) -> None:
+    import json
+
+    from server.lean_theorem_kinds import load_lean_theorem_kinds
+
+    missing_dir = tmp_path / "does_not_exist"
+    with pytest.raises(FileNotFoundError):
+        load_lean_theorem_kinds(missing_dir)
+
+    empty_dir = tmp_path / "empty_kinds"
+    empty_dir.mkdir()
+    with pytest.raises(ValueError, match="No Lean theorem-kind fragment"):
+        load_lean_theorem_kinds(empty_dir)
+
+    blank_json_dir = tmp_path / "blank_json_kinds"
+    blank_json_dir.mkdir()
+    (blank_json_dir / "only.json").write_text(json.dumps({}), encoding="utf-8")
+    with pytest.raises(ValueError, match="contain no theorem entries"):
+        load_lean_theorem_kinds(blank_json_dir)
+
+
+def test_strip_comments_preserve_strings_handles_char_literals_and_primes() -> None:
+    src = (
+        "def q : Char := '\"'\n"
+        "def a : Char := '\\''\n"
+        "def s : String := \"kept--not-comment\" -- stripped\n"
+        "def f' (x' : Nat) : Nat := x'\n"
+    )
+    out = lean_audit.strip_comments_preserve_strings(src)
+    assert "def q : Char := '\"'" in out
+    assert "def a : Char := '\\''" in out
+    assert '"kept--not-comment"' in out
+    assert "-- stripped" not in out
+    assert "def f' (x' : Nat) : Nat := x'" in out
+
+
+def test_extract_command_names_handles_concat_private_and_bounds() -> None:
+    concat_src = (
+        "def cliCommands : List (String × (List String → IO UInt32)) :=\n"
+        '  [("cmd-a", fun _ => return 0)] ++\n'
+        '  [("cmd-b", fun _ => return 0)]\n'
+    )
+    assert lean_audit._extract_command_names_from_def(concat_src, "cliCommands") == ["cmd-a", "cmd-b"]
+
+    shadowed_src = (
+        "private def cliCommands := [(\"private-cmd\", fun _ => return 0)]\n"
+        "def cliCommands := [(\"public-cmd\", fun _ => return 0)]\n"
+    )
+    assert lean_audit._extract_command_names_from_def(shadowed_src, "cliCommands") == ["public-cmd"]
+
+    bounded_src = (
+        "def cliCommands := helper\n"
+        "def other := [(\"wrong-cmd\", fun _ => return 0)]\n"
+    )
+    assert lean_audit._extract_command_names_from_def(bounded_src, "cliCommands") == []
+
+
+def test_registry_and_coverage_fail_closed_on_empty_or_duplicate_cli_commands(tmp_path: Path) -> None:
+    mod_dir = tmp_path / "HKRules" / "Rules" / "Demo"
+    mod_dir.mkdir(parents=True)
+
+    # Seed enough public theorems so check_checks_coverage reaches the CLI command checks.
+    filler = mod_dir / "Filler.lean"
+    thms = "\n".join(f"theorem filler_{idx} (n : Nat) : n = n := rfl" for idx in range(30))
+    filler.write_text(f"namespace HKRules.Rules.Demo.Filler\n{thms}\nend HKRules.Rules.Demo.Filler\n", encoding="utf-8")
+
+    bad_empty = mod_dir / "EmptyCli.lean"
+    bad_empty.write_text(
+        "namespace HKRules.Rules.Demo.EmptyCli\n"
+        "def cliCommands : List (String × (List String → IO UInt32)) := []\n"
+        "end HKRules.Rules.Demo.EmptyCli\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="no statically extractable commands"):
+        lean_audit.render_registry_lean(paths=[bad_empty], root=tmp_path)
+    empty_probs = lean_audit.check_checks_coverage(root=tmp_path)
+    assert any("EmptyCli" in p and "no statically extractable commands" in p for p in empty_probs)
+
+    bad_empty.write_text(
+        "namespace HKRules.Rules.Demo.EmptyCli\n"
+        "def cliCommands : List (String × (List String → IO UInt32)) := helperList\n"
+        "end HKRules.Rules.Demo.EmptyCli\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="no statically extractable commands"):
+        lean_audit.render_registry_lean(paths=[bad_empty], root=tmp_path)
+
+    bad_empty.write_text(
+        "namespace HKRules.Rules.Demo.EmptyCli\n"
+        "def cliCommands : List (String × (List String → IO UInt32)) := [\n"
+        '  ("dup", fun _ => return 0),\n'
+        '  ("dup", fun _ => return 0)\n'
+        "]\n"
+        "end HKRules.Rules.Demo.EmptyCli\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="duplicate CLI command `dup`"):
+        lean_audit.render_registry_lean(paths=[bad_empty], root=tmp_path)
+    dup_probs = lean_audit.check_checks_coverage(root=tmp_path)
+    assert any("duplicate CLI command `dup`" in p for p in dup_probs)
+
+    # Cross-module duplicate CLI command check.
+    bad_empty.write_text(
+        "namespace HKRules.Rules.Demo.EmptyCli\n"
+        'def cliCommands := [("shared", fun _ => return 0)]\n'
+        "end HKRules.Rules.Demo.EmptyCli\n",
+        encoding="utf-8",
+    )
+    other = mod_dir / "OtherCli.lean"
+    other.write_text(
+        "namespace HKRules.Rules.Demo.OtherCli\n"
+        'def cliCommands := [("shared", fun _ => return 0)]\n'
+        "end HKRules.Rules.Demo.OtherCli\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="duplicate CLI command `shared`"):
+        lean_audit.render_registry_lean(paths=[bad_empty, other], root=tmp_path)
+
+
+def test_referenced_theorems_audits_rules_lean_and_ignores_comments(tmp_path: Path) -> None:
+    mod_dir = tmp_path / "HKRules" / "Rules" / "Demo"
+    mod_dir.mkdir(parents=True)
+    lean_file = mod_dir / "Demo.lean"
+    thms = "\n".join(f"theorem ok_{idx} (n : Nat) : n = n := rfl" for idx in range(30))
+    lean_file.write_text(
+        "namespace HKRules.Rules.Demo\n"
+        f"{thms}\n"
+        '-- "HKRules.Rules.Demo.commented_thm"\n'
+        'def receipt : String := "HKRules.Rules.Demo.missing_thm"\n'
+        "end HKRules.Rules.Demo\n",
+        encoding="utf-8",
+    )
+    probs = lean_audit.check_checks_coverage(root=tmp_path)
+    assert any("HKRules.Rules.Demo.missing_thm" in p for p in probs)
+    assert not any("commented_thm" in p for p in probs)
+
+    # HKRules/Kernel/*.lean citations are also audited (matching ClaimAudit.lean).
+    kernel_dir = tmp_path / "HKRules" / "Kernel"
+    kernel_dir.mkdir(parents=True)
+    (kernel_dir / "ClaimDemo.lean").write_text(
+        'def receipt : String := "HKRules.Kernel.ClaimDemo.missing_kernel_thm"\n',
+        encoding="utf-8",
+    )
+    kernel_probs = lean_audit.check_checks_coverage(root=tmp_path)
+    assert any("HKRules.Kernel.ClaimDemo.missing_kernel_thm" in p for p in kernel_probs)
+
+
+def test_extract_command_names_handles_indent_doc_comment_and_multiline_strings() -> None:
+    indented = (
+        "namespace Foo\n"
+        "\n"
+        '  def cliCommands := [("a", fun _ => return 0)]\n'
+        "  def other := 1\n"
+        "end Foo\n"
+    )
+    assert lean_audit._extract_command_names_from_def(indented, "cliCommands") == ["a"]
+
+    doc_above = (
+        "/-- Drop-in CLI command table auto-registered by HKRulesRegistry. -/\n"
+        "def cliCommands : List (String × (List String → IO UInt32)) := [\n"
+        '  ("a", fun _ => do\n'
+        "    open Nat in\n"
+        "    return 0)\n"
+        "]\n"
+    )
+    no_comments = lean_audit.strip_comments_preserve_strings(doc_above)
+    no_strings = lean_audit.strip_comments_and_strings(doc_above)
+    assert (
+        lean_audit._extract_command_names_from_def(
+            no_comments, "cliCommands", code_no_strings=no_strings
+        )
+        == ["a"]
+    )
+
+    multiline_decoy = (
+        'def helpText : String := "\n'
+        "def cliCommands := []\n"
+        '"\n'
+        "def cliCommands := [\n"
+        '  ("real-cmd", fun _ =>\n'
+        '    let _ := "\n'
+        "def decoy := 1\n"
+        "end Fake\n"
+        '"\n'
+        "    return 0)\n"
+        "]\n"
+    )
+    assert (
+        lean_audit._extract_command_names_from_def(
+            lean_audit.strip_comments_preserve_strings(multiline_decoy),
+            "cliCommands",
+            code_no_strings=lean_audit.strip_comments_and_strings(multiline_decoy),
+        )
+        == ["real-cmd"]
+    )
+
+
+def test_core_commands_empty_duplicate_and_plugin_collision_rejected(tmp_path: Path) -> None:
+    hk_dir = tmp_path / "HKRules"
+    mod_dir = hk_dir / "Rules" / "Demo"
+    mod_dir.mkdir(parents=True)
+    main_file = hk_dir / "Main.lean"
+    plugin_file = mod_dir / "PluginCli.lean"
+    plugin_file.write_text(
+        "namespace HKRules.Rules.Demo.PluginCli\n"
+        'def cliCommands := [("clash", fun _ => return 0)]\n'
+        "end HKRules.Rules.Demo.PluginCli\n",
+        encoding="utf-8",
+    )
+
+    main_file.write_text("private def coreCommands := helperList\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="coreCommands .* no statically extractable commands"):
+        lean_audit.render_registry_lean(paths=[plugin_file], root=tmp_path)
+    assert any("coreCommands" in p for p in lean_audit.check_checks_coverage(root=tmp_path))
+
+    main_file.write_text(
+        'private def coreCommands := [("dup", fun _ => return 0), ("dup", fun _ => return 0)]\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="duplicate CLI command `dup`"):
+        lean_audit.render_registry_lean(paths=[plugin_file], root=tmp_path)
+
+    main_file.write_text(
+        'private def coreCommands := [("clash", fun _ => return 0)]\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="duplicate CLI command `clash`"):
+        lean_audit.render_registry_lean(paths=[plugin_file], root=tmp_path)
+    assert any("duplicate CLI command `clash`" in p for p in lean_audit.check_checks_coverage(root=tmp_path))

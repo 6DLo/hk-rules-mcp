@@ -53,7 +53,9 @@ def resolve_binary() -> Path:
     if _is_runnable_binary(candidate):
         return candidate
     raise FileNotFoundError(
-        f"Compiled Lean binary not found at {candidate}. Run `lake build` first."
+        f"Compiled Lean binary not found at {candidate}. "
+        "Run `python3 scripts/lean_audit.py --emit-generated && lake build HKRules HKRulesRegistry hk-rules` "
+        "(or `bash scripts/check.sh`) first."
     )
 
 

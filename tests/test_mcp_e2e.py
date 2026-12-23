@@ -92,16 +92,12 @@ def test_lean_checks_covers_all_referenced_theorems() -> None:
     discovered_theorems = set(lean_audit.public_theorems())
     assert len(discovered_theorems) >= 30
 
-    referenced: set[str] = set()
-    ref_paths = [REPO_ROOT / "HKRules" / "Main.lean", REPO_ROOT / "server" / "engine.py"] + sorted(
-        (REPO_ROOT / "server" / "rules").glob("*.py")
-    )
-    for path in ref_paths:
-        src = path.read_text(encoding="utf-8")
-        referenced.update(re.findall(r'"(HKRules\.[A-Za-z0-9_.]+\.[a-z][A-Za-z0-9_]*)"', src))
+    referenced = lean_audit._referenced_theorems(REPO_ROOT)
 
     missing = sorted(referenced - discovered_theorems)
-    assert not missing, f"Theorems referenced in Main.lean / engine.py / rules/*.py missing from Lean sources: {missing}"
+    assert not missing, (
+        f"Theorems referenced in HKRules/**/*.lean / engine.py / rules/*.py missing from Lean sources: {missing}"
+    )
 
 
 def test_fact_lock_sha256_integrity() -> None:

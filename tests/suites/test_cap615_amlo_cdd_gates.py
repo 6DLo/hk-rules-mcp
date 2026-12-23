@@ -80,7 +80,9 @@ def _resolve_lean_bin() -> Path | None:
         return candidate
     if os.environ.get("HK_RULES_REQUIRE_LEAN") == "1":
         raise FileNotFoundError(
-            f"Compiled Lean binary not found at {candidate}. Run `lake build` first."
+            f"Compiled Lean binary not found at {candidate}. "
+            "Run `python3 scripts/lean_audit.py --emit-generated && lake build HKRules HKRulesRegistry hk-rules` "
+            "(or `bash scripts/check.sh`) first."
         )
     return None
 
