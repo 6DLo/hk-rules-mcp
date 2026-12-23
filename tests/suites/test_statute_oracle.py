@@ -1,7 +1,9 @@
-"""Issue #110: statute-oracle vectors whose expected values come from IRD, GovHK and Labour Department
-publications rather than from either implementation (`vectors/statute_oracle/*.json`).
+"""Issue #110: statute-oracle vectors whose expected values come from IRD, GovHK, Labour Department and
+Legal Aid Department publications rather than from either implementation (`vectors/statute_oracle/*.json`).
 
 - `expect` values must match `execute_tool` exactly.
+- `expect_nearest_dollar` holds figures printed in whole dollars (value in HKD); the receipt's cents must
+  round to them.
 - `known_gaps` are published figures the tool does not reproduce yet. They run as strict expected
   failures: once the tool is fixed the test turns red until the entry moves into `expect`.
 """
@@ -27,6 +29,7 @@ OFFICIAL_URL_PREFIXES = (
     "https://www.gov.hk/",
     "https://www.labour.gov.hk/",
     "https://www.op.labour.gov.hk/",
+    "https://www.lad.gov.hk/",
 )
 # Same clean-room markers as tests/test_mcp_e2e.py applies to facts/ and vectors/suites/.
 FORBIDDEN_MARKERS = ("all rights reserved", "reproduced with permission", "ifrs foundation", "illustrative example")
@@ -63,6 +66,9 @@ def test_oracle_examples_are_well_formed_and_sourced() -> None:
         assert ex["authority"] and ex["source_locator"], ex["id"]
         dt.date.fromisoformat(ex["retrieved_date"])
         assert ex["expect"], f"{ex['id']} has no matching published value"
+        for key, dollars in ex.get("expect_nearest_dollar", {}).items():
+            assert key not in ex["expect"], f"{ex['id']}: {key} is expected twice"
+            assert key.endswith("_cents") and type(dollars) is int, f"{ex['id']}: {key}"
         for key, gap in ex.get("known_gaps", {}).items():
             assert key not in ex["expect"], f"{ex['id']}: {key} is both expected and a known gap"
             assert "published" in gap and gap.get("reason"), f"{ex['id']}: known gap {key} needs published + reason"
@@ -84,6 +90,10 @@ def test_published_figures_match_execute_tool(example: dict[str, Any]) -> None:
     for key, published in example["expect"].items():
         assert receipt.get(key) == published, (
             f"{example['id']} ({example['source_locator']}): {key} published={published!r} tool={receipt.get(key)!r}"
+        )
+    for key, dollars in example.get("expect_nearest_dollar", {}).items():
+        assert (receipt[key] + 50) // 100 == dollars, (
+            f"{example['id']} ({example['source_locator']}): {key} published=${dollars} tool={receipt[key]!r} cents"
         )
 
 

@@ -1,0 +1,429 @@
+"""Python-vs-Lean 4.36.0 differential parity for Cap. 57 sickness, maternity and paternity leave pay (#161).
+
+Compares the whole `hk_sickness_parental_leave_eval` receipt with `hk-rules sickness-parental-leave ...`, except the
+fields only the Python tool layer adds. `_statutory_figures` works out the main results separately from the Ordinance,
+and `_replay_record` keeps the s.37 record month by month.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from itertools import product
+import json
+import os
+from pathlib import Path
+import random
+import subprocess
+from typing import Any
+
+import pytest
+
+from server.lean_theorem_kinds import GENERAL_PROPERTY, LEAN_THEOREM_KINDS
+from server.mcp_server import execute_tool
+from server.rules.cap57_sickness_maternity_paternity import LEAN_THEOREMS, LEAVE_TYPES, eval_sickness_parental_leave
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+TOOL = "hk_sickness_parental_leave_eval"
+PYTHON_ONLY_KEYS = {"fact_provenance", "lean_theorem_kinds", "schedule_covered_until", "schedule_coverage_warning"}
+COVERED_UNTIL = "2027-03-31"
+
+# CLI argument order; the last three flags are packed into one bitmask.
+DEFAULTS: dict[str, Any] = {
+    "leave_type": "sickness",
+    "leave_commencement_date": "2026-12-18",
+    "confinement_or_birth_date": None,
+    "total_wages_12m_cents": 36_500_000,
+    "excluded_wages_12m_cents": 0,
+    "period_calendar_days": 365,
+    "excluded_days_12m": 0,
+    "continuous_employment_weeks": 52,
+    "completed_continuous_months": 12,
+    "prior_used_paid_sickness_days": 0,
+    "accumulated_paid_sickness_days_override": None,
+    "category_1_sickness_days_override": None,
+    "leave_days_requested": None,
+}
+FLAGS: dict[str, bool] = {
+    "has_continuous_contract": True,
+    "has_medical_or_statutory_certificate": True,
+    "is_pregnancy_related_sickness": False,
+}
+
+
+@pytest.fixture(scope="module")
+def lean_bin() -> Path:
+    override = os.environ.get("HK_RULES_BIN", "").strip()
+    binary = Path(override) if override else REPO_ROOT / ".lake" / "build" / "bin" / "hk-rules"
+    if not binary.is_file():
+        if os.environ.get("HK_RULES_REQUIRE_LEAN") == "1":
+            raise FileNotFoundError(f"Lean binary required by HK_RULES_REQUIRE_LEAN=1 but missing at {binary}")
+        pytest.skip("Lean binary not built (--fast mode)")
+    return binary
+
+
+def _run_lean(binary: Path, args: list[str]) -> tuple[int, dict[str, Any]]:
+    proc = subprocess.run(
+        [str(binary), "sickness-parental-leave", *args], check=False, text=True, capture_output=True, timeout=10
+    )
+    return proc.returncode, json.loads(proc.stdout)
+
+
+def _cli_args(case: dict[str, Any]) -> list[str]:
+    merged = {**DEFAULTS, **FLAGS, **case}
+    assert merged.keys() == DEFAULTS.keys() | FLAGS.keys(), f"unknown field in {case}"
+    mask = sum(bit for bit, flag in zip((1, 2, 4), FLAGS, strict=True) if merged[flag])
+    return ["none" if merged[k] is None else str(merged[k]) for k in DEFAULTS] + [str(mask)]
+
+
+def _replay_record(events: list[int]) -> tuple[int, int]:
+    """s.37(1A) and (1B): positive entries accrue days, negative entries use them. Returns the two categories."""
+    cat1 = cat2 = 0
+    for days in events:
+        if days >= 0:
+            room = 36 - cat1
+            cat1, cat2 = cat1 + min(days, room), min(84, cat2 + max(0, days - room))
+        else:
+            assert -days <= cat1 + cat2
+            from_cat1 = min(-days, cat1)
+            cat1, cat2 = cat1 - from_cat1, cat2 - (-days - from_cat1)
+    return cat1, cat2
+
+
+def _months(first: int, last: int) -> list[int]:
+    return [2 if month <= 12 else 4 for month in range(first, last + 1)]
+
+
+def _statutory_figures(case: dict[str, Any]) -> dict[str, Any]:
+    c = {**DEFAULTS, **FLAGS, **case}
+    wages = c["total_wages_12m_cents"] - c["excluded_wages_12m_cents"]
+    days_counted = c["period_calendar_days"] - c["excluded_days_12m"]
+
+    def pay(days: int) -> int:
+        return wages * days * 4 // (days_counted * 5)
+
+    contract = c["has_continuous_contract"]
+    documents = contract and c["has_medical_or_statutory_certificate"]
+    asked = c["leave_days_requested"]
+    if c["leave_type"] == "sickness":
+        months, used = c["completed_continuous_months"], c["prior_used_paid_sickness_days"]
+        balance = c["accumulated_paid_sickness_days_override"]
+        if balance is None:
+            balance = max(0, min(120, 2 * min(months, 12) + 4 * max(0, months - 12) - used))
+        asked = 4 if asked is None else asked
+        long_enough = asked >= (1 if c["is_pregnancy_related_sickness"] else 4)
+        paid = min(asked, balance) if documents and months >= 1 and long_enough else 0
+        return {"paid_days": paid, "total_statutory_pay_cents": pay(paid), "available_sickness_balance": balance}
+    actual = c["confinement_or_birth_date"] or c["leave_commencement_date"]
+    if c["leave_type"] == "maternity":
+        entitlement = 98 if actual >= "2020-12-11" else 70
+    else:
+        entitlement = 5 if actual >= "2019-01-18" else 3
+    taken = entitlement if asked is None else min(asked, entitlement)
+    paid = taken if documents and c["continuous_employment_weeks"] >= 40 else 0
+    first, later = (min(paid, 70), max(0, paid - 70)) if c["leave_type"] == "maternity" else (paid, 0)
+    capped = min(pay(later), 8_000_000)
+    return {
+        "statutory_max_days": entitlement,
+        "paid_days": paid,
+        "unpaid_leave_entitlement_days": taken if contract and not paid and not (documents and taken == 0) else 0,
+        "total_statutory_pay_cents": pay(first) + capped,
+        "rmlp_government_reimbursement_cents": capped,
+    }
+
+
+def _assert_parity(binary: Path, **case: Any) -> dict[str, Any]:
+    args = {k: v for k, v in {**DEFAULTS, **FLAGS, **case}.items() if v is not None}
+    code, lean = _run_lean(binary, _cli_args(case))
+    try:
+        py = execute_tool(TOOL, args)
+    except ValueError:
+        # The CLI words range errors itself; the evaluator behind the tool gives the same message.
+        with pytest.raises(ValueError) as direct:
+            eval_sickness_parental_leave(**args)
+        assert (code, lean) == (1, {"ok": False, "error": str(direct.value)}), case
+        return lean
+    assert code == 0, (case, lean)
+    assert lean == {k: v for k, v in py.items() if k not in PYTHON_ONLY_KEYS}, case
+    expected = _statutory_figures(case)
+    assert {k: py[k] for k in expected} == expected, case
+    return py
+
+
+def test_cap57_leave_tier3_metadata() -> None:
+    res = execute_tool(TOOL, {k: v for k, v in DEFAULTS.items() if v is not None})
+    assert res["verification_tier"] == "tier3_lean4_proved"
+    assert res["lean_theorems"] == list(LEAN_THEOREMS)
+    assert all(LEAN_THEOREM_KINDS[name] == GENERAL_PROPERTY for name in LEAN_THEOREMS)
+
+
+def test_cap57_leave_parity_vectors(lean_bin: Path) -> None:
+    suite = json.loads(
+        (REPO_ROOT / "vectors" / "suites" / "cap57_sickness_maternity_paternity.json").read_text(encoding="utf-8")
+    )
+    for vec in suite["vectors"]:
+        _assert_parity(lean_bin, **vec["input"])
+
+
+def test_cap57_leave_parity_service_contract_and_certificate(lean_bin: Path) -> None:
+    for leave, weeks, contract, cert in product(LEAVE_TYPES, (0, 39, 40, 41, 5000), (False, True), (False, True)):
+        res = _assert_parity(
+            lean_bin,
+            leave_type=leave,
+            continuous_employment_weeks=weeks,
+            has_continuous_contract=contract,
+            has_medical_or_statutory_certificate=cert,
+        )
+        assert res["service_40w_satisfied"] is (weeks >= 40)
+
+
+def test_cap57_leave_parity_maternity_cap_and_days(lean_bin: Path) -> None:
+    capping_wages = 8_000_000 * 365 * 5 // (4 * 28)
+    for actual, wages, days in product(
+        ("2020-12-10", "2020-12-11", "2026-12-18"),
+        (0, capping_wages - 1, capping_wages, capping_wages + 1, capping_wages + 2, 10**15),
+        (None, 0, 70, 71, 98, 99),
+    ):
+        _assert_parity(
+            lean_bin,
+            leave_type="maternity",
+            leave_commencement_date=actual,
+            confinement_or_birth_date=actual,
+            total_wages_12m_cents=wages,
+            leave_days_requested=days,
+        )
+
+
+@pytest.mark.parametrize(
+    ("leave", "starts", "actual", "days"),
+    [
+        # The actual date decides, whichever side of the change the leave itself falls on.
+        ("maternity", "2020-11-13", "2020-12-10", 70),
+        ("maternity", "2020-11-13", "2020-12-11", 98),
+        ("paternity", "2019-01-17", "2019-01-18", 5),
+        ("paternity", "2019-01-18", "2019-01-17", 3),
+    ],
+)
+def test_cap57_actual_date_decides_the_regime(lean_bin: Path, leave: str, starts: str, actual: str, days: int) -> None:
+    case = {"leave_type": leave, "leave_commencement_date": starts}
+    known = _assert_parity(lean_bin, confinement_or_birth_date=actual, **case)
+    assert known["paid_days"] == days
+    assert known["total_statutory_pay_cents"] == days * 80_000
+    assert known["verification_tier"] == "tier3_lean4_proved"
+    assert "verification_scope_note" not in known
+
+    assumed = _assert_parity(lean_bin, **case)
+    assert assumed["verification_tier"] == "tier1_official_vectors"
+    assert assumed["lean_theorems"] == []
+    assert "supply the actual date" in assumed["verification_scope_note"]
+
+
+def test_cap57_missing_actual_date_only_matters_near_a_change(lean_bin: Path) -> None:
+    for leave, change, before, after in (
+        ("maternity", "2020-12-11", 97, -1),
+        ("paternity", "2019-01-18", 97, 97),
+        ("paternity", "2015-02-27", 0, 97),  # Earlier leave is rejected without a birth date.
+    ):
+        day = dt.date.fromisoformat(change)
+        for offset, doubtful in ((-before - 1, False), (-before, True), (after, True), (after + 1, False)):
+            starts = (day + dt.timedelta(days=offset)).isoformat()
+            if leave == "paternity" and starts < "2015-02-27":
+                continue
+            res = _assert_parity(lean_bin, leave_type=leave, leave_commencement_date=starts)
+            assert ("verification_scope_note" in res) is doubtful, starts
+
+
+def test_cap57_leave_parity_paternity_floor(lean_bin: Path) -> None:
+    for actual, days in product(("2015-02-26", "2015-02-27", "2019-01-17", "2019-01-18"), (None, 0, 3, 4, 5, 6)):
+        res = _assert_parity(
+            lean_bin,
+            leave_type="paternity",
+            leave_commencement_date="2015-03-20" if actual < "2016" else actual,
+            confinement_or_birth_date=actual,
+            leave_days_requested=days,
+        )
+        assert res["ok"] is (actual >= "2015-02-27")
+
+
+def test_cap57_leave_parity_sickness_accrual_gate_and_overrides(lean_bin: Path) -> None:
+    for months, used, days, pregnancy in product(
+        (0, 1, 11, 12, 13, 15, 16, 35, 36, 37, 1200), (0, 1, 24, 10_000), (None, 1, 3, 4, 37, 120), (False, True)
+    ):
+        _assert_parity(
+            lean_bin,
+            completed_continuous_months=months,
+            prior_used_paid_sickness_days=used,
+            leave_days_requested=days,
+            is_pregnancy_related_sickness=pregnancy,
+        )
+    for total, cat1 in product((0, 1, 35, 36, 37, 84, 85, 119, 120), (None, 0, 1, 35, 36, 37)):
+        _assert_parity(
+            lean_bin,
+            completed_continuous_months=40,
+            accumulated_paid_sickness_days_override=total,
+            category_1_sickness_days_override=cat1,
+            leave_days_requested=120,
+        )
+    _assert_parity(lean_bin, category_1_sickness_days_override=10)
+
+
+def test_cap57_no_sickness_allowance_before_one_month(lean_bin: Path) -> None:
+    # s.33(1). A recorded balance cannot replace the month of service.
+    for months, paid in ((0, 0), (1, 2)):
+        res = _assert_parity(
+            lean_bin,
+            completed_continuous_months=months,
+            accumulated_paid_sickness_days_override=2,
+            leave_days_requested=4,
+        )
+        assert res["paid_leave_eligible"] is (paid > 0)
+        assert res["paid_days"] == paid
+
+
+def test_cap57_same_totals_different_records(lean_bin: Path) -> None:
+    # 37 months and 4 days used: used after the last month accrued, or before it.
+    late, early = [*_months(1, 37), -4], [*_months(1, 36), -4, *_months(37, 37)]
+    assert (_replay_record(late), _replay_record(early)) == ((32, 84), (36, 84))
+    res = _assert_parity(lean_bin, completed_continuous_months=37, prior_used_paid_sickness_days=4)
+    assert res["available_sickness_balance"] == 120
+    assert res["verification_tier"] == "tier1_official_vectors"
+    assert "highest possible balance" in res["verification_scope_note"]
+    exact = _assert_parity(
+        lean_bin,
+        completed_continuous_months=37,
+        accumulated_paid_sickness_days_override=116,
+        category_1_sickness_days_override=32,
+        leave_days_requested=120,
+    )
+    assert exact["paid_days"] == 116 and exact["total_statutory_pay_cents"] == 9_280_000
+    assert exact["verification_tier"] == "tier3_lean4_proved"
+
+    # 16 months and 4 days used at the end leave 32 + 4, so the 33rd day is a category 2 day.
+    assert _replay_record([*_months(1, 16), -4]) == (32, 4)
+    totals = {"completed_continuous_months": 16, "leave_days_requested": 33}
+    unsplit = _assert_parity(lean_bin, prior_used_paid_sickness_days=4, **totals)
+    assert unsplit["verification_tier"] == "tier2_boundary_swept"
+    assert "category 1 and 2 split" in unsplit["verification_scope_note"]
+    recorded = _assert_parity(
+        lean_bin, accumulated_paid_sickness_days_override=36, category_1_sickness_days_override=32, **totals
+    )
+    assert recorded["cat2_hospital_certificate_required"] is True
+    assert recorded["verification_tier"] == "tier3_lean4_proved"
+    assert recorded["total_statutory_pay_cents"] == unsplit["total_statutory_pay_cents"]
+
+
+def test_cap57_balances_match_random_records() -> None:
+    """Whenever the tool raises no doubt, its balances match the record; its total is never too low."""
+    rng = random.Random(37)
+    exact = doubtful = 0
+    for _ in range(2000):
+        months = rng.randint(1, 60)
+        events: list[int] = []
+        used = 0
+        for days in _months(1, months):
+            events.append(days)
+            balance = sum(_replay_record(events))
+            if balance and rng.random() < 0.08:
+                taken = rng.randint(1, balance)
+                events.append(-taken)
+                used += taken
+        cat1, cat2 = _replay_record(events)
+        args = {k: v for k, v in DEFAULTS.items() if v is not None}
+        args |= {"completed_continuous_months": months, "prior_used_paid_sickness_days": used}
+        res = execute_tool(TOOL, args)
+        assert cat1 + cat2 <= res["available_sickness_balance"] <= cat1 + cat2 + used
+        if res["verification_tier"] != "tier1_official_vectors":
+            assert res["available_sickness_balance"] == cat1 + cat2, events
+        if res["verification_tier"] == "tier3_lean4_proved":
+            assert (res["cat1_balance_days"], res["cat2_balance_days"]) == (cat1, cat2), events
+            exact += 1
+        else:
+            doubtful += 1
+        del args["prior_used_paid_sickness_days"]
+        args |= {"accumulated_paid_sickness_days_override": cat1 + cat2}
+        for extra in ({}, {"category_1_sickness_days_override": cat1}):
+            recorded = execute_tool(TOOL, args | extra)
+            assert recorded["available_sickness_balance"] == cat1 + cat2
+            if recorded["verification_tier"] == "tier3_lean4_proved":
+                assert (recorded["cat1_balance_days"], recorded["cat2_balance_days"]) == (cat1, cat2)
+            assert extra == {} or recorded["verification_tier"] == "tier3_lean4_proved"
+    assert exact > 300 and doubtful > 300
+
+
+@pytest.mark.parametrize("leave", LEAVE_TYPES)
+def test_cap57_both_sides_step_down_past_coverage(lean_bin: Path, leave: str) -> None:
+    for starts in (COVERED_UNTIL, "2027-04-01", "2099-12-31"):
+        for actual in (None, "2027-03-20"):
+            res = _assert_parity(
+                lean_bin, leave_type=leave, leave_commencement_date=starts, confinement_or_birth_date=actual
+            )
+            covered = starts <= COVERED_UNTIL
+            assert res["schedule_coverage_complete"] is covered
+            assert res["verification_tier"] == ("tier3_lean4_proved" if covered else "tier1_official_vectors")
+            assert "verification_scope_note" not in res
+
+
+def test_cap57_note_never_names_a_tier_it_does_not_have(lean_bin: Path) -> None:
+    # Both reasons to step down at once: the note explains the doubt and leaves the tier to its own field.
+    res = _assert_parity(
+        lean_bin,
+        leave_commencement_date="2027-04-01",
+        completed_continuous_months=16,
+        prior_used_paid_sickness_days=4,
+    )
+    assert res["verification_tier"] == "tier1_official_vectors"
+    assert "tier" not in res["verification_scope_note"]
+
+
+def test_cap57_leave_parity_random_cases(lean_bin: Path) -> None:
+    rng = random.Random(161)
+    dates = (
+        "2015-02-26", "2015-02-27", "2015-06-04", "2018-10-13", "2019-01-17", "2019-01-18", "2020-09-05",
+        "2020-12-10", "2020-12-11", "2026-12-18", "2027-03-31", "2027-04-01",
+    )  # fmt: skip
+    tiers: set[str] = set()
+    for _ in range(600):
+        total = rng.choice((0, 1, 36_500_000, rng.randint(0, 10**9), rng.randint(0, 10**15)))
+        period = rng.choice((365, 366, rng.randint(1, 366)))
+        balance = rng.choice((None, None, 36, 120, rng.randint(0, 121)))
+        res = _assert_parity(
+            lean_bin,
+            leave_type=rng.choice(LEAVE_TYPES),
+            leave_commencement_date=rng.choice(dates),
+            confinement_or_birth_date=rng.choice((None, rng.choice(dates))),
+            total_wages_12m_cents=total,
+            excluded_wages_12m_cents=rng.choice((0, 0, rng.randint(0, total), total + 1)),
+            period_calendar_days=period,
+            excluded_days_12m=rng.choice((0, 0, rng.randint(0, period - 1), period)) if period < 366 else 0,
+            continuous_employment_weeks=rng.choice((39, 40, rng.randint(0, 5001))),
+            completed_continuous_months=rng.choice((0, 1, 15, 16, 36, 37, rng.randint(0, 1201))),
+            prior_used_paid_sickness_days=rng.choice((0, rng.randint(0, 200))),
+            accumulated_paid_sickness_days_override=balance,
+            category_1_sickness_days_override=None if balance is None else rng.choice((None, rng.randint(0, 37))),
+            leave_days_requested=rng.choice((None, rng.randint(0, 121))),
+            has_continuous_contract=rng.random() < 0.85,
+            has_medical_or_statutory_certificate=rng.random() < 0.85,
+            is_pregnancy_related_sickness=rng.random() < 0.3,
+        )
+        tiers.add(res.get("verification_tier", "rejected"))
+    assert tiers == {"tier3_lean4_proved", "tier2_boundary_swept", "tier1_official_vectors", "rejected"}
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("leave_type", "annual"),
+        ("leave_commencement_date", "2026-02-30"),
+        ("confinement_or_birth_date", "2026-2-03"),
+        ("confinement_or_birth_date", ""),
+        ("total_wages_12m_cents", "1_000"),
+        ("total_wages_12m_cents", "-1"),
+        ("completed_continuous_months", "1.5"),
+        ("category_1_sickness_days_override", "-"),
+        ("leave_days_requested", ""),
+    ],
+)
+def test_cap57_lean_cli_rejects_malformed_input(lean_bin: Path, field: str, value: str) -> None:
+    args = _cli_args({})
+    args[list(DEFAULTS).index(field)] = value
+    code, out = _run_lean(lean_bin, args)
+    assert code == 1 and out["ok"] is False and out["error"]

@@ -23,18 +23,23 @@ TRANSITION = dt.date(2025, 5, 1)
 WAGE_CENTS = 2_250_000
 
 
-def _by_date(start: dt.date, term: dt.date) -> dict:
-    return _eval(start, term, {"commencement_date": start.isoformat()})
+def _by_date(start: dt.date, term: dt.date, payment_type: str = "sp") -> dict:
+    return _eval(start, term, {"commencement_date": start.isoformat()}, payment_type=payment_type)
 
 
-def _by_years_and_days(start: dt.date, term: dt.date) -> dict:
-    ref = _by_date(start, term)
+def _by_years_and_days(start: dt.date, term: dt.date, payment_type: str = "sp") -> dict:
+    ref = _by_date(start, term, payment_type=payment_type)
     keys = ("pre_transition_years", "pre_transition_days", "post_transition_years", "post_transition_days")
-    return _eval(start, term, {k: ref[k] for k in keys})
+    return _eval(start, term, {k: ref[k] for k in keys}, payment_type=payment_type)
 
 
-def _eval(start: dt.date, term: dt.date, service: dict) -> dict:
-    args = {"termination_date": term.isoformat(), "termination_monthly_wage_cents": WAGE_CENTS, **service}
+def _eval(start: dt.date, term: dt.date, service: dict, payment_type: str = "sp") -> dict:
+    args = {
+        "payment_type": payment_type,
+        "termination_date": term.isoformat(),
+        "termination_monthly_wage_cents": WAGE_CENTS,
+        **service,
+    }
     if start < TRANSITION <= term:
         args["pre_transition_monthly_wage_cents"] = WAGE_CENTS
     return execute_tool("hk_severance_lsp_eval", args)
@@ -75,3 +80,46 @@ def test_both_input_paths_agree() -> None:
         for key in ("pre_transition_cents", "post_transition_cents", "total_sp_lsp_cents", "qualifying_service_met"):
             assert by_date[key] == by_days[key], (start, term, key)
         checked += 1
+
+
+@pytest.mark.parametrize(
+    ("payment_type", "start", "term", "expected"),
+    [
+        ("lsp", dt.date(2022, 5, 2), dt.date(2027, 5, 1), True),
+        ("lsp", dt.date(2023, 2, 28), dt.date(2028, 2, 27), True),
+        ("lsp", dt.date(2022, 5, 2), dt.date(2027, 4, 30), False),
+        ("lsp", dt.date(2023, 3, 1), dt.date(2028, 2, 28), False),
+        ("lsp", dt.date(2023, 3, 1), dt.date(2028, 2, 29), True),
+        ("lsp", dt.date(2023, 5, 1), dt.date(2028, 4, 29), False),
+        ("sp", dt.date(2024, 5, 2), dt.date(2026, 5, 1), True),
+        ("sp", dt.date(2024, 5, 2), dt.date(2026, 4, 30), False),
+    ],
+)
+def test_straddling_qualifying_service_anniversaries(
+    payment_type: str, start: dt.date, term: dt.date, expected: bool
+) -> None:
+    by_date = _by_date(start, term, payment_type=payment_type)
+    by_days = _by_years_and_days(start, term, payment_type=payment_type)
+    assert by_date["qualifying_service_met"] is expected
+    assert by_days["qualifying_service_met"] is expected
+    assert by_date["total_sp_lsp_cents"] == by_days["total_sp_lsp_cents"]
+
+
+def test_straddling_lsp_anniversary_window_agrees() -> None:
+    start = dt.date(2022, 5, 1)
+    end = dt.date(2023, 6, 1)
+    while start <= end:
+        if (start.month, start.day) != (2, 29):
+            exact_term = engine._anniversary_date(start, 5) - dt.timedelta(days=1)
+            for offset in (-1, 0):
+                term = exact_term + dt.timedelta(days=offset)
+                by_date = _by_date(start, term, payment_type="lsp")
+                by_days = _by_years_and_days(start, term, payment_type="lsp")
+                for key in (
+                    "qualifying_service_met",
+                    "pre_transition_cents",
+                    "post_transition_cents",
+                    "total_sp_lsp_cents",
+                ):
+                    assert by_date[key] == by_days[key], (start, term, offset, key)
+        start += dt.timedelta(days=1)

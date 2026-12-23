@@ -4,6 +4,8 @@
   "source_provider": "HKSAR Inland Revenue Department & Department of Justice",
   "upstream_url": "https://www.ird.gov.hk/eng/tax/bus_patentbox.htm",
   "retrieved_date": "2026-12-18",
+  "covered_until": "2027-03-31",
+  "coverage_kind": "annual_review",
   "bps_denominator": 10000,
   "schedule_45_rd_deduction": {
     "effective_from_yoa_start": 2018,

@@ -126,6 +126,9 @@
     "cap622_sch3_reporting_exemption": {
       "lean_issue": 86
     },
+    "cap652_cispo_payment_security": {
+      "issue": 205
+    },
     "cap656_stablecoin_frs": {
       "issue": 190
     },
@@ -163,12 +166,21 @@
     "hkex_ch14a_connected": {
       "issue": 95
     },
+    "hkex_public_float_2026": {
+      "issue": 201
+    },
     "hkma_mortgage_ltv_dsr": {
       "issue": 101,
       "lean_issue": 145
     },
+    "hkpc_bud_grant_sunset_gates": {
+      "issue": 204
+    },
     "immd_pr_7yr": {
       "lean_issue": 79
+    },
+    "immd_specified_scheme_fees_2025": {
+      "issue": 200
     },
     "immd_unis": {
       "lean_issue": 77

@@ -117,12 +117,14 @@ def build_emp468_scenarios() -> list[dict[str, Any]]:
 
 
 def build_tax_scenarios() -> list[dict[str, Any]]:
+    year = "2025/26"
     specs = [
         {
             "label_zh": "薪俸稅：年薪 HK$300,000（單身基本免稅額 13.2 萬 + MPF 1.5 萬）",
             "label_en": "Salaries: HK$300k gross (Basic HK$132k + HK$15k MPF)",
-            "deep_link": "?tool=tax&type=salaries&income=300000&mpf=15000&ded=0&allow=132000#verifier",
+            "deep_link": f"?tool=tax&year_of_assessment={year}&type=salaries&income=300000&mpf=15000&ded=0&allow=132000#verifier",
             "args": {
+                "year_of_assessment": year,
                 "tax_type": "salaries",
                 "gross_or_profits_cents": 30_000_000,
                 "mpf_paid_cents": 1_500_000,
@@ -133,8 +135,9 @@ def build_tax_scenarios() -> list[dict[str, Any]]:
         {
             "label_zh": "薪俸稅：年薪 HK$600,000（MPF 封頂扣減 HK$18,000）",
             "label_en": "Salaries: HK$600k gross (MPF capped at HK$18,000)",
-            "deep_link": "?tool=tax&type=salaries&income=600000&mpf=30000&ded=0&allow=132000#verifier",
+            "deep_link": f"?tool=tax&year_of_assessment={year}&type=salaries&income=600000&mpf=30000&ded=0&allow=132000#verifier",
             "args": {
+                "year_of_assessment": year,
                 "tax_type": "salaries",
                 "gross_or_profits_cents": 60_000_000,
                 "mpf_paid_cents": 3_000_000,
@@ -145,8 +148,9 @@ def build_tax_scenarios() -> list[dict[str, Any]]:
         {
             "label_zh": "薪俸稅：年薪 HK$2,500,000（轉用 15% 標準稅率封頂）",
             "label_en": "Salaries: HK$2.5M gross (15% standard rate cap kicks in)",
-            "deep_link": "?tool=tax&type=salaries&income=2500000&mpf=18000&ded=0&allow=132000#verifier",
+            "deep_link": f"?tool=tax&year_of_assessment={year}&type=salaries&income=2500000&mpf=18000&ded=0&allow=132000#verifier",
             "args": {
+                "year_of_assessment": year,
                 "tax_type": "salaries",
                 "gross_or_profits_cents": 250_000_000,
                 "mpf_paid_cents": 1_800_000,
@@ -157,8 +161,9 @@ def build_tax_scenarios() -> list[dict[str, Any]]:
         {
             "label_zh": "薪俸稅：年薪 HK$6,000,000（兩級制標準稅率：首 500 萬 15% / 餘額 16%）",
             "label_en": "Salaries: HK$6.0M gross (Two-tier 15% / 16% standard rate)",
-            "deep_link": "?tool=tax&type=salaries&income=6000000&mpf=18000&ded=0&allow=132000#verifier",
+            "deep_link": f"?tool=tax&year_of_assessment={year}&type=salaries&income=6000000&mpf=18000&ded=0&allow=132000#verifier",
             "args": {
+                "year_of_assessment": year,
                 "tax_type": "salaries",
                 "gross_or_profits_cents": 600_000_000,
                 "mpf_paid_cents": 1_800_000,
@@ -169,8 +174,9 @@ def build_tax_scenarios() -> list[dict[str, Any]]:
         {
             "label_zh": "有限公司兩級制利得稅：應評稅利潤 HK$3,000,000（首 200 萬 8.25% + 餘額 16.5%）",
             "label_en": "Corp Profits Tax: HK$3.0M profits (8.25% first HK$2M / 16.5% excess)",
-            "deep_link": "?tool=tax&type=profits_corp&income=3000000&twotier=1#verifier",
+            "deep_link": f"?tool=tax&year_of_assessment={year}&type=profits_corp&income=3000000&twotier=1#verifier",
             "args": {
+                "year_of_assessment": year,
                 "tax_type": "profits_corp",
                 "gross_or_profits_cents": 300_000_000,
                 "two_tier_elected": True,
@@ -768,7 +774,7 @@ def build_outputs() -> dict[str, str]:
 ## Bilingual Search Index · 中英搜尋關鍵字
 1. **香港印花稅計算機 2026 (`Cap. 117` Stamp Duty, effective `2026-02-26`)**: 買樓從價印花稅第1標準第1部及第2標準 (`Scale 1 Part 1 / Scale 2`), 1億以上豪宅新稅率 `6.5%` (HK$100M–HK$109,574,470 邊際寬減 `HK$4,250,000 + 30%`), 400萬或以下細價樓定額 `HK$100`, 非住宅工商舖第3標準 (`Scale 3` 上限 `4.25%`), 租約釐印費 (`0.25% / 0.5% / 1%`), 港股股票印花稅 (`0.1% x 2 + HK$5`), 不足 HK$1 進位至最接近 HK$1.
 2. **僱傭條例「468」連續性合約計算機 (`Cap. 57` Continuous Contract `"468"`, effective `2026-01-18`)**: 兼職工時門檻由每週 18 小時降至 `17.0` 小時，或連續 4 週合計 `68.0` 小時；嚴格執行勞工處《僱傭條例》第一附表**註 1（新入職首 3 星期不適用 68 小時合計補救）**及 `2026-01-18` 不具追溯力過渡條款。
-3. **香港薪俸稅及兩級制利得稅計算機 (`IRD` 2025/26 & 2026/27 Salaries & Profits Tax)**: 累進稅率 (`2% / 6% / 10% / 14% / 17%`) 與兩級制標準稅率 (首 HK$500萬 `15%` / 餘額 `16%`) 取較低者，強積金強制性供款扣稅上限 `HK$18,000`，有限公司兩級制利得稅 (首 HK$200萬 `8.25%` / 餘額 `16.5%`，最高慳稅 `HK$165,000`)。
+3. **香港薪俸稅及兩級制利得稅計算機 (`IRD` 2025/26 & 2026/27 Salaries & Profits Tax)**: 累進稅率 (`2% / 6% / 10% / 14% / 17%`) 與兩級制標準稅率 (首 HK$500萬 `15%` / 餘額 `16%`) 取較低者，強積金強制性供款扣稅上限 `HK$18,000`，有限公司兩級制利得稅 (首 HK$200萬 `8.25%` / 餘額 `16.5%`，最高慳稅 `HK$165,000`)。`year_of_assessment` 預設為 `2026/27`，沒有一次性寬減。選用 `2025/26` 時寬減 100%，每宗上限 HK$3,000。
 4. **入境處高才通及優才計劃資格評估 (`ImmD` Enhanced `TTPS` & `QMAS`)**: 高才通 A 類年薪 `>= HK$2,500,000` 免學位首簽 **36 個月**（B / C 類 24 個月）；優才計劃新制綜合計分制 **12 項評核準則須達至少 6 項**。
 5. **公司註冊處週年申報表 `NAR1` 限期及逾期費用 + `1823` 公眾假期順延 (`Cap. 622` & `Cap. 117` Deadlines)**: 私人公司 `NAR1` 遞增註冊費 (`HK$105 / HK$870 / HK$1,740 / HK$2,610 / HK$3,480`)，**第 42 日如遇非公眾假期星期六絕不順延**（星期一交表即收 `HK$870`），星期日、憲報公眾假期（已鎖定 `{len(holidays)}` 個 `2025–2027` 政府 `1823` 假期，SHA-256 `{holiday_pin['sha256'][:16]}...`）及八號風球 / 黑雨順延。
 6. **房委會公屋 (`PRH`) / 居屋白表 (`HOS` / 白居二 `WSM`) / 綠置居 (`GSH`) 入息及資產限額審查 (`2026/27` effective `2026-04-01`)**: `1` 至 `10+` 人家庭入息及資產淨值上限（1人 `HK$13,230 / HK$295,000` 至 10人以上 `HK$69,150 / HK$974,000`）、全長者家庭（60歲或以上）資產限額**雙倍**（註2）、法定 `5%` 強制性強積金供款扣減（上限每人每月 `HK$1,500`，註1）、居屋白表 1 人 (`HK$30,000 / HK$615,000`) 及 2 人或以上 (`HK$60,000 / HK$1,230,000`，懷孕滿 16 週胎兒計入人數)，以及綠表 / 綠置居豁免入息及資產上限。
@@ -777,7 +783,8 @@ def build_outputs() -> dict[str, str]:
 Browser agents can open `index.html` with query parameters to pre-compute any scenario and read the canonical JSON receipt from `<pre id="agent-receipt-json">`:
 - **Stamp Duty (`Cap. 117`)**: `./index.html?tool=stamp&kind=residential&price=105000000&date=2026-06-15`
 - **Employment `"468"` (`Cap. 57`)**: `./index.html?tool=emp468&weeks=20,20,18,10&end=2026-01-31&prior=0`
-- **Salaries & Profits Tax (`IRD`)**: `./index.html?tool=tax&type=salaries&income=600000&mpf=30000&ded=0&allow=132000`
+- **Salaries & Profits Tax (`IRD`)**: `./index.html?tool=tax&year_of_assessment=2025/26&type=salaries&income=600000&mpf=30000&ded=0&allow=132000`
+  Only YA 2025/26 includes the one-off 100% reduction, capped at HK$3,000 per case. The default is 2026/27. Omit `allow` for the selected year’s basic allowance or use `allow=0` for none.
 - **Talent Visas (`ImmD`)**: `./index.html?tool=visa&scheme=ttps&income=2800000&uni=0&grad5=0&exp=0`
 - **Filing Deadlines & Holiday Rollover (`NAR1` / `Cap. 117`)**: `./index.html?tool=deadline&regime=cap622_nar1&anchor=2026-05-02&sub=2026-06-15&cat=private`
 
@@ -786,6 +793,7 @@ Browser agents can open `index.html` with query parameters to pre-compute any sc
 - Authority Packs (`?packs=`): {packs_list_md}
 - Full pre-solved bilingual tables (verified boundary tables): `./llms-full.txt`
 - MCP Tools (`POST /mcp` or `--stdio`, {len(TOOLS)} live): {tool_list_md}
+- Receipt honesty fields: `verification_tier`, `stale_weight_warning`, and for dated schedules `schedule_coverage_complete` / `schedule_covered_from` / `schedule_covered_until` / `schedule_coverage_warning` (outside the covered dates the nearest pinned figures are returned and the tier steps down to `tier1_official_vectors`)
 - Source & Lean 4 proofs: https://github.com/DUCKJAIII/hk-rules-mcp
 """
 
@@ -858,6 +866,10 @@ Browser agents can open `index.html` with query parameters to pre-compute any sc
             sav = res["two_tier_savings_cents"] // 100
             note_zh = f"兩級制慳稅 HK${sav:,}"
             note_en = f"Two-tier saves HK${sav:,}"
+        reduction = res["tax_reduction_cents"] // 100
+        year = res["year_of_assessment"]
+        note_zh += f" · {year} 已扣寬減 HK${reduction:,}"
+        note_en += f" · {year} reduction of HK${reduction:,} applied"
         note = f"{note_zh} ({note_en})"
         tax_md.append(
             f"| {row['label_zh']} / {row['label_en']} | HK${payable_hkd:,} | {note} |"
@@ -948,7 +960,7 @@ Browser agents can open `index.html` with query parameters to pre-compute any sc
         + "\n".join(stamp_md)
         + "\n\n## 2. Cap. 57 僱傭條例「468」連續性合約基準案例 · Continuous Contract '468' Reference Table\n\n"
         + "\n".join(emp_md)
-        + "\n\n## 3. IRD 2025/26 & 2026/27 薪俸稅及兩級制利得稅基準表 · Salaries & Profits Tax Reference Table\n\n"
+        + "\n\n## 3. IRD 2025/26 薪俸稅及兩級制利得稅基準表 · Salaries & Profits Tax Reference Table\n\n"
         + "\n".join(tax_md)
         + "\n\n## 4. ImmD 高才通 (TTPS) 及優才計劃 (QMAS 12選6) 基準表 · Talent Visas Reference Table\n\n"
         + "\n".join(visa_md)

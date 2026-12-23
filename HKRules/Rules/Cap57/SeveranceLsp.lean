@@ -110,6 +110,36 @@ def incompleteYearDenom (endExclusive : YMD) (days : Nat) : Nat :=
     clampYearDenom (toDayNum (anniversaryDate yearStart 1) - toDayNum yearStart)
 
 /--
+  Evaluate whether explicit `(preY, preD, postY, postD)` service meets the `reqYears`
+  continuous-contract qualifying threshold under Cap. 57 s.31B (2y SP) or s.31R (5y LSP).
+  For straddling service across 1 May 2025, reconstruct the contiguous calendar span anchored
+  at `2025-05-01` so differing pre/post leap-year denominators (`365` vs `366`) do not
+  undercount exact calendar-year anniversaries (e.g. `2022-05-02..2027-05-01`).
+-/
+def explicitQualifyingServiceMet
+    (termKey preY preD preDenom postY postD postDenom reqYears : Nat) : Bool :=
+  if preY + postY ≥ reqYears then
+    true
+  else if
+      termKey ≥ spLspTransitionDateKey &&
+      (preY > 0 || preD > 0) &&
+      (postY > 0 || postD > 0) &&
+      preD ≤ spLspDaysPerYear &&
+      postD ≤ spLspDaysPerYear then
+    let preAnchor := fromDayNum (toDayNum spLspTransitionDate - preD)
+    let preStart : YMD := {
+      year := preAnchor.year - preY
+      month := preAnchor.month
+      day := preAnchor.day
+    }
+    let postEndExcl := addDays (anniversaryDate spLspTransitionDate postY) postD
+    decide ((splitServiceYearsDays preStart postEndExcl).1 ≥ reqYears)
+  else
+    decide
+      (((preY * preDenom + preD) * postDenom + (postY * postDenom + postD) * preDenom) ≥
+        (reqYears * preDenom * postDenom))
+
+/--
   Evaluate a single tranche's SP/LSP entitlement in exact integer cents using the statutory
   monthly-rated `2/3` formula (`min(wage, HK$22,500) * (2/3) * (years + days / denom)`)
   with half-up cent rounding:
@@ -250,9 +280,7 @@ def resolveServiceSplit (inp : SeveranceLspInput) : ResolvedServiceSplit :=
       else
         incompleteYearDenom termEndExcl postD
     let qualMet :=
-      decide
-        (((preY * preDenom + preD) * postDenom + (postY * postDenom + postD) * preDenom) ≥
-          (reqYears * preDenom * postDenom))
+      explicitQualifyingServiceMet termKey preY preD preDenom postY postD postDenom reqYears
     {
       preYears := preY
       preDays := preD

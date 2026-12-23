@@ -12,6 +12,8 @@ import calendar
 import datetime as dt
 from typing import Any
 
+from server.rules import load_fact_json
+
 
 def format_hkd(cents: int) -> str:
     dollars, rem = divmod(cents, 100)
@@ -599,8 +601,7 @@ def eval_stamp(kind: str, cents: int, date_str: str, extra: int = 0) -> dict[str
         return {
             "ok": True,
             "rule_id": "cap117.head2.stock_transfer",
-            # Issue #109: no Lean theorem covers evalStockTransfer yet.
-            "verification_tier": "tier2_boundary_swept",
+            "verification_tier": "tier3_lean4_proved",
             "effective_date_used": d_iso,
             "regime_applied": "Cap. 117 First Schedule Head 2 (0.1% bought + 0.1% sold rounded up to HK$1 + HK$5 transfer)",
             "tax_base_cents": base,
@@ -609,7 +610,13 @@ def eval_stamp(kind: str, cents: int, date_str: str, extra: int = 0) -> dict[str
             "instrument_cents": inst,
             "duty_cents": tot,
             "duty_hkd": format_hkd(tot),
-            "lean_theorems": [],
+            "lean_theorems": [
+                "HKRules.Rules.Cap117.StampDuty.stock_duty_two_notes_on_higher_of_price_and_value_plus_hk5",
+                "HKRules.Rules.Cap117.StampDuty.stock_note_0_1pct_of_base_rounded_up_to_hk1000",
+                "HKRules.Rules.Cap117.StampDuty.stock_per_note_rounding_dominates_combined_0_2pct",
+                "HKRules.Rules.Cap117.StampDuty.stock_duty_monotone_in_consideration_and_value",
+                "HKRules.Rules.Cap117.StampDuty.stock_lease_duty_date_invariant_from_2025_02_26",
+            ],
         }
     den_map = {0: 40_000, 1: 40_000, 2: 20_000}
     den = den_map.get(extra, 10_000)
@@ -617,14 +624,20 @@ def eval_stamp(kind: str, cents: int, date_str: str, extra: int = 0) -> dict[str
     return {
         "ok": True,
         "rule_id": "cap117.head1.lease",
-        # Issue #109: no Lean theorem covers evalLeaseDuty yet.
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "effective_date_used": d_iso,
         "regime_applied": "Cap. 117 First Schedule Head 1(2) Lease Duty (0.25% / 0.5% / 1.0% rounded up to HK$1)",
         "rent_basis_cents": cents,
         "duty_cents": duty,
         "duty_hkd": format_hkd(duty),
-        "lean_theorems": [],
+        "lean_theorems": [
+            "HKRules.Rules.Cap117.StampDuty.lease_duty_is_band_rate_rounded_up_to_hk1",
+            "HKRules.Rules.Cap117.StampDuty.lease_band_codes_route_to_statutory_rates",
+            "HKRules.Rules.Cap117.StampDuty.lease_duty_monotone_in_rent_key_money_and_counterparts",
+            "HKRules.Rules.Cap117.StampDuty.lease_12_month_step_up_strict_iff_rent_over_hk200",
+            "HKRules.Rules.Cap117.StampDuty.lease_36_month_step_up_strict_iff_rent_over_hk100",
+            "HKRules.Rules.Cap117.StampDuty.stock_lease_duty_date_invariant_from_2025_02_26",
+        ],
     }
 
 
@@ -943,6 +956,39 @@ def _incomplete_year_denom(end_exclusive: dt.date, days: int) -> int:
     return denom if denom in (SP_LSP_DAYS_PER_YEAR, SP_LSP_LEAP_DAYS_PER_YEAR) else SP_LSP_DAYS_PER_YEAR
 
 
+def _explicit_qualifying_service_met(
+    *,
+    term_key: int,
+    pre_y: int,
+    pre_d: int,
+    pre_denom: int,
+    post_y: int,
+    post_d: int,
+    post_denom: int,
+    req_years: int,
+) -> bool:
+    if pre_y >= 0 and post_y >= 0 and pre_y + post_y >= req_years:
+        return True
+    if (
+        term_key >= SP_LSP_TRANSITION_DATE_KEY
+        and pre_y >= 0
+        and post_y >= 0
+        and (pre_y > 0 or pre_d > 0)
+        and (post_y > 0 or post_d > 0)
+        and 0 <= pre_d <= SP_LSP_DAYS_PER_YEAR
+        and 0 <= post_d <= SP_LSP_DAYS_PER_YEAR
+    ):
+        transition_dt = dt.date(2025, 5, 1)
+        pre_anchor = transition_dt - dt.timedelta(days=pre_d)
+        pre_start = dt.date(pre_anchor.year - pre_y, pre_anchor.month, pre_anchor.day)
+        post_end_excl = _anniversary_date(transition_dt, post_y) + dt.timedelta(days=post_d)
+        total_y, _, _ = _split_service_years_days(pre_start, post_end_excl)
+        return total_y >= req_years
+    return (
+        (pre_y * pre_denom + pre_d) * post_denom + (post_y * post_denom + post_d) * pre_denom
+    ) >= (req_years * pre_denom * post_denom)
+
+
 def _tranche_sp_lsp_cents(
     monthly_wage_cents: int,
     years: int,
@@ -1033,9 +1079,16 @@ def eval_severance_lsp(
                 post_denom = SP_LSP_DAYS_PER_YEAR
         else:
             post_denom = _incomplete_year_denom(term_end_excl, post_d)
-        qualifying_service_met = (
-            (pre_y * pre_denom + pre_d) * post_denom + (post_y * post_denom + post_d) * pre_denom
-        ) >= (req_years * pre_denom * post_denom)
+        qualifying_service_met = _explicit_qualifying_service_met(
+            term_key=term_key,
+            pre_y=pre_y,
+            pre_d=pre_d,
+            pre_denom=pre_denom,
+            post_y=post_y,
+            post_d=post_d,
+            post_denom=post_denom,
+            req_years=req_years,
+        )
 
     if pre_y < 0 or post_y < 0:
         raise ValueError("Service years must be non-negative.")
@@ -1154,6 +1207,22 @@ def eval_severance_lsp(
     return res
 
 
+IRD_SALARIES_FACT_FILE = "facts/ird_salaries_deductions_2026.json"
+
+
+def tax_reduction_max_per_case_cents(year_of_assessment: str, *, schedule: dict[str, Any] | None = None) -> int:
+    """Read the per-case cap for the 100% reduction. Only a supported year can default to zero."""
+    if schedule is None:
+        schedule = load_fact_json(IRD_SALARIES_FACT_FILE)
+    years = schedule["allowances_by_year_of_assessment"]
+    if year_of_assessment not in years:
+        raise ValueError(
+            f"Unsupported year_of_assessment: {year_of_assessment!r} (expected one of {tuple(years)})."
+        )
+    entry = schedule["one_off_tax_reduction_by_year_of_assessment"].get(year_of_assessment)
+    return int(entry["maximum_per_case_cents"]) if entry is not None else 0
+
+
 def eval_tax(
     kind: str,
     gross: int,
@@ -1168,9 +1237,11 @@ def eval_tax(
     domestic_rent: int = 0,
     domestic_rent_newborn: bool = False,
     domestic_rent_cotenants: int = 1,
+    year_of_assessment: str = "2026/27",
 ) -> dict[str, Any]:
     if vhis is None:
         vhis = []
+    reduction_max = tax_reduction_max_per_case_cents(year_of_assessment)
     if kind not in ("salaries", "profits"):
         raise ValueError(f"Unsupported tax_type: {kind!r}")
     if gross < 0 or mpf < 0 or ded < 0 or allow < 0 or qdap < 0 or tvc < 0 or self_education < 0 or domestic_rent < 0:
@@ -1210,13 +1281,19 @@ def eval_tax(
         else:
             std = 75_000_000 + ((net_inc - 500_000_000) * 16) // 100
 
-        payable = prog if prog <= std else std
+        assessed = prog if prog <= std else std
+        reduction = min(assessed, reduction_max)
+        payable = assessed - reduction
 
         return {
             "ok": True,
             "rule_id": "ird.salaries_tax.2026_27",
             "verification_tier": "tier3_lean4_proved",
             "regime_applied": "IRD 2025/26 & 2026/27 Salaries Tax (lower of 2%-17% progressive vs 15%/16% standard)",
+            "year_of_assessment": year_of_assessment,
+            "tax_before_reduction_cents": assessed,
+            "tax_reduction_maximum_per_case_cents": reduction_max,
+            "tax_reduction_cents": reduction,
             "tax_payable_cents": payable,
             "tax_payable_hkd": format_hkd(payable),
             "progressive_cents": prog,
@@ -1230,6 +1307,7 @@ def eval_tax(
             "lean_theorems": [
                 "HKRules.Rules.IRD.Tax2026.salaries_tax_never_exceeds_standard_rate",
                 "HKRules.Rules.IRD.Tax2026.salaries_progressive_monotone",
+                "HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone",
                 "HKRules.Rules.IRD.SalariesDeductions.vhis_per_person_no_cross_subsidy",
                 "HKRules.Rules.IRD.SalariesDeductions.s26x_domestic_rent_newborn_and_cotenant_ceiling",
                 "HKRules.Rules.IRD.SalariesDeductions.s26za_newborn_ceiling_dominates_standard",
@@ -1244,6 +1322,9 @@ def eval_tax(
         tax = (gross * 825) // 10_000
     else:
         tax = 16_500_000 + ((gross - 200_000_000) * 165) // 1_000
+    reduction = min(tax, reduction_max)
+    payable = tax - reduction
+    flat_payable = flat_tax - min(flat_tax, reduction_max)
     return {
         "ok": True,
         "rule_id": "ird.profits_tax.corp_two_tier",
@@ -1251,10 +1332,17 @@ def eval_tax(
         "regime_applied": "IRD Corporate Two-Tiered Profits Tax (8.25% first HK$2M / 16.5% excess)",
         "assessable_profits_cents": gross,
         "two_tier_elected": two_tier,
-        "tax_payable_cents": tax,
-        "tax_payable_hkd": format_hkd(tax),
-        "two_tier_savings_cents": flat_tax - tax,
-        "lean_theorems": ["HKRules.Rules.IRD.Tax2026.corp_profits_two_tier_le_flat"],
+        "year_of_assessment": year_of_assessment,
+        "tax_before_reduction_cents": tax,
+        "tax_reduction_maximum_per_case_cents": reduction_max,
+        "tax_reduction_cents": reduction,
+        "tax_payable_cents": payable,
+        "tax_payable_hkd": format_hkd(payable),
+        "two_tier_savings_cents": flat_payable - payable,
+        "lean_theorems": [
+            "HKRules.Rules.IRD.Tax2026.corp_profits_two_tier_le_flat",
+            "HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone",
+        ],
     }
 
 def _ird_progressive_and_std_tax_cents(net_income_cents: int, allowances_cents: int) -> tuple[int, int, int]:
@@ -1333,15 +1421,21 @@ def eval_property_tax(
     standalone_sal_tax_cents, _, _ = _ird_progressive_and_std_tax_cents(
         salaries_net_income_before_allowances_cents, resolved_allowances_cents
     )
-    separate_total_cents = standalone_prop_tax_cents + standalone_sal_tax_cents
+    # The one-off reduction applies to Salaries Tax and to tax under Personal Assessment, never to Property Tax.
+    reduction_max = tax_reduction_max_per_case_cents(year_of_assessment)
+    sal_reduction_cents = min(standalone_sal_tax_cents, reduction_max)
+    sal_payable_cents = standalone_sal_tax_cents - sal_reduction_cents
+    separate_total_cents = standalone_prop_tax_cents + sal_payable_cents
 
     pa_deductible_interest_cents = min(rental_mortgage_interest_cents, nav_cents)
     pa_total_income_cents = salaries_net_income_before_allowances_cents + (
         nav_cents - pa_deductible_interest_cents
     )
-    pa_total_tax_cents, pa_prog_cents, pa_std_cents = _ird_progressive_and_std_tax_cents(
+    pa_assessed_tax_cents, pa_prog_cents, pa_std_cents = _ird_progressive_and_std_tax_cents(
         pa_total_income_cents, resolved_allowances_cents
     )
+    pa_reduction_cents = min(pa_assessed_tax_cents, reduction_max)
+    pa_total_tax_cents = pa_assessed_tax_cents - pa_reduction_cents
 
     if pa_total_tax_cents < separate_total_cents:
         recommended = "personal_assessment"
@@ -1359,6 +1453,7 @@ def eval_property_tax(
             "HKRules.Rules.IRD.PropertyTax2026.property_vs_pa_recommended_election_optimal",
             "HKRules.Rules.IRD.PropertyTax2026.s5b_nav_and_standalone_property_tax_monotone",
             "HKRules.Rules.IRD.PropertyTax2026.high_earner_5m_standard_rate_separate_dominates_zero_interest",
+            "HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone",
         ],
         "year_of_assessment": year_of_assessment,
         "personal_allowances_cents": resolved_allowances_cents,
@@ -1374,11 +1469,20 @@ def eval_property_tax(
         "standalone_property_tax_cents": standalone_prop_tax_cents,
         "standalone_property_tax_hkd": format_hkd(standalone_prop_tax_cents),
         "standalone_salaries_tax_cents": standalone_sal_tax_cents,
+        "standalone_salaries_tax_before_reduction_cents": standalone_sal_tax_cents,
+        "standalone_salaries_tax_reduction_cents": sal_reduction_cents,
+        "standalone_salaries_tax_payable_cents": sal_payable_cents,
+        "separate_total_tax_before_reduction_cents": standalone_prop_tax_cents + standalone_sal_tax_cents,
+        "separate_total_tax_payable_cents": separate_total_cents,
         "separate_total_tax_cents": separate_total_cents,
         "separate_total_tax_hkd": format_hkd(separate_total_cents),
         "pa_deductible_mortgage_interest_cents": pa_deductible_interest_cents,
         "pa_progressive_tax_cents": pa_prog_cents,
         "pa_standard_rate_tax_cents": pa_std_cents,
+        "pa_tax_before_reduction_cents": pa_assessed_tax_cents,
+        "pa_tax_reduction_cents": pa_reduction_cents,
+        "pa_tax_payable_cents": pa_total_tax_cents,
+        "tax_reduction_maximum_per_case_cents": reduction_max,
         "personal_assessment_total_tax_cents": pa_total_tax_cents,
         "personal_assessment_total_tax_hkd": format_hkd(pa_total_tax_cents),
         "recommended_election": recommended,
@@ -1937,6 +2041,7 @@ def resolve_immd_university(
     app_key, app_iso = parse_ymd_key(application_date)
 
     active_map, delisted_map = _build_immd_lookup_tables(catalog)
+    added_key, added_iso = parse_ymd_key(str(catalog.get("added_effective_date", "2026-01-01")))
 
     matched_kind: str | None = None
     matched_entry: dict[str, Any] | None = None
@@ -2000,6 +2105,14 @@ def resolve_immd_university(
         else:
             ttps_ok = bool(matched_entry.get("pre_2026_ttps_bachelor_eligible", True))
             qmas_ok = bool(matched_entry.get("pre_2026_qmas_postgrad_eligible", True))
+    elif matched_entry is not None and matched_entry.get("added_2026") and app_key < added_key:
+        ttps_ok, qmas_ok = False, False
+        ttps_reason = qmas_reason = "added_effective_2026_01_01"
+        ttps_warning = qmas_warning = (
+            f"{matched_en} was added to the ImmD Aggregate List effective {added_iso} "
+            f"(application_date={app_iso}); it was not on the previous list, so its graduates were not eligible "
+            "under TTPS Categories B/C or QMAS General Points Test Academic Qualifications."
+        )
     elif matched_kind == "active" and matched_entry is not None:
         ttps_ok = bool(matched_entry["ttps_bachelor_eligible"])
         qmas_ok = bool(matched_entry["qmas_postgrad_eligible"])
@@ -2341,6 +2454,7 @@ def eval_visa(
                     "HKRules.Rules.ImmD.EligibleUniversities.snapshot_206_partition_invariants",
                     "HKRules.Rules.ImmD.EligibleUniversities.honorary_and_branch_exclusions_override_active_match",
                     "HKRules.Rules.ImmD.EligibleUniversities.delisting_2026_01_01_date_gate_soundness",
+                    "HKRules.Rules.ImmD.EligibleUniversities.listing_2026_01_01_date_gate_soundness",
                     "HKRules.Rules.ImmD.EligibleUniversities.qmas_ineligible_uni_clears_c2_c3_and_ttps_catA_invariance",
                 ],
             }
@@ -2404,6 +2518,7 @@ def eval_visa(
                 "HKRules.Rules.ImmD.EligibleUniversities.snapshot_206_partition_invariants",
                 "HKRules.Rules.ImmD.EligibleUniversities.honorary_and_branch_exclusions_override_active_match",
                 "HKRules.Rules.ImmD.EligibleUniversities.delisting_2026_01_01_date_gate_soundness",
+                "HKRules.Rules.ImmD.EligibleUniversities.listing_2026_01_01_date_gate_soundness",
                 "HKRules.Rules.ImmD.EligibleUniversities.qmas_ineligible_uni_clears_c2_c3_and_ttps_catA_invariance",
             ],
         }

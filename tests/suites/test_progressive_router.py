@@ -224,7 +224,8 @@ def test_hk_rules_compare_side_by_side_and_bounds() -> None:
     assert duty_summary["highest_label"] == "post_budget_2026"
     assert "stale_weight_warning" in res
 
-    # Honest lowest tier across mixed tier3 + tier2 scenarios
+    # Honest lowest tier across mixed tier3 + tier2 scenarios (the Cap. 571 Part XV disclosure
+    # receipt stays tier2_boundary_swept until it is proved in Lean, #180)
     mixed = execute_tool(
         "hk_rules_compare",
         {
@@ -239,12 +240,15 @@ def test_hk_rules_compare_side_by_side_and_bounds() -> None:
                     },
                 },
                 {
-                    "label": "tier2_rates",
-                    "rule_id": "hk_property_rates_eval",
+                    "label": "tier2_doi",
+                    "rule_id": "hk_cap571_doi_eval",
                     "arguments": {
-                        "tenement_type": "domestic",
-                        "annual_rateable_value_cents": 60_000_000,
-                        "quarter_start_date": "2026-04-01",
+                        "relevant_event_date": "2026-06-15",
+                        "holder_capacity": "substantial_shareholder",
+                        "holder_entity_type": "corporate",
+                        "issued_voting_shares": 1_000_000,
+                        "pre_long_shares": 51_000,
+                        "post_long_shares": 59_000,
                     },
                 },
             ]
@@ -319,11 +323,14 @@ def test_hk_rules_audit_draft_drift_tolerance_and_pii_safety(capsys: pytest.Capt
             },
             {
                 "claim_id": "c4_missing_field",
-                "rule_id": "hk_property_rates_eval",
+                "rule_id": "hk_cap571_doi_eval",
                 "arguments": {
-                    "tenement_type": "domestic",
-                    "annual_rateable_value_cents": 60_000_000,
-                    "quarter_start_date": "2026-04-01",
+                    "relevant_event_date": "2026-06-15",
+                    "holder_capacity": "substantial_shareholder",
+                    "holder_entity_type": "corporate",
+                    "issued_voting_shares": 1_000_000,
+                    "pre_long_shares": 51_000,
+                    "post_long_shares": 59_000,
                 },
                 "asserted_field": "nonexistent.nested_field",
                 "claimed_value": "anything",

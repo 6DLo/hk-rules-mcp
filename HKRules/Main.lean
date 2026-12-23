@@ -1,7 +1,7 @@
 /-
   HKRules.Main
   Native CLI interface (`lake exe hk-rules`) invoked by:
-  1. The stateless MCP / HTTP server (`hk-rules stamp|emp468|tax|nar1|visa|dps ...`)
+  1. The stateless MCP / HTTP server (`hk-rules stamp|emp468|tax|nar1|visa|dps|rates ...`)
   2. The static GitHub Pages & `llms.txt` emitter (`hk-rules sample-grid`)
   3. The 5-gate CI referee (`hk-rules version`)
 -/
@@ -26,6 +26,7 @@ open HKRules.Rules.Cap310.BusinessRegistration
 open HKRules.Rules.Cap7.SduTenancy
 open HKRules.Rules.Cap338.SmallClaims
 open HKRules.Rules.Cap485.MpfContribution
+open HKRules.Rules.Cap116.ProgressiveRates
 
 private def parseNatStrict (label s : String) : Except String Nat :=
   match String.toNat? s.trimAscii.toString with
@@ -62,18 +63,23 @@ private def parseIsoStrict (label s : String) : Except String YMD :=
   | some d => .ok d
   | none => .error s!"Invalid YYYY-MM-DD date for {label}: {s}"
 
+/-- Issue #112/#114 refusal for instruments executed before the 2025-02-26 schedule. -/
+private def stampPre2025Refusal (d : YMD) : String :=
+  jObj [
+    ("ok", jBool false),
+    ("error", jStr s!"hk_stamp_duty_eval covers instruments executed on or after 2025-02-26; execution_date {d.toISO} is earlier. Pre-2025-02-26 schedules (including the 22 Feb 2023 11:00 a.m. Scale 2 change, the Part 1 of Scale 1 / Scale 2 buyer-eligibility split and the pre-2023-11-17 stock duty rate) are not modelled. Use instrument_type='scale1_part2' for the historical Part 2 of Scale 1 schedule.")
+  ]
+
 private def evalStampCli (kind : String) (centsStr dateStr extraStr : String) : Except String String := do
   let cents ← parseNatStrict "cents" centsStr
   let extraNat ← parseNatStrict "extra" extraStr
   let d ← parseIsoStrict "effective_date" dateStr
   if kind != "residential" && kind != "non_residential" && kind != "scale1_part2" && kind != "stock" && kind != "lease" then
     .error s!"Invalid stamp kind: {kind}"
-  else if kind != "scale1_part2" && decide (d.toKey < cap117Budget2025Cutoff.toKey) then
+  else if (kind == "residential" || kind == "non_residential") && decide (d.toKey < cap117Budget2025Cutoff.toKey) then
     -- Issue #112/#114: fail closed before the 2025-02-26 schedule (historical `scale1_part2` stays available).
-    .ok (jObj [
-      ("ok", jBool false),
-      ("error", jStr s!"hk_stamp_duty_eval covers instruments executed on or after 2025-02-26; execution_date {d.toISO} is earlier. Pre-2025-02-26 schedules (including the 22 Feb 2023 11:00 a.m. Scale 2 change, the Part 1 of Scale 1 / Scale 2 buyer-eligibility split and the pre-2023-11-17 stock duty rate) are not modelled. Use instrument_type='scale1_part2' for the historical Part 2 of Scale 1 schedule.")
-    ])
+    -- Stock and lease refuse through the verified `evalStockTransferOn?` / `evalLeaseDutyOn?` below.
+    .ok (stampPre2025Refusal d)
   else
   let isPost2026 := YMD.le cap117Budget2026Cutoff d
   if kind == "residential" then
@@ -140,40 +146,51 @@ private def evalStampCli (kind : String) (centsStr dateStr extraStr : String) : 
       ])
     ])
   else if kind == "stock" then
-    let br := evalStockTransfer cents extraNat true
-    .ok (jObj [
-      ("ok", jBool true),
-      ("rule_id", jStr "cap117.head2.stock_transfer"),
-      ("verification_tier", jStr "tier2_boundary_swept"),
-      ("effective_date_used", jStr d.toISO),
-      ("regime_applied", jStr "Cap. 117 First Schedule Head 2 (0.1% bought + 0.1% sold rounded up to HK$1 + HK$5 transfer)"),
-      ("tax_base_cents", jNat br.taxBaseCents),
-      ("buyer_note_cents", jNat br.buyerNoteCents),
-      ("seller_note_cents", jNat br.sellerNoteCents),
-      ("instrument_cents", jNat br.instrumentCents),
-      ("duty_cents", jNat br.totalCents),
-      ("duty_hkd", jStr (formatHKD br.totalCents)),
-      ("lean_theorems", jArr ([] : List String))
-    ])
+    match evalStockTransferOn? d cents extraNat with
+    | none => .ok (stampPre2025Refusal d)
+    | some br =>
+      .ok (jObj [
+        ("ok", jBool true),
+        ("rule_id", jStr "cap117.head2.stock_transfer"),
+        ("verification_tier", jStr "tier3_lean4_proved"),
+        ("effective_date_used", jStr d.toISO),
+        ("regime_applied", jStr "Cap. 117 First Schedule Head 2 (0.1% bought + 0.1% sold rounded up to HK$1 + HK$5 transfer)"),
+        ("tax_base_cents", jNat br.taxBaseCents),
+        ("buyer_note_cents", jNat br.buyerNoteCents),
+        ("seller_note_cents", jNat br.sellerNoteCents),
+        ("instrument_cents", jNat br.instrumentCents),
+        ("duty_cents", jNat br.totalCents),
+        ("duty_hkd", jStr (formatHKD br.totalCents)),
+        ("lean_theorems", jArr [
+          jStr "HKRules.Rules.Cap117.StampDuty.stock_duty_two_notes_on_higher_of_price_and_value_plus_hk5",
+          jStr "HKRules.Rules.Cap117.StampDuty.stock_note_0_1pct_of_base_rounded_up_to_hk1000",
+          jStr "HKRules.Rules.Cap117.StampDuty.stock_per_note_rounding_dominates_combined_0_2pct",
+          jStr "HKRules.Rules.Cap117.StampDuty.stock_duty_monotone_in_consideration_and_value",
+          jStr "HKRules.Rules.Cap117.StampDuty.stock_lease_duty_date_invariant_from_2025_02_26"
+        ])
+      ])
   else
-    let band :=
-      match extraNat with
-      | 0 => LeaseTermBand.uncertain
-      | 1 => LeaseTermBand.upTo1Year
-      | 2 => LeaseTermBand.over1To3Years
-      | _ => LeaseTermBand.over3Years
-    let duty := evalLeaseDuty band cents 0 0
-    .ok (jObj [
-      ("ok", jBool true),
-      ("rule_id", jStr "cap117.head1.lease"),
-      ("verification_tier", jStr "tier2_boundary_swept"),
-      ("effective_date_used", jStr d.toISO),
-      ("regime_applied", jStr "Cap. 117 First Schedule Head 1(2) Lease Duty (0.25% / 0.5% / 1.0% rounded up to HK$1)"),
-      ("rent_basis_cents", jNat cents),
-      ("duty_cents", jNat duty),
-      ("duty_hkd", jStr (formatHKD duty)),
-      ("lean_theorems", jArr ([] : List String))
-    ])
+    match evalLeaseDutyOn? d (leaseBandOfCode extraNat) cents with
+    | none => .ok (stampPre2025Refusal d)
+    | some duty =>
+      .ok (jObj [
+        ("ok", jBool true),
+        ("rule_id", jStr "cap117.head1.lease"),
+        ("verification_tier", jStr "tier3_lean4_proved"),
+        ("effective_date_used", jStr d.toISO),
+        ("regime_applied", jStr "Cap. 117 First Schedule Head 1(2) Lease Duty (0.25% / 0.5% / 1.0% rounded up to HK$1)"),
+        ("rent_basis_cents", jNat cents),
+        ("duty_cents", jNat duty),
+        ("duty_hkd", jStr (formatHKD duty)),
+        ("lean_theorems", jArr [
+          jStr "HKRules.Rules.Cap117.StampDuty.lease_duty_is_band_rate_rounded_up_to_hk1",
+          jStr "HKRules.Rules.Cap117.StampDuty.lease_band_codes_route_to_statutory_rates",
+          jStr "HKRules.Rules.Cap117.StampDuty.lease_duty_monotone_in_rent_key_money_and_counterparts",
+          jStr "HKRules.Rules.Cap117.StampDuty.lease_12_month_step_up_strict_iff_rent_over_hk200",
+          jStr "HKRules.Rules.Cap117.StampDuty.lease_36_month_step_up_strict_iff_rent_over_hk100",
+          jStr "HKRules.Rules.Cap117.StampDuty.stock_lease_duty_date_invariant_from_2025_02_26"
+        ])
+      ])
 
 private def parseWeekPair (tok : String) : Except String WeekRecord :=
   match tok.trimAscii.toString.splitOn ":" with
@@ -282,18 +299,26 @@ private def evalCarry2026Cli
     ])
   ])
 
-private def evalTaxCli (kind gStr mStr dStr aStr twoTierStr : String) : Except String String := do
+private def evalTaxCli (kind gStr mStr dStr aStr twoTierStr : String) (yaStr : String := "2026/27") :
+    Except String String := do
+  let some maxReduction := taxReductionMaxPerCaseForYear? yaStr
+    | throw s!"Unsupported year_of_assessment: {yaStr}"
   let gross ← parseNatStrict "gross" gStr
   let mpf ← parseNatStrict "mpf" mStr
   let ded ← parseNatStrict "ded" dStr
   let allow ← parseNatStrict "allow" aStr
   let twoTier ← parseBool01Strict "two_tier" twoTierStr
   if kind == "salaries" then
-    let (payable, prog, std) := evalSalariesTaxPayableCents gross mpf ded allow
+    let (assessed, prog, std) := evalSalariesTaxPayableCents gross mpf ded allow
+    let payable := evalTaxAfterReductionCents assessed maxReduction
     .ok (jObj [
       ("ok", jBool true),
       ("rule_id", jStr "ird.salaries_tax.2026_27"),
       ("regime_applied", jStr "IRD 2025/26 & 2026/27 Salaries Tax (lower of 2%-17% progressive vs 15%/16% standard)"),
+      ("year_of_assessment", jStr yaStr),
+      ("tax_before_reduction_cents", jNat assessed),
+      ("tax_reduction_maximum_per_case_cents", jNat maxReduction),
+      ("tax_reduction_cents", jNat (evalOneOffReductionCents assessed maxReduction)),
       ("tax_payable_cents", jNat payable),
       ("tax_payable_hkd", jStr (formatHKD payable)),
       ("progressive_cents", jNat prog),
@@ -302,6 +327,7 @@ private def evalTaxCli (kind gStr mStr dStr aStr twoTierStr : String) : Except S
       ("lean_theorems", jArr [
         jStr "HKRules.Rules.IRD.Tax2026.salaries_tax_never_exceeds_standard_rate",
         jStr "HKRules.Rules.IRD.Tax2026.salaries_progressive_monotone",
+        jStr "HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone",
         jStr "HKRules.Rules.IRD.SalariesDeductions.vhis_per_person_no_cross_subsidy",
         jStr "HKRules.Rules.IRD.SalariesDeductions.s26x_domestic_rent_newborn_and_cotenant_ceiling",
         jStr "HKRules.Rules.IRD.SalariesDeductions.s26za_newborn_ceiling_dominates_standard",
@@ -311,16 +337,25 @@ private def evalTaxCli (kind gStr mStr dStr aStr twoTierStr : String) : Except S
   else if kind == "profits" || kind == "profits_corp" then
     let tax := evalCorpProfitsTaxCents gross twoTier
     let flatTax := evalCorpProfitsTaxCents gross false
+    let payable := evalTaxAfterReductionCents tax maxReduction
+    let flatPayable := evalTaxAfterReductionCents flatTax maxReduction
     .ok (jObj [
       ("ok", jBool true),
       ("rule_id", jStr "ird.profits_tax.corp_two_tier"),
       ("regime_applied", jStr "IRD Corporate Two-Tiered Profits Tax (8.25% first HK$2M / 16.5% excess)"),
       ("assessable_profits_cents", jNat gross),
       ("two_tier_elected", jBool twoTier),
-      ("tax_payable_cents", jNat tax),
-      ("tax_payable_hkd", jStr (formatHKD tax)),
-      ("two_tier_savings_cents", jNat (flatTax - tax)),
-      ("lean_theorems", jArr [jStr "HKRules.Rules.IRD.Tax2026.corp_profits_two_tier_le_flat"])
+      ("year_of_assessment", jStr yaStr),
+      ("tax_before_reduction_cents", jNat tax),
+      ("tax_reduction_maximum_per_case_cents", jNat maxReduction),
+      ("tax_reduction_cents", jNat (evalOneOffReductionCents tax maxReduction)),
+      ("tax_payable_cents", jNat payable),
+      ("tax_payable_hkd", jStr (formatHKD payable)),
+      ("two_tier_savings_cents", jNat (flatPayable - payable)),
+      ("lean_theorems", jArr [
+        jStr "HKRules.Rules.IRD.Tax2026.corp_profits_two_tier_le_flat",
+        jStr "HKRules.Rules.IRD.Tax2026.one_off_reduction_capped_and_final_tax_monotone"
+      ])
     ])
   else
     .error s!"Invalid tax kind: {kind}"
@@ -361,7 +396,8 @@ private def evalTaxJointCli (yaStr s1Spec s2Spec : String) (paStr : String := "0
   let (yaLabel, basicAllow) ← resolveTaxJointYa yaStr
   let s1 ← parseSpouseSpec "spouse1" s1Spec
   let s2 ← parseSpouseSpec "spouse2" s2Spec
-  let maxPerCase := if yaLabel == "2025/26" then taxReduction2025MaxPerCaseCents else 0
+  let some maxPerCase := taxReductionMaxPerCaseForYear? yaLabel
+    | throw s!"Invalid year_of_assessment for tax-joint: {yaLabel}"
   let rr := evalMarriedSalariesElectionReduced basicAllow maxPerCase s1 s2 spouseSeparatePA
   let r := rr.base
   .ok (jObj [
@@ -1346,6 +1382,65 @@ private def evalUfe2026Cli
     | none => baseFields
   .ok (jObj allFields)
 
+/--
+  `hk-rules rates <tenement_type> <rv_cents> <quarter_start_date> <domestic_exemption_category> <gov_rent_0_or_1>`.
+  Fails closed (no defaults) on any malformed argument, mirroring the `ValueError`s raised by
+  `eval_property_rates` / `handle_hk_property_rates_eval`.
+-/
+private def evalRatesCli (tStr rvStr dateStr exStr govStr : String) : Except String String := do
+  let some tenement := TenementType.ofSlug? tStr
+    | throw s!"Unsupported tenement_type: {tStr}"
+  let some rv := parseStrictNat? rvStr
+    | throw "annual_rateable_value_cents must be a non-negative integer."
+  let q ← parseIsoStrict "quarter_start_date" dateStr
+  if q.toKey < scheduleStart.toKey then
+    throw "Pinned Cap. 116 concession schedule requires quarter_start_date >= 2024-04-01."
+  let some ex := DomesticExemption.ofSlug? exStr
+    | throw s!"Unsupported domestic_exemption_category: {exStr}"
+  let gov ← parseBool01Strict "include_government_rent_3pct" govStr
+  let inp : RatesInput := {
+    tenementType := tenement
+    rvCents := rv
+    quarterDate := q
+    exemption := ex
+    includeGovRent := gov
+  }
+  let r := evalRates inp
+  let flatAnnual := flatAnnualCents rv
+  let warning :=
+    if r.usesProgressive && r.grossAnnualCents > flatAnnual then
+      let deltaHkd := HKRules.Rules.Cap57.SeveranceLsp.formatNatWithCommas ((r.grossAnnualCents - flatAnnual) / 100)
+      [("stale_weight_warning", jStr s!"1 Jan 2025 Cap. 116 progressive domestic rates (8% / 12% above HK$550k / HK$800k RV) added HK${deltaHkd}/year over legacy flat 5% estimates.")]
+    else []
+  return jObj ([
+    ("ok", jBool true),
+    ("rule_id", jStr "cap116.rates.progressive_2025"),
+    ("verification_tier", jStr "tier3_lean4_proved"),
+    ("quarter_start_date_used", jStr q.toISO),
+    ("regime_applied", jStr (regimeLabel inp)),
+    ("tenement_type", jStr tenement.toSlug),
+    ("domestic_exemption_category", jStr ex.toSlug),
+    ("annual_rateable_value_cents", jNat rv),
+    ("gross_annual_rates_cents", jNat r.grossAnnualCents),
+    ("gross_annual_rates_hkd", jStr (formatHKD r.grossAnnualCents)),
+    ("gross_quarterly_rates_cents", jNat r.grossQuarterlyCents),
+    ("quarterly_concession_ceiling_cents", jNat r.concessionCeilingCents),
+    ("concession_applied_cents", jNat r.concessionAppliedCents),
+    ("net_quarterly_rates_cents", jNat r.netQuarterlyCents),
+    ("net_quarterly_rates_hkd", jStr (formatHKD r.netQuarterlyCents)),
+    ("quarterly_government_rent_cents", jNat r.govRentQuarterlyCents),
+    ("total_quarterly_demand_cents", jNat r.totalQuarterlyDemandCents),
+    ("total_quarterly_demand_hkd", jStr (formatHKD r.totalQuarterlyDemandCents)),
+    ("lean_theorems", jArr [
+      jStr "HKRules.Rules.Cap116.ProgressiveRates.progressive_domestic_rates_monotone",
+      jStr "HKRules.Rules.Cap116.ProgressiveRates.progressive_domestic_ge_flat_5pct",
+      jStr "HKRules.Rules.Cap116.ProgressiveRates.progressive_band_handoffs_continuous_550k_800k",
+      jStr "HKRules.Rules.Cap116.ProgressiveRates.concession_clamped_and_gov_rent_isolated",
+      jStr "HKRules.Rules.Cap116.ProgressiveRates.pre_2025_or_exempt_domestic_uses_flat_5pct",
+      jStr "HKRules.Rules.Cap116.ProgressiveRates.post_2025_nonexempt_domestic_uses_progressive"
+    ])
+  ] ++ warning)
+
 private def emitBoundaryGrid : String :=
   let pricesHKD : List Nat := [
     3000000, 4000000, 4200000, 4323780, 4500000, 4600000, 4935480,
@@ -1386,6 +1481,8 @@ def main (args : List String) : IO UInt32 := do
     runCliResult (evalCarry2026Cli flagsStr scopeStr targetStr otherStr dateStr empStr opexStr mgrAllocStr empAllocStr)
   | ["tax", kind, gStr, mStr, dStr, aStr, twoTierStr] =>
     runCliResult (evalTaxCli kind gStr mStr dStr aStr twoTierStr)
+  | ["tax", kind, gStr, mStr, dStr, aStr, twoTierStr, yaStr] =>
+    runCliResult (evalTaxCli kind gStr mStr dStr aStr twoTierStr yaStr)
   | ["tax-joint", s1Spec, s2Spec] =>
     runCliResult (evalTaxJointCli "2026/27" s1Spec s2Spec)
   | ["tax-joint", yaStr, s1Spec, s2Spec] =>
@@ -1428,8 +1525,8 @@ def main (args : List String) : IO UInt32 := do
     runCliResult (HKRules.Rules.HousingAuthority.Eligibility2026.evalHousingCli schemeStr sizeStr unbornStr grossStr mpfStr earnersStr assetsStr appDateStr flagsStr)
   | ["splsp", payTypeStr, termDateStr, commDateStr, preWageStr, termWageStr, splitSpec, ermcStr, ervcStr] =>
     runCliResult (HKRules.Rules.Cap57.SeveranceLsp.evalSplspCli payTypeStr termDateStr commDateStr preWageStr termWageStr splitSpec ermcStr ervcStr)
-  | ["sickness-parental-leave", leaveTypeStr, dateStr, totalWagesStr, exclWagesStr, periodDaysStr, exclDaysStr, weeksStr, monthsStr, priorUsedStr, overrideStr, daysReqStr, flagsStr] =>
-    runCliResult (HKRules.Rules.Cap57.SicknessParentalLeave.evalSicknessParentalLeaveCli leaveTypeStr dateStr totalWagesStr exclWagesStr periodDaysStr exclDaysStr weeksStr monthsStr priorUsedStr overrideStr daysReqStr flagsStr)
+  | ["sickness-parental-leave", leaveTypeStr, dateStr, actualDateStr, totalWagesStr, exclWagesStr, periodDaysStr, exclDaysStr, weeksStr, monthsStr, priorUsedStr, overrideStr, category1Str, daysReqStr, flagsStr] =>
+    runCliResult (HKRules.Rules.Cap57.SicknessParentalLeave.evalSicknessParentalLeaveCli leaveTypeStr dateStr actualDateStr totalWagesStr exclWagesStr periodDaysStr exclDaysStr weeksStr monthsStr priorUsedStr overrideStr category1Str daysReqStr flagsStr)
   | ["leave-smw", evalDateStr, serviceYearsStr, dutyTenthsStr, mealTenthsStr, mealCountedStr, wagesCentsStr, isMonthlyStr, wageDaysStr, exemptionStr] =>
     runCliResult (HKRules.Rules.Cap57.LeaveAndSmw.evalLeaveSmwCli evalDateStr serviceYearsStr dutyTenthsStr mealTenthsStr mealCountedStr wagesCentsStr isMonthlyStr wageDaysStr exemptionStr)
   | ["sfc-frr", rasCsv, holdsAssetsStr, type1ModeStr, paidUpStr, liquidCapSignedStr, adjLiabStr, evalDateStr] =>
@@ -1444,16 +1541,16 @@ def main (args : List String) : IO UInt32 := do
     runCliResult (HKRules.Rules.ImmD.OrdinaryResidence7Yr.evalPr7YrCli paraModeStr evalIso residencesCsv absencesCsv expiryStr)
   | ["tax-deductions", grossStr, mpfStr, otherDedStr, allowStr, qdapStr, tvcStr, vhisCsvStr, selfEduStr, rentStr, newbornStr, cotenantsStr] =>
     runCliResult (HKRules.Rules.IRD.SalariesDeductions.evalTaxDeductionsCli grossStr mpfStr otherDedStr allowStr qdapStr tvcStr vhisCsvStr selfEduStr rentStr newbornStr cotenantsStr)
+  | ["tax-deductions", grossStr, mpfStr, otherDedStr, allowStr, qdapStr, tvcStr, vhisCsvStr, selfEduStr, rentStr, newbornStr, cotenantsStr, yaStr] =>
+    runCliResult (HKRules.Rules.IRD.SalariesDeductions.evalTaxDeductionsCli grossStr mpfStr otherDedStr allowStr qdapStr tvcStr vhisCsvStr selfEduStr rentStr newbornStr cotenantsStr yaStr)
   | ["property-tax", yaStr, grossRentStr, irrecRentStr, ownerRatesStr, mortIntStr, salNetStr, allowStr] =>
     runCliResult (HKRules.Rules.IRD.PropertyTax2026.evalPropertyTaxCli yaStr grossRentStr irrecRentStr ownerRatesStr mortIntStr salNetStr allowStr)
   | ["claim-audit", claimsSpec] =>
     runCliResult (HKRules.Kernel.ClaimAudit.evalClaimAuditCli claimsSpec)
   | ["scenario-compare", tiersCsv, metricsSpec] =>
     runCliResult (HKRules.Kernel.ClaimAudit.evalScenarioCompareCli tiersCsv metricsSpec)
-  | ["demand-index", pillarStr, topNStr, totalCallsStr, staleFiredStr, liveCountsCsv, unknownCountsCsv] =>
-    runCliResult (HKRules.Rules.AgentEconomics.DemandIndex.evalDemandIndexCli pillarStr topNStr totalCallsStr staleFiredStr liveCountsCsv unknownCountsCsv)
-  | ["demand-index", pillarStr, topNStr, includeLiveStr, totalCallsStr, staleFiredStr, unmappedCallsStr, liveCountsCsv, unknownCountsCsv, chaptersSpec] =>
-    runCliResult (HKRules.Rules.AgentEconomics.DemandIndex.evalDemandIndexFullCli pillarStr topNStr includeLiveStr totalCallsStr staleFiredStr unmappedCallsStr liveCountsCsv unknownCountsCsv chaptersSpec)
+  | ["demand-index", pillarStr, topNStr, includeLiveStr, totalCallsStr, staleFiredStr, unmappedCallsStr, liveCountsCsv, unknownCountsCsv, chaptersSpec, knownToolsCsv] =>
+    runCliResult (HKRules.Rules.AgentEconomics.DemandIndex.evalDemandIndexFullCli pillarStr topNStr includeLiveStr totalCallsStr staleFiredStr unmappedCallsStr liveCountsCsv unknownCountsCsv chaptersSpec knownToolsCsv)
   | ["hkex-ch14a", txDateStr, connLevelStr, flagsStr, consStr, mcapStr, subjAstStr, issAstStr, subjRevStr, issRevStr, subjProfStr, issProfStr, treasuryShStr, consShStr, issuedExclTrStr] =>
     runCliResult (HKRules.Rules.HKEX.Ch14AConnected.evalHkexCh14aCli txDateStr connLevelStr flagsStr consStr mcapStr subjAstStr issAstStr subjRevStr issRevStr subjProfStr issProfStr treasuryShStr consShStr issuedExclTrStr)
   | ["cap622-accounting", fyeIso, flagsStr, realProfStr, realLossStr, unrealProfStr, unrealLossStr, shareCapStr, otherUndistStr, netAssetsSignedStr, propDivStr, req3mStr, nonExemptTxStr] =>
@@ -1466,6 +1563,12 @@ def main (args : List String) : IO UInt32 := do
     runCliResult (HKRules.Rules.HKMA.MortgageLtvDsr.evalMortgageLtvCli appDateIso propTypeStr assessBasisStr flagsStr propValStr reqLoanStr reqTenorStr existCntStr grossIncStr newPmtStr otherDebtStr)
   | ["new-cies", appDateIso, holdingModeStr, whollyOwnedStr, ownNetStr, famJointStr, holdMonthsStr, finExclStr, ciesPortStr, resPriceStr, resMortStr, nonResEqStr, fihvMonthsStr, fihvFtesStr, fihvOpexStr] =>
     runCliResult (HKRules.Rules.ImmD.NewCies2026.evalNewCiesCli appDateIso holdingModeStr whollyOwnedStr ownNetStr famJointStr holdMonthsStr finExclStr ciesPortStr resPriceStr resMortStr nonResEqStr fihvMonthsStr fihvFtesStr fihvOpexStr)
+  | ["rates", tStr, rvStr, dateStr, exStr, govStr] =>
+    runCliResult (evalRatesCli tStr rvStr dateStr exStr govStr)
+  | ["cap615-amlo", dateIso, instStr, custStr, holdersCsv, ctrlCntStr, boVerifiedStr, smoStr, pepStr, pepHighStr, chanStr, txKindStr, txAmtStr, isOccStr, vaActStr, retExtStr] =>
+    runCliResult (HKRules.Rules.Cap615.AmloCddGates.evalCap615AmloCli dateIso instStr custStr holdersCsv ctrlCntStr boVerifiedStr smoStr pepStr pepHighStr chanStr txKindStr txAmtStr isOccStr vaActStr retExtStr)
+  | ["legal-aid", dateStr, ageStr, forumStr, slasStr, residentStr, homeStr, incomeStr, capitalStr, spouseStr, contraryStr, apartStr, spouseIncomeStr, spouseCapitalStr] =>
+    runCliResult (HKRules.Rules.Cap91.LegalAidMeans.evalLegalAidCli dateStr ageStr forumStr slasStr residentStr homeStr incomeStr capitalStr spouseStr contraryStr apartStr spouseIncomeStr spouseCapitalStr)
   | ["sample-grid"] =>
     IO.println emitBoundaryGrid
     return 0
@@ -1473,5 +1576,5 @@ def main (args : List String) : IO UInt32 := do
     IO.println "{\"name\": \"hk-rules-mcp\", \"version\": \"0.1.0\", \"lean\": \"4.36.0\"}"
     return 0
   | _ =>
-    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|stamping30d|visa|dps|roundtrip2026|hkex-ch14|cap622-sch3|br|sdu|sct|mpf|fund-transition-2026|depreciation|fihv2026|ufe2026|agm|housing|splsp|sickness-parental-leave|leave-smw|sfc-frr|ec-caps|pi-placement|visa-uni|pr7yr|tax-deductions|property-tax|claim-audit|scenario-compare|demand-index|hkex-ch14a|cap622-accounting|hkmtt-pillar2|pwif|mortgage-ltv|new-cies|sample-grid|version> ..."
+    IO.eprintln "Usage: hk-rules <stamp|emp468|carry2026|tax|tax-joint|nar1|stamping30d|visa|dps|roundtrip2026|hkex-ch14|cap622-sch3|br|sdu|sct|mpf|fund-transition-2026|depreciation|fihv2026|ufe2026|agm|housing|splsp|sickness-parental-leave|leave-smw|sfc-frr|ec-caps|pi-placement|visa-uni|pr7yr|tax-deductions|property-tax|claim-audit|scenario-compare|demand-index|hkex-ch14a|cap622-accounting|hkmtt-pillar2|pwif|mortgage-ltv|new-cies|rates|cap615-amlo|legal-aid|sample-grid|version> ..."
     return 1

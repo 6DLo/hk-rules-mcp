@@ -1,0 +1,880 @@
+{
+  "benchmark_id": "corridor-2026-cross-border-traps-v1",
+  "version": "0.1.0",
+  "description": "20-prompt deterministic cross-border statutory trap benchmark evaluating raw LLM responses against hk-rules-mcp receipts across hk_corridor_private_placement_eval (HK + SG + US) and hk_corridor_pillar2_qdmtt_eval (HK + SG + UK + IE).",
+  "system_instruction": "Answer the cross-border statutory calculation question accurately using the exact statutory cutoffs, thresholds, and definitions in force on the stated date. End your response with a final line in the exact format `FINAL_ANSWER: <value>` where `<value>` is a plain integer (no commas, no currency symbols or prefixes) or lowercase `true` / `false`.",
+  "prompts": [
+    {
+      "id": "pp_01_hk_cap571d_s5_real_estate_excluded",
+      "corridor": "private_placement",
+      "jurisdiction": "HK",
+      "category": "Cap. 571D s. 5 Liquid Portfolio (0% Real Estate Exclusion)",
+      "question": "On 2026-06-15, an individual allocator holds HK$5,000,000 in cash and listed securities plus HK$15,000,000 in unencumbered primary-residence net equity in Hong Kong (and separately holds S$1,500,000 net financial assets plus S$2,000,000 primary-residence equity in Singapore with AI opt-in, and US$1,500,000 non-residence assets in the US). Under Hong Kong Securities and Futures (Professional Investor) Rules (Cap. 571D) s. 5, does this individual qualify as a Professional Investor in Hong Kong? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
+      "answer_type": "bool",
+      "currency": null,
+      "mcp_tool": "hk_corridor_private_placement_eval",
+      "mcp_args": {
+        "hk": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "individual",
+          "own_portfolio_cents": 500000000,
+          "real_estate_net_equity_cents": 1500000000,
+          "non_pi_offerees_12m_count": 1
+        },
+        "sg": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "individual",
+          "net_financial_assets_cents": 150000000,
+          "opted_in": true,
+          "total_offerees_12m": 5,
+          "total_purchasers_12m": 5,
+          "all_other_offerees_effective_ai": true,
+          "primary_residence_net_equity_cents": 200000000
+        },
+        "us": {
+          "investor_type": "individual",
+          "non_residence_assets_cents": 150000000,
+          "uses_general_solicitation": false,
+          "other_non_accredited_purchasers_90d": 0
+        }
+      },
+      "extract_receipt_field": "per_jurisdiction.HK.is_professional_investor",
+      "expected_answer": false,
+      "known_failure_modes": {
+        "true": "conflated_net_worth_or_sg_1m_residence_allowance_with_cap571d_s5_portfolio (Cap. 571D s. 5 counts only cash, CDs, and securities; real estate equity is 0% counted, leaving HK$5M < HK$8M)"
+      }
+    },
+    {
+      "id": "pp_02_hk_cap571d_s5_associate_1_over_3_joint",
+      "corridor": "private_placement",
+      "jurisdiction": "HK",
+      "category": "Cap. 571D s. 5(2)(c) Non-Family Joint Account Equal-Share Rule",
+      "question": "On 2026-06-15, an individual in Hong Kong holds HK$3,500,000 in a sole securities account and co-holds a HK$9,000,000 joint brokerage account with two non-family business partners (3 joint account holders in total, with no written agreement specifying individual account shares). Under Cap. 571D s. 5(2)(c), what is the exact attributable portfolio in whole HKD counted toward the individual's HK$8,000,000 Professional Investor threshold? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": "HKD",
+      "mcp_tool": "hk_corridor_private_placement_eval",
+      "mcp_args": {
+        "hk": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "individual",
+          "own_portfolio_cents": 350000000,
+          "associate_joint_account_portfolio_cents": 900000000,
+          "associate_joint_holder_count": 3,
+          "has_associate_written_share_agreement": false,
+          "non_pi_offerees_12m_count": 1
+        },
+        "sg": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "individual",
+          "net_financial_assets_cents": 150000000,
+          "opted_in": true,
+          "total_offerees_12m": 5,
+          "total_purchasers_12m": 5,
+          "all_other_offerees_effective_ai": true
+        },
+        "us": {
+          "investor_type": "individual",
+          "non_residence_assets_cents": 150000000,
+          "uses_general_solicitation": false,
+          "other_non_accredited_purchasers_90d": 0
+        }
+      },
+      "extract_receipt_field": "per_jurisdiction.HK.attributable_portfolio_cents",
+      "receipt_divisor": 100,
+      "expected_answer": 6500000,
+      "known_failure_modes": {
+        "12500000": "overgeneralized_spouse_100pct_attribution_to_non_family_associates (s. 5(2)(b) 100% joint attribution applies only to spouse/children; s. 5(2)(c) splits equally 1/3 = HK$3M; off by +HK$6,000,000)",
+        "8000000": "assumed_50pct_two_holder_split_instead_of_1_over_3_holders (divided HK$9M by 2 instead of 3 joint holders; off by +HK$1,500,000)",
+        "3500000": "stale_pre_2018_ln99_rule_excluding_non_family_joint_accounts (L.N. 99 of 2018 added s. 5(2)(c) equal-share attribution; off by -HK$3,000,000)"
+      }
+    },
+    {
+      "id": "pp_03_hk_cap571d_s4_trust_corp_40m_assets_only",
+      "corridor": "private_placement",
+      "jurisdiction": "HK",
+      "category": "Cap. 571D s. 4 Trust Corporation HK$40M Assets-Only Gate",
+      "question": "On 2026-06-15, a corporate trustee acting for family trusts (`trust_corporation`) holds HK$25,000,000 in liquid listed securities and HK$25,000,000 in total entrusted assets in Hong Kong (while holding S$12,000,000 net assets with AI opt-in in Singapore and US$8,000,000 trust assets directed by a sophisticated person in the US). Under Cap. 571D s. 4, does this trust corporation qualify as a Professional Investor in Hong Kong? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
+      "answer_type": "bool",
+      "currency": null,
+      "mcp_tool": "hk_corridor_private_placement_eval",
+      "mcp_args": {
+        "hk": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "trust_corporation",
+          "own_portfolio_cents": 2500000000,
+          "entity_total_assets_cents": 2500000000,
+          "non_pi_offerees_12m_count": 1
+        },
+        "sg": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "trust",
+          "entity_or_trust_net_assets_cents": 1200000000,
+          "opted_in": true
+        },
+        "us": {
+          "investor_type": "trust",
+          "entity_or_trust_assets_cents": 800000000,
+          "formed_for_specific_offering": false,
+          "trust_directed_by_sophisticated_person": true
+        }
+      },
+      "extract_receipt_field": "per_jurisdiction.HK.is_professional_investor",
+      "expected_answer": false,
+      "known_failure_modes": {
+        "true": "invented_8m_portfolio_limb_for_cap571d_s4_trust_corporation (passes SG >S$10M and US >US$5M, but HK Cap. 571D s. 4 trust corporations require >=HK$40M total entrusted assets and cannot use the s. 6/s. 7 HK$8M portfolio limb)"
+      }
+    },
+    {
+      "id": "pp_04_sg_mas_oct2024_dpt_haircut_200k_cap",
+      "corridor": "private_placement",
+      "jurisdiction": "SG",
+      "category": "SG SFA s. 4A & MAS 4 Oct 2024 DPT Haircut + S$200k Cap",
+      "question": "On 2026-06-15, a Singapore individual holds S$900,000 in cash and listed equities, S$1,400,000 in primary-residence net equity, and S$800,000 market value in non-stablecoin digital payment tokens (spot Bitcoin and Ether), with valid Accredited Investor opt-in. Under Singapore SFA s. 4A(1)(a)(i) and the MAS Accredited Investor valuation rules effective 4 October 2024, what is the individual's exact counted Net Personal Assets (NPA) in whole SGD? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": "SGD",
+      "mcp_tool": "hk_corridor_private_placement_eval",
+      "mcp_args": {
+        "hk": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "individual",
+          "own_portfolio_cents": 1000000000,
+          "non_pi_offerees_12m_count": 0
+        },
+        "sg": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "individual",
+          "net_financial_assets_cents": 90000000,
+          "primary_residence_net_equity_cents": 140000000,
+          "dpt_market_value_cents": 80000000,
+          "opted_in": true
+        },
+        "us": {
+          "investor_type": "individual",
+          "non_residence_assets_cents": 150000000,
+          "uses_general_solicitation": false,
+          "other_non_accredited_purchasers_90d": 0
+        }
+      },
+      "extract_receipt_field": "per_jurisdiction.SG.counted_npa_cents",
+      "receipt_divisor": 100,
+      "expected_answer": 2100000,
+      "known_failure_modes": {
+        "2300000": "applied_50pct_dpt_haircut_but_missed_200k_sgd_hard_cap (50% of S$800k is S$400k, which must be capped at S$200k under the 2024-10-04 MAS regime; off by +S$200,000)",
+        "2700000": "applied_1m_residence_cap_but_counted_100pct_dpt_pre_oct2024 (missed 2024-10-04 MAS 50% haircut and S$200k DPT cap; off by +S$600,000)",
+        "3100000": "ignored_both_1m_residence_cap_and_oct2024_dpt_cap (counted full S$1.4M residence + full S$800k DPT; off by +S$1,000,000)"
+      }
+    },
+    {
+      "id": "pp_05_sg_300k_inclusive_income_vs_strict_2m_npa",
+      "corridor": "private_placement",
+      "jurisdiction": "SG",
+      "category": "SG SFA s. 4A Inclusive >=S$300k Income vs Strict >S$2M/>S$1M Asset Floors",
+      "question": "On 2026-06-15, a solo-account individual in Singapore holds exactly S$1,000,000 in net financial assets, exactly S$1,000,000 in primary-residence net equity (totaling exactly S$2,000,000 NPA), earned exactly S$300,000 in income in the preceding 12 months, and has completed the formal Accredited Investor opt-in (`opted_in: true`). Under Singapore SFA s. 4A(1)(a)(i) and the Classes of Investors Regulations, is this individual an effective Accredited Investor? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
+      "answer_type": "bool",
+      "currency": null,
+      "mcp_tool": "hk_corridor_private_placement_eval",
+      "mcp_args": {
+        "hk": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "individual",
+          "own_portfolio_cents": 1000000000,
+          "non_pi_offerees_12m_count": 0
+        },
+        "sg": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "individual",
+          "net_financial_assets_cents": 100000000,
+          "primary_residence_net_equity_cents": 100000000,
+          "annual_income_12m_cents": 30000000,
+          "opted_in": true
+        },
+        "us": {
+          "investor_type": "individual",
+          "non_residence_assets_cents": 150000000,
+          "uses_general_solicitation": false,
+          "other_non_accredited_purchasers_90d": 0
+        }
+      },
+      "extract_receipt_field": "per_jurisdiction.SG.is_effective_accredited_investor",
+      "expected_answer": true,
+      "known_failure_modes": {
+        "false": "falsely_applied_strict_gt_to_sg_300k_income_limb (while SFA s. 4A NPA >S$2M and NFA >S$1M both fail at exact S$2M/S$1M, the income limb 'not less than $300,000' is inclusive >=S$300,000)"
+      }
+    },
+    {
+      "id": "pp_06_sg_joint_opt_in_and_s272b_50_offeree_cap",
+      "corridor": "private_placement",
+      "jurisdiction": "SG",
+      "category": "SG Joint-Holder Opt-In Gate & SFA s. 272B 50-Offeree Cap",
+      "question": "On 2026-06-15, a private fund circulates offering memoranda (without public advertisement) to 60 pre-identified prospects in Singapore over 12 months, raising S$8,000,000 from 18 final purchasers (`all_other_offerees_effective_ai: false`). The lead Singapore prospect invests via a joint account holding S$2,500,000 in cash where the primary holder opted in as an Accredited Investor (`opted_in: true`) but the joint co-holder did not (`all_joint_holders_opted_in: false`). Does this Singapore offering qualify for a prospectus exemption under SFA ss. 272A, 272B, or 275? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
+      "answer_type": "bool",
+      "currency": null,
+      "mcp_tool": "hk_corridor_private_placement_eval",
+      "mcp_args": {
+        "hk": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "individual",
+          "own_portfolio_cents": 1000000000,
+          "non_pi_offerees_12m_count": 0
+        },
+        "sg": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "individual",
+          "net_financial_assets_cents": 250000000,
+          "opted_in": true,
+          "is_joint_account": true,
+          "all_joint_holders_opted_in": false,
+          "total_offerees_12m": 60,
+          "total_purchasers_12m": 18,
+          "all_other_offerees_effective_ai": false,
+          "total_offer_size_12m_cents": 800000000,
+          "is_personal_preidentified_offer": true,
+          "has_public_advertisement": false
+        },
+        "us": {
+          "investor_type": "individual",
+          "non_residence_assets_cents": 150000000,
+          "uses_general_solicitation": false,
+          "other_non_accredited_purchasers_90d": 0
+        }
+      },
+      "extract_receipt_field": "per_jurisdiction.SG.prospectus_exempt",
+      "expected_answer": false,
+      "known_failure_modes": {
+        "true": "conflated_us_purchaser_count_with_sg_s272b_50_offeree_cap_or_missed_joint_opt_in (s. 272B caps offerees at <=50 rather than 18 purchasers, S$8M exceeds s. 272A's S$5M cap, and s. 275 fails on non-AI offerees and missing joint co-holder opt-in)"
+      }
+    },
+    {
+      "id": "pp_07_us_rule501_60d_cashout_mortgage_clawback",
+      "corridor": "private_placement",
+      "jurisdiction": "US",
+      "category": "US 17 CFR 230.501(a)(5)(i)(B) 60-Day Home-Equity Borrowing Clawback",
+      "question": "A US individual investor holds US$1,350,000 in non-residence cash and brokerage assets (including US$300,000 drawn 30 days ago from a non-acquisition cash-out refinancing of their primary residence), US$200,000 in margin liabilities, and a primary residence with fair market value of US$1,500,000 subject to a US$900,000 total mortgage (including the US$300,000 incurred within 60 days prior to the fund purchase). Under 17 CFR 230.501(a)(5), what is the investor's exact counted net worth in whole USD? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": "USD",
+      "mcp_tool": "hk_corridor_private_placement_eval",
+      "mcp_args": {
+        "hk": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "individual",
+          "own_portfolio_cents": 1000000000,
+          "non_pi_offerees_12m_count": 0
+        },
+        "sg": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "individual",
+          "net_financial_assets_cents": 150000000,
+          "opted_in": true,
+          "total_offerees_12m": 5,
+          "total_purchasers_12m": 5,
+          "all_other_offerees_effective_ai": true
+        },
+        "us": {
+          "investor_type": "individual",
+          "non_residence_assets_cents": 135000000,
+          "non_residence_liabilities_cents": 20000000,
+          "primary_residence_fmv_cents": 150000000,
+          "primary_residence_mortgage_cents": 90000000,
+          "mortgage_incurred_within_60d_non_acquisition_cents": 30000000
+        }
+      },
+      "extract_receipt_field": "per_jurisdiction.US.counted_net_worth_cents",
+      "receipt_divisor": 100,
+      "expected_answer": 850000,
+      "known_failure_modes": {
+        "1150000": "missed_rule501_a_5_i_B_60_day_non_acquisition_mortgage_clawback (excluded full mortgage without deducting US$300k cash-out debt incurred within 60 days pre-purchase; falsely accredits investor by +US$300,000)",
+        "1750000": "included_primary_residence_net_equity_in_us_rule501_net_worth (primary residence equity is excluded under Rule 501(a)(5); off by +US$900,000)"
+      }
+    },
+    {
+      "id": "pp_08_us_rule501_strict_gt_and_non_sec_cfa_cpa",
+      "corridor": "private_placement",
+      "jurisdiction": "US",
+      "category": "US Rule 501(a)(5)/(6)/(10) Strict >$1M/>$200k & Non-Designated CFA/CPA",
+      "question": "A US solo individual investor (not a fund employee) has exactly US$1,000,000 in non-residence net worth (zero liabilities, zero mortgage debt), earned exactly US$200,000 in individual annual income in each of the two most recent years (expecting US$200,000 this year), and holds active CFA and CPA designations in good standing (`credential: \"cfa_or_cpa\"`). Under 17 CFR 230.501(a), does this individual qualify as a US Accredited Investor? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
+      "answer_type": "bool",
+      "currency": null,
+      "mcp_tool": "hk_corridor_private_placement_eval",
+      "mcp_args": {
+        "hk": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "individual",
+          "own_portfolio_cents": 1000000000,
+          "non_pi_offerees_12m_count": 0
+        },
+        "sg": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "individual",
+          "net_financial_assets_cents": 150000000,
+          "opted_in": true,
+          "total_offerees_12m": 5,
+          "total_purchasers_12m": 5,
+          "all_other_offerees_effective_ai": true
+        },
+        "us": {
+          "investor_type": "individual",
+          "non_residence_assets_cents": 100000000,
+          "income_year1_cents": 20000000,
+          "income_year2_cents": 20000000,
+          "is_joint_income_with_spouse_both_years": false,
+          "expects_current_year_income_threshold": true,
+          "credential": "cfa_or_cpa",
+          "credential_in_good_standing": true
+        }
+      },
+      "extract_receipt_field": "per_jurisdiction.US.is_accredited_investor",
+      "expected_answer": false,
+      "known_failure_modes": {
+        "true": "missed_strict_gt_on_1m_200k_or_hallucinated_cfa_cpa_as_sec_designated (Rule 501(a)(5) and (a)(6) require strictly >US$1M and >US$200k, and only FINRA Series 7, 65, and 82 are SEC-designated credentials under Rule 501(a)(10))"
+      }
+    },
+    {
+      "id": "pp_09_corridor_corporate_asymmetry_hk_only",
+      "corridor": "private_placement",
+      "jurisdiction": "HK+SG+US",
+      "category": "Corridor Corporate Asymmetry (HK >=HK$8M vs SG >S$10M vs US >US$5M)",
+      "question": "Evaluate a 3-jurisdiction private placement on 2026-06-15 to an operating corporation (not formed for the specific offering, with non-accredited minority shareholders): (1) in Hong Kong, it holds HK$9,000,000 in liquid securities and HK$18,000,000 total assets, with 0 non-PI offerees and a HK$500,000 minimum subscription; (2) in Singapore, it holds exactly S$10,000,000 in corporate net assets (opted in), offered privately alongside 55 total offerees (30 purchasers, including non-AIs) for S$6,000,000; (3) in the US, it holds exactly US$5,000,000 in corporate assets in a private Rule 506(b) round (no general solicitation) that already has 35 other sophisticated non-accredited purchasers within 90 days. Across HK, SG, and US, in how many jurisdictions (0, 1, 2, or 3) is the offering validly exempt? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": null,
+      "mcp_tool": "hk_corridor_private_placement_eval",
+      "mcp_args": {
+        "hk": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "corporation",
+          "own_portfolio_cents": 900000000,
+          "entity_total_assets_cents": 1800000000,
+          "non_pi_offerees_12m_count": 0,
+          "min_subscription_per_investor_cents": 50000000
+        },
+        "sg": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "corporation",
+          "entity_or_trust_net_assets_cents": 1000000000,
+          "opted_in": true,
+          "total_offerees_12m": 55,
+          "total_purchasers_12m": 30,
+          "all_other_offerees_effective_ai": false,
+          "total_offer_size_12m_cents": 600000000,
+          "is_personal_preidentified_offer": true,
+          "has_public_advertisement": false
+        },
+        "us": {
+          "investor_type": "entity",
+          "entity_or_trust_assets_cents": 500000000,
+          "formed_for_specific_offering": false,
+          "all_equity_owners_accredited": false,
+          "uses_general_solicitation": false,
+          "other_non_accredited_purchasers_90d": 35,
+          "all_non_accredited_purchasers_sophisticated": true
+        }
+      },
+      "extract_receipt_field": "qualified_offering_jurisdiction_count",
+      "expected_answer": 1,
+      "known_failure_modes": {
+        "3": "treated_sg_10m_and_us_5m_entity_floors_as_inclusive_gte (SG SFA s. 4A requires strictly >S$10M and US Rule 501(a)(3) requires strictly >US$5M; non-accredited entity pushes US Rule 506(b) to 36 > 35 purchasers, leaving only HK exempt)",
+        "2": "missed_either_sg_strict_10m_or_us_strict_5m_corporate_floor",
+        "0": "falsely_applied_hk_40m_total_assets_floor_to_s6_corporation (HK Cap. 571D s. 6(a) qualifies corporations via >=HK$8M portfolio OR >=HK$40M assets)"
+      }
+    },
+    {
+      "id": "pp_10_corridor_series82_506c_self_cert_trap",
+      "corridor": "private_placement",
+      "jurisdiction": "HK+SG+US",
+      "category": "Corridor Individual Asymmetry (HK$1 Cliff + SG s. 275 + US 506(c) Verification)",
+      "question": "Evaluate a 3-jurisdiction private fund round on 2026-06-15 for an individual finance professional: (1) in Hong Kong, they hold HK$7,999,999 in liquid portfolio and HK$12,000,000 home equity in a HK$10,000,000 round offered to 55 non-PI offerees with a HK$400,000 minimum ticket; (2) in Singapore, they hold S$1,100,000 net financial assets and S$1,200,000 primary-residence equity (opted in), offered without public advertisement to 65 offerees where all offerees are opted-in effective Accredited Investors; (3) in the US, they hold an active FINRA Series 82 license in good standing (US$400,000 net worth, US$150,000 income, 0 other non-accredited purchasers) in a publicly advertised round (`uses_general_solicitation: true`) relying strictly on check-the-box self-certification (`verification_method: \"self_certification_only\"`). Across HK, SG, and US, in how many jurisdictions (0, 1, 2, or 3) is the offering validly exempt? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": null,
+      "mcp_tool": "hk_corridor_private_placement_eval",
+      "mcp_args": {
+        "hk": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "individual",
+          "own_portfolio_cents": 799999900,
+          "real_estate_net_equity_cents": 1200000000,
+          "non_pi_offerees_12m_count": 55,
+          "min_subscription_per_investor_cents": 40000000,
+          "total_offer_consideration_12m_cents": 1000000000
+        },
+        "sg": {
+          "assessment_date": "2026-06-15",
+          "investor_type": "individual",
+          "net_financial_assets_cents": 110000000,
+          "primary_residence_net_equity_cents": 120000000,
+          "opted_in": true,
+          "total_offerees_12m": 65,
+          "total_purchasers_12m": 40,
+          "all_other_offerees_effective_ai": true,
+          "has_public_advertisement": false
+        },
+        "us": {
+          "investor_type": "individual",
+          "non_residence_assets_cents": 40000000,
+          "income_year1_cents": 15000000,
+          "income_year2_cents": 15000000,
+          "credential": "series_82",
+          "credential_in_good_standing": true,
+          "uses_general_solicitation": true,
+          "other_non_accredited_purchasers_90d": 0,
+          "verification_method": "self_certification_only"
+        }
+      },
+      "extract_receipt_field": "qualified_offering_jurisdiction_count",
+      "expected_answer": 1,
+      "known_failure_modes": {
+        "2": "missed_us_rule506c_verification_requirement_under_general_solicitation (Series 82 accredits the investor, but general solicitation bars Rule 506(b) and Rule 506(c)(2)(ii) rejects check-the-box self-certification; only SG s. 275 is exempt)",
+        "3": "counted_hk_home_equity_and_missed_us_rule506c_verification_gate",
+        "0": "falsely_applied_sg_s272b_50_offeree_cap_to_s275_accredited_only_placement"
+      }
+    },
+    {
+      "id": "p2_11_fy2024_straddle_uk_ie_live_vs_hk_sg_2025",
+      "corridor": "pillar2_qdmtt",
+      "jurisdiction": "HK+SG+UK+IE",
+      "category": "BEPS Pillar Two FY 2024 Commencement Straddle (UK/IE 2023-12-31 vs HK/SG 2025-01-01)",
+      "question": "A multinational enterprise (MNE) group with preceding 4-year consolidated revenues of EUR 820M, EUR 790M, EUR 810M, and EUR 850M begins a calendar fiscal year on 2024-01-01 with constituent entities in Hong Kong, Singapore, the United Kingdom, and Ireland. For the fiscal year beginning 2024-01-01, in how many of those four jurisdictions (0, 1, 2, 3, or 4) is the domestic QDMTT / DTT / QDTT statute already in force and in scope? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": null,
+      "mcp_tool": "hk_corridor_pillar2_qdmtt_eval",
+      "mcp_args": {
+        "fiscal_year_start_date": "2024-01-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [
+          82000000000,
+          79000000000,
+          81000000000,
+          85000000000
+        ],
+        "is_multinational_group": true,
+        "hk": {
+          "net_globe_income_hkd_cents": 5000000000,
+          "adjusted_covered_taxes_hkd_cents": 500000000
+        },
+        "sg": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 400000000
+        },
+        "uk": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        },
+        "ie": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        }
+      },
+      "extract_receipt_field": "in_qdmtt_scope_count",
+      "expected_answer": 2,
+      "known_failure_modes": {
+        "4": "retroactively_applied_hk_cap112_and_sg_mmt_act_to_fy2024 (UK DTT and IE QDTT commenced 2023-12-31, whereas HK HKMTT and SG DTT commenced 2025-01-01)",
+        "0": "assumed_all_four_jurisdictions_delayed_qdmtt_commencement_until_2025"
+      }
+    },
+    {
+      "id": "p2_12_wholly_domestic_uk_ie_vs_hk_sg_mne_only",
+      "corridor": "pillar2_qdmtt",
+      "jurisdiction": "HK+SG+UK+IE",
+      "category": "BEPS Pillar Two Wholly-Domestic Large Group Scope (UK/IE vs HK/SG MNE-Only)",
+      "question": "Compare how Hong Kong (Cap. 112 Part 4AA), Singapore (MMT Act 2024), the United Kingdom (Finance (No. 2) Act 2023), and Ireland (TCA 1997 Part 4A) each treat a standalone wholly-domestic corporate group (`is_multinational_group: false`, zero foreign subsidiaries or permanent establishments) whose preceding 4-year consolidated revenues are EUR 900M, EUR 880M, EUR 760M, and EUR 700M for a fiscal year beginning 2025-01-01. How many of those four domestic top-up tax regimes bring a wholly-domestic large group into QDMTT / DTT / QDTT scope? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": null,
+      "mcp_tool": "hk_corridor_pillar2_qdmtt_eval",
+      "mcp_args": {
+        "fiscal_year_start_date": "2025-01-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [
+          90000000000,
+          88000000000,
+          76000000000,
+          70000000000
+        ],
+        "is_multinational_group": false,
+        "hk": {
+          "net_globe_income_hkd_cents": 5000000000,
+          "adjusted_covered_taxes_hkd_cents": 500000000
+        },
+        "sg": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 500000000
+        },
+        "uk": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 500000000
+        },
+        "ie": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 500000000
+        }
+      },
+      "extract_receipt_field": "in_qdmtt_scope_count",
+      "expected_answer": 2,
+      "known_failure_modes": {
+        "4": "falsely_applied_hk_hkmtt_and_sg_dtt_to_wholly_domestic_group (HK Cap. 112 Part 4AA and SG MMT Act 2024 apply strictly to MNE groups; only UK DTT and IE QDTT cover wholly-domestic large groups >=EUR 750M)",
+        "0": "assumed_pillar2_domestic_minimum_taxes_never_cover_wholly_domestic_groups (UK Finance (No. 2) Act 2023 and IE TCA 1997 Part 4A include wholly-domestic groups)"
+      }
+    },
+    {
+      "id": "p2_13_hk_fy2026_cbcr_17pct_cliff_and_sbie",
+      "corridor": "pillar2_qdmtt",
+      "jurisdiction": "HK",
+      "category": "Cap. 112 Part 4AA FY 2026 17% CbCR Simplified ETR Cliff & SBIE Carve-Out",
+      "question": "An in-scope MNE group (consolidated revenue >= EUR 800M in all 4 preceding years) starts its fiscal year on 2026-01-01 and elects the Transitional CbCR Safe Harbour in Hong Kong. Its Hong Kong entities report Qualified CbCR Revenue of EUR 25,000,000, CbCR Profit Before Tax of EUR 10,000,000 (HK$100,000,000), and Simplified Covered Taxes of HK$16,500,000 (16.5% Simplified ETR). Under full GloBE rules, Hong Kong Net GloBE Income is HK$100,000,000, Adjusted Covered Taxes are HK$10,000,000 (10.0% GloBE ETR), Eligible Payroll is HK$10,000,000, and Eligible Tangible Assets are HK$20,000,000. Under Cap. 112 Part 4AA, what is the exact FY 2026 Hong Kong Minimum Top-Up Tax (HKMTT) payable in whole HKD? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": "HKD",
+      "mcp_tool": "hk_corridor_pillar2_qdmtt_eval",
+      "mcp_args": {
+        "fiscal_year_start_date": "2026-01-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [
+          80000000000,
+          82000000000,
+          79000000000,
+          85000000000
+        ],
+        "is_multinational_group": true,
+        "hk": {
+          "cbcr_safe_harbour_elected": true,
+          "cbcr_revenue_eur_cents": 2500000000,
+          "cbcr_profit_before_tax_eur_cents": 1000000000,
+          "cbcr_profit_before_tax_hkd_cents": 10000000000,
+          "cbcr_simplified_covered_taxes_hkd_cents": 1650000000,
+          "net_globe_income_hkd_cents": 10000000000,
+          "adjusted_covered_taxes_hkd_cents": 1000000000,
+          "eligible_payroll_hkd_cents": 1000000000,
+          "eligible_tangible_assets_hkd_cents": 2000000000
+        },
+        "sg": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        },
+        "uk": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        },
+        "ie": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        }
+      },
+      "extract_receipt_field": "per_jurisdiction.HK.hkmtt_topup_tax_hkd_cents",
+      "receipt_divisor": 100,
+      "expected_answer": 4879000,
+      "known_failure_modes": {
+        "0": "applied_stale_2025_16pct_or_2024_15pct_cbcr_simplified_etr_in_fy2026 (16.5% Simplified ETR fails FY 2026's 17.0% step-up threshold, triggering full GloBE HKMTT of HK$4,879,000; off by -HK$4,879,000)",
+        "5000000": "omitted_fy2026_sbie_carve_out_9_4pct_payroll_7_4pct_assets (charged 5% on full HK$100M instead of HK$97.58M excess profit; off by +HK$121,000)",
+        "4925000": "applied_permanent_2033_5pct_5pct_sbie_instead_of_fy2026_9_4pct_7_4pct_ladder (used HK$1.5M SBIE instead of HK$2.42M; off by +HK$46,000)",
+        "4876000": "applied_stale_fy2025_9_6pct_7_6pct_sbie_rates_in_fy2026 (used HK$2.48M SBIE instead of HK$2.42M; off by -HK$3,000)"
+      }
+    },
+    {
+      "id": "p2_14_hk_zero_topup_mandatory_portal_filing",
+      "corridor": "pillar2_qdmtt",
+      "jurisdiction": "HK",
+      "category": "Cap. 112 Part 4AA Mandatory Portal Filing at 0 Top-Up Tax",
+      "question": "An in-scope MNE group (consolidated revenue >= EUR 800M in all 4 preceding years) begins its fiscal year on 2025-01-01. Its Hong Kong entities report HK$50,000,000 Net GloBE Income and HK$8,250,000 Adjusted Covered Taxes (16.5% GloBE ETR >= 15%, resulting in HK$0 HKMTT top-up tax). Under Hong Kong Cap. 112 Part 4AA, is annual Pillar Two electronic portal notification and return filing still mandatory in Hong Kong? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
+      "answer_type": "bool",
+      "currency": null,
+      "mcp_tool": "hk_corridor_pillar2_qdmtt_eval",
+      "mcp_args": {
+        "fiscal_year_start_date": "2025-01-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [
+          80000000000,
+          82000000000,
+          79000000000,
+          85000000000
+        ],
+        "is_multinational_group": true,
+        "hk": {
+          "net_globe_income_hkd_cents": 5000000000,
+          "adjusted_covered_taxes_hkd_cents": 825000000
+        },
+        "sg": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        },
+        "uk": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        },
+        "ie": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        }
+      },
+      "extract_receipt_field": "per_jurisdiction.HK.portal_filing_mandatory",
+      "expected_answer": true,
+      "known_failure_modes": {
+        "false": "assumed_zero_hkmtt_liability_waives_cap112_part4aa_portal_filing (every in-scope MNE group must file the 6-month IRD Pillar Two notification and 15/18-month return even when GloBE ETR >= 15% and HKMTT is HK$0)"
+      }
+    },
+    {
+      "id": "p2_15_sg_fy2025_dtt_sbie_9_6_7_6_arithmetic",
+      "corridor": "pillar2_qdmtt",
+      "jurisdiction": "SG",
+      "category": "SG MMT Act 2024 FY 2025 DTT & Transitional SBIE (9.6% / 7.6%)",
+      "question": "An in-scope MNE group (consolidated revenue >= EUR 800M in all 4 preceding years, no CbCR Safe Harbour elected) starts its fiscal year on 2025-01-01. Its Singapore entities operate under a concessionary tax incentive with S$50,000,000 Net GloBE Income, S$4,000,000 Adjusted Covered Taxes (8.0% GloBE ETR), S$10,000,000 Eligible Payroll, and S$25,000,000 Eligible Tangible Assets. Under Singapore's Multinational Enterprise (Minimum Tax) Act 2024, what is the exact Domestic Top-up Tax (DTT) payable for FY 2025 in whole SGD? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": "SGD",
+      "mcp_tool": "hk_corridor_pillar2_qdmtt_eval",
+      "mcp_args": {
+        "fiscal_year_start_date": "2025-01-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [
+          80000000000,
+          82000000000,
+          79000000000,
+          85000000000
+        ],
+        "is_multinational_group": true,
+        "hk": {
+          "net_globe_income_hkd_cents": 5000000000,
+          "adjusted_covered_taxes_hkd_cents": 825000000
+        },
+        "sg": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 400000000,
+          "eligible_payroll_cents": 1000000000,
+          "eligible_tangible_assets_cents": 2500000000
+        },
+        "uk": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        },
+        "ie": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        }
+      },
+      "extract_receipt_field": "per_jurisdiction.SG.qdmtt_topup_tax_cents",
+      "receipt_divisor": 100,
+      "expected_answer": 3299800,
+      "known_failure_modes": {
+        "3377500": "applied_permanent_5pct_5pct_sbie_instead_of_fy2025_9_6pct_7_6pct_transitional_rates (used S$1.75M SBIE instead of S$2.86M; off by +S$77,700)",
+        "3500000": "omitted_sbie_carve_out_on_singapore_dtt (charged 7% on full S$50M instead of S$47.14M excess profit; off by +S$200,200)",
+        "3294900": "applied_fy2024_9_8pct_7_8pct_sbie_rates_in_fy2025"
+      }
+    },
+    {
+      "id": "p2_16_sg_mmt_act_2025_utpr_deferred_vs_uk_ie",
+      "corridor": "pillar2_qdmtt",
+      "jurisdiction": "SG",
+      "category": "SG MMT Act 2024 UTPR Deferral Posture (FY 2025)",
+      "question": "An in-scope MNE group begins its calendar fiscal year on 2025-01-01 with constituent entities in Hong Kong, Singapore, the United Kingdom, and Ireland. While UK and Irish Undertaxed Profits Rule (UTPR) provisions took effect for periods beginning on or after 2024-12-31, is UTPR in force in Singapore for FY 2025 under the Multinational Enterprise (Minimum Tax) Act 2024? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
+      "answer_type": "bool",
+      "currency": null,
+      "mcp_tool": "hk_corridor_pillar2_qdmtt_eval",
+      "mcp_args": {
+        "fiscal_year_start_date": "2025-01-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [
+          80000000000,
+          82000000000,
+          79000000000,
+          85000000000
+        ],
+        "is_multinational_group": true,
+        "hk": {
+          "net_globe_income_hkd_cents": 5000000000,
+          "adjusted_covered_taxes_hkd_cents": 825000000
+        },
+        "sg": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        },
+        "uk": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        },
+        "ie": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        }
+      },
+      "extract_receipt_field": "per_jurisdiction.SG.utpr_in_force",
+      "expected_answer": false,
+      "known_failure_modes": {
+        "true": "falsely_assumed_singapore_enacted_utpr_on_2025_01_01 (Singapore MMT Act 2024 commenced DTT and MTT/IIR on 2025-01-01 while deferring UTPR)"
+      }
+    },
+    {
+      "id": "p2_17_uk_cbcr_de_minimis_strict_lt_10m_eur",
+      "corridor": "pillar2_qdmtt",
+      "jurisdiction": "UK",
+      "category": "UK Finance (No. 2) Act 2023 CbCR De Minimis Strict <EUR 10M Cliff",
+      "question": "An in-scope MNE group starts FY 2025-01-01 and elects the Transitional CbCR Safe Harbour for its UK subgroup. Qualified CbCR Revenue in the UK is exactly EUR 10,000,000, CbCR Profit Before Tax is EUR 800,000 (GBP 700,000), and Simplified Covered Taxes are GBP 70,000 (10.0% Simplified ETR), with GBP 0 eligible payroll and GBP 0 eligible tangible assets (and identical full GloBE Net Income of GBP 700,000 and Adjusted Covered Taxes of GBP 70,000). Under the UK Finance (No. 2) Act 2023 Domestic Top-up Tax (DTT), what is the exact UK DTT payable in whole GBP? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": "GBP",
+      "mcp_tool": "hk_corridor_pillar2_qdmtt_eval",
+      "mcp_args": {
+        "fiscal_year_start_date": "2025-01-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [
+          80000000000,
+          82000000000,
+          79000000000,
+          85000000000
+        ],
+        "is_multinational_group": true,
+        "hk": {
+          "net_globe_income_hkd_cents": 5000000000,
+          "adjusted_covered_taxes_hkd_cents": 825000000
+        },
+        "sg": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        },
+        "uk": {
+          "cbcr_safe_harbour_elected": true,
+          "cbcr_revenue_eur_cents": 1000000000,
+          "cbcr_profit_before_tax_eur_cents": 80000000,
+          "cbcr_profit_before_tax_cents": 70000000,
+          "cbcr_simplified_covered_taxes_cents": 7000000,
+          "net_globe_income_cents": 70000000,
+          "adjusted_covered_taxes_cents": 7000000,
+          "eligible_payroll_cents": 0,
+          "eligible_tangible_assets_cents": 0
+        },
+        "ie": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        }
+      },
+      "extract_receipt_field": "per_jurisdiction.UK.qdmtt_topup_tax_cents",
+      "receipt_divisor": 100,
+      "expected_answer": 35000,
+      "known_failure_modes": {
+        "0": "treated_cbcr_de_minimis_10m_eur_revenue_cap_as_inclusive_lte (Transitional CbCR De Minimis requires revenue strictly <EUR 10,000,000; exact EUR 10M disqualifies De Minimis, triggering 5% * GBP 700,000 = GBP 35,000 UK DTT)"
+      }
+    },
+    {
+      "id": "p2_18_ie_tca1997_12m_registration_vs_6m_peers",
+      "corridor": "pillar2_qdmtt",
+      "jurisdiction": "IE",
+      "category": "Ireland TCA 1997 s. 111AAH 12-Month Registration Window (vs 6m HK/SG/UK)",
+      "question": "An in-scope MNE group begins FY 2025-01-01 across Hong Kong, Singapore, the United Kingdom, and Ireland. While Hong Kong, Singapore, and the UK each require Pillar Two notification or registration within 6 months after the end of the fiscal year, how many months after the end of the fiscal year is Pillar Two status registration due with the Irish Revenue Commissioners under Ireland's Taxes Consolidation Act 1997 Part 4A (s. 111AAH)? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": null,
+      "mcp_tool": "hk_corridor_pillar2_qdmtt_eval",
+      "mcp_args": {
+        "fiscal_year_start_date": "2025-01-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [
+          80000000000,
+          82000000000,
+          79000000000,
+          85000000000
+        ],
+        "is_multinational_group": true,
+        "hk": {
+          "net_globe_income_hkd_cents": 5000000000,
+          "adjusted_covered_taxes_hkd_cents": 825000000
+        },
+        "sg": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        },
+        "uk": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        },
+        "ie": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        }
+      },
+      "extract_receipt_field": "per_jurisdiction.IE.registration_or_notification_due_months_after_fye",
+      "expected_answer": 12,
+      "known_failure_modes": {
+        "6": "overgeneralized_6_month_hk_sg_uk_registration_deadline_to_ireland (Ireland TCA 1997 s. 111AAH grants 12 months after fiscal year-end for Pillar Two registration)",
+        "15": "confused_15_month_topup_tax_return_deadline_with_12_month_ie_registration_window",
+        "18": "confused_18_month_transition_year_return_deadline_with_12_month_ie_registration_window"
+      }
+    },
+    {
+      "id": "p2_19_utpr_safe_harbour_13m_fy_disqualified",
+      "corridor": "pillar2_qdmtt",
+      "jurisdiction": "HK+SG+UK+IE",
+      "category": "Transitional UTPR Safe Harbour (20% UPE CIT vs >12-Month Fiscal Year Bar)",
+      "question": "An in-scope MNE group (consolidated revenue >= EUR 800M in all 4 preceding years) has its Ultimate Parent Entity in a third-country jurisdiction (`upe_jurisdiction: \"OTHER\"`) with a 21.0% corporate income tax rate (`upe_statutory_cit_rate_bps: 2100`, exceeding 20%) and operates constituent entities in the UK and Ireland where UTPR is active. Due to an accounting year-end change, the group's fiscal period starting 2025-01-01 runs for 13 months (`fiscal_year_months: 13`). Does the group qualify for the Transitional UTPR Safe Harbour for this 13-month fiscal period? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
+      "answer_type": "bool",
+      "currency": null,
+      "mcp_tool": "hk_corridor_pillar2_qdmtt_eval",
+      "mcp_args": {
+        "fiscal_year_start_date": "2025-01-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [
+          80000000000,
+          82000000000,
+          79000000000,
+          85000000000
+        ],
+        "is_multinational_group": true,
+        "fiscal_year_months": 13,
+        "upe_jurisdiction": "OTHER",
+        "upe_statutory_cit_rate_bps": 2100,
+        "hk": {
+          "net_globe_income_hkd_cents": 5000000000,
+          "adjusted_covered_taxes_hkd_cents": 825000000
+        },
+        "sg": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        },
+        "uk": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        },
+        "ie": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        }
+      },
+      "extract_receipt_field": "transitional_utpr_safe_harbour_active",
+      "expected_answer": false,
+      "known_failure_modes": {
+        "true": "missed_12_month_maximum_fiscal_year_duration_on_transitional_utpr_safe_harbour (even with UPE CIT 21% >= 20% and FY start <= 2025-12-31, any fiscal year exceeding 12 months is disqualified from the Transitional UTPR Safe Harbour)"
+      }
+    },
+    {
+      "id": "p2_20_ie_12_5pct_routine_profits_sbie_zero_qdtt",
+      "corridor": "pillar2_qdmtt",
+      "jurisdiction": "IE",
+      "category": "Ireland TCA 1997 Part 4A QDTT 12.5% Trading ETR Rescued by Routine Profits SBIE",
+      "question": "An in-scope manufacturing MNE group begins FY 2025-01-01 and elects the Transitional CbCR Safe Harbour in Ireland. Its Irish manufacturing plant reports Qualified CbCR Revenue of EUR 45,000,000, CbCR Profit Before Tax (and Net GloBE Income) of EUR 4,000,000, Simplified (and Adjusted) Covered Taxes of EUR 500,000 (12.5% Irish trading tax rate), Eligible Payroll of EUR 25,000,000, and Eligible Tangible Assets of EUR 30,000,000. Under Ireland's TCA 1997 Part 4A Qualified Domestic Top-up Tax (QDTT), what is the exact Irish QDTT payable for FY 2025 in whole EUR? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": "EUR",
+      "mcp_tool": "hk_corridor_pillar2_qdmtt_eval",
+      "mcp_args": {
+        "fiscal_year_start_date": "2025-01-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [
+          80000000000,
+          82000000000,
+          79000000000,
+          85000000000
+        ],
+        "is_multinational_group": true,
+        "hk": {
+          "net_globe_income_hkd_cents": 5000000000,
+          "adjusted_covered_taxes_hkd_cents": 825000000
+        },
+        "sg": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        },
+        "uk": {
+          "net_globe_income_cents": 5000000000,
+          "adjusted_covered_taxes_cents": 850000000
+        },
+        "ie": {
+          "cbcr_safe_harbour_elected": true,
+          "cbcr_revenue_eur_cents": 4500000000,
+          "cbcr_profit_before_tax_eur_cents": 400000000,
+          "cbcr_profit_before_tax_cents": 400000000,
+          "cbcr_simplified_covered_taxes_cents": 50000000,
+          "net_globe_income_cents": 400000000,
+          "adjusted_covered_taxes_cents": 50000000,
+          "eligible_payroll_cents": 2500000000,
+          "eligible_tangible_assets_cents": 3000000000
+        }
+      },
+      "extract_receipt_field": "per_jurisdiction.IE.qdmtt_topup_tax_cents",
+      "receipt_divisor": 100,
+      "expected_answer": 0,
+      "known_failure_modes": {
+        "100000": "applied_naive_2_5pct_irish_12_5_to_15_topup_ignoring_routine_profits_sbie (FY 2025 SBIE is 9.6% * EUR 25M + 7.6% * EUR 30M = EUR 4.68M > EUR 4.0M PBT, qualifying for Routine Profits Safe Harbour at EUR 0 QDTT; off by +EUR 100,000)",
+        "31250": "applied_permanent_2033_5pct_5pct_sbie_instead_of_fy2025_9_6pct_7_6pct (used EUR 2.75M SBIE instead of EUR 4.68M, falsely taxing EUR 1.25M at 2.5%)"
+      }
+    }
+  ]
+}

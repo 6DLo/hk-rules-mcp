@@ -188,6 +188,51 @@
         "employer_net_cost_cents": 600000,
         "rmlp_government_reimbursement_cents": 0
       }
+    },
+    {
+      "id": "cap57_leave_synth_06_confinement_after_2020_change_decides_14_weeks",
+      "source_type": "clean_room_synthetic",
+      "summary": "Leave from 13 Nov 2020, confinement on 11 Dec 2020: Schedule 10 s.2 looks at the confinement, so 14 weeks apply -> 98 days, HK$78,400.",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {
+        "leave_type": "maternity",
+        "leave_commencement_date": "2020-11-13",
+        "confinement_or_birth_date": "2020-12-11",
+        "total_wages_12m_cents": 36500000
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "schedule_regime": "post_2020-12-11_14_weeks",
+        "paid_days": 98,
+        "total_statutory_pay_cents": 7840000,
+        "rmlp_government_reimbursement_cents": 2240000
+      }
+    },
+    {
+      "id": "cap57_leave_synth_07_recorded_category_1_balance_reaches_category_2",
+      "source_type": "clean_room_synthetic",
+      "summary": "16 months' service, 4 days used after the last month accrued: 32 + 4 days left, so 33 days off use 1 category 2 day (s.37(1B)) -> HK$26,400.",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {
+        "leave_type": "sickness",
+        "leave_commencement_date": "2026-07-01",
+        "total_wages_12m_cents": 36500000,
+        "completed_continuous_months": 16,
+        "accumulated_paid_sickness_days_override": 36,
+        "category_1_sickness_days_override": 32,
+        "leave_days_requested": 33
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "cat1_balance_days": 32,
+        "cat2_balance_days": 4,
+        "cat2_hospital_certificate_required": true,
+        "paid_days": 33,
+        "remaining_sickness_balance_days": 3,
+        "total_statutory_pay_cents": 2640000
+      }
     }
   ]
 }

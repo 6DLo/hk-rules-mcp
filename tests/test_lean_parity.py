@@ -151,6 +151,47 @@ def test_cap117_pre_2025_cutoff_python_vs_lean_parity() -> None:
     assert ln_s1["ok"] is True
     assert py_s1["duty_cents"] == ln_s1["duty_cents"]
 
+
+def test_cap117_stock_and_lease_full_receipt_python_vs_lean_parity() -> None:
+    """Issue #144: stock and lease receipts match field for field (tier and theorem names included),
+    the pre-2025-02-26 refusal text is identical, and nothing changes across the 2026-02-26 cutoff."""
+    # Amounts on both sides of every HK$100 rent step, HK$200 / HK$400 band point and HK$1,000 note
+    # step at several magnitudes, plus a deterministic spread that hits 25 different residues mod
+    # HK$1,000 (7_919_993_171 is coprime to 100_000).
+    amounts = [0, 1, 99, 100, 9_999, 10_000, 10_001, 19_999, 20_000, 20_001, 39_999, 40_000, 40_001]
+    for step in (100_000, 1_000_000, 12_345_600_000, 10**15):
+        amounts += [step - 1, step, step + 1]
+    amounts += [(i * 7_919_993_171) % 10**12 for i in range(1, 26)]
+
+    def _assert_same_receipt(kind: str, cents: int, date: str, extra: int) -> None:
+        py_res = engine.eval_stamp(kind, cents, date, extra)
+        ln_res = invoke_lean(["stamp", kind, str(cents), date, str(extra)])
+        assert py_res == ln_res, f"Receipt mismatch on {kind}@{cents}@{date}@{extra}"
+        assert py_res["verification_tier"] == "tier3_lean4_proved"
+
+    for c in amounts:
+        for nav in (0, c // 2, c, c + 1):
+            _assert_same_receipt("stock", c, "2026-03-01", nav)
+        for band in (0, 1, 2, 3, 10**6):
+            _assert_same_receipt("lease", c, "2026-03-01", band)
+
+    for date in ("2025-02-26", "2025-12-31", "2026-02-25", "2026-02-26", "2026-12-13", "2031-01-01"):
+        for kind, cents, extra in (
+            ("stock", 123_456_789, 0),
+            ("stock", 1, 100_000_001),
+            ("lease", 12_345_678, 1),
+            ("lease", 20_001, 2),
+        ):
+            _assert_same_receipt(kind, cents, date, extra)
+
+    for kind in ("stock", "lease"):
+        for date in ("1999-12-31", "2023-11-16", "2025-02-25"):
+            with pytest.raises(ValueError) as exc_info:
+                engine.eval_stamp(kind, 123_456_789, date, 2)
+            ln_res = invoke_lean(["stamp", kind, "123456789", date, "2"])
+            assert ln_res == {"ok": False, "error": str(exc_info.value)}, f"Refusal mismatch on {kind}@{date}"
+
+
 def test_cap57_468_python_vs_lean_differential_parity() -> None:
     schedules = [
         ([("2026-01-31", 200), ("2026-02-07", 200), ("2026-02-14", 180), ("2026-02-21", 100)], 0),
@@ -1642,6 +1683,36 @@ def test_cap57_severance_lsp_python_vs_lean_parity() -> None:
             post_d=days if post else 0,
         )
         assert by_date["total_sp_lsp_cents"] == by_days["total_sp_lsp_cents"], (comm, term)
+        assert by_date["qualifying_service_met"] == by_days["qualifying_service_met"], (comm, term)
+    # Straddling qualifying-service boundaries across 1 May 2025 (365 pre vs 366 post leap service year)
+    for pt, comm, term, expected_qual in (
+        ("lsp", "2022-05-02", "2027-05-01", True),
+        ("lsp", "2023-02-28", "2028-02-27", True),
+        ("lsp", "2023-03-01", "2028-02-28", False),
+        ("lsp", "2023-03-01", "2028-02-29", True),
+        ("lsp", "2023-05-01", "2028-04-29", False),
+        ("sp", "2024-05-02", "2026-05-01", True),
+    ):
+        by_date = _assert_splsp(
+            payment_type=pt,
+            term_date=term,
+            comm_date=comm,
+            pre_wage=2_250_000,
+            term_wage=2_250_000,
+        )
+        by_days = _assert_splsp(
+            payment_type=pt,
+            term_date=term,
+            pre_wage=2_250_000,
+            term_wage=2_250_000,
+            pre_y=by_date["pre_transition_years"],
+            pre_d=by_date["pre_transition_days"],
+            post_y=by_date["post_transition_years"],
+            post_d=by_date["post_transition_days"],
+        )
+        assert by_date["qualifying_service_met"] is expected_qual, (pt, comm, term)
+        assert by_days["qualifying_service_met"] is expected_qual, (pt, comm, term)
+        assert by_date["total_sp_lsp_cents"] == by_days["total_sp_lsp_cents"], (pt, comm, term)
     # HK$390,000 ceiling clamping (26 years @ HK$22,500 * 2/3 = HK$390,000 exact)
     for pre_y, post_y in ((20, 5), (20, 6), (20, 8), (26, 2), (27, 2)):
         _assert_splsp(
@@ -2129,6 +2200,15 @@ def test_immd_unis_python_vs_lean_parity() -> None:
             _assert_uni_visa(scheme="ttps", uni_name=d_inst["name_en"], app_date=app_dt, work_exp=4)
             _assert_uni_visa(scheme="qmas", uni_name=d_inst.get("name_zh") or d_inst["name_en"], app_date=app_dt)
 
+    # 3b. All 5 institutions added on 2026-01-01, by official name and by alias, on both sides of that date
+    added_names = [i["name_en"] for i in facts_doc["institutions"] if i["added_2026"]]
+    assert len(added_names) == 5
+    for name in [*added_names, "KIT", "The University of Vienna"]:
+        for app_dt, listed in (("2024-12-31", False), ("2025-12-31", False), ("2026-01-01", True)):
+            ln_t = _assert_uni_visa(scheme="ttps", uni_name=name, app_date=app_dt, work_exp=4)
+            ln_q = _assert_uni_visa(scheme="qmas", uni_name=name, app_date=app_dt)
+            assert ln_t["eligible"] is listed and ln_q["eligible"] is listed, (name, app_dt)
+
     # 4. All 8 official university vectors in vectors/official_test_vectors.json
     off_doc = json.loads((REPO_ROOT / "vectors" / "official_test_vectors.json").read_text(encoding="utf-8"))
     for vec in off_doc["vectors"]:
@@ -2289,6 +2369,7 @@ def test_cap112_deductions_python_vs_lean_parity() -> None:
         rent: int = 0,
         newborn: bool = False,
         cotenants: int = 1,
+        ya: str = "2026/27",
     ) -> dict[str, Any]:
         vhis_list = list(vhis) if vhis is not None else []
         py = engine.eval_tax(
@@ -2305,6 +2386,7 @@ def test_cap112_deductions_python_vs_lean_parity() -> None:
             rent,
             newborn,
             cotenants,
+            ya,
         )
         vhis_csv = ",".join(str(v) for v in vhis_list) if vhis_list else "none"
         ln = invoke_lean(
@@ -2321,9 +2403,10 @@ def test_cap112_deductions_python_vs_lean_parity() -> None:
                 str(rent),
                 "1" if newborn else "0",
                 str(cotenants),
+                ya,
             ]
         )
-        assert py == ln, (gross, mpf, ded, allow, qdap, tvc, vhis_list, self_edu, rent, newborn, cotenants)
+        assert py == ln, (gross, mpf, ded, allow, qdap, tvc, vhis_list, self_edu, rent, newborn, cotenants, ya)
         assert py["verification_tier"] == "tier3_lean4_proved"
         return ln
 
@@ -2343,6 +2426,7 @@ def test_cap112_deductions_python_vs_lean_parity() -> None:
             rent=inp.get("domestic_rent_cents", 0),
             newborn=inp.get("domestic_rent_newborn", False),
             cotenants=inp.get("domestic_rent_cotenants", 1),
+            ya=inp.get("year_of_assessment", "2026/27"),
         )
         for ek, ev in vec["expect"].items():
             assert ln_v[ek] == ev, (vec["id"], ek)
@@ -2375,6 +2459,13 @@ def test_cap112_deductions_python_vs_lean_parity() -> None:
                     cotenants=cotenants,
                     allow=13_200_000,
                 )
+
+    # 4. YA 2025/26 one-off reduction: assessed tax 0, just below, at and above the HK$3,000 maximum
+    #    (HK$3,000 of progressive tax = HK$83,333.33 net chargeable income), with and without deductions
+    for ya in ("2025/26", "2026/27"):
+        for nci in (0, 1, 50, 8_333_316, 8_333_317, 8_333_333, 8_333_334, 8_333_350, 36_800_000, 700_000_000):
+            for rent in (0, 2_000_000):
+                _assert_ded(gross=13_200_000 + nci, rent=rent, allow=13_200_000, ya=ya)
 
 
 def test_cap112_property_tax_python_vs_lean_parity() -> None:
@@ -2439,17 +2530,21 @@ def test_cap112_property_tax_python_vs_lean_parity() -> None:
         for gross_rent in (0, 1, 5, 7, 99, 100, 101, 36_000_003):
             _assert_prop_tax(ya=ya, gross_rent=gross_rent, irrec_rent=2, owner_rates=1, allow=None)
 
+    # The unused HK$2,000 of the Salaries Tax reduction cannot reduce standalone Property Tax.
+    _assert_prop_tax(ya="2025/26", gross_rent=18_000_000, sal_net=18_200_000)
+
     # 3. Mortgage interest straddling NAV +/- 1c, progressive 17% crossover, and HK$5M +/- 1c 16% standard-rate cliff
     nav_sample = 28_800_000  # 80% of 36,000,000
     for mort_int in (0, nav_sample - 1, nav_sample, nav_sample + 1, 50_000_000):
         for sal_net in (0, 35_000_000, 120_000_000, 499_999_999, 500_000_000, 500_000_001, 600_000_000):
-            _assert_prop_tax(
-                ya="2026/27",
-                gross_rent=36_000_000,
-                mort_int=mort_int,
-                sal_net=sal_net,
-                allow=None,
-            )
+            for ya in ("2025/26", "2026/27"):
+                _assert_prop_tax(
+                    ya=ya,
+                    gross_rent=36_000_000,
+                    mort_int=mort_int,
+                    sal_net=sal_net,
+                    allow=None,
+                )
 
 
 def test_claim_audit_and_scenario_compare_python_vs_lean_parity() -> None:
@@ -2666,18 +2761,20 @@ def test_demand_index_python_vs_lean_parity() -> None:
     roadmap_doc = json.loads((REPO_ROOT / "roadmap.json").read_text(encoding="utf-8"))
     roadmap_modules = tuple(roadmap_doc["modules"])
     known_names = mcp_server.KNOWN_TOOL_NAMES
+    known_tools_csv = ",".join(sorted(known_names))
 
-    chapters_records: list[str] = []
-    for mod in roadmap_modules:
-        cid = str(mod["id"])
-        raw_slugs = mod.get("candidate_slugs")
-        source_slugs = raw_slugs if isinstance(raw_slugs, list) else demand_index.CANDIDATE_SLUGS_BY_CHAPTER.get(cid, ())
-        slugs = [s for s in source_slugs if isinstance(s, str) and s not in known_names]
-        slugs_str = ",".join(slugs) if slugs else "none"
-        chapters_records.append(
-            f"{cid}|{mod.get('pillar', '')}|{mod.get('cap', '')}|{mod.get('title_en', '')}|{mod.get('status', 'unclaimed')}|{slugs_str}"
-        )
-    chapters_spec = "\n".join(chapters_records)
+    def _chapters_spec(modules: tuple[dict[str, Any], ...]) -> str:
+        # Issue #211: pass every candidate slug, so that Lean strips live tools from the caller's list itself.
+        records: list[str] = []
+        for mod in modules:
+            cid = str(mod["id"])
+            raw_slugs = mod.get("candidate_slugs")
+            slugs = raw_slugs if isinstance(raw_slugs, list) else demand_index.CANDIDATE_SLUGS_BY_CHAPTER.get(cid, ())
+            records.append(
+                f"{cid}|{mod.get('pillar', '')}|{mod.get('cap', '')}|{mod.get('title_en', '')}"
+                f"|{mod.get('status', 'unclaimed')}|{','.join(slugs) or 'none'}"
+            )
+        return "\n".join(records)
 
     def _assert_demand(
         *,
@@ -2689,7 +2786,8 @@ def test_demand_index_python_vs_lean_parity() -> None:
         unmapped_unknown_calls: int = 0,
         calls_by_tool: dict[str, int] | None = None,
         unknown_counts: dict[str, int] | None = None,
-        use_compact_6arg: bool = False,
+        auto_unmapped: bool = False,
+        modules: tuple[dict[str, Any], ...] = roadmap_modules,
     ) -> dict[str, Any]:
         live_map = dict(calls_by_tool or {})
         unk_map = dict(unknown_counts or {})
@@ -2702,28 +2800,26 @@ def test_demand_index_python_vs_lean_parity() -> None:
             unmapped_unknown_calls=unmapped_unknown_calls,
             calls_by_tool=live_map,
             unknown_counts=unk_map,
-            roadmap_modules=roadmap_modules,
+            roadmap_modules=modules,
             known_tool_names=known_names,
         )
         live_csv = ",".join(f"{k}:{v}" for k, v in live_map.items()) if live_map else "none"
         unk_csv = ",".join(f"{k}:{v}" for k, v in unk_map.items()) if unk_map else "none"
-        if use_compact_6arg:
-            ln = invoke_lean(["demand-index", pillar, str(top_n), str(total_calls), str(stale_fired), live_csv, unk_csv])
-        else:
-            ln = invoke_lean(
-                [
-                    "demand-index",
-                    pillar,
-                    str(top_n),
-                    "1" if include_live else "0",
-                    str(total_calls),
-                    str(stale_fired),
-                    str(unmapped_unknown_calls),
-                    live_csv,
-                    unk_csv,
-                    chapters_spec,
-                ]
-            )
+        ln = invoke_lean(
+            [
+                "demand-index",
+                pillar,
+                str(top_n),
+                "1" if include_live else "0",
+                str(total_calls),
+                str(stale_fired),
+                "auto" if auto_unmapped else str(unmapped_unknown_calls),
+                live_csv,
+                unk_csv,
+                _chapters_spec(modules),
+                known_tools_csv,
+            ]
+        )
         assert py == ln, (pillar, top_n, include_live, total_calls, stale_fired, unmapped_unknown_calls)
         assert py["verification_tier"] == "tier3_lean4_proved"
         return ln
@@ -2765,11 +2861,11 @@ def test_demand_index_python_vs_lean_parity() -> None:
             unmapped_unknown_calls=0,
             calls_by_tool=sample_live,
             unknown_counts=sample_unk,
-            use_compact_6arg=True,
+            auto_unmapped=True,
         )
         _assert_demand(
             pillar=pil,
-            top_n=10,
+            top_n=25,
             include_live=True,
             total_calls=35,
             stale_fired=5,
@@ -2791,7 +2887,7 @@ def test_demand_index_python_vs_lean_parity() -> None:
         )
 
     # 3. Zero-call vs prime-denominator (7, 97, 10007) basis-point floor division & stale_fired boundaries
-    _assert_demand(pillar="all", top_n=5, total_calls=0, stale_fired=0, use_compact_6arg=True)
+    _assert_demand(pillar="all", top_n=5, total_calls=0, stale_fired=0, auto_unmapped=True)
     for tot in (7, 97, 10_007):
         for sf in (0, 1, tot // 2, tot):
             _assert_demand(
@@ -2802,38 +2898,48 @@ def test_demand_index_python_vs_lean_parity() -> None:
                 calls_by_tool={"hk_stamp_duty_eval": 3, "hk_tax_eval": 2, "hk_visa_eval": 2},
                 unknown_counts={"hk_cap380_pwif_eval": 1, "hk_unmapped_probe_eval": 1},
                 unmapped_unknown_calls=1,
-                use_compact_6arg=True,
+                auto_unmapped=True,
             )
 
-    # 4. Verify embedded defaultRoadmapCatalog matches roadmap.json when include_live=True
-    py_default_live = demand_index.eval_demand_index_snapshot(
-        pillar="all",
-        top_n=25,
-        include_live=True,
-        total_calls=35,
-        stale_fired=5,
-        unmapped_unknown_calls=6,
-        calls_by_tool=sample_live,
-        unknown_counts=sample_unk,
-        roadmap_modules=roadmap_modules,
-        known_tool_names=known_names,
+    # 4. Lean strips the caller's live tools from candidate slugs (issue #211). No roadmap entry lists one today.
+    probe = {
+        "id": "probe",
+        "pillar": "tax",
+        "cap": "Cap. 0",
+        "title_en": "Probe",
+        "status": "unclaimed",
+        "candidate_slugs": [*sorted(known_names), "hk_probe_eval"],
+    }
+    ln_probe = _assert_demand(
+        pillar="tax",
+        top_n=1,
+        total_calls=9,
+        unknown_counts={"hk_stamp_duty_eval": 5, "hk_probe_eval": 4},
+        unmapped_unknown_calls=5,
+        auto_unmapped=True,
+        modules=(*roadmap_modules, probe),
     )
-    ln_default_live = invoke_lean(
-        [
-            "demand-index",
-            "all",
-            "25",
-            "1",
-            "35",
-            "5",
-            "6",
-            ",".join(f"{k}:{v}" for k, v in sample_live.items()),
-            ",".join(f"{k}:{v}" for k, v in sample_unk.items()),
-            "default",
-        ]
-    )
-    assert py_default_live == ln_default_live
-    assert len(ln_default_live["roadmap_demand_ranking"]) == 25
+    assert ln_probe["roadmap_demand_ranking"][0]["chapter_id"] == "probe"
+    assert ln_probe["roadmap_demand_ranking"][0]["candidate_slugs"] == ["hk_probe_eval"]
+    assert ln_probe["roadmap_demand_ranking"][0]["observed_unfulfilled_calls"] == 4
+
+
+def test_demand_index_lean_cli_requires_caller_supplied_lists() -> None:
+    """Issue #211: Lean embeds no roadmap or tool list, so the old shortcuts must fail instead of using stale data."""
+    counts = ["0", "0", "0", "none", "none"]
+    chapter = "probe|tax|Cap. 0|Probe|unclaimed|hk_probe_eval"
+    ok = invoke_lean(["demand-index", "all", "1", "0", *counts, chapter, "none"])
+    assert ok["roadmap_demand_ranking"][0]["candidate_slugs"] == ["hk_probe_eval"]
+    for args in (
+        ["all", "1", "0", "0", "none", "none"],
+        ["all", "1", "0", *counts, chapter],
+        ["all", "1", "0", *counts, "default", "hk_tax_eval"],
+        ["all", "1", "0", *counts, chapter, "hk_tax_eval,,hk_visa_eval"],
+    ):
+        proc = subprocess.run(
+            [str(resolve_binary()), "demand-index", *args], text=True, capture_output=True, timeout=10
+        )
+        assert proc.returncode != 0, args
 
 
 def test_hkex_ch14a_connected_python_vs_lean_parity() -> None:
@@ -3072,9 +3178,15 @@ def test_cap112_beps_hkmtt_2025_python_vs_lean_parity() -> None:
 
     suite = json.loads((REPO_ROOT / "vectors" / "suites" / "cap112_beps_hkmtt_2025.json").read_text(encoding="utf-8"))
     for vec in suite["vectors"]:
-        ln_v = _assert_hkmtt(vec["input"])
+        if vec["input"].get("is_multinational_group") is False:
+            # HkmttInput assumes an MNE. Check the Python-only receipt makes no Lean claim.
+            receipt = cap112_beps_hkmtt_2025.handle_hk_hkmtt_pillar2_eval(vec["input"])
+            assert receipt["verification_tier"] == "tier2_boundary_swept"
+            assert receipt["lean_theorems"] == []
+        else:
+            receipt = _assert_hkmtt(vec["input"])
         for ek, ev in vec["expect"].items():
-            assert ln_v[ek] == ev, (vec["id"], ek)
+            assert receipt[ek] == ev, (vec["id"], ek)
 
     # Pre-2025 vs 2025..2034 SBIE transitional ladder & non-exact ceiling cent rounding
     in_scope_revs = [80_000_000_000, 75_000_000_000, 74_999_999_999, 60_000_000_000]
@@ -3380,193 +3492,3 @@ def test_new_cies_2026_python_vs_lean_parity() -> None:
                     "fihv_annual_hk_opex_cents": opex,
                 }
             )
-
-
-def test_cap57_sickness_maternity_paternity_python_vs_lean_parity() -> None:
-    import random
-
-    from server.rules.cap57_sickness_maternity_paternity import (
-        LEAN_THEOREMS,
-        LEAVE_TYPES,
-        PINNED_THROUGH_DATE,
-        eval_sickness_parental_leave,
-    )
-
-    # Compare every receipt field, including the tier, the cited theorems and the post-horizon
-    # stale-weight warning; only the Python fact provenance has no Lean counterpart.
-    unshared_keys = ("fact_provenance",)
-    binary = resolve_binary()
-
-    def _assert_leave(**kw: Any) -> dict[str, Any]:
-        inp: dict[str, Any] = {
-            "leave_type": "sickness",
-            "leave_commencement_date": "2026-12-18",
-            "total_wages_12m_cents": 36_500_000,
-            "excluded_wages_12m_cents": 0,
-            "period_calendar_days": 365,
-            "excluded_days_12m": 0,
-            "has_continuous_contract": True,
-            "continuous_employment_weeks": 52,
-            "completed_continuous_months": 12,
-            "prior_used_paid_sickness_days": 0,
-            "accumulated_paid_sickness_days_override": None,
-            "leave_days_requested": None,
-            "has_medical_or_statutory_certificate": True,
-            "is_pregnancy_related_sickness": False,
-            **kw,
-        }
-        try:
-            py = dict(eval_sickness_parental_leave(**inp))
-        except ValueError as exc:
-            py = {"ok": False, "error": str(exc)}
-        flags = (
-            (1 if inp["has_continuous_contract"] else 0)
-            | (2 if inp["has_medical_or_statutory_certificate"] else 0)
-            | (4 if inp["is_pregnancy_related_sickness"] else 0)
-        )
-        args = [
-            "sickness-parental-leave",
-            inp["leave_type"],
-            inp["leave_commencement_date"],
-            str(inp["total_wages_12m_cents"]),
-            str(inp["excluded_wages_12m_cents"]),
-            str(inp["period_calendar_days"]),
-            str(inp["excluded_days_12m"]),
-            str(inp["continuous_employment_weeks"]),
-            str(inp["completed_continuous_months"]),
-            str(inp["prior_used_paid_sickness_days"]),
-            "none"
-            if inp["accumulated_paid_sickness_days_override"] is None
-            else str(inp["accumulated_paid_sickness_days_override"]),
-            "none" if inp["leave_days_requested"] is None else str(inp["leave_days_requested"]),
-            str(flags),
-        ]
-        proc = subprocess.run([str(binary), *args], check=False, text=True, capture_output=True, timeout=10)
-        ln = json.loads(proc.stdout)
-        assert proc.returncode == (0 if py["ok"] else 1), (inp, proc.stdout)
-        if py["ok"]:
-            within_horizon = inp["leave_commencement_date"] <= PINNED_THROUGH_DATE.isoformat()
-            assert ln["verification_tier"] == ("tier3_lean4_proved" if within_horizon else "tier1_official_vectors")
-            assert ln["lean_theorems"] == (list(LEAN_THEOREMS) if within_horizon else [])
-            assert ("stale_weight_warning" in ln) is not within_horizon
-        for k in unshared_keys:
-            py.pop(k, None)
-            ln.pop(k, None)
-        assert py == ln, inp
-        return ln
-
-    # 1. Official suite vectors
-    suite = json.loads(
-        (REPO_ROOT / "vectors" / "suites" / "cap57_sickness_maternity_paternity.json").read_text(encoding="utf-8")
-    )
-    for vec in suite["vectors"]:
-        ln_vec = _assert_leave(**vec["input"])
-        for ek, ev in vec["expect"].items():
-            if ek not in unshared_keys:
-                assert ln_vec[ek] == ev, (vec["id"], ek)
-
-    # 2. 40-week continuous-service threshold (39 / 40 / 41) for every leave type, contract and certificate
-    for lt in LEAVE_TYPES:
-        for weeks in (0, 39, 40, 41, 5000):
-            for contract in (False, True):
-                for cert in (False, True):
-                    ln = _assert_leave(
-                        leave_type=lt,
-                        continuous_employment_weeks=weeks,
-                        has_continuous_contract=contract,
-                        has_medical_or_statutory_certificate=cert,
-                        leave_days_requested=6 if lt == "sickness" else None,
-                    )
-                    assert ln["service_40w_satisfied"] is (weeks >= 40)
-                    if lt != "sickness":
-                        assert ln["paid_leave_eligible"] is (contract and cert and weeks >= 40)
-
-    # 3. Maternity 2020-12-10 / 2020-12-11 cutoff and the weeks 11 to 14 HK$80,000 cap at +/- 1 cent of wages
-    cap_wages = 8_000_000 * 365 * 5 // (4 * 28)
-    for date_iso in ("2020-12-10", "2020-12-11", "2026-12-18"):
-        for wages in (0, 73_000_000, cap_wages - 1, cap_wages, cap_wages + 1, cap_wages + 2, 10**15):
-            for days in (None, 0, 69, 70, 71, 97, 98, 99, 120):
-                _assert_leave(
-                    leave_type="maternity",
-                    leave_commencement_date=date_iso,
-                    total_wages_12m_cents=wages,
-                    leave_days_requested=days,
-                )
-
-    # 4. Paternity 2015-02-26 floor, 2015-02-27 start and the 2019-01-17 / 2019-01-18 5-day cutoff
-    for date_iso in ("2015-02-26", "2015-02-27", "2019-01-17", "2019-01-18", "2026-12-18"):
-        for days in (None, 0, 2, 3, 4, 5, 6):
-            _assert_leave(leave_type="paternity", leave_commencement_date=date_iso, leave_days_requested=days)
-
-    # 4b. Pinned fact horizon: Tier 3 through 2027-03-31, Tier 1 with a stale-weight warning after it
-    for lt in LEAVE_TYPES:
-        for date_iso in ("2027-03-31", "2027-04-01", "2028-02-29", "2099-12-31"):
-            for weeks in (39, 40):
-                _assert_leave(
-                    leave_type=lt,
-                    leave_commencement_date=date_iso,
-                    continuous_employment_weeks=weeks,
-                    leave_days_requested=6 if lt == "sickness" else None,
-                )
-
-    # 5. Sickness accrual tiers, 120-day cap, 4-day gate and pregnancy carve-out
-    for months in (0, 1, 11, 12, 13, 35, 36, 37, 1200):
-        for prior in (0, 23, 24, 10_000):
-            for days in (None, 0, 1, 3, 4, 5, 120):
-                for preg in (False, True):
-                    _assert_leave(
-                        completed_continuous_months=months,
-                        prior_used_paid_sickness_days=prior,
-                        leave_days_requested=days,
-                        is_pregnancy_related_sickness=preg,
-                    )
-    for override in (0, 1, 36, 37, 120):
-        _assert_leave(accumulated_paid_sickness_days_override=override, leave_days_requested=120)
-
-    # 6. Validation messages and check order when several fields are invalid
-    for kw in (
-        {"excluded_wages_12m_cents": 36_500_001, "completed_continuous_months": 1201},
-        {"excluded_wages_12m_cents": 36_500_001, "prior_used_paid_sickness_days": 10_001},
-        {"excluded_days_12m": 365, "accumulated_paid_sickness_days_override": 121},
-        {"excluded_days_12m": 365, "leave_days_requested": 121},
-        {"continuous_employment_weeks": 5001, "leave_days_requested": 121},
-        {"total_wages_12m_cents": 10**15 + 1, "period_calendar_days": 0},
-        {"period_calendar_days": 367, "excluded_days_12m": 366},
-        {"leave_type": "paternity", "leave_commencement_date": "2015-01-01", "excluded_days_12m": 365},
-        {"leave_type": "paternity", "leave_commencement_date": "2015-01-01", "completed_continuous_months": 1201},
-        {"leave_type": "maternity", "leave_commencement_date": "2015-01-01"},
-    ):
-        _assert_leave(**kw)
-
-    # 7. Deterministic random sweep (valid and invalid inputs)
-    rng = random.Random(161)
-    dates = (
-        "2015-02-26",
-        "2015-02-27",
-        "2019-01-17",
-        "2019-01-18",
-        "2020-12-10",
-        "2020-12-11",
-        "2026-12-18",
-        "2027-03-31",
-        "2027-04-01",
-    )
-    for _ in range(300):
-        total = rng.choice((0, 1, 36_500_000, cap_wages, rng.randint(0, 10**9), rng.randint(0, 10**15)))
-        period = rng.choice((365, 366, rng.randint(1, 366)))
-        _assert_leave(
-            leave_type=rng.choice(LEAVE_TYPES),
-            leave_commencement_date=rng.choice(dates),
-            total_wages_12m_cents=total,
-            excluded_wages_12m_cents=rng.choice((0, rng.randint(0, total), total + 1)),
-            period_calendar_days=period,
-            excluded_days_12m=rng.choice((0, rng.randint(0, period - 1), period)),
-            has_continuous_contract=rng.random() < 0.85,
-            continuous_employment_weeks=rng.choice((39, 40, 41, rng.randint(0, 5001))),
-            completed_continuous_months=rng.choice((0, 12, 36, rng.randint(0, 1201))),
-            prior_used_paid_sickness_days=rng.choice((0, rng.randint(0, 200), 10_001)),
-            accumulated_paid_sickness_days_override=rng.choice((None, rng.randint(0, 121))),
-            leave_days_requested=rng.choice((None, rng.randint(0, 121))),
-            has_medical_or_statutory_certificate=rng.random() < 0.85,
-            is_pregnancy_related_sickness=rng.random() < 0.3,
-        )

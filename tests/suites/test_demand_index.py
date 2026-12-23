@@ -80,7 +80,7 @@ def test_demand_index_ranks_wedges_exact_bps_and_include_live() -> None:
         ]
         assert res["live_window"]["unmapped_unknown_calls"] == 0
         assert res["live_window"]["unmapped_unknown_slugs"] == []
-        assert len(res["roadmap_demand_ranking"]) == 20
+        assert len(res["roadmap_demand_ranking"]) == 24
         assert all(r["status"] == "unclaimed" and r["observed_unfulfilled_calls"] == 0 for r in res["roadmap_demand_ranking"])
 
         res_live = execute_tool("hk_rules_demand_index", {"pillar": "all", "top_n": 25, "include_live": True})
@@ -111,7 +111,7 @@ def test_demand_index_pillar_isolation_and_top_n_boundaries() -> None:
             client.post(f"/v1/eval/{slug}", json={})
 
         sec_res = execute_tool("hk_rules_demand_index", {"pillar": "securities", "top_n": 25})
-        assert {r["chapter_id"] for r in sec_res["roadmap_demand_ranking"]} == {"cap656_stablecoin_frs"}
+        assert {r["chapter_id"] for r in sec_res["roadmap_demand_ranking"]} == {"cap656_stablecoin_frs", "hkex_public_float_2026"}
         assert all(r["observed_unfulfilled_calls"] == 0 for r in sec_res["roadmap_demand_ranking"])
 
         sec_live_res = execute_tool(

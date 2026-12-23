@@ -13,8 +13,9 @@ and warnings) with the compiled Lean CLI, and add:
 - 468, 30-day stamping and Deposit Protection receipts routed through `execute_tool`.
 
 Dates stay on or after 2025-02-26 and 468 week-end dates are Saturdays, so the assertions hold on
-`main` and with the open fail-closed / Saturday-validation changes. Fields whose labels are being
-revised separately (stock / lease / NAR1-calendar `verification_tier`) are compared on amounts only.
+`main` and with the open fail-closed / Saturday-validation changes. The NAR1-calendar
+`verification_tier`, which is revised separately, is compared on amounts only. Stock and lease
+receipts are compared with their tier and theorem names (Tier 3 since issue #144).
 
 Skips without the Lean binary (`--fast`), and fails if `HK_RULES_REQUIRE_LEAN=1` (full `check.sh`).
 """
@@ -166,9 +167,20 @@ def test_lease_duty_every_band_matches_lean(lean: Any, band: int) -> None:
         _assert_same(
             py,
             ln,
-            ("ok", "rule_id", "regime_applied", "rent_basis_cents", "duty_cents", "duty_hkd"),
+            (
+                "ok",
+                "rule_id",
+                "verification_tier",
+                "effective_date_used",
+                "regime_applied",
+                "rent_basis_cents",
+                "duty_cents",
+                "duty_hkd",
+                "lean_theorems",
+            ),
             ("lease", rent, band),
         )
+        assert py["verification_tier"] == TIER3
 
 
 def test_stock_duty_including_nav_above_consideration_matches_lean(lean: Any) -> None:
@@ -201,6 +213,8 @@ def test_stock_duty_including_nav_above_consideration_matches_lean(lean: Any) ->
             (
                 "ok",
                 "rule_id",
+                "verification_tier",
+                "effective_date_used",
                 "regime_applied",
                 "tax_base_cents",
                 "buyer_note_cents",
@@ -208,15 +222,49 @@ def test_stock_duty_including_nav_above_consideration_matches_lean(lean: Any) ->
                 "instrument_cents",
                 "duty_cents",
                 "duty_hkd",
+                "lean_theorems",
             ),
             ("stock", consideration, nav),
         )
+        assert py["verification_tier"] == TIER3
+
+
+@pytest.mark.parametrize("date", STAMP_DATES)
+def test_stock_and_lease_receipts_match_lean_across_cutoffs(lean: Any, date: str) -> None:
+    # Issue #144: Head 2 and Head 1(2) do not change at 2026-02-26, and both engines agree on every date.
+    cases = (
+        ("stock", 100_000_001, 0),
+        ("stock", 100_000_000, 250_000_001),
+        ("lease", 20_001, 1),
+        ("lease", 12_345_678, 2),
+        ("lease", 3_600_000_001, 3),
+    )
+    for kind, cents, extra in cases:
+        py = execute_tool(
+            "hk_stamp_duty_eval",
+            {
+                "instrument_type": kind,
+                "consideration_cents": cents,
+                "execution_date": date,
+                "secondary_cents_or_band": extra,
+            },
+        )
+        ln = lean(["stamp", kind, str(cents), date, str(extra)])
+        _assert_same(
+            py,
+            ln,
+            ("ok", "rule_id", "verification_tier", "effective_date_used", "duty_cents", "duty_hkd", "lean_theorems"),
+            (kind, cents, extra, date),
+        )
+        assert py["verification_tier"] == TIER3
+        assert py["lean_theorem_kinds"] == {name: "general_property" for name in ln["lean_theorems"]}
 
 
 # --- IRD Salaries Tax and Profits Tax ---------------------------------------------------------------
 
 
-def test_salaries_tax_receipts_match_lean(lean: Any) -> None:
+@pytest.mark.parametrize("ya", ("2025/26", "2026/27"))
+def test_salaries_tax_receipts_match_lean(lean: Any, ya: str) -> None:
     for gross in (0, 13_200_000, 20_000_000, 60_000_000, 150_000_000, 202_200_000, 213_250_000, 800_000_000):
         for mpf in (0, 1_800_000, 2_500_000):
             for ded in (0, 3_000_000):
@@ -229,9 +277,10 @@ def test_salaries_tax_receipts_match_lean(lean: Any) -> None:
                             "mpf_paid_cents": mpf,
                             "other_deductions_cents": ded,
                             "allowances_cents": allow,
+                            "year_of_assessment": ya,
                         },
                     )
-                    ln = lean(["tax", "salaries", str(gross), str(mpf), str(ded), str(allow), "1"])
+                    ln = lean(["tax", "salaries", str(gross), str(mpf), str(ded), str(allow), "1", ya])
                     _assert_same(
                         py,
                         ln,
@@ -239,6 +288,10 @@ def test_salaries_tax_receipts_match_lean(lean: Any) -> None:
                             "ok",
                             "rule_id",
                             "regime_applied",
+                            "year_of_assessment",
+                            "tax_before_reduction_cents",
+                            "tax_reduction_maximum_per_case_cents",
+                            "tax_reduction_cents",
                             "tax_payable_cents",
                             "tax_payable_hkd",
                             "progressive_cents",
@@ -246,19 +299,27 @@ def test_salaries_tax_receipts_match_lean(lean: Any) -> None:
                             "standard_rate_capped",
                             "lean_theorems",
                         ),
-                        ("salaries", gross, mpf, ded, allow),
+                        ("salaries", gross, mpf, ded, allow, ya),
                     )
                     assert py["verification_tier"] == TIER3
 
 
+@pytest.mark.parametrize("ya", ("2025/26", "2026/27"))
 @pytest.mark.parametrize("two_tier", (True, False))
-def test_profits_tax_with_and_without_two_tier_election_matches_lean(lean: Any, two_tier: bool) -> None:
-    for profits in (0, 1, 100_000_000, 199_999_999, 200_000_000, 200_000_001, 300_000_000, 10_000_000_000):
+def test_profits_tax_with_and_without_two_tier_election_matches_lean(
+    lean: Any, two_tier: bool, ya: str
+) -> None:
+    for profits in (0, 1, 1_818_181, 1_818_182, 3_636_363, 3_636_364, 3_636_376, 100_000_000, 199_999_999, 200_000_000, 200_000_001, 300_000_000, 10_000_000_000):
         py = execute_tool(
             "hk_tax_eval",
-            {"tax_type": "profits_corp", "gross_or_profits_cents": profits, "two_tier_elected": two_tier},
+            {
+                "tax_type": "profits_corp",
+                "gross_or_profits_cents": profits,
+                "two_tier_elected": two_tier,
+                "year_of_assessment": ya,
+            },
         )
-        ln = lean(["tax", "profits", str(profits), "0", "0", "0", "1" if two_tier else "0"])
+        ln = lean(["tax", "profits", str(profits), "0", "0", "0", "1" if two_tier else "0", ya])
         _assert_same(
             py,
             ln,
@@ -268,12 +329,16 @@ def test_profits_tax_with_and_without_two_tier_election_matches_lean(lean: Any, 
                 "regime_applied",
                 "assessable_profits_cents",
                 "two_tier_elected",
+                "year_of_assessment",
+                "tax_before_reduction_cents",
+                "tax_reduction_maximum_per_case_cents",
+                "tax_reduction_cents",
                 "tax_payable_cents",
                 "tax_payable_hkd",
                 "two_tier_savings_cents",
                 "lean_theorems",
             ),
-            ("profits", profits, two_tier),
+            ("profits", profits, two_tier, ya),
         )
         assert py["verification_tier"] == TIER3
 

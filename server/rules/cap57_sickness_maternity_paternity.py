@@ -5,7 +5,15 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
-from server.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_int, req_iso_date
+from server.rules import (
+    apply_schedule_coverage_guard,
+    fact_pin_for,
+    load_fact_json,
+    req_bool,
+    req_enum,
+    req_int,
+    req_iso_date,
+)
 
 PACK = "statutes"
 FACT_FILE = "facts/cap57_sickness_maternity_paternity.json"
@@ -14,6 +22,7 @@ VERIFICATION_TIER = "tier3_lean4_proved"
 
 LEAN_THEOREMS: tuple[str, ...] = (
     "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_balance_capped_at_120_and_monotone",
+    "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_balance_matches_every_consistent_s37_record",
     "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_four_day_gate_with_pregnancy_carve_out",
     "HKRules.Rules.Cap57.SicknessParentalLeave.four_fifths_pay_monotone_exact_and_le_full_adw",
     "HKRules.Rules.Cap57.SicknessParentalLeave.maternity_14_week_regime_cutoff_2020_12_11",
@@ -21,7 +30,7 @@ LEAN_THEOREMS: tuple[str, ...] = (
     "HKRules.Rules.Cap57.SicknessParentalLeave.paternity_5_day_regime_cutoff_2019_01_18",
     "HKRules.Rules.Cap57.SicknessParentalLeave.service_40_week_threshold_cliff_shared_by_all_leave_types",
     "HKRules.Rules.Cap57.SicknessParentalLeave.leave_receipt_routes_to_verified_branch_evaluators",
-    "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_cat2_hospital_certificate_flag_iff_paid_days_exceed_36",
+    "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_cat2_flag_iff_paid_days_exceed_category_1_balance",
 )
 STATUTORY_CUTOFFS = {
     "cap57_maternity_14wk_80k_cap": "2020-12-11",
@@ -33,7 +42,10 @@ MAX_WAGE_CENTS = 10**15
 CUTOFF_MATERNITY_14WK = dt.date(2020, 12, 11)
 CUTOFF_PATERNITY_5D = dt.date(2019, 1, 18)
 FLOOR_PATERNITY_DATE = dt.date(2015, 2, 27)
-PINNED_THROUGH_DATE = dt.date(2027, 3, 31)
+# s.33(1): sickness allowance needs at least one completed month under a continuous contract.
+MIN_SICKNESS_SERVICE_MONTHS = 1
+# A confinement or birth can only fall on the other side of a cutoff if leave starts within 14 weeks of it.
+CUTOFF_AMBIGUITY_DAYS = 98
 
 _ALLOWED_KEYS = frozenset(
     {
@@ -49,6 +61,7 @@ _ALLOWED_KEYS = frozenset(
         "completed_continuous_months",
         "prior_used_paid_sickness_days",
         "accumulated_paid_sickness_days_override",
+        "category_1_sickness_days_override",
         "leave_days_requested",
         "has_medical_or_statutory_certificate",
         "is_pregnancy_related_sickness",
@@ -60,7 +73,9 @@ TOOLS: list[dict[str, Any]] = [
         "name": "hk_sickness_parental_leave_eval",
         "description": (
             "Cap. 57 Parts III, IIIA & V sickness, maternity (14w HK$80k weeks 11-14 cap + RMLP vs 10w), "
-            "and paternity (5d vs 3d) 4/5ths ADW leave pay evaluator."
+            "and paternity (5d vs 3d) 4/5ths ADW leave pay evaluator. "
+            + "employer_net_cost_cents assumes the employer's RMLP claim is approved. "
+            "cat2_hospital_certificate_required means the employer may ask for a hospital certificate (s.33(5A))."
         ),
         "inputSchema": {
             "type": "object",
@@ -77,8 +92,8 @@ TOOLS: list[dict[str, Any]] = [
                 "confinement_or_birth_date": {
                     "type": "string",
                     "description": (
-                        "Optional confinement/birth date (YYYY-MM-DD) for statutory cutoff routing; defaults to "
-                        "leave_commencement_date. A different date is Python-only routing (tier2_boundary_swept)."
+                        "Actual confinement or birth date (YYYY-MM-DD), which decides the maternity or paternity regime. "
+                        "If omitted, leave_commencement_date is assumed."
                     ),
                 },
                 "total_wages_12m_cents": {
@@ -125,20 +140,32 @@ TOOLS: list[dict[str, Any]] = [
                     "minimum": 0,
                     "maximum": 1200,
                     "default": 12,
-                    "description": "Completed continuous months employed for sickness day accrual (default 12).",
+                    "description": "Completed continuous months for sickness day accrual (default 12). Below 1, no sickness allowance.",
                 },
                 "prior_used_paid_sickness_days": {
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 10000,
                     "default": 0,
-                    "description": "Previously taken paid sickness days deducted from gross accrual (default 0).",
+                    "description": "Paid sickness days taken before this leave, deducted from gross accrual (default 0).",
                 },
                 "accumulated_paid_sickness_days_override": {
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 120,
-                    "description": "Optional explicit balance (0..120); supply for >36 months service with recent sick-leave usage.",
+                    "description": (
+                        "Balance in the s.37 record (0..120). Needed for an exact result after 36 months of service "
+                        "if any paid sickness days were used."
+                    ),
+                },
+                "category_1_sickness_days_override": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 36,
+                    "description": (
+                        "Category 1 part of accumulated_paid_sickness_days_override in the s.37 record (0..36). "
+                        "Needed for an exact category split after earlier sick leave."
+                    ),
                 },
                 "leave_days_requested": {
                     "type": "integer",
@@ -178,6 +205,32 @@ def _check_bool(val: Any, field: str) -> bool:
     return val
 
 
+ASSUMED_DATE_NOTE = (
+    "No confinement_or_birth_date was given and the actual date may fall on the other side of a change in the law. "
+    "This assumes leave_commencement_date; supply the actual date."
+)
+BALANCE_NEEDS_RECORD_NOTE = (
+    "Totals cannot show whether days were used after the balance reached 120. This is the highest possible balance; "
+    "supply both sickness day overrides from the s.37 record."
+)
+SPLIT_NEEDS_RECORD_NOTE = (
+    "The pay does not change, but the category 1 and 2 split depends on when earlier days were used. "
+    "Supply both sickness day overrides from the s.37 record."
+)
+
+
+def _regime_depends_on_actual_date(leave_type: str, commencement: dt.date) -> bool:
+    """Whether the regime could differ from the one on `commencement` once the actual date is known."""
+    if leave_type == "maternity":
+        # Leave starts no later than the confinement (s.12(2)(a)), so only leave before the cutoff is in doubt.
+        return 0 < (CUTOFF_MATERNITY_14WK - commencement).days < CUTOFF_AMBIGUITY_DAYS
+    # Paternity leave may be taken before or after the birth (s.15E(3)).
+    return any(
+        abs((commencement - cutoff).days) < CUTOFF_AMBIGUITY_DAYS
+        for cutoff in (FLOOR_PATERNITY_DATE, CUTOFF_PATERNITY_5D)
+    )
+
+
 def eval_sickness_parental_leave(
     *,
     leave_type: str,
@@ -192,6 +245,7 @@ def eval_sickness_parental_leave(
     completed_continuous_months: int = 12,
     prior_used_paid_sickness_days: int = 0,
     accumulated_paid_sickness_days_override: int | None = None,
+    category_1_sickness_days_override: int | None = None,
     leave_days_requested: int | None = None,
     has_medical_or_statutory_certificate: bool = True,
     is_pregnancy_related_sickness: bool = False,
@@ -221,6 +275,8 @@ def eval_sickness_parental_leave(
             0,
             120,
         )
+    if category_1_sickness_days_override is not None:
+        _check_bounded_int(category_1_sickness_days_override, "category_1_sickness_days_override", 0, 36)
     if leave_days_requested is not None:
         _check_bounded_int(leave_days_requested, "leave_days_requested", 0, 120)
     _check_bool(has_medical_or_statutory_certificate, "has_medical_or_statutory_certificate")
@@ -230,6 +286,12 @@ def eval_sickness_parental_leave(
         raise ValueError("excluded_wages_12m_cents cannot exceed total_wages_12m_cents.")
     if excluded_days_12m >= period_calendar_days:
         raise ValueError("excluded_days_12m must be strictly less than period_calendar_days.")
+    if category_1_sickness_days_override is not None:
+        if accumulated_paid_sickness_days_override is None:
+            raise ValueError("category_1_sickness_days_override needs accumulated_paid_sickness_days_override.")
+        cat2_implied = accumulated_paid_sickness_days_override - category_1_sickness_days_override
+        if not 0 <= cat2_implied <= 84:
+            raise ValueError("The sickness day overrides must leave 0..84 category 2 days.")
 
     facts = load_fact_json(FACT_FILE)
     pay_num = int(facts["daily_pay_fraction_numerator"])
@@ -286,8 +348,12 @@ def eval_sickness_parental_leave(
                 max(0, gross_accrued_sickness_days - prior_used_paid_sickness_days),
             )
 
-        cat1_balance_days = min(cat1_max, available_sickness_balance)
-        cat2_balance_days = max(0, available_sickness_balance - cat1_max)
+        cat1_balance_days = (
+            min(cat1_max, available_sickness_balance)
+            if category_1_sickness_days_override is None
+            else category_1_sickness_days_override
+        )
+        cat2_balance_days = available_sickness_balance - cat1_balance_days
         four_day_gate_satisfied = (days_req >= min_consec) or (
             is_pregnancy_related_sickness and days_req >= preg_min
         )
@@ -295,6 +361,7 @@ def eval_sickness_parental_leave(
             has_continuous_contract
             and has_medical_or_statutory_certificate
             and four_day_gate_satisfied
+            and completed_continuous_months >= MIN_SICKNESS_SERVICE_MONTHS
             and available_sickness_balance > 0
         )
         paid_days = min(days_req, available_sickness_balance) if paid_leave_eligible else 0
@@ -363,32 +430,31 @@ def eval_sickness_parental_leave(
         total_statutory_pay_cents = four_fifths_pay_for_days(paid_days)
         employer_net_cost_cents = total_statutory_pay_cents
 
-    # The Lean model routes the maternity and paternity cutoffs on leave_commencement_date only, so a
-    # confinement/birth date that moves the routing date is a Python-only path (AGENTS.md step-down).
     tier = VERIFICATION_TIER
-    lean_theorems = list(LEAN_THEOREMS)
-    extra_notes: dict[str, str] = {}
-    if leave_type != "sickness" and cutoff_ref_date != commencement_date:
-        tier = "tier2_boundary_swept"
-        lean_theorems = []
-        extra_notes["verification_scope_note"] = (
-            "Cutoff routing on confinement_or_birth_date is Python-only (the Lean model routes on "
-            "leave_commencement_date), so this receipt is tier2_boundary_swept."
-        )
-    if commencement_date > PINNED_THROUGH_DATE:
-        tier = "tier1_official_vectors"
-        lean_theorems = []
-        extra_notes["stale_weight_warning"] = (
-            "Date exceeds pinned schedule horizon (2027-03-31); "
-            "verify gazetted Cap. 57 caps and thresholds."
-        )
+    scope_note: str | None = None
+    if leave_type == "sickness":
+        if accumulated_paid_sickness_days_override is not None:
+            balance_needs_record = False
+            split_needs_record = (
+                category_1_sickness_days_override is None
+                and available_sickness_balance not in (0, total_cap)
+            )
+        else:
+            balance_needs_record = prior_used_paid_sickness_days > 0 and gross_accrued_sickness_days > total_cap
+            split_needs_record = prior_used_paid_sickness_days > 0 and gross_accrued_sickness_days > cat1_max
+        if balance_needs_record:
+            tier, scope_note = "tier1_official_vectors", BALANCE_NEEDS_RECORD_NOTE
+        elif split_needs_record:
+            tier, scope_note = "tier2_boundary_swept", SPLIT_NEEDS_RECORD_NOTE
+    elif confinement_or_birth_date is None and _regime_depends_on_actual_date(leave_type, commencement_date):
+        tier, scope_note = "tier1_official_vectors", ASSUMED_DATE_NOTE
 
-    return {
+    res: dict[str, Any] = {
         "ok": True,
         "rule_id": RULE_ID,
         "verification_tier": tier,
-        "lean_theorems": lean_theorems,
-        **extra_notes,
+        "lean_theorems": list(LEAN_THEOREMS) if scope_note is None else [],
+        **({} if scope_note is None else {"verification_scope_note": scope_note}),
         "leave_type": leave_type,
         "leave_commencement_date": commencement_date.isoformat(),
         "schedule_regime": schedule_regime,
@@ -421,6 +487,12 @@ def eval_sickness_parental_leave(
         "rmlp_government_reimbursement_cents": rmlp_government_reimbursement_cents,
         "fact_provenance": [fact_pin_for(FACT_FILE)],
     }
+    return apply_schedule_coverage_guard(
+        res,
+        fact_file=FACT_FILE,
+        governing_date=commencement_date.isoformat(),
+        schedule_label="Cap. 57 sickness, maternity, and paternity leave caps and thresholds",
+    )
 
 
 def handle_hk_sickness_parental_leave_eval(arguments: dict[str, Any]) -> dict[str, Any]:
@@ -473,6 +545,12 @@ def handle_hk_sickness_parental_leave_eval(arguments: dict[str, Any]) -> dict[st
         )
     )
 
+    cat1_override = (
+        None
+        if arguments.get("category_1_sickness_days_override") is None
+        else req_int(arguments, "category_1_sickness_days_override", min_val=0, max_val=36)
+    )
+
     req_days_raw = arguments.get("leave_days_requested")
     days_requested = (
         None
@@ -496,6 +574,7 @@ def handle_hk_sickness_parental_leave_eval(arguments: dict[str, Any]) -> dict[st
         completed_continuous_months=completed_continuous_months,
         prior_used_paid_sickness_days=prior_used_paid_sickness_days,
         accumulated_paid_sickness_days_override=accum_override,
+        category_1_sickness_days_override=cat1_override,
         leave_days_requested=days_requested,
         has_medical_or_statutory_certificate=has_cert,
         is_pregnancy_related_sickness=is_preg,

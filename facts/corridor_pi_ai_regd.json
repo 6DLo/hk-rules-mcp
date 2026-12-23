@@ -1,0 +1,35 @@
+{
+  "dataset_id": "corridor-sg-sfa-s4a-and-us-regd-501-506",
+  "source_provider": "MAS SFA 2001 & US eCFR Title 17 Part 230",
+  "upstream_url": "https://www.ecfr.gov/current/title-17/chapter-II/part-230/subject-group-ECFR6e651a4c86c0174",
+  "secondary_urls": [
+    "https://www.mas.gov.sg/regulation/acts/securities-and-futures-act"
+  ],
+  "retrieved_date": "2026-12-18",
+  "sg": {
+    "dpt_haircut_effective_date": "2024-10-04",
+    "individual_income_12m_min_cents": 30000000,
+    "individual_npa_strict_floor_cents": 200000000,
+    "primary_residence_net_equity_cap_cents": 100000000,
+    "individual_nfa_strict_floor_cents": 100000000,
+    "entity_or_trust_net_assets_strict_floor_cents": 1000000000,
+    "dpt_keep_after_haircut_bps": 5000,
+    "dpt_npa_cap_cents": 20000000,
+    "s272a_small_offer_max_12m_cents": 500000000,
+    "s272b_max_offerees_12m": 50
+  },
+  "us": {
+    "individual_net_worth_strict_floor_cents": 100000000,
+    "primary_residence_debt_lookback_days": 60,
+    "individual_income_solo_strict_floor_cents": 20000000,
+    "individual_income_joint_strict_floor_cents": 30000000,
+    "entity_or_trust_assets_strict_floor_cents": 500000000,
+    "active_designated_credentials": [
+      "series_7",
+      "series_65",
+      "series_82"
+    ],
+    "rule506b_max_non_accredited_purchasers_90d": 35,
+    "rule506c_max_non_accredited_purchasers": 0
+  }
+}

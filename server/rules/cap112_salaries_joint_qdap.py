@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from server.engine import format_hkd
+from server.engine import IRD_SALARIES_FACT_FILE, format_hkd, tax_reduction_max_per_case_cents
 from server.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_int
 
-FACT_FILE = "facts/ird_salaries_deductions_2026.json"
+FACT_FILE = IRD_SALARIES_FACT_FILE
 YEARS_OF_ASSESSMENT: tuple[str, ...] = ("2025/26", "2026/27")
 DEFAULT_YEAR_OF_ASSESSMENT = "2026/27"
 
@@ -191,8 +191,7 @@ def eval_salaries_joint_qdap(
     std_tier1_ceil = int(schedule["standard_rate_tier1_ceiling_cents"])
     std_tier1_pct = int(schedule["standard_rate_tier1_pct"])
     std_tier2_pct = int(schedule["standard_rate_tier2_pct"])
-    reduction_entry = schedule.get("one_off_tax_reduction_by_year_of_assessment", {}).get(year_of_assessment)
-    reduction_cap_cents = int(reduction_entry["maximum_per_case_cents"]) if reduction_entry else 0
+    reduction_cap_cents = tax_reduction_max_per_case_cents(year_of_assessment, schedule=schedule)
 
     q1 = min(spouse1_qdap_cents + spouse1_tvc_cents, qdap_tvc_shared_cap_cents)
     q2 = min(spouse2_qdap_cents + spouse2_tvc_cents, qdap_tvc_shared_cap_cents)

@@ -99,6 +99,10 @@ def test_wave4_unknown_keys_and_explicit_null_rejected_across_all_six_tools() ->
             assert ok_res["ok"] is True
             assert ok_res["verification_tier"] == WAVE4_IN_HORIZON_TIER.get(tool_name, "tier2_boundary_swept")
             assert "stale_weight_warning" not in ok_res
+            if tool_name != "hk_cap571_doi_eval":
+                assert ok_res["schedule_coverage_complete"] is True
+                assert ok_res["schedule_covered_until"] == "2027-03-31"
+                assert "schedule_coverage_warning" not in ok_res
 
             bad_unknown = {**valid, "unexpected_extra_field": 1}
             with pytest.raises(ValueError, match="Unknown argument"):
@@ -121,9 +125,13 @@ def test_wave4_post_horizon_dates_step_down_to_tier1_with_warning() -> None:
         res = execute_tool(tool_name, dict(future_args))
         assert res["ok"] is True
         assert res["verification_tier"] == "tier1_official_vectors"
-        assert isinstance(res.get("stale_weight_warning"), str)
-        assert len(res["stale_weight_warning"]) > 10
-        if tool_name in WAVE4_IN_HORIZON_TIER:
-            # A stepped-down receipt cites no Lean theorems.
-            assert res["lean_theorems"] == []
-            assert "lean_theorem_kinds" not in res
+        if tool_name == "hk_cap571_doi_eval":
+            # Out of scope for #221: guarded by the public-holiday calendar table.
+            assert isinstance(res.get("stale_weight_warning"), str)
+            assert len(res["stale_weight_warning"]) > 10
+        else:
+            assert res["schedule_coverage_complete"] is False
+            assert res["schedule_covered_until"] == "2027-03-31"
+            assert isinstance(res.get("schedule_coverage_warning"), str)
+            assert "2027-03-31" in res["schedule_coverage_warning"]
+            assert "stale_weight_warning" not in res

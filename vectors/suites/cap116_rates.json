@@ -10,7 +10,7 @@
       },
       "expect": {
         "rule_id": "cap116.rates.progressive_2025",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "gross_annual_rates_cents": 2750000,
         "gross_quarterly_rates_cents": 687500,
         "quarterly_concession_ceiling_cents": 50000,

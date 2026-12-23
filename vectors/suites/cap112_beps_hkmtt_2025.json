@@ -237,6 +237,60 @@
         "topup_tax_notification_due_months_after_fye": 6,
         "topup_tax_return_due_months_after_fye": 15
       }
+    },
+    {
+      "id": "hkmtt_synth_07_fy2025_wholly_domestic_large_group",
+      "source_type": "clean_room_synthetic",
+      "summary": "All entities and permanent establishments are in Hong Kong. Four years of EUR 800M revenue do not trigger HKMTT or Pillar Two filings.",
+      "tool": "hk_hkmtt_pillar2_eval",
+      "input": {
+        "fiscal_year_start_date": "2025-01-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [80000000000, 80000000000, 80000000000, 80000000000],
+        "is_multinational_group": false,
+        "net_globe_income_hkd_cents": 10000000000,
+        "adjusted_covered_taxes_hkd_cents": 1000000000,
+        "eligible_payroll_hkd_cents": 0,
+        "eligible_tangible_assets_hkd_cents": 0
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "lean_theorems": [],
+        "years_meeting_750m_eur_threshold": 4,
+        "in_pillar2_scope": false,
+        "full_globe_calculation_required": false,
+        "hkmtt_topup_tax_hkd_cents": 0,
+        "hkas12_current_topup_provision_hkd_cents": 0,
+        "portal_filing_mandatory": false,
+        "topup_tax_notification_due_months_after_fye": null,
+        "topup_tax_return_due_months_after_fye": null
+      }
+    },
+    {
+      "id": "hkmtt_synth_08_fy2025_hk_group_with_foreign_pe",
+      "source_type": "clean_room_synthetic",
+      "summary": "A Hong Kong group with a foreign permanent establishment and no overseas subsidiaries meets the MNE test. A 5% shortfall on HK$100M gives HK$5M HKMTT.",
+      "tool": "hk_hkmtt_pillar2_eval",
+      "input": {
+        "fiscal_year_start_date": "2025-01-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [80000000000, 80000000000, 80000000000, 80000000000],
+        "is_multinational_group": true,
+        "is_transition_year": true,
+        "net_globe_income_hkd_cents": 10000000000,
+        "adjusted_covered_taxes_hkd_cents": 1000000000,
+        "eligible_payroll_hkd_cents": 0,
+        "eligible_tangible_assets_hkd_cents": 0
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "years_meeting_750m_eur_threshold": 4,
+        "in_pillar2_scope": true,
+        "full_globe_calculation_required": true,
+        "hkmtt_topup_tax_hkd_cents": 500000000,
+        "hkas12_current_topup_provision_hkd_cents": 500000000,
+        "portal_filing_mandatory": true,
+        "topup_tax_notification_due_months_after_fye": 6,
+        "topup_tax_return_due_months_after_fye": 18
+      }
     }
   ]
 }

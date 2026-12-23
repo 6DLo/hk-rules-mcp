@@ -25,6 +25,7 @@ Welcome! If you know how a Hong Kong ordinance, tax deduction, regulatory thresh
    bash scripts/check.sh --fast
    ```
    *(Seeing skipped Lean parity tests during `bash scripts/check.sh --fast` is normal — CI runs the full Lean `4.36.0` kernel automatically on your PR.)*
+3. **Merge conflicts caused by merge order**: If your PR is marked *Ready for review* and falls behind `main` only because other PRs merged first, a maintainer may merge `main` into your branch (when *Allow edits by maintainers* is enabled) to resolve purely mechanical conflicts — for example registry lines in `tests/Checks.lean`, `server/lean_theorem_kinds.py`, or `roadmap.json`. Maintainers use a merge commit (never a rebase or force-push), run the full `bash scripts/check.sh`, and comment on the PR right away, so please `git pull` before pushing again. Draft PRs and conflicts that touch your logic are always left to you.
 
 ## 10-Minute Python Plugin Quickstart (4 Conflict-Free Files)
 
@@ -43,6 +44,8 @@ Extract **bare numerical rates, thresholds, ratios, and `YYYY-MM-DD` effective d
   "bytes": 512
 }
 ```
+
+If the figures stop on a published date or are revised on a regular review date (for example a fee table that runs to 31 March, or limits reviewed every 1 April), also pin `"covered_until": "YYYY-MM-DD"` (the last date the figures cover) and `"coverage_kind"` (`"finite_published_table"` or `"annual_review"`) in `facts/<slug>.json`. Leave both out for structural statutes with no review calendar. If your evaluator accepts dates before the figures start instead of rejecting them, pin `"covered_from"` (the first date they cover) as well.
 
 ### 2. Modular Rule Evaluator (`server/rules/<slug>.py`)
 
@@ -94,6 +97,8 @@ def handle_hk_example_eval(arguments: dict[str, Any]) -> dict[str, Any]:
 
 HANDLERS = {"hk_example_eval": handle_hk_example_eval}
 ```
+
+If `facts/<slug>.json` pins `covered_until`, pass the receipt through `apply_schedule_coverage_guard` (also from `server.rules`) before returning it: `return apply_schedule_coverage_guard(res, fact_file="facts/<slug>.json", governing_date=eff_date, schedule_label="...")`. Past `covered_until` it keeps the latest pinned figures, adds `schedule_coverage_complete: false` and `schedule_coverage_warning`, and steps `verification_tier` down to `tier1_official_vectors`. Dates before a pinned `covered_from` are treated the same way.
 
 ### 3. Worked Vector Suite (`vectors/suites/<slug>.json`)
 

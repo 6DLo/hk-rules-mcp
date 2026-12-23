@@ -81,7 +81,7 @@ SERVER_INSTRUCTIONS = (
     "In ?profile=compact, call hk_rules_manifest(rule_id=...) to inspect exact inputSchema before "
     "calling hk_rules_evaluate; use hk_rules_compare for 2-8 side-by-side scenarios and "
     "hk_rules_audit_draft to batch-verify 1-20 numeric/date/boolean draft claims. Never upgrade "
-    "verification_tier or omit stale_weight_warning from receipts."
+    "verification_tier or omit stale_weight_warning or schedule_coverage_warning from receipts."
 )
 UNKNOWN_SLUG_RE = re.compile(r"^hk_[a-z0-9_]{2,40}$")
 _AUDIT_FIELD_SEGMENT_RE = re.compile(r"^[A-Za-z0-9_]{1,64}$")
@@ -371,6 +371,109 @@ def _apply_holiday_coverage_guard(
         f"({cov_span}); gazetted public holidays in those years are not yet locked and "
         "may be treated as working days."
     )
+
+
+# Issue #142: dated fact files pin `covered_until` (last date the pinned figures are known to cover) and
+# `coverage_kind` (why the coverage ends there). Structural statutes with no review calendar leave both unset.
+# `covered_from` is the first covered date. It is only needed where the evaluator accepts earlier dates.
+_FROM_FACT_FILE = object()
+SCHEDULE_COVERAGE_KINDS: tuple[str, ...] = ("finite_published_table", "annual_review")
+
+
+def read_schedule_coverage(fact_doc: Any, fact_file: str) -> tuple[str, str]:
+    """Return the validated `(covered_until, coverage_kind)` pinned in a dated fact file (fails closed)."""
+    if not isinstance(fact_doc, dict):
+        raise ValueError(f"Dated fact file {fact_file!r} must be a JSON object.")
+    raw_until = fact_doc.get("covered_until")
+    parsed_until: dt.date | None = None
+    if isinstance(raw_until, str):
+        try:
+            parsed_until = dt.date.fromisoformat(raw_until)
+        except ValueError:
+            parsed_until = None
+    if parsed_until is None or parsed_until.isoformat() != raw_until:
+        raise ValueError(f"Dated fact file {fact_file!r} must pin 'covered_until' as a YYYY-MM-DD string.")
+    kind = fact_doc.get("coverage_kind")
+    if kind not in SCHEDULE_COVERAGE_KINDS:
+        raise ValueError(
+            f"Dated fact file {fact_file!r} must pin 'coverage_kind' as one of {SCHEDULE_COVERAGE_KINDS}."
+        )
+    return raw_until, kind
+
+
+def _apply_schedule_coverage_guard(
+    res: dict[str, Any],
+    *,
+    fact_file: str,
+    fact_doc: Any,
+    governing_date: str,
+    schedule_label: str,
+    note: str | None = None,
+    covered_from: Any = _FROM_FACT_FILE,
+) -> dict[str, Any]:
+    """Issue #142: flag receipts whose governing date is outside the pinned schedule's coverage.
+
+    Past `covered_until`, or before `covered_from` where one is pinned, the evaluator still returns figures from
+    the pinned schedule (Option A), but the receipt says so in dedicated fields and steps `verification_tier`
+    down to `tier1_official_vectors`, like `_apply_holiday_coverage_guard`. `covered_from` defaults to the fact
+    file's own key; pass it when one section starts later than the rest of the file. Existing domain warnings
+    (`stale_weight_warning`) are never touched.
+    """
+    covered_until, kind = read_schedule_coverage(fact_doc, fact_file)
+    if covered_from is _FROM_FACT_FILE:
+        covered_from = fact_doc.get("covered_from", _FROM_FACT_FILE)
+    has_start = covered_from is not _FROM_FACT_FILE
+    if has_start:
+        # A null or non-canonical pin must not silently remove the lower bound.
+        if _req_iso_date(covered_from, "covered_from").isoformat() != covered_from or covered_from > covered_until:
+            raise ValueError(f"Dated fact file {fact_file!r} must pin 'covered_from' as YYYY-MM-DD, by 'covered_until'.")
+        res["schedule_covered_from"] = covered_from
+    checked_iso = _req_iso_date(governing_date, "governing_date").isoformat()
+    too_early = has_start and checked_iso < covered_from
+    res["schedule_covered_until"] = covered_until
+    if checked_iso <= covered_until and not too_early:
+        res["schedule_coverage_complete"] = True
+        return res
+
+    res["schedule_coverage_complete"] = False
+    if res.get("verification_tier") in ("tier3_lean4_proved", "tier2_boundary_swept"):
+        res["verification_tier"] = "tier1_official_vectors"
+    if too_early:
+        why = (
+            f"{checked_iso} is before {covered_from}, the first date covered by the pinned {schedule_label}. "
+            "The earliest pinned schedule was used, but a different one may have applied on that date"
+        )
+    elif kind == "annual_review":
+        why = (
+            f"{checked_iso} is after {covered_until}, the last date the pinned {schedule_label} are taken to cover. "
+            "The latest pinned schedule was used and may have been updated since"
+        )
+    else:
+        why = (
+            f"{checked_iso} is after {covered_until}, the last date in the pinned {schedule_label}. "
+            "The latest pinned schedule was used, but a later one may apply"
+        )
+    target = "figures for that date" if too_early else "current figures"
+    res["schedule_coverage_warning"] = (
+        f"{why}; check the {target} with the official source ({fact_file})." + (f" {note}" if note else "")
+    )
+    return res
+
+
+def _summarize_schedule_coverage(out: dict[str, Any], receipts: list[dict[str, Any]]) -> None:
+    """Issue #142: surface nested schedule-coverage gaps on hk_rules_compare / hk_rules_audit_draft receipts."""
+    checked = [r for r in receipts if isinstance(r.get("schedule_coverage_complete"), bool)]
+    if not checked:
+        return
+    warnings: list[str] = []
+    for r in checked:
+        warn = r.get("schedule_coverage_warning")
+        if r["schedule_coverage_complete"] is False and isinstance(warn, str) and warn and warn not in warnings:
+            warnings.append(warn)
+    out["schedule_coverage_complete"] = all(r["schedule_coverage_complete"] for r in checked)
+    if warnings:
+        out["schedule_coverage_warning"] = " | ".join(warnings)
+        out["schedule_coverage_warnings"] = warnings
 
 
 HA_LIMITS_PATH = FACTS_DIR / "ha_income_asset_limits.json"
@@ -675,7 +778,9 @@ TOOLS: list[dict[str, Any]] = [
         "description": (
             "Deterministic Hong Kong 2025/26 & 2026/27 Salaries Tax and Corporate Profits Tax calculator "
             "from published IRD schedules. Computes lower-of progressive (2%-17%) vs two-tiered standard rate "
-            "(15%/16%), HK$18,000 mandatory MPF deduction cap, and two-tiered Profits Tax (8.25% first HK$2M / 16.5% excess)."
+            "(15%/16%), HK$18,000 mandatory MPF deduction cap, and two-tiered Profits Tax (8.25% first HK$2M / 16.5% excess). "
+            "For year_of_assessment '2025/26', Salaries Tax, Profits Tax and Personal Assessment totals are after the "
+            "one-off 100% tax reduction (maximum HK$3,000 per case; not available for Property Tax)."
         ),
         "inputSchema": {
             "type": "object",
@@ -699,7 +804,8 @@ TOOLS: list[dict[str, Any]] = [
                     "description": (
                         "IRD Year of Assessment (default '2026/27'). For property it sets the default "
                         "personal_allowances_cents; for salaries it sets the default allowances_cents when that field "
-                        "is omitted ('2025/26' = HK$132,000; '2026/27' = HK$145,000 basic allowance)."
+                        "is omitted ('2025/26' = HK$132,000; '2026/27' = HK$145,000 basic allowance). '2025/26' also "
+                        "applies the one-off tax reduction (maximum HK$3,000 per case), so pass it for any 2025/26 bill."
                     ),
                 },
                 "personal_allowances_cents": {
@@ -738,7 +844,14 @@ TOOLS: list[dict[str, Any]] = [
                 "tvc_cents": {"type": "integer", "minimum": 0},
                 "vhis_per_person_cents": {"type": "array", "items": {"type": "integer", "minimum": 0}, "maxItems": 32},
                 "self_education_cents": {"type": "integer", "minimum": 0},
-                "domestic_rent_cents": {"type": "integer", "minimum": 0},
+                "domestic_rent_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": (
+                        "For salaries: the taxpayer's own share of the rent paid in the year, in HK cents. With co-tenants, "
+                        "enter the total rent divided by the number of co-tenants, not the total."
+                    ),
+                },
                 "domestic_rent_newborn": {"type": "boolean"},
                 "domestic_rent_cotenants": {
                     "type": "integer",
@@ -764,7 +877,7 @@ TOOLS: list[dict[str, Any]] = [
             "Deterministic Hong Kong Immigration Department (ImmD) eligibility evaluator for the enhanced "
             "QMAS 12-criterion General Points Test (6-of-12 minimum threshold), Top Talent Pass Scheme "
             "(TTPS Category A HK$2.5M 36-month stay vs Categories B & C 24-month stay) including SHA-256 "
-            "verification against the ImmD Aggregate List of Eligible Universities, 2026-01-01 delistings, "
+            "verification against the ImmD Aggregate List of Eligible Universities, 2026-01-01 additions and delistings, "
             "and FAQ exclusions, and Cap. 115 Schedule 1 Para. 2(b)/2(d) 7-year continuous ordinary "
             "residence (pr_7yr) with s.2(4) excluded categories, ROP145 180-day absence flags, and ImmD "
             "3-month talent vs 28-day extension filing windows."
@@ -1601,6 +1714,7 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         owns_prop = _req_bool(arguments, "owns_hk_domestic_property", default=False)
         has_gf = _req_bool(arguments, "has_valid_green_form_or_prh_tenancy", default=False)
 
+        ha_doc = load_ha_limits()
         res = engine.eval_housing(
             scheme=scheme,
             household_size=household_size,
@@ -1614,9 +1728,35 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             unborn_children_16w_plus=unborn,
             owns_hk_domestic_property=owns_prop,
             has_valid_green_form_or_prh_tenancy=has_gf,
-            ha_limits=load_ha_limits(),
+            ha_limits=ha_doc,
         )
         res["fact_provenance"] = [fact_pin_for("facts/ha_income_asset_limits.json")]
+        coverage: dict[str, Any] = {
+            "schedule_label": "Housing Authority income and asset limits",
+            "note": "PRH limits are normally revised each 1 April.",
+        }
+        if scheme in ("hos_white_form", "wsm_white_form"):
+            coverage = {
+                "schedule_label": "HOS / WSM 2025 White Form income and asset limits",
+                "note": "White Form limits are set per sale exercise, not on a fixed date.",
+                "covered_from": ha_doc["hos_wsm_white_form_2025_26"]["covered_from"],
+            }
+        elif scheme in ("hos_green_form", "gsh_green_form"):
+            coverage = {
+                "schedule_label": "HOS / GSH Green Form eligibility rules",
+                "note": (
+                    "The bar on owning Hong Kong domestic property has applied to Green Form applicants since "
+                    "applications for HOS 2023 opened on 31 July 2023."
+                ),
+                "covered_from": ha_doc["green_form_hos_and_gsh"]["covered_from"],
+            }
+        _apply_schedule_coverage_guard(
+            res,
+            fact_file="facts/ha_income_asset_limits.json",
+            fact_doc=ha_doc,
+            governing_date=res["application_date_used"],
+            **coverage,
+        )
         wf_inc_cap, wf_asset_cap = (
             engine.HA_WHITE_FORM_1P_LIMITS_CENTS
             if res["effective_household_size"] == 1
@@ -1703,6 +1843,17 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                 exemption_type=ex_type,
             )
             res_smw["fact_provenance"] = [fact_pin_for("facts/cap57_leave_smw.json")]
+            _apply_schedule_coverage_guard(
+                res_smw,
+                fact_file="facts/cap57_leave_smw.json",
+                fact_doc=load_verified_fact_json("facts/cap57_leave_smw.json"),
+                governing_date=res_smw["evaluation_date_used"],
+                schedule_label="Cap. 608 statutory minimum wage rate and s.49A hours-recording cap",
+                note=(
+                    "The SMW rate is reviewed every year and new rates normally start on 1 May. Statutory "
+                    "holiday and annual leave counts come from Cap. 57 itself and are not affected."
+                ),
+            )
             if res_smw["smw_hourly_rate_cents"] == 4310 and (
                 not res_smw["is_smw_compliant"]
                 or (is_monthly and 1_720_000 <= wages_cents < 1_760_000)
@@ -1820,13 +1971,14 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         gross = _req_int(arguments, "gross_or_profits_cents")
         mpf = _req_int(arguments, "mpf_paid_cents", default=0)
         ded = _req_int(arguments, "other_deductions_cents", default=0)
+        year_of_assessment = _req_enum(arguments, "year_of_assessment", ("2025/26", "2026/27"), default="2026/27")
         default_allowance_ya: str | None = None
         if kind == "salaries" and arguments.get("allowances_cents") is None:
             # Issue #108: an omitted allowance defaults to the year of assessment's basic allowance
             # (explicit 0 is still honoured, e.g. for non-residents).
             from server.rules import load_fact_json
 
-            default_allowance_ya = _req_enum(arguments, "year_of_assessment", ("2025/26", "2026/27"), default="2026/27")
+            default_allowance_ya = year_of_assessment
             allow = int(
                 load_fact_json("facts/ird_salaries_deductions_2026.json")["allowances_by_year_of_assessment"][
                     default_allowance_ya
@@ -1854,7 +2006,8 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         rent_newborn = _req_bool(arguments, "domestic_rent_newborn", default=False)
         rent_cotenants = _req_int(arguments, "domestic_rent_cotenants", default=1, min_val=1, max_val=16)
         tax_res = engine.eval_tax(
-            kind, gross, mpf, ded, allow, two_tier, qdap, tvc, vhis, self_edu, rent, rent_newborn, rent_cotenants
+            kind, gross, mpf, ded, allow, two_tier, qdap, tvc, vhis, self_edu, rent, rent_newborn, rent_cotenants,
+            year_of_assessment,
         )
         if kind == "salaries":
             tax_res["allowances_cents"] = allow
@@ -1947,6 +2100,14 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         )
         if uni_res is not None:
             res["fact_provenance"] = [fact_pin_for("facts/immd_eligible_universities.json")]
+            _apply_schedule_coverage_guard(
+                res,
+                fact_file="facts/immd_eligible_universities.json",
+                fact_doc=load_immd_universities(),
+                governing_date=uni_res["application_date_used"],
+                schedule_label="ImmD aggregate lists of eligible universities",
+                note="The pinned lists took effect on 1 January 2026; they are normally updated once a year.",
+            )
         return res
 
     if name == "hk_deadline_penalty_eval":
@@ -2255,6 +2416,7 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         if warnings_seen:
             compare_res["stale_weight_warning"] = " | ".join(warnings_seen)
             compare_res["stale_weight_warnings"] = warnings_seen
+        _summarize_schedule_coverage(compare_res, [sr["receipt"] for sr in scenario_results])
         return compare_res
 
     if name == "hk_rules_audit_draft":
@@ -2265,6 +2427,7 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         claims_specs: list[dict[str, Any]] = []
         envelopes: list[dict[str, Any]] = []
         warnings_seen: list[str] = []
+        audited_receipts: list[dict[str, Any]] = []
 
         for idx, item in enumerate(raw_claims):
             if not isinstance(item, dict):
@@ -2333,6 +2496,7 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                 )
 
             receipt = execute_tool(target_id, target_args)
+            audited_receipts.append(receipt)
             tier = receipt.get("verification_tier")
             warn = receipt.get("stale_weight_warning")
             if isinstance(warn, str) and warn and warn not in warnings_seen:
@@ -2378,6 +2542,7 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         if warnings_seen:
             audit_res["stale_weight_warning"] = " | ".join(warnings_seen)
             audit_res["stale_weight_warnings"] = warnings_seen
+        _summarize_schedule_coverage(audit_res, audited_receipts)
         return audit_res
 
     plugin_handler = _PLUGIN_HANDLERS.get(name)

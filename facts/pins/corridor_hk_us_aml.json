@@ -1,0 +1,8 @@
+{
+  "file": "facts/corridor_hk_us_aml.json",
+  "upstream_url": "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1010/subpart-B/section-1010.230",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-20",
+  "sha256": "fc0f5b9185cb1c6922703e6b2bae7c2d141a1be0163c377e2360343470a5eadc",
+  "bytes": 1722
+}

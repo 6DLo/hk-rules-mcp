@@ -57,21 +57,25 @@ function ceilDivDollarCents(num, den) {
   return ((num + den - 1n) / den) * 100n;
 }
 
-function formatHkdCents(centsBig) {
+function formatHkdAmount(centsBig, useGrouping) {
   const dollars = centsBig / 100n;
   const rem = centsBig % 100n;
-  const dStr = dollars.toLocaleString("en-US");
-  return rem === 0n ? "HK$" + dStr : "HK$" + dStr + "." + String(rem).padStart(2, "0");
+  const dStr = useGrouping ? dollars.toLocaleString("en-US") : dollars.toString();
+  return rem === 0n ? dStr : dStr + "." + String(rem).padStart(2, "0");
 }
 
-function parseYmdKey(isoStr) {
+function formatHkdCents(centsBig, useGrouping = true) {
+  return "HK$" + formatHkdAmount(centsBig, useGrouping);
+}
+
+function tryParseYmdKey(isoStr) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoStr || "").trim());
-  if (!m) return [20260226, "2026-02-26"];
+  if (!m) return null;
   const y = Number(m[1]);
   const mo = Number(m[2]);
   const d = Number(m[3]);
   if (y < 1900 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) {
-    return [20260226, "2026-02-26"];
+    return null;
   }
   const dt = new Date(Date.UTC(y, mo - 1, d));
   if (
@@ -80,9 +84,21 @@ function parseYmdKey(isoStr) {
     dt.getUTCMonth() !== mo - 1 ||
     dt.getUTCDate() !== d
   ) {
-    return [20260226, "2026-02-26"];
+    return null;
   }
   return [y * 10000 + mo * 100 + d, m[0]];
+}
+
+function rejectedReceipt(tool, errorZh, error) {
+  return { tool, ok: false, error, explanation: errorZh + " · " + error };
+}
+
+function invalidDateReceipt(tool, labelZh, labelEn) {
+  return rejectedReceipt(
+    tool,
+    "請輸入有效的" + labelZh + "（YYYY-MM-DD，年份為 1900 至 2100）",
+    "Enter a valid " + labelEn + " (YYYY-MM-DD, year 1900–2100)."
+  );
 }
 
 function evalScale2Post2026(p) {
@@ -107,8 +123,10 @@ function evalScale3Post2026(p) {
 }
 
 function evalStampReceipt(kind, priceStr, dateStr, extraStr) {
+  const executionDate = tryParseYmdKey(dateStr);
+  if (!executionDate) return invalidDateReceipt("hk_stamp_duty_eval", "簽立日期", "execution date");
   const p = parseHkdToCentsBig(priceStr);
-  const [dKey, dIso] = parseYmdKey(dateStr);
+  const [dKey, dIso] = executionDate;
   const isPost2026 = dKey >= 20260226;
   if (dKey < 20250226) {
     // Issue #112: fail closed before the 2025-02-26 schedule, matching server/engine.py.
@@ -157,7 +175,7 @@ function evalStampReceipt(kind, priceStr, dateStr, extraStr) {
     return {
       tool: "hk_stamp_duty_eval",
       rule_id: "cap117.head2.stock_transfer",
-      verification_tier: "tier2_boundary_swept",
+      verification_tier: "tier3_lean4_proved",
       tax_base_cents: Number(base),
       buyer_note_cents: Number(perSide),
       seller_note_cents: Number(perSide),
@@ -174,7 +192,7 @@ function evalStampReceipt(kind, priceStr, dateStr, extraStr) {
   return {
     tool: "hk_stamp_duty_eval",
     rule_id: "cap117.head1.lease",
-    verification_tier: "tier2_boundary_swept",
+    verification_tier: "tier3_lean4_proved",
     rent_basis_cents: Number(p),
     lease_band: bandNum,
     duty_cents: Number(duty),
@@ -183,24 +201,22 @@ function evalStampReceipt(kind, priceStr, dateStr, extraStr) {
   };
 }
 
+// The date helpers below take dates that tryParseYmdKey has accepted, or dates computed from them.
 function addDaysIso(isoStr, days) {
-  const [, validIso] = parseYmdKey(isoStr);
-  const [y, m, d] = validIso.split("-").map(Number);
+  const [y, m, d] = isoStr.split("-").map(Number);
   const safeDays = Number.isFinite(days) ? Math.trunc(days) : 0;
   const dt = new Date(Date.UTC(y, m - 1, d + safeDays));
-  if (Number.isNaN(dt.getTime())) return validIso;
+  if (Number.isNaN(dt.getTime())) return isoStr;
   return dt.toISOString().slice(0, 10);
 }
 
 function dayOfWeekUtc(isoStr) {
-  const [, validIso] = parseYmdKey(isoStr);
-  const [y, m, d] = validIso.split("-").map(Number);
+  const [y, m, d] = isoStr.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
 
 function addMonthsCalendarIso(isoStr, months) {
-  const [, validIso] = parseYmdKey(isoStr);
-  const [y0, m0, d0] = validIso.split("-").map(Number);
+  const [y0, m0, d0] = isoStr.split("-").map(Number);
   const totalM = (m0 - 1) + months;
   const yr = y0 + Math.floor(totalM / 12);
   const mo = (totalM % 12) + 1;
@@ -221,14 +237,16 @@ function parseTenths(tok) {
 }
 
 function evalEmp468Receipt(weeksCsv, firstEndIso, priorWeeks) {
-  const [, startIso] = parseYmdKey(firstEndIso);
-  const [sy, sm, sd] = startIso.split("-").map(Number);
-  if (new Date(Date.UTC(sy, sm - 1, sd)).getUTCDay() !== 6) {
+  const firstEnd = tryParseYmdKey(firstEndIso);
+  if (!firstEnd) return invalidDateReceipt("hk_employment_eval", "首週結束日期", "week 1 end date");
+  const startIso = firstEnd[1];
+  if (dayOfWeekUtc(startIso) !== 6) {
     // Issue #107: weeks end on Saturday, matching server/engine.py.
     return {
       tool: "hk_employment_eval",
       ok: false,
       error: "week_end_date " + startIso + " must be a Saturday (week ending Saturday).",
+      explanation: "首週結束日期 " + startIso + " 必須為星期六 · Week 1 end date " + startIso + " must be a Saturday",
       week_verdicts: [],
       longest_consecutive_streak: 0,
       is_continuous_contract: false,
@@ -236,9 +254,12 @@ function evalEmp468Receipt(weeksCsv, firstEndIso, priorWeeks) {
     };
   }
   const tokens = String(weeksCsv || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, MAX_WEEKLY_RECORDS);
+  if (tokens.length && !tryParseYmdKey(addDaysIso(startIso, (tokens.length - 1) * 7))) {
+    return invalidDateReceipt("hk_employment_eval", "最後一週結束日期", "last week end date");
+  }
   const parsed = tokens.map((tok, i) => {
     const endIso = addDaysIso(startIso, i * 7);
-    const [k] = parseYmdKey(endIso);
+    const [k] = tryParseYmdKey(endIso);
     return { date: endIso, key: k, tenths: parseTenths(tok) };
   });
   const rawPrior = Number(priorWeeks || 0);
@@ -273,13 +294,25 @@ function evalEmp468Receipt(weeksCsv, firstEndIso, priorWeeks) {
   };
 }
 
-function evalTaxReceipt(taxType, incomeStr, mpfStr, dedStr, allowStr, twoTierFlag) {
+const DEFAULT_TAX_YEAR = "2026/27";
+const TAX_YEARS = new Map([
+  ["2025/26", { basicHkd: "132000", capCents: 300000n }],
+  ["2026/27", { basicHkd: "145000", capCents: 0n }]
+]);
+
+function evalTaxReceipt(taxType, incomeStr, mpfStr, dedStr, allowStr, twoTierFlag, year = DEFAULT_TAX_YEAR) {
+  const schedule = TAX_YEARS.get(year);
+  if (!schedule) {
+    return { tool: "hk_tax_eval", ok: false, error: "Unsupported year_of_assessment. Choose 2025/26 or 2026/27." };
+  }
+  const afterReduction = tax => tax > schedule.capCents ? tax - schedule.capCents : 0n;
   const gross = parseHkdToCentsBig(incomeStr);
+  let assessed, details;
   if (taxType === "salaries") {
     const mpfRaw = parseHkdToCentsBig(mpfStr);
     const mpfDed = mpfRaw <= 1800000n ? mpfRaw : 1800000n;
     const ded = parseHkdToCentsBig(dedStr);
-    const allow = parseHkdToCentsBig(allowStr);
+    const allow = parseHkdToCentsBig(stripCommas(allowStr) || schedule.basicHkd);
     const netInc = gross > (mpfDed + ded) ? gross - (mpfDed + ded) : 0n;
     const nci = netInc > allow ? netInc - allow : 0n;
     let prog = 0n;
@@ -289,32 +322,40 @@ function evalTaxReceipt(taxType, incomeStr, mpfStr, dedStr, allowStr, twoTierFla
     else if (nci <= 20000000n) prog = 900000n + ((nci - 15000000n) * 14n) / 100n;
     else prog = 1600000n + ((nci - 20000000n) * 17n) / 100n;
     const std = netInc <= 500000000n ? (netInc * 15n) / 100n : 75000000n + ((netInc - 500000000n) * 16n) / 100n;
-    const payable = prog <= std ? prog : std;
-    return {
-      tool: "hk_tax_eval",
+    assessed = prog <= std ? prog : std;
+    details = {
       rule_id: "ird.salaries_tax.2026_27",
-      verification_tier: "tier3_lean4_proved",
-      tax_payable_cents: Number(payable),
-      tax_payable_hkd: formatHkdCents(payable),
+      allowances_cents: Number(allow),
       progressive_cents: Number(prog),
       standard_rate_cents: Number(std),
       standard_rate_capped: std < prog
     };
+  } else {
+    const flatTax = (gross * 165n) / 1000n;
+    const elected = twoTierFlag !== false && String(twoTierFlag) !== "0";
+    assessed = flatTax;
+    if (elected) {
+      assessed = gross <= 200000000n ? (gross * 825n) / 10000n : 16500000n + ((gross - 200000000n) * 165n) / 1000n;
+    }
+    details = {
+      rule_id: "ird.profits_tax.corp_two_tier",
+      assessable_profits_cents: Number(gross),
+      two_tier_elected: elected,
+      two_tier_savings_cents: Number(afterReduction(flatTax) - afterReduction(assessed))
+    };
   }
-  const flatTax = (gross * 165n) / 1000n;
-  const elected = String(twoTierFlag) !== "0";
-  let tax = flatTax;
-  if (elected) {
-    tax = gross <= 200000000n ? (gross * 825n) / 10000n : 16500000n + ((gross - 200000000n) * 165n) / 1000n;
-  }
+  const payable = afterReduction(assessed);
   return {
     tool: "hk_tax_eval",
-    rule_id: "ird.profits_tax.corp_two_tier",
+    ok: true,
+    ...details,
     verification_tier: "tier3_lean4_proved",
-    two_tier_elected: elected,
-    tax_payable_cents: Number(tax),
-    tax_payable_hkd: formatHkdCents(tax),
-    two_tier_savings_cents: Number(flatTax - tax)
+    year_of_assessment: year,
+    tax_before_reduction_cents: Number(assessed),
+    tax_reduction_maximum_per_case_cents: Number(schedule.capCents),
+    tax_reduction_cents: Number(assessed - payable),
+    tax_payable_cents: Number(payable),
+    tax_payable_hkd: formatHkdCents(payable, false)
   };
 }
 
@@ -352,9 +393,23 @@ function evalVisaReceipt(scheme, incomeStr, uniFlag, grad5Flag, expYears, prereq
 }
 
 function evalDeadlineReceipt(regime, anchorRaw, subRaw, cat, weatherCsv) {
-  const [, anchorIso] = parseYmdKey(anchorRaw);
-  const [, subIso] = parseYmdKey(subRaw);
-  const weatherTokens = String(weatherCsv || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, MAX_WEATHER_DATES);
+  const anchorDate = tryParseYmdKey(anchorRaw);
+  if (!anchorDate) return invalidDateReceipt("hk_deadline_penalty_eval", "申報表日期或文書簽立日", "return or execution date");
+  const submissionDate = tryParseYmdKey(subRaw);
+  if (!submissionDate) return invalidDateReceipt("hk_deadline_penalty_eval", "實際交付或加蓋印花日期", "submission date");
+  const anchorIso = anchorDate[1];
+  const subIso = submissionDate[1];
+  const weatherTokens = String(weatherCsv || "").split(",").map(s => s.trim()).filter(Boolean);
+  if (weatherTokens.length > MAX_WEATHER_DATES) {
+    return rejectedReceipt(
+      "hk_deadline_penalty_eval",
+      "八號風球或黑雨日期最多可輸入 " + MAX_WEATHER_DATES + " 個",
+      "Enter at most " + MAX_WEATHER_DATES + " T8 or Black Rain dates."
+    );
+  }
+  if (!weatherTokens.every(tryParseYmdKey)) {
+    return invalidDateReceipt("hk_deadline_penalty_eval", "八號風球或黑雨日期", "T8 or Black Rain date");
+  }
   const weatherSet = new Set(weatherTokens);
   const anchorYear = Number(anchorIso.slice(0, 4));
   if (regime === "cap622_nar1") {
@@ -558,8 +613,10 @@ const I18N = {
     stOptStock: "HK Stock Transfer (0.1% x 2 + HK$5)",
     stOptLease: "Property Lease (0.25% / 0.5% / 1%)",
     stDateLbl: "Execution Date",
-    stPriceLbl: "Consideration / Rent (HKD)",
-    stExtraLbl: "Stock NAV (HKD) or Lease Band (0..3)",
+    stPriceLbl: "Consideration (HKD)",
+    stLeaseRentLbl: "Rent (HKD) · Use total rent for terms up to 1 year and average annual rent for longer or uncertain terms",
+    stLeaseBandLbl: "Lease band (0 uncertain, 1 up to 1 year, 2 over 1 to 3 years, 3 over 3 years)",
+    stExtraLbl: "Stock NAV (HKD, stock transfers only)",
     empMeta: "hk_employment_eval · Cap. 57 “468”",
     empP1: "68h Rolling Rescue (20,20,18,10)",
     empP2: "Note 1 New-Hire Trap (10,10,50,20)",
@@ -567,7 +624,8 @@ const I18N = {
     empWeeksLbl: "Weekly Hours CSV",
     empEndLbl: "Week 1 End Date",
     empPriorLbl: "Prior Employment Weeks",
-    txMeta: "hk_tax_eval · IRD 2025/26 & 2026/27",
+    txMeta: "hk_tax_eval · 2025/26 includes a 100% reduction up to HK$3,000 per case. No reduction for 2026/27.",
+    txYearLbl: "Year of Assessment",
     txP1: "Salaries HK$600k (MPF Cap)",
     txP2: "Salaries HK$6M (15%/16% Std)",
     txP3: "Corp Two-Tier Profits HK$3M",
@@ -576,7 +634,7 @@ const I18N = {
     txOptCorp: "Corp Two-Tier Profits Tax",
     txIncomeLbl: "Gross Income / Profits (HKD)",
     txMpfLbl: "Mandatory MPF Paid (HKD)",
-    txAllowLbl: "Allowances (HKD)",
+    txAllowLbl: "Allowances (HKD, blank for basic)",
     txDedLbl: "Other Deductions (HKD)",
     txTwoTierLbl: "Two-Tier Profits Elected",
     txOptTt1: "Elected (8.25% / 16.5%)",
@@ -846,8 +904,10 @@ const I18N = {
     stOptStock: "港股轉讓（買賣各 0.1% + HK$5）",
     stOptLease: "物業租約（0.25% / 0.5% / 1%）",
     stDateLbl: "簽立日期（YYYY-MM-DD）",
-    stPriceLbl: "樓價代價或年租（港元）",
-    stExtraLbl: "股票資產淨值（港元）或租約年期級別（0..3）",
+    stPriceLbl: "代價（港元）",
+    stLeaseRentLbl: "租金（港元）· 租期不超過一年填全期租金，超過一年或租期不定填平均年租",
+    stLeaseBandLbl: "租期級別（0 不定期，1 不超過一年，2 超過一年至三年，3 超過三年）",
+    stExtraLbl: "股票資產淨值（港元，只適用於股票轉讓）",
     empMeta: "hk_employment_eval · 第 57 章「468」規則",
     empP1: "4 週 68 小時補救（20,20,18,10）",
     empP2: "註 1 新入職陷阱（10,10,50,20）",
@@ -855,7 +915,8 @@ const I18N = {
     empWeeksLbl: "連續每週工時（逗號分隔）",
     empEndLbl: "首週結束日期",
     empPriorLbl: "此前已受僱週數",
-    txMeta: "hk_tax_eval · 稅務局 2025/26 及 2026/27 年度",
+    txMeta: "hk_tax_eval · 2025/26 已扣除 100% 一次性寬減，每宗上限 HK$3,000。2026/27 沒有寬減。",
+    txYearLbl: "課稅年度",
     txP1: "薪俸稅 60 萬（MPF 封頂）",
     txP2: "薪俸稅 600 萬（兩級標準稅率）",
     txP3: "有限公司利得稅 300 萬（兩級制）",
@@ -864,7 +925,7 @@ const I18N = {
     txOptCorp: "有限公司兩級制利得稅",
     txIncomeLbl: "總入息或應評稅利潤（港元）",
     txMpfLbl: "已繳強制性強積金供款（港元）",
-    txAllowLbl: "免稅額總額（港元）",
+    txAllowLbl: "免稅額總額（港元，留空採用基本免稅額）",
     txDedLbl: "其他認可扣除額（港元）",
     txTwoTierLbl: "是否選用兩級制利得稅",
     txOptTt1: "選用兩級制（首 200 萬 8.25% / 餘額 16.5%）",
@@ -1110,7 +1171,7 @@ const HERO_RPC_DEMOS = [
 const ORDINANCES = [
   { nameEn: "Cap. 117 Stamp Duty Ordinance", nameZh: "第 117 章《印花稅條例》", subEn: "26 Feb 2026 6.5% residential (>HK$100M + 6 notches) · Scale 3 commercial 4.25% · Stock Head 2 · Lease", subZh: "2026 年 2 月 26 日 1 億以上住宅 6.5%（含 6 個邊際寬減帶）· 非住宅 4.25% · 股票 · 租約", live: true, cutoffEn: "2026-02-26", cutoffZh: "2026-02-26" },
   { nameEn: "Cap. 57 Employment Ordinance (“468”)", nameZh: "第 57 章《僱傭條例》（468 連續性合約）", subEn: "18 Jan 2026 17h/wk or 68h/4-wk rolling sum · Labour Dept Note 1 new-hire exclusion · 418 straddle", subZh: "2026 年 1 月 18 日每週 17 小時或 4 週 68 小時 · 勞工處註 1 新入職首 3 週排除條款", live: true, cutoffEn: "2026-01-18", cutoffZh: "2026-01-18" },
-  { nameEn: "Inland Revenue (Salaries & Profits Tax)", nameZh: "稅務局 薪俸稅及兩級制利得稅", subEn: "2025/26 & 2026/27 lower of 2%–17% progressive vs 15%/16% standard · HK$18k MPF cap · 8.25%/16.5% corp", subZh: "2%–17% 累進與 15%/16% 標準稅率取較低者 · HK$18,000 強積金上限 · 兩級制利得稅", live: true, cutoffEn: "2026/27", cutoffZh: "2026/27" },
+  { nameEn: "Inland Revenue (Salaries & Profits Tax)", nameZh: "稅務局 薪俸稅及兩級制利得稅", subEn: "2%–17% progressive vs 15%/16% standard · HK$18k MPF cap · 8.25%/16.5% corp · 100% reduction up to HK$3,000 per case for 2025/26 only", subZh: "2%–17% 累進與 15%/16% 標準稅率取較低者 · HK$18,000 強積金上限 · 兩級制利得稅 · 僅 2025/26 寬減 100%，每宗上限 HK$3,000", live: true, cutoffEn: "2025/26 & 2026/27", cutoffZh: "2025/26 及 2026/27" },
   { nameEn: "ImmD Talent Admission (TTPS & QMAS)", nameZh: "入境處 高才通及優才計劃", subEn: "TTPS Category A (HK$2.5M, 36-month stay without degree) vs B/C (24m) · Enhanced 12-criterion QMAS (6/12)", subZh: "高才通 A 類（250 萬年薪獲 36 個月逗留）及 B/C 類 · 優才 12 項準則（6 項門檻）", live: true, cutoffEn: "2026 Active", cutoffZh: "2026 生效" },
   { nameEn: "Cap. 622 Form NAR1 & 1823 Holiday Rollovers", nameZh: "第 622 章 NAR1 申報費用及假期順延", subEn: "5 escalating NAR1 fee tiers (HK$105–HK$4,800) · Saturday non-extension trap · 51 gazetted holidays", subZh: "5 級遞增申報費（HK$105–HK$4,800）· 星期六不順延陷阱 · 51 個憲報公眾假期", live: true, cutoffEn: "2025–2027", cutoffZh: "2025–2027" },
   { nameEn: "Community Tracks (Issues #2 – #11)", nameZh: "開源社群擴充議題 (Issues #2 – #11)", subEn: "[Good First Issue] & [Help Wanted]: Cap. 57 SP/LSP post-offset, Cap. 485 MPF, IRD shared caps, Cap. 584 DPS", subZh: "[Good First Issue] 及 [Help Wanted]：遣散費對沖取消、強積金上下限、扣稅額共用上限、存款保障", live: false, cutoffEn: "MIT Open", cutoffZh: "MIT 開放" }
@@ -1119,7 +1180,7 @@ const ORDINANCES = [
 const TOOLS_META = [
   { fn: "hk_stamp_duty_eval", jump: "stamp", descEn: "Evaluate Cap. 117 residential Scale 1/2 (up to 6.5% + 6 marginal notches), non-residential Scale 3 (4.25%), stock transfers, and leases with HK$1 ceiling rounding.", descZh: "計算第 117 章住宅印花稅（最高 6.5% 及 6 個邊際寬減帶）、非住宅第 3 標準（4.25%）、股票轉讓及租約，嚴格執行進位至 HK$1。", sig: "({ instrument_type, consideration_cents, execution_date })" },
   { fn: "hk_employment_eval", jump: "emp468", descEn: "Evaluate Cap. 57 continuous contract qualification across weekly hour records under the 18 Jan 2026 “468” rule, Note 1 new-hire gate, and legacy “418” comparison.", descZh: "按 2026 年 1 月 18 日「468」規則、勞工處註 1 首 3 週新入職限制及舊制「418」對照，評估每週工時紀錄是否構成連續性合約。", sig: "({ weekly_records, prior_employment_weeks? })" },
-  { fn: "hk_tax_eval", jump: "tax", descEn: "Compute IRD 2025/26 & 2026/27 Salaries Tax (lower of 2%–17% progressive vs 15%/16% standard with HK$18k MPF cap) or Two-Tiered Profits Tax (8.25% / 16.5%).", descZh: "計算稅務局薪俸稅（2%–17% 累進與 15%/16% 標準稅率取較低者，含 HK$18,000 強積金上限）或企業兩級制利得稅（8.25% / 16.5%）。", sig: "({ tax_type, gross_or_profits_cents, mpf_paid_cents? })" },
+  { fn: "hk_tax_eval", jump: "tax", descEn: "Calculate Salaries Tax or corporate Profits Tax for 2026/27 (default) or 2025/26. Only 2025/26 includes a 100% reduction up to HK$3,000 per case.", descZh: "計算 2026/27（預設）或 2025/26 薪俸稅及企業利得稅。僅 2025/26 扣除 100% 一次性寬減，每宗上限 HK$3,000。", sig: "({ tax_type, gross_or_profits_cents, year_of_assessment?, mpf_paid_cents?, allowances_cents?, two_tier_elected? })" },
   { fn: "hk_visa_eval", jump: "visa", descEn: "Verify ImmD Top Talent Pass Scheme (Cat A HK$2.5M → 36 months without degree; Cat B/C → 24 months) and Enhanced QMAS 12-criterion General Points Test (6/12 gate).", descZh: "核實入境處高才通（A 類 250 萬年薪無須學位獲 36 個月；B/C 類 24 個月）及優才計劃最新 12 項評核準則（6 項門檻）。", sig: "({ scheme, annual_income_cents?, qmas_criteria_flags? })" },
   { fn: "hk_deadline_penalty_eval", jump: "deadline", descEn: "Evaluate Cap. 622 Form NAR1 42-day filing deadlines (Saturday non-extension + 1823 holiday rollovers) and Cap. 117 30-day stamping time limits.", descZh: "計算第 622 章 NAR1 42 日申報限期（星期六不順延 + 1823 憲報假期順延）及第 117 章 30 日打釐印限期。", sig: "({ regime, anchor_date, submission_date, company_category? })" },
   { fn: "hk_rules_manifest", jump: "stamp", descEn: "Return active statutory effective-date cutoffs, all 18 compiled Lean 4 theorem identifiers, and SHA-256 digests from facts/lock.json.", descZh: "回傳所有現行法例生效分界日、18 條已編譯 Lean 4 定理清單及 facts/lock.json 內之 SHA-256 官方快照雜湊。", sig: "({})" }
@@ -1145,6 +1206,8 @@ function copyText(str, msg) {
 
 function shouldFormatComma(el) {
   if (!el) return false;
+  // A blank allowance follows the selected year's basic allowance. An explicit zero overrides it.
+  if (el.id === "txAllow" && el.value === "") return false;
   if (COMMA_INPUT_IDS.has(el.id)) return true;
   if (el.id === "stExtra") {
     const kindEl = document.getElementById("stKind");
@@ -1156,7 +1219,7 @@ function shouldFormatComma(el) {
 function formatAllCommaInputs(finalize) {
   COMMA_INPUT_IDS.forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.value = formatWithCommas(el.value, finalize);
+    if (shouldFormatComma(el)) el.value = formatWithCommas(el.value, finalize);
   });
   const extraEl = document.getElementById("stExtra");
   const kindEl = document.getElementById("stKind");
@@ -1356,7 +1419,7 @@ function applyQueryParamsFromSearch(searchStr) {
     if (/^\d{1,16}$/.test(rawCents)) {
       let centsBig = BigInt(rawCents);
       if (centsBig > MAX_INT_CENTS) centsBig = MAX_INT_CENTS;
-      document.getElementById("stPrice").value = (centsBig / 100n).toString();
+      document.getElementById("stPrice").value = formatHkdAmount(centsBig, false);
     }
   }
   if (q.has("date")) document.getElementById("stDate").value = q.get("date");
@@ -1366,14 +1429,18 @@ function applyQueryParamsFromSearch(searchStr) {
   if (q.has("end")) document.getElementById("empEnd").value = q.get("end");
   if (q.has("prior")) document.getElementById("empPrior").value = q.get("prior");
   if (q.has("type")) setSelectIfValid(document.getElementById("txType"), q.get("type"));
+  if (t === "tax") {
+    // An unsupported value leaves the select empty so the receipt rejects it.
+    document.getElementById("txYear").value = q.get("year_of_assessment") ?? DEFAULT_TAX_YEAR;
+    document.getElementById("txAllow").value = q.get("allow") ?? "";
+    document.getElementById("txDed").value = q.get("ded") ?? "0";
+    document.getElementById("txMpf").value = q.get("mpf") ?? "0";
+    setSelectIfValid(document.getElementById("txTwoTier"), q.get("twotier") ?? "1");
+  }
   if (q.has("income")) {
     document.getElementById("txIncome").value = q.get("income");
     document.getElementById("vsIncome").value = q.get("income");
   }
-  if (q.has("mpf")) document.getElementById("txMpf").value = q.get("mpf");
-  if (q.has("ded")) document.getElementById("txDed").value = q.get("ded");
-  if (q.has("allow")) document.getElementById("txAllow").value = q.get("allow");
-  if (q.has("twotier")) setSelectIfValid(document.getElementById("txTwoTier"), q.get("twotier"));
   if (q.has("scheme")) setSelectIfValid(document.getElementById("vsScheme"), q.get("scheme"));
   if (q.has("uni")) setSelectIfValid(document.getElementById("vsUni"), q.get("uni"));
   if (q.has("grad5")) setSelectIfValid(document.getElementById("vsGrad5"), q.get("grad5"));
@@ -1417,16 +1484,25 @@ function renderActiveTool(syncUrl) {
 
   if (activeTool === "stamp") {
     const kind = document.getElementById("stKind").value;
-    const price = stripCommas(document.getElementById("stPrice").value) || "0";
+    const priceEl = document.getElementById("stPrice");
+    const extraEl = document.getElementById("stExtra");
+    // Keep the selected labels when the page re-renders its translations.
+    const lease = kind === "lease";
+    priceEl.labels[0].dataset.i18n = lease ? "stLeaseRentLbl" : "stPriceLbl";
+    extraEl.labels[0].dataset.i18n = lease ? "stLeaseBandLbl" : "stExtraLbl";
+    for (const label of [priceEl.labels[0], extraEl.labels[0]]) {
+      label.textContent = I18N[currentLang][label.dataset.i18n];
+    }
+    const price = stripCommas(priceEl.value) || "0";
     const date = document.getElementById("stDate").value;
-    const extra = stripCommas(document.getElementById("stExtra").value) || "0";
+    const extra = stripCommas(extraEl.value) || "0";
     params.set("kind", kind);
     params.set("price", price);
     params.set("date", date);
     if (Number(extra) > 0) params.set("extra", extra);
     receipt = evalStampReceipt(kind, price, date, extra);
-    primary = receipt.duty_hkd;
-    secondary = pickLocalizedPair(receipt.band_explanation, zh);
+    primary = receipt.duty_hkd ?? "—";
+    secondary = pickLocalizedPair(receipt.band_explanation ?? receipt.explanation, zh);
   } else if (activeTool === "emp468") {
     const weeks = document.getElementById("empWeeks").value;
     const end = document.getElementById("empEnd").value;
@@ -1435,39 +1511,56 @@ function renderActiveTool(syncUrl) {
     params.set("end", end);
     params.set("prior", prior);
     receipt = evalEmp468Receipt(weeks, end, prior);
-    primary = zh
-      ? (receipt.is_continuous_contract ? "連續性合約：符合 468" : "連續性合約：不符合 468")
-      : (receipt.is_continuous_contract ? "Continuous Contract: TRUE" : "Continuous Contract: FALSE");
-    secondary = zh
-      ? ("最長合資格連續週數：" + receipt.longest_consecutive_streak + " 週 · 舊制 418：" + (receipt.legacy_418_would_qualify ? "符合" : "不符合"))
-      : ("Longest qualifying streak: " + receipt.longest_consecutive_streak + " wks · Legacy 418: " + (receipt.legacy_418_would_qualify ? "True" : "False"));
+    if (receipt.ok === false) {
+      primary = "—";
+      secondary = pickLocalizedPair(receipt.explanation, zh);
+    } else {
+      primary = zh
+        ? (receipt.is_continuous_contract ? "連續性合約：符合 468" : "連續性合約：不符合 468")
+        : (receipt.is_continuous_contract ? "Continuous Contract: TRUE" : "Continuous Contract: FALSE");
+      secondary = zh
+        ? ("最長合資格連續週數：" + receipt.longest_consecutive_streak + " 週 · 舊制 418：" + (receipt.legacy_418_would_qualify ? "符合" : "不符合"))
+        : ("Longest qualifying streak: " + receipt.longest_consecutive_streak + " wks · Legacy 418: " + (receipt.legacy_418_would_qualify ? "True" : "False"));
+    }
   } else if (activeTool === "tax") {
     const txType = document.getElementById("txType").value;
+    const year = document.getElementById("txYear").value;
+    const allowanceInput = document.getElementById("txAllow");
+    const schedule = TAX_YEARS.get(year);
+    allowanceInput.placeholder = schedule ? formatWithCommas(schedule.basicHkd, true) : "";
     const inc = stripCommas(document.getElementById("txIncome").value) || "0";
     const mpf = stripCommas(document.getElementById("txMpf").value) || "0";
     const ded = stripCommas(document.getElementById("txDed").value) || "0";
-    const allow = stripCommas(document.getElementById("txAllow").value) || "0";
+    const allow = stripCommas(allowanceInput.value);
     const tt = document.getElementById("txTwoTier").value;
     params.set("type", txType);
+    params.set("year_of_assessment", year);
     params.set("income", inc);
     if (txType === "salaries") {
       params.set("mpf", mpf);
       params.set("ded", ded);
-      params.set("allow", allow);
+      if (allow) params.set("allow", allow);
     } else {
       params.set("twotier", tt);
     }
-    receipt = evalTaxReceipt(txType, inc, mpf, ded, allow, tt);
-    primary = receipt.tax_payable_hkd;
-    if (txType === "salaries") {
-      secondary = zh
-        ? (receipt.standard_rate_capped ? "已觸發標準稅率封頂（15% / 16%）" : "按累進稅率計算（2%–17%）")
-        : (receipt.standard_rate_capped ? "Standard-rate cap triggered (15% / 16%)" : "Progressive brackets applied (2%–17%)");
+    receipt = evalTaxReceipt(txType, inc, mpf, ded, allow, tt, year);
+    if (!receipt.ok) {
+      primary = "—";
+      secondary = zh ? "請選擇 2025/26 或 2026/27 課稅年度。" : receipt.error;
     } else {
-      const sav = formatHkdCents(BigInt(receipt.two_tier_savings_cents));
-      secondary = zh
-        ? ("兩級制較單一 16.5% 稅率慳稅：" + sav)
-        : ("Two-tier savings vs flat 16.5%: " + sav);
+      if (txType === "salaries") {
+        secondary = zh
+          ? (receipt.standard_rate_capped ? "已觸發標準稅率封頂（15% / 16%）" : "按累進稅率計算（2%–17%）")
+          : (receipt.standard_rate_capped ? "Standard-rate cap triggered (15% / 16%)" : "Progressive brackets applied (2%–17%)");
+      } else {
+        const sav = formatHkdCents(BigInt(receipt.two_tier_savings_cents));
+        secondary = zh
+          ? ("兩級制較單一 16.5% 稅率慳稅：" + sav)
+          : ("Two-tier savings vs flat 16.5%: " + sav);
+      }
+      primary = formatHkdCents(BigInt(receipt.tax_payable_cents));
+      const relief = formatHkdCents(BigInt(receipt.tax_reduction_cents));
+      secondary = year + " · " + secondary + (zh ? " · 寬減 " : " · Reduction ") + relief;
     }
   } else if (activeTool === "visa") {
     const scheme = document.getElementById("vsScheme").value;
@@ -1517,14 +1610,19 @@ function renderActiveTool(syncUrl) {
     if (regime === "cap622_nar1") params.set("cat", cat);
     if (weather.trim()) params.set("weather", weather.trim());
     receipt = evalDeadlineReceipt(regime, anchor, sub, cat, weather);
-    const eff = receipt.effective_on_time_due_date || receipt.effective_due_date;
-    primary = zh
-      ? ((receipt.is_on_time ? "準時交付" : "逾期交付") + (receipt.fee_hkd ? "（" + receipt.fee_hkd + "）" : ""))
-      : ((receipt.is_on_time ? "On Time" : "LATE") + (receipt.fee_hkd ? " (" + receipt.fee_hkd + ")" : ""));
-    const traces = receipt.rollover_trace.map(t => pickLocalizedPair(t, zh));
-    secondary = zh
-      ? ("有效到期日：" + eff + (traces.length ? " · " + traces.join(" | ") : ""))
-      : ("Effective due date: " + eff + (traces.length ? " · " + traces.join(" | ") : ""));
+    if (receipt.ok === false) {
+      primary = "—";
+      secondary = pickLocalizedPair(receipt.explanation, zh);
+    } else {
+      const eff = receipt.effective_on_time_due_date || receipt.effective_due_date;
+      primary = zh
+        ? ((receipt.is_on_time ? "準時交付" : "逾期交付") + (receipt.fee_hkd ? "（" + receipt.fee_hkd + "）" : ""))
+        : ((receipt.is_on_time ? "On Time" : "LATE") + (receipt.fee_hkd ? " (" + receipt.fee_hkd + ")" : ""));
+      const traces = receipt.rollover_trace.map(t => pickLocalizedPair(t, zh));
+      secondary = zh
+        ? ("有效到期日：" + eff + (traces.length ? " · " + traces.join(" | ") : ""))
+        : ("Effective due date: " + eff + (traces.length ? " · " + traces.join(" | ") : ""));
+    }
   }
 
   const qs = "?" + params.toString();
@@ -1704,12 +1802,12 @@ document.addEventListener("click", (e) => {
   }
   const txP = e.target.closest("[data-tx-preset]");
   if (txP) {
-    const [tp, inc, mpf, ded, al, tt] = txP.getAttribute("data-tx-preset").split("|");
+    const [tp, inc, mpf, ded, tt] = txP.getAttribute("data-tx-preset").split("|");
     document.getElementById("txType").value = tp;
     document.getElementById("txIncome").value = formatWithCommas(inc, true);
     document.getElementById("txMpf").value = formatWithCommas(mpf, true);
     document.getElementById("txDed").value = formatWithCommas(ded, true);
-    document.getElementById("txAllow").value = formatWithCommas(al, true);
+    document.getElementById("txAllow").value = "";
     document.getElementById("txTwoTier").value = tt;
     renderActiveTool(true);
     return;

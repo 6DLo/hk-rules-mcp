@@ -1,0 +1,8 @@
+{
+  "file": "facts/corridor_pi_ai_regd.json",
+  "upstream_url": "https://www.ecfr.gov/current/title-17/chapter-II/part-230/subject-group-ECFR6e651a4c86c0174",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-18",
+  "sha256": "a0bfa94a56423c4cc73bc822349b5c9a8e58588443e0d052eb4b500c617e8ab5",
+  "bytes": 1372
+}

@@ -1,0 +1,144 @@
+{
+  "vectors": [
+    {
+      "id": "corridor_synth_01_corp_3_2m_usd_passes_hk_only_fails_sg_and_us",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_private_placement_eval",
+      "input": {
+        "hk": {
+          "assessment_date": "2026-09-01",
+          "investor_type": "corporation",
+          "own_portfolio_cents": 2500000000,
+          "entity_total_assets_cents": 2500000000,
+          "non_pi_offerees_12m_count": 0,
+          "min_subscription_per_investor_cents": 78000000,
+          "total_offer_consideration_12m_cents": 15600000000
+        },
+        "sg": {
+          "assessment_date": "2026-09-01",
+          "investor_type": "corporation",
+          "entity_or_trust_net_assets_cents": 430000000,
+          "opted_in": true,
+          "total_offerees_12m": 80,
+          "total_purchasers_12m": 40,
+          "total_offer_size_12m_cents": 2700000000
+        },
+        "us": {
+          "investor_type": "entity",
+          "entity_or_trust_assets_cents": 320000000,
+          "formed_for_specific_offering": false,
+          "all_equity_owners_accredited": false,
+          "other_non_accredited_purchasers_90d": 36
+        }
+      },
+      "expect": {
+        "rule_id": "corridor.hk_sg_us.private_placement",
+        "verification_tier": "tier2_boundary_swept",
+        "qualified_investor_jurisdictions": [
+          "HK"
+        ],
+        "qualified_investor_jurisdiction_count": 1,
+        "qualified_offering_jurisdictions": [
+          "HK"
+        ],
+        "qualified_offering_jurisdiction_count": 1,
+        "can_market_all_three_as_exempt": false
+      }
+    },
+    {
+      "id": "corridor_synth_02_angel_series82_passes_sg_and_us_fails_hk_home_exclusion",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_private_placement_eval",
+      "input": {
+        "hk": {
+          "assessment_date": "2026-09-01",
+          "investor_type": "individual",
+          "own_portfolio_cents": 650000000,
+          "real_estate_net_equity_cents": 900000000,
+          "non_pi_offerees_12m_count": 55,
+          "min_subscription_per_investor_cents": 19500000,
+          "total_offer_consideration_12m_cents": 7800000000
+        },
+        "sg": {
+          "assessment_date": "2026-09-01",
+          "investor_type": "individual",
+          "net_financial_assets_cents": 112000000,
+          "primary_residence_net_equity_cents": 155000000,
+          "annual_income_12m_cents": 24000000,
+          "opted_in": true,
+          "total_offerees_12m": 100,
+          "total_purchasers_12m": 20,
+          "all_other_offerees_effective_ai": true,
+          "total_offer_size_12m_cents": 1350000000
+        },
+        "us": {
+          "investor_type": "individual",
+          "non_residence_assets_cents": 83000000,
+          "primary_residence_fmv_cents": 115000000,
+          "income_year1_cents": 18000000,
+          "income_year2_cents": 18000000,
+          "credential": "series_82",
+          "credential_in_good_standing": true,
+          "other_non_accredited_purchasers_90d": 35,
+          "all_non_accredited_purchasers_sophisticated": true
+        }
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "qualified_investor_jurisdictions": [
+          "SG",
+          "US"
+        ],
+        "qualified_investor_jurisdiction_count": 2,
+        "qualified_offering_jurisdictions": [
+          "SG",
+          "US"
+        ],
+        "qualified_offering_jurisdiction_count": 2,
+        "can_market_all_three_as_exempt": false
+      }
+    },
+    {
+      "id": "corridor_synth_03_sg_dpt_cap_and_us_60d_refi_clawback_both_block",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_private_placement_eval",
+      "input": {
+        "hk": {
+          "assessment_date": "2026-09-01",
+          "investor_type": "individual",
+          "own_portfolio_cents": 800000000,
+          "non_pi_offerees_12m_count": 0
+        },
+        "sg": {
+          "assessment_date": "2026-09-01",
+          "investor_type": "individual",
+          "net_financial_assets_cents": 75000000,
+          "primary_residence_net_equity_cents": 100000000,
+          "dpt_market_value_cents": 60000000,
+          "opted_in": true,
+          "total_offerees_12m": 60,
+          "total_purchasers_12m": 10,
+          "total_offer_size_12m_cents": 900000000
+        },
+        "us": {
+          "investor_type": "individual",
+          "non_residence_assets_cents": 110000000,
+          "primary_residence_fmv_cents": 150000000,
+          "primary_residence_mortgage_cents": 60000000,
+          "mortgage_incurred_within_60d_non_acquisition_cents": 25000000,
+          "uses_general_solicitation": true,
+          "verification_method": "rule506c_tax_or_brokerage_docs"
+        }
+      },
+      "expect": {
+        "qualified_investor_jurisdictions": [
+          "HK"
+        ],
+        "qualified_offering_jurisdictions": [
+          "HK"
+        ],
+        "qualified_offering_jurisdiction_count": 1
+      }
+    }
+  ]
+}

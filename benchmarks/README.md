@@ -1,6 +1,6 @@
 # HK 2026 Statutory Trap Benchmark (`benchmarks/`)
 
-Deterministic 10-prompt evaluation suite measuring raw LLM answers against `hk-rules-mcp` Lean `4.36.0` + `DATA.GOV.HK` ground-truth receipts across post-2025/2026 Hong Kong statutory cutoffs, marginal-relief notches, rounding rules, and holiday rollovers.
+Deterministic 10-prompt evaluation suite measuring raw LLM answers against `hk-rules-mcp` Lean `4.36.0` + `DATA.GOV.HK` ground-truth receipts across post-2025/2026 Hong Kong statutory cutoffs, marginal-relief notches, rounding rules, and holiday rollovers. For the 20-prompt cross-border corridor suite (30 prompts unified with this suite), see [CORRIDOR_BENCHMARK.md](./CORRIDOR_BENCHMARK.md).
 
 - **Headline Baseline (`fixtures/stale_pre2026_llm_responses.jsonl`, illustrative)**: The fixture holds example unassisted pre-2026 answers without model or date attribution. These illustrative responses score **`1/10` (`10.0%`)** with **`HK$3,789,266`** (`378,926,600` cents) in cumulative numeric error across the monetary prompts, versus **`10/10` (`100.0%`)** when grounded through `hk-rules-mcp`.
 

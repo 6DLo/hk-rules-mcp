@@ -43,7 +43,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "pytest>=8.0.0",
-  "httpx>=0.26.0",
+  "httpx2>=2.18.1",
   "setuptools>=68.0",
   "wheel>=0.41.0",
 ]

@@ -5,7 +5,15 @@ from __future__ import annotations
 from typing import Any
 
 from server.engine import format_hkd, parse_ymd_key
-from server.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_int, req_iso_date
+from server.rules import (
+    apply_schedule_coverage_guard,
+    fact_pin_for,
+    load_fact_json,
+    req_bool,
+    req_enum,
+    req_int,
+    req_iso_date,
+)
 
 FACT_FILE = "facts/cap116_rates.json"
 TENEMENT_TYPES = ("domestic", "non_domestic")
@@ -17,6 +25,14 @@ DOMESTIC_EXEMPTIONS = (
 )
 BAND1_UPPER_CENTS = 55_000_000
 BAND2_UPPER_CENTS = 80_000_000
+LEAN_THEOREMS = (
+    "HKRules.Rules.Cap116.ProgressiveRates.progressive_domestic_rates_monotone",
+    "HKRules.Rules.Cap116.ProgressiveRates.progressive_domestic_ge_flat_5pct",
+    "HKRules.Rules.Cap116.ProgressiveRates.progressive_band_handoffs_continuous_550k_800k",
+    "HKRules.Rules.Cap116.ProgressiveRates.concession_clamped_and_gov_rent_isolated",
+    "HKRules.Rules.Cap116.ProgressiveRates.pre_2025_or_exempt_domestic_uses_flat_5pct",
+    "HKRules.Rules.Cap116.ProgressiveRates.post_2025_nonexempt_domestic_uses_progressive",
+)
 
 TOOLS: list[dict[str, Any]] = [
     {
@@ -135,7 +151,10 @@ def eval_property_rates(
     res: dict[str, Any] = {
         "ok": True,
         "rule_id": "cap116.rates.progressive_2025",
-        "verification_tier": "tier2_boundary_swept",
+        # Every input path (scale choice, rounding, concession lookup and clamp, Government rent)
+        # is modelled by `evalRates` in HKRules/Rules/Cap116/ProgressiveRates.lean and compared
+        # by tests/suites/test_cap116_rates_lean_parity.py.
+        "verification_tier": "tier3_lean4_proved",
         "quarter_start_date_used": q_iso,
         "regime_applied": regime_applied,
         "tenement_type": tenement_type,
@@ -151,6 +170,7 @@ def eval_property_rates(
         "quarterly_government_rent_cents": quarterly_government_rent_cents,
         "total_quarterly_demand_cents": total_quarterly_demand_cents,
         "total_quarterly_demand_hkd": format_hkd(total_quarterly_demand_cents),
+        "lean_theorems": list(LEAN_THEOREMS),
         "fact_provenance": [fact_pin_for(FACT_FILE)],
     }
     if use_progressive and gross_annual_rates_cents > flat_annual_cents:
@@ -168,12 +188,23 @@ def handle_hk_property_rates_eval(arguments: dict[str, Any]) -> dict[str, Any]:
     q_date = req_iso_date(arguments.get("quarter_start_date"), "quarter_start_date").isoformat()
     ex_cat = req_enum(arguments, "domestic_exemption_category", DOMESTIC_EXEMPTIONS, default="none")
     inc_gov_rent = req_bool(arguments, "include_government_rent_3pct", default=False)
-    return eval_property_rates(
+    res = eval_property_rates(
         tenement_type=t_type,
         annual_rateable_value_cents=rv_cents,
         quarter_start_date=q_date,
         domestic_exemption_category=ex_cat,
         include_government_rent_3pct=inc_gov_rent,
+    )
+    return apply_schedule_coverage_guard(
+        res,
+        fact_file=FACT_FILE,
+        governing_date=res["quarter_start_date_used"],
+        schedule_label="RVD rates concession schedule",
+        note=(
+            "No concession is pinned after that date, so this receipt applies a HK$0 concession, which may not be "
+            "final: a later Budget may still announce a concession for the quarter. The progressive 5% / 8% / 12% "
+            "rate bands themselves have no end date."
+        ),
     )
 
 

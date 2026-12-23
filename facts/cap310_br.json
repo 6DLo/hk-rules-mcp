@@ -7,6 +7,8 @@
     "https://www.ird.gov.hk/eng/pdf/brfee_table.pdf"
   ],
   "retrieved_date": "2026-12-13",
+  "covered_until": "2027-03-31",
+  "coverage_kind": "finite_published_table",
   "periods": [
     {
       "start_date": "2023-04-01",

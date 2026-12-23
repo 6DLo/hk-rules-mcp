@@ -338,6 +338,32 @@ def taxReduction2025MaxPerCaseCents : Nat := 300000
 def evalOneOffReductionCents (taxCents maxPerCaseCents : Nat) : Nat :=
   if taxCents ≤ maxPerCaseCents then taxCents else maxPerCaseCents
 
+/--
+  Maximum one-off reduction per case for a year of assessment: HK$3,000 for `2025/26`, none for
+  `2026/27` (`none` for any other year, so callers fail closed).
+-/
+def taxReductionMaxPerCaseForYear? (year : String) : Option Nat :=
+  match year with
+  | "2025/26" => some taxReduction2025MaxPerCaseCents
+  | "2026/27" => some 0
+  | _ => none
+
+/-- Final tax of a single case after the one-off reduction. -/
+def evalTaxAfterReductionCents (taxCents maxPerCaseCents : Nat) : Nat :=
+  taxCents - evalOneOffReductionCents taxCents maxPerCaseCents
+
+/--
+  The one-off reduction never exceeds its per-case maximum, the reduction and the final tax add
+  back to the assessed tax, and a higher assessed tax never gives a lower final tax.
+-/
+theorem one_off_reduction_capped_and_final_tax_monotone
+    (maxPerCaseCents : Nat) {a b : Nat} (h : a ≤ b) :
+    evalOneOffReductionCents a maxPerCaseCents ≤ maxPerCaseCents ∧
+      evalTaxAfterReductionCents a maxPerCaseCents + evalOneOffReductionCents a maxPerCaseCents = a ∧
+      evalTaxAfterReductionCents a maxPerCaseCents ≤ evalTaxAfterReductionCents b maxPerCaseCents := by
+  unfold evalTaxAfterReductionCents evalOneOffReductionCents
+  split <;> split <;> omega
+
 structure ReducedMarriedSalariesElectionResult where
   base : MarriedSalariesElectionResult
   spouse1TaxReductionCents : Nat
