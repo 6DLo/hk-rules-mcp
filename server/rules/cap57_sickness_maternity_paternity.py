@@ -44,8 +44,14 @@ CUTOFF_PATERNITY_5D = dt.date(2019, 1, 18)
 FLOOR_PATERNITY_DATE = dt.date(2015, 2, 27)
 # s.33(1): sickness allowance needs at least one completed month under a continuous contract.
 MIN_SICKNESS_SERVICE_MONTHS = 1
-# A confinement or birth can only fall on the other side of a cutoff if leave starts within 14 weeks of it.
+CATEGORY_2_MAX_DAYS = 84
+# Without the actual date, leave starting this close to a change in the law is in doubt. 98 days is a cautious
+# margin (the longest paternity period after a birth), not a statutory limit.
 CUTOFF_AMBIGUITY_DAYS = 98
+# s.15E(3)(b) and Schedule 10 s.4: paternity leave ends 14 weeks from the birth, or 10 weeks for a birth before
+# 11 December 2020. Both periods include the day of the birth.
+PATERNITY_PERIOD_DAYS = 98
+PATERNITY_PERIOD_DAYS_BEFORE_2020_12_11 = 70
 
 _ALLOWED_KEYS = frozenset(
     {
@@ -87,7 +93,9 @@ TOOLS: list[dict[str, Any]] = [
                 },
                 "leave_commencement_date": {
                     "type": "string",
-                    "description": "First day of leave in YYYY-MM-DD format.",
+                    "description": (
+                        "First day of leave (YYYY-MM-DD). Basic maternity leave starts no later than the confinement."
+                    ),
                 },
                 "confinement_or_birth_date": {
                     "type": "string",
@@ -133,29 +141,38 @@ TOOLS: list[dict[str, Any]] = [
                     "minimum": 0,
                     "maximum": 5000,
                     "default": 52,
-                    "description": "Continuous weeks employed prior to maternity or paternity leave commencement.",
+                    "description": (
+                        "Full weeks employed before the leave. Maternity: count to the start date set under s.12AA, "
+                        "not to an early confinement (s.14(2)(a)). Paternity: count to the day taken (s.15H)."
+                    ),
                 },
                 "completed_continuous_months": {
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 1200,
                     "default": 12,
-                    "description": "Completed continuous months for sickness day accrual (default 12). Below 1, no sickness allowance.",
+                    "description": (
+                        "Completed continuous months for sickness day accrual (default 12). Below 1, no sickness "
+                        "allowance. Supply it with a recorded balance so that the two can be checked."
+                    ),
                 },
                 "prior_used_paid_sickness_days": {
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 10000,
                     "default": 0,
-                    "description": "Paid sickness days taken before this leave, deducted from gross accrual (default 0).",
+                    "description": (
+                        "Paid sickness days taken before this leave (default 0). Not used with a recorded balance. "
+                        "Use 0 if the employer kept no record or lost it (s.37(3))."
+                    ),
                 },
                 "accumulated_paid_sickness_days_override": {
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 120,
                     "description": (
-                        "Balance in the s.37 record (0..120). Needed for an exact result after 36 months of service "
-                        "if any paid sickness days were used."
+                        "Balance in the s.37 record (0..120), net of days already used. Needed for an exact result "
+                        "after 36 months of service if any paid sickness days were used."
                     ),
                 },
                 "category_1_sickness_days_override": {
@@ -171,7 +188,10 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 120,
-                    "description": "Optional leave days requested (defaults to 4 sickness, 98/70 mat, 5/3 pat).",
+                    "description": (
+                        "Leave days requested (defaults to 4 sickness, 98/70 maternity, 5/3 paternity). "
+                        "Paternity: one run of consecutive days per call."
+                    ),
                 },
                 "has_medical_or_statutory_certificate": {
                     "type": "boolean",
@@ -217,6 +237,41 @@ SPLIT_NEEDS_RECORD_NOTE = (
     "The pay does not change, but the category 1 and 2 split depends on when earlier days were used. "
     "Supply both sickness day overrides from the s.37 record."
 )
+MATERNITY_SERVICE_NOTE = (
+    "Leave starts on the confinement. If that was early, count the 40 weeks to the start date set under s.12AA "
+    "instead (s.14(2)(a)): 40 weeks by that date makes the leave paid."
+)
+PATERNITY_SERVICE_NOTE = (
+    "The 40 weeks are tested for each day (s.15H), so later days may be paid. Evaluate the days from the one that "
+    "completes 40 weeks separately, with wages up to the first day of the run (s.15I)."
+)
+PATERNITY_PERIOD_NOTE = (
+    "Some of this leave falls after the period in s.15E(3). It is payable only if s.15G(4) moved it past a rest "
+    "day, holiday or annual leave. Check the dates."
+)
+
+
+def _check_sickness_record(
+    months: int | None, gross_days: int, used: int, total: int | None, category_1: int | None
+) -> None:
+    """Reject figures that no s.37 record could contain (ss.33(2) and 37(1A))."""
+    if total is None:
+        if used > gross_days:
+            raise ValueError("prior_used_paid_sickness_days exceeds the days accrued in completed_continuous_months.")
+        return
+    if used > 0:
+        raise ValueError(
+            "Supply accumulated_paid_sickness_days_override or prior_used_paid_sickness_days, not both: "
+            "a recorded balance is already net of days used."
+        )
+    if months is None:
+        return
+    if total > gross_days:
+        raise ValueError(
+            "accumulated_paid_sickness_days_override exceeds the days accrued in completed_continuous_months."
+        )
+    if category_1 is not None and total - category_1 > max(0, gross_days - 36):
+        raise ValueError("The sickness day overrides leave more category 2 days than could have accrued.")
 
 
 def _regime_depends_on_actual_date(leave_type: str, commencement: dt.date) -> bool:
@@ -242,7 +297,7 @@ def eval_sickness_parental_leave(
     excluded_days_12m: int = 0,
     has_continuous_contract: bool = True,
     continuous_employment_weeks: int = 52,
-    completed_continuous_months: int = 12,
+    completed_continuous_months: int | None = None,
     prior_used_paid_sickness_days: int = 0,
     accumulated_paid_sickness_days_override: int | None = None,
     category_1_sickness_days_override: int | None = None,
@@ -266,6 +321,8 @@ def eval_sickness_parental_leave(
     _check_bounded_int(excluded_days_12m, "excluded_days_12m", 0, 365)
     _check_bool(has_continuous_contract, "has_continuous_contract")
     _check_bounded_int(continuous_employment_weeks, "continuous_employment_weeks", 0, 5000)
+    months_supplied = completed_continuous_months
+    completed_continuous_months = 12 if months_supplied is None else months_supplied
     _check_bounded_int(completed_continuous_months, "completed_continuous_months", 0, 1200)
     _check_bounded_int(prior_used_paid_sickness_days, "prior_used_paid_sickness_days", 0, 10000)
     if accumulated_paid_sickness_days_override is not None:
@@ -340,6 +397,13 @@ def eval_sickness_parental_leave(
             min(completed_continuous_months, init_months) * rate_first
             + max(0, completed_continuous_months - init_months) * rate_after
         )
+        _check_sickness_record(
+            months_supplied,
+            gross_accrued_sickness_days,
+            prior_used_paid_sickness_days,
+            accumulated_paid_sickness_days_override,
+            category_1_sickness_days_override,
+        )
         if accumulated_paid_sickness_days_override is not None:
             available_sickness_balance = min(total_cap, accumulated_paid_sickness_days_override)
         else:
@@ -371,6 +435,11 @@ def eval_sickness_parental_leave(
 
     elif leave_type == "maternity":
         m_facts = facts["maternity_leave"]
+        if confinement_or_birth_date is not None and commencement_date > cutoff_ref_date:
+            raise ValueError(
+                "Basic maternity leave starts no later than the confinement (s.12(2)(a)). "
+                "Check leave_commencement_date and confinement_or_birth_date."
+            )
         gate_weeks = int(m_facts["paid_service_gate_weeks"])
         is_14_week_regime = cutoff_ref_date >= CUTOFF_MATERNITY_14WK
         m_sched = m_facts["post_2020_12_11"] if is_14_week_regime else m_facts["pre_2020_12_11"]
@@ -431,30 +500,58 @@ def eval_sickness_parental_leave(
         employer_net_cost_cents = total_statutory_pay_cents
 
     tier = VERIFICATION_TIER
-    scope_note: str | None = None
+    notes: list[str] = []
+    short_only_of_service = (
+        has_continuous_contract and has_medical_or_statutory_certificate and not service_40w_satisfied
+    )
     if leave_type == "sickness":
-        if accumulated_paid_sickness_days_override is not None:
-            balance_needs_record = False
-            split_needs_record = (
-                category_1_sickness_days_override is None
-                and available_sickness_balance not in (0, total_cap)
-            )
+        # Every record gives the same figures if no day was used, or if all were.
+        some_used = 0 < prior_used_paid_sickness_days < gross_accrued_sickness_days
+        if accumulated_paid_sickness_days_override is None:
+            balance_needs_record = some_used and gross_accrued_sickness_days > total_cap
+            split_needs_record = some_used and gross_accrued_sickness_days > cat1_max
         else:
-            balance_needs_record = prior_used_paid_sickness_days > 0 and gross_accrued_sickness_days > total_cap
-            split_needs_record = prior_used_paid_sickness_days > 0 and gross_accrued_sickness_days > cat1_max
+            # Category 1 holds at most 36 days, and at least what category 2 has no room for.
+            cat2_room = (
+                CATEGORY_2_MAX_DAYS
+                if months_supplied is None
+                else min(CATEGORY_2_MAX_DAYS, max(0, gross_accrued_sickness_days - cat1_max))
+            )
+            balance_needs_record = False
+            split_needs_record = category_1_sickness_days_override is None and (
+                max(0, available_sickness_balance - cat2_room) < min(cat1_max, available_sickness_balance)
+            )
         if balance_needs_record:
-            tier, scope_note = "tier1_official_vectors", BALANCE_NEEDS_RECORD_NOTE
+            tier, notes = "tier1_official_vectors", [BALANCE_NEEDS_RECORD_NOTE]
         elif split_needs_record:
-            tier, scope_note = "tier2_boundary_swept", SPLIT_NEEDS_RECORD_NOTE
-    elif confinement_or_birth_date is None and _regime_depends_on_actual_date(leave_type, commencement_date):
-        tier, scope_note = "tier1_official_vectors", ASSUMED_DATE_NOTE
+            tier, notes = "tier2_boundary_swept", [SPLIT_NEEDS_RECORD_NOTE]
+    else:
+        if confinement_or_birth_date is None and _regime_depends_on_actual_date(leave_type, commencement_date):
+            notes.append(ASSUMED_DATE_NOTE)
+        if leave_type == "maternity":
+            # Only a start on the confinement itself can be earlier than the s.12AA date.
+            if short_only_of_service and confinement_or_birth_date is not None and commencement_date == cutoff_ref_date:
+                notes.append(MATERNITY_SERVICE_NOTE)
+        else:
+            # At most 5 days in a run, so only the 40th week can be completed during it.
+            if short_only_of_service and continuous_employment_weeks == gate_weeks - 1 and eff_days > 1:
+                notes.append(PATERNITY_SERVICE_NOTE)
+            period_days = (
+                PATERNITY_PERIOD_DAYS
+                if cutoff_ref_date >= CUTOFF_MATERNITY_14WK
+                else PATERNITY_PERIOD_DAYS_BEFORE_2020_12_11
+            )
+            if eff_days > 0 and (commencement_date - cutoff_ref_date).days + eff_days > period_days:
+                notes.append(PATERNITY_PERIOD_NOTE)
+        if notes:
+            tier = "tier1_official_vectors"
 
     res: dict[str, Any] = {
         "ok": True,
         "rule_id": RULE_ID,
         "verification_tier": tier,
-        "lean_theorems": list(LEAN_THEOREMS) if scope_note is None else [],
-        **({} if scope_note is None else {"verification_scope_note": scope_note}),
+        "lean_theorems": [] if notes else list(LEAN_THEOREMS),
+        **({"verification_scope_note": " ".join(notes)} if notes else {}),
         "leave_type": leave_type,
         "leave_commencement_date": commencement_date.isoformat(),
         "schedule_regime": schedule_regime,
@@ -467,7 +564,14 @@ def eval_sickness_parental_leave(
         "paid_leave_eligible": paid_leave_eligible,
         "paid_days": paid_days,
         "unpaid_leave_entitlement_days": unpaid_leave_entitlement_days,
-        "gross_accrued_sickness_days": gross_accrued_sickness_days,
+        # A balance recorded without the months of service says nothing about gross accrual.
+        "gross_accrued_sickness_days": (
+            None
+            if leave_type == "sickness"
+            and months_supplied is None
+            and accumulated_paid_sickness_days_override is not None
+            else gross_accrued_sickness_days
+        ),
         "available_sickness_balance": available_sickness_balance,
         "cat1_balance_days": cat1_balance_days,
         "cat2_balance_days": cat2_balance_days,
@@ -526,8 +630,10 @@ def handle_hk_sickness_parental_leave_eval(arguments: dict[str, Any]) -> dict[st
     continuous_employment_weeks = req_int(
         arguments, "continuous_employment_weeks", default=52, min_val=0, max_val=5000
     )
-    completed_continuous_months = req_int(
-        arguments, "completed_continuous_months", default=12, min_val=0, max_val=1200
+    completed_continuous_months = (
+        req_int(arguments, "completed_continuous_months", min_val=0, max_val=1200)
+        if "completed_continuous_months" in arguments
+        else None
     )
     prior_used_paid_sickness_days = req_int(
         arguments, "prior_used_paid_sickness_days", default=0, min_val=0, max_val=10000

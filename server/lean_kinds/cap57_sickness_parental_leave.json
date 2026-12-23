@@ -1,5 +1,6 @@
 {
   "HKRules.Rules.Cap57.SicknessParentalLeave.four_fifths_pay_monotone_exact_and_le_full_adw": "general_property",
+  "HKRules.Rules.Cap57.SicknessParentalLeave.leave_dates_accepted_iff_statute_allows_them": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.leave_receipt_depends_on_service_weeks_only_through_40_week_flag": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.leave_receipt_routes_to_verified_branch_evaluators": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.leave_validation_follows_python_check_order": "kernel_checked_example",
@@ -13,7 +14,6 @@
   "HKRules.Rules.Cap57.SicknessParentalLeave.paternity_2019_amendment_extends_3_to_5_days_same_gate": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.paternity_40_week_service_gate_shared_with_maternity": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.paternity_5_day_regime_cutoff_2019_01_18": "general_property",
-  "HKRules.Rules.Cap57.SicknessParentalLeave.paternity_commencement_floor_2015_02_27": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.paternity_pay_monotone_in_wages_and_days_requested": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.paternity_pay_uncapped_employer_borne_and_bounded": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.paternity_python_tier2_vectors_kernel_checked": "kernel_checked_example",
@@ -25,5 +25,6 @@
   "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_categories_partition_and_balance_conservation": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_four_day_gate_with_pregnancy_carve_out": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_python_tier2_vectors_kernel_checked": "kernel_checked_example",
+  "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_record_check_accepts_every_consistent_record": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_same_totals_can_give_different_balances": "kernel_checked_example"
 }

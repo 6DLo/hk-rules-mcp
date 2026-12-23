@@ -144,8 +144,10 @@ def test_sickness_balance_from_service_or_explicit() -> None:
     # Labour Department FAQ (Sick Leave, A2): 2 days a month for 12 months, then 4, at most 120.
     rng = random.Random(1645)
     for _ in range(RUNS):
-        months, used = rng.randint(0, 40), rng.randint(0, 60)
-        balance = min(120, max(0, min(months, 12) * 2 + max(0, months - 12) * 4 - used))
+        months = rng.randint(0, 40)
+        accrued = min(months, 12) * 2 + max(0, months - 12) * 4
+        used = rng.randint(0, min(60, accrued))
+        balance = min(120, accrued - used)
         base = {
             "leave_type": "sickness",
             "leave_commencement_date": "2026-05-04",

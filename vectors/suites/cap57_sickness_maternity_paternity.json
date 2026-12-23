@@ -198,7 +198,9 @@
         "leave_type": "maternity",
         "leave_commencement_date": "2020-11-13",
         "confinement_or_birth_date": "2020-12-11",
-        "total_wages_12m_cents": 36500000
+        "total_wages_12m_cents": 36500000,
+        "period_calendar_days": 366,
+        "excluded_days_12m": 1
       },
       "expect": {
         "ok": true,
@@ -216,8 +218,10 @@
       "tool": "hk_sickness_parental_leave_eval",
       "input": {
         "leave_type": "sickness",
-        "leave_commencement_date": "2026-07-01",
-        "total_wages_12m_cents": 36500000,
+        "leave_commencement_date": "2026-07-02",
+        "total_wages_12m_cents": 36420000,
+        "excluded_wages_12m_cents": 320000,
+        "excluded_days_12m": 4,
         "completed_continuous_months": 16,
         "accumulated_paid_sickness_days_override": 36,
         "category_1_sickness_days_override": 32,

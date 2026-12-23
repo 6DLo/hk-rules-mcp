@@ -12,8 +12,9 @@
     month thereafter, up to 120 days (category 1 up to 36, category 2 up to 84). No sickness allowance
     is payable before one completed month of service (s.33(1)).
   - The employer's s.37 record as a list of entries. Totals are enough to work out the balance unless
-    days were used after more than 120 had accrued, and enough for the category split unless days were
-    used after more than 36 had accrued. In those cases the receipt steps down and asks for the record.
+    some, but not all, days were used and more than 120 had accrued, and enough for the category split unless
+    more than 36 had. In those cases the receipt steps down and asks for the record. Figures that no record
+    could contain are rejected.
   - 4-consecutive-day gate for sickness allowance, with the pregnancy-related carve-out
     (pregnancy checkup, post-confinement or miscarriage sickness days are payable from day 1).
   - Maternity leave pay routed by the actual date of confinement (Schedule 10 s.2): 14 weeks (98 days)
@@ -32,12 +33,15 @@
     Python-vs-Lean parity tests. The 40-week service flag is reported for every leave type but gates only
     maternity and paternity leave pay, and the receipt depends on the service weeks only through it.
   - With no actual date, the first day of leave stands in for it. If the regime could then be the wrong
-    one, the receipt steps down to `tier1_official_vectors`.
+    one, the receipt steps down to `tier1_official_vectors`. It also does so if later paternity days may pass
+    the 40-week test, if an early confinement may explain a shortfall in service, or if paternity leave runs
+    past the period in s.15E(3).
 -/
 
 import HKRules.Kernel.Money
 import HKRules.Kernel.EffectiveDate
 import HKRules.Kernel.Json
+import HKRules.Rules.Cap117.StampingRollover
 
 namespace HKRules.Rules.Cap57.SicknessParentalLeave
 
@@ -146,6 +150,8 @@ structure SicknessInput where
   adw : AdwInput
   hasContinuousContract : Bool := true
   completedContinuousMonths : Nat := 12
+  /-- Whether the caller supplied the months, or they are only the default. -/
+  monthsSupplied : Bool := true
   priorUsedPaidSicknessDays : Nat := 0
   accumulatedPaidSicknessDaysOverride : Option Nat := none
   category1SicknessDaysOverride : Option Nat := none
@@ -170,6 +176,11 @@ def SicknessInput.availableBalance (inp : SicknessInput) : Nat :=
 def SicknessInput.category1Balance (inp : SicknessInput) : Nat :=
   inp.category1SicknessDaysOverride.getD (min category1MaxDays inp.availableBalance)
 
+/-- Whether some, but not all, accrued days were used. Otherwise every record gives the same balances. -/
+def SicknessInput.someDaysUsed (inp : SicknessInput) : Bool :=
+  decide (0 < inp.priorUsedPaidSicknessDays) &&
+    decide (inp.priorUsedPaidSicknessDays < grossAccruedSicknessDays inp.completedContinuousMonths)
+
 /--
   Totals alone do not fix the balance once more than 120 days have accrued and some were used: days
   used before the cap leave room to accrue again, days used after it do not (s.33(2), (4) and (4A)).
@@ -178,21 +189,27 @@ def SicknessInput.balanceNeedsRecord (inp : SicknessInput) : Bool :=
   match inp.accumulatedPaidSicknessDaysOverride with
   | some _ => false
   | none =>
-    decide (0 < inp.priorUsedPaidSicknessDays) &&
+    inp.someDaysUsed &&
       decide (totalAccumulationCapDays < grossAccruedSicknessDays inp.completedContinuousMonths)
+
+/-- The most days category 2 can hold: 84, or the days accrued beyond 36 if that is less. -/
+def SicknessInput.category2Room (inp : SicknessInput) : Nat :=
+  if inp.monthsSupplied then
+    min category2MaxDays (grossAccruedSicknessDays inp.completedContinuousMonths - category1MaxDays)
+  else category2MaxDays
 
 /--
   Used days come out of category 1 first and later months refill it (s.37(1A) and (1B)), so the split
-  also depends on when days were used, unless category 2 was never reached or the balance is 0 or full.
-  A recorded total is not combined with the months of service, which may only be the default.
+  also depends on when days were used. A recorded total fixes it only if category 1 can hold just one number
+  of days: at most 36, and at least what category 2 has no room for.
 -/
 def SicknessInput.splitNeedsRecord (inp : SicknessInput) : Bool :=
   match inp.accumulatedPaidSicknessDaysOverride with
   | some _ =>
-    inp.category1SicknessDaysOverride.isNone && decide (inp.availableBalance ≠ 0) &&
-      decide (inp.availableBalance ≠ totalAccumulationCapDays)
+    inp.category1SicknessDaysOverride.isNone &&
+      decide (inp.availableBalance - inp.category2Room < min category1MaxDays inp.availableBalance)
   | none =>
-    decide (0 < inp.priorUsedPaidSicknessDays) &&
+    inp.someDaysUsed &&
       decide (category1MaxDays < grossAccruedSicknessDays inp.completedContinuousMonths)
 
 /-- s.33(1): completed months of service needed before any sickness allowance is payable. -/
@@ -272,6 +289,29 @@ def validateCategory1Cross (total category1 : Option Nat) : Except String Unit :
   | some c, some t =>
     if c ≤ t ∧ t - c ≤ category2MaxDays then .ok ()
     else .error "The sickness day overrides must leave 0..84 category 2 days."
+
+/--
+  Reject figures that no s.37 record could contain (s.33(2) and s.37(1A)), with the Python plugin's messages.
+  A recorded balance is already net of the days used, so the two are not accepted together.
+-/
+def validateSicknessRecord (inp : SicknessInput) : Except String Unit :=
+  let gross := grossAccruedSicknessDays inp.completedContinuousMonths
+  match inp.accumulatedPaidSicknessDaysOverride with
+  | none =>
+    if gross < inp.priorUsedPaidSicknessDays then
+      .error "prior_used_paid_sickness_days exceeds the days accrued in completed_continuous_months."
+    else .ok ()
+  | some t =>
+    if 0 < inp.priorUsedPaidSicknessDays then
+      .error ("Supply accumulated_paid_sickness_days_override or prior_used_paid_sickness_days, not both: " ++
+        "a recorded balance is already net of days used.")
+    else if inp.monthsSupplied = false then .ok ()
+    else if gross < t then
+      .error ("accumulated_paid_sickness_days_override exceeds the days accrued in " ++
+        "completed_continuous_months.")
+    else if gross - category1MaxDays < t - inp.category1SicknessDaysOverride.getD t then
+      .error "The sickness day overrides leave more category 2 days than could have accrued."
+    else .ok ()
 
 @[inherit_doc validateCategory1Bounds]
 def validateSicknessInput (inp : SicknessInput) : Except String Unit := do
@@ -467,10 +507,15 @@ def recordValid : List RecordEntry → Prop
   | .used d :: older =>
     d ≤ (recordBalance older).cat1 + (recordBalance older).cat2 ∧ recordValid older
 
-/-- The record agrees with every figure the caller supplied. -/
+/--
+  The record agrees with the figures the caller supplied. The months of service count unless they are only the
+  default beside a recorded balance. Days used count only without one, as validation does not accept both.
+  Entries are not checked month by month, so this covers every real record and some that could not occur.
+-/
 def SicknessInput.ConsistentRecord (inp : SicknessInput) (es : List RecordEntry) : Prop :=
   recordValid es ∧
-    recordAccrued es = grossAccruedSicknessDays inp.completedContinuousMonths ∧
+    (inp.monthsSupplied = true ∨ inp.accumulatedPaidSicknessDaysOverride = none →
+      recordAccrued es = grossAccruedSicknessDays inp.completedContinuousMonths) ∧
     (inp.accumulatedPaidSicknessDaysOverride = none → recordUsed es = inp.priorUsedPaidSicknessDays) ∧
     (∀ t, inp.accumulatedPaidSicknessDaysOverride = some t →
       (recordBalance es).cat1 + (recordBalance es).cat2 = t) ∧
@@ -480,7 +525,7 @@ private theorem record_invariant (es : List RecordEntry) (h : recordValid es) :
     let b := recordBalance es
     b.cat1 ≤ 36 ∧ b.cat2 ≤ 84 ∧ b.cat1 + b.cat2 + recordUsed es ≤ recordAccrued es ∧
       min 120 (recordAccrued es) ≤ b.cat1 + b.cat2 + recordUsed es ∧
-      (recordAccrued es ≤ 36 → b.cat2 = 0) ∧
+      b.cat2 ≤ recordAccrued es - 36 ∧
       (recordUsed es = 0 → b.cat1 = min 36 (recordAccrued es)) := by
   induction es with
   | nil => simp [recordBalance, recordUsed, recordAccrued]
@@ -498,8 +543,8 @@ private theorem record_invariant (es : List RecordEntry) (h : recordValid es) :
 
 /--
   The balances reported are right for every s.37 record that agrees with the figures supplied, unless the
-  evaluator says it needs the record. When it does, the total reported is still the highest possible one, and
-  the true balance is short of it by at most the days already used.
+  evaluator says it needs the record. When it does, the total reported is an upper bound, and the true balance
+  is short of it by at most the days already used.
 -/
 theorem sickness_balance_matches_every_consistent_s37_record (inp : SicknessInput)
     (es : List RecordEntry) (h : inp.ConsistentRecord es) :
@@ -512,19 +557,21 @@ theorem sickness_balance_matches_every_consistent_s37_record (inp : SicknessInpu
         r.cat1BalanceDays = b.cat1 ∧ r.cat2BalanceDays = b.cat2) := by
   obtain ⟨hValid, hAccrued, hUsed, hTotal, hCat1⟩ := h
   have i := record_invariant es hValid
-  rw [hAccrued] at i
   have hA : (evalSickness inp).availableSicknessBalance = inp.availableBalance := rfl
   have h1 : (evalSickness inp).cat1BalanceDays = inp.category1Balance := rfl
   have h2 : (evalSickness inp).cat2BalanceDays = inp.availableBalance - inp.category1Balance := rfl
   simp only [hA, h1, h2]
-  generalize hB : recordBalance es = b at *
-  generalize hU : recordUsed es = u at *
+  generalize recordBalance es = b at *
+  generalize recordUsed es = u at *
+  generalize recordAccrued es = a at *
   unfold SicknessInput.category1Balance SicknessInput.balanceNeedsRecord SicknessInput.splitNeedsRecord
-    SicknessInput.availableBalance category1MaxDays totalAccumulationCapDays
+    SicknessInput.someDaysUsed SicknessInput.category2Room SicknessInput.availableBalance category1MaxDays
+    category2MaxDays totalAccumulationCapDays
   generalize grossAccruedSicknessDays inp.completedContinuousMonths = g at *
   cases hT : inp.accumulatedPaidSicknessDaysOverride with
   | none =>
     have q := hUsed hT
+    have ha := hAccrued (Or.inr hT)
     cases hC : inp.category1SicknessDaysOverride with
     | none =>
       simp only [Option.getD, Bool.and_eq_false_iff, decide_eq_false_iff_not]
@@ -538,16 +585,61 @@ theorem sickness_balance_matches_every_consistent_s37_record (inp : SicknessInpu
     have ht : min 120 t = t := by omega
     cases hC : inp.category1SicknessDaysOverride with
     | none =>
-      simp only [ht, Option.getD, Option.isNone, Bool.true_and, Bool.and_eq_false_iff,
-        decide_eq_false_iff_not]
-      omega
+      cases hM : inp.monthsSupplied with
+      | true =>
+        have ha := hAccrued (Or.inl hM)
+        simp only [ht, Option.getD, Option.isNone, Bool.true_and, decide_eq_false_iff_not, ite_true]
+        omega
+      | false =>
+        simp only [ht, Option.getD, Option.isNone, Bool.true_and, decide_eq_false_iff_not,
+          Bool.false_eq_true, ite_false]
+        omega
     | some c =>
       have k := hCat1 c hC
       simp only [ht, Option.getD]
       omega
 
 /--
-  The flags are not over-cautious. After 37 months with 4 days used, the balance is 116 if they were used
+  Validation never turns away a real record: if some s.37 record agrees with the figures, and the days used are
+  not supplied beside a recorded balance, the figures pass the record check.
+-/
+theorem sickness_record_check_accepts_every_consistent_record (inp : SicknessInput)
+    (es : List RecordEntry) (h : inp.ConsistentRecord es)
+    (hForm : inp.accumulatedPaidSicknessDaysOverride = none ∨ inp.priorUsedPaidSicknessDays = 0) :
+    validateSicknessRecord inp = .ok () := by
+  obtain ⟨hValid, hAccrued, hUsed, hTotal, hCat1⟩ := h
+  have i := record_invariant es hValid
+  generalize recordBalance es = b at *
+  generalize recordUsed es = u at *
+  generalize recordAccrued es = a at *
+  unfold validateSicknessRecord category1MaxDays
+  generalize grossAccruedSicknessDays inp.completedContinuousMonths = g at *
+  cases hT : inp.accumulatedPaidSicknessDaysOverride with
+  | none =>
+    have q := hUsed hT
+    have ha := hAccrued (Or.inr hT)
+    have hn : ¬ g < inp.priorUsedPaidSicknessDays := by omega
+    simp [hn]
+  | some t =>
+    have hu : inp.priorUsedPaidSicknessDays = 0 := by
+      rcases hForm with h | h
+      · rw [hT] at h; cases h
+      · exact h
+    have q := hTotal t hT
+    cases hM : inp.monthsSupplied with
+    | false => simp [hu]
+    | true =>
+      have ha := hAccrued (Or.inl hM)
+      have hn : ¬ g < t := by omega
+      cases hC : inp.category1SicknessDaysOverride with
+      | none => simp [hu, hn]
+      | some c =>
+        have k := hCat1 c hC
+        have hc : ¬ g - 36 < t - c := by omega
+        simp [hu, hn, hc]
+
+/--
+  Examples of why totals can leave a doubt. After 37 months with 4 days used, the balance is 116 if they were used
   after the last month accrued and 120 if they were used at the start of month 37 (kernel-checked). After 16
   months with 4 days used, the split is 32 + 4 or 36 + 0.
 -/
@@ -1345,23 +1437,6 @@ def evalPaternity (inp : PaternityInput) : PaternityResult :=
 def paternityFloorMessage : String :=
   "Statutory paternity leave under Cap. 57 Part IIIA commenced on 2015-02-27."
 
-/--
-  Validate paternity inputs with the same bounds, messages, check order and 27 February 2015
-  commencement floor as the Python plugin (every range check, then the cross-field checks, then
-  the floor), so the first error reported matches Python even when several inputs are invalid.
--/
-def validatePaternityInput (inp : PaternityInput) : Except String Unit := do
-  validateAdwBounds inp.adw
-  if inp.continuousEmploymentWeeks > 5000 then
-    .error "Field 'continuous_employment_weeks' out of range (0..5000)."
-  if let some d := inp.leaveDaysRequested then
-    if d > 120 then
-      .error "Field 'leave_days_requested' out of range (0..120)."
-  validateAdwCrossFields inp.adw
-  if inp.birthDate.toKey < paternityCommencementFloor.toKey then
-    .error paternityFloorMessage
-  .ok ()
-
 /-! ### Paternity theorems -/
 
 private theorem paternityRegimeFor_post {d : YMD} (h : paternity5DayCutoff.toKey ≤ d.toKey) :
@@ -1569,54 +1644,11 @@ theorem paternity_pay_monotone_in_wages_and_days_requested (inp : PaternityInput
     exact ⟨hle, hMono _ _ hle⟩
 
 /--
-  Theorem 19 (27 February 2015 paternity commencement floor):
-  paternity leave for a child born before 27 February 2015 is rejected by validation; and for
-  inputs whose ADW, service-week and requested-day fields are in range, validation accepts the
-  leave exactly when the birth is on or after 27 February 2015, rejecting an earlier one with the
-  Python plugin's message.
--/
-theorem paternity_commencement_floor_2015_02_27 (inp : PaternityInput) :
-    (inp.birthDate.toKey < paternityCommencementFloor.toKey →
-        validatePaternityInput inp ≠ .ok ()) ∧
-      (validateAdwInput inp.adw = .ok () → inp.continuousEmploymentWeeks ≤ 5000 →
-        (∀ d, inp.leaveDaysRequested = some d → d ≤ 120) →
-        (validatePaternityInput inp = .ok () ↔
-            paternityCommencementFloor.toKey ≤ inp.birthDate.toKey) ∧
-          (inp.birthDate.toKey < paternityCommencementFloor.toKey →
-            validatePaternityInput inp = .error paternityFloorMessage)) := by
-  have hInp : validateAdwInput inp.adw =
-      (validateAdwBounds inp.adw >>= fun _ => validateAdwCrossFields inp.adw) := rfl
-  unfold validatePaternityInput
-  rw [hInp]
-  cases validateAdwBounds inp.adw with
-  | error e => simp [bind, Except.bind]
-  | ok u =>
-    cases validateAdwCrossFields inp.adw with
-    | error e =>
-      simp only [bind, Except.bind]
-      cases inp.leaveDaysRequested with
-      | none => by_cases hw : 5000 < inp.continuousEmploymentWeeks <;> simp [hw]
-      | some d =>
-        by_cases hw : 5000 < inp.continuousEmploymentWeeks <;> by_cases hd : 120 < d <;>
-          simp [hw, hd]
-    | ok v =>
-      simp only [bind, Except.bind]
-      generalize paternityCommencementFloor.toKey = f
-      generalize inp.birthDate.toKey = k
-      cases inp.leaveDaysRequested with
-      | none =>
-        by_cases hw : 5000 < inp.continuousEmploymentWeeks <;> by_cases hk : k < f <;>
-          simp [hw, hk] <;> omega
-      | some d =>
-        by_cases hw : 5000 < inp.continuousEmploymentWeeks <;> by_cases hk : k < f <;>
-          by_cases hd : 120 < d <;> simp [hw, hk, hd] <;> omega
-
-/--
   Theorem 20 (Python Tier 2 paternity worked vector and boundary probes, kernel-checked):
   the clean-room 5-day paternity vector in `vectors/suites/cap57_sickness_maternity_paternity.json`
   (ADW HK$1,500, 60 weeks of service), the 2015-02-27 / 2019-01-17 / 2019-01-18 / 2026-12-18
-  regime probes at exactly 40 weeks of service, the 39-week probe leaving 5 unpaid days and the
-  2015-02-26 floor rejection of the Python boundary suite evaluate to the same receipt fields.
+  regime probes at exactly 40 weeks of service and the 39-week probe leaving 5 unpaid days evaluate to the
+  same receipt fields.
 -/
 theorem paternity_python_tier2_vectors_kernel_checked :
     let v5 : PaternityInput := {
@@ -1649,13 +1681,9 @@ theorem paternity_python_tier2_vectors_kernel_checked :
       p3.paidDays = 5 ∧ p3.totalStatutoryPayCents = 5 * 80000) ∧
     (p4.statutoryMaxDays = 5 ∧ p4.paidDays = 5 ∧ p4.totalStatutoryPayCents = 5 * 80000) ∧
     (p39.service40wSatisfied = false ∧ p39.paidLeaveEligible = false ∧ p39.paidDays = 0 ∧
-      p39.unpaidLeaveEntitlementDays = 5 ∧ p39.totalStatutoryPayCents = 0) ∧
-    validatePaternityInput (probe 2015 2 27 40) = .ok () ∧
-    validatePaternityInput (probe 2015 2 26 40) = .error paternityFloorMessage := by
+      p39.unpaidLeaveEntitlementDays = 5 ∧ p39.totalStatutoryPayCents = 0) := by
   dsimp only
-  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide, ?_, ?_⟩
-  · set_option maxRecDepth 100000 in rfl
-  · set_option maxRecDepth 100000 in rfl
+  exact ⟨by decide, by decide, by decide, by decide, by decide, by decide⟩
 
 /-! ### Unified `hk_sickness_parental_leave_eval` receipt -/
 
@@ -1695,6 +1723,8 @@ structure LeaveInput where
   hasContinuousContract : Bool := true
   continuousEmploymentWeeks : Nat := 52
   completedContinuousMonths : Nat := 12
+  /-- Whether the caller supplied the months, or they are only the default. -/
+  monthsSupplied : Bool := true
   priorUsedPaidSicknessDays : Nat := 0
   accumulatedPaidSicknessDaysOverride : Option Nat := none
   category1SicknessDaysOverride : Option Nat := none
@@ -1712,6 +1742,7 @@ def LeaveInput.toSicknessInput (inp : LeaveInput) : SicknessInput :=
   { adw := inp.adw
     hasContinuousContract := inp.hasContinuousContract
     completedContinuousMonths := inp.completedContinuousMonths
+    monthsSupplied := inp.monthsSupplied
     priorUsedPaidSicknessDays := inp.priorUsedPaidSicknessDays
     accumulatedPaidSicknessDaysOverride := inp.accumulatedPaidSicknessDaysOverride
     category1SicknessDaysOverride := inp.category1SicknessDaysOverride
@@ -1737,13 +1768,14 @@ def LeaveInput.toPaternityInput (inp : LeaveInput) : PaternityInput :=
     leaveDaysRequested := inp.leaveDaysRequested
     hasMedicalCertificate := inp.hasMedicalCertificate }
 
-/--
-  Validate every input of `hk_sickness_parental_leave_eval` with the same bounds, messages and
-  check order as the Python plugin, whatever the leave type: every range check (in the plugin's
-  field order), then the cross-field checks, then the 27 February 2015 paternity commencement
-  floor. The first error reported therefore matches Python when several inputs are invalid.
--/
-def validateLeaveInput (inp : LeaveInput) : Except String Unit := do
+/-- Maternity leave recorded as starting after the confinement. -/
+def LeaveInput.startsAfterConfinement (inp : LeaveInput) : Bool :=
+  match inp.confinementOrBirthDate with
+  | some d => decide (d.toKey < inp.leaveCommencementDate.toKey)
+  | none => false
+
+/-- Every range check, in the Python plugin's field order, then the cross-field checks. -/
+def validateLeaveFields (inp : LeaveInput) : Except String Unit := do
   validateAdwBounds inp.adw
   if inp.continuousEmploymentWeeks > 5000 then
     .error "Field 'continuous_employment_weeks' out of range (0..5000)."
@@ -1760,10 +1792,27 @@ def validateLeaveInput (inp : LeaveInput) : Except String Unit := do
       .error "Field 'leave_days_requested' out of range (0..120)."
   validateAdwCrossFields inp.adw
   validateCategory1Cross inp.accumulatedPaidSicknessDaysOverride inp.category1SicknessDaysOverride
-  if inp.leaveType = .paternity &&
-      decide (inp.routingDate.toKey < paternityCommencementFloor.toKey) then
-    .error paternityFloorMessage
-  .ok ()
+
+/--
+  The check for the leave type: a possible s.37 record; maternity leave starting no later than the confinement
+  (s.12(2)(a)); a birth on or after 27 February 2015 (s.15E(5)(b)).
+-/
+def validateLeaveFacts (inp : LeaveInput) : Except String Unit :=
+  match inp.leaveType with
+  | .sickness => validateSicknessRecord inp.toSicknessInput
+  | .maternity =>
+    if inp.startsAfterConfinement then
+      .error ("Basic maternity leave starts no later than the confinement (s.12(2)(a)). " ++
+        "Check leave_commencement_date and confinement_or_birth_date.")
+    else .ok ()
+  | .paternity =>
+    if inp.routingDate.toKey < paternityCommencementFloor.toKey then .error paternityFloorMessage
+    else .ok ()
+
+/-- Validation of `hk_sickness_parental_leave_eval`, called by the CLI, in the Python plugin's order. -/
+def validateLeaveInput (inp : LeaveInput) : Except String Unit := do
+  validateLeaveFields inp
+  validateLeaveFacts inp
 
 /-- Receipt label of the sickness branch (the `schedule_regime` field of the Python plugin). -/
 def sicknessScheduleRegimeLabel : String := "cap57_part_v_sickness"
@@ -1987,7 +2036,7 @@ theorem leave_receipt_depends_on_service_weeks_only_through_40_week_flag
   have hg : serviceGateSatisfied w1 = serviceGateSatisfied w2 := by
     simpa [serviceGateSatisfied, paidServiceGateWeeks] using h
   cases inp with
-  | mk lt d cb adw c wk mo pr ov c1 dr ce pg =>
+  | mk lt d cb adw c wk mo ms pr ov c1 dr ce pg =>
     cases h1 : serviceGateSatisfied w1 <;> cases h2 : serviceGateSatisfied w2 <;>
       simp only [h1, h2, Bool.false_eq_true, Bool.true_eq_false] at hg <;>
       cases lt <;>
@@ -2056,10 +2105,35 @@ theorem service_40_week_threshold_cliff_shared_by_all_leave_types
     simp [evalLeave, hs, LeaveInput.toSicknessInput]
 
 /--
+  Theorem 19 (the check for the leave type is exact): once the field checks pass, the CLI's validation accepts
+  maternity leave exactly when it does not start after a known confinement, and paternity leave exactly when the
+  birth (or, if unknown, the first day of leave) is on or after 27 February 2015.
+-/
+theorem leave_dates_accepted_iff_statute_allows_them (inp : LeaveInput)
+    (hFields : validateLeaveFields inp = .ok ()) :
+    (inp.leaveType = .maternity →
+        (validateLeaveInput inp = .ok () ↔
+          ∀ d, inp.confinementOrBirthDate = some d → inp.leaveCommencementDate.toKey ≤ d.toKey)) ∧
+      (inp.leaveType = .paternity →
+        (validateLeaveInput inp = .ok () ↔
+          paternityCommencementFloor.toKey ≤ inp.routingDate.toKey)) := by
+  have hv : validateLeaveInput inp = validateLeaveFacts inp := by
+    simp [validateLeaveInput, hFields, bind, Except.bind]
+  rw [hv]
+  refine ⟨fun hl => ?_, fun hl => ?_⟩
+  · cases hc : inp.confinementOrBirthDate with
+    | none => simp [validateLeaveFacts, hl, LeaveInput.startsAfterConfinement, hc]
+    | some d =>
+      by_cases h : d.toKey < inp.leaveCommencementDate.toKey <;>
+        simp [validateLeaveFacts, hl, LeaveInput.startsAfterConfinement, hc, h] <;> omega
+  · simp only [validateLeaveFacts, hl]
+    by_cases h : inp.routingDate.toKey < paternityCommencementFloor.toKey <;> simp [h] <;> omega
+
+/--
   Theorem 24 (fixed cases of the Python check order, kernel-checked):
   These are examples for inputs that have already been parsed. The CLI parses its arguments first, so it can
   name a different field than the Python tool when several are malformed.
-  with several invalid fields the unified validator and the sickness validator report the
+  With several invalid fields the unified validator and the sickness validator report the
   Python plugin's first error: a range error (completed months, service weeks) before the
   excluded-wages cross-field error, the service-weeks range error before the requested-days range
   error, the cross-field error before the paternity commencement floor; and in-range inputs on
@@ -2156,7 +2230,8 @@ def sicknessParentalLeaveLeanTheorems : List String := [
   With no actual date, whether the regime could differ from the one on the first day of leave. Maternity
   leave starts no later than the confinement (s.12(2)(a)), so only leave starting in the 14 weeks before
   11 December 2020 is in doubt. Paternity leave can be taken before or after the birth (s.15E(3)), so leave
-  within 14 weeks of 27 February 2015 or 18 January 2019 is.
+  within 14 weeks of 27 February 2015 or 18 January 2019 is. The 14 weeks are a cautious margin, not a
+  statutory limit.
 -/
 def LeaveInput.dateNeedsConfirming (inp : LeaveInput) : Bool :=
   let within (first last : Nat) :=
@@ -2179,6 +2254,56 @@ def splitNeedsRecordNote : String :=
   "The pay does not change, but the category 1 and 2 split depends on when earlier days were used. " ++
   "Supply both sickness day overrides from the s.37 record."
 
+def maternityServiceNote : String :=
+  "Leave starts on the confinement. If that was early, count the 40 weeks to the start date set under s.12AA " ++
+  "instead (s.14(2)(a)): 40 weeks by that date makes the leave paid."
+
+def paternityServiceNote : String :=
+  "The 40 weeks are tested for each day (s.15H), so later days may be paid. Evaluate the days from the one " ++
+  "that completes 40 weeks separately, with wages up to the first day of the run (s.15I)."
+
+def paternityPeriodNote : String :=
+  "Some of this leave falls after the period in s.15E(3). It is payable only if s.15G(4) moved it past a rest " ++
+  "day, holiday or annual leave. Check the dates."
+
+/-- Leave that is unpaid only because the 40 weeks of service are not complete. -/
+def LeaveInput.shortOnlyOfService (inp : LeaveInput) : Bool :=
+  inp.hasContinuousContract && inp.hasMedicalCertificate &&
+    !serviceGateSatisfied inp.continuousEmploymentWeeks
+
+/-- Unpaid maternity leave starting on the confinement, which may be earlier than the s.12AA date. -/
+def LeaveInput.maternityServiceDoubt (inp : LeaveInput) : Bool :=
+  inp.shortOnlyOfService && inp.confinementOrBirthDate == some inp.leaveCommencementDate
+
+/-- Paternity leave of 2 to 5 days during which the 40th week may be completed. -/
+def LeaveInput.paternityServiceDoubt (inp : LeaveInput) : Bool :=
+  inp.shortOnlyOfService && decide (inp.continuousEmploymentWeeks + 1 = paidServiceGateWeeks) &&
+    decide (1 < inp.toPaternityInput.effectiveDays)
+
+/--
+  Days in the period for paternity leave from the birth, which counts as day 1: 14 weeks, or 10 weeks for a
+  birth before 11 December 2020 (s.15E(3)(b) and Schedule 10 s.4).
+-/
+def paternityPeriodDays (birth : YMD) : Nat :=
+  if maternity14WeekCutoff.toKey ≤ birth.toKey then 98 else 70
+
+/-- Paternity leave with a day after the end of that period. -/
+def LeaveInput.paternityPeriodDoubt (inp : LeaveInput) : Bool :=
+  let days := inp.toPaternityInput.effectiveDays
+  decide (0 < days) &&
+    decide (Cap117.StampingRollover.toDayNum inp.routingDate + paternityPeriodDays inp.routingDate <
+      Cap117.StampingRollover.toDayNum inp.leaveCommencementDate + days)
+
+/-- The reasons to doubt maternity or paternity leave pay, in the Python plugin's order. -/
+def LeaveInput.leaveNotes (inp : LeaveInput) : List String :=
+  (if inp.dateNeedsConfirming then [assumedDateNote] else []) ++
+    match inp.leaveType with
+    | .sickness => []
+    | .maternity => if inp.maternityServiceDoubt then [maternityServiceNote] else []
+    | .paternity =>
+      (if inp.paternityServiceDoubt then [paternityServiceNote] else []) ++
+        (if inp.paternityPeriodDoubt then [paternityPeriodNote] else [])
+
 /-- The tier and note for an input whose figures leave the result in doubt, as in the Python plugin. -/
 def LeaveInput.stepDown (inp : LeaveInput) : Option (String × String) :=
   if inp.leaveType = .sickness then
@@ -2187,8 +2312,10 @@ def LeaveInput.stepDown (inp : LeaveInput) : Option (String × String) :=
     else if inp.toSicknessInput.splitNeedsRecord then
       some ("tier2_boundary_swept", splitNeedsRecordNote)
     else none
-  else if inp.dateNeedsConfirming then some ("tier1_official_vectors", assumedDateNote)
-  else none
+  else
+    match inp.leaveNotes with
+    | [] => none
+    | notes => some ("tier1_official_vectors", " ".intercalate notes)
 
 /-- Tier fields. The dates the pinned facts cover are checked only in the Python tool layer. -/
 def leaveReceiptTierFields (inp : LeaveInput) : List (String × String) :=
@@ -2219,7 +2346,7 @@ private def parseIsoStrict (label s : String) : Except String YMD :=
   `hk-rules sickness-parental-leave <leave_type> <leave_commencement_date>
   <confinement_or_birth_date|none> <total_wages_12m_cents>
   <excluded_wages_12m_cents> <period_calendar_days> <excluded_days_12m>
-  <continuous_employment_weeks> <completed_continuous_months> <prior_used_paid_sickness_days>
+  <continuous_employment_weeks> <completed_continuous_months|none> <prior_used_paid_sickness_days>
   <accumulated_paid_sickness_days_override|none> <category_1_sickness_days_override|none>
   <leave_days_requested|none> <flags>`
   where `flags` is a bitmask: `1` has_continuous_contract, `2`
@@ -2242,7 +2369,7 @@ def evalSicknessParentalLeaveCli
   let periodDays ← parseNatStrict "period_calendar_days" periodDaysStr
   let exclDays ← parseNatStrict "excluded_days_12m" exclDaysStr
   let weeks ← parseNatStrict "continuous_employment_weeks" weeksStr
-  let months ← parseNatStrict "completed_continuous_months" monthsStr
+  let months ← parseOptNatStrict "completed_continuous_months" monthsStr
   let priorUsed ← parseNatStrict "prior_used_paid_sickness_days" priorUsedStr
   let override ← parseOptNatStrict "accumulated_paid_sickness_days_override" overrideStr
   let category1 ← parseOptNatStrict "category_1_sickness_days_override" category1Str
@@ -2262,7 +2389,8 @@ def evalSicknessParentalLeaveCli
     }
     hasContinuousContract := flags % 2 == 1
     continuousEmploymentWeeks := weeks
-    completedContinuousMonths := months
+    completedContinuousMonths := months.getD 12
+    monthsSupplied := months.isSome
     priorUsedPaidSicknessDays := priorUsed
     accumulatedPaidSicknessDaysOverride := override
     category1SicknessDaysOverride := category1
@@ -2288,7 +2416,10 @@ def evalSicknessParentalLeaveCli
     ("paid_leave_eligible", jBool r.paidLeaveEligible),
     ("paid_days", jNat r.paidDays),
     ("unpaid_leave_entitlement_days", jNat r.unpaidLeaveEntitlementDays),
-    ("gross_accrued_sickness_days", jNat r.grossAccruedSicknessDays),
+    -- A balance recorded without the months of service says nothing about gross accrual.
+    ("gross_accrued_sickness_days",
+      if r.leaveType = .sickness ∧ months.isNone ∧ override.isSome then "null"
+      else jNat r.grossAccruedSicknessDays),
     ("available_sickness_balance", jNat r.availableSicknessBalance),
     ("cat1_balance_days", jNat r.cat1BalanceDays),
     ("cat2_balance_days", jNat r.cat2BalanceDays),
