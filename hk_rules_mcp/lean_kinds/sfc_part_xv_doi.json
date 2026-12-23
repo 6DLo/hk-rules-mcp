@@ -1,0 +1,11 @@
+{
+  "HKRules.Rules.SFC.PartXvDoi.di_form_routing_exhaustive": "general_property",
+  "HKRules.Rules.SFC.PartXvDoi.director_form3a_unrestricted_sensitivity": "general_property",
+  "HKRules.Rules.SFC.PartXvDoi.doi_deadline_exact_business_day_accounting": "general_property",
+  "HKRules.Rules.SFC.PartXvDoi.initial_10bd_deadline_strictly_later_than_3bd": "general_property",
+  "HKRules.Rules.SFC.PartXvDoi.intra_band_accumulation_no_filing": "general_property",
+  "HKRules.Rules.SFC.PartXvDoi.long_and_short_thresholds_iff_pct_band": "general_property",
+  "HKRules.Rules.SFC.PartXvDoi.long_short_netting_prohibited_invariance": "general_property",
+  "HKRules.Rules.SFC.PartXvDoi.short_position_gated_strictly_on_substantial_long": "general_property",
+  "HKRules.Rules.SFC.PartXvDoi.substantial_band_crossing_triggers_long_filing": "general_property"
+}

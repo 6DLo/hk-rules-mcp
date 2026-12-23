@@ -15,7 +15,7 @@
       },
       "expect": {
         "rule_id": "sfo.cap571.part_xv_disclosure_of_interests",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "pre_long_pct_band": 4,
         "post_long_pct_band": 5,
         "pre_is_substantial": false,
@@ -201,7 +201,7 @@
         "post_short_shares": 15000
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "post_long_pct_band": 7,
         "post_short_pct_band": 1,
         "long_trigger_reasons": [

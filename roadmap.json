@@ -1162,7 +1162,7 @@
       "cap": "Cap. 571 Pt. XV",
       "effective": "2003-04-01",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 571 Part XV Disclosure of Interests (5% Threshold, Whole-Pct Crossing & 1% Short Position)",
       "title_zh": "第 571 章第 XV 部權益披露（5% 大股東門檻、整數百分點跨越及 1% 淡倉申報）",
       "summary_en": "Evaluates 5% substantial-shareholder acquisition/cessation, truncated whole-percentage band crossings, non-netted 1% short-position gates, director Form 3A rules, and 3-business-day deadlines.",
@@ -1171,11 +1171,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs net long and short positions, round percentages instead of truncating to whole integer bands (5.1% to 5.9% needs no filing), or count calendar days instead of 3 HK business days.",
       "trap_zh": "大模型常誤將好倉與淡倉對銷、四捨五入而非截斷整數百分點（5.1% 升至 5.9% 無須申報），或以日曆日代替 3 個香港營業日。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap571",

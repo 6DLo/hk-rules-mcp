@@ -224,8 +224,34 @@ def test_hk_rules_compare_side_by_side_and_bounds() -> None:
     assert duty_summary["highest_label"] == "post_budget_2026"
     assert "stale_weight_warning" in res
 
-    # Honest lowest tier across mixed tier3 + tier2 scenarios (the Cap. 571 Part XV disclosure
-    # receipt stays tier2_boundary_swept until it is proved in Lean, #180)
+    # Honest lowest tier across mixed tier3 + tier2 scenarios (the deferred cross-border
+    # Pillar Two corridor evaluator stays tier2_boundary_swept)
+    corridor_args = {
+        "fiscal_year_start_date": "2024-01-01",
+        "preceding_4yr_consolidated_revenues_eur_cents": [
+            90_000_000_000,
+            85_000_000_000,
+            72_000_000_000,
+            68_000_000_000,
+        ],
+        "upe_jurisdiction": "UK",
+        "hk": {
+            "net_globe_income_hkd_cents": 10_000_000_000,
+            "adjusted_covered_taxes_hkd_cents": 800_000_000,
+        },
+        "sg": {
+            "net_globe_income_cents": 5_000_000_000,
+            "adjusted_covered_taxes_cents": 400_000_000,
+        },
+        "uk": {
+            "net_globe_income_cents": 8_000_000_000,
+            "adjusted_covered_taxes_cents": 2_000_000_000,
+        },
+        "ie": {
+            "net_globe_income_cents": 4_000_000_000,
+            "adjusted_covered_taxes_cents": 500_000_000,
+        },
+    }
     mixed = execute_tool(
         "hk_rules_compare",
         {
@@ -240,16 +266,9 @@ def test_hk_rules_compare_side_by_side_and_bounds() -> None:
                     },
                 },
                 {
-                    "label": "tier2_doi",
-                    "rule_id": "hk_cap571_doi_eval",
-                    "arguments": {
-                        "relevant_event_date": "2026-06-15",
-                        "holder_capacity": "substantial_shareholder",
-                        "holder_entity_type": "corporate",
-                        "issued_voting_shares": 1_000_000,
-                        "pre_long_shares": 51_000,
-                        "post_long_shares": 59_000,
-                    },
+                    "label": "tier2_corridor",
+                    "rule_id": "hk_corridor_pillar2_qdmtt_eval",
+                    "arguments": corridor_args,
                 },
             ]
         },
@@ -323,14 +342,32 @@ def test_hk_rules_audit_draft_drift_tolerance_and_pii_safety(capsys: pytest.Capt
             },
             {
                 "claim_id": "c4_missing_field",
-                "rule_id": "hk_cap571_doi_eval",
+                "rule_id": "hk_corridor_pillar2_qdmtt_eval",
                 "arguments": {
-                    "relevant_event_date": "2026-06-15",
-                    "holder_capacity": "substantial_shareholder",
-                    "holder_entity_type": "corporate",
-                    "issued_voting_shares": 1_000_000,
-                    "pre_long_shares": 51_000,
-                    "post_long_shares": 59_000,
+                    "fiscal_year_start_date": "2024-01-01",
+                    "preceding_4yr_consolidated_revenues_eur_cents": [
+                        90_000_000_000,
+                        85_000_000_000,
+                        72_000_000_000,
+                        68_000_000_000,
+                    ],
+                    "upe_jurisdiction": "UK",
+                    "hk": {
+                        "net_globe_income_hkd_cents": 10_000_000_000,
+                        "adjusted_covered_taxes_hkd_cents": 800_000_000,
+                    },
+                    "sg": {
+                        "net_globe_income_cents": 5_000_000_000,
+                        "adjusted_covered_taxes_cents": 400_000_000,
+                    },
+                    "uk": {
+                        "net_globe_income_cents": 8_000_000_000,
+                        "adjusted_covered_taxes_cents": 2_000_000_000,
+                    },
+                    "ie": {
+                        "net_globe_income_cents": 4_000_000_000,
+                        "adjusted_covered_taxes_cents": 500_000_000,
+                    },
                 },
                 "asserted_field": "nonexistent.nested_field",
                 "claimed_value": "anything",
