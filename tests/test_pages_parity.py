@@ -336,6 +336,32 @@ def test_pages_reject_more_weather_dates_than_the_server() -> None:
         assert shown in page["secondary"]
 
 
+def test_pages_reject_nar1_delivered_before_the_return_date() -> None:
+    early, early_zh, same_day, stamping = _render_receipts([
+        _DEADLINE | {"dlSub": "2026-05-01"},
+        _DEADLINE | {"dlSub": "2026-05-01", "lang": "zh"},
+        _DEADLINE | {"dlSub": "2026-05-02"},
+        _DEADLINE | {"dlRegime": "cap117_stamping_30d", "dlSub": "2026-05-01"},
+    ])
+    assert early["receipt"]["ok"] is False and early["primary"] == "—"
+    assert "before the return date" in early["secondary"] and "申報表日期之前" in early_zh["secondary"]
+    assert same_day["receipt"]["is_on_time"] is stamping["receipt"]["is_on_time"] is True
+
+
+def test_pages_say_when_a_late_result_assumes_no_weather_warning() -> None:
+    stamping = _DEADLINE | {"dlRegime": "cap117_stamping_30d", "dlAnchor": "2026-05-02", "dlSub": "2026-06-05"}
+    for base, regime, due in ((_DEADLINE, "cap622_nar1", "2026-06-13"), (stamping, "cap117_stamping_30d", "2026-06-01")):
+        late, late_zh, listed, on_time = _render_receipts([
+            base, base | {"lang": "zh"}, base | {"dlWeather": "2026-01-02"}, base | {"dlSub": due},
+        ])
+        assert late["receipt"]["is_on_time"] is False
+        assert f"warning on {due}" in late["secondary"] and f"假設 {due}" in late_zh["secondary"]
+        for page in (listed, on_time):
+            assert "severe_weather_note" not in page["receipt"]
+        args = {"regime": regime, "anchor_date": base["dlAnchor"], "submission_date": base["dlSub"]}
+        assert due in execute_tool("hk_deadline_penalty_eval", args)["severe_weather_note"]
+
+
 def test_pages_dates_computed_past_2100() -> None:
     # 2100-12-05 + 42 days = Sunday 2101-01-16, so NAR1 is due on Monday 17 January 2101.
     # 2100-12-17 + 30 days is the same Sunday. 2100-12-25 is the last Saturday in range.
@@ -745,7 +771,7 @@ def test_page_deadline_calculator_matches_python_for_every_2026_date() -> None:
     """Issue #143: the page labels these receipts tier 3, so compare them with the tool on every start date."""
     node_bin = shutil.which("node")
     if not node_bin:
-        return
+        pytest.skip("JavaScript runtime unavailable")
 
     cases: list[list[str]] = []
     expected: list[dict[str, object]] = []
@@ -767,9 +793,10 @@ def test_page_deadline_calculator_matches_python_for_every_2026_date() -> None:
 
     script_body = (REPO_ROOT / "docs" / "verifier.js").read_text(encoding="utf-8").split("\nlet activeTool =", 1)[0]
     harness = f"{script_body}\nprocess.stdout.write(JSON.stringify({json.dumps(cases)}.map(c => evalDeadlineReceipt(...c))));"
-    proc = subprocess.run([node_bin, "-e", harness], text=True, capture_output=True, check=True, timeout=10)
+    proc = _run_js(node_bin, harness)
     for case, page, tool in zip(cases, json.loads(proc.stdout), expected, strict=True):
-        # The page words its trace in two languages and shows fees with thousands separators.
+        # The page words its trace and weather note in two languages and shows fees with thousands separators.
+        assert (page.pop("severe_weather_note", None) is None) is ("severe_weather_note" not in tool), case
         assert len(page.pop("rollover_trace")) == len(tool["rollover_trace"]), case
         page.pop("fee_hkd", None)
         assert page.pop("tool") == "hk_deadline_penalty_eval"

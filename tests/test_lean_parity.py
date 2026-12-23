@@ -412,10 +412,16 @@ def test_cap622_nar1_deadline_python_vs_lean_differential_parity(monkeypatch: py
     ninety = {(raw + days(k)).isoformat(): "Synthetic" for k in range(90)}
     capped = check("public", d("2026-03-04"), d("2026-07-14"), [], ninety)
     assert (capped["effective_on_time_due_date"], capped["delay_band_index"]) == ("2026-07-14", 0)
+    # A return delivered before its made-up date is rejected with the same message, even where the rollover would fail.
+    early = {"error": "Form NAR1 cannot be delivered before the return date (anchor_date)."}
+    for cat in ("private", "guarantee", "public"):
+        assert check(cat, d("2026-05-02"), d("2026-05-01"), [], gazetted) == early
+        assert check(cat, d("2026-05-02"), d("2026-05-02"), [], gazetted)["delay_band_index"] == 0
     ninety_one = {**ninety, (raw + days(90)).isoformat(): "Synthetic"}
     assert check("public", d("2026-03-04"), d("2026-07-14"), [], ninety_one) == {
         "error": "Deadline rollover exceeded 90 days."
     }
+    assert check("public", d("2026-03-04"), d("2026-03-03"), [], ninety_one) == early
 
     # 3. Seeded random sweep: return dates 1900-2100 (mostly 2024-10 to 2028-03, so pinned and unpinned holiday
     #    years both occur), day-42 targets on weekends and holidays, delivery dates at the 42-day and 3 / 6 / 9-month
@@ -428,7 +434,7 @@ def test_cap622_nar1_deadline_python_vs_lean_differential_parity(monkeypatch: py
         if x.weekday() >= 5 or x.isoformat() in gazetted
     ]
     bands_seen: set[int] = set()
-    errors = 0
+    errors: set[str] = set()
     for _ in range(500):
         cat = rng.choice(("private", "guarantee", "public"))
         pick = rng.random()
@@ -458,12 +464,13 @@ def test_cap622_nar1_deadline_python_vs_lean_differential_parity(monkeypatch: py
             sub = anchor + days(rng.randrange(-20, 420))
         sub = min(max(sub, lo), hi)
         res = check(cat, anchor, sub, weather, holidays)
+        assert (res == early) is (sub < anchor)
         if "error" in res:
-            errors += 1
+            errors.add(res["error"])
         else:
             bands_seen.add(res["delay_band_index"])
     assert bands_seen == {0, 1, 2, 3, 4}
-    assert errors > 0
+    assert errors == {early["error"], "Deadline rollover exceeded 90 days."}
 
     # 4. Invalid dates are rejected on both sides (Python and Lean word the errors differently).
     for anchor_iso, sub_iso in (("2026-02-30", "2026-06-15"), ("2026-05-02", "1899-12-31"), ("2101-01-01", "2026-06-15")):

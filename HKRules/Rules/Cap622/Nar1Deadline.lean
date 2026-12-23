@@ -102,6 +102,16 @@ structure Nar1DeadlineVerdict where
   feeCents : Cents
   deriving Repr, DecidableEq
 
+def nar1EarlyDeliveryMessage : String :=
+  "Form NAR1 cannot be delivered before the return date (anchor_date)."
+
+/--
+  The Companies Registry does not accept a return delivered before its made-up date, so the CLI, like the
+  Python tool, rejects such a delivery before evaluating it. Delivery on the return date itself is accepted.
+-/
+def validateNar1Delivery (anchor sub : YMD) : Except String Unit :=
+  if toDayNum sub < toDayNum anchor then .error nar1EarlyDeliveryMessage else .ok ()
+
 /-- Assemble the verdict from the rollover result (`effDay`, `steps`), all comparisons on day numbers. -/
 def nar1VerdictOf (cat : CompanyCategory) (anchor sub : YMD) (holDays weathDays : List Nat)
     (effDay steps : Nat) : Nar1DeadlineVerdict :=
@@ -659,6 +669,54 @@ theorem nar1_late_band_independent_of_holidays_and_weather
   exact ⟨hB₁.trans hB₂.symm, hF₁.trans hF₂.symm⟩
 
 /--
+  More severe-weather days only help: with a longer severe-weather list (any fuel) the effective due date is
+  the same or later, a delivery that was on time stays on time, and the band and fee do not rise. So only a
+  late result can depend on a warning that the caller left out.
+-/
+theorem nar1_more_severe_weather_never_makes_a_delivery_late
+    (cat : CompanyCategory) (anchor sub : YMD) (holidays severeWeather₁ severeWeather₂ : List YMD)
+    (fuel₁ fuel₂ : Nat) (v₁ v₂ : Nar1DeadlineVerdict)
+    (hWeather : ∀ d ∈ severeWeather₁, d ∈ severeWeather₂)
+    (hEval₁ : evalNar1Deadline? cat anchor sub holidays severeWeather₁ fuel₁ = some v₁)
+    (hEval₂ : evalNar1Deadline? cat anchor sub holidays severeWeather₂ fuel₂ = some v₂) :
+    v₁.rolloverDays ≤ v₂.rolloverDays ∧
+      (v₁.isOnTime = true → v₂.isOnTime = true) ∧
+      v₂.band.rank ≤ v₁.band.rank ∧
+      v₂.feeCents ≤ v₁.feeCents := by
+  obtain ⟨eff₁, steps₁, hRoll₁, rfl⟩ :=
+    (evalNar1Deadline?_eq_some_iff cat anchor sub holidays severeWeather₁ fuel₁ v₁).mp hEval₁
+  obtain ⟨eff₂, steps₂, hRoll₂, rfl⟩ :=
+    (evalNar1Deadline?_eq_some_iff cat anchor sub holidays severeWeather₂ fuel₂ v₂).mp hEval₂
+  obtain ⟨hE₁, -, -, -⟩ := (rollover_some_iff_next_eligible_within_fuel _ _ _ _ _ _).mp hRoll₁
+  obtain ⟨hE₂, -, hFree₂, -⟩ := (rollover_some_iff_next_eligible_within_fuel _ _ _ _ _ _).mp hRoll₂
+  obtain ⟨-, -, hSkipped₁, -⟩ := rollover_first_eligible_day _ _ _ _ _ _ hRoll₁
+  have hLe : eff₁ ≤ eff₂ := by
+    apply Nat.le_of_not_lt
+    intro hLt
+    have hBlocked₁ : nar1BlockedDay holidays severeWeather₁ eff₂ = true := hSkipped₁ eff₂ (by omega) hLt
+    have hBlocked₂ : nar1BlockedDay holidays severeWeather₂ eff₂ = true := by
+      rw [nar1_blocked_day_iff] at hBlocked₁ ⊢
+      rcases hBlocked₁ with h | h | ⟨w, hw, h⟩
+      · exact Or.inl h
+      · exact Or.inr (Or.inl h)
+      · exact Or.inr (Or.inr ⟨w, hWeather w hw, h⟩)
+    have hFree : nar1BlockedDay holidays severeWeather₂ eff₂ = false := hFree₂
+    rw [hBlocked₂] at hFree
+    exact Bool.noConfusion hFree
+  have hRank : ∀ a b c : Nat, (selectDeliveryBand (toDayNum sub) eff₂ a b c).rank ≤
+      (selectDeliveryBand (toDayNum sub) eff₁ a b c).rank := by
+    intro a b c
+    unfold selectDeliveryBand
+    split <;> split <;> first
+      | exact Nat.le_refl _
+      | (simp only [DeliveryBand.rank]; omega)
+  refine ⟨?_, ?_, hRank _ _ _, fee_monotone_in_rank cat _ _ (hRank _ _ _)⟩
+  · show steps₁ ≤ steps₂
+    omega
+  · simp only [nar1VerdictOf, decide_eq_true_iff]
+    omega
+
+/--
   Kernel-checked boundary sweep (#143): return date 2026-08-31 (private company, Christmas and Boxing Day
   2026 in the holiday list). Day 42 is Monday 2026-10-12; the month-end-clamped cutoffs are 2026-11-30,
   2027-02-28 (a Sunday, not rolled) and 2027-05-31. Delivery the day before, on, and the day after each
@@ -712,7 +770,8 @@ private def nar1DeadlineLeanTheorems : List String := [
   Issue #143: the `cap622_nar1` receipt of `hk_deadline_penalty_eval`. The 42-day due date, the Saturday
   non-extension rule, the Sunday / holiday / severe-weather rollover (at most 90 days, `MAX_ROLLOVER_DAYS`),
   the unrolled 3 / 6 / 9-month bands and the Cap. 622K fee all come from `evalNar1Deadline?`. Python alone
-  adds `rollover_trace` (it names the 1823 holidays), `fact_provenance` and the holiday-coverage guard.
+  adds `rollover_trace` (it names the 1823 holidays), `fact_provenance`, the holiday-coverage guard and
+  `severe_weather_note`, which says that a late result with no severe-weather list assumes no warning.
 -/
 private def evalNar1DeadlineCli (catStr anchorStr subStr holCsv weatherCsv : String) : Except String String := do
   let cat ←
@@ -724,6 +783,7 @@ private def evalNar1DeadlineCli (catStr anchorStr subStr holCsv weatherCsv : Str
   let sub ← parseIsoStrict "submission_date" subStr
   let hols ← parseIsoCsv "holidays_csv" holCsv
   let weath ← parseIsoCsv "weather_csv" weatherCsv
+  validateNar1Delivery anchor sub
   match evalNar1Deadline? cat anchor sub hols weath with
   | some v =>
     .ok (jObj [

@@ -167,3 +167,34 @@ def test_nar1_band_and_fee_monotone_in_delivery_date(anchor: str, category: str)
         assert band >= prev_band and fee >= prev_fee, submission
         prev_band, prev_fee = band, fee
     assert prev_band == 4
+
+
+@pytest.mark.parametrize("category", ("private", "guarantee", "public"))
+def test_nar1_cannot_be_delivered_before_the_return_date(category: str) -> None:
+    # https://www.cr.gov.hk/en/forms/filing.htm: a return is not accepted before its made-up date.
+    for submission in ("2026-05-01", "2025-05-02", "1900-01-01"):
+        with pytest.raises(ValueError, match="before the return date"):
+            _nar1("2026-05-02", submission, category)
+    for submission in ("2026-05-02", "2026-05-03"):
+        assert _nar1("2026-05-02", submission, category)["delay_band_index"] == 0
+    # The check is about the made-up date of a return. It does not apply to stamping.
+    stamping = {"regime": "cap117_stamping_30d", "anchor_date": "2026-05-02", "submission_date": "2026-05-01"}
+    assert execute_tool("hk_deadline_penalty_eval", stamping)["is_on_time"] is True
+
+
+@pytest.mark.parametrize(
+    ("regime", "due", "late"),
+    [("cap622_nar1", "2026-06-13", "2026-06-15"), ("cap117_stamping_30d", "2026-06-01", "2026-06-02")],
+)
+def test_late_result_says_that_weather_was_not_checked(regime: str, due: str, late: str) -> None:
+    base = {"regime": regime, "anchor_date": "2026-05-02"}
+    res = execute_tool("hk_deadline_penalty_eval", {**base, "submission_date": late})
+    assert res["is_on_time"] is False and due in res["severe_weather_note"]
+    # The figures and tier are those for the inputs given. The caller can confirm there was no warning.
+    checked = execute_tool("hk_deadline_penalty_eval", {**base, "submission_date": late, "severe_weather_dates": []})
+    assert res == {**checked, "severe_weather_note": res["severe_weather_note"]}
+    # A warning on the due date makes the same delivery on time (Cap. 1 s.71(1)(b)).
+    warned = execute_tool("hk_deadline_penalty_eval", {**base, "submission_date": late, "severe_weather_dates": [due]})
+    assert warned["is_on_time"] is True and "severe_weather_note" not in warned
+    # A warning cannot make an on-time delivery late, so there is nothing to add.
+    assert "severe_weather_note" not in execute_tool("hk_deadline_penalty_eval", {**base, "submission_date": due})
