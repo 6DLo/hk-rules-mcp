@@ -24,7 +24,6 @@ STATUTORY_CUTOFFS = {"fdh_minimum_allowable_wage_5220": "2026-10-03"}
 
 MAX_CENTS = 10**9
 LAST_DATE = "2099-12-31"
-OFFSET_ABOLISHED = date(2025, 5, 1)
 MODES = ("contract_check", "end_of_contract", "agency_fee")
 
 # Reason: how Cap. 57 treats it. "dismissed" also covers a fixed term that is not renewed (ss. 31D(1)(b) and 31T(1)(b)) and a
@@ -76,6 +75,11 @@ _FIELDS: dict[str, dict[str, Any]] = {
             "description": f"Required for {' and '.join(ASK_REDUNDANCY)}, and only for them. The household no longer "
                            "needs, or needs fewer, helpers (s. 31B(2) and (3)).",
         },
+        "aged_65_or_certified_unfit": {
+            "type": "boolean",
+            "description": "Required for renewal_offer_unreasonably_refused, and only for it. When the contract ran out, the helper "
+                           "was at least 65 or certified permanently unfit for the work (ss. 10(aa) and 31S(6)).",
+        },
         "employed_since": {
             **_DAY,
             "description": "Start of unbroken employment with this employer, counting earlier contracts and the home leave "
@@ -86,11 +90,6 @@ _FIELDS: dict[str, dict[str, Any]] = {
             **_CENTS,
             "description": "Wages for the last full month before the end. Add a food allowance paid in cash, but not the value "
                            "of food provided (Cap. 57 s. 2).",
-        },
-        "april_2025_wages_cents": {
-            **_CENTS,
-            "description": "Required if employment began before 2025-05-01 and ended on or after it, and only then. Wages "
-                           "for the last full month before 2025-05-01, on the same basis.",
         },
         "average_monthly_wages_cents": {
             **_CENTS,
@@ -118,8 +117,8 @@ _FIELDS: dict[str, dict[str, Any]] = {
     },
 }
 _OPTIONAL = {
-    "food_allowance_cents", "immigration_received_date", "redundancy", "april_2025_wages_cents", "average_monthly_wages_cents",
-    "notice_given_date", "travel_days",
+    "food_allowance_cents", "immigration_received_date", "redundancy", "aged_65_or_certified_unfit",
+    "average_monthly_wages_cents", "notice_given_date", "travel_days",
 }
 _REQUIRED = {mode: [key for key in fields if key not in _OPTIONAL] for mode, fields in _FIELDS.items()}
 
@@ -248,8 +247,10 @@ def _end_of_contract(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[
         raise ValueError("employed_since must be on or after 1970-01-01.")
     _exactly_if(args, "redundancy", reason in ASK_REDUNDANCY, f"reason is {' or '.join(ASK_REDUNDANCY)}")
     redundancy = req_bool(args, "redundancy", default=False)
-    spans = since < OFFSET_ABOLISHED <= last_day
-    _exactly_if(args, "april_2025_wages_cents", spans, "employment began before 2025-05-01 and ended on or after it")
+    _exactly_if(args, "aged_65_or_certified_unfit", reason == "renewal_offer_unreasonably_refused",
+                "reason is renewal_offer_unreasonably_refused")
+    # s. 31S(6): refusing the offer does not take away long service pay that is due without a dismissal.
+    own_right = rule["payment"] == "own_right" or req_bool(args, "aged_65_or_certified_unfit", default=False)
     _exactly_if(args, "travel_days", reason != "helper_died", "the helper did not die")
     wages = req_int(args, "last_month_wages_cents", max_val=MAX_CENTS)
     average = req_int(args, "average_monthly_wages_cents", default=wages, max_val=MAX_CENTS)
@@ -269,17 +270,14 @@ def _end_of_contract(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[
     elif rule["notice"]:
         in_lieu = average
 
-    # Severance or long service payment. The amount comes from the engine behind hk_severance_lsp_eval.
+    # Severance or long service payment: two thirds of the last month's wages for every year (ss. 31G(1)(a) and 31V(1)(a)). The
+    # split at 1 May 2025 is not for helpers: Sch. 11 needs MPF or occupational retirement contributions (s. 31ZEA(2)(c)).
     payment, amount = "none", 0
-    if rule["payment"]:
-        receipt = engine.eval_severance_lsp(
-            payment_type="sp" if redundancy else "lsp", commencement_date=since.isoformat(),
-            termination_date=last_day.isoformat(), termination_monthly_wage_cents=wages,
-            pre_transition_monthly_wage_cents=req_int(args, "april_2025_wages_cents", max_val=MAX_CENTS) if spans else None,
-        )
-        if receipt["qualifying_service_met"]:
+    if rule["payment"] or own_right:
+        years, more_days, year_length = engine._split_service_years_days(since, last_day + timedelta(days=1))
+        if years >= (2 if redundancy else 5):
             payment = "severance_payment" if redundancy else "long_service_payment"
-            amount = receipt["net_employer_cash_payable_cents"]
+            amount = min(engine._tranche_sp_lsp_cents(wages, years, more_days, year_length), engine.SP_LSP_MAX_TOTAL_CENTS)
         elif reason == "helper_certified_permanently_unfit":
             raise ValueError("s. 10(aa) needs 5 years of service. Use ended_by_helper.")
 
@@ -314,8 +312,13 @@ def _end_of_contract(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[
         "notice_note": "Annual leave and maternity leave do not count towards notice (s. 6(2A) and (2B)). An employer may not "
                        "give notice during paid sick leave or after notice of pregnancy. A helper who leaves before the "
                        "employer's notice ends, without consent or payment, loses the Cap. 57 payment (ss. 31C(5) and 31S(2)).",
-        "payment_note": "Severance pay needs redundancy and 24 months of service. Long service pay needs 5 years. Nothing is set "
-                        "off, as no employer MPF contributions are due for a helper.",
+        "payment_note": "Severance pay needs redundancy and 24 months of service. Long service pay needs 5 years. Both use the last "
+                        "month's wages for all the years, before and after 1 May 2025. (If the employer pays into an occupational "
+                        "retirement scheme for the helper, use hk_severance_lsp_eval: s. 31ZEA(2).) The helper may choose the "
+                        "average of the last 12 months instead (ss. 31G(2) and 31V(1A)). A gratuity for length of service under "
+                        "the contract would be taken off (ss. 31I and 31Y)." + (
+                            " After a death, the family has 30 days from the next day to apply, unless the Commissioner for Labour "
+                            "allows longer (s. 31RA(2))." if died else ""),
     }, [], None
 
 

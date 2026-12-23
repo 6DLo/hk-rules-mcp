@@ -178,7 +178,7 @@
     {
       "id": "fdh_synth_10_five_years_not_renewed",
       "source_type": "clean_room_synthetic",
-      "summary": "Not renewed after exactly 5 years: HK$12,710.92 for service before May 2025 and HK$3,609.21 after.",
+      "summary": "Not renewed after exactly 5 years: two thirds of HK$4,990 for each year, before and after May 2025.",
       "tool": "hk_fdh_contract_eval",
       "input": {
         "mode": "end_of_contract",
@@ -187,12 +187,11 @@
         "employed_since": "2021-06-01",
         "last_day": "2026-05-31",
         "last_month_wages_cents": 499000,
-        "travel_days": 1,
-        "april_2025_wages_cents": 487000
+        "travel_days": 1
       },
       "expect": {
         "cap57_payment": "long_service_payment",
-        "cap57_payment_cents": 1632013,
+        "cap57_payment_cents": 1663333,
         "mpf_offset_cents": 0,
         "notify_immigration_by": null
       }
@@ -250,6 +249,45 @@
         "maximum_commission_cents": 52200,
         "excess_cents": 7800,
         "within_limit": false
+      }
+    },
+    {
+      "id": "fdh_synth_14_ten_years_across_may_2025",
+      "source_type": "clean_room_synthetic",
+      "summary": "Ten years up to September 2026: two thirds of the last HK$5,220 for all ten, as helpers have no MPF contributions.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "end_of_contract",
+        "reason": "expired_not_renewed",
+        "redundancy": false,
+        "employed_since": "2016-10-01",
+        "last_day": "2026-09-30",
+        "last_month_wages_cents": 522000,
+        "travel_days": 1
+      },
+      "expect": {
+        "cap57_payment": "long_service_payment",
+        "cap57_payment_cents": 3480000
+      }
+    },
+    {
+      "id": "fdh_synth_15_refused_renewal_at_65",
+      "source_type": "clean_room_synthetic",
+      "summary": "A helper aged 65 refuses a renewal after ten years and still gets long service payment.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "end_of_contract",
+        "reason": "renewal_offer_unreasonably_refused",
+        "employed_since": "2016-10-01",
+        "last_day": "2026-09-30",
+        "last_month_wages_cents": 522000,
+        "travel_days": 1,
+        "aged_65_or_certified_unfit": true
+      },
+      "expect": {
+        "cap57_payment": "long_service_payment",
+        "cap57_payment_cents": 3480000,
+        "pay_instead_of_notice_cents": 0
       }
     }
   ]

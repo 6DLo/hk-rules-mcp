@@ -192,16 +192,18 @@ def test_pay_instead_of_notice() -> None:
 
 NO_NOTICE = ("expired_not_renewed", "renewal_offer_unreasonably_refused", "dismissed_for_serious_misconduct",
              "helper_left_over_employer_conduct", "helper_certified_permanently_unfit", "helper_died")
-FIVE = dict(END, employed_since="2021-06-01", last_day="2026-05-31", april_2025_wages_cents=487_000,
-            last_month_wages_cents=499_000)
-# 3 years and 334 days up to 30 April 2025, then 1 year and 31 days.
-FIVE_PAY = [Fraction(487_000 * 2, 3) * (3 + Fraction(334, 365)), Fraction(499_000 * 2, 3) * (1 + Fraction(31, 365))]
+FIVE = dict(END, employed_since="2021-06-01", last_day="2026-05-31", last_month_wages_cents=499_000)
+# ss. 31G(1)(a) and 31V(1)(a): two thirds of HK$4,990 for each of the 5 years.
+FIVE_PAY = 1_663_333
+REFUSED = "renewal_offer_unreasonably_refused"
 
 
 def end(base: dict, reason: str, redundancy: bool | None = None, **changes) -> dict:
     drop = ("" if redundancy is not None else "redundancy") + (" travel_days" if reason == "helper_died" else "")
     more = {} if redundancy is None else {"redundancy": redundancy}
-    return run(base, drop=drop, reason=reason, **more, **changes)
+    if reason == REFUSED:
+        more["aged_65_or_certified_unfit"] = False
+    return run(base, drop=drop, reason=reason, **{**more, **changes})
 
 
 @pytest.mark.parametrize(("reason", "redundancy", "payment"), [
@@ -214,7 +216,7 @@ def end(base: dict, reason: str, redundancy: bool | None = None, **changes) -> d
 ])
 def test_five_years_of_service(reason, redundancy, payment) -> None:
     r = end(FIVE, reason, redundancy)
-    amount = round(FIVE_PAY[0]) + round(FIVE_PAY[1]) if payment != "none" else 0
+    amount = FIVE_PAY if payment != "none" else 0
     assert (r["cap57_payment"], r["cap57_payment_cents"], r["mpf_offset_cents"]) == (payment, amount, 0)
     # One day short of 5 years leaves only severance pay.
     if reason == "helper_certified_permanently_unfit":
@@ -227,7 +229,7 @@ def test_five_years_of_service(reason, redundancy, payment) -> None:
 def test_the_average_is_only_for_notice() -> None:
     r = end(FIVE, "ended_by_employer", False, average_monthly_wages_cents=400_000)
     assert r["pay_instead_of_notice_cents"] == 400_000
-    assert r["cap57_payment_cents"] == round(FIVE_PAY[0]) + round(FIVE_PAY[1])
+    assert r["cap57_payment_cents"] == FIVE_PAY
 
 
 def test_severance_needs_24_months() -> None:
@@ -238,33 +240,70 @@ def test_severance_needs_24_months() -> None:
     assert run(base, last_day="2027-05-31", redundancy=False)["cap57_payment"] == "none"
 
 
-def test_same_amount_as_the_severance_tool() -> None:
+def test_refusing_a_renewal_at_65_or_when_unfit() -> None:
+    # s. 31S(6): the end of the contract then counts as the helper ending it under s. 31R(1)(a)(ii) or (b).
+    r = end(FIVE, REFUSED, aged_65_or_certified_unfit=True)
+    assert (r["cap57_payment"], r["cap57_payment_cents"], r["pay_instead_of_notice_cents"]) == (
+        "long_service_payment", FIVE_PAY, 0)
+    assert end(FIVE, REFUSED, aged_65_or_certified_unfit=True, last_day="2026-05-30")["cap57_payment"] == "none"
+
+
+def test_no_split_at_may_2025() -> None:
+    """s. 31ZEA(2)(c): the two portions in Sch. 11 need MPF or occupational retirement contributions, and helpers have none."""
+    ten = dict(END, reason="expired_not_renewed", employed_since="2016-10-01", last_day="2026-09-30")
+    for redundancy in (False, True):
+        assert run(ten, redundancy=redundancy)["cap57_payment_cents"] == 3_480_000
+        assert run(ten, redundancy=redundancy, last_month_wages_cents=600_000)["cap57_payment_cents"] == 4_000_000
+    # The general tool is for employees with MPF. It uses the wages of April 2025 for the first part.
+    general = execute_tool("hk_severance_lsp_eval", dict(
+        payment_type="lsp", commencement_date="2016-10-01", termination_date="2026-09-30", termination_monthly_wage_cents=600_000,
+        pre_transition_monthly_wage_cents=463_000))
+    assert general["total_sp_lsp_cents"] == 3_216_285
+    assert "s. 31ZEA(2)" in run(ten)["payment_note"]
+
+
+def test_payment_against_a_separate_calculation() -> None:
+    def birthday(day: date, years: int) -> date:
+        try:
+            return day.replace(year=day.year + years)
+        except ValueError:
+            return date(day.year + years, 2, 28)
+
     rng = random.Random(172)
-    paid = 0
-    for _ in range(300):
+    paid = spanning = 0
+    for _ in range(600):
         since = date(2010, 1, 1) + timedelta(days=rng.randrange(5_500))
-        last = since + timedelta(days=rng.randrange(1, 5_500))
-        now, then = rng.randrange(400_000, 700_000), rng.randrange(400_000, 700_000)
-        spans = since < date(2025, 5, 1) <= last
-        r = execute_tool(TOOL, dict(
-            mode="end_of_contract", reason="expired_not_renewed", redundancy=rng.random() < 0.5, travel_days=1,
-            employed_since=since.isoformat(), last_day=last.isoformat(), last_month_wages_cents=now,
-            **({"april_2025_wages_cents": then} if spans else {})))
-        if r["cap57_payment"] == "none":
+        after = since + timedelta(days=rng.randrange(1, 5_500))  # The day after the last day.
+        wages, redundancy = rng.choice((rng.randrange(400_000, 700_000), rng.randrange(2_249_990, 2_250_010))), rng.random() < 0.5
+        years = 0
+        while birthday(since, years + 1) <= after:
+            years += 1
+        this, following = birthday(since, years), birthday(since, years + 1)
+        due = Fraction(2, 3) * min(wages, 2_250_000) * (years + Fraction((after - this).days, (following - this).days))
+        r = run(END, reason="expired_not_renewed", redundancy=redundancy, employed_since=since.isoformat(),
+                last_day=(after - timedelta(days=1)).isoformat(), last_month_wages_cents=wages)
+        if years < (2 if redundancy else 5):
+            assert (r["cap57_payment"], r["cap57_payment_cents"]) == ("none", 0)
             continue
         paid += 1
-        other = execute_tool("hk_severance_lsp_eval", dict(
-            payment_type="sp" if r["cap57_payment"] == "severance_payment" else "lsp", commencement_date=since.isoformat(),
-            termination_date=last.isoformat(), termination_monthly_wage_cents=now,
-            **({"pre_transition_monthly_wage_cents": then} if spans else {})))
-        assert other["qualifying_service_met"] and other["total_sp_lsp_cents"] == r["cap57_payment_cents"]
-    assert paid > 150
+        spanning += since < date(2025, 5, 1) < after
+        assert r["cap57_payment"] == ("severance_payment" if redundancy else "long_service_payment")
+        assert abs(r["cap57_payment_cents"] - due) <= Fraction(1, 2)
+    assert paid > 300 and spanning > 100
+    # Table A in the Seventh Schedule: HK$390,000 at most.
+    top = run(END, reason="expired_not_renewed", employed_since="1990-01-01", last_month_wages_cents=2_250_000)
+    assert top["cap57_payment_cents"] == 39_000_000
 
 
 def test_which_fields_go_with_which_reason() -> None:
     for reason in NO_NOTICE:
         base = dict(FIVE, reason=reason)
         drop = ("" if reason == "expired_not_renewed" else "redundancy ") + ("travel_days" if reason == "helper_died" else "")
+        if reason == REFUSED:
+            refuse(base, "Supply aged_65_or_certified_unfit exactly", drop=drop)
+            base["aged_65_or_certified_unfit"] = False
+        else:
+            refuse(base, "Supply aged_65_or_certified_unfit exactly", drop=drop, aged_65_or_certified_unfit=False)
         r = run(base, drop=drop)
         assert (r["notice_required_from"], r["pay_instead_of_notice_cents"]) == (None, 0)
         refuse(base, "does not apply", drop=drop, notice_given_date="2026-05-01")
@@ -273,14 +312,6 @@ def test_which_fields_go_with_which_reason() -> None:
     refuse(END, "Supply redundancy exactly", drop="redundancy")
     refuse(END, "Supply travel_days exactly", drop="travel_days")
     refuse(dict(FIVE, reason="helper_died"), "Supply travel_days exactly", drop="redundancy")
-    # Wages before 1 May 2025 are asked for exactly if employment spans that date.
-    refuse(FIVE, "april_2025_wages_cents exactly", drop="april_2025_wages_cents")
-    refuse(END, "april_2025_wages_cents exactly", april_2025_wages_cents=1)
-    refuse(FIVE, "april_2025_wages_cents exactly", last_day="2025-04-30")
-    refuse(END, "april_2025_wages_cents exactly", employed_since="2025-04-30")
-    run(FIVE, drop="april_2025_wages_cents", last_day="2025-04-30")
-    run(FIVE, last_day="2025-05-01")
-    run(END, employed_since="2025-05-01")
     run(END, employed_since="2026-06-30")
     refuse(END, "after last_day", employed_since="2026-07-01")
 
@@ -298,6 +329,7 @@ def test_journey_home_and_immigration() -> None:
     died = end(END, "helper_died")
     assert (died["return_passage_due"], died["travel_allowance_cents"], died["helper_may_stay_until"]) == (False, 0, None)
     assert "clause 14" in died["other_items_note"] and "clause 14" not in early["other_items_note"]
+    assert "s. 31RA(2)" in died["payment_note"] and "s. 31RA(2)" not in early["payment_note"]
 
 
 # --- Agency commission -----------------------------------------------------------------------------
@@ -362,15 +394,18 @@ def test_http_422(client) -> None:
     for base, key, low, top in (
         (CONTRACT, "contract_wages_cents", 0, 10**9), ({**CONTRACT, "food_provided": False}, "food_allowance_cents", 0, 10**9),
         (END, "last_month_wages_cents", 0, 10**9), (END, "average_monthly_wages_cents", 0, 10**9),
-        (FIVE, "april_2025_wages_cents", 0, 10**9), (END, "travel_days", 1, 30), (FEE, "first_month_wages_cents", 0, 10**9),
+        (END, "travel_days", 1, 30), (FEE, "first_month_wages_cents", 0, 10**9),
         (FEE, "charged_to_helper_cents", 0, 10**9),
     ):
         for bad in (True, low - 1, 1.0, "1", top + 1, None):
             reject({**base, key: bad})
         for good in (low, top):
             assert client.post(f"/v1/eval/{TOOL}", json={**base, key: good}).status_code == 200
-    for base, key in ((CONTRACT, "food_provided"), (CONTRACT, "lives_in_free_of_charge"), (END, "redundancy")):
+    refused = {**{k: v for k, v in END.items() if k != "redundancy"}, "reason": REFUSED, "aged_65_or_certified_unfit": True}
+    assert client.post(f"/v1/eval/{TOOL}", json=refused).status_code == 200
+    for base, key in ((CONTRACT, "food_provided"), (CONTRACT, "lives_in_free_of_charge"), (END, "redundancy"),
+                      (refused, "aged_65_or_certified_unfit")):
         for bad in (0, 1, "true"):
             reject({**base, key: bad})
     reject({**END, "reason": "other"})
-    reject({**END, "employed_since": "1969-12-31", "april_2025_wages_cents": 1})
+    reject({**END, "employed_since": "1969-12-31"})
