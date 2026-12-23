@@ -715,7 +715,7 @@ TOOLS: list[dict[str, Any]] = [
             "Deterministic Hong Kong Cap. 57 Severance Payment (SP) & Long Service Payment (LSP) calculator "
             "for monthly-rated employees (2/3 of last full month's wages or 12-month average per year, pro-rated "
             "by the length of the incomplete service year, 365 or 366 days) implementing the 1 May 2025 MPF offsetting abolition "
-            "two-tranche regime, or one formula for employees without MPF or ORSO contributions (s.31ZEA). Enforces the HK$22,500 monthly wage cap, HK$390,000 aggregate cap with excess "
+            "two-tranche regime, or one formula for employees who never had MPF or ORSO contributions (s.31ZEA). Enforces the HK$22,500 monthly wage cap, HK$390,000 aggregate cap with excess "
             "deducted from the post-transition portion, qualifying service checks (SP >= 2y, LSP >= 5y), and "
             "strict ERMC (pre-transition only) vs ERVC/gratuity offset isolation."
         ),
@@ -782,10 +782,11 @@ TOOLS: list[dict[str, Any]] = [
                 "scheme_contributions_payable": {
                     "type": "boolean",
                     "description": (
-                        "Whether the employer has to contribute to an MPF or occupational retirement scheme for this employee "
-                        "(Cap. 57 s.31ZEA). Matters only if service straddles 2025-05-01. false, for example, for domestic helpers "
-                        "and employees under 18 or aged 65 or over without such a scheme: the last wages then apply to the whole "
-                        "service, and pre_transition_monthly_wage_cents is omitted. If omitted, contributions are assumed."
+                        "Whether the employer had to contribute to an MPF or occupational retirement scheme at any time in this "
+                        "employment (Cap. 57 s.31ZEA). Matters only if service straddles 2025-05-01. true for someone who turned 65 "
+                        "or 18 during it. false only if never: for example a domestic helper, or someone already 65 when it began "
+                        "or still under 18 when it ended, without such a scheme. The last wages then apply to the whole service: "
+                        "omit pre_transition_monthly_wage_cents and employer_mandatory_mpf_cents. If omitted, true is assumed."
                     ),
                 },
             },

@@ -1,7 +1,8 @@
-"""`hk_severance_lsp_eval` for employees without MPF or ORSO contributions (Cap. 57 s.31ZEA, issue #271).
+"""`hk_severance_lsp_eval` for employees who never had MPF or ORSO contributions (Cap. 57 s.31ZEA, issue #271).
 
 Schedule 11 splits the calculation at 1 May 2025 only if the employer has to contribute to such a scheme. For anyone else
-ss.31G(1) and 31V(1) use the last wages for the whole service. Expected amounts are worked out separately here.
+ss.31G(1) and 31V(1) use the last wages for the whole service. The Labour Department (abolition FAQ, Q14) counts as anyone
+else only those without contributions throughout the employment. Expected amounts are worked out separately here.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, TOOLS, app, execute_tool
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_severance_lsp_eval"
@@ -54,7 +55,7 @@ def expected(wages: int, years: int, days: int, length: int) -> int:
 
 def test_vectors() -> None:
     vectors = json.loads((ROOT / "vectors/suites/cap57_sp_lsp_no_scheme.json").read_text())["vectors"]
-    assert len(vectors) == 3
+    assert len(vectors) == 4
     for v in vectors:
         r = execute_tool(v["tool"], v["input"])
         assert {k: r[k] for k in v["expect"]} == v["expect"], v["id"]
@@ -65,7 +66,7 @@ def test_the_last_wages_apply_to_the_whole_service() -> None:
     assert (r["total_sp_lsp_cents"], r["service_years"], r["service_days"]) == (3_480_000, 10, 0)
     assert r["verification_tier"] == "tier2_boundary_swept" and r["lean_theorems"] == []
     assert "two-part" in r["verification_scope_note"] and "31ZEA" in r["regime_applied"]
-    assert not SPLIT_KEYS & r.keys() and "scheme_contributions_note" not in r
+    assert not SPLIT_KEYS & r.keys()
     # The two-part result for the same person was too low.
     split = run(scheme_contributions_payable=True, pre_transition_monthly_wage_cents=499_000)
     assert split["total_sp_lsp_cents"] == 3_348_427 and split["verification_tier"] == "tier3_lean4_proved"
@@ -111,11 +112,23 @@ def test_ceiling_and_offsets() -> None:
         r = run(employer_voluntary_mpf_or_gratuity_cents=gratuity)
         assert (r["net_employer_cash_payable_cents"], r["ervc_offset_cents"]) == (net, min(gratuity, 3_480_000))
         assert r["verification_tier"] == "tier2_boundary_swept"
-    # Mandatory benefits, for example from before the employee turned 65, do not.
-    r = run(employer_mandatory_mpf_cents=1)
-    assert (r["ermc_offset_cents"], r["ermc_retained_by_employee_cents"], r["total_sp_lsp_cents"]) == (0, 1, 3_480_000)
-    assert r["verification_tier"] == "tier1_official_vectors" and "age 65" in r["verification_scope_note"]
-    assert "stale_weight_warning" not in r
+
+
+def test_contributions_that_stopped_at_65_still_count() -> None:
+    # Hired at 59 and over 65 at the end. Two parts, and the mandatory benefits come off the first.
+    person = dict(commencement_date="2016-05-01", termination_date="2027-04-30", termination_monthly_wage_cents=1_800_000)
+    r = run(**person, pre_transition_monthly_wage_cents=1_500_000, employer_mandatory_mpf_cents=4_000_000,
+            scheme_contributions_payable=True)
+    assert (r["total_sp_lsp_cents"], r["net_employer_cash_payable_cents"]) == (11_400_000, 7_400_000)
+    # Mandatory benefits show that contributions were payable, so false is wrong.
+    assert run(**person, employer_mandatory_mpf_cents=0) == run(**person)
+    with pytest.raises(ValueError, match="employer_mandatory_mpf_cents must be 0"):
+        run(**person, employer_mandatory_mpf_cents=1)
+    # Without them, only the note and the description of the input can say so.
+    assert "turned 65" in run(**person)["scheme_contributions_note"]
+    tool = next(t for t in TOOLS if t["name"] == TOOL)
+    description = tool["inputSchema"]["properties"]["scheme_contributions_payable"]["description"]
+    assert "true for someone who turned 65" in description and "already 65 when it began" in description
 
 
 def test_wages_before_may_2025_are_not_needed() -> None:
@@ -129,7 +142,7 @@ def test_wages_before_may_2025_are_not_needed() -> None:
 def test_the_option_changes_nothing_else() -> None:
     wages = dict(pre_transition_monthly_wage_cents=499_000)
     assumed, stated = run(scheme_contributions_payable=..., **wages), run(scheme_contributions_payable=True, **wages)
-    assert "s.31ZEA" in assumed.pop("scheme_contributions_note") and assumed == stated
+    assert "never so in this employment" in assumed.pop("scheme_contributions_note") and assumed == stated
     assert assumed["verification_tier"] == "tier3_lean4_proved"
     assert run(scheme_contributions_payable=None, **wages)["scheme_contributions_note"]
     # Service that does not straddle 1 May 2025 has only one part anyway.
@@ -153,6 +166,7 @@ def test_http() -> None:
             for bad in (0, 1, "false", "no", [], {}):
                 r = client.post(f"/v1/eval/{TOOL}", json={**HELPER, "scheme_contributions_payable": bad})
                 assert r.status_code == 422, (bad, r.text)
+            assert client.post(f"/v1/eval/{TOOL}", json={**HELPER, "employer_mandatory_mpf_cents": 1}).status_code == 422
     finally:
         RATE_LIMITER.configure(limit_rpm=None)
         TELEMETRY.reset()
