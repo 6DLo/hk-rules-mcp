@@ -13,24 +13,40 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from hk_rules_mcp.rules.cap57_eoy_deductions_wages import OTHER_HEADS, TOOLS
+from hk_rules_mcp.rules.cap57_eoy_deductions_wages import TOOLS
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_cap57_eoy_deductions_eval"
 NAME = "cap57_eoy_deductions_wages.json"
 EOY = dict(mode="end_of_year_payment", payment_period_start="2026-01-01", payment_period_end="2026-12-31",
-           employment_start_date="2026-03-01", has_continuous_contract=True, discretion_term="none",
-           full_month_wages_cents=3_650_000)
+           employment_start_date="2026-03-01", has_continuous_contract=True, annual_payment_agreed=True,
+           discretion_term="none", full_month_wages_cents=3_650_000)
+WHOLE = dict(employment_start_date="2020-01-01")
 WAGES = dict(mode="wage_deductions", wages_payable_cents=2_000_000)
 LATE = dict(mode="late_wages", wages_basis="wage_period_end", due_date="2026-01-31", as_of_date="2026-02-28")
+# Each head in s. 32(2)(c), (d) and (f)-(i). Listed here so that a head dropped from the tool is noticed.
+HEADS = ("meals_cents", "accommodation_cents", "loan_cents", "scheme_contributions_cents", "paternity_pay_cents",
+         "statutory_deductions_cents", "commissioner_approved_cents")
+TERMINATIONS = ("employer", "employee", "employee_s10", "employee_s10a", "employer_summary_s9")
+# General holidays for 2026 as gazetted, other than Sundays.
+HOLIDAYS_2026 = {"01-01", "02-17", "02-18", "02-19", "04-03", "04-04", "04-06", "04-07", "05-01", "05-25", "06-19", "07-01",
+                 "09-26", "10-01", "10-19", "12-25", "12-26"}
 
 
 def run(base: dict, tier: str = "tier2_boundary_swept", **changes) -> dict:
     case = {k: v for k, v in {**base, **changes}.items() if v is not None}
     r = execute_tool(TOOL, case)
     assert r["verification_tier"] == tier, (case, r)
-    assert ("verification_scope_note" in r) is (tier == "tier1_official_vectors")
+    assert ("verification_scope_note" in r or "stale_weight_warning" in r) is (tier == "tier1_official_vectors")
     return r
+
+
+def moved_on(day: date, closed: frozenset[str] = frozenset()) -> date:
+    """The first day from `day` on, in 2026 or early January 2027, that is not a Sunday, a holiday or in `closed`."""
+    while day.isoweekday() == 7 or (day.year == 2026 and day.isoformat()[5:] in HOLIDAYS_2026) or day.isoformat() in closed \
+            or day == date(2027, 1, 1):
+        day += timedelta(days=1)
+    return day
 
 
 def refuse(base: dict, match: str, **changes) -> None:
@@ -43,7 +59,7 @@ def test_pin_and_vectors() -> None:
     pin = json.loads((ROOT / "facts/pins" / NAME).read_text())
     assert (pin["sha256"], pin["bytes"]) == (hashlib.sha256(data).hexdigest(), len(data))
     vectors = json.loads((ROOT / "vectors/suites" / NAME).read_text())["vectors"]
-    assert len(vectors) >= 10
+    assert len(vectors) >= 15
     for v in vectors:
         assert v["tool"] == TOOL and v["source_type"] == "clean_room_synthetic"
         r = execute_tool(TOOL, v["input"])
@@ -76,8 +92,9 @@ def test_probation_before_the_payment_period_takes_nothing_from_it() -> None:
     r = run(EOY, **period, employment_start_date="2026-01-15", probation_end_date="2026-04-14")
     assert r["result"] == "full" and "three_month_gate_met" not in r
     for end, met in (("2026-07-13", False), ("2026-07-14", True)):
-        r = run(EOY, **period, employment_start_date="2026-01-15", probation_end_date="2026-06-30",
-                employment_end_date=end, termination="employer")
+        # Tier 1 once met: leaving out April to June instead would need service to 30 September.
+        r = run(EOY, "tier1_official_vectors" if met else "tier2_boundary_swept", **period, employment_start_date="2026-01-15",
+                probation_end_date="2026-06-30", employment_end_date=end, termination="employer")
         assert r["qualifying_service_from"] == "2026-04-15" and r["three_month_gate_met"] is met
 
 
@@ -95,7 +112,7 @@ def test_how_the_contract_ended(kind, paid) -> None:
 
 
 def test_amounts() -> None:
-    whole = dict(employment_start_date="2020-01-01")
+    whole = WHOLE
     assert run(EOY, **whole)["end_of_year_payment_cents"] == 3_650_000
     r = run(EOY, **whole, contract_amount_cents=5_000_000)
     assert (r["end_of_year_payment_cents"], r["payment_basis"]) == (5_000_000, "contract_amount")
@@ -112,37 +129,125 @@ def test_amounts() -> None:
 def test_monthly_average_follows_the_concise_guide() -> None:
     # Appendix 1, Example 4: HK$600,000 less HK$1,500 over 350/365 x 12 months. The guide rounds that to 11.5 months and
     # prints HK$52,043; without that step it is HK$52,012.50.
-    wages = dict(full_month_wages_cents=None, employment_start_date="2020-01-01", reference_wages_cents=60_000_000,
-                 reference_days=365, disregarded_days=15, disregarded_wages_cents=150_000)
+    wages = dict(full_month_wages_cents=None, **WHOLE, reference_wages_cents=60_000_000, reference_period_start="2025-12-01",
+                 reference_period_end="2026-11-30", disregarded_days=15, disregarded_wages_cents=150_000)
     assert run(EOY, **wages)["full_month_wages_cents"] == int(Fraction(59_850_000) / (Fraction(350, 365) * 12)) == 5_201_250
     assert run(EOY, **wages | dict(disregarded_days=None, disregarded_wages_cents=None))["full_month_wages_cents"] == 5_000_000
-    # Rounded once, at the end: 6 months of HK$100,000.01 for 306 of 365 days.
-    r = run(EOY, full_month_wages_cents=None, reference_wages_cents=10_000_001, reference_months=6, reference_days=184)
-    assert r["end_of_year_payment_cents"] == int(Fraction(10_000_001, 6) * Fraction(306, 365))
-    for bad in (dict(reference_days=None), dict(reference_days=364), dict(reference_months=6), dict(disregarded_days=365),
-                dict(disregarded_days=0), dict(disregarded_wages_cents=60_000_001), dict(full_month_wages_cents=1)):
+    assert run(EOY, **wages | dict(disregarded_wages_cents=0))["full_month_wages_cents"] == 5_214_285  # Unpaid leave.
+    # Rounded once, at the end: 6 months less one unpaid day, for 184 of 365 days.
+    half = dict(full_month_wages_cents=None, employment_start_date="2026-07-01", contract_due_date="2027-01-01",
+                reference_wages_cents=12_000_001, reference_period_start="2026-07-01", reference_period_end="2026-12-31")
+    r = run(EOY, **half, disregarded_days=1, disregarded_wages_cents=0)
+    assert r["end_of_year_payment_cents"] == int(Fraction(12_000_001) / (Fraction(183, 184) * 6) * Fraction(184, 365))
+    for bad in (dict(reference_period_end=None), dict(reference_period_start=None), dict(disregarded_days=365),
+                dict(disregarded_days=0), dict(disregarded_days=None), dict(disregarded_wages_cents=None),
+                dict(disregarded_wages_cents=60_000_001), dict(full_month_wages_cents=1), dict(reference_wages_cents=None)):
         with pytest.raises(ValueError):
             execute_tool(TOOL, {k: v for k, v in {**EOY, **wages, **bad}.items() if v is not None})
 
 
+@pytest.mark.parametrize(("hired", "due", "start", "end", "months"), [
+    # Concise Guide Appendix 1, page 4: specified dates 22 June and 18 October 2023.
+    ("2020-01-01", "2023-06-22", "2022-06-01", "2023-05-31", 12), ("2020-01-01", "2023-10-18", "2022-10-01", "2023-09-30", 12),
+    # The same dates on the words of s. 11A(3).
+    ("2020-01-01", "2023-06-22", "2022-06-22", "2023-06-21", 12), ("2022-06-22", "2023-06-22", "2022-06-22", "2023-06-21", 12),
+    ("2020-01-01", "2024-02-29", "2023-03-01", "2024-02-28", 12),
+    # Employed for less than 12 months: the shorter period, if it is a whole number of months.
+    ("2022-06-23", "2023-05-23", "2022-06-23", "2023-05-22", 11), ("2022-07-01", "2023-06-22", "2022-07-01", "2023-05-31", 11),
+    ("2023-03-01", "2023-06-01", "2023-03-01", "2023-05-31", 3), ("2023-03-31", "2023-07-01", "2023-03-31", "2023-06-30", 3),
+    # Page 2, note 7: hired on 5 July 2007, specified date 4 April 2008. The last part month cannot be counted.
+    ("2007-07-05", "2008-04-04", "2007-07-05", "2008-03-31", None), ("2007-07-05", "2008-04-05", "2007-07-05", "2008-04-04", 9),
+    ("2022-07-20", "2023-01-01", "2022-07-20", "2022-12-31", None),
+    ("2022-02-25", "2023-01-01", "2022-02-25", "2022-12-31", None),
+])
+def test_reference_period(hired, due, start, end, months) -> None:
+    due_day = date.fromisoformat(due)
+    case = dict(payment_period_start=f"{due_day.year - 1}-01-01", payment_period_end=f"{due_day.year - 1}-12-31",
+                contract_due_date=due, employment_start_date=hired, full_month_wages_cents=None, reference_wages_cents=700_001)
+    if hired[:4] == due[:4]:
+        case |= dict(payment_period_start=f"{due_day.year}-01-01", payment_period_end=f"{due_day.year}-12-31")
+    dates = dict(reference_period_start=start, reference_period_end=end)
+    if months is None:
+        refuse(EOY, "whole number of calendar months", **case, **dates)
+        return
+    r = execute_tool(TOOL, {k: v for k, v in {**EOY, **case, **dates}.items() if v is not None})
+    assert r["full_month_wages_cents"] == 700_001 // months
+    for key in dates:
+        for move in (-1, 1):
+            other = (date.fromisoformat(dates[key]) + timedelta(days=move)).isoformat()
+            refuse(EOY, "does not fit the due day", **case, **{**dates, key: other})
+
+
+def test_reference_period_must_be_before_the_due_day() -> None:
+    wages = dict(full_month_wages_cents=None, reference_wages_cents=12_000_000)
+    refuse(EOY, "2025-12-31 to 2026-12-30 or 2025-12-01 to 2026-11-30", **WHOLE, **wages,
+           reference_period_start="2026-01-01", reference_period_end="2026-12-31")
+    # Hired on 1 July: a year of wages does not exist.
+    refuse(EOY, "Expected: 2026-07-01 to 2026-12-31", **wages, employment_start_date="2026-07-01",
+           contract_due_date="2027-01-01", reference_period_start="2026-01-01", reference_period_end="2026-12-31")
+    refuse(EOY, "none before the due day", **wages, contract_due_date="2026-03-01",
+           reference_period_start="2026-02-01", reference_period_end="2026-02-28")
+
+
 def test_due_dates() -> None:
-    whole = dict(employment_start_date="2020-01-01")
-    for base in (whole, {}):
+    for base, amount in ((WHOLE, dict(contract_amount_cents=700)), ({}, dict(contract_pro_rata_cents=700))):
         section = "11E" if base else "11F"
+        usual = "11E(1)" if base else "11F(3)(b)"
         r = run(EOY, **base)
-        assert (r["due_date"], r["pay_by_date"]) == ("2026-12-31", "2027-01-07")
+        assert (r["due_date"], r["due_section"], r["pay_by_date"]) == ("2026-12-31", usual, "2027-01-07")
+        assert "employment_note" not in r
         for day in ("2026-12-20", "2027-01-31"):
-            assert run(EOY, **base, contract_due_date=day)["due_date"] == day
+            r = run(EOY, **base, contract_due_date=day)
+            assert (r["due_date"], r["due_section"]) == (day, usual)
+            assert ("employment_note" in r) is (day > "2026-12-31")
         left = dict(contract_due_date="2027-01-31", termination="employee")
-        r = run(EOY, **base, **left, employment_end_date="2027-01-15")
-        assert (r["due_date"], r["due_section"]) == ("2027-01-15", section + ("(2)" if base else "(4)"))
-        assert run(EOY, **base, **left, employment_end_date="2027-01-31")["due_date"] == "2027-01-31"
-        r = run(EOY, **base, **left, employment_end_date="2027-01-15", profits_ascertained_date="2027-04-30")
-        assert (r["due_date"], r["pay_by_date"]) == ("2027-04-30", "2027-05-07")
-    run(EOY, "tier1_official_vectors", **whole, contract_due_date="2027-01-31", employment_end_date="2026-12-31",
-        termination="employer")
-    refuse(EOY, "profits_ascertained_date", profits_ascertained_date="2027-04-30")
-    refuse(EOY, "before the payment period", contract_due_date="2025-12-31")
+        for day, due, part in (("2027-01-01", "2027-01-01", True), ("2027-01-15", "2027-01-15", True),
+                               ("2027-01-30", "2027-01-30", True), ("2027-01-31", "2027-01-31", False)):
+            r = run(EOY, **base, **left, employment_end_date=day)
+            assert (r["due_date"], r["due_section"]) == (due, section + ("(2)" if base else "(4)") if part else usual)
+        r = run(EOY, **base, **left, **amount, employment_end_date="2027-01-15", profits_ascertained_date="2027-04-30")
+        assert (r["due_date"], r["pay_by_date"], r["end_of_year_payment_cents"]) == ("2027-04-30", "2027-05-07", 700)
+        # A full month's wages is not worked out from profits.
+        refuse(EOY, "A full month's wages is not one", **base, **left, employment_end_date="2027-01-15",
+               profits_ascertained_date="2027-04-30")
+        refuse(EOY, "before the contract ended", **base, **left, **amount, employment_end_date="2027-01-15",
+               profits_ascertained_date="2027-01-14")
+        refuse(EOY, "only matters if", **base, **amount, profits_ascertained_date="2027-04-30")
+    refuse(EOY, "contract_due_date is before", **WHOLE, contract_due_date="2025-12-31")
+    refuse(EOY, "contract_due_date is before", contract_due_date="2026-02-28")
+    assert run(EOY, contract_due_date="2026-03-01")["due_date"] == "2026-03-01"
+
+
+def test_contract_that_ends_with_the_period() -> None:
+    # s. 11E(2) needs a termination after the period, so the contract's date stands. s. 11F(3)(a) covers its last day.
+    ends = dict(employment_end_date="2026-12-31", termination="employer", contract_due_date="2027-01-15")
+    r = run(EOY, **WHOLE, **ends)
+    assert (r["due_date"], r["due_section"], r["pay_by_date"]) == ("2027-01-15", "11E(1)", "2027-01-22")
+    refuse(EOY, "only matters if", **WHOLE, **ends, contract_amount_cents=1, profits_ascertained_date="2027-02-15")
+    r = run(EOY, **ends)
+    assert (r["due_date"], r["due_section"], r["pay_by_date"]) == ("2026-12-31", "11F(3)(a)", "2027-01-07")
+    r = run(EOY, contract_pro_rata_cents=5, termination="employer", employment_end_date="2026-09-30",
+            profits_ascertained_date="2026-10-15")
+    assert (r["due_date"], r["due_section"], r["pay_by_date"]) == ("2026-10-15", "11F(3)(a)", "2026-10-22")
+    # The whole year's amount does not set the part payment (s. 11F(2)), so it is not one worked out from profits here.
+    refuse(EOY, "A full month's wages is not one", contract_amount_cents=5, termination="employer",
+           employment_end_date="2026-09-30", profits_ascertained_date="2026-10-15")
+
+
+def test_supported_period_limits() -> None:
+    for days, ok in ((399, True), (400, True), (401, False)):
+        end = (date(2026, 1, 1) + timedelta(days=days - 1)).isoformat()
+        if ok:
+            assert run(EOY, payment_period_end=end)["payment_period_days"] == days
+        else:
+            refuse(EOY, "1 to 400 days", payment_period_end=end)
+    old = dict(payment_period_start="2006-07-01", payment_period_end="2007-06-30", employment_start_date="2006-01-01")
+    refuse(EOY, "2007-07-13", **old, contract_due_date="2007-07-12")
+    for day in ("2007-07-13", "2007-07-14"):
+        assert run(EOY, "tier1_official_vectors", **old, contract_due_date=day)["due_date"] == day
+    # A result of no payment is held to the same limit: s. 11F(1B) dates from 2001.
+    refuse(EOY, "2007-07-13", payment_period_start="2000-01-01", payment_period_end="2000-12-31",
+           employment_start_date="1999-01-01", employment_end_date="2000-09-30", termination="employee")
 
 
 def test_lunar_year_is_the_default_period() -> None:
@@ -152,6 +257,7 @@ def test_lunar_year_is_the_default_period() -> None:
     assert len(r["fact_provenance"]) == 2
     r = run(EOY, **no_dates, lunar_year=2025, employment_start_date="2025-06-01")
     assert (r["payment_period_start"], r["payment_period_end"], r["payment_period_days"]) == ("2025-01-29", "2026-02-16", 384)
+    assert "2025 and 2026 are available" in TOOLS[0]["inputSchema"]["properties"]["lunar_year"]["description"]
     for year in (2024, 2027):
         refuse(EOY, "outside the pinned", **no_dates, lunar_year=year)
     refuse(EOY, "or lunar_year alone", lunar_year=2026)
@@ -167,6 +273,21 @@ def test_payments_outside_part_iia() -> None:
     old = dict(discretion_term="unwritten", employment_start_date="1997-07-01")
     assert run(EOY, **old, contract_date="1997-06-27")["result"] == "full"
     assert run(EOY, "tier1_official_vectors", **old, contract_date="1997-06-26")["result"] == "undetermined"
+    assert run(EOY, "tier1_official_vectors", discretion_term="unclear")["result"] == "undetermined"
+    r = run(EOY, annual_payment_agreed=False)
+    assert (r["result"], r["section"]) == ("not_covered", "11A(1)")
+
+
+def test_no_statutory_payment_still_points_to_the_contract() -> None:
+    for case in (dict(employment_end_date="2026-10-31", termination="employee"), dict(discretion_term="written"),
+                 dict(employment_start_date="2026-11-01")):
+        r = run(EOY, **case, contract_pro_rata_cents=1_000_000)
+        assert r["contract_amounts_not_used"] == ["contract_pro_rata_cents"] and "end_of_year_payment_cents" not in r
+        assert "may give more" in r["contract_note"] and "contract_amounts_not_used" not in run(EOY, **case)
+    # Contradictory fields are rejected even if nothing would be payable.
+    refuse(EOY, "only for part", **WHOLE, contract_pro_rata_cents=5, has_continuous_contract=False)
+    refuse(EOY, "does not fit", full_month_wages_cents=None, reference_wages_cents=5, discretion_term="written",
+           reference_period_start="2026-01-01", reference_period_end="2026-12-31")
 
 
 def test_months_from_a_day_the_last_month_lacks() -> None:
@@ -176,20 +297,45 @@ def test_months_from_a_day_the_last_month_lacks() -> None:
     assert run(EOY, **period, employment_end_date="2026-02-26")["three_month_gate_met"] is False
     assert run(EOY, "tier1_official_vectors", **period, employment_end_date="2026-02-27")["three_month_gate_met"] is False
     assert run(EOY, **period, employment_end_date="2026-02-28")["three_month_gate_met"] is True
+    # The same with probation to 30 April: 1 March to 31 May, or 28 February to 27 May.
+    trial = dict(probation_end_date="2026-04-30")
+    assert run(EOY, "tier1_official_vectors", **period, **trial, employment_end_date="2026-05-28")["result"] == "not_payable"
+    # A resignation is not payable on either count, so there is nothing to warn about.
+    r = run(EOY, **period | dict(termination="employee"), employment_end_date="2026-02-27")
+    assert r["section"] == "11F(1B)"
 
 
-def _months_complete(first: date, last: date) -> int:
-    """Whole calendar months from `first` to `last`, both days included, found by walking day by day."""
+def test_probation_that_runs_into_the_payment_period() -> None:
+    # Hired on 1 November with 6 months of probation. Leaving out the first 3 months of the employment leaves February to
+    # April. Leaving out the first 3 months of probation in 2026 would leave April only.
+    case = dict(employment_start_date="2025-11-01", probation_end_date="2026-04-30", termination="employer")
+    r = run(EOY, "tier1_official_vectors", **case, employment_end_date="2026-04-30")
+    assert (r["qualifying_service_from"], r["end_of_year_payment_cents"]) == ("2026-02-01", 1_200_000)
+    assert run(EOY, "tier1_official_vectors", **case, employment_end_date="2026-06-29")["result"] == "pro_rata"
+    assert run(EOY, **case, employment_end_date="2026-06-30")["result"] == "pro_rata"
+    assert run(EOY, **case, employment_end_date="2026-04-29")["result"] == "not_payable"
+
+
+def _three_months_end(first: date) -> date:
+    """Last day of 3 whole calendar months from `first`, that day included, found by walking day by day."""
     count, day = 0, first
-    while day <= last:
+    while True:
         tomorrow = day + timedelta(days=1)
-        target = first.day
         month_length = (date(day.year + day.month // 12, day.month % 12 + 1, 1) - timedelta(days=1)).day
         in_later_month = (day.year, day.month) != (first.year, first.month)
-        if tomorrow.day == target and tomorrow > first or (in_later_month and day.day == month_length < target):
+        if tomorrow.day == first.day or (in_later_month and day.day == month_length < first.day):
             count += 1
+        if count == 3:
+            return day
         day = tomorrow
-    return count
+
+
+def _due(case: dict, end: date, left: date | None) -> str:
+    """Due day of someone employed until the period ends: the contract's day, or an earlier end after the period."""
+    term = case["contract_due_date"]
+    if term and left and left > end:
+        return min(term, left.isoformat())
+    return term or end.isoformat()
 
 
 def test_pro_rata_against_a_day_by_day_count() -> None:
@@ -208,24 +354,39 @@ def test_pro_rata_against_a_day_by_day_count() -> None:
         case = dict(payment_period_start=begin.isoformat(), payment_period_end=end.isoformat(),
                     employment_start_date=hired.isoformat(), full_month_wages_cents=rng.randint(1, 10**8),
                     probation_end_date=probation and probation.isoformat(), employment_end_date=left and left.isoformat(),
-                    termination=left and "employer")
+                    termination=left and rng.choice(TERMINATIONS),
+                    contract_due_date=rng.choice((None, (end + timedelta(days=rng.randint(-20, 60))).isoformat())))
+        if case["contract_due_date"] and case["contract_due_date"] < hired.isoformat():
+            continue
         r = execute_tool(TOOL, {k: v for k, v in {**EOY, **case}.items() if v is not None})
         days = [begin + timedelta(days=i) for i in range((end - begin).days + 1)]
         worked = [d for d in days if d >= hired and (left is None or d <= left)]
         if len(worked) == len(days):
             assert r["result"] == "full" and r["end_of_year_payment_cents"] == case["full_month_wages_cents"]
+            assert r["due_date"] == _due(case, end, left), case
             seen.add("full")
             continue
-        # A day of probation is left out unless 3 whole months of employment were already complete before it.
-        counted = [d for d in worked if not (probation and d <= probation
-                                             and _months_complete(hired, d - timedelta(days=1)) < 3)]
-        met = bool(counted) and _months_complete(counted[0], counted[-1]) >= 3
+        # A day of probation is left out if it is in the first 3 whole months of the employment.
+        cap = _three_months_end(hired)
+        counted = [d for d in worked if not (probation and d <= probation and d <= cap)]
+        met = bool(counted) and _three_months_end(counted[0]) <= counted[-1]
         assert r["three_month_gate_met"] is met, case
+        if left and left <= end and case["termination"] in ("employee", "employer_summary_s9"):
+            assert (r["result"], r["section"]) == ("not_payable", "11F(1B)"), case
+            seen.add("1B")
+            continue
+        # The other reading of s. 11F(1A): up to 3 months of the probation that falls in the payment period.
+        cap = _three_months_end(worked[0])
+        other = [d for d in worked if not (probation and d <= probation and d <= cap)]
+        if met != (bool(other) and _three_months_end(other[0]) <= other[-1]):
+            assert r["verification_tier"] == "tier1_official_vectors", case
+            seen.add("probation")
         seen.add(met)
         if met:
+            assert r["due_date"] == (left.isoformat() if left and left <= end else _due(case, end, left)), case
             share = Fraction(len(worked), len(days))
             assert r["end_of_year_payment_cents"] == int(case["full_month_wages_cents"] * share), case
-    assert seen == {"full", True, False}
+    assert seen == {"full", "1B", "probation", True, False}
 
 
 # --- Deductions ------------------------------------------------------------------------------------
@@ -241,6 +402,9 @@ def test_damage_limits() -> None:
     for earlier, expected in ((10_000, 20_000), (30_000, 0), (40_000, 0)):
         assert permitted(dict(loss_cents=5_000_000, already_deducted_cents=earlier)) == expected
     assert permitted(dict(loss_cents=20_000, already_deducted_cents=15_000)) == 5_000
+    for cases, over in (([(20_000, 40_000)], 20_000), ([(20_000, 20_000), (90_000, 30_001)], 1), ([(90_000, 30_000)], 0)):
+        r = run(WAGES, damage_cases=[dict(loss_cents=a, already_deducted_cents=b) for a, b in cases])
+        assert (r["damage_over_deducted_earlier_cents"], r["damage_permitted_cents"]) == (over, 0)
     twenty = [dict(loss_cents=30_000)] * 20
     assert permitted(*twenty) == 500_000
     assert permitted(*twenty[:16]) == 480_000
@@ -251,7 +415,9 @@ def test_advance_and_half_wages_limits() -> None:
     for asked, ok in ((499_999, 499_999), (500_000, 500_000), (500_001, 500_000)):
         r = run(WAGES, advance_recovery_cents=asked)
         assert r["advance_recovery_permitted_cents"] == ok and r["within_limits"] is (asked == ok)
-    for head in OTHER_HEADS:
+    for head in HEADS:
+        r = run(WAGES, **{head: 50_000})
+        assert (r["permitted_deductions_cents"], r["wages_after_deductions_cents"]) == (50_000, 1_950_000)
         for asked in (999_999, 1_000_000, 1_000_001):
             r = run(WAGES, **{head: asked})
             assert r["permitted_deductions_cents"] == min(asked, 1_000_000)
@@ -272,23 +438,48 @@ def test_absence_and_maintenance_are_outside_the_half_limit() -> None:
     r = run(WAGES, "tier1_official_vectors", absence_cents=400_000, loan_cents=900_000)
     assert r["permitted_deductions_cents"] == 900_000
     assert r["limits_after_absence"]["permitted_deductions_cents"] == 800_000
+    # An advance on wages that absence has nearly used up: no head can take more than what is left.
+    r = run(WAGES, "tier1_official_vectors", absence_cents=1_900_000, advance_recovery_cents=400_000)
+    assert r["advance_recovery_permitted_cents"] == r["permitted_deductions_cents"] == 100_000
+    assert r["limits_after_absence"]["advance_recovery_permitted_cents"] == 25_000
     refuse(WAGES, "cannot exceed", absence_cents=2_000_001)
 
 
 def test_deductions_against_a_search_for_the_largest_lawful_total() -> None:
-    rng = random.Random(32)
-    for _ in range(400):
-        wages, absence = rng.randint(0, 60), rng.choice((0, rng.randint(0, 20)))
-        absence = min(absence, wages)
-        advance, loan, order = (rng.randint(0, 50) for _ in range(3))
-        case = {**WAGES, "wages_payable_cents": wages, "absence_cents": absence, "advance_recovery_cents": advance,
-                "loan_cents": loan, "maintenance_order_cents": order}
-        lawful = [a + b for a in range(advance + 1) for b in range(loan + 1)
-                  if 4 * a <= wages and 2 * (a + b) <= wages and a + b + absence <= wages]
+    # In steps of HK$10. Wages and absence are multiples of HK$40, so a quarter is a whole number of steps.
+    rng, seen = random.Random(32), set()
+    for _ in range(600):
+        wages = 4 * rng.randint(0, 25)
+        absence = min(wages, 4 * rng.choice((0, 0, rng.randint(0, 25))))
+        cases = [(rng.randint(0, 40), rng.randint(0, 40)) for _ in range(rng.randint(0, 2))]
+        advance, order, approved = rng.randint(0, 30), rng.randint(0, 60), rng.random() < 0.3
+        heads = {head: rng.randint(0, 20) for head in rng.sample(HEADS, rng.randint(0, 2))}
+        case = {**WAGES, "wages_payable_cents": wages * 1000, "absence_cents": absence * 1000, "over_half_approved": approved,
+                "advance_recovery_cents": advance * 1000, "maintenance_order_cents": order * 1000,
+                **{head: value * 1000 for head, value in heads.items()}}
+        if cases:
+            case["damage_cases"] = [dict(loss_cents=a * 1000, already_deducted_cents=b * 1000) for a, b in cases]
+        damage = sum(len([x for x in range(1, a + 1) if x + b <= min(a, 30)]) for a, b in cases)
+        others, claimed = sum(heads.values()), sum(max(0, a - b) for a, b in cases)
         r = execute_tool(TOOL, case)
-        assert r["permitted_deductions_cents"] == max(lawful), case
-        assert absence + r["permitted_deductions_cents"] + r["maintenance_order_payable_cents"] \
-            + r["wages_after_deductions_cents"] == wages
+        for base, got in ((wages, r), (wages - absence, r.get("limits_after_absence", r))):
+            lawful = [(d, a, o) for d in range(damage + 1) for a in range(advance + 1) for o in range(others + 1)
+                      if 4 * d <= base and 4 * a <= base and d + a + o + absence <= wages
+                      and (approved or 2 * (d + a + o) <= base)]
+            total = max(map(sum, lawful))
+            paid = max(x for x in range(order + 1) if x + total + absence <= wages)
+            assert [got[key] for key in (
+                "damage_permitted_cents", "advance_recovery_permitted_cents", "permitted_deductions_cents",
+                "excess_deductions_cents", "maintenance_order_payable_cents", "maintenance_order_shortfall_cents",
+                "wages_after_deductions_cents",
+            )] == [1000 * x for x in (
+                max(d for d, _, _ in lawful), max(a for _, a, _ in lawful), total, claimed + advance + others - total,
+                paid, order - paid, wages - absence - total - paid,
+            )], case
+            assert got["within_limits"] is (total == claimed + advance + others)
+        seen.add((approved, "limits_after_absence" in r))
+        assert (r["verification_tier"] == "tier1_official_vectors") is ("limits_after_absence" in r)
+    assert len(seen) == 4
 
 
 # --- Late wages ------------------------------------------------------------------------------------
@@ -298,11 +489,12 @@ def test_deductions_against_a_search_for_the_largest_lawful_total() -> None:
     ("2026-01-31", "2026-02-28"), ("2024-01-31", "2024-02-29"), ("2026-02-28", "2026-03-28"), ("2026-12-31", "2027-01-31"),
 ])
 def test_late_wage_days(due, within) -> None:
-    start = date.fromisoformat(due)
+    start = date.fromisoformat(due)  # The 7th day after each of these is a working day.
+    tier = "tier1_official_vectors" if due < "2025" else "tier2_boundary_swept"  # The pinned holidays start in 2025.
     for days in range(0, 45):
         day = start + timedelta(days=days)
         for key in ("as_of_date", "paid_date"):
-            r = run(LATE, **{"due_date": due, "as_of_date": None, key: day.isoformat()})
+            r = run(LATE, tier, **{"due_date": due, "as_of_date": None, key: day.isoformat()})
             assert r["interest_payable"] is (days > 7)
             assert r["interest_days_so_far"] == (days if days > 7 else 0)
             assert r["interest_from"] == (due if days > 7 else None)
@@ -310,10 +502,50 @@ def test_late_wage_days(due, within) -> None:
             assert r["unpaid_after_one_month"] is (day.isoformat() > within)
 
 
+def test_seventh_day_on_a_holiday_or_severe_weather_day() -> None:
+    moved = 0
+    for i in range(365):
+        seventh = date(2026, 1, 1) + timedelta(days=i)
+        due, last = (seventh - timedelta(days=7)).isoformat(), moved_on(seventh)
+        moved += last != seventh
+        for basis in ("wage_period_end", "contract_end"):
+            for days in (0, 1):  # In time on the last day, late on the next.
+                paid = last + timedelta(days=days)
+                r = run(LATE, wages_basis=basis, due_date=due, as_of_date=None, paid_date=paid.isoformat())
+                assert (r["seventh_day"], r["pay_by_date"]) == (seventh.isoformat(), last.isoformat())
+                assert r["interest_payable"] is bool(days) and ("severe_weather_note" in r) is bool(days)
+                assert r["interest_days_so_far"] == (days and (paid - date.fromisoformat(due)).days)
+        if due >= "2026-03-01":
+            r = run(EOY, contract_due_date=due)
+            assert (r["due_date"], r["pay_by_date"]) == (due, last.isoformat())
+            assert "severe_weather_note" in r
+            assert "severe_weather_note" not in run(EOY, contract_due_date=due, severe_weather_dates=[])
+    assert moved == 69  # 52 Sundays and 17 other holidays.
+    # Good Friday to the day after Easter Monday, then two days of warnings.
+    for closed, last in (([], "2026-04-08"), (["2026-04-08"], "2026-04-09"), (["2026-04-09", "2026-04-08"], "2026-04-10"),
+                         (["2026-04-09"], "2026-04-08"), (["2026-04-02"], "2026-04-08")):
+        assert moved_on(date(2026, 4, 3), frozenset(closed)).isoformat() == last
+        r = run(LATE, due_date="2026-03-27", as_of_date="2026-04-20", severe_weather_dates=closed)
+        assert r["pay_by_date"] == last and r["interest_days_so_far"] == 24 and "severe_weather_note" not in r
+
+
+def test_dates_outside_the_pinned_holidays_step_down() -> None:
+    for due, tier in (("2024-12-24", "tier1_official_vectors"), ("2024-12-25", "tier2_boundary_swept"),
+                      ("2027-12-24", "tier2_boundary_swept"), ("2027-12-25", "tier1_official_vectors")):
+        r = run(LATE, tier, due_date=due, as_of_date=due)
+        assert r["holiday_coverage_complete"] is (tier == "tier2_boundary_swept")
+    assert run(LATE, "tier1_official_vectors", due_date="2030-02-03", as_of_date="2030-02-11")["pay_by_date"] == "2030-02-11"
+
+
 def test_wages_at_the_end_of_the_contract() -> None:
     r = run(LATE, wages_basis="contract_end", as_of_date="2026-06-30")
     assert r["interest_payable"] and "unpaid_after_one_month" not in r
+    for paid, days in (("2026-02-07", 0), ("2026-02-08", 8)):
+        assert run(LATE, wages_basis="contract_end", as_of_date=None, paid_date=paid)["interest_days_so_far"] == days
     refuse(LATE, "1997-06-27", due_date="1997-06-26")
+    for due, days in (("1997-06-27", 8), ("1997-06-28", 7)):
+        r = run(LATE, "tier1_official_vectors", due_date=due, as_of_date=None, paid_date="1997-07-05")
+        assert r["interest_days_so_far"] == (days if days > 7 else 0)
     refuse(LATE, "either paid_date or as_of_date", paid_date="2026-02-01")
     refuse(LATE, "either paid_date or as_of_date", as_of_date=None)
     assert run(LATE, paid_date="2026-01-25", as_of_date=None)["interest_payable"] is False
@@ -341,6 +573,7 @@ def test_schema_and_transports(client) -> None:
     assert TOOL in execute_tool("hk_rules_manifest", {"pack": "statutes"})["tools"]
     for case in (EOY, WAGES, LATE):
         rpc = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": TOOL, "arguments": case}}
+        assert set(schema["required"]) <= case.keys()
         r = client.post("/mcp?packs=statutes", json=rpc).json()["result"]["structuredContent"]
         assert r == client.post(f"/v1/eval/{TOOL}", json=case).json() == execute_tool(TOOL, case)
 
@@ -362,18 +595,25 @@ def test_http_422(client) -> None:
                 reject({**other, **base})
     for key, spec in properties.items():
         base = next((b for b in (EOY, WAGES, LATE) if key in b), None) or (
-            WAGES if key in {*OTHER_HEADS, "absence_cents", "damage_cases", "advance_recovery_cents",
+            WAGES if key in {*HEADS, "absence_cents", "damage_cases", "advance_recovery_cents",
                              "maintenance_order_cents", "over_half_approved"} else LATE if key == "paid_date" else whole)
         bad = {"integer": (True, -1, 1.0, "1", None, 10**15 + 1), "boolean": (0, 1, "true", None),
                "array": ([], {}, [1], [{}], [{"loss_cents": -1}], [{"loss_cents": 1, "x": 1}], [{"loss_cents": 1}] * 201, None),
                "string": ("", 1, True, None, "2026-02-30", "2026-1-01", " 2026-01-01")}[spec["type"]]
+        if key == "severe_weather_dates":
+            base = LATE
+            bad = ({}, "2026-01-01", [1], [None], ["2026-02-30"], ["2026-1-01"], ["2026-01-01"] * 65, None)
+            assert client.post(f"/v1/eval/{TOOL}", json={**base, key: ["2026-01-01"] * 64}).status_code == 200
+            reject({**WAGES, key: []})
         for value in bad:
             reject({**base, key: value})
+    reject({**WAGES, "damage_cases": [{"loss_cents": 30_000, "already_deducted_cents": None}]})
+    reject({**WAGES, "damage_cases": [{"loss_cents": None}]})
     for bad in (
         dict(termination="employer"), dict(employment_end_date="2026-12-01"), dict(employment_start_date="2027-01-01"),
         dict(employment_end_date="2026-02-28", termination="employer"), dict(probation_end_date="2026-02-28"),
         dict(contract_date="2026-03-02"), dict(payment_period_end="2025-12-31"), dict(payment_period_end="2027-02-05"),
-        dict(reference_days=365), dict(contract_amount_cents=0), dict(contract_pro_rata_cents=0),
+        dict(reference_period_start="2025-12-01"), dict(contract_amount_cents=0), dict(contract_pro_rata_cents=0),
         dict(payment_period_start="2006-01-01", payment_period_end="2006-12-31", employment_start_date="2006-01-01"),
     ):
         reject({**EOY, **bad})

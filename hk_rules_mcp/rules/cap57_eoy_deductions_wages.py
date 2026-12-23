@@ -20,9 +20,10 @@ STATUTORY_CUTOFFS = {
 MAX_CENTS = 10**15
 MAX_CASES = 200
 MAX_PERIOD_DAYS = 400
+MAX_WEATHER_DATES = 64
 MODES = ("end_of_year_payment", "wage_deductions", "late_wages")
 TERMINATIONS = ("employer", "employer_summary_s9", "employee", "employee_s10", "employee_s10a")
-DISCRETION = ("none", "written", "unwritten")
+DISCRETION = ("none", "written", "unwritten", "unclear")
 WAGE_BASES = ("wage_period_end", "contract_end")
 OTHER_HEADS = (
     "meals_cents", "accommodation_cents", "loan_cents", "scheme_contributions_cents", "paternity_pay_cents",
@@ -31,69 +32,99 @@ OTHER_HEADS = (
 
 _CENTS = {"type": "integer", "minimum": 0, "maximum": MAX_CENTS}
 _DATE = {"type": "string", "format": "date"}
+_WEATHER = {
+    "severe_weather_dates": {
+        "type": "array", "maxItems": MAX_WEATHER_DATES, "items": _DATE,
+        "description": "Days with a gale (No. 8 or above) or black rainstorm warning. Pass [] if there were none.",
+    },
+}
 _EOY = {
     "payment_period_start": {**_DATE, "description": "First day of the payment period in the contract."},
     "payment_period_end": {**_DATE, "description": "Last day of that period, at most 400 days in all."},
     "lunar_year": {
         "type": "integer", "minimum": 1900, "maximum": 2200,
-        "description": "Use instead of the two dates if the contract names no payment period (s. 11C(b)). "
-                       "Calendar year in which the lunar year starts.",
+        "description": "Use instead of the two dates if the contract names no payment period (s. 11C(b)). Calendar year in "
+                       "which the lunar year starts. 2025 and 2026 are available; otherwise give the two dates.",
     },
     "employment_start_date": _DATE,
-    "employment_end_date": {**_DATE, "description": "Last day of employment. Omit if employment continues after the period."},
+    "employment_end_date": {
+        **_DATE,
+        "description": "Day the contract ended, including a day after the payment period: that can bring the due date forward. "
+                       "Omit only if it has not ended.",
+    },
     "termination": {
         "type": "string", "enum": list(TERMINATIONS),
         "description": "Required with employment_end_date. employee_s10 is for good cause under s. 10; employee_s10a is for "
                        "wages over one month late. Expiry of a fixed term, retirement and death are not covered.",
     },
-    "probation_end_date": {**_DATE, "description": "Last day of probation running from employment_start_date, if any."},
+    "probation_end_date": {**_DATE, "description": "Last day of probation, as agreed, running from employment_start_date."},
     "has_continuous_contract": {"type": "boolean"},
+    "annual_payment_agreed": {
+        "type": "boolean",
+        "description": "Does the contract provide for an annual payment or bonus? A written, oral or implied term counts. No "
+                       "law requires one if none was agreed.",
+    },
     "discretion_term": {
         "type": "string", "enum": list(DISCRETION),
-        "description": "Is the payment said to be gratuitous or at the employer's discretion? written means a written term of "
-                       "the contract says so; unwritten means only the employer says so.",
+        "description": "Is the payment said to be gratuitous or at the employer's discretion? written: a written term of the "
+                       "contract makes all of it so. If part is guaranteed, enter that part alone with none. unwritten: only "
+                       "the employer says so. unclear: only the amount is discretionary, or the term is disputed.",
     },
-    "contract_date": {**_DATE, "description": "Date the contract was made, if not employment_start_date (s. 11AA(2))."},
+    "contract_date": {**_DATE, "description": "Date the contract was first made, if before employment_start_date."},
     "contract_amount_cents": {
         **_CENTS, "minimum": 1, "description": "Payment for a whole period, if the contract states it.",
     },
     "contract_pro_rata_cents": {
         **_CENTS, "minimum": 1,
-        "description": "Payment for this part period, if the contract states how to work it out (s. 11F(2)(a)).",
+        "description": "Amount for this part period, worked out as the contract says (s. 11F(2)(a)), if it does say.",
     },
     "full_month_wages_cents": {
-        **_CENTS, "description": "Monthly average wages under s. 11A(3)-(5), if already known. Or supply the wages below.",
+        **_CENTS,
+        "description": "Monthly average wages under s. 11A(3)-(6), if already known. Use this if the reference period is not a "
+                       "whole number of months. Or supply reference_wages_cents and its two dates.",
     },
     "reference_wages_cents": {
-        **_CENTS, "description": "Wages for the 12 months before the due day, or for the shorter employment.",
+        **_CENTS,
+        "description": "All wages (as defined in s. 2) for the reference period, including disregarded_wages_cents.",
     },
-    "reference_months": {
-        "type": "integer", "minimum": 1, "maximum": 12,
-        "description": "Calendar months in that reference period. If omitted, 12 is assumed.",
+    "reference_period_start": {
+        **_DATE, "description": "12 months before the end of the reference period, or employment_start_date if later.",
     },
-    "reference_days": {"type": "integer", "minimum": 28, "maximum": 366, "description": "Days in that reference period."},
+    "reference_period_end": {
+        **_DATE,
+        "description": "The day before the due day (s. 11A(3)), or the end of the previous month (Concise Guide Appendix 1).",
+    },
     "disregarded_days": {
         "type": "integer", "minimum": 0, "maximum": 365,
-        "description": "Days in it of leave, or without work provided, that were paid at less than full wages (s. 11A(4)).",
+        "description": "Days in it that were paid at less than full wages because of leave, a work injury, or no work being "
+                       "provided (s. 11A(4)).",
     },
-    "disregarded_wages_cents": {**_CENTS, "description": "Wages paid for the disregarded days."},
+    "disregarded_wages_cents": {
+        **_CENTS, "description": "Wages paid for those days. Required with disregarded_days; may be 0.",
+    },
     "contract_due_date": {**_DATE, "description": "Day on which the contract says the payment is due."},
     "profits_ascertained_date": {
-        **_DATE, "description": "Only for a payment based on the employer's profits: day the profits were ascertained.",
+        **_DATE,
+        "description": "Only if the contract works out the amount from the employer's profits: day they were ascertained.",
     },
+    **_WEATHER,
 }
 _DEDUCTIONS = {
     "wages_payable_cents": {
         **_CENTS, "description": "Wages payable for the wage period, before any deduction for absence.",
     },
-    "absence_cents": {**_CENTS, "description": "In proportion to the time absent, for time-based pay (s. 32(2)(a))."},
+    "absence_cents": {
+        **_CENTS,
+        "description": "At most in proportion to the time absent, for time-based pay. Not to recover holiday pay or sickness "
+                       "allowance (s. 32(2)(a)).",
+    },
     "damage_cases": {
         "type": "array", "minItems": 1, "maxItems": MAX_CASES,
-        "description": "One entry for each case of damage or loss caused by the employee's neglect or default.",
+        "description": "One entry for each case of damage or loss directly due to the employee's neglect or default.",
         "items": {
             "type": "object",
             "properties": {
-                "loss_cents": _CENTS,
+                "loss_cents": {**_CENTS, "description": "The whole loss, before any deduction."},
                 "already_deducted_cents": {
                     **_CENTS, "description": "Deducted for the same case in earlier wage periods. Omit if none.",
                 },
@@ -102,17 +133,23 @@ _DEDUCTIONS = {
             "additionalProperties": False,
         },
     },
-    "advance_recovery_cents": {**_CENTS, "description": "Recovery of an advance or over-payment of wages."},
+    "advance_recovery_cents": {**_CENTS, "description": "Recovery of an advance or over-payment of wages, without interest."},
     "meals_cents": {**_CENTS, "description": "At most the employer's cost, for meals supplied at the employee's request."},
-    "accommodation_cents": _CENTS,
+    "accommodation_cents": {
+        **_CENTS, "description": "For the time the employee or family lived in the employer's accommodation.",
+    },
     "loan_cents": {**_CENTS, "description": "Loan recovery with the employee's written consent."},
     "scheme_contributions_cents": {**_CENTS, "description": "Medical, retirement or thrift schemes at written request."},
-    "paternity_pay_cents": {**_CENTS, "description": "Recovery allowed by s. 15L(4)."},
+    "paternity_pay_cents": {**_CENTS, "description": "Paternity leave pay recovered under s. 15L(4)."},
     "statutory_deductions_cents": {
         **_CENTS, "description": "Required or authorized by an enactment, such as MPF. Not maintenance orders.",
     },
-    "commissioner_approved_cents": {**_CENTS, "description": "Other deductions approved under s. 32(2)(i)."},
-    "maintenance_order_cents": {**_CENTS, "description": "Attachment order named in s. 32(3)."},
+    "commissioner_approved_cents": {
+        **_CENTS, "description": "Other deductions at the employee's written request and with the Commissioner's approval.",
+    },
+    "maintenance_order_cents": {
+        **_CENTS, "description": "Attachment order for maintenance, under an Ordinance named in s. 32(3).",
+    },
     "over_half_approved": {
         "type": "boolean", "description": "Commissioner's written approval to exceed one half of wages (s. 32(3)).",
     },
@@ -122,21 +159,22 @@ _LATE = {
         "type": "string", "enum": list(WAGE_BASES),
         "description": "wage_period_end for wages due under s. 23. contract_end for wages up to the end of the contract.",
     },
-    "due_date": {**_DATE, "description": "Last day of the wage period, or the day the contract ended. From 1997-06-27."},
+    "due_date": {**_DATE, "description": "Last day of the wage period, or the day the contract ended. Not before 1997-06-27."},
     "paid_date": {**_DATE, "description": "Day the wages were paid. Supply this or as_of_date."},
     "as_of_date": {**_DATE, "description": "Day to test wages that are still unpaid."},
+    **_WEATHER,
 }
 _FIELDS = {"end_of_year_payment": _EOY, "wage_deductions": _DEDUCTIONS, "late_wages": _LATE}
 _REQUIRED = {
-    "end_of_year_payment": ["employment_start_date", "has_continuous_contract", "discretion_term"],
+    "end_of_year_payment": ["employment_start_date", "has_continuous_contract", "annual_payment_agreed", "discretion_term"],
     "wage_deductions": ["wages_payable_cents"],
     "late_wages": ["wages_basis", "due_date"],
 }
 
 TOOLS = [{
     "name": TOOL,
-    "description": "Cap. 57 end of year payment (ss. 11A-11F), limits on deductions from wages in one wage period (s. 32), "
-                   "or late wages (ss. 10A, 23-25A). Amounts are in HK cents.",
+    "description": "Cap. 57: an end of year payment the contract provides for (ss. 11A-11F), limits on deductions from wages in "
+                   "one wage period (s. 32), or late wages (ss. 10A, 23-25A). Statutory minimum only. Amounts are in HK cents.",
     "inputSchema": {
         "type": "object",
         # No field declares a "default": clients that fill in defaults would send fields of another mode.
@@ -200,23 +238,68 @@ def _payment_period(args: dict[str, Any]) -> tuple[date, date]:
     return start, end
 
 
-def _full_month(args: dict[str, Any]) -> tuple[int, int] | None:
+def _pay_by(args: dict[str, Any], due: date, days: int) -> dict[str, Any]:
+    """The 7 days leave out the due day, and move on from a holiday or severe weather day (Cap. 1 s. 71(1)(a) and (b))."""
+    from hk_rules_mcp import mcp_server
+
+    raw = args.get("severe_weather_dates", [])
+    if not isinstance(raw, list) or len(raw) > MAX_WEATHER_DATES:
+        raise ValueError(f"severe_weather_dates must be a list of at most {MAX_WEATHER_DATES} dates.")
+    closed = {_date({"severe_weather_dates": day}, "severe_weather_dates").isoformat() for day in raw}
+    closed |= mcp_server.load_holidays().keys()
+    seventh = day = due + timedelta(days=days)
+    while day.weekday() == 6 or day.isoformat() in closed:
+        day += timedelta(days=1)
+    out: dict[str, Any] = {"seventh_day": seventh.isoformat(), "pay_by_date": day.isoformat()}
+    if "severe_weather_dates" not in args:
+        out["severe_weather_note"] = (
+            f"Assumes no gale (No. 8 or above) or black rainstorm warning on {day.isoformat()}. A warning on any part of that "
+            "day extends the deadline (Cap. 1 s. 71(1)(b)); list such dates in severe_weather_dates."
+        )
+    return out
+
+
+def _reference_periods(hired: date, due: date) -> dict[tuple[date, date], int | None]:
+    """Reference periods for a due day, with their whole calendar months (None if there is a part month left over)."""
+    periods: dict[tuple[date, date], int | None] = {}
+    for after in (due, due.replace(day=1)):  # s. 11A(3) as written, then Concise Guide Appendix 1.
+        year, month, length = _month(after, -12)
+        start = date(year, month, after.day) if after.day <= length else date(year, month + 1, 1)
+        end = after - timedelta(days=1)
+        if hired <= start:
+            periods[start, end] = 12
+        elif hired <= end:
+            periods[hired, end] = next((m for m in range(1, 12) if _last_day(hired, m) == end), None)
+    return periods
+
+
+def _full_month(args: dict[str, Any], hired: date, due: date) -> tuple[int, int] | None:
     """Full month's wages as an exact fraction (s. 11A(3)-(5) and Concise Guide Appendix 1), or None."""
-    parts = {"reference_months", "reference_days", "disregarded_days", "disregarded_wages_cents"} & args.keys()
+    dates = {"reference_period_start", "reference_period_end"} & args.keys()
+    off = {"disregarded_days", "disregarded_wages_cents"} & args.keys()
     if "full_month_wages_cents" in args:
-        if parts or "reference_wages_cents" in args:
+        if dates or off or "reference_wages_cents" in args:
             raise ValueError("Supply full_month_wages_cents or the reference wages, not both.")
         return _cents(args, "full_month_wages_cents"), 1
     if "reference_wages_cents" not in args:
-        if parts:
+        if dates or off:
             raise ValueError("Reference period fields need reference_wages_cents.")
         return None
+    if len(dates) != 2 or len(off) == 1:
+        raise ValueError("reference_wages_cents needs reference_period_start and reference_period_end. disregarded_days and "
+                         "disregarded_wages_cents go together.")
+    start, end = _date(args, "reference_period_start"), _date(args, "reference_period_end")
+    periods = _reference_periods(hired, due)
+    if (start, end) not in periods:
+        expected = " or ".join(f"{a.isoformat()} to {b.isoformat()}" for a, b in periods) or "none before the due day"
+        raise ValueError(f"The reference period does not fit the due day {due.isoformat()}. Expected: {expected}.")
+    months = periods[start, end]
+    if months is None:
+        raise ValueError("The reference period is not a whole number of calendar months, and neither the Ordinance nor the "
+                         "Concise Guide says how to count the rest. Supply full_month_wages_cents instead.")
+    days = (end - start).days + 1
     wages, off_wages = _cents(args, "reference_wages_cents"), _cents(args, "disregarded_wages_cents")
-    months = req_int(args, "reference_months", default=12, min_val=1, max_val=12)
-    days = req_int(args, "reference_days", min_val=28, max_val=366)
     off_days = req_int(args, "disregarded_days", default=0, max_val=365)
-    if not 28 * months <= days <= 31 * months or months == 12 and days < 365:
-        raise ValueError("reference_days does not fit reference_months.")
     if off_days >= days or off_wages > wages or (off_wages and not off_days):
         raise ValueError("The disregarded days and wages must be part of the reference period.")
     return (wages - off_wages) * days, months * (days - off_days)
@@ -237,18 +320,43 @@ def _end_of_year_payment(args: dict[str, Any]) -> tuple[dict[str, Any], list[str
         raise ValueError("probation_end_date is before employment_start_date.")
     made = _date(args, "contract_date") if "contract_date" in args else hired
     if made > hired:
-        raise ValueError("contract_date is after employment_start_date.")
+        raise ValueError("contract_date is after employment_start_date. Give the date the contract was first made.")
     due_term = _date(args, "contract_due_date") if "contract_due_date" in args else None
     profits = _date(args, "profits_ascertained_date") if "profits_ascertained_date" in args else None
+    agreed = req_bool(args, "annual_payment_agreed", default=False)
     continuous = req_bool(args, "has_continuous_contract", default=False)
     discretion = req_enum(args, "discretion_term", DISCRETION)
     amount = _cents(args, "contract_amount_cents", 1)
     part_amount = _cents(args, "contract_pro_rata_cents", 1)
-    month = _full_month(args)
 
     first, last = max(begin, hired), min(end, left or end)
     service, period = (last - first).days + 1, (end - begin).days + 1
     whole = service == period
+    if whole and part_amount:
+        raise ValueError("contract_pro_rata_cents is only for part of a payment period.")
+    if due_term and due_term < first:
+        raise ValueError("contract_due_date is before the payment period or the employment starts.")
+
+    # ss. 11E(2) and 11F(4) need a termination after the period; s. 11F(3)(a) covers one in it or on its expiry.
+    left_in_period = bool(left and left <= end)
+    if left and left_in_period and not whole:
+        due, due_section = profits or left, "11F(3)(a)"
+    elif left and not left_in_period and due_term and left < due_term:
+        due, due_section = profits or left, "11E(2)" if whole else "11F(4)"
+    else:
+        due, due_section = due_term or end, "11E(1)" if whole else "11F(3)(b)"
+    if due.isoformat() < facts["average_wages_from"]:
+        raise ValueError("Payments due before 2007-07-13 are not supported.")
+    if profits:
+        if left is None or due_section in ("11E(1)", "11F(3)(b)"):
+            raise ValueError("profits_ascertained_date only matters if the contract ended before the payment was due.")
+        if not (amount if whole else part_amount):
+            raise ValueError("profits_ascertained_date needs an amount worked out from the profits: contract_amount_cents, or "
+                             "contract_pro_rata_cents for part of a period. A full month's wages is not one.")
+        if profits < left:
+            raise ValueError("Profits ascertained before the contract ended are not supported.")
+    month = _full_month(args, hired, due)
+
     notes: list[str] = []
     out: dict[str, Any] = {
         "rule_id": "labour.cap57.end_of_year_payment",
@@ -257,13 +365,25 @@ def _end_of_year_payment(args: dict[str, Any]) -> tuple[dict[str, Any], list[str
     }
 
     def no_payment(result: str, section: str, reason: str) -> tuple[dict[str, Any], list[str]]:
-        return {**out, "result": result, "section": section, "reason": reason}, notes
+        unused = [key for key in ("contract_amount_cents", "contract_pro_rata_cents") if key in args]
+        return {
+            **out, "result": result, "section": section, "reason": reason,
+            "contract_note": "This is about the statutory payment only. The contract may give more.",
+            **({"contract_amounts_not_used": unused} if unused else {}),
+        }, notes
 
+    if not agreed:
+        return no_payment("not_covered", "11A(1)", "No annual payment is agreed, and the Ordinance does not require one.")
     if not continuous:
         return no_payment("not_covered", "11B(1)", "Part IIA needs a continuous contract.")
     if discretion == "written":
         return no_payment("not_covered", "11A(1) and 11AA(1)",
-                          "A written term makes the payment gratuitous or discretionary, so it is not an end of year payment.")
+                          "A written term makes the whole payment gratuitous or discretionary, so it is not an end of year "
+                          "payment.")
+    if discretion == "unclear":
+        notes.append("Whether the payment is contractual turns on the terms and the evidence.")
+        return no_payment("undetermined", "11A(1) and 11AA(1)",
+                          "A guaranteed part can be tested alone, with discretion_term none.")
     if discretion == "unwritten" and made.isoformat() < facts["presumption_from"]:
         notes.append("The s. 11AA presumption does not apply to a contract made before 27 June 1997.")
         return no_payment("undetermined", "11AA(2)", "Whether the payment is contractual has to be shown by evidence.")
@@ -272,46 +392,28 @@ def _end_of_year_payment(args: dict[str, Any]) -> tuple[dict[str, Any], list[str
         # The 3 months leave out probation (at most 3 months of it); the payment itself does not (s. 11F(1A) and (2)).
         months, cap = facts["qualifying_months"], facts["probation_excluded_months_max"]
 
-        def gate(clamp: bool) -> tuple[date, date]:
+        def gate(cap_from: date, clamp: bool = False) -> tuple[date, date]:
             counted = first
             if probation:
-                counted = max(first, min(probation, _last_day(hired, cap, clamp=clamp)) + timedelta(days=1))
+                counted = max(first, min(probation, _last_day(cap_from, cap, clamp=clamp)) + timedelta(days=1))
             return counted, _last_day(counted, months, clamp=clamp)
 
-        counted_from, needed = gate(False)
+        counted_from, needed = gate(hired)
         qualifies = last >= needed
         out |= {"qualifying_service_from": counted_from.isoformat(), "qualifying_service_met_on": needed.isoformat(),
                 "three_month_gate_met": qualifies}
-        if qualifies != (last >= gate(True)[1]):
-            notes.append("The 3 months run from a day that the last month does not have, and the result depends on how "
-                         "they are counted. This takes the stricter count.")
-        if not qualifies:
-            return no_payment("not_payable", "11F(1) and (1A)", "Under 3 months of service in the period after probation.")
-        if left and left <= end and kind in ("employee", "employer_summary_s9"):
+        if left_in_period and kind in ("employee", "employer_summary_s9"):
             why = "The employee ended the contract, not under s. 10." if kind == "employee" else "Dismissal under s. 9."
             return no_payment("not_payable", "11F(1B)", why)
+        if qualifies != (last >= gate(hired, clamp=True)[1]):
+            notes.append("The 3 months run from a day that the last month does not have, and the result depends on how "
+                         "they are counted. This takes the stricter count.")
+        if qualifies != (last >= gate(first)[1]):
+            notes.append("Probation started before the payment period. This leaves out at most the first 3 months of the "
+                         "employment. Leaving out up to 3 months of probation in the payment period gives a different result.")
+        if not qualifies:
+            return no_payment("not_payable", "11F(1) and (1A)", "Under 3 months of service in the period after probation.")
 
-    ended_early = bool(left and left <= end and not whole)
-    if ended_early:
-        due, section = profits or left, "11F(3)(a)"
-    else:
-        due, section = due_term or end, "11E(1)" if whole else "11F(3)(b)"
-        if left and left >= end and due_term and left < due_term:
-            if left == end:
-                notes.append("The contract ended on the last day of the period. ss. 11E(2) and 11F(4) speak of termination "
-                             "after it, so the due date may instead be the contract date.")
-            due, section = profits or left, "11E(2)" if whole else "11F(4)"
-    assert due is not None
-    if due.isoformat() < facts["average_wages_from"]:
-        raise ValueError("Payments due before 2007-07-13 are not covered.")
-    if profits and (section not in ("11F(3)(a)", "11E(2)", "11F(4)") or left is None or profits < left):
-        raise ValueError("profits_ascertained_date is only for a contract that ended before the payment was due, "
-                         "and not before the contract ended.")
-    if due_term and due_term < begin:
-        raise ValueError("contract_due_date is before the payment period.")
-
-    if whole and part_amount:
-        raise ValueError("contract_pro_rata_cents is only for part of a payment period.")
     if whole:
         if amount:
             pay, basis = amount, "contract_amount"
@@ -327,31 +429,23 @@ def _end_of_year_payment(args: dict[str, Any]) -> tuple[dict[str, Any], list[str
             pay, basis = month[0] * service // (month[1] * period), "full_month_wages_pro_rata"
             if amount:
                 out["contract_amount_pro_rata_cents"] = amount * service // period
-                notes.append("The contract states the whole payment but not the part payment. s. 11F(2)(b) then uses a full "
-                             "month's wages, though s. 11F(1) speaks of a proportion of the whole payment. Both are shown.")
+                notes.append("The contract states the whole payment but not the part payment, so s. 11F(2)(b) uses a full "
+                             "month's wages. contract_amount_pro_rata_cents is only what a term for the same proportion of "
+                             "the whole payment would give.")
         else:
             raise ValueError("Supply contract_pro_rata_cents, or the wages for a full month's wages (s. 11F(2)(b)).")
         result, amount_section = "pro_rata", "11F(2)"
     if month:
         out["full_month_wages_cents"] = month[0] // month[1]
+    if left is None and due > end:
+        out["employment_note"] = "Assumes the contract does not end before the due date. If it does, the due date is earlier."
     out |= {
         "result": result, "section": amount_section, "payment_basis": basis, "end_of_year_payment_cents": pay,
-        "due_date": due.isoformat(), "due_section": section,
-        "pay_by_date": (due + timedelta(days=facts["payment_days"])).isoformat(),
+        "due_date": due.isoformat(), "due_section": due_section, **_pay_by(args, due, facts["payment_days"]),
         "late_interest_under_s25a": False,
         "rounding_note": "Rounded down to a cent. The Ordinance does not say how to round.",
     }
     return out, notes
-
-
-def _allowed(facts: dict[str, Any], wages: int, damage: int, advance: int, others: int,
-             approved: bool) -> tuple[int, int, int]:
-    damage_ok = min(damage, wages // facts["damage_wage_divisor"])
-    advance_ok = min(advance, wages // facts["advance_wage_divisor"])
-    total = damage_ok + advance_ok + others
-    if not approved:
-        total = min(total, wages // facts["aggregate_wage_divisor"])
-    return damage_ok, advance_ok, total
 
 
 def _wage_deductions(args: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
@@ -362,52 +456,69 @@ def _wage_deductions(args: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     cases = args.get("damage_cases", [])
     if not isinstance(cases, list) or ("damage_cases" in args and not 1 <= len(cases) <= MAX_CASES):
         raise ValueError(f"damage_cases must contain 1 to {MAX_CASES} cases.")
-    claimed, per_case = 0, []
+    claimed, per_case, over_deducted = 0, [], 0
     for case in cases:
         if not isinstance(case, dict) or not {"loss_cents"} <= case.keys() <= {"loss_cents", "already_deducted_cents"}:
             raise ValueError("Each damage case needs loss_cents and may give already_deducted_cents.")
+        if None in case.values():
+            raise ValueError("Omit already_deducted_cents if nothing was deducted, instead of passing null.")
         loss = req_int(case, "loss_cents", max_val=MAX_CENTS)
         earlier = req_int(case, "already_deducted_cents", default=0, max_val=MAX_CENTS)
+        limit = min(loss, facts["damage_per_case_cents"])
         claimed += max(0, loss - earlier)
-        per_case.append(max(0, min(loss, facts["damage_per_case_cents"]) - earlier))
+        per_case.append(max(0, limit - earlier))
+        over_deducted += max(0, earlier - limit)
     advance = _cents(args, "advance_recovery_cents")
     others = sum(_cents(args, key) for key in OTHER_HEADS)
     order = _cents(args, "maintenance_order_cents")
     approved = req_bool(args, "over_half_approved", default=False)
+    asked, available = claimed + advance + others, wages - absence
 
-    damage_ok, advance_ok, total = _allowed(facts, wages, sum(per_case), advance, others, approved)
-    permitted = min(total, wages - absence)
+    def limits(base: int) -> dict[str, Any]:
+        """Limits if `base` is the wages payable in s. 32(2)(b), (2)(e) and (3)."""
+        damage_ok = min(sum(per_case), base // facts["damage_wage_divisor"], available)
+        advance_ok = min(advance, base // facts["advance_wage_divisor"], available)
+        permitted = min(damage_ok + advance_ok + others, available)
+        if not approved:
+            permitted = min(permitted, base // facts["aggregate_wage_divisor"])
+        left = available - permitted
+        return {
+            "damage_permitted_cents": damage_ok, "advance_recovery_permitted_cents": advance_ok,
+            "permitted_deductions_cents": permitted, "excess_deductions_cents": asked - permitted,
+            "within_limits": asked == permitted,
+            "maintenance_order_payable_cents": min(order, left),
+            "maintenance_order_shortfall_cents": order - min(order, left),
+            "wages_after_deductions_cents": left - min(order, left),
+        }
+
+    main, after_absence = limits(wages), limits(available)
     notes: list[str] = []
-    low = _allowed(facts, wages - absence, sum(per_case), advance, others, approved)
-    if (damage_ok, advance_ok, permitted) != (low[0], low[1], min(low[2], wages - absence)):
+    if main != after_absence:
         notes.append("The limits here use wages before the absence deduction. If wages payable means wages after it, the "
                      "limits are lower; see limits_after_absence.")
-    left = wages - absence - permitted
-    asked = claimed + advance + others
     out: dict[str, Any] = {
         "rule_id": "labour.cap57.wage_deductions",
         "section": "32",
         "damage_per_case_limits_cents": per_case,
-        "damage_permitted_cents": damage_ok,
-        "advance_recovery_permitted_cents": advance_ok,
+        "damage_over_deducted_earlier_cents": over_deducted,
         "other_heads_cents": others,
         "half_wages_limit_cents": None if approved else wages // facts["aggregate_wage_divisor"],
-        "permitted_deductions_cents": permitted,
-        "excess_deductions_cents": asked - permitted,
-        "within_limits": asked == permitted,
         "absence_cents": absence,
-        "maintenance_order_payable_cents": min(order, left),
-        "maintenance_order_shortfall_cents": order - min(order, left),
-        "wages_after_deductions_cents": left - min(order, left),
-        "scope_note": "Absence and maintenance orders are outside the one-half limit (s. 32(3)). The Labour Department puts "
-                      "a maintenance order after the other deductions. If the one-half limit bites, the Ordinance does "
-                      "not say which deduction gives way.",
+        **main,
+        "scope_note": "within_limits tests the amounts for this wage period, not whether each deduction is lawful. The figures "
+                      "for damage and advances are the most each could take alone. If the one-half limit bites, s. 32 does "
+                      "not say which deduction gives way; deductions such as MPF contributions are also required by their own "
+                      "Ordinance.",
+        "final_pay_note": "Not included: a deduction for notice not given (s. 25(3)), and wages already paid early for work "
+                          "done (s. 32(4)).",
     }
+    if order:
+        out["maintenance_order_note"] = (
+            "An attachment order is outside the one-half limit (s. 32(3)). It is reduced if it and the other deductions exceed "
+            "the wages (Cap. 13 s. 20(5), Cap. 16 s. 9A(5), Cap. 192 s. 28(5)). The employee still owes the shortfall."
+        )
     if notes:
-        out["limits_after_absence"] = {
-            "damage_permitted_cents": low[0], "advance_recovery_permitted_cents": low[1],
-            "permitted_deductions_cents": min(low[2], wages - absence),
-        }
+        out["limits_after_absence"] = after_absence
     return out, notes
 
 
@@ -416,24 +527,26 @@ def _late_wages(args: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     basis = req_enum(args, "wages_basis", WAGE_BASES)
     due = _date(args, "due_date")
     if due.isoformat() < facts["presumption_from"]:
-        raise ValueError("Interest and deemed termination for late wages apply from 1997-06-27.")
+        raise ValueError("Wages due before 1997-06-27, when s. 25A began, are not supported.")
     if ("paid_date" in args) == ("as_of_date" in args):
         raise ValueError("Supply either paid_date or as_of_date.")
     paid = "paid_date" in args
     day = _date(args, "paid_date" if paid else "as_of_date")
-    pay_by = due + timedelta(days=facts["payment_days"])
-    late = day > pay_by
+    window = _pay_by(args, due, facts["payment_days"])
+    late = day.isoformat() > window["pay_by_date"]
+    if not late:
+        window.pop("severe_weather_note", None)  # A warning can only extend the deadline.
     out: dict[str, Any] = {
         "rule_id": "labour.cap57.late_wages",
         "section": "23 and 25A" if basis == "wage_period_end" else "24, 25 and 25A",
-        "due_date": due.isoformat(),
-        "pay_by_date": pay_by.isoformat(),
+        "due_date": due.isoformat(), **window,
         "paid": paid,
         "interest_payable": late,
         "interest_from": due.isoformat() if late else None,
         "interest_days_so_far": (day - due).days if late else 0,
         "interest_note": "Interest runs from the due date, not from the end of the 7 days, at the rate fixed under s. 50 of "
-                         "the District Court Ordinance (Cap. 336). The rate is not included here.",
+                         "the District Court Ordinance (Cap. 336). The rate is not included here. It covers wages and the "
+                         "sum in s. 25(2)(a) only, not other termination payments.",
     }
     if basis == "wage_period_end":
         year, month, length = _month(due, facts["late_wages_termination_months"])
@@ -443,7 +556,8 @@ def _late_wages(args: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
             "last_day_within_one_month": month_end.isoformat(),
             "unpaid_after_one_month": day > month_end,
             "deemed_termination_note": "If wages are still unpaid after that day, the employee may end the contract without "
-                                       "notice, and the employer is treated as ending it with payment in lieu (s. 10A).",
+                                       "notice, and the employer is treated as ending it with payment in lieu (s. 10A). The "
+                                       "contract does not end by itself.",
         }
     return out, []
 
@@ -452,6 +566,8 @@ _EVALUATORS = {"end_of_year_payment": _end_of_year_payment, "wage_deductions": _
 
 
 def handle_hk_cap57_eoy_deductions_eval(arguments: dict[str, Any]) -> dict[str, Any]:
+    from hk_rules_mcp import mcp_server
+
     mode = req_enum(arguments, "mode", MODES)
     if arguments.keys() - _FIELDS[mode].keys() - {"mode"}:
         raise ValueError(f"Unknown or inapplicable fields for {mode}.")
@@ -462,14 +578,18 @@ def handle_hk_cap57_eoy_deductions_eval(arguments: dict[str, Any]) -> dict[str, 
         raise ValueError(f"Missing for {mode}: {', '.join(missing)}.")
     result, notes = _EVALUATORS[mode](arguments)
     pins = [fact_pin_for(FACT_FILE)]
-    if "lunar_year" in arguments:
+    if "lunar_year" in arguments or "pay_by_date" in result:
         pins.append(fact_pin_for(HOLIDAY_FILE))
-    return {
+    receipt = {
         "ok": True, "mode": mode,
         "verification_tier": "tier1_official_vectors" if notes else "tier2_boundary_swept",
         **({"verification_scope_note": " ".join(notes)} if notes else {}),
         **result, "fact_provenance": pins,
     }
+    if "pay_by_date" in result:
+        years = tuple(int(result[key][:4]) for key in ("seventh_day", "pay_by_date"))
+        mcp_server._apply_holiday_coverage_guard(receipt, years, mcp_server.load_holiday_coverage_years())
+    return receipt
 
 
 HANDLERS = {TOOL: handle_hk_cap57_eoy_deductions_eval}
