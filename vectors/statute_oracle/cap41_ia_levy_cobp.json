@@ -1,0 +1,394 @@
+{
+  "version": 1,
+  "description": "Insurance Authority examples 1-4 in HK cents. General property inputs use class 9. Example 4 uses the printed dates as supplied policy-year starts for comparison only. Its July 2019 row does not establish a new policy year under Cap. 41J s. 2.",
+  "examples": [
+    {
+      "id": "ia_levy_example1_phase1",
+      "authority": "Insurance Authority",
+      "source_url": "https://www.ia.org.hk/en/infocenter/files/Small_Levy_Big_Protection_EN.pdf",
+      "source_locator": "April 2020, Example 1, row 1",
+      "retrieved_date": "2026-12-22",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2018-04-01",
+        "business": "general",
+        "scheduled": true,
+        "interval_months": 1,
+        "payments_cents": [
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000
+        ],
+        "general_class": 9
+      },
+      "expect": {
+        "levy_cents": 480
+      }
+    },
+    {
+      "id": "ia_levy_example1_phase2",
+      "authority": "Insurance Authority",
+      "source_url": "https://www.ia.org.hk/en/infocenter/files/Small_Levy_Big_Protection_EN.pdf",
+      "source_locator": "April 2020, Example 1, row 2",
+      "retrieved_date": "2026-12-22",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2019-04-01",
+        "business": "general",
+        "scheduled": true,
+        "interval_months": 1,
+        "payments_cents": [
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000
+        ],
+        "general_class": 9
+      },
+      "expect": {
+        "levy_cents": 720
+      }
+    },
+    {
+      "id": "ia_levy_example1_phase3",
+      "authority": "Insurance Authority",
+      "source_url": "https://www.ia.org.hk/en/infocenter/files/Small_Levy_Big_Protection_EN.pdf",
+      "source_locator": "April 2020, Example 1, row 3",
+      "retrieved_date": "2026-12-22",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2020-04-01",
+        "business": "general",
+        "scheduled": true,
+        "interval_months": 1,
+        "payments_cents": [
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000
+        ],
+        "general_class": 9
+      },
+      "expect": {
+        "levy_cents": 1020
+      }
+    },
+    {
+      "id": "ia_levy_example1_phase4",
+      "authority": "Insurance Authority",
+      "source_url": "https://www.ia.org.hk/en/infocenter/files/Small_Levy_Big_Protection_EN.pdf",
+      "source_locator": "April 2020, Example 1, row 4",
+      "retrieved_date": "2026-12-22",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2021-04-01",
+        "business": "general",
+        "scheduled": true,
+        "interval_months": 1,
+        "payments_cents": [
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000
+        ],
+        "general_class": 9
+      },
+      "expect": {
+        "levy_cents": 1200
+      }
+    },
+    {
+      "id": "ia_levy_example2_phase1",
+      "authority": "Insurance Authority",
+      "source_url": "https://www.ia.org.hk/en/infocenter/files/Small_Levy_Big_Protection_EN.pdf",
+      "source_locator": "April 2020, Example 2, row 1",
+      "retrieved_date": "2026-12-22",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2018-04-01",
+        "business": "long_term",
+        "scheduled": true,
+        "interval_months": 12,
+        "payments_cents": [
+          15000000
+        ]
+      },
+      "expect": {
+        "levy_cents": 4000
+      }
+    },
+    {
+      "id": "ia_levy_example2_phase2",
+      "authority": "Insurance Authority",
+      "source_url": "https://www.ia.org.hk/en/infocenter/files/Small_Levy_Big_Protection_EN.pdf",
+      "source_locator": "April 2020, Example 2, row 2",
+      "retrieved_date": "2026-12-22",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2019-04-01",
+        "business": "long_term",
+        "scheduled": true,
+        "interval_months": 12,
+        "payments_cents": [
+          15000000
+        ]
+      },
+      "expect": {
+        "levy_cents": 6000
+      }
+    },
+    {
+      "id": "ia_levy_example2_phase3",
+      "authority": "Insurance Authority",
+      "source_url": "https://www.ia.org.hk/en/infocenter/files/Small_Levy_Big_Protection_EN.pdf",
+      "source_locator": "April 2020, Example 2, row 3",
+      "retrieved_date": "2026-12-22",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2020-04-01",
+        "business": "long_term",
+        "scheduled": true,
+        "interval_months": 12,
+        "payments_cents": [
+          15000000
+        ]
+      },
+      "expect": {
+        "levy_cents": 8500
+      }
+    },
+    {
+      "id": "ia_levy_example2_phase4",
+      "authority": "Insurance Authority",
+      "source_url": "https://www.ia.org.hk/en/infocenter/files/Small_Levy_Big_Protection_EN.pdf",
+      "source_locator": "April 2020, Example 2, row 4",
+      "retrieved_date": "2026-12-22",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2021-04-01",
+        "business": "long_term",
+        "scheduled": true,
+        "interval_months": 12,
+        "payments_cents": [
+          15000000
+        ]
+      },
+      "expect": {
+        "levy_cents": 10000
+      }
+    },
+    {
+      "id": "ia_levy_example3_phase1",
+      "authority": "Insurance Authority",
+      "source_url": "https://www.ia.org.hk/en/infocenter/files/Small_Levy_Big_Protection_EN.pdf",
+      "source_locator": "April 2020, Example 3, row 1",
+      "retrieved_date": "2026-12-22",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2019-01-01",
+        "business": "general",
+        "scheduled": true,
+        "interval_months": 9,
+        "payments_cents": [
+          600000000
+        ],
+        "general_class": 9
+      },
+      "expect": {
+        "levy_cents": 200000
+      }
+    },
+    {
+      "id": "ia_levy_example3_phase2",
+      "authority": "Insurance Authority",
+      "source_url": "https://www.ia.org.hk/en/infocenter/files/Small_Levy_Big_Protection_EN.pdf",
+      "source_locator": "April 2020, Example 3, row 2",
+      "retrieved_date": "2026-12-22",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2019-10-01",
+        "business": "general",
+        "scheduled": true,
+        "interval_months": 9,
+        "payments_cents": [
+          600000000
+        ],
+        "general_class": 9
+      },
+      "expect": {
+        "levy_cents": 300000
+      }
+    },
+    {
+      "id": "ia_levy_example3_phase3",
+      "authority": "Insurance Authority",
+      "source_url": "https://www.ia.org.hk/en/infocenter/files/Small_Levy_Big_Protection_EN.pdf",
+      "source_locator": "April 2020, Example 3, row 3",
+      "retrieved_date": "2026-12-22",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2020-07-01",
+        "business": "general",
+        "scheduled": true,
+        "interval_months": 9,
+        "payments_cents": [
+          600000000
+        ],
+        "general_class": 9
+      },
+      "expect": {
+        "levy_cents": 425000
+      }
+    },
+    {
+      "id": "ia_levy_example3_phase4",
+      "authority": "Insurance Authority",
+      "source_url": "https://www.ia.org.hk/en/infocenter/files/Small_Levy_Big_Protection_EN.pdf",
+      "source_locator": "April 2020, Example 3, row 4",
+      "retrieved_date": "2026-12-22",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2021-04-01",
+        "business": "general",
+        "scheduled": true,
+        "interval_months": 9,
+        "payments_cents": [
+          600000000
+        ],
+        "general_class": 9
+      },
+      "expect": {
+        "levy_cents": 500000
+      }
+    },
+    {
+      "id": "ia_levy_example4_phase1",
+      "authority": "Insurance Authority",
+      "source_url": "https://www.ia.org.hk/en/infocenter/files/Small_Levy_Big_Protection_EN.pdf",
+      "source_locator": "April 2020, Example 4, row 1",
+      "retrieved_date": "2026-12-22",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2018-01-01",
+        "business": "long_term",
+        "scheduled": true,
+        "interval_months": 18,
+        "payments_cents": [
+          30000000
+        ]
+      },
+      "expect": {
+        "levy_cents": 6000
+      }
+    },
+    {
+      "id": "ia_levy_example4_phase2",
+      "authority": "Insurance Authority",
+      "source_url": "https://www.ia.org.hk/en/infocenter/files/Small_Levy_Big_Protection_EN.pdf",
+      "source_locator": "April 2020, Example 4, row 2",
+      "retrieved_date": "2026-12-22",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2019-07-01",
+        "business": "long_term",
+        "scheduled": true,
+        "interval_months": 18,
+        "payments_cents": [
+          30000000
+        ]
+      },
+      "expect": {
+        "levy_cents": 9000
+      }
+    },
+    {
+      "id": "ia_levy_example4_phase3",
+      "authority": "Insurance Authority",
+      "source_url": "https://www.ia.org.hk/en/infocenter/files/Small_Levy_Big_Protection_EN.pdf",
+      "source_locator": "April 2020, Example 4, row 3",
+      "retrieved_date": "2026-12-22",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2021-01-01",
+        "business": "long_term",
+        "scheduled": true,
+        "interval_months": 18,
+        "payments_cents": [
+          30000000
+        ]
+      },
+      "expect": {
+        "levy_cents": 12750
+      }
+    },
+    {
+      "id": "ia_levy_example4_phase4",
+      "authority": "Insurance Authority",
+      "source_url": "https://www.ia.org.hk/en/infocenter/files/Small_Levy_Big_Protection_EN.pdf",
+      "source_locator": "April 2020, Example 4, row 4",
+      "retrieved_date": "2026-12-22",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "input": {
+        "mode": "levy",
+        "policy_year_start": "2022-07-01",
+        "business": "long_term",
+        "scheduled": true,
+        "interval_months": 18,
+        "payments_cents": [
+          30000000
+        ]
+      },
+      "expect": {
+        "levy_cents": 15000
+      }
+    }
+  ]
+}

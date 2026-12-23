@@ -1849,33 +1849,31 @@
     {
       "id": "cap41_ia_levy_cobp",
       "pillar": "public_gates",
-      "cap": "Cap. 41 & HKMA CoBP s. 32.3",
+      "cap": "Cap. 41J, Cap. 41I & CoBP ss. 37 and 39",
       "effective": "2021-04-01",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
-      "title_en": "Cap. 41 Insurance Authority Policyholders' Levy Caps (HK$100 / HK$5,000, >12m Pro-Rata) & CoBP s.32.3 HK$500 Card Cap",
-      "title_zh": "第 41 章保監局保費徵費上限（壽險 HK$100／一般保險 HK$5,000 及逾 12 個月按比例上調）與銀行營運守則 HK$500 信用卡責任上限",
-      "summary_en": "Computes phased 0.04%–0.1% IA policyholders' levies with asymmetric multi-month caps (no <12m downward pro-rata; >12m upward scaling; group medical life at HK$5k) and HKMA Code s.32.3 HK$500 non-cash-advance card liability.",
-      "summary_zh": "計算保監局 0.04%–0.1% 保費徵費及不對稱年期上限（少於 12 個月不向下按比例扣減；逾 12 個月按比例上調；附醫療團體壽險適用 HK$5,000 上限）及《銀行營運守則》第 32.3 條信用卡未授權零售交易 HK$500 責任上限。",
+      "title_en": "Cap. 41J Insurance Levy Caps and Code of Banking Practice ss. 37 and 39 (s. 39.3 Card Loss Limit up to HK$500)",
+      "title_zh": "第 41J 章保險徵費上限及《銀行營運守則》第 37、39 條（第 39.3 條卡損失責任最多 HK$500）",
+      "summary_en": "Applies rates and caps by policy-year start from 2018. Only scheduled intervals over a year scale the cap. Covers the December 2023 Code on card disputes (s. 37) and liability for card losses (ss. 39.1–39.4).",
+      "summary_zh": "按 2018 年起的保單年度開始日選取徵費率及上限。只在議定付款相隔逾一年時按比例提高上限。按 2023 年 12 月版《銀行營運守則》第 37 條及第 39.1 至 39.4 條處理爭議及卡損失責任。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
-      "trap_en": "LLMs pro-rate the HK$5,000 IA levy cap downward on <12-month policies, apply the HK$100 life cap to group life policies with medical cover, or extend the HK$500 CoBP s.32.3 card cap to ATM cash advances.",
-      "trap_zh": "大模型常誤將少於 12 個月短期保單的 HK$5,000 徵費上限向下按比例扣減、對附醫療保障團體壽險誤套用 HK$100 上限，或將第 32.3 條 HK$500 信用卡責任上限套用於現金透支。",
-      "source_hint": "https://www.ia.org.hk/en/aboutus/role/financial_arrangements.html",
+      "trap_en": "Short policies keep the full cap. Class I plus class 2 takes the general cap. The issuer may set a lower limit under s. 39.3, which excludes cash advances.",
+      "trap_zh": "短期保單保留全額上限。同屬長期第 I 類和一般第 2 類的保單適用一般上限。第 39.3 條容許發卡機構訂更低上限，現金透支不適用。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap41J",
       "candidate_slugs": [
-        "hk_ia_levy_card_cap_eval",
         "hk_insurance_levy_eval",
         "hk_card_unauthorized_loss_eval"
-      ]
+      ],
+      "mcp_tool": "hk_ia_levy_card_cap_eval"
     },
     {
       "id": "cap622_part5_share_capital",
