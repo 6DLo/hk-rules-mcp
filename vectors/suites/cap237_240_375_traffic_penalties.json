@@ -1,0 +1,298 @@
+{
+  "vectors": [
+    {
+      "id": "traffic_penalty_synth_01_parking_2025",
+      "source_type": "clean_room_synthetic",
+      "summary": "Parked illegally on 31 December 2025: HK$320, even if it is paid in 2026.",
+      "tool": "hk_traffic_penalty_eval",
+      "input": {
+        "mode": "fixed_penalty",
+        "contravention_date": "2025-12-31",
+        "item": "parking"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "fixed_penalty_cents": 32000,
+        "driving_offence_points": 0,
+        "last_day_to_pay": "2026-01-21"
+      }
+    },
+    {
+      "id": "traffic_penalty_synth_02_parking_2026",
+      "source_type": "clean_room_synthetic",
+      "summary": "Parked illegally on 1 January 2026: HK$400, up 25%.",
+      "tool": "hk_traffic_penalty_eval",
+      "input": {
+        "mode": "fixed_penalty",
+        "contravention_date": "2026-01-01",
+        "item": "parking"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "fixed_penalty_cents": 40000,
+        "last_day_to_pay": "2026-01-22"
+      }
+    },
+    {
+      "id": "traffic_penalty_synth_03_red_light",
+      "source_type": "clean_room_synthetic",
+      "summary": "Ran a red light on 5 March 2026: HK$900, up 50%, and 5 points.",
+      "tool": "hk_traffic_penalty_eval",
+      "input": {
+        "mode": "fixed_penalty",
+        "contravention_date": "2026-03-05",
+        "item": "14"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "fixed_penalty_cents": 90000,
+        "driving_offence_points": 5,
+        "probationary_offence": "minor"
+      }
+    },
+    {
+      "id": "traffic_penalty_synth_04_not_amended",
+      "source_type": "clean_room_synthetic",
+      "summary": "Overloading in 2026: still HK$1,000, because it is not one of the 19 amended items.",
+      "tool": "hk_traffic_penalty_eval",
+      "input": {
+        "mode": "fixed_penalty",
+        "contravention_date": "2026-03-05",
+        "item": "24"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "fixed_penalty_cents": 100000,
+        "driving_offence_points": 0,
+        "probationary_offence": "none"
+      }
+    },
+    {
+      "id": "traffic_penalty_synth_05_speeding_46",
+      "source_type": "clean_room_synthetic",
+      "summary": "46 km/h over the limit: HK$1,500 and 10 points.",
+      "tool": "hk_traffic_penalty_eval",
+      "input": {
+        "mode": "fixed_penalty",
+        "contravention_date": "2026-01-01",
+        "speed_over_limit_kmh": 46
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "item": "2B",
+        "fixed_penalty_cents": 150000,
+        "driving_offence_points": 10,
+        "probationary_offence": "serious"
+      }
+    },
+    {
+      "id": "traffic_penalty_synth_06_notice_over_easter",
+      "source_type": "clean_room_synthetic",
+      "summary": "A notice dated 14 March 2026: the 21st day is 4 April, a public holiday, and payment is due by 8 April.",
+      "tool": "hk_traffic_penalty_eval",
+      "input": {
+        "mode": "fixed_penalty",
+        "contravention_date": "2026-03-12",
+        "item": "18A",
+        "notice_date": "2026-03-14",
+        "severe_weather_dates": []
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "fixed_penalty_cents": 67500,
+        "driving_offence_points": 0,
+        "last_day_to_pay": "2026-04-08"
+      }
+    },
+    {
+      "id": "traffic_penalty_synth_07_no_p_plates",
+      "source_type": "clean_room_synthetic",
+      "summary": "No P plates: HK$450 and no points, but a minor offence for the probationary licence.",
+      "tool": "hk_traffic_penalty_eval",
+      "input": {
+        "mode": "fixed_penalty",
+        "contravention_date": "2026-02-01",
+        "item": "33A"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "fixed_penalty_cents": 45000,
+        "driving_offence_points": 0,
+        "probationary_offence": "minor"
+      }
+    },
+    {
+      "id": "traffic_penalty_synth_08_fifteen_points",
+      "source_type": "clean_room_synthetic",
+      "summary": "5 + 5 + 5 points within 2 years, first time: 3 months.",
+      "tool": "hk_traffic_penalty_eval",
+      "input": {
+        "mode": "driving_points",
+        "offences": [
+          {
+            "date": "2024-06-01",
+            "points": 5
+          },
+          {
+            "date": "2025-01-10",
+            "points": 5
+          },
+          {
+            "date": "2026-05-31",
+            "points": 5
+          }
+        ],
+        "previously_disqualified_for_points": false
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "most_points_within_2_years": 15,
+        "liable_to_disqualification": true,
+        "disqualification_months": 3,
+        "compulsory_course": true
+      }
+    },
+    {
+      "id": "traffic_penalty_synth_09_fifteen_again",
+      "source_type": "clean_room_synthetic",
+      "summary": "The same, after an earlier disqualification for points: 6 months.",
+      "tool": "hk_traffic_penalty_eval",
+      "input": {
+        "mode": "driving_points",
+        "offences": [
+          {
+            "date": "2024-06-01",
+            "points": 5
+          },
+          {
+            "date": "2025-01-10",
+            "points": 5
+          },
+          {
+            "date": "2026-05-31",
+            "points": 5
+          }
+        ],
+        "previously_disqualified_for_points": true
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "liable_to_disqualification": true,
+        "disqualification_months": 6
+      }
+    },
+    {
+      "id": "traffic_penalty_synth_10_spread_over_more_than_two_years",
+      "source_type": "clean_room_synthetic",
+      "summary": "15 points in all, but never more than 10 within 2 years: no disqualification.",
+      "tool": "hk_traffic_penalty_eval",
+      "input": {
+        "mode": "driving_points",
+        "offences": [
+          {
+            "date": "2024-06-01",
+            "points": 5
+          },
+          {
+            "date": "2025-01-10",
+            "points": 5
+          },
+          {
+            "date": "2026-06-02",
+            "points": 5
+          }
+        ],
+        "previously_disqualified_for_points": false
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "most_points_within_2_years": 10,
+        "liable_to_disqualification": false,
+        "points_left_before_disqualification": 5,
+        "compulsory_course": true
+      }
+    },
+    {
+      "id": "traffic_penalty_synth_11_same_act",
+      "source_type": "clean_room_synthetic",
+      "summary": "Careless driving and crossing a double white line in one act: only the 5 points count.",
+      "tool": "hk_traffic_penalty_eval",
+      "input": {
+        "mode": "driving_points",
+        "offences": [
+          {
+            "date": "2026-02-01",
+            "points": 5,
+            "act": 1
+          },
+          {
+            "date": "2026-02-01",
+            "points": 3,
+            "act": 1
+          }
+        ],
+        "previously_disqualified_for_points": false
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "most_points_within_2_years": 5,
+        "offences_counted": 1,
+        "liable_to_disqualification": false
+      }
+    },
+    {
+      "id": "traffic_penalty_synth_12_one_minor",
+      "source_type": "clean_room_synthetic",
+      "summary": "One conviction for a minor offence: 6 more months.",
+      "tool": "hk_traffic_penalty_eval",
+      "input": {
+        "mode": "probationary_licence",
+        "full_licence_issued": false,
+        "minor_convictions": 1,
+        "serious_convictions": 0,
+        "licence_issue_date": "2026-01-15"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "extended_6_months",
+        "probationary_months": 18,
+        "earliest_last_day": "2027-07-14"
+      }
+    },
+    {
+      "id": "traffic_penalty_synth_13_two_minor",
+      "source_type": "clean_room_synthetic",
+      "summary": "Two convictions for minor offences: the licence is cancelled.",
+      "tool": "hk_traffic_penalty_eval",
+      "input": {
+        "mode": "probationary_licence",
+        "full_licence_issued": false,
+        "minor_convictions": 2,
+        "serious_convictions": 0
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "probationary_licence_cancelled",
+        "section": "Cap. 374B reg. 12I"
+      }
+    },
+    {
+      "id": "traffic_penalty_synth_14_paid_ticket",
+      "source_type": "clean_room_synthetic",
+      "summary": "One minor offence settled by a fixed penalty: the regulations speak only of convictions.",
+      "tool": "hk_traffic_penalty_eval",
+      "input": {
+        "mode": "probationary_licence",
+        "full_licence_issued": false,
+        "minor_convictions": 0,
+        "serious_convictions": 0,
+        "minor_fixed_penalties_paid": 1
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "result": "no_change",
+        "result_if_fixed_penalties_count": "extended_6_months"
+      }
+    }
+  ]
+}
