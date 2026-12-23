@@ -76,25 +76,40 @@ _POINTS = {
                     "description": "Your own number, the same for offences that are substantially the same act. Only the highest "
                                    "of them counts (s. 8A).",
                 },
+                "court_ordered_course": {
+                    "type": "boolean",
+                    "description": "true if the court ordered a driving improvement course on convicting the driver of this offence, "
+                                   "or of another one in the same proceedings. It then does not count towards the 10 points for a "
+                                   "compulsory course (s. 8A(2)).",
+                },
             },
             "required": ["date", "points"],
             "additionalProperties": False,
         },
     },
-    "previously_disqualified_for_points": {
-        "type": "boolean", "description": "true if a magistrate has disqualified the driver under Cap. 375 before.",
+    "previously_disqualified_under_cap375": {
+        "type": "boolean",
+        "description": "true if the driver has been disqualified under Cap. 375 before, either for 15 points or for not completing a "
+                       "compulsory course (s. 8AA(8)). A disqualification under Cap. 374 does not count.",
     },
     "points_deducted_on": {
         **_DAY,
         "description": "Completion date of a driving improvement course for which 3 points were deducted (s. 6A). Omit if none.",
     },
+    "course_completed_on": {
+        **_DAY,
+        "description": "Completion date of the latest driving improvement course without a deduction, for example because 3 points were "
+                       "already deducted in the past 2 years (s. 6A(2)). Earlier points then no longer lead to a compulsory course "
+                       "(s. 8A(4)). Leave out a course ordered by a court.",
+    },
 }
 _PROBATION = {
     "minor_convictions": {
         **_COUNT,
-        "description": "Convictions for minor offences committed during the probationary driving period in a vehicle it covers: "
-                       "offences with 3 or 5 points, no P plates, a passenger on a motor cycle, over the 70 km/h limit for "
-                       "probationary drivers, or misuse of the right-most expressway lane.",
+        "description": "Convictions for minor offences committed during the probationary driving period of this licence, in a vehicle "
+                       "of its class or of another class still in its own probationary driving period (reg. 2). Minor offences: 3 "
+                       "or 5 points, no P plates, a passenger on a motor cycle, over the 70 km/h limit for probationary drivers, "
+                       "or misuse of the right-most expressway lane.",
     },
     "serious_convictions": {**_COUNT, "description": "The same for offences with 10 points."},
     "minor_fixed_penalties_paid": {**_COUNT, "description": "Minor offences settled by a fixed penalty, without a conviction."},
@@ -109,7 +124,7 @@ _FIELDS: dict[str, dict[str, Any]] = {
 }
 _REQUIRED = {
     "fixed_penalty": ["contravention_date"],
-    "driving_points": ["offences", "previously_disqualified_for_points"],
+    "driving_points": ["offences", "previously_disqualified_under_cap375"],
     "probationary_licence": ["minor_convictions", "serious_convictions", "full_licence_issued"],
 }
 
@@ -144,8 +159,9 @@ _NOTE_DEDUCTION = (
     "before the day the course was completed."
 )
 _NOTE_COURSE = (
-    "Points incurred before a completed course no longer count towards a compulsory one (s. 8A(4)). This goes by the date of each "
-    "offence, but the points may have been incurred later, on conviction or payment."
+    "Points incurred before the day a course was completed no longer count towards a compulsory one (s. 8A(4)). This goes by the "
+    "date of each offence. Earlier offences may still count if their points were incurred later, on conviction or payment, if the "
+    "driver took the course after a notice that did not list them, or if a court ordered the course."
 )
 _NOTE_FIXED_PENALTY = (
     "Cap. 374B refers to offences of which the driver is convicted. Someone who pays a fixed penalty is not liable to be convicted "
@@ -226,14 +242,15 @@ def _fixed_penalty(args: dict[str, Any], facts: dict[str, Any], notes: list[str]
             "Within 21 days after the date of the notice (Cap. 240 ss. 3 and 3AA). Payment in time ends the matter: no prosecution "
             "or conviction (s. 3AAC)."
         ),
-    }
-    if item != "housing_estate_parking":
-        out["if_ordered_after_no_reply"] = {
-            "section": "Cap. 237 s. 16(2)" if parking else "Cap. 240 s. 3A(1)",
+        "if_ordered_after_no_reply": {
+            "section": {"parking": "Cap. 237 ss. 16(2) and 22(2)(a)", "housing_estate_parking": "Cap. 283C ss. 11(2) and 20(2)(a)"}
+            .get(item, "Cap. 240 s. 3A(1)"),
             "fixed_plus_additional_penalty_cents": 2 * amount,
-            **({} if parking else {"costs_min_cents": facts["unpaid_min_costs_cents"],
-                                   "costs_max_cents": facts["unpaid_max_costs_cents"]}),
-        }
+            # For parking the magistrate may add costs. For Cap. 240 they are part of the order.
+            "costs_compulsory": not parking,
+            "costs_min_cents": facts["unpaid_min_costs_cents"], "costs_max_cents": facts["unpaid_max_costs_cents"],
+        },
+    }
     if item == "1":
         out["probationary_note"] = (
             "It is a minor offence for a probationary driver if the limit broken was the 70 km/h limit for them (Cap. 374 s. 40(5))."
@@ -268,29 +285,35 @@ def _driving_points(args: dict[str, Any], facts: dict[str, Any], notes: list[str
     raw = args["offences"]
     if not isinstance(raw, list) or not 1 <= len(raw) <= MAX_OFFENCES:
         raise ValueError(f"offences must list 1 to {MAX_OFFENCES} offences.")
-    counted: list[tuple[date, int]] = []
-    acts: dict[int, tuple[date, int]] = {}
+    rows: list[tuple[date, int, bool]] = []  # Date, points, and whether the court ordered a course.
+    acts: dict[int, tuple[date, int, bool]] = {}
     for row in raw:
-        if not isinstance(row, dict) or not {"date", "points"} <= row.keys() <= {"date", "points", "act"}:
-            raise ValueError("Each offence needs date and points, and may have act.")
+        if not isinstance(row, dict) or not {"date", "points"} <= row.keys() <= {"date", "points", "act", "court_ordered_course"}:
+            raise ValueError("Each offence needs date and points, and may have act and court_ordered_course.")
         day = _date(row["date"], "date", facts["verified_from"])
         points = req_int(row, "points")
         if points not in POINTS:
             raise ValueError("points must be 3, 5 or 10. Offences without points do not count.")
+        if "court_ordered_course" in row and row["court_ordered_course"] is None:
+            raise ValueError("Omit court_ordered_course instead of passing null.")
+        offence = (day, points, req_bool(row, "court_ordered_course", default=False))
         if "act" not in row:
-            counted.append((day, points))
+            rows.append(offence)
             continue
         act = req_int(row, "act", min_val=1, max_val=MAX_OFFENCES)
-        if act in acts and acts[act][0] != day:
-            raise ValueError("Offences with the same act number must have the same date.")
-        acts[act] = (day, max(points, acts[act][1] if act in acts else 0))
-    counted = sorted(counted + list(acts.values()))
-    previous = req_bool(args, "previously_disqualified_for_points", default=False)
+        if act in acts and acts[act][::2] != offence[::2]:
+            raise ValueError("Offences with the same act number must have the same date and court_ordered_course.")
+        acts[act] = max(offence, acts.get(act, offence))
+    rows = sorted(rows + list(acts.values()))
+    counted = [(day, points) for day, points, _ in rows]
+    previous = req_bool(args, "previously_disqualified_under_cap375", default=False)
     course = None
     if "points_deducted_on" in args:
         course = _date(args["points_deducted_on"], "points_deducted_on", facts["verified_from"])
         if course < counted[0][0]:
-            raise ValueError("points_deducted_on is before every offence, so there were no points to deduct (s. 6A(2)).")
+            raise ValueError("points_deducted_on is before every listed offence. List the earlier offences too, or omit it if they were "
+                             "all more than 2 years before the others.")
+    completed = _date(args["course_completed_on"], "course_completed_on", facts["verified_from"]) if "course_completed_on" in args else None
 
     months, limit = facts["points_window_months"], facts["disqualification_points"]
     cut = facts["course_deduction_points"]
@@ -301,12 +324,17 @@ def _driving_points(args: dict[str, Any], facts: dict[str, Any], notes: list[str
     if (_most_points(counted, months, inclusive=True)[0] >= limit) != liable:
         notes.append(_NOTE_DEDUCTION)
 
-    needed = facts["compulsory_course_points"]
-    later = counted if course is None else [row for row in counted if row[0] > course]
-    must_attend = bool(later) and _most_points(later, months, inclusive=True)[0] >= needed
-    if later and (_most_points(later, months, inclusive=False)[0] >= needed) != must_attend:
+    def course_needed(offences: list[tuple[date, int]], *, inclusive: bool) -> bool:
+        return bool(offences) and _most_points(offences, months, inclusive=inclusive)[0] >= facts["compulsory_course_points"]
+
+    countable = [(day, points) for day, points, ordered in rows if not ordered]
+    last_course = max((day for day in (course, completed) if day is not None), default=None)
+    # Points of an offence on the day the course was completed were not incurred before that day, so they count.
+    later = [row for row in countable if last_course is None or row[0] >= last_course]
+    must_attend = course_needed(later, inclusive=True)
+    if course_needed(later, inclusive=False) != must_attend:
         notes.append(_NOTE_TWO_YEARS)
-    if (_most_points(counted, months, inclusive=True)[0] >= needed) != must_attend:
+    if course_needed(countable, inclusive=True) != must_attend:
         notes.append(_NOTE_COURSE)
     return {
         "rule_id": "cap375.driving_offence_points", "section": "Cap. 375 s. 8",
@@ -365,8 +393,9 @@ def _probationary_licence(args: dict[str, Any], facts: dict[str, Any], notes: li
             "full_licence_cancelled_reissue_possible": "The driver can apply within 3 years for the probationary licence to be "
                                                        "reissued, to complete the 6 more months.",
         }[result],
-        "scope_note": "For motor cycles, motor tricycles, private cars and light goods vehicles. Time without a valid probationary "
-                      "licence does not count. A cancellation waits for any appeal. Points under Cap. 375 count separately.",
+        "scope_note": "For motor cycles, motor tricycles, private cars and light goods vehicles. Work out each class separately: one "
+                      "offence can affect two probationary licences. Time without a valid probationary licence does not count. A "
+                      "cancellation waits for any appeal. Points under Cap. 375 count separately.",
     }
     if "cancelled" not in result or extended:
         out["probationary_months"] = months

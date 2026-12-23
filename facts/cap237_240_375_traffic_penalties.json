@@ -4,22 +4,23 @@
   "upstream_url": "https://www.elegislation.gov.hk/hk/cap240",
   "secondary_urls": [
     "https://www.elegislation.gov.hk/hk/cap237",
-    "https://www.elegislation.gov.hk/hk/cap237B",
+    "https://www.elegislation.gov.hk/hk/cap237C",
     "https://www.elegislation.gov.hk/hk/cap283C",
     "https://www.elegislation.gov.hk/hk/cap374",
     "https://www.elegislation.gov.hk/hk/cap374B",
     "https://www.elegislation.gov.hk/hk/cap375",
     "https://www.legco.gov.hk/yr2025/english/brief/tlbtl1126522_20250709-e.pdf",
-    "https://www.info.gov.hk/gia/general/202512/29/P2025122900289.htm"
+    "https://www.info.gov.hk/gia/general/202512/29/P2025122900289.htm",
+    "https://www.td.gov.hk/filemanager/tc/publication/pdl_booklet_202506.pdf"
   ],
   "references": [
     "Cap. 240 ss. 3, 3AA, 3AAC, 3A and Sch.",
-    "Cap. 237 ss. 13, 15AA and 16",
-    "Cap. 283C ss. 6 and 8",
-    "L.N. 186 and L.N. 187 of 2025",
+    "Cap. 237 ss. 13, 15AA, 16 and 22(2)(a)",
+    "Cap. 283C ss. 6, 8, 11 and 20",
+    "L.N. 186 (Cap. 237C) and L.N. 187 of 2025",
     "Cap. 375 ss. 4, 6, 6A, 8, 8AA, 8A and Sch.",
-    "Cap. 374 ss. 40(5) and 41",
-    "Cap. 374B regs. 12F, 12I, 12L, 12M and Twelfth Sch.",
+    "Cap. 374 ss. 40(5), 41 and 72A",
+    "Cap. 374B regs. 2, 12F, 12I, 12L, 12M and Twelfth Sch.",
     "Cap. 1 s. 71"
   ],
   "retrieved_date": "2026-12-23",

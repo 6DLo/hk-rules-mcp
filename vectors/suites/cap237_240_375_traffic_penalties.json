@@ -142,7 +142,7 @@
             "points": 5
           }
         ],
-        "previously_disqualified_for_points": false
+        "previously_disqualified_under_cap375": false
       },
       "expect": {
         "verification_tier": "tier2_boundary_swept",
@@ -173,7 +173,7 @@
             "points": 5
           }
         ],
-        "previously_disqualified_for_points": true
+        "previously_disqualified_under_cap375": true
       },
       "expect": {
         "verification_tier": "tier2_boundary_swept",
@@ -202,7 +202,7 @@
             "points": 5
           }
         ],
-        "previously_disqualified_for_points": false
+        "previously_disqualified_under_cap375": false
       },
       "expect": {
         "verification_tier": "tier2_boundary_swept",
@@ -231,7 +231,7 @@
             "act": 1
           }
         ],
-        "previously_disqualified_for_points": false
+        "previously_disqualified_under_cap375": false
       },
       "expect": {
         "verification_tier": "tier2_boundary_swept",
@@ -292,6 +292,76 @@
         "verification_tier": "tier1_official_vectors",
         "result": "no_change",
         "result_if_fixed_penalties_count": "extended_6_months"
+      }
+    },
+    {
+      "id": "traffic_penalty_synth_15_estate_parking_unpaid",
+      "source_type": "clean_room_synthetic",
+      "summary": "Parked illegally on a housing estate road and ignored the demand notice: HK$800, and the magistrate may add costs of HK$80 to HK$1,500.",
+      "tool": "hk_traffic_penalty_eval",
+      "input": {
+        "mode": "fixed_penalty",
+        "contravention_date": "2026-02-14",
+        "item": "housing_estate_parking"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "fixed_penalty_cents": 40000,
+        "last_day_to_pay": "2026-03-07",
+        "if_ordered_after_no_reply": {
+          "section": "Cap. 283C ss. 11(2) and 20(2)(a)",
+          "fixed_plus_additional_penalty_cents": 80000,
+          "costs_compulsory": false,
+          "costs_min_cents": 8000,
+          "costs_max_cents": 150000
+        }
+      }
+    },
+    {
+      "id": "traffic_penalty_synth_16_course_without_deduction",
+      "source_type": "clean_room_synthetic",
+      "summary": "10 points, then a course for which no points were deducted: the total stays at 10, but no new compulsory course.",
+      "tool": "hk_traffic_penalty_eval",
+      "input": {
+        "mode": "driving_points",
+        "offences": [
+          {
+            "date": "2026-01-10",
+            "points": 5
+          },
+          {
+            "date": "2026-03-10",
+            "points": 5
+          }
+        ],
+        "previously_disqualified_under_cap375": false,
+        "course_completed_on": "2026-06-15"
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "most_points_within_2_years": 10,
+        "liable_to_disqualification": false,
+        "points_left_before_disqualification": 5,
+        "compulsory_course": false
+      }
+    },
+    {
+      "id": "traffic_penalty_synth_17_other_class",
+      "source_type": "clean_room_synthetic",
+      "summary": "Motor cycle licence of a driver convicted of a minor offence in a private car, while on probation for both: 6 more months.",
+      "tool": "hk_traffic_penalty_eval",
+      "input": {
+        "mode": "probationary_licence",
+        "full_licence_issued": false,
+        "minor_convictions": 1,
+        "serious_convictions": 0,
+        "licence_issue_date": "2010-01-04"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "extended_6_months",
+        "probationary_months": 18,
+        "earliest_last_day": "2011-07-03"
       }
     }
   ]

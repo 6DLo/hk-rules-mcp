@@ -21,7 +21,7 @@ NAME = "cap237_240_375_traffic_penalties.json"
 TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
 TICKET = dict(mode="fixed_penalty", contravention_date="2026-03-02", item="14")
 PARKED = dict(mode="fixed_penalty", contravention_date="2026-03-02", item="parking")
-POINTS = dict(mode="driving_points", offences=[dict(date="2026-01-10", points=5)], previously_disqualified_for_points=False)
+POINTS = dict(mode="driving_points", offences=[dict(date="2026-01-10", points=5)], previously_disqualified_under_cap375=False)
 LICENCE = dict(mode="probationary_licence", minor_convictions=0, serious_convictions=0, full_licence_issued=False)
 
 # Schedule to Cap. 240 in HK dollars. The 19 items amended by L.N. 187 of 2025: before and from 1 January 2026.
@@ -55,7 +55,7 @@ def test_pin_and_vectors() -> None:
     pin = json.loads((ROOT / "facts/pins" / NAME).read_text())
     assert (pin["sha256"], pin["bytes"]) == (hashlib.sha256(data).hexdigest(), len(data))
     vectors = json.loads((ROOT / "vectors/suites" / NAME).read_text())["vectors"]
-    assert len(vectors) >= 14
+    assert len(vectors) >= 17
     for v in vectors:
         assert v["tool"] == TOOL and v["source_type"] == "clean_room_synthetic"
         r = execute_tool(TOOL, v["input"])
@@ -80,7 +80,7 @@ def test_every_item_before_and_after_2026() -> None:
             assert r["probationary_offence"] == kind and "last_day_to_pay" not in r
             assert r["if_ordered_after_no_reply"] == {
                 "section": "Cap. 240 s. 3A(1)", "fixed_plus_additional_penalty_cents": dollars * 200,
-                "costs_min_cents": 8_000, "costs_max_cents": 150_000}
+                "costs_compulsory": True, "costs_min_cents": 8_000, "costs_max_cents": 150_000}
             assert ("court_note" in r) is (item == "2B") and ("probationary_note" in r) is (item == "1")
 
 
@@ -90,10 +90,11 @@ def test_parking() -> None:
             r = run(PARKED, item=item, contravention_date=day)
             assert (r["fixed_penalty_cents"], r["driving_offence_points"], r["probationary_offence"]) == (dollars * 100, 0, "none")
             assert ("Cap. 283C" in r["section"]) is (item != "parking")
-            assert ("if_ordered_after_no_reply" in r) is (item == "parking")  # Cap. 283C has its own procedure.
-            if item == "parking":
-                assert r["if_ordered_after_no_reply"] == {
-                    "section": "Cap. 237 s. 16(2)", "fixed_plus_additional_penalty_cents": dollars * 200}
+            # Double, and the magistrate may add costs. Cap. 283C s. 20(9) uses the amounts in Cap. 237.
+            assert r["if_ordered_after_no_reply"] == {
+                "section": "Cap. 237 ss. 16(2) and 22(2)(a)" if item == "parking" else "Cap. 283C ss. 11(2) and 20(2)(a)",
+                "fixed_plus_additional_penalty_cents": dollars * 200,
+                "costs_compulsory": False, "costs_min_cents": 8_000, "costs_max_cents": 150_000}
     # Holidays before 2025 are not pinned, so the last day to pay is less certain.
     r = execute_tool(TOOL, {**PARKED, "contravention_date": "2020-05-04"})
     assert r["verification_tier"] == TIER1 and r["holiday_coverage_complete"] is False
@@ -142,7 +143,7 @@ def test_fifteen_points() -> None:
     for points, total in (((10, 3), 13), ((5, 5, 3), 13), ((5, 5, 5), 15), ((10, 5), 15), ((3, 3, 3, 5), 14), ((3,) * 5, 15), ((10, 10), 20)):
         rows = offences(*((f"2026-0{i}-01", p) for i, p in enumerate(points, 1)))
         for previous, months in ((False, 3), (True, 6)):
-            r = run(POINTS, offences=rows[::-1], previously_disqualified_for_points=previous)
+            r = run(POINTS, offences=rows[::-1], previously_disqualified_under_cap375=previous)
             assert (r["most_points_within_2_years"], r["liable_to_disqualification"]) == (total, total >= 15)
             assert r.get("disqualification_months") == (months if total >= 15 else None)
             assert r.get("points_left_before_disqualification") == (None if total >= 15 else 15 - total)
@@ -191,14 +192,56 @@ def test_points_deducted_after_a_course() -> None:
     r = run(POINTS, offences=[*rows, *offences(("2026-02-01", 5))], points_deducted_on="2025-08-01")
     assert (r["most_points_within_2_years"], r["liable_to_disqualification"], r["compulsory_course"]) == (17, True, True)
     # 5 - 3 before the course and 5 after it: no threshold is near, except the one for a course.
-    r = run(POINTS, TIER1, offences=rows[:2], points_deducted_on="2025-01-01")
+    r = run(POINTS, TIER1, offences=rows[:2], points_deducted_on="2025-01-02")
     assert (r["most_points_within_2_years"], r["compulsory_course"]) == (7, False)
     assert "does not say from which offence" not in r["verification_scope_note"]
+    # Points of an offence on the day of the course were not incurred before that day, so both offences count (s. 8A(4)(b)).
+    r = run(POINTS, offences=rows[:2], points_deducted_on="2025-01-01")
+    assert (r["most_points_within_2_years"], r["compulsory_course"]) == (7, True)
     assert run(POINTS, offences=rows[:1], points_deducted_on="2025-01-01")["most_points_within_2_years"] == 2
     # Nothing is taken off a period that lies wholly after the course.
     r = run(POINTS, offences=offences(("2020-01-01", 3), ("2025-01-01", 10), ("2025-02-01", 5)), points_deducted_on="2020-06-01")
     assert (r["most_points_within_2_years"], r["liable_to_disqualification"]) == (15, True)
-    refuse(POINTS, "no points to deduct", offences=rows, points_deducted_on="2024-12-31")
+    refuse(POINTS, "before every listed offence", offences=rows, points_deducted_on="2024-12-31")
+
+
+def test_course_without_a_deduction() -> None:
+    rows = offences(("2026-01-10", 5), ("2026-03-10", 5))
+    assert run(POINTS, offences=rows)["compulsory_course"] is True
+    for completed, tier, needed in (("2025-12-31", TIER2, True), ("2026-01-10", TIER2, True), ("2026-01-11", TIER1, False),
+                                    ("2026-03-10", TIER1, False), ("2026-06-15", TIER1, False)):
+        r = run(POINTS, tier, offences=rows, course_completed_on=completed)
+        # Nothing is taken off the 15 points for a disqualification.
+        assert (r["most_points_within_2_years"], r["points_left_before_disqualification"], r["compulsory_course"]) == (10, 5, needed)
+        if tier == TIER1:
+            assert "s. 8A(4)" in r["verification_scope_note"] and "a notice that did not list them" in r["verification_scope_note"]
+    # 10 more points after it: a new course.
+    more = [*rows, *offences(("2026-07-01", 5), ("2026-08-01", 5))]
+    assert run(POINTS, offences=more, course_completed_on="2026-06-15")["compulsory_course"] is True
+    # Two courses, one of them with a deduction. The later one counts, with 10 points between them.
+    rows = offences(("2026-01-10", 3), ("2026-03-10", 5), ("2026-04-10", 5))
+    for deducted, completed in (("2026-02-01", "2026-06-15"), ("2026-06-15", "2026-02-01")):
+        r = run(POINTS, TIER1, offences=rows, points_deducted_on=deducted, course_completed_on=completed)
+        assert (r["most_points_within_2_years"], r["compulsory_course"]) == (10, False)
+
+
+def test_court_ordered_course() -> None:
+    def case(*flags, act=None):
+        extra = {} if act is None else {"act": act}
+        return [{"date": f"2026-0{1 if act else i}-10", "points": 5, **({} if flag is None else {"court_ordered_course": flag}), **extra}
+                for i, flag in enumerate(flags, 1)]
+
+    # The offence still counts towards 15, but not towards the 10 points for a compulsory course (s. 8A(2)).
+    for flags, total, needed in (((None, None), 10, True), ((False, False), 10, True), ((True, None), 10, False),
+                                 ((None, True), 10, False), ((True, True, True), 15, False), ((True, None, None), 15, True)):
+        r = run(POINTS, offences=case(*flags))
+        assert (r["most_points_within_2_years"], r["liable_to_disqualification"], r["compulsory_course"]) == (total, total == 15, needed)
+    assert run(POINTS, offences=case(True, True, act=1))["offences_counted"] == 1
+    refuse(POINTS, "same date and court_ordered_course", offences=case(True, None, act=1))
+    # The highest number in one act is kept, whatever the order.
+    for points in ((3, 10), (10, 3)):
+        rows = [{"date": "2026-01-10", "points": p, "act": 1} for p in points]
+        assert run(POINTS, offences=rows)["most_points_within_2_years"] == 10
 
 
 def test_random_records() -> None:
@@ -224,6 +267,24 @@ def test_random_records() -> None:
         seen[r["liable_to_disqualification"], r["compulsory_course"], unclear] += 1
     assert len(seen) == 5 and min(seen.values()) >= 5, seen  # Unclear only if some threshold is met on the wider reading.
 
+    seen.clear()
+    for _ in range(3000):
+        start = date(2019, 1, 1) + timedelta(days=rng.randint(0, 1500))
+        rows = [(start + timedelta(days=rng.randint(0, 700)), rng.choice((3, 3, 5)), rng.random() < 0.25) for _ in range(rng.randint(1, 6))]
+        course = start + timedelta(days=rng.randint(-50, 750))
+        if rng.random() < 0.3:
+            course = rng.choice(rows)[0]
+        r = execute_tool(TOOL, {**POINTS, "course_completed_on": str(course), "offences": [
+            {"date": str(d), "points": p, **({"court_ordered_course": True} if ordered else {})} for d, p, ordered in rows]})
+        # All offences are less than 2 years apart, so the periods do not matter here.
+        everything, countable = sum(p for _, p, _ in rows), sum(p for _, p, ordered in rows if not ordered)
+        left = countable - sum(p for d, p, ordered in rows if not ordered and d < course)
+        assert (r["most_points_within_2_years"], r["liable_to_disqualification"]) == (everything, everything >= 15)
+        assert r["compulsory_course"] is (left >= 10), (rows, course, r)
+        assert r["verification_tier"] == (TIER1 if countable >= 10 > left else TIER2), (rows, course, r)
+        seen[everything >= 10, countable >= 10, left >= 10] += 1
+    assert len(seen) == 4 and min(seen.values()) >= 50, seen
+
 
 # --- Probationary licences -------------------------------------------------------------------------
 
@@ -239,6 +300,19 @@ def test_convictions() -> None:
             assert r["result"] == result and "result_if_fixed_penalties_count" not in r
             assert r.get("probationary_months") == {(0, 0): 12, (1, 0): 18}.get((minor, serious))
             assert ("reg. 12L" in r["section"] or "regs. 12L" in r["section"]) is (issued and result != "no_change")
+
+
+def test_two_classes_of_vehicle() -> None:
+    """Question 4 in the Transport Department's booklet on probationary licences (June 2025)."""
+    # Private car licence from 2 November 2009, motor cycle licence from 4 January 2010. Minor offences in the private car on
+    # 16 November 2009 (A) and 18 February 2010 (B). A affects only the first licence. B affects both.
+    car, cycle = dict(licence_issue_date="2009-11-02"), dict(licence_issue_date="2010-01-04")
+    assert run(LICENCE, minor_convictions=1, **car)["result"] == "extended_6_months"
+    assert run(LICENCE, minor_convictions=2, **car)["result"] == "probationary_licence_cancelled"
+    r = run(LICENCE, minor_convictions=1, **cycle)
+    assert (r["result"], r["probationary_months"], r["earliest_last_day"]) == ("extended_6_months", 18, "2011-07-03")
+    assert "each class separately" in r["scope_note"]
+    assert "another class" in TOOLS[0]["inputSchema"]["properties"]["minor_convictions"]["description"]
 
 
 def test_fixed_penalties_are_not_convictions() -> None:
@@ -308,6 +382,7 @@ def test_http_422(client) -> None:
         reject({**TICKET, "contravention_date": bad})
         reject({**TICKET, "notice_date": bad})
         reject({**POINTS, "points_deducted_on": bad})
+        reject({**POINTS, "course_completed_on": bad})
         reject({**POINTS, "offences": [{"date": bad, "points": 5}]})
         reject({**PARKED, "severe_weather_dates": [bad]})
     for bad in ("2009-02-08", "2026-02-30", 20260302, None):
@@ -321,12 +396,13 @@ def test_http_422(client) -> None:
     row = {"date": "2026-01-10", "points": 5}
     for bad in ([], [1], [None], [{}], [{"date": "2026-01-10"}], [{"points": 5}], [{**row, "name": "x"}], [row] * 101, "x", {},
                 *([{**row, "points": p}] for p in (0, 1, 4, 15, -3, 5.0, "5", True, None)),
-                *([{**row, "act": a}] for a in (0, 101, 1.0, "1", True, None))):
+                *([{**row, "act": a}] for a in (0, 101, 1.0, "1", True, None)),
+                *([{**row, "court_ordered_course": c}] for c in (0, 1, "true", None))):
         reject({**POINTS, "offences": bad})
     assert client.post(f"/v1/eval/{TOOL}", json={**POINTS, "offences": [row] * 100}).status_code == 200
     for key in ("minor_convictions", "serious_convictions", "minor_fixed_penalties_paid", "serious_fixed_penalties_paid"):
         for bad in (-1, 101, 1.0, "1", True, None):
             reject({**LICENCE, key: bad})
-    for base, key in ((POINTS, "previously_disqualified_for_points"), (LICENCE, "full_licence_issued")):
+    for base, key in ((POINTS, "previously_disqualified_under_cap375"), (LICENCE, "full_licence_issued")):
         for bad in (0, 1, "true"):
             reject({**base, key: bad})
