@@ -509,6 +509,71 @@ def test_corridor_trust_independent_us_ubos() -> None:
     assert trust_res["hk_domestic_receipt"]["ubo_verification_satisfied"] is True
 
 
+def _corridor(hk: dict[str, Any], us: dict[str, Any] | None = None) -> dict[str, Any]:
+    date = "2026-12-19"
+    args = {"hk": {"assessment_date": date, **hk}, "us": {"assessment_date": date, **(us or {})}}
+    res = execute_tool("hk_corridor_aml_sanctions_eval", args)
+    # The HK leg must never disagree with the domestic tool for the same facts.
+    direct = execute_tool("hk_cap615_amlo_eval", args["hk"])
+    for key, value in res["hk_domestic_receipt"].items():
+        assert direct[key] == value, (args, key)
+    return res
+
+
+def test_corridor_hk_leg_needs_owner_evidence_and_assessed_pep_risk() -> None:
+    # (customer type, HK holdings, US holdings, evidence that counts, evidence that does not)
+    owners, official = "beneficial_owners_verified", "has_senior_managing_official_verified"
+    for customer, shares, us_shares, counts, ignored in (
+        ("corporation", [2501], [2501], owners, official),
+        ("corporation", [2500] * 4, [2500] * 4, official, owners),
+        ("trust", [], [2501], owners, official),
+    ):
+        for flags, satisfied in (({}, False), ({ignored: True}, False), ({counts: True}, True)):
+            hk = {"customer_type": customer, "equity_holders_bps": shares, **flags}
+            leg = _corridor(hk, {"non_us_ubo_bps": us_shares})["hk_domestic_receipt"]
+            assert leg["ubo_verification_satisfied"] is satisfied, hk
+            assert leg["ubo_senior_managing_official_fallback_applied"] is (counts == official)
+
+    # A former non-HK PEP is relieved only by an explicit non-high assessment.
+    for risk, approval in (({}, True), ({"pep_residual_risk_high": None}, True),
+                           ({"pep_residual_risk_high": True}, True), ({"pep_residual_risk_high": False}, False)):
+        leg = _corridor({"pep_category": "former_non_hk_pep", **risk})["hk_domestic_receipt"]
+        assert leg["pep_mandatory_senior_mgmt_approval"] is approval, risk
+
+
+def test_corridor_occasional_pep_and_retention_scope() -> None:
+    for overlay in ("enacted_only", "va_bill_20261120_preview"):
+        for risk, mode in ((True, "s15_risk_based_occasional_tx"), (False, "not_applicable_occasional_tx")):
+            leg = _corridor(
+                {
+                    "regulatory_overlay": overlay,
+                    "transaction_kind": "standard_occasional",
+                    "transaction_amount_cents": 1,
+                    "pep_category": "non_hk_pep",
+                    "pep_residual_risk_high": risk,
+                }
+            )["hk_domestic_receipt"]
+            assert leg["full_cdd_triggered"] is False
+            assert leg["pep_mandatory_senior_mgmt_approval"] is False
+            assert leg["pep_edd_mode"] == mode
+
+    # HK keeps the longer of 5 years and the written notice; the corridor keeps the longer of the two legs.
+    for notice, hk_years, reconciled in ((0, 5, 10), (10, 10, 10), (11, 11, 11), (100, 100, 100)):
+        res = _corridor({"authority_written_retention_years": notice})
+        assert (res["hk_retention_years"], res["reconciled_retention_years"]) == (hk_years, reconciled)
+
+
+def test_corridor_trust_us_holdings_do_not_change_the_hk_leg() -> None:
+    trust = {"customer_type": "trust", "beneficial_owners_verified": True}
+    without_us = _corridor(trust)
+    assert without_us["us_fincen_equity_ubo_count"] == 0
+    for non_us, us_person, count in (([2499], [], 0), ([2500], [], 1), ([], [2500], 1), ([5000], [2500, 2499], 2)):
+        res = _corridor(trust, {"non_us_ubo_bps": non_us, "us_person_ubo_bps": us_person})
+        assert res["us_fincen_equity_ubo_count"] == count
+        assert res["hk_equity_ubo_count"] == 0
+        assert res["hk_domestic_receipt"] == without_us["hk_domestic_receipt"]
+
+
 def test_corridor_http_422_validation() -> None:
     RATE_LIMITER.configure(limit_rpm=300)
     try:
@@ -530,6 +595,27 @@ def test_corridor_http_422_validation() -> None:
         bad_payloads: list[dict[str, Any]] = [
             {},
             {"hk": {"assessment_date": "2026-12-19"}},
+            # HK-leg limits and trust holdings are enforced through the corridor too.
+            {
+                "hk": {"assessment_date": "2026-12-19", "customer_type": "trust", "equity_holders_bps": [1]},
+                "us": {"assessment_date": "2026-12-19", "non_us_ubo_bps": [1]},
+            },
+            {
+                "hk": {"assessment_date": "2026-12-19", "customer_type": "trust"},
+                "us": {"assessment_date": "2026-12-19", "non_us_ubo_bps": [5000], "us_person_ubo_bps": [5001]},
+            },
+            {
+                "hk": {"assessment_date": "2026-12-19", "authority_written_retention_years": 101},
+                "us": {"assessment_date": "2026-12-19"},
+            },
+            {
+                "hk": {
+                    "assessment_date": "2026-12-19",
+                    "transaction_kind": "standard_occasional",
+                    "is_occasional_transaction": False,
+                },
+                "us": {"assessment_date": "2026-12-19"},
+            },
             {"hk": {"assessment_date": "2026-12-19"}, "us": {"assessment_date": "2026-12-19"}, "extra": 1},
             {"hk": {"assessment_date": "2026-12-19"}, "us": {"assessment_date": "2026-12-19", "bad": 1}},
             # US FinCEN CDD 2018-05-11 minimum date cliff
