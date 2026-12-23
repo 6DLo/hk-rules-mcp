@@ -245,6 +245,48 @@
         "result": "full_loss",
         "holder_liability_cents": 50001
       }
+    },
+    {
+      "id": "ia_cobp_counterfeit_late_report",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "card",
+        "loss_date": "2026-12-01",
+        "card_type": "credit",
+        "private_individual": true,
+        "event": "unauthorized_transaction",
+        "loss_cents": 2000000,
+        "fraudulent": false,
+        "gross_negligence": false,
+        "prompt_notice": false,
+        "counterfeit": true
+      },
+      "expect": {
+        "result": "issuer_bears_loss",
+        "holder_liability_cents": 0
+      }
+    },
+    {
+      "id": "ia_cobp_cash_advance_post_notice",
+      "tool": "hk_ia_levy_card_cap_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "card",
+        "loss_date": "2026-12-01",
+        "card_type": "credit",
+        "private_individual": true,
+        "event": "cash_advance",
+        "loss_cents": 2000000,
+        "fraudulent": false,
+        "gross_negligence": false,
+        "prompt_notice": true,
+        "after_adequate_notice": true
+      },
+      "expect": {
+        "result": "issuer_bears_loss",
+        "holder_liability_cents": 0
+      }
     }
   ]
 }

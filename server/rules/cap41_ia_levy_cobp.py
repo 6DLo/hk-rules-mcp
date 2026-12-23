@@ -86,7 +86,10 @@ _CARD = {
     "gross_negligence": {"type": "boolean"},
     "prompt_notice": {
         "type": "boolean",
-        "description": "Reported as soon as reasonably practicable on discovery, independent of statement deadlines.",
+        "description": "Reported as soon as reasonably practicable on finding the card lost, stolen or compromised, "
+                       "independent of statement deadlines. Use true if the issuer's reporting channels were down and "
+                       "notice followed within a reasonable time (s. 38.3). Does not affect undelivered or "
+                       "counterfeit cards or system faults.",
     },
     "never_received": {**_FLAG, "description": "Misuse before the card arrived."},
     "after_adequate_notice": {
@@ -108,8 +111,8 @@ _CARD_REQUIRED = ["loss_date", "card_type", "private_individual", "event", "loss
 
 TOOLS = [{
     "name": TOOL,
-    "description": "Calculate a Cap. 41J insurance levy (levy) or assess personal card loss under the voluntary "
-                   "December 2023 Code of Banking Practice (card). Amounts are in HK cents.",
+    "description": "Calculate a Cap. 41J insurance levy (levy) or assess personal card loss under the "
+                   "non-statutory December 2023 Code of Banking Practice (card). Amounts are in HK cents.",
     "inputSchema": {
         "type": "object",
         "properties": {"mode": {"type": "string", "enum": ["levy", "card"]}, **_LEVY, **_CARD},
@@ -284,27 +287,41 @@ def _card(args: dict[str, Any]) -> dict[str, Any]:
 
     receipt: dict[str, Any] = {
         "rule_id": "cobp.card_loss",
-        "authority": "Voluntary, non-statutory Code of Banking Practice (December 2023), issued jointly by "
-                     "the Hong Kong Association of Banks and the DTC Association, endorsed by the HKMA.",
+        "authority": "Non-statutory Code of Banking Practice (December 2023), issued on a voluntary basis by the "
+                     "Hong Kong Association of Banks and the DTC Association and endorsed by the HKMA, which expects "
+                     "all authorized institutions to comply (s. 1.4).",
         "loss_date": loss_date.isoformat(),
         "card_type": card,
         "event": event,
         "dispute": _dispute(args, facts, loss_date),
         "fact_provenance": [fact_pin_for(CARD_FILE)],
     }
+    if loss_date.isoformat() < facts["transition_ends"]:
+        receipt["transition_note"] = (
+            "Institutions had 6 months from 7 December 2023 to comply in full, or 12 months for provisions "
+            "needing system changes (s. 1.5)."
+        )
     if event == "cash_advance":
         # Only the s. 39.3 ceiling is excluded. Other loss allocation rules remain separate.
         receipt["cash_advance_cap"] = "not_applicable"
+    # s. 39.1(a), (c) and (d) have no exception for late notice: that limb of s. 39.4 is about lost or stolen cards.
+    # Only s. 39.1(b), use after adequate notice, is expressly subject to s. 39.4.
+    issuer_case = never_received or counterfeit or (event == "system_fault" and not fault_excluded)
+    late = not prompt and event != "system_fault"
     # Validate all fields before applying the priority rules, including overlapping cases.
     if fraud:
         receipt.update(result="full_loss", section="39.4", holder_liability_cents=loss)
-    elif gross or not prompt:
+    elif issuer_case and gross:
+        receipt.update(
+            result="undetermined", section="39.1 and 39.4", max_liability_cents=loss,
+            conflict_note="s. 39.1 puts this loss on the issuer, but s. 39.4 says a grossly negligent cardholder may "
+                          "be liable. The Code does not say which prevails.",
+        )
+    elif not issuer_case and (gross or late):
         receipt.update(result="undetermined", section="39.4", max_liability_cents=loss)
-    elif never_received or after_notice or counterfeit or (event == "system_fault" and not fault_excluded):
-        receipt.update(result="issuer_bears_loss", section="39.1",
+    elif issuer_case or (after_notice and event != "system_fault"):
+        receipt.update(result="issuer_bears_loss", section="39.1", holder_liability_cents=0,
                        issuer_scope="Incorrect account charges and related interest (s. 39.2).")
-        if event != "cash_advance":
-            receipt["holder_liability_cents"] = 0
     elif event == "cash_advance":
         receipt.update(result="cap_not_applicable", section="39.3")
     elif event == "system_fault":

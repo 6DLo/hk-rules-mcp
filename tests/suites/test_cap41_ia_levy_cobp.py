@@ -172,39 +172,68 @@ def test_code_limit_and_lower_issuer_limits(kind) -> None:
     r = receipt(CARD, card_type=kind)
     assert r["max_liability_cents"] == 50_000 and not r["issuer_limit_supplied"]
     assert all(term in r["authority"] for term in (
-        "Voluntary", "non-statutory", "Hong Kong Association of Banks", "DTC Association", "HKMA"
+        "voluntary", "Non-statutory", "Hong Kong Association of Banks", "DTC Association",
+        "HKMA, which expects all authorized institutions to comply",
     ))
     assert ("report_days_from_statement" in r["dispute"]) == (kind == "credit")
 
 
-@pytest.mark.parametrize("trigger", [
-    {"never_received": True}, {"after_adequate_notice": True}, {"counterfeit": True},
+# s. 39.1(a), (c) and (d) carry no exception. Only (b), use after notice, is expressly subject to s. 39.4.
+ISSUER_CASES = [
+    {"never_received": True}, {"counterfeit": True},
     {"event": "system_fault", "fault_obvious_or_warned": False},
     {"after_adequate_notice": True, "counterfeit": True, "never_received": True},
-])
-def test_s39_1_and_conduct_priority(trigger) -> None:
+    {"event": "cash_advance", "counterfeit": True}, {"event": "cash_advance", "never_received": True},
+]
+AFTER_NOTICE = [{"after_adequate_notice": True}, {"event": "cash_advance", "after_adequate_notice": True}]
+
+
+@pytest.mark.parametrize("trigger", ISSUER_CASES + AFTER_NOTICE)
+def test_s39_1_issuer_bears_the_loss_except_for_fraud(trigger) -> None:
     r = receipt(CARD, **trigger)
-    assert r["result"] == "issuer_bears_loss" and r["holder_liability_cents"] == 0
-    for conduct in ({"gross_negligence": True}, {"prompt_notice": False}):
-        possible = receipt(CARD, **trigger, **conduct)
-        assert possible["result"] == "undetermined" and possible["max_liability_cents"] == 85_000
-        assert "holder_liability_cents" not in possible
+    assert (r["result"], r["section"], r["holder_liability_cents"]) == ("issuer_bears_loss", "39.1", 0)
+    assert "max_liability_cents" not in r
+    for conduct in ({}, {"gross_negligence": True}, {"prompt_notice": False}):
         full = receipt(CARD, **trigger, **conduct, fraudulent=True)
         assert full["result"] == "full_loss" and full["holder_liability_cents"] == 85_000
 
 
+@pytest.mark.parametrize("trigger", ISSUER_CASES)
+def test_late_notice_matters_only_for_lost_or_compromised_cards(trigger) -> None:
+    late = receipt(CARD, **trigger, prompt_notice=False)
+    assert late["result"] == "issuer_bears_loss" and late["holder_liability_cents"] == 0
+    # s. 39.1 and the gross negligence limb of s. 39.4 point different ways, so the receipt does not choose.
+    for notice in (True, False):
+        gross = receipt(CARD, **trigger, gross_negligence=True, prompt_notice=notice)
+        assert gross["result"] == "undetermined" and gross["max_liability_cents"] == 85_000
+        assert gross["section"] == "39.1 and 39.4" and "which prevails" in gross["conflict_note"]
+
+
+@pytest.mark.parametrize("trigger", [{}, {"event": "cash_advance"}, *AFTER_NOTICE])
+def test_s39_4_conduct_leaves_other_losses_undetermined(trigger) -> None:
+    for conduct in ({"gross_negligence": True}, {"prompt_notice": False}):
+        r = receipt(CARD, **trigger, **conduct)
+        assert (r["result"], r["section"], r["max_liability_cents"]) == ("undetermined", "39.4", 85_000)
+        assert "holder_liability_cents" not in r and "conflict_note" not in r
+
+
 def test_system_fault_warning_and_cash_advance_exclusion() -> None:
-    r = receipt(CARD, event="system_fault", fault_obvious_or_warned=True)
-    assert r["result"] == "undetermined" and r["section"] == "39.1(c)"
+    # Neither late notice nor notice of a lost card decides who bears an obvious fault.
+    for extra in ({}, {"prompt_notice": False}, {"after_adequate_notice": True}):
+        r = receipt(CARD, event="system_fault", fault_obvious_or_warned=True, **extra)
+        assert r["result"] == "undetermined" and r["section"] == "39.1(c)"
+    # Before notice, the s. 39.3 limit does not cover cash advances and no figure is given.
     advance = dict(CARD, event="cash_advance", issuer_limit_cents=10_000)
     r = receipt(advance)
     assert r["result"] == "cap_not_applicable"
     assert "max_liability_cents" not in r and "holder_liability_cents" not in r
-    for flags, result in (({"fraudulent": True}, "full_loss"), ({"prompt_notice": False}, "undetermined"),
-                          ({"after_adequate_notice": True}, "issuer_bears_loss")):
-        r = receipt(advance, **flags)
-        assert r["result"] == result and r["cash_advance_cap"] == "not_applicable"
-        assert r.get("holder_liability_cents") not in (0, 50_000)
+    for flags in ({}, {"fraudulent": True}, {"prompt_notice": False}, {"after_adequate_notice": True}):
+        assert receipt(advance, **flags)["cash_advance_cap"] == "not_applicable"
+
+
+def test_transition_note_covers_the_first_year_of_the_code() -> None:
+    for day, noted in (("2023-12-07", True), ("2024-12-06", True), ("2024-12-07", False)):
+        assert ("transition_note" in receipt(CARD, loss_date=day)) is noted
 
 
 def test_dispute_calendar_days_and_qualifications() -> None:

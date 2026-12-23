@@ -2,9 +2,10 @@
   "dataset_id": "cobp_card_20231207",
   "source_provider": "HKAB / DTC Association",
   "upstream_url": "https://brdr.hkma.gov.hk/eng/doc-ldg/docId/getPdf/20231207-1-EN/20231207-1-EN.pdf",
-  "references": ["Code of Banking Practice (Dec 2023) ss. 1, 37.1-37.3, 38.1, 39.1-39.4, Annex I"],
+  "references": ["Code of Banking Practice (Dec 2023) ss. 1, 37.1-37.3, 38.1, 38.3, 39.1-39.4, Annex I"],
   "retrieved_date": "2026-12-22",
   "effective_from": "2023-12-07",
+  "transition_ends": "2024-12-07",
   "card_limit_cents": 50000,
   "credit_statement_days": 60,
   "investigation_days": 90
