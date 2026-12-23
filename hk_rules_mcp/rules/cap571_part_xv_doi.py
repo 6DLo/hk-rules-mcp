@@ -18,7 +18,18 @@ from hk_rules_mcp.rules import (
 PACK = "securities"
 FACT_FILE = "facts/cap571_part_xv_doi.json"
 RULE_ID = "sfo.cap571.part_xv_disclosure_of_interests"
-VERIFICATION_TIER = "tier2_boundary_swept"
+VERIFICATION_TIER = "tier3_lean4_proved"
+LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.SFC.PartXvDoi.long_and_short_thresholds_iff_pct_band",
+    "HKRules.Rules.SFC.PartXvDoi.long_short_netting_prohibited_invariance",
+    "HKRules.Rules.SFC.PartXvDoi.intra_band_accumulation_no_filing",
+    "HKRules.Rules.SFC.PartXvDoi.short_position_gated_strictly_on_substantial_long",
+    "HKRules.Rules.SFC.PartXvDoi.substantial_band_crossing_triggers_long_filing",
+    "HKRules.Rules.SFC.PartXvDoi.director_form3a_unrestricted_sensitivity",
+    "HKRules.Rules.SFC.PartXvDoi.di_form_routing_exhaustive",
+    "HKRules.Rules.SFC.PartXvDoi.doi_deadline_exact_business_day_accounting",
+    "HKRules.Rules.SFC.PartXvDoi.initial_10bd_deadline_strictly_later_than_3bd",
+)
 STATUTORY_CUTOFFS = {"cap571_part_xv_commencement": "2003-04-01"}
 
 COMMENCEMENT_DATE = dt.date(2003, 4, 1)
@@ -307,6 +318,7 @@ def eval_cap571_doi(
         "business_days_window": business_days_window,
         "filing_deadline_date": filing_deadline_date,
         "skipped_non_business_days": skipped_non_business_days,
+        "lean_theorems": list(LEAN_THEOREMS),
         "fact_provenance": [
             fact_pin_for(FACT_FILE),
             fact_pin_for("facts/hk_public_holidays.json"),

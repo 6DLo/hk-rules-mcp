@@ -1,4 +1,4 @@
-"""Tier 2 1-share boundary sweeps, ?packs=securities discovery, holiday guard, and HTTP 422 tests for Cap. 571 Part XV."""
+"""Tier 3 Lean 4 parity-backed 1-share boundary sweeps, ?packs=securities discovery, holiday guard, and HTTP 422 tests for Cap. 571 Part XV."""
 
 from __future__ import annotations
 
@@ -104,6 +104,8 @@ def test_cap571_doi_one_share_boundary_sweeps_and_zero_netting() -> None:
     assert at_5["filing_required"] is True
     assert at_5["long_trigger_reasons"] == ["acquired_5pct_notifiable_interest"]
     assert at_5["di_form"] == "Form_1"
+    assert at_5["verification_tier"] == "tier3_lean4_proved"
+    assert len(at_5["lean_theorems"]) == 9
 
     cease_5 = execute_tool(
         "hk_cap571_doi_eval",

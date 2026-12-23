@@ -15,7 +15,7 @@
       "expect": {
         "ok": true,
         "rule_id": "sfc.takeovers_code.rule_26_1_mgo",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "schedule_regime": "2001-10-19_current",
         "pre_band": "below_trigger_threshold",
         "pre_collective_voting_shares": 2850000,
