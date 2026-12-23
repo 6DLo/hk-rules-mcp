@@ -1,0 +1,12 @@
+{
+  "HKRules.Rules.Cap485.MpfDefaultWithdrawal.cap485_contribution_day_ge_raw_and_unblocked": "general_property",
+  "HKRules.Rules.Cap485.MpfDefaultWithdrawal.cap485_early_retirement_vs_normal_retirement": "general_property",
+  "HKRules.Rules.Cap485.MpfDefaultWithdrawal.cap485_pay_record_penalty_monotone": "general_property",
+  "HKRules.Rules.Cap485.MpfDefaultWithdrawal.cap485_s18_surcharge_and_admin_floor": "general_property",
+  "HKRules.Rules.Cap485.MpfDefaultWithdrawal.cap485_s18_surcharge_and_admin_monotone": "general_property",
+  "HKRules.Rules.Cap485.MpfDefaultWithdrawal.cap485_s18_surcharge_zero_when_timely_or_zero": "general_property",
+  "HKRules.Rules.Cap485.MpfDefaultWithdrawal.cap485_saturday_blocks_contribution_day": "general_property",
+  "HKRules.Rules.Cap485.MpfDefaultWithdrawal.cap485_small_balance_and_once_departure_gates": "general_property",
+  "HKRules.Rules.Cap485.MpfDefaultWithdrawal.cap485_terminal_illness_cert_window_and_death": "general_property",
+  "HKRules.Rules.Cap485.MpfDefaultWithdrawal.cap485_withheld_employee_deduction_stricter": "general_property"
+}

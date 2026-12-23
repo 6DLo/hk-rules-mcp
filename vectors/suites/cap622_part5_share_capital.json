@@ -1,0 +1,352 @@
+{
+  "vectors": [
+    {
+      "id": "cap622_p5_01_cap_red_valid_day36",
+      "source_type": "clean_room_synthetic",
+      "summary": "Court-free capital reduction: all 3 directors sign NSC17, SR passed day 15, registered SR+15, NSC17 on earliest notice day, unopposed NSC19 filed on day 36 (first valid day after 5 weeks).",
+      "tool": "hk_share_capital_part5_eval",
+      "input": {
+        "transaction_type": "capital_reduction",
+        "solvency_statement_date": "2026-03-01",
+        "total_directors": 3,
+        "signed_directors": 3,
+        "resolution_date": "2026-03-16",
+        "sr_registration_date": "2026-03-31",
+        "earliest_notice_date": "2026-03-20",
+        "nsc17_filing_date": "2026-03-20",
+        "completion_date": "2026-04-21",
+        "court_objection_filed": false
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "companies.cap622.part5_share_capital",
+        "verification_tier": "tier3_lean4_proved",
+        "solvency_statement_form": "NSC17",
+        "required_return_form": "NSC19",
+        "signer_rule": "all_directors",
+        "solvency_signature_ok": true,
+        "sr_within_15_days": true,
+        "sr_registration_ok": true,
+        "nsc17_filing_ok": true,
+        "creditor_objection_end_date": "2026-04-20",
+        "completion_window_earliest_date": "2026-04-21",
+        "completion_window_latest_date": "2026-05-04",
+        "completion_days_from_resolution": 36,
+        "completion_window_status": "ok",
+        "completion_window_ok": true,
+        "all_gates_passed": true,
+        "effective_upon": "nsc19_registration"
+      }
+    },
+    {
+      "id": "cap622_p5_02_cap_red_valid_day49",
+      "source_type": "clean_room_synthetic",
+      "summary": "Court-free capital reduction: unopposed Form NSC19 delivered on day 49 (7-week outer deadline) passes.",
+      "tool": "hk_share_capital_part5_eval",
+      "input": {
+        "transaction_type": "capital_reduction",
+        "solvency_statement_date": "2026-03-01",
+        "total_directors": 2,
+        "signed_directors": 2,
+        "resolution_date": "2026-03-10",
+        "completion_date": "2026-04-28",
+        "court_objection_filed": false
+      },
+      "expect": {
+        "ok": true,
+        "completion_days_from_resolution": 49,
+        "completion_window_status": "ok",
+        "completion_window_ok": true,
+        "all_gates_passed": true
+      }
+    },
+    {
+      "id": "cap622_p5_03_cap_red_day35_too_early",
+      "source_type": "clean_room_synthetic",
+      "summary": "Court-free capital reduction trap: Form NSC19 delivered on day 35 falls inside the 5-week creditor objection period and is rejected.",
+      "tool": "hk_share_capital_part5_eval",
+      "input": {
+        "transaction_type": "capital_reduction",
+        "solvency_statement_date": "2026-03-01",
+        "total_directors": 3,
+        "signed_directors": 3,
+        "resolution_date": "2026-03-16",
+        "completion_date": "2026-04-20",
+        "court_objection_filed": false
+      },
+      "expect": {
+        "ok": true,
+        "completion_days_from_resolution": 35,
+        "completion_window_status": "too_early_within_5_week_objection",
+        "completion_window_ok": false,
+        "all_gates_passed": false
+      }
+    },
+    {
+      "id": "cap622_p5_04_cap_red_day50_expired",
+      "source_type": "clean_room_synthetic",
+      "summary": "Court-free capital reduction trap: Form NSC19 delivered on day 50 misses the 7-week outer deadline under s. 224.",
+      "tool": "hk_share_capital_part5_eval",
+      "input": {
+        "transaction_type": "capital_reduction",
+        "solvency_statement_date": "2026-03-01",
+        "total_directors": 2,
+        "signed_directors": 2,
+        "resolution_date": "2026-03-10",
+        "completion_date": "2026-04-29",
+        "court_objection_filed": false
+      },
+      "expect": {
+        "ok": true,
+        "completion_days_from_resolution": 50,
+        "completion_window_status": "too_late_past_7_week_deadline",
+        "completion_window_ok": false,
+        "all_gates_passed": false
+      }
+    },
+    {
+      "id": "cap622_p5_05_cap_red_sr_day16_expired",
+      "source_type": "clean_room_synthetic",
+      "summary": "Court-free capital reduction: special resolution passed 16 days after Form NSC17 misses the 15-day statutory validity window under s. 217.",
+      "tool": "hk_share_capital_part5_eval",
+      "input": {
+        "transaction_type": "capital_reduction",
+        "solvency_statement_date": "2026-03-01",
+        "total_directors": 2,
+        "signed_directors": 2,
+        "resolution_date": "2026-03-17",
+        "completion_date": "2026-04-26",
+        "court_objection_filed": false
+      },
+      "expect": {
+        "ok": true,
+        "sr_deadline_date": "2026-03-16",
+        "sr_within_15_days": false,
+        "completion_window_ok": true,
+        "all_gates_passed": false
+      }
+    },
+    {
+      "id": "cap622_p5_06_cap_red_missing_one_director",
+      "source_type": "clean_room_synthetic",
+      "summary": "All-directors trap: only 2 of 3 directors sign Form NSC17 for a capital reduction; s. 216 requires all directors.",
+      "tool": "hk_share_capital_part5_eval",
+      "input": {
+        "transaction_type": "capital_reduction",
+        "solvency_statement_date": "2026-03-01",
+        "total_directors": 3,
+        "signed_directors": 2,
+        "directors_voting_in_favour": 2,
+        "resolution_date": "2026-03-10",
+        "completion_date": "2026-04-20",
+        "court_objection_filed": false
+      },
+      "expect": {
+        "ok": true,
+        "signer_rule": "all_directors",
+        "solvency_signature_ok": false,
+        "all_gates_passed": false
+      }
+    },
+    {
+      "id": "cap622_p5_07_cap_red_opposed_s225_day15_ok",
+      "source_type": "clean_room_synthetic",
+      "summary": "Opposed capital reduction (s. 225): Form NSC19 delivered exactly 15 days after court confirmation order passes.",
+      "tool": "hk_share_capital_part5_eval",
+      "input": {
+        "transaction_type": "capital_reduction",
+        "solvency_statement_date": "2026-03-01",
+        "total_directors": 2,
+        "signed_directors": 2,
+        "resolution_date": "2026-03-10",
+        "court_objection_filed": true,
+        "court_order_date": "2026-06-01",
+        "completion_date": "2026-06-16"
+      },
+      "expect": {
+        "ok": true,
+        "completion_window_earliest_date": "2026-06-01",
+        "completion_window_latest_date": "2026-06-16",
+        "completion_window_status": "ok",
+        "completion_window_ok": true,
+        "all_gates_passed": true
+      }
+    },
+    {
+      "id": "cap622_p5_08_buyback_valid_nsc2_day15",
+      "source_type": "clean_room_synthetic",
+      "summary": "Share buy-back out of capital: payment made on day 42 after SR, Form NSC2 filed exactly 15 days after share delivery (s. 270).",
+      "tool": "hk_share_capital_part5_eval",
+      "input": {
+        "transaction_type": "buyback_out_of_capital",
+        "solvency_statement_date": "2026-05-01",
+        "total_directors": 2,
+        "signed_directors": 2,
+        "resolution_date": "2026-05-11",
+        "completion_date": "2026-06-22",
+        "share_delivery_date": "2026-06-23",
+        "nsc2_filing_date": "2026-07-08"
+      },
+      "expect": {
+        "ok": true,
+        "required_return_form": "NSC2",
+        "completion_days_from_resolution": 42,
+        "completion_window_ok": true,
+        "nsc2_deadline_date": "2026-07-08",
+        "nsc2_filing_ok": true,
+        "all_gates_passed": true,
+        "effective_upon": "capital_payment_and_nsc2_return"
+      }
+    },
+    {
+      "id": "cap622_p5_09_s283_split_tranche_exceeds_5pct",
+      "source_type": "clean_room_synthetic",
+      "summary": "s. 283 split-tranche trap: HK$10M shareholders' funds, HK$350k prior unrepaid + HK$150,000.01 new exceeds 5% ceiling by 1 cent.",
+      "tool": "hk_share_capital_part5_eval",
+      "input": {
+        "transaction_type": "fa_s283_5pct",
+        "solvency_statement_date": "2026-04-01",
+        "board_resolution_date": "2026-04-01",
+        "total_directors": 3,
+        "directors_voting_in_favour": 2,
+        "signed_directors": 2,
+        "completion_date": "2026-04-10",
+        "shareholders_funds_cents": 1000000000,
+        "prior_unrepaid_s283_cents": 35000000,
+        "new_assistance_cents": 15000001
+      },
+      "expect": {
+        "ok": true,
+        "signer_rule": "directors_voting_in_favour",
+        "solvency_signature_ok": true,
+        "same_day_board_solvency_ok": true,
+        "aggregate_s283_assistance_cents": 50000001,
+        "s283_5pct_cap_ok": false,
+        "all_gates_passed": false
+      }
+    },
+    {
+      "id": "cap622_p5_10_s283_exact_5pct_leap_year_pass",
+      "source_type": "clean_room_synthetic",
+      "summary": "s. 283 Track 1 pass: split board (2 of 3 voting in favour sign), exact 5% aggregate HK$500k of HK$10M, given at clamped 12m leap-day anniversary (2024-02-29 -> 2025-02-28), notice at +15 days.",
+      "tool": "hk_share_capital_part5_eval",
+      "input": {
+        "transaction_type": "fa_s283_5pct",
+        "solvency_statement_date": "2024-02-29",
+        "board_resolution_date": "2024-02-29",
+        "total_directors": 3,
+        "directors_voting_in_favour": 2,
+        "signed_directors": 2,
+        "completion_date": "2025-02-28",
+        "shareholders_funds_cents": 1000000000,
+        "prior_unrepaid_s283_cents": 30000000,
+        "new_assistance_cents": 20000000,
+        "member_notice_date": "2025-03-15"
+      },
+      "expect": {
+        "ok": true,
+        "solvency_signature_ok": true,
+        "solvency_12m_expiry_date": "2025-02-28",
+        "solvency_within_12m": true,
+        "aggregate_s283_assistance_cents": 50000000,
+        "s283_5pct_cap_ok": true,
+        "s283_member_notice_ok": true,
+        "all_gates_passed": true
+      }
+    },
+    {
+      "id": "cap622_p5_11_s284_unanimous_pass",
+      "source_type": "clean_room_synthetic",
+      "summary": "s. 284 Track 2: 100% unanimous written member resolution, voting-in-favour directors sign, given within 12 months.",
+      "tool": "hk_share_capital_part5_eval",
+      "input": {
+        "transaction_type": "fa_s284_unanimous",
+        "solvency_statement_date": "2026-01-10",
+        "board_resolution_date": "2026-01-10",
+        "total_directors": 4,
+        "directors_voting_in_favour": 3,
+        "signed_directors": 3,
+        "resolution_date": "2026-01-20",
+        "completion_date": "2026-06-01",
+        "unanimous_written_approval": true
+      },
+      "expect": {
+        "ok": true,
+        "solvency_signature_ok": true,
+        "s284_unanimous_ok": true,
+        "solvency_within_12m": true,
+        "completion_window_ok": true,
+        "all_gates_passed": true,
+        "effective_upon": "unanimous_members_written_resolution"
+      }
+    },
+    {
+      "id": "cap622_p5_12_s285_day27_blocked_minority_headcount",
+      "source_type": "clean_room_synthetic",
+      "summary": "s. 285/286(1)(b) Track 3 (non-share company): info notice 14d prior, assistance attempted on day 27 (< 28), 1 of 20 members (5% headcount, 2% votes) triggers minority standing.",
+      "tool": "hk_share_capital_part5_eval",
+      "input": {
+        "transaction_type": "fa_s285_ordinary",
+        "solvency_statement_date": "2026-02-01",
+        "board_resolution_date": "2026-02-01",
+        "total_directors": 2,
+        "directors_voting_in_favour": 2,
+        "signed_directors": 2,
+        "member_notice_date": "2026-02-01",
+        "resolution_date": "2026-02-15",
+        "completion_date": "2026-03-14",
+        "limited_by_shares": false,
+        "total_voting_rights": 1000,
+        "dissenting_voting_rights": 20,
+        "total_members": 20,
+        "dissenting_members": 1
+      },
+      "expect": {
+        "ok": true,
+        "s285_prior_info_notice_ok": true,
+        "completion_days_from_resolution": 27,
+        "s285_waiting_28d_ok": false,
+        "s286_minority_restraint_standing": true,
+        "completion_window_status": "too_early_within_28day_restraint_window",
+        "completion_window_ok": false,
+        "all_gates_passed": false
+      }
+    },
+    {
+      "id": "cap622_p5_13_s285_day28_valid_nsc9_and_order",
+      "source_type": "clean_room_synthetic",
+      "summary": "s. 285/286/289 Track 3 pass: 14d info notice, day 28 completion, 49/1000 votes & 0/20 members (below 5% standing), Form NSC9 on day 7, court order copy on day 15.",
+      "tool": "hk_share_capital_part5_eval",
+      "input": {
+        "transaction_type": "fa_s285_ordinary",
+        "solvency_statement_date": "2026-02-01",
+        "board_resolution_date": "2026-02-01",
+        "total_directors": 2,
+        "directors_voting_in_favour": 2,
+        "signed_directors": 2,
+        "member_notice_date": "2026-02-01",
+        "resolution_date": "2026-02-15",
+        "completion_date": "2026-03-15",
+        "total_voting_rights": 1000,
+        "dissenting_voting_rights": 49,
+        "total_members": 20,
+        "dissenting_members": 0,
+        "court_application_served_date": "2026-03-01",
+        "nsc9_filing_date": "2026-03-08",
+        "court_order_date": "2026-04-01",
+        "court_order_filing_date": "2026-04-16"
+      },
+      "expect": {
+        "ok": true,
+        "s285_prior_info_notice_ok": true,
+        "completion_days_from_resolution": 28,
+        "s285_waiting_28d_ok": true,
+        "s286_minority_restraint_standing": false,
+        "s286_nsc9_filing_ok": true,
+        "s289_court_order_filing_ok": true,
+        "completion_window_ok": true,
+        "all_gates_passed": true
+      }
+    }
+  ]
+}

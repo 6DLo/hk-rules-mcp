@@ -1756,31 +1756,23 @@
       "pillar": "tax",
       "cap": "Cap. 112 ss. 14C–14RH",
       "effective": "2026-12-07",
-      "status": "unclaimed",
-      "tier": "Tier 2 · Boundary Swept",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
+      "mcp_tool": "hk_corporate_concession_eval",
       "title_en": "Cap. 112 Special Corporate Regimes: QCTC 8.25%, 2024 Aircraft Leasing Reform & Dec 2026 Ship Leasing (0% / 8.25% / 15%)",
       "title_zh": "《稅務條例》特別企業稅制：企業財資中心 8.25%、2024 飛機租賃新制及 2026 年 12 月船舶租賃改革（0%／8.25%／15%）",
       "summary_en": "Evaluates QCTC 8.25% half-rate, Aircraft Leasing pre-YA 2023/24 20%-base grandfathering vs 100% capex deduction (FTE/OPEX substance & financier subject-to-tax), and Dec 2026 Ship Leasing s.14RA cost deduction & s.14RH(2) clawback.",
       "summary_zh": "評估合資格企業財資中心 8.25% 半稅、飛機租賃 2023/24 課稅年度前後 20% 稅基過渡與全額資本開支扣減（全職人數及營運開支門檻），以及 2026 船舶租賃 0%／8.25%／15% 稅率與第 14RH(2) 條出售回撥。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
-        "lean4": "open"
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs apply the grandfathered 1.65% effective aircraft-leasing tax base (20% x 8.25%) to aircraft acquired in or after YA 2023/24 or miss the s.14RH(2) month-proportioned ship disposal clawback.",
       "trap_zh": "大模型常誤將 2023/24 課稅年度前舊制 1.65% 有效稅率（20% 稅基乘 8.25%）套用於新購置飛機，或漏計船舶出售時按月比例回撥的第 14RH(2) 條扣減額。",
-      "source_hint": "https://www.ird.gov.hk/eng/tax/bus_ala.htm",
-      "candidate_slugs": [
-        "hk_corporate_concession_eval",
-        "hk_aircraft_ship_leasing_tax_eval",
-        "hk_qctc_treasury_tax_eval"
-      ]
+      "source_hint": "https://www.ird.gov.hk/eng/tax/bus_ala.htm"
     },
     {
       "id": "cap656_stablecoin_frs",
@@ -1814,28 +1806,24 @@
       "pillar": "employment",
       "cap": "Cap. 485 ss. 15, 18 & 43B",
       "effective": "2026-04-30",
-      "status": "unclaimed",
-      "tier": "Tier 2 · Boundary Swept",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 485 MPF 10th-Day Saturday/Holiday Rollover, s.18 5% Default Surcharge, Penalty Tiers & 6 Early-Withdrawal Gates",
       "title_zh": "第 485 章強積金供款日（10 號星期六及假期順延）、5% 拖欠附加費、扣薪未供刑事級距及 6 項提早提取門檻",
       "summary_en": "Computes 10th-day MPF remittance rollover across Saturdays/holidays, flat 5% employee surcharge vs max(HK$5k, 10%) admin penalty, deducted (HK$450k/4y) vs undeducted (HK$350k/3y) s.43B tiers, and 6 early-withdrawal gates.",
       "summary_zh": "計算每月 10 號供款日逢星期六及公眾假期順延、5% 僱員帳戶附加費與 max(HK$5,000, 10%) 罰款分拆、已扣薪未供款（45 萬／4 年）與未扣薪（35 萬／3 年）刑責及 6 項提早提取強積金條件。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
-        "lean4": "open"
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
-      ],
+      "needs_roles": [],
+      "mcp_tool": "hk_mpf_default_eval",
       "trap_en": "LLMs fail to roll Saturday 10th contribution days to Monday, conflate the 5% surcharge with MPFA's max(HK$5k, 10%) penalty, or approve <=HK$5,000 small-balance withdrawals when other MPF accounts exist.",
       "trap_zh": "大模型常忽略 10 號供款日逢星期六可順延至下一個工作日、混淆 5% 附加費與積金局行政罰款，或在成員持有其他強積金帳戶時誤批 HK$5,000 小額結餘提取。",
       "source_hint": "https://www.mpfa.org.hk/en/enforcement/enforcement-against-employers/enforcement-measures-and-penalties",
       "candidate_slugs": [
-        "hk_mpf_default_eval",
         "hk_cap485_surcharge_withdrawal_eval",
         "hk_mpf_early_withdrawal_eval"
       ]
@@ -1874,31 +1862,27 @@
       "pillar": "corporate",
       "cap": "Cap. 622 Pt. 5",
       "effective": "2014-03-03",
-      "status": "unclaimed",
-      "tier": "Tier 2 · Boundary Swept",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 622 Part 5 Court-Free Capital Reduction & Buy-Back Out of Capital (15d SR & 5–7w Window) & s.283 5% Financial Assistance",
       "title_zh": "《公司條例》第 5 部免經法院股本削減及從股本贖回／回購（15 日特別決議及 5 至 7 週窗口）與第 283 條 5% 資助門檻",
       "summary_en": "Evaluates all-director Form NSC17 solvency statements, 15-day special resolution gates, strict day-36-to-49 (5–7 week) Form NSC19 / buy-back payment windows, and s.283 cumulative 5% shareholders'-funds financial assistance.",
       "summary_zh": "評估全體董事簽署 NSC17 償付能力陳述書後 15 日內通過特別決議限期、決議後第 5 至 7 週（第 36 至 49 日）交付 NSC19 或從股本付款窗口，以及第 283 條累計不逾股東資金 5% 財務資助安全港。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
-        "lean4": "open"
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs quote 14 days instead of 15 days after NSC17 for passing the special resolution, file NSC19 or pay out of capital before the 5-week creditor window closes, or omit prior unrepaid s.283 assistance from the 5% cap.",
       "trap_zh": "大模型常將償付能力陳述書後 15 日決議期誤作 14 日、於 5 星期債權人反對期屆滿前提交 NSC19 或付款，或漏計過往未償還第 283 條資助餘額。",
       "source_hint": "https://www.cr.gov.hk/en/faq/companies-ordinance/transaction-share-capital.htm",
       "candidate_slugs": [
-        "hk_share_capital_part5_eval",
         "hk_cap622_capital_reduction_eval",
         "hk_financial_assistance_s283_eval"
-      ]
+      ],
+      "mcp_tool": "hk_share_capital_part5_eval"
     },
     {
       "id": "immd_specified_scheme_fees_2025",
@@ -1959,31 +1943,27 @@
       "pillar": "corporate",
       "cap": "TID / HKPC BUD Fund & ITC TVP Sunset",
       "effective": "2026-07-01",
-      "status": "unclaimed",
-      "tier": "Tier 2 · Boundary Swept",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "HKPC BUD Fund (14 Mar 2025 1:3 Matching, 15 Jun 2026 HK$150k Easy BUD & 1 Jul 2026 EMF Merger) & TVP Sunset Gates",
       "title_zh": "生產力局 BUD 專項基金（2025 年 3 月 1:3 配對、2026 年 6 月申請易 HK$15 萬上限及 EMF 合併）與科技券停辦門檻",
       "summary_en": "Evaluates 14 Mar 2025 1:3 (25%) BUD matching and 20% initial payment, 15 Jun 2026 HK$150k Easy BUD across 48 economies (3m cooldown, 0% upfront), HK$800k active / HK$7M lifetime caps, 2/3/5-quote tiers, 1 Jul 2026 EMF merger, and 31 Dec 2024 TVP closure.",
       "summary_zh": "評估 2025-03-14 新制 1:3（25%）配對與 20% 首期撥款、2026-06-15「申請易」加碼至 HK$15 萬（涵蓋 48 個經濟體、3 個月冷靜期、零預支）、HK$80 萬並行與 HK$700 萬累計上限、2／3／5 份報價門檻、2026-07-01 合併市場推廣基金及科技券停辦攔截。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
-        "lean4": "open"
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs recommend closed TVP (shut 31 Dec 2024) or standalone post-Jun-2026 EMF grants, quote repealed 1:1 (50%) BUD matching and 75% upfront payments, or miss the 15 Jun 2026 HK$150k Easy BUD cap and next-day deposit rule.",
       "trap_zh": "大模型常推薦已於 2024 年底停辦的科技券或已併入 BUD 的獨立市場推廣基金、沿用舊制 1:1（50%）資助及 75% 首期撥款，或忽略 2026 年 6 月申請易上調至 15 萬及遞交翌日始可簽約付訂的規定。",
       "source_hint": "https://www.legco.gov.hk/yr2026/english/fc/fc/papers/f26-07e.pdf",
       "candidate_slugs": [
-        "hk_sme_grant_bud_eval",
         "hk_bud_fund_easy_bud_eval",
         "hk_tvp_emf_grant_eval"
-      ]
+      ],
+      "mcp_tool": "hk_sme_grant_bud_eval"
     },
     {
       "id": "cap652_cispo_payment_security",

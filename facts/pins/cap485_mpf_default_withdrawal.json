@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap485_mpf_default_withdrawal.json",
+  "upstream_url": "https://www.mpfa.org.hk/en/enforcement/enforcement-against-employers/enforcement-measures-and-penalties",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-23",
+  "sha256": "aea7c7307e202478ed0e98156905c7858c32aa4c0f158cd9c2f62f088e154c23",
+  "bytes": 1587
+}

@@ -1,0 +1,11 @@
+{
+  "HKRules.Rules.HKPC.BudGrantSunset.bud_1to3_le_legacy_1to1": "general_property",
+  "HKRules.Rules.HKPC.BudGrantSunset.bud_ecommerce_and_ip_subcaps_bound": "general_property",
+  "HKRules.Rules.HKPC.BudGrantSunset.bud_grant_four_cap_upper_bound": "general_property",
+  "HKRules.Rules.HKPC.BudGrantSunset.bud_initial_payment_cut_2025": "general_property",
+  "HKRules.Rules.HKPC.BudGrantSunset.bud_procurement_quotations_monotone": "general_property",
+  "HKRules.Rules.HKPC.BudGrantSunset.easy_bud_cap_expansion_2026": "general_property",
+  "HKRules.Rules.HKPC.BudGrantSunset.easy_bud_cooldown_and_next_day_soundness": "general_property",
+  "HKRules.Rules.HKPC.BudGrantSunset.emf_standalone_cap_and_window_bound": "general_property",
+  "HKRules.Rules.HKPC.BudGrantSunset.tvp_and_standalone_emf_sunset_soundness": "general_property"
+}
