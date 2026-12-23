@@ -1,0 +1,32 @@
+{
+  "dataset_id": "hksar-cap652-cispo-payment-security",
+  "ordinance": "Cap. 652 (ss. 7, 9, 17, 19, 20, 23-24, 42, 43, 48, 57-61, Sch. 3, Sch. 4)",
+  "source_provider": "Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap652",
+  "retrieved_date": "2026-12-23",
+  "effective_date": "2025-08-28",
+  "main_contract_works_threshold_cents": 500000000,
+  "main_contract_supply_threshold_cents": 50000000,
+  "progress_payment_max_calendar_days": 60,
+  "payment_response_max_calendar_days": 30,
+  "adjudication_initiation_calendar_days": 28,
+  "anb_appointment_working_days": 7,
+  "adjudication_determination_working_days": 55,
+  "adjudicated_amount_payment_calendar_days": 30,
+  "set_aside_application_calendar_days": 14,
+  "suspension_notice_min_working_days": 5,
+  "main_contract_categories": [
+    "construction_works",
+    "supply_related_goods_or_services"
+  ],
+  "owner_types": [
+    "public_or_sch3_specified",
+    "private_sector"
+  ],
+  "site_work_exclusions": [
+    "none",
+    "existing_residential_unit",
+    "common_parts_existing_residential",
+    "minor_non_residential_no_ba_approval"
+  ]
+}

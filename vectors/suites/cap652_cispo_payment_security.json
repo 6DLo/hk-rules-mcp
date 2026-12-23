@@ -1,0 +1,232 @@
+{
+  "vectors": [
+    {
+      "id": "cap652_cispo_synth_01_public_main_works_at_5m_threshold",
+      "source_type": "clean_room_synthetic",
+      "summary": "Public works main contract entered on 2025-08-28 at exact HK$5M threshold; covered with 45d payment and 20d response clocks.",
+      "tool": "hk_cap652_cispo_eval",
+      "input": {
+        "main_contract_date": "2025-08-28",
+        "main_contract_category": "construction_works",
+        "main_contract_value_cents": 500000000,
+        "payment_claim_date": "2026-06-15",
+        "contract_payment_days": 45,
+        "contract_response_days": 20
+      },
+      "expect": {
+        "rule_id": "hk_statutes.cap652.cispo_payment_security",
+        "verification_tier": "tier3_lean4_proved",
+        "main_contract_threshold_cents": 500000000,
+        "meets_main_contract_threshold": true,
+        "cascade_covered": false,
+        "exclusion_reasons": [],
+        "cap652_applies": true,
+        "payment_deadline_days": 45,
+        "payment_deadline_date": "2026-07-30",
+        "payment_response_deadline_days": 20,
+        "payment_response_deadline_date": "2026-07-05",
+        "adjudication_initiation_deadline_date": "2026-08-27",
+        "anb_appointment_deadline_date": "2026-09-07",
+        "adjudication_determination_working_days": 55,
+        "adjudication_determination_deadline_date": "2026-11-25",
+        "adjudicated_amount_payment_deadline_date": "2026-12-25",
+        "set_aside_application_deadline_date": "2026-12-09",
+        "earliest_suspension_date": "2026-08-06",
+        "holiday_coverage_complete": true
+      }
+    },
+    {
+      "id": "cap652_cispo_synth_02_supply_500k_subcontract_cascade",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$50k subcontract cascades under a HK$500k supply-only main contract regardless of subcontract value.",
+      "tool": "hk_cap652_cispo_eval",
+      "input": {
+        "main_contract_date": "2025-09-01",
+        "main_contract_category": "supply_related_goods_or_services",
+        "main_contract_value_cents": 50000000,
+        "is_subcontract": true,
+        "subcontract_value_cents": 5000000,
+        "payment_claim_date": "2026-06-15"
+      },
+      "expect": {
+        "main_contract_threshold_cents": 50000000,
+        "meets_main_contract_threshold": true,
+        "cascade_covered": true,
+        "exclusion_reasons": [],
+        "cap652_applies": true,
+        "payment_deadline_days": 60,
+        "payment_deadline_date": "2026-08-14",
+        "payment_response_deadline_days": 30,
+        "payment_response_deadline_date": "2026-07-15",
+        "adjudication_initiation_deadline_date": "2026-09-11",
+        "holiday_coverage_complete": true
+      }
+    },
+    {
+      "id": "cap652_cispo_synth_03_pre_commencement_2025_08_27_excluded",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$10M construction works main contract entered on 2025-08-27 (1 day before commencement) is excluded.",
+      "tool": "hk_cap652_cispo_eval",
+      "input": {
+        "main_contract_date": "2025-08-27",
+        "main_contract_category": "construction_works",
+        "main_contract_value_cents": 1000000000,
+        "payment_claim_date": "2026-06-15"
+      },
+      "expect": {
+        "meets_main_contract_threshold": true,
+        "cap652_applies": false,
+        "exclusion_reasons": [
+          "pre_commencement_main_contract"
+        ],
+        "suspension_notice_valid": false,
+        "holiday_coverage_complete": true
+      }
+    },
+    {
+      "id": "cap652_cispo_synth_04_private_existing_residential_excluded",
+      "source_type": "clean_room_synthetic",
+      "summary": "Private-sector HK$8M works on an existing residential unit fall within the s.9 existing-building exclusion.",
+      "tool": "hk_cap652_cispo_eval",
+      "input": {
+        "main_contract_date": "2026-01-10",
+        "main_contract_category": "construction_works",
+        "main_contract_value_cents": 800000000,
+        "owner_type": "private_sector",
+        "site_work_exclusion": "existing_residential_unit",
+        "payment_claim_date": "2026-06-15"
+      },
+      "expect": {
+        "meets_main_contract_threshold": true,
+        "cap652_applies": false,
+        "exclusion_reasons": [
+          "private_sector_existing_building_exclusion"
+        ],
+        "suspension_notice_valid": false
+      }
+    },
+    {
+      "id": "cap652_cispo_synth_05_public_existing_building_still_covered",
+      "source_type": "clean_room_synthetic",
+      "summary": "Government / Sch. 3 specified public body works on existing residential buildings remain covered (private carve-out inapplicable).",
+      "tool": "hk_cap652_cispo_eval",
+      "input": {
+        "main_contract_date": "2026-01-10",
+        "main_contract_category": "construction_works",
+        "main_contract_value_cents": 800000000,
+        "owner_type": "public_or_sch3_specified",
+        "site_work_exclusion": "existing_residential_unit",
+        "payment_claim_date": "2026-06-15"
+      },
+      "expect": {
+        "meets_main_contract_threshold": true,
+        "cap652_applies": true,
+        "exclusion_reasons": [],
+        "suspension_notice_valid": true
+      }
+    },
+    {
+      "id": "cap652_cispo_synth_06_pay_when_paid_void_insolvency_no_response",
+      "source_type": "clean_room_synthetic",
+      "summary": "Covered subcontract with pay-when-paid clause under upstream insolvency: s.17 voids clause, 90d/45d capped to 60d/30d, unserved response bars set-offs.",
+      "tool": "hk_cap652_cispo_eval",
+      "input": {
+        "main_contract_date": "2025-10-01",
+        "main_contract_category": "construction_works",
+        "main_contract_value_cents": 900000000,
+        "is_subcontract": true,
+        "subcontract_value_cents": 10000000,
+        "has_conditional_payment_clause": true,
+        "upstream_party_insolvent": true,
+        "payment_claim_date": "2026-06-15",
+        "contract_payment_days": 90,
+        "contract_response_days": 45,
+        "payment_response_served": false
+      },
+      "expect": {
+        "cap652_applies": true,
+        "cascade_covered": true,
+        "conditional_payment_clause_void": true,
+        "conditional_payment_clause_enforceable": false,
+        "payment_deadline_days": 60,
+        "payment_response_deadline_days": 30,
+        "payment_response_timely": false,
+        "setoff_permitted_in_adjudication": false
+      }
+    },
+    {
+      "id": "cap652_cispo_synth_07_easter_adjudication_and_invalid_dual_notice",
+      "source_type": "clean_room_synthetic",
+      "summary": "Notice on Thu 2026-04-02 skips Easter/Ching Ming holidays for 7wd ANB (2026-04-16), 60wd determination from ANB (2026-07-15), and 5wd suspension (2026-04-14); missing site owner invalidates notice.",
+      "tool": "hk_cap652_cispo_eval",
+      "input": {
+        "main_contract_date": "2025-11-01",
+        "main_contract_category": "construction_works",
+        "main_contract_value_cents": 600000000,
+        "payment_claim_date": "2026-03-01",
+        "adjudication_notice_date": "2026-04-02",
+        "agreed_extension_working_days": 5,
+        "adjudication_determination_date": "2026-07-15",
+        "suspension_notice_date": "2026-04-02",
+        "suspension_notice_to_paying_party": true,
+        "suspension_notice_to_site_owner": false
+      },
+      "expect": {
+        "cap652_applies": true,
+        "anb_appointment_deadline_date": "2026-04-16",
+        "anb_skipped_non_working_days": [
+          "2026-04-03",
+          "2026-04-04",
+          "2026-04-05",
+          "2026-04-06",
+          "2026-04-07",
+          "2026-04-11",
+          "2026-04-12"
+        ],
+        "adjudication_determination_working_days": 60,
+        "adjudication_determination_deadline_date": "2026-07-15",
+        "adjudicated_amount_payment_deadline_date": "2026-08-14",
+        "set_aside_application_deadline_date": "2026-07-29",
+        "suspension_notice_valid": false,
+        "earliest_suspension_date": "2026-04-14",
+        "suspension_skipped_non_working_days": [
+          "2026-04-03",
+          "2026-04-04",
+          "2026-04-05",
+          "2026-04-06",
+          "2026-04-07",
+          "2026-04-11",
+          "2026-04-12"
+        ],
+        "holiday_coverage_complete": true
+      }
+    },
+    {
+      "id": "cap652_cispo_synth_08_response_capped_by_short_payment_deadline",
+      "source_type": "clean_room_synthetic",
+      "summary": "20d payment deadline caps 30d response deadline to 20d; response served 1 day late (2026-07-06) bars set-offs in adjudication.",
+      "tool": "hk_cap652_cispo_eval",
+      "input": {
+        "main_contract_date": "2026-02-01",
+        "main_contract_category": "construction_works",
+        "main_contract_value_cents": 700000000,
+        "payment_claim_date": "2026-06-15",
+        "contract_payment_days": 20,
+        "contract_response_days": 30,
+        "payment_response_served": true,
+        "payment_response_date": "2026-07-06"
+      },
+      "expect": {
+        "cap652_applies": true,
+        "payment_deadline_days": 20,
+        "payment_deadline_date": "2026-07-05",
+        "payment_response_deadline_days": 20,
+        "payment_response_deadline_date": "2026-07-05",
+        "payment_response_timely": false,
+        "setoff_permitted_in_adjudication": false,
+        "earliest_suspension_date": "2026-07-10",
+        "suspension_skipped_non_working_days": []
+      }
+    }
+  ]
+}

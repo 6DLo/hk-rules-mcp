@@ -1,0 +1,10 @@
+{
+  "HKRules.Rules.Cap652.CispoPaymentSecurity.cispo_no_response_bars_setoff": "general_property",
+  "HKRules.Rules.Cap652.CispoPaymentSecurity.cispo_pay_when_paid_void_under_insolvency": "general_property",
+  "HKRules.Rules.Cap652.CispoPaymentSecurity.cispo_private_existing_residential_excluded_public_unaffected": "general_property",
+  "HKRules.Rules.Cap652.CispoPaymentSecurity.cispo_response_deadline_le_30d_and_payment_deadline": "general_property",
+  "HKRules.Rules.Cap652.CispoPaymentSecurity.cispo_subcontract_cascade_invariance": "general_property",
+  "HKRules.Rules.Cap652.CispoPaymentSecurity.cispo_suspension_requires_dual_notice": "general_property",
+  "HKRules.Rules.Cap652.CispoPaymentSecurity.cispo_working_day_clock_accounting": "general_property",
+  "HKRules.Rules.Cap652.CispoPaymentSecurity.cispo_working_day_extension_monotone": "general_property"
+}

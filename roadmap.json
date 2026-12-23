@@ -1996,28 +1996,24 @@
       "pillar": "property",
       "cap": "Cap. 652",
       "effective": "2025-08-28",
-      "status": "unclaimed",
-      "tier": "Tier 2 · Boundary Swept",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 652 Construction Industry Security of Payment Ordinance (28 Aug 2025 HK$5M/HK$500k Cascade, Void Pay-When-Paid & Adjudication Clocks)",
       "title_zh": "第 652 章《建造業付款保障條例》（2025 年 8 月生效：500 萬／50 萬主合約延伸、禁用先收款後付款及審裁時限）",
       "summary_en": "Routes post-2025-08-28 HK$5M works / HK$500k supply main-contract gates (cascading to all subcontracts; carving out private existing residential units/common parts), voids pay-when-paid clauses, and computes 30d/60d/28d/55wd/14d/5wd clocks.",
       "summary_zh": "評估 2025-08-28 生效主合約門檻（工程 HK$500 萬／貨品服務 HK$50 萬並自動涵蓋各層分包合約；豁除私人現有住宅及公用部分）、廢除先收款後付款條款，並計算 30 日回應、60 日付款、28 日提請審裁、55 工作天裁決及 5 工作天停工通知期。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
-        "lean4": "open"
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
-      ],
+      "needs_roles": [],
+      "mcp_tool": "hk_cap652_cispo_eval",
       "trap_en": "LLMs claim pay-when-paid clauses remain enforceable on upstream insolvency, apply HK$5M floors separately to subcontracts, apply Cap. 652 to private existing residential renovations, or allow set-offs without a timely payment response.",
       "trap_zh": "大模型常誤稱上層清盤時「先收款後付款」仍然有效、誤對分包合約獨立套用 500 萬門檻、誤將條例套用於私人現有住宅大廈維修，或在未準時提交付款回應時仍容許於審裁中提出抵銷。",
       "source_hint": "https://www.cic.hk/content/sopl/en/home.html",
       "candidate_slugs": [
-        "hk_cap652_cispo_eval",
         "hk_construction_security_of_payment_eval",
         "hk_cispo_adjudication_eval"
       ]
