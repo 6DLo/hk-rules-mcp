@@ -34,13 +34,15 @@ _DISTRIBUTION = {
         **_CENTS,
         "description": "Net estate that no will disposes of, including personal chattels, after funeral and administration "
                        "expenses, debts and other liabilities. Leave out joint property that passes by survivorship and "
-                       "land outside Hong Kong.",
+                       "land outside Hong Kong. Not supported if the spouse or a relative also inherits under the intestacy "
+                       "law of another place, such as the Mainland (s. 8A).",
     },
     "surviving_spouse": {
         "type": "boolean",
-        "description": "Husband or wife by a valid marriage (s. 3) who survived. A separated spouse who was not divorced "
-                       "counts (Cap. 192 s. 31). false if it is uncertain which of them died first (s. 4(11)). A union of "
-                       "concubinage from before 7 October 1971 (Sch. 1) is not supported.",
+        "description": "Husband or wife by a valid marriage (s. 3) who survived. false if a decree of judicial separation was "
+                       "in force and they were still separated (s. 4A(1)). A spouse who only lived apart, or under a Cap. 16 "
+                       "order, still counts (s. 4A(2)). false if it is uncertain which of them died first (s. 4(11)). A union "
+                       "of concubinage from before 7 October 1971 (Sch. 1) is not supported.",
     },
     "personal_chattels_cents": {
         **_CENTS,
@@ -49,8 +51,8 @@ _DISTRIBUTION = {
     },
     "surviving_parents": {
         "type": "integer", "minimum": 0, "maximum": 2,
-        "description": "Parents who survived. If the deceased was illegitimate, the father is presumed not to have survived "
-                       "(s. 3A).",
+        "description": "Parents who survived. If the deceased was illegitimate, the father and anyone related only through "
+                       "him are presumed not to have survived, unless the contrary is shown (s. 3A).",
     },
     "surviving_grandparents": {
         "type": "integer", "minimum": 0, "maximum": 4,
@@ -67,7 +69,8 @@ _DISTRIBUTION = {
                 "relation": {
                     "type": "string", "enum": list(RELATIONS),
                     "description": "Relation to the deceased, or give child_of instead. Uncles and aunts by blood only. An "
-                                   "adopted child counts as the adopter's child (s. 2(2)). A stepchild does not count.",
+                                   "adopted child counts as the adopter's child (s. 2(2)). A child born outside marriage "
+                                   "counts (Cap. 429 s. 3). A stepchild does not.",
                 },
                 "child_of": {
                     "type": "integer", "minimum": 1, "maximum": 10**6,
@@ -75,7 +78,8 @@ _DISTRIBUTION = {
                 },
                 "survived": {
                     "type": "boolean",
-                    "description": "Living when the deceased died, or born later but already conceived (s. 2(3)).",
+                    "description": "Living when the deceased died, or born later but already conceived (s. 2(3)). If it is "
+                                   "uncertain who died first, the younger is taken to have survived (Cap. 219 s. 11).",
                 },
                 "adult_or_married": {
                     "type": "boolean",
@@ -320,8 +324,9 @@ def _distribution(args: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     out["relatives_not_taking"] = [key for key in family.people if key not in taking]
     out["rounding_note"] = "Shares are rounded down to a cent. Cents left over go one each, in the order listed. A convention."
     out["scope_note"] = (
-        "Not covered: an estate partly disposed of by will (s. 8), movables if the deceased was domiciled elsewhere, land "
-        "outside Hong Kong, claims under Cap. 481, and the spouse's right to acquire the home (Sch. 2)."
+        "Not covered: an estate partly disposed of by will (s. 8), a spouse or relative who also inherits under the "
+        "intestacy law of another place, which can reduce what they take here (s. 8A), movables if the deceased was domiciled "
+        "elsewhere, land outside Hong Kong, claims under Cap. 481, and the spouse's right to acquire the home (Sch. 2)."
     )
     return out, notes
 

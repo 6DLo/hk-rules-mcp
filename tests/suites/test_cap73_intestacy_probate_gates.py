@@ -336,6 +336,28 @@ def test_schema_and_transports(client) -> None:
         assert r == client.post(f"/v1/eval/{TOOL}", json=case).json() == execute_tool(TOOL, case)
 
 
+def test_input_descriptions_say_who_counts() -> None:
+    """The caller decides who counts, so a wrong description gives a wrong division that no calculation test can see."""
+    fields = TOOLS[0]["inputSchema"]["properties"]
+    spouse = fields["surviving_spouse"]["description"]
+    # s. 4A(1): the estate devolves as if a judicially separated spouse were dead. s. 4A(2): not so under a Cap. 16 order.
+    assert "false if a decree of judicial separation was in force" in spouse and "s. 4A(1)" in spouse
+    assert "Cap. 16 order, still counts (s. 4A(2))" in spouse and "s. 31" not in spouse
+    assert "related only through him" in fields["surviving_parents"]["description"]
+    assert "Cap. 219 s. 11" in fields["relatives"]["items"]["properties"]["survived"]["description"]
+    for text in (fields["residuary_estate_cents"]["description"], run(SPOUSE)["scope_note"]):
+        assert "s. 8A" in text
+
+
+def test_a_judicially_separated_spouse_takes_nothing() -> None:
+    """s. 4A(1), entered as surviving_spouse=false: two children share HK$2,500,000 instead of HK$500,000 each."""
+    children = [person(1, "child"), person(2, "child")]
+    separated = run(SINGLE, residuary_estate_cents=250_000_000, relatives=children)
+    assert amounts(separated) == {1: 125_000_000, 2: 125_000_000}
+    married = run(SPOUSE, residuary_estate_cents=250_000_000, personal_chattels_cents=0, relatives=children)
+    assert married["spouse_total_cents"] == 150_000_000
+
+
 def test_family_tree_limits() -> None:
     def chain(n):
         return [person(1, "child", n == 1), *(person(k, k - 1, k == n) for k in range(2, n + 1))]
