@@ -26,7 +26,8 @@ EVENTS = ("unauthorized_transaction", "cash_advance", "system_fault")
 _CENTS = {"type": "integer", "minimum": 0, "maximum": MAX_CENTS}
 _PAYMENTS = {"type": "array", "items": _CENTS, "minItems": 1, "maxItems": MAX_PAYMENTS}
 _DATE = {"type": "string", "format": "date"}
-_FLAG = {"type": "boolean", "default": False}
+# No "default" here: clients that fill in declared defaults would send fields of the other mode.
+_FLAG = {"type": "boolean"}
 _LEVY = {
     "policy_year_start": {
         **_DATE,
@@ -52,7 +53,8 @@ _LEVY = {
         "description": "Required only if scheduled. Whole months between successive scheduled due dates, "
                        "independent of the policy term. Use 12 for annual payments.",
     },
-    "partial_month": {**_FLAG, "description": "A further fraction of a month in the scheduled interval."},
+    "partial_month": {**_FLAG, "description": "A further fraction of a month in the scheduled interval. "
+                                              "Can be true only if scheduled."},
     "payments_cents": {
         **_PAYMENTS,
         "description": "Each s. 3 premium in HK cents, after discounts and risk refunds, before commission "
@@ -122,7 +124,7 @@ TOOLS = [{
             "mode": {
                 "type": "string", "enum": ["levy", "card"],
                 "description": f"levy requires {', '.join(_LEVY_REQUIRED)}. card requires {', '.join(_CARD_REQUIRED)}. "
-                               "Fields of the other mode are rejected.",
+                               "Omitted optional flags count as false. Fields of the other mode are rejected.",
             },
             **_LEVY, **_CARD,
         },
@@ -155,7 +157,8 @@ def _payment_group(args: dict[str, Any]) -> tuple[list[int], str, int]:
     """Return premiums, cap scope and the numerator of the cap ratio over 12."""
     payments = _payments(args, "payments_cents")
     if not req_bool(args, "scheduled", default=False):
-        if {"interval_months", "partial_month", "extra_payments_cents"} & args.keys():
+        # partial_month=false says nothing about a schedule, so only true conflicts.
+        if {"interval_months", "extra_payments_cents"} & args.keys() or req_bool(args, "partial_month", default=False):
             raise ValueError("Schedule fields require scheduled=true.")
         return payments, "per_payment", 12
 

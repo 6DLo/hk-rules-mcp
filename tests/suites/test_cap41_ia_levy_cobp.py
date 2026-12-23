@@ -329,6 +329,29 @@ def test_statutes_pack_discovery_and_both_transports(client) -> None:
         assert client.post(f"/v1/eval/{TOOL}", json=case).json() == r == receipt(case)
 
 
+def test_schema_defaults_never_break_a_valid_call() -> None:
+    # Some clients fill in every declared default. Any default on a field of one mode breaks calls in the other.
+    properties = TOOLS[0]["inputSchema"]["properties"]
+    assert [key for key, spec in properties.items() if "default" in spec] == []
+
+
+def test_false_flags_equal_omitted_flags(client) -> None:
+    unscheduled = {k: v for k, v in dict(LEVY, scheduled=False).items() if k != "interval_months"}
+    for base, flags in (
+        (LEVY, ("partial_month", "reinsurance", "captive_insurer")),
+        (unscheduled, ("partial_month", "reinsurance", "captive_insurer")),
+        (dict(unscheduled, payments_cents=[1_000_000_000] * 2), ("partial_month",)),
+        (CARD, ("never_received", "after_adequate_notice", "counterfeit")),
+        (dict(CARD, event="system_fault", fault_obvious_or_warned=False),
+         ("never_received", "after_adequate_notice", "counterfeit")),
+    ):
+        expected = receipt(base)
+        for case in (*({**base, flag: False} for flag in flags), {**base, **dict.fromkeys(flags, False)}):
+            response = client.post(f"/v1/eval/{TOOL}", json=case)
+            assert response.status_code == 200, (case, response.text)
+            assert response.json() == expected
+
+
 def test_http_422(client) -> None:
     def reject(case):
         r = client.post(f"/v1/eval/{TOOL}", json=case)
@@ -378,5 +401,7 @@ def test_http_422(client) -> None:
     unscheduled = {k: v for k, v in dict(LEVY, scheduled=False).items() if k != "interval_months"}
     for months in (11, 12, 13, 18):
         reject(dict(unscheduled, interval_months=months))
-    reject(dict(unscheduled, partial_month=True))
+    for bad in (True, 0, 1, "false", None):
+        reject(dict(unscheduled, partial_month=bad))
+    reject(dict(unscheduled, partial_month=False, interval_months=12))
     reject(dict(unscheduled, extra_payments_cents=[10]))
