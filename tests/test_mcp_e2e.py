@@ -1400,7 +1400,11 @@ def test_cap117_stamping_30d_rollover_tier3() -> None:
         assert sat_on_time["rollover_days"] == 0
         assert sat_on_time["is_on_time"] is True
         assert sat_on_time["rollover_trace"] == []
-        assert len(sat_on_time["lean_theorems"]) == 5
+        assert len(sat_on_time["lean_theorems"]) == 7
+        assert (
+            "HKRules.Rules.Cap117.StampingRollover.stamping_effective_due_is_first_eligible_day"
+            in sat_on_time["lean_theorems"]
+        )
         assert sat_on_time["fact_provenance"][0]["file"] == "facts/hk_public_holidays.json"
 
         sat_late_monday = execute_tool(
@@ -1878,9 +1882,9 @@ def test_sync_1823_holidays_union_merge_and_idempotency(tmp_path: Path) -> None:
 
 def test_deadline_holiday_coverage_years_guard() -> None:
     # Covered year (2026): keeps its normal tier with holiday_coverage_complete=True
-    # (NAR1 calendar receipts are tier2_boundary_swept since issue #109).
+    # (NAR1 calendar receipts are tier3_lean4_proved since issue #143).
     for regime, anchor, sub, tier in (
-        ("cap622_nar1", "2026-05-02", "2026-06-15", "tier2_boundary_swept"),
+        ("cap622_nar1", "2026-05-02", "2026-06-15", "tier3_lean4_proved"),
         ("cap117_stamping_30d", "2026-05-07", "2026-06-06", "tier3_lean4_proved"),
     ):
         ok_res = execute_tool(

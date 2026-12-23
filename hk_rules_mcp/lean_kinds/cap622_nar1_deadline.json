@@ -1,0 +1,19 @@
+{
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_2026_09_25_month3_cutoff_not_rolled_example": "kernel_checked_example",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_band_cutoff_boundaries_2026_08_31_example": "kernel_checked_example",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_band_monotone_in_submission": "general_property",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_blocked_day_iff": "general_property",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_christmas_2026_rollover_example": "kernel_checked_example",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_effective_due_is_first_eligible_day": "general_property",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_effective_due_monotone_in_anchor": "general_property",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_fee_monotone_in_submission": "general_property",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_late_band_independent_of_holidays_and_weather": "general_property",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_late_days_clamped": "general_property",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_month_cutoffs_not_rolled": "general_property",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_more_severe_weather_never_makes_a_delivery_late": "general_property",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_on_time_iff_band_zero": "general_property",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_rollover_error_iff_all_blocked_within_fuel": "general_property",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_saturday_day42_does_not_extend": "general_property",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_saturday_trap_2026_06_13_example": "kernel_checked_example",
+  "HKRules.Rules.Cap622.Nar1Deadline.nar1_sunday_or_holiday_day42_rolls_to_next_eligible_day": "general_property"
+}

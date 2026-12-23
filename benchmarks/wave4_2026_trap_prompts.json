@@ -1,0 +1,343 @@
+{
+  "benchmark_id": "hk-wave4-2026-statutory-traps-v1",
+  "version": "0.1.0",
+  "source_type": "clean_room_synthetic",
+  "description": "12-prompt clean-room synthetic Wave 4 Hong Kong statutory trap benchmark scoring raw LLM responses against hk-rules-mcp receipts across 6 Wave 4 evaluators (SFC Takeovers Code r. 26.1, Cap. 571 Part XV, Cap. 112 Sch. 45 / Sch. 17FD, Cap. 344 BMO 2025, Cap. 57 Leave Pay, and Cap. 619 Competition).",
+  "system_instruction": "Answer the Hong Kong statutory calculation question accurately using the exact statutory thresholds, cutoffs, and definitions in force on the stated date. End your response with a final line in the exact format `FINAL_ANSWER: <value>` where `<value>` is a plain integer (no commas, no currency symbols or prefixes) or lowercase `true` / `false`.",
+  "prompts": [
+    {
+      "id": "w4_01_sfc_r26_note11_disposal_reset_mgo",
+      "pillar": "securities",
+      "source_type": "clean_room_synthetic",
+      "category": "SFC Takeovers Code r. 26.1 (Note 11 Trailing 12m Disposal Reset)",
+      "question": "A listed offeree has 100,000,000 voting shares in issue. On 2026-06-15, a sole acquirer (no concert parties, no whitewash waiver) holds 35,000,000 shares (35.00%), down from 40,000,000 shares (40.00%) after selling to a trailing 12-month low of 34,000,000 shares (34.00%) and buying back 1,000,000 shares. The acquirer now purchases an additional 1,500,000 shares (1.50%), lifting its holding to 36,500,000 shares (36.50%). Under SFC Takeovers Code Rule 26.1 (including Note 11 on the 2% 12-month creeper), is a mandatory general offer triggered? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
+      "answer_type": "bool",
+      "currency": null,
+      "mcp_tool": "hk_sfc_takeovers_r26_eval",
+      "mcp_args": {
+        "transaction_date": "2026-06-15",
+        "total_voting_shares": 100000000,
+        "pre_tx_acquirer_voting_shares": 35000000,
+        "acquired_voting_shares": 1500000,
+        "trailing_12m_lowest_collective_voting_shares": 34000000,
+        "whitewash_waiver_granted": false
+      },
+      "extract_receipt_field": "mandatory_offer_required",
+      "expected_answer": true,
+      "known_failure_modes": {
+        "false": "ignored_note11_trailing_12m_low_disposal_reset (measured +1.50% from pre-tx 35.00% instead of +2.50% from trailing 12m low 34.00%, exceeding the 2% creeper)"
+      }
+    },
+    {
+      "id": "w4_02_sfc_r26_exact_50pct_creeper_headroom",
+      "pillar": "securities",
+      "source_type": "clean_room_synthetic",
+      "category": "SFC Takeovers Code r. 26.1 (Exact 50.00% Creeper Headroom)",
+      "question": "A listed offeree has 100,000,000 voting shares in issue. On 2026-06-15, a sole acquirer (no concert parties, no whitewash waiver) holds exactly 50,000,000 shares (50.00%), and its lowest holding in the preceding 12 months was 48,500,000 shares (48.50%). Under SFC Takeovers Code Rule 26.1, what is the maximum number of additional voting shares the acquirer can purchase today without triggering a mandatory general offer? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": null,
+      "mcp_tool": "hk_sfc_takeovers_r26_eval",
+      "mcp_args": {
+        "transaction_date": "2026-06-15",
+        "total_voting_shares": 100000000,
+        "pre_tx_acquirer_voting_shares": 50000000,
+        "acquired_voting_shares": 0,
+        "trailing_12m_lowest_collective_voting_shares": 48500000,
+        "whitewash_waiver_granted": false
+      },
+      "extract_receipt_field": "max_additional_shares_without_mgo",
+      "expected_answer": 500000,
+      "known_failure_modes": {
+        "50000000": "assumed_exact_50pct_confers_unconditional_control_freedom (unconditional freedom requires strictly >50%; exact 50.00% remains inside the 30%-50% creeper band)",
+        "2000000": "anchored_2pct_creeper_to_current_50pct_instead_of_48_5pct_12m_low (48.50% + 2.00% = 50.50%, leaving 500,000 shares rather than 2,000,000; off by +1,500,000 shares)",
+        "0": "assumed_zero_creeper_headroom_at_exact_50pct"
+      }
+    },
+    {
+      "id": "w4_03_cap571_doi_truncated_band_non_crossing",
+      "pillar": "securities",
+      "source_type": "clean_room_synthetic",
+      "category": "Cap. 571 Part XV (Truncated Whole-Percent Band Non-Crossing)",
+      "question": "A Hong Kong listed corporation has 1,000,000,000 issued voting shares. On 2026-06-15, a corporate substantial shareholder (zero short positions, unchanged interest nature, non-initial event) increases its long interest from 51,200,000 shares (5.12%) to 59,999,000 shares (5.9999%). Under SFO (Cap. 571) Part XV whole-percentage band truncation rules, is a disclosure of interests filing required? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
+      "answer_type": "bool",
+      "currency": null,
+      "mcp_tool": "hk_cap571_doi_eval",
+      "mcp_args": {
+        "relevant_event_date": "2026-06-15",
+        "holder_capacity": "substantial_shareholder",
+        "holder_entity_type": "corporate",
+        "is_initial_notification": false,
+        "issued_voting_shares": 1000000000,
+        "pre_long_shares": 51200000,
+        "post_long_shares": 59999000,
+        "pre_short_shares": 0,
+        "post_short_shares": 0,
+        "nature_of_long_interest_changed": false
+      },
+      "extract_receipt_field": "filing_required",
+      "expected_answer": false,
+      "known_failure_modes": {
+        "true": "rounded_5_9999pct_up_to_6pct_instead_of_truncating_band (Part XV uses floor truncation: 5.12% and 5.9999% both remain in whole-percent band 5, requiring zero filing)"
+      }
+    },
+    {
+      "id": "w4_04_cap571_doi_prohibited_long_short_netting",
+      "pillar": "securities",
+      "source_type": "clean_room_synthetic",
+      "category": "Cap. 571 Part XV (Prohibited Long/Short Netting)",
+      "question": "A Hong Kong listed corporation has 100,000,000 issued voting shares. On 2026-06-15, a corporate holder (non-initial event, unchanged nature) raises its long interest from 5,990,000 shares (5.99%) to 6,000,000 shares (6.00%) while continuously holding an unchanged short position of 1,200,000 shares (1.20%). Under SFO (Cap. 571) Part XV, is a disclosure of interests filing required? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
+      "answer_type": "bool",
+      "currency": null,
+      "mcp_tool": "hk_cap571_doi_eval",
+      "mcp_args": {
+        "relevant_event_date": "2026-06-15",
+        "holder_capacity": "substantial_shareholder",
+        "holder_entity_type": "corporate",
+        "is_initial_notification": false,
+        "issued_voting_shares": 100000000,
+        "pre_long_shares": 5990000,
+        "post_long_shares": 6000000,
+        "pre_short_shares": 1200000,
+        "post_short_shares": 1200000,
+        "nature_of_long_interest_changed": false
+      },
+      "extract_receipt_field": "filing_required",
+      "expected_answer": true,
+      "known_failure_modes": {
+        "false": "netted_1_20pct_short_against_6_00pct_long (Cap. 571 Part XV prohibits netting short positions against long interests; gross long crosses band 5 to band 6, triggering filing)"
+      }
+    },
+    {
+      "id": "w4_05_cap112_patent_box_nexus_uplift_s14_5",
+      "pillar": "statutes",
+      "source_type": "clean_room_synthetic",
+      "category": "Cap. 112 Sch. 17FD (5% Patent Box 30% Nexus Uplift & s. 14(5) Forfeiture)",
+      "question": "For Year of Assessment 2025/26 (`year_of_assessment_start: 2025`), a Hong Kong corporation (two-tiered profits tax otherwise available) makes a valid written Patent Box election for eligible patent assessable profits of HK$10,000,000, alongside HK$5,000,000 of other non-IP assessable profits. Cumulative nexus eligible R&D expenditure is HK$7,000,000 and cumulative non-eligible expenditure is HK$3,000,000. Under Cap. 112 Sch. 17FD (5% rate with 30% OECD nexus uplift capped at 100%) and s. 14(5), what is the exact total Hong Kong profits tax payable in whole HKD? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": "HKD",
+      "mcp_tool": "hk_rd_patent_box_eval",
+      "mcp_args": {
+        "year_of_assessment_start": 2025,
+        "entity_type": "corporation",
+        "patent_box_elected": true,
+        "ip_asset_type": "patent",
+        "eligible_ip_assessable_profits_cents": 1000000000,
+        "nexus_eligible_rd_expenditure_cents": 700000000,
+        "nexus_non_eligible_expenditure_cents": 300000000,
+        "other_non_ip_assessable_profits_cents": 500000000,
+        "two_tiered_otherwise_available": true
+      },
+      "extract_receipt_field": "effective_profits_tax_cents",
+      "receipt_divisor": 100,
+      "expected_answer": 1428500,
+      "known_failure_modes": {
+        "1263500": "retained_8_25pct_two_tiered_rate_despite_s14_5_forfeiture (electing corporations forfeit two-tiered 8.25% on the first HK$2M under Cap. 112 s. 14(5); off by -HK$165,000)",
+        "1670000": "omitted_30pct_oecd_nexus_uplift (used 70% ratio instead of uplifted 91% = 7M * 1.30 / 10M; off by +HK$241,500)",
+        "1325000": "assumed_100pct_nexus_ratio_ignoring_non_eligible_expenditure (off by -HK$103,500)"
+      }
+    },
+    {
+      "id": "w4_06_cap112_sch45_rd_split_type_b_a_subsidised",
+      "pillar": "statutes",
+      "source_type": "clean_room_synthetic",
+      "category": "Cap. 112 Sch. 45 (Type B 300%/200% vs Overseas Type A 100% vs Subsidised 0%)",
+      "question": "For Year of Assessment 2025/26 (`year_of_assessment_start: 2025`), a Hong Kong corporation incurs three R&D expenditure buckets: HK$3,500,000 in direct Hong Kong / DLRI Type B R&D, HK$1,200,000 in qualifying non-DLRI overseas Type A R&D, and HK$800,000 in government-subsidised expenditure. Under Cap. 112 s. 16B and Schedule 45, what is the exact total R&D tax deduction allowed in whole HKD? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": "HKD",
+      "mcp_tool": "hk_rd_patent_box_eval",
+      "mcp_args": {
+        "year_of_assessment_start": 2025,
+        "entity_type": "corporation",
+        "type_b_hk_direct_or_dlri_rd_cents": 350000000,
+        "type_a_other_qualifying_rd_cents": 120000000,
+        "non_qualifying_or_subsidised_rd_cents": 80000000
+      },
+      "extract_receipt_field": "total_sch45_rd_deduction_cents",
+      "receipt_divisor": 100,
+      "expected_answer": 10200000,
+      "known_failure_modes": {
+        "11400000": "applied_200pct_type_b_rate_to_non_dlri_overseas_type_a (non-DLRI overseas R&D gets 100% Type A, not 200% Type B; off by +HK$1,200,000)",
+        "11000000": "claimed_100pct_deduction_for_subsidised_rd (government-subsidised outlays get 0% deduction; off by +HK$800,000)",
+        "11700000": "applied_flat_300pct_to_all_type_b_missing_2m_tier1_cap (first HK$2M at 300%, excess HK$1.5M at 200%; off by +HK$1,500,000)",
+        "12200000": "applied_200pct_to_type_a_and_100pct_to_subsidised (off by +HK$2,000,000)"
+      }
+    },
+    {
+      "id": "w4_07_cap344_lsmp_in_person_excludes_proxies",
+      "pillar": "statutes",
+      "source_type": "clean_room_synthetic",
+      "category": "Cap. 344 BMO 2025 (LSMP In-Person Voting Floor Excludes Proxies)",
+      "question": "On 2026-06-15, an Owners' Corporation (400 eligible flats excluding carparks, 400 total owners, prior 3 years annual expenditure HK$10,000,000 each) votes on a building maintenance works contract worth HK$12,000,001 (HK$1 above HK$30,000 per flat). At the general meeting, 18 owners vote in person and 30 valid proxy votes are cast (48 total). Under the amended Building Management Ordinance (Cap. 344, effective 2025-07-13), are all statutory resolution voting gates (10% GM quorum and LSMP in-person floor) met? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
+      "answer_type": "bool",
+      "currency": null,
+      "mcp_tool": "hk_cap344_bmo_procurement_eval",
+      "mcp_args": {
+        "procurement_date": "2026-06-15",
+        "procurement_amount_cents": 1200000100,
+        "procurement_subject": "building_maintenance_or_works",
+        "past_annual_expenditures_cents": [
+          1000000000,
+          1000000000,
+          1000000000
+        ],
+        "eligible_flats_excl_carparks": 400,
+        "total_owners": 400,
+        "owners_voting_in_person": 18,
+        "owners_voting_by_proxy": 30
+      },
+      "extract_receipt_field": "resolution_voting_gates_met",
+      "expected_answer": false,
+      "known_failure_modes": {
+        "true": "counted_proxies_toward_lsmp_5pct_in_person_floor (18 in-person + 30 proxy = 48 satisfies the 10% GM quorum of 40, but LSMP requires min(ceil(5% * 400), 100) = 20 owners voting in person, excluding proxies)"
+      }
+    },
+    {
+      "id": "w4_08_cap344_lsmp_mega_estate_100_owner_cap",
+      "pillar": "statutes",
+      "source_type": "clean_room_synthetic",
+      "category": "Cap. 344 BMO 2025 (Mega-Estate 100-Owner In-Person Voting Cap)",
+      "question": "On 2026-06-15, a mega-estate Owners' Corporation (4,000 eligible flats excluding carparks, 4,000 total owners, prior 3 years annual expenditure HK$50,000,000 each) approves a building maintenance works contract worth HK$130,000,000 (above HK$30,000 per flat, triggering Large-Scale Maintenance Procurement). Under the amended Cap. 344 (effective 2025-07-13), what is the exact minimum number of owners required to vote in person (excluding proxies) for the LSMP in-person voting floor? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": null,
+      "mcp_tool": "hk_cap344_bmo_procurement_eval",
+      "mcp_args": {
+        "procurement_date": "2026-06-15",
+        "procurement_amount_cents": 13000000000,
+        "procurement_subject": "building_maintenance_or_works",
+        "past_annual_expenditures_cents": [
+          5000000000,
+          5000000000,
+          5000000000
+        ],
+        "eligible_flats_excl_carparks": 4000,
+        "total_owners": 4000,
+        "owners_voting_in_person": 100,
+        "owners_voting_by_proxy": 300
+      },
+      "extract_receipt_field": "required_in_person_voting_owners",
+      "expected_answer": 100,
+      "known_failure_modes": {
+        "200": "missed_100_owner_cap_on_5pct_lsmp_in_person_floor (5% of 4,000 owners is 200, but Cap. 344 caps the LSMP in-person floor at min(ceil(5% * owners), 100) = 100)",
+        "400": "confused_10pct_gm_quorum_with_lsmp_in_person_floor (400 is the 10% general-meeting quorum including proxies, not the 100-owner LSMP in-person cap)"
+      }
+    },
+    {
+      "id": "w4_09_cap57_maternity_14wk_80k_rmlp_cap",
+      "pillar": "statutes",
+      "source_type": "clean_room_synthetic",
+      "category": "Cap. 57 Part III (14-Week Maternity Weeks 1-10 Uncapped + Weeks 11-14 HK$80k Cap)",
+      "question": "A Hong Kong employee on a continuous contract with 52 weeks of prior service and a medical certificate begins 14 weeks (98 days) of statutory maternity leave on 2026-06-15 (expected confinement 2026-07-01). She earned HK$1,825,000 in total wages across the preceding 365-day reference period with zero excluded days or excluded wages (average daily wage HK$5,000; 4/5ths ADW = HK$4,000/day). Under the Employment Ordinance (Cap. 57) post-2020-12-11 regime, what is the exact total statutory maternity leave pay (including both employer-borne weeks 1-10 and RMLP-reimbursable weeks 11-14) in whole HKD? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": "HKD",
+      "mcp_tool": "hk_sickness_parental_leave_eval",
+      "mcp_args": {
+        "leave_type": "maternity",
+        "leave_commencement_date": "2026-06-15",
+        "confinement_or_birth_date": "2026-07-01",
+        "total_wages_12m_cents": 182500000,
+        "period_calendar_days": 365,
+        "has_continuous_contract": true,
+        "continuous_employment_weeks": 52,
+        "has_medical_or_statutory_certificate": true
+      },
+      "extract_receipt_field": "total_statutory_pay_cents",
+      "receipt_divisor": 100,
+      "expected_answer": 360000,
+      "known_failure_modes": {
+        "392000": "omitted_hk80000_cap_on_weeks_11_to_14_maternity_pay (left weeks 11-14 uncapped at HK$112,000 instead of the HK$80,000 RMLP cap; off by +HK$32,000)",
+        "280000": "stale_pre_2020_10_week_maternity_regime (omitted 4 additional RMLP weeks capped at HK$80,000; off by -HK$80,000)",
+        "80000": "applied_hk80000_cap_to_all_14_weeks_instead_of_weeks_11_to_14"
+      }
+    },
+    {
+      "id": "w4_10_cap57_sickness_3_isolated_days_zero_pay",
+      "pillar": "statutes",
+      "source_type": "clean_room_synthetic",
+      "category": "Cap. 57 Part V s. 33(3) (Non-Pregnancy 4-Consecutive-Day Sickness Gate)",
+      "question": "A Hong Kong employee on a continuous contract (12 completed continuous months, 0 prior used sick days, valid medical certificate, non-pregnancy-related illness) takes 3 consecutive days of sick leave starting 2026-06-15. Her preceding 365-day wages total HK$365,000 with zero excluded days or wages (ADW HK$1,000/day; 4/5ths ADW = HK$800/day). Under the Employment Ordinance (Cap. 57) s. 33(3), what is the exact statutory sickness allowance payable in whole HKD? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": "HKD",
+      "mcp_tool": "hk_sickness_parental_leave_eval",
+      "mcp_args": {
+        "leave_type": "sickness",
+        "leave_commencement_date": "2026-06-15",
+        "total_wages_12m_cents": 36500000,
+        "period_calendar_days": 365,
+        "has_continuous_contract": true,
+        "completed_continuous_months": 12,
+        "prior_used_paid_sickness_days": 0,
+        "leave_days_requested": 3,
+        "has_medical_or_statutory_certificate": true,
+        "is_pregnancy_related_sickness": false
+      },
+      "extract_receipt_field": "total_statutory_pay_cents",
+      "receipt_divisor": 100,
+      "expected_answer": 0,
+      "known_failure_modes": {
+        "2400": "missed_cap57_s33_3_four_consecutive_day_sickness_gate (paid 3 days * HK$800 = HK$2,400 despite non-pregnancy sick leave < 4 consecutive days returning HK$0)",
+        "3000": "paid_full_adw_for_3_days_and_missed_4_day_gate"
+      }
+    },
+    {
+      "id": "w4_11_cap619_sch1_s5_sacc_disqualification",
+      "pillar": "statutes",
+      "source_type": "clean_room_synthetic",
+      "category": "Cap. 619 Sch. 1 s. 5 (SACC Disqualification from HK$200M SME Safe Harbour)",
+      "question": "On 2026-06-15, two Hong Kong undertakings with annual global turnovers of HK$50,000,000 and HK$60,000,000 (combined HK$110,000,000 <= HK$200,000,000) engage in a horizontal price-fixing arrangement (Serious Anti-Competitive Conduct under s. 2(1)). Under Competition Ordinance (Cap. 619) Schedule 1 s. 5, is this arrangement excluded from the First Conduct Rule by the SME safe harbour? End with `FINAL_ANSWER: true` or `FINAL_ANSWER: false`.",
+      "answer_type": "bool",
+      "currency": null,
+      "mcp_tool": "hk_cap619_competition_eval",
+      "mcp_args": {
+        "conduct_date": "2026-06-15",
+        "conduct_rule": "first_conduct_rule",
+        "undertaking_global_turnovers_cents": [
+          5000000000,
+          6000000000
+        ],
+        "serious_anti_competitive_conduct": "price_fixing",
+        "hk_local_annual_turnovers_cents": [
+          5000000000
+        ]
+      },
+      "extract_receipt_field": "fcr_excluded_by_sch1_s5",
+      "expected_answer": false,
+      "known_failure_modes": {
+        "true": "applied_hk200m_sme_safe_harbour_to_sacc_price_fixing (combined HK$110M <= HK$200M, but Cap. 619 Sch. 1 s. 5 disqualifies s. 2(1) Serious Anti-Competitive Conduct)"
+      }
+    },
+    {
+      "id": "w4_12_cap619_s93_top3_years_of_5_penalty_cap",
+      "pillar": "statutes",
+      "source_type": "clean_room_synthetic",
+      "category": "Cap. 619 s. 93(3)(b) (10% Top-3 HK Local Turnover Year Cap Across 5 Years)",
+      "question": "On 2026-06-15, a non-SME undertaking (annual global turnover HK$300,000,000 > HK$200,000,000) breaches the First Conduct Rule across 5 infringement financial years with Hong Kong local turnovers (in chronological order) of HK$100,000,000, HK$180,000,000, HK$120,000,000, HK$250,000,000, and HK$220,000,000. Under Competition Ordinance (Cap. 619) s. 93(3)-(4), what is the exact statutory maximum pecuniary penalty cap in whole HKD? End with `FINAL_ANSWER: <integer>`.",
+      "answer_type": "int",
+      "currency": "HKD",
+      "mcp_tool": "hk_cap619_competition_eval",
+      "mcp_args": {
+        "conduct_date": "2026-06-15",
+        "conduct_rule": "first_conduct_rule",
+        "undertaking_global_turnovers_cents": [
+          30000000000
+        ],
+        "serious_anti_competitive_conduct": "none",
+        "hk_local_annual_turnovers_cents": [
+          10000000000,
+          18000000000,
+          12000000000,
+          25000000000,
+          22000000000
+        ]
+      },
+      "extract_receipt_field": "s93_max_pecuniary_penalty_cents",
+      "receipt_divisor": 100,
+      "expected_answer": 65000000,
+      "known_failure_modes": {
+        "87000000": "applied_10pct_to_all_5_infringement_years (missed s. 93(3)(b) 3-year maximum cap; off by +HK$22,000,000)",
+        "40000000": "selected_first_3_years_chronologically_instead_of_top_3_highest_years (used 100M+180M+120M instead of 250M+220M+180M; off by -HK$25,000,000)",
+        "25000000": "applied_10pct_to_single_peak_year_only (off by -HK$40,000,000)",
+        "75000000": "applied_30pct_to_peak_year_instead_of_sum_of_top_3_years (off by +HK$10,000,000)"
+      }
+    }
+  ]
+}
