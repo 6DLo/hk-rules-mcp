@@ -1,0 +1,39 @@
+{
+  "dataset_id": "cap486_pdpo_compliance",
+  "source_provider": "Hong Kong e-Legislation and Office of the Privacy Commissioner for Personal Data",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap486",
+  "secondary_urls": [
+    "https://www.legco.gov.hk/yr20-21/english/ord/2021ord032-e.pdf",
+    "https://www.elegislation.gov.hk/hk/cap1",
+    "https://www.elegislation.gov.hk/hk/cap149",
+    "https://www.elegislation.gov.hk/hk/cap221",
+    "https://www.pcpd.org.hk/english/publications/files/DAR_e.pdf",
+    "https://www.pcpd.org.hk/english/publications/files/GN_DM_e.pdf",
+    "https://www.pcpd.org.hk/misc/booklets/e-lawbook/html/files/assets/basic-html/page-144.html"
+  ],
+  "references": [
+    "Cap. 486 ss. 18-21, 27, 28, 50, 50A, 64, 64A, 66M-66O and Part 6A", "Ord. No. 32 of 2021 (8 October 2021)",
+    "Cap. 1 s. 71(1)(a) and (b)", "Cap. 149 Sch. (every Sunday is a general holiday)", "Cap. 221 Sch. 8 (levels of fines)",
+    "AAB 17/2004, AAB 37/2009 and AAB 52/2011 (fees for data access requests)"
+  ],
+  "retrieved_date": "2026-12-23",
+  "law_from": "2021-10-08",
+  "access_request_days": 40,
+  "refusal_log_years": 4,
+  "oral_consent_confirmation_days": 14,
+  "appeal_days": 14,
+  "access_breach_max_fine_cents": 1000000,
+  "marketing_penalties": {
+    "standard": {"max_fine_cents": 50000000, "max_imprisonment_years": 3},
+    "provided_for_gain": {"max_fine_cents": 100000000, "max_imprisonment_years": 5}
+  },
+  "disclosure_penalties": {
+    "64(1)": {"max_fine_cents": 100000000, "max_imprisonment_years": 5},
+    "64(3A)": {"max_fine_cents": 10000000, "max_imprisonment_years": 2},
+    "64(3C)": {"max_fine_cents": 100000000, "max_imprisonment_years": 5}
+  },
+  "notice_penalties": {
+    "first_conviction": {"max_fine_cents": 5000000, "max_imprisonment_years": 2, "daily_fine_cents": 100000},
+    "later_conviction": {"max_fine_cents": 10000000, "max_imprisonment_years": 2, "daily_fine_cents": 200000}
+  }
+}

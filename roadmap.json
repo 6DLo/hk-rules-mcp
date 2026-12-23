@@ -1605,33 +1605,31 @@
     {
       "id": "cap486_pdpo_compliance",
       "pillar": "corporate",
-      "cap": "Cap. 486 ss. 19, 28, Pt. 6A & s. 66M",
+      "cap": "Cap. 486 ss. 19–21, 28, 50, 64, 66M–66O & Pt. 6A",
       "effective": "2021-10-08",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "title_en": "Cap. 486 PDPO 40-Day Data Access Request Gate, Part 6A Direct Marketing Tiers & s.66M Doxxing Cessation",
       "title_zh": "第 486 章《私隱條例》40 日查閱資料要求限期、第 6A 部直銷雙層罰則及第 66M 條起底停止披露通知",
-      "summary_en": "Evaluates strict 40-calendar-day DAR compliance and direct-cost fee caps, Part 6A own-use (HK$500k) vs provision-for-gain (HK$1M) consent offences, and two-tier doxxing / 14-day non-staying Cessation Notice penalties.",
-      "summary_zh": "評估查閱資料要求 40 個日曆日限期與直接成本收費上限、第 6A 部自用（50 萬）與有償提供第三者（100 萬）直銷罰則，以及雙層起底罪與上訴不暫緩執行的停止披露通知。",
+      "summary_en": "Evaluates 40-calendar-day DAR compliance (moved on from Sundays, holidays and severe weather by Cap. 1 s.71), refusal grounds and direct-cost fee caps, Part 6A own-use (HK$500k) vs provision-for-gain (HK$1M) consent offences, two-tier doxxing offences, and Cessation Notices (not stayed by an appeal) vs Enforcement Notices (stayed unless urgent).",
+      "summary_zh": "評估查閱資料要求 40 個日曆日限期（遇星期日、公眾假期或惡劣天氣按第 1 章第 71 條順延）、拒絕理由與直接成本收費上限、第 6A 部自用（50 萬）與有償提供第三者（100 萬）直銷罰則，雙層起底罪，以及上訴不暫緩的停止披露通知與上訴可暫緩（緊急者除外）的執行通知。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "trap_en": "LLMs import GDPR 30-day or 40-business-day DAR windows instead of 40 calendar days, or assume a 14-day AAB appeal suspends compliance with a s.66M doxxing Cessation Notice.",
       "trap_zh": "大模型常套用歐盟 GDPR 30 日或 40 個工作天而非 40 個日曆日限期，或誤以為 14 日內向行政上訴委員會上訴可暫緩執行第 66M 條停止披露通知。",
       "source_hint": "https://www.pcpd.org.hk/english/data_privacy_law/ordinance_at_a_Glance/ordinance.html",
       "candidate_slugs": [
-        "hk_pdpo_compliance_eval",
         "hk_cap486_dar_doxxing_eval",
         "hk_privacy_direct_marketing_eval"
-      ]
+      ],
+      "mcp_tool": "hk_pdpo_compliance_eval"
     },
     {
       "id": "cap192_maintenance_enforcement",
