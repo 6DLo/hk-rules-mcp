@@ -1,4 +1,4 @@
-"""Tier 2 boundary sweeps, ?packs=statutes discovery, and HTTP 422 tests for Cap. 57 leave pay."""
+"""Boundary sweeps, receipt step-downs, ?packs=statutes discovery, and HTTP 422 tests for Cap. 57 leave pay."""
 
 from __future__ import annotations
 
@@ -10,8 +10,9 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 import pytest
 
+from hk_rules_mcp.lean_theorem_kinds import LEAN_THEOREM_KINDS
 from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from hk_rules_mcp.rules.cap57_sickness_maternity_paternity import eval_sickness_parental_leave
+from hk_rules_mcp.rules.cap57_sickness_maternity_paternity import LEAN_THEOREMS, eval_sickness_parental_leave
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VECTORS_PATH = REPO_ROOT / "vectors" / "suites" / "cap57_sickness_maternity_paternity.json"
@@ -351,6 +352,44 @@ def test_cap57_maternity_paternity_cutoffs_service_and_80k_cliff() -> None:
     assert sick_37["cat2_hospital_certificate_required"] is True
 
 
+def test_cap57_tier3_receipt_and_honest_step_downs() -> None:
+    base = {
+        "leave_commencement_date": "2026-12-18",
+        "total_wages_12m_cents": 36_500_000,
+        "continuous_employment_weeks": 40,
+    }
+    clear = (
+        {"leave_type": "sickness"},
+        {"leave_type": "maternity"},
+        {"leave_type": "maternity", "leave_commencement_date": "2027-03-31"},
+        # The actual date is part of the Lean model.
+        {"leave_type": "maternity", "leave_commencement_date": "2020-11-20", "confinement_or_birth_date": "2020-12-15"},
+        {"leave_type": "paternity", "leave_commencement_date": "2019-01-20", "confinement_or_birth_date": "2019-01-10"},
+        # Sickness allowance has no such date.
+        {"leave_type": "sickness", "confinement_or_birth_date": "2020-01-01"},
+    )
+    for case in clear:
+        res = execute_tool("hk_sickness_parental_leave_eval", {**base, **case})
+        assert res["verification_tier"] == "tier3_lean4_proved", case
+        assert res["lean_theorems"] == list(LEAN_THEOREMS)
+        assert res["lean_theorem_kinds"] == {n: LEAN_THEOREM_KINDS[n] for n in LEAN_THEOREMS}
+        assert "verification_scope_note" not in res
+
+    served = {"leave_type": "sickness", "prior_used_paid_sickness_days": 4}
+    doubtful = (
+        ({"leave_type": "maternity", "leave_commencement_date": "2020-11-20"}, "tier1_official_vectors"),
+        ({"leave_type": "paternity"}, "tier1_official_vectors"),
+        ({"leave_type": "paternity", "confinement_or_birth_date": "2026-12-19"}, "tier1_official_vectors"),
+        ({**served, "completed_continuous_months": 37}, "tier1_official_vectors"),
+        ({**served, "completed_continuous_months": 16}, "tier2_boundary_swept"),
+    )
+    for case, tier in doubtful:
+        res = execute_tool("hk_sickness_parental_leave_eval", {**base, **case})
+        assert res["verification_tier"] == tier, case
+        assert res["lean_theorems"] == [] and "lean_theorem_kinds" not in res
+        assert "upply" in res["verification_scope_note"] or "Check that date" in res["verification_scope_note"]
+
+
 def test_cap57_zero_float_ast_and_pin_hygiene() -> None:
     src = RULE_PATH.read_text(encoding="utf-8")
     tree = ast.parse(src)
@@ -407,6 +446,10 @@ def test_cap57_rest_422_validation() -> None:
             {**valid_base, "continuous_employment_weeks": -1},
             {**valid_base, "completed_continuous_months": -1},
             {**valid_base, "accumulated_paid_sickness_days_override": 121},
+            {**valid_base, "category_1_sickness_days_override": 10},
+            {**valid_base, "accumulated_paid_sickness_days_override": 40, "category_1_sickness_days_override": 37},
+            {**valid_base, "accumulated_paid_sickness_days_override": 10, "category_1_sickness_days_override": 11},
+            {**valid_base, "accumulated_paid_sickness_days_override": 120, "category_1_sickness_days_override": 35},
             {**valid_base, "leave_days_requested": 121},
             {**valid_base, "leave_days_requested": -1},
             {**valid_base, "leave_type": "paternity", "leave_commencement_date": "2015-02-26"},

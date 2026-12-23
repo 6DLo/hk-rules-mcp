@@ -146,8 +146,10 @@ def test_sickness_balance_from_service_or_explicit() -> None:
     for _ in range(RUNS):
         # Cap service at 36 months (12*2 + 24*4 = 120 days) so gross accrual stays within the
         # statutory 120-day accumulation ceiling and net balance is independent of leave timing.
-        months, used = rng.randint(0, 36), rng.randint(0, 60)
-        balance = min(120, max(0, min(months, 12) * 2 + max(0, months - 12) * 4 - used))
+        months = rng.randint(0, 36)
+        accrued = min(months, 12) * 2 + max(0, months - 12) * 4
+        used = rng.randint(0, min(60, accrued))  # More days used than accrued is rejected.
+        balance = accrued - used
         base = {
             "leave_type": "sickness",
             "leave_commencement_date": "2026-05-04",
@@ -163,7 +165,14 @@ def test_sickness_balance_from_service_or_explicit() -> None:
                 "hk_sickness_parental_leave_eval", {**base, "accumulated_paid_sickness_days_override": balance}
             ),
             (base, months, used),
-            echoes=("gross_accrued_sickness_days",),
+            # The category split is certain from one form more often than from the other, so the tier may differ.
+            echoes=(
+                "gross_accrued_sickness_days",
+                "verification_tier",
+                "verification_scope_note",
+                "lean_theorems",
+                "lean_theorem_kinds",
+            ),
         )
 
 
