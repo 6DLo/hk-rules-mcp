@@ -151,6 +151,47 @@ def test_cap117_pre_2025_cutoff_python_vs_lean_parity() -> None:
     assert ln_s1["ok"] is True
     assert py_s1["duty_cents"] == ln_s1["duty_cents"]
 
+
+def test_cap117_stock_and_lease_full_receipt_python_vs_lean_parity() -> None:
+    """Issue #144: stock and lease receipts match field for field (tier and theorem names included),
+    the pre-2025-02-26 refusal text is identical, and nothing changes across the 2026-02-26 cutoff."""
+    # Amounts on both sides of every HK$100 rent step, HK$200 / HK$400 band point and HK$1,000 note
+    # step at several magnitudes, plus a deterministic spread that hits 25 different residues mod
+    # HK$1,000 (7_919_993_171 is coprime to 100_000).
+    amounts = [0, 1, 99, 100, 9_999, 10_000, 10_001, 19_999, 20_000, 20_001, 39_999, 40_000, 40_001]
+    for step in (100_000, 1_000_000, 12_345_600_000, 10**15):
+        amounts += [step - 1, step, step + 1]
+    amounts += [(i * 7_919_993_171) % 10**12 for i in range(1, 26)]
+
+    def _assert_same_receipt(kind: str, cents: int, date: str, extra: int) -> None:
+        py_res = engine.eval_stamp(kind, cents, date, extra)
+        ln_res = invoke_lean(["stamp", kind, str(cents), date, str(extra)])
+        assert py_res == ln_res, f"Receipt mismatch on {kind}@{cents}@{date}@{extra}"
+        assert py_res["verification_tier"] == "tier3_lean4_proved"
+
+    for c in amounts:
+        for nav in (0, c // 2, c, c + 1):
+            _assert_same_receipt("stock", c, "2026-03-01", nav)
+        for band in (0, 1, 2, 3, 10**6):
+            _assert_same_receipt("lease", c, "2026-03-01", band)
+
+    for date in ("2025-02-26", "2025-12-31", "2026-02-25", "2026-02-26", "2026-12-13", "2031-01-01"):
+        for kind, cents, extra in (
+            ("stock", 123_456_789, 0),
+            ("stock", 1, 100_000_001),
+            ("lease", 12_345_678, 1),
+            ("lease", 20_001, 2),
+        ):
+            _assert_same_receipt(kind, cents, date, extra)
+
+    for kind in ("stock", "lease"):
+        for date in ("1999-12-31", "2023-11-16", "2025-02-25"):
+            with pytest.raises(ValueError) as exc_info:
+                engine.eval_stamp(kind, 123_456_789, date, 2)
+            ln_res = invoke_lean(["stamp", kind, "123456789", date, "2"])
+            assert ln_res == {"ok": False, "error": str(exc_info.value)}, f"Refusal mismatch on {kind}@{date}"
+
+
 def test_cap57_468_python_vs_lean_differential_parity() -> None:
     schedules = [
         ([("2026-01-31", 200), ("2026-02-07", 200), ("2026-02-14", 180), ("2026-02-21", 100)], 0),

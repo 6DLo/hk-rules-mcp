@@ -519,7 +519,9 @@ def test_emit_pages_live_tier1_tier2_lean4_links_and_tier3_exclusion(
     claim_body = parsed_qs["body"][0]
     assert "<!-- hk-rules-backlog: cap116_rates:lean4 -->" in claim_body
     assert "`hk_property_rates_eval`" in claim_body
-    assert "tests/Checks.lean" in claim_body
+    assert ".lake/build/ChecksGen.lean" in claim_body
+    assert "server/lean_kinds/" in claim_body
+    assert "def cliCommands" in claim_body
     assert "tests/test_lean_parity.py" in claim_body
 
     # 3. Unmapped live Tier 1 rule with browser calculator keeps Open Schedule + Calculator AND appends Prove in Lean 4
@@ -941,6 +943,7 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         ("HKMA 16 Oct 2024 Uniform 70% LTV / 50% DSR Gate & HKMC MIP 80%/90% High-LTV Notches", "hk_mortgage_ltv_dsr_eval"),
         ("New Capital Investment Entrant Scheme (New CIES) HK$30M Portfolio, Real-Estate Sub-Caps & 1 Mar 2026 FIHV Gates", "hk_new_cies_eval"),
         ("Cap. 91 & Cap. 91B Legal Aid Financial Eligibility (4 Dec 2026 HK$461,370 OLAS / HK$2,306,830 SLAS & Age-60 Disregard)", "hk_legal_aid_means_eval"),
+        ("Cap. 117 Stock Transfer (0.1% Per Note + HK$5) & Lease Term-Tier Stamp Duty", "hk_stamp_duty_eval"),
         ("Cap. 619 Competition Ordinance Conduct Rule Turnover Safe Harbours (HK$200M / HK$40M) & s.93 Penalty Cap", "hk_cap619_competition_eval"),
     ):
         card = _extract_card_by_title(rendered_html, tier3_wave3_title)
@@ -948,15 +951,6 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert f"MCP · {expected_tool}" in card
         assert "Prove in Lean 4 ↗" not in card
         assert "Lean 4 #" not in card
-
-    for tier2_mapped_title, expected_tool, expected_lean_num in (
-        ("Cap. 117 Stock Transfer (0.1% Per Note + HK$5) & Lease Term-Tier Stamp Duty", "hk_stamp_duty_eval", 144),
-    ):
-        card = _extract_card_by_title(rendered_html, tier2_mapped_title)
-        assert "Live · Tier 2" in card
-        assert f"MCP · {expected_tool}" in card
-        assert f"Lean 4 #{expected_lean_num} ↗" in card
-        assert "Prove in Lean 4 ↗" not in card
 
     for wave4_live_title, expected_tool, expected_lean_num in (
         ("SFC Takeovers Code Rule 26.1 Mandatory General Offer (30% Trigger & 2% 12-Month Creeper)", "hk_sfc_takeovers_r26_eval", 180),

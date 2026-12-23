@@ -1,0 +1,8 @@
+{
+  "HKRules.Kernel.Money.basePlusRatioCeilDollar_monotone": "general_property",
+  "HKRules.Kernel.Money.basePlusRatioCeilDollar_whole_dollar": "general_property",
+  "HKRules.Kernel.Money.ceilToDollarCents_mod_100": "general_property",
+  "HKRules.Kernel.Money.ceilToDollarCents_monotone": "general_property",
+  "HKRules.Kernel.Money.mulRatioCeilDollar_monotone": "general_property",
+  "HKRules.Kernel.Money.mulRatioCeilDollar_whole_dollar": "general_property"
+}

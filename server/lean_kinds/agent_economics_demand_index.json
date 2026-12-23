@@ -1,0 +1,7 @@
+{
+  "HKRules.Rules.AgentEconomics.DemandIndex.roadmap_priority_score_monotone": "general_property",
+  "HKRules.Rules.AgentEconomics.DemandIndex.share_bps_floor_conservation_and_bounds": "general_property",
+  "HKRules.Rules.AgentEconomics.DemandIndex.stale_trap_rate_bps_bounded_and_monotone": "general_property",
+  "HKRules.Rules.AgentEconomics.DemandIndex.unknown_slug_demand_conservation": "general_property",
+  "HKRules.Rules.AgentEconomics.DemandIndex.zero_pii_schema_projection_invariance": "general_property"
+}

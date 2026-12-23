@@ -464,12 +464,9 @@ private def parseTurnovers (field : String) (maxItems : Nat) (csv : String) : Ex
     throw s!"{field} accepts at most {maxItems} entries."
   parts.mapM (parseTurnover field)
 
-/-- Last conduct date for which the pinned thresholds have been checked (not a statutory expiry). Later dates keep
-    the figures but step down to Tier 1, as in the Python tool. -/
-def coveredUntil : YMD := { year := 2027, month := 3, day := 31 }
-
 /-- `hk-rules cap619-competition <conduct_date> <conduct_rule> <serious_conduct> <global_csv> <hk_csv|none>`.
-    Malformed input is rejected, never defaulted. -/
+    Malformed input is rejected, never defaulted. The covered-until date is in the fact file, so the Python tool
+    layer applies the Tier 1 step-down after it. -/
 def evalCompetitionCli (dateStr ruleStr seriousStr globalCsv hkCsv : String) : Except String String := do
   let some date := parseISO dateStr
     | throw s!"Invalid YYYY-MM-DD date for conduct_date: {dateStr}"
@@ -488,12 +485,10 @@ def evalCompetitionCli (dateStr ruleStr seriousStr globalCsv hkCsv : String) : E
     otherTurnoversCents := others
     hkTurnoversCents := hk
   }
-  let covered := decide (date.toKey ≤ coveredUntil.toKey)
   return jObj [
     ("ok", jBool true),
     ("rule_id", jStr "compcomm.cap619.conduct_safe_harbours_and_s93_cap"),
-    ("verification_tier", jStr (if covered then "tier3_lean4_proved" else "tier1_official_vectors")),
-    ("schedule_coverage_complete", jBool covered),
+    ("verification_tier", jStr "tier3_lean4_proved"),
     ("conduct_date", jStr date.toISO),
     ("in_force", jBool r.inForce),
     ("conduct_rules_in_force", jBool r.inForce),
@@ -517,5 +512,24 @@ def evalCompetitionCli (dateStr ruleStr seriousStr globalCsv hkCsv : String) : E
     ("s93_max_pecuniary_penalty_cents", jNat r.maxPenaltyCents),
     ("lean_theorems", jArr (competitionLeanTheorems.map jStr))
   ]
+
+private def runCompetitionCli (args : List String) : IO UInt32 := do
+  match args with
+  | [dateStr, ruleStr, seriousStr, globalCsv, hkCsv] =>
+    match evalCompetitionCli dateStr ruleStr seriousStr globalCsv hkCsv with
+    | .ok out =>
+      IO.println out
+      return 0
+    | .error err =>
+      IO.println (jObj [("ok", jBool false), ("error", jStr err)])
+      return 1
+  | _ =>
+    IO.eprintln "Usage: hk-rules cap619-competition <conduct_date> <conduct_rule> <serious_conduct> <global_csv> <hk_csv|none>"
+    return 1
+
+/-- Drop-in CLI command table auto-registered by `HKRulesRegistry`. -/
+def cliCommands : List (String × (List String → IO UInt32)) := [
+  ("cap619-competition", runCompetitionCli)
+]
 
 end HKRules.Rules.Cap619.CompetitionSmeGates

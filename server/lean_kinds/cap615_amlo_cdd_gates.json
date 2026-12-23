@@ -1,0 +1,8 @@
+{
+  "HKRules.Rules.Cap615.AmloCddGates.cap615_digital_id_s9_cutoff_20230601": "general_property",
+  "HKRules.Rules.Cap615.AmloCddGates.cap615_former_pep_relief_cutoff_20230601": "general_property",
+  "HKRules.Rules.Cap615.AmloCddGates.cap615_occasional_and_travel_rule_floors": "general_property",
+  "HKRules.Rules.Cap615.AmloCddGates.cap615_occasional_cdd_thresholds": "general_property",
+  "HKRules.Rules.Cap615.AmloCddGates.cap615_retention_years_floor_five": "general_property",
+  "HKRules.Rules.Cap615.AmloCddGates.cap615_ubo_strict_gt_2500_bps": "general_property"
+}

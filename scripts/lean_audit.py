@@ -1,36 +1,48 @@
 #!/usr/bin/env python3
-"""Lean source, `tests/Checks.lean` coverage and `#print axioms` allowlist gate (issue #109).
+"""Lean source, auto-generated ChecksGen/HKRulesRegistry, theorem-kind fragments and axioms gate.
 
 Static checks (no Lean toolchain needed, run by `scripts/check.sh --fast`):
-  --source   Ban `sorry`, `admit`, `native_decide`, `stop`, `set_option debug.*` and `axiom`
-             declarations in `HKRules/**/*.lean`, `HKRules.lean` and `tests/Checks.lean`
-             (comments and string literals are ignored).
-  --checks   Require `tests/Checks.lean` to `#print axioms` exactly the public theorems
-             declared under `HKRules/`.
-  --kinds    Require `server/lean_theorem_kinds.py` to match the theorem classification
-             derived from the Lean source (regenerate with `--write-kinds`).
+  --source              Ban `sorry`, `admit`, `native_decide`, `stop`, `set_option debug.*` and
+                        `axiom` declarations in `HKRules/**/*.lean` and `HKRules.lean`
+                        (comments and string literals are ignored).
+  --checks              Verify `>= 30` discovered public theorems, zero duplicate theorem FQNames,
+                        zero duplicate CLI subcommand names across `coreCommands` and plugin
+                        `cliCommands`, and that every `"HKRules.*"` theorem referenced in
+                        `HKRules/Main.lean`, `server/engine.py`, and `server/rules/*.py` exists.
+  --kinds               Require `server/lean_kinds/*.json` to match the per-module theorem
+                        classification derived from the Lean source (regenerate with `--write-kinds`).
+
+Generators:
+  --emit-checks [PATH]    Emit `#print axioms` audit module (default: `.lake/build/ChecksGen.lean`).
+  --emit-registry [PATH]  Emit CLI plugin registry module (default: `.lake/build/gen/HKRulesRegistry.lean`).
+  --emit-generated        Emit both generated Lean modules.
 
 Kernel check (needs the compiled library, run by full `scripts/check.sh`):
-  --axioms-log FILE|-   Parse the output of `lake env lean tests/Checks.lean` and require every
-                        audited theorem to depend only on `propext`, `Classical.choice` and
-                        `Quot.sound`.
+  --axioms-log FILE|-   Parse the output of `lake env lean .lake/build/ChecksGen.lean` and require
+                        every discovered public theorem to depend only on `propext`,
+                        `Classical.choice`, and `Quot.sound`.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HKRULES_DIR = REPO_ROOT / "HKRules"
-CHECKS_PATH = REPO_ROOT / "tests" / "Checks.lean"
-KINDS_PATH = REPO_ROOT / "server" / "lean_theorem_kinds.py"
+RULES_DIR = HKRULES_DIR / "Rules"
+MAIN_PATH = HKRULES_DIR / "Main.lean"
+KINDS_DIR = REPO_ROOT / "server" / "lean_kinds"
+CHECKS_GEN_PATH = REPO_ROOT / ".lake" / "build" / "ChecksGen.lean"
+REGISTRY_GEN_PATH = REPO_ROOT / ".lake" / "build" / "gen" / "HKRulesRegistry.lean"
 
 ALLOWED_AXIOMS: frozenset[str] = frozenset({"propext", "Classical.choice", "Quot.sound"})
 GENERAL_PROPERTY = "general_property"
 KERNEL_CHECKED_EXAMPLE = "kernel_checked_example"
+VALID_KINDS: frozenset[str] = frozenset({GENERAL_PROPERTY, KERNEL_CHECKED_EXAMPLE})
 
 BANNED_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("sorry", re.compile(r"\bsorry\b")),
@@ -42,10 +54,11 @@ BANNED_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 _THEOREM_RE = re.compile(r"^\s*(?:@\[[^\]]*\]\s*)?(private\s+|protected\s+)?theorem\s+([^\s:({\[]+)", re.M)
+_CLI_COMMANDS_DEF_RE = re.compile(r"^\s*(?:@\[[^\]]*\]\s*)?(private\s+|protected\s+)?def\s+cliCommands\b", re.M)
 
 
-def strip_comments_and_strings(text: str) -> str:
-    """Blank out Lean comments (`--`, nested `/- -/`) and string/char literals, keeping line structure."""
+def _strip_comments_impl(text: str, strip_strings: bool) -> str:
+    """Blank out Lean comments (`--`, nested `/- -/`) and optionally string/char literals."""
     out: list[str] = []
     i, n, depth = 0, len(text), 0
     while i < n:
@@ -73,18 +86,34 @@ def strip_comments_and_strings(text: str) -> str:
                 out.append(" ")
                 i += 1
         elif ch == '"':
-            out.append(" ")
-            i += 1
-            while i < n and text[i] != '"':
-                if text[i] == "\\" and i + 1 < n:
-                    out.append("  ")
-                    i += 2
-                    continue
-                out.append("\n" if text[i] == "\n" else " ")
+            if strip_strings:
+                out.append(" ")
                 i += 1
-            out.append(" ")
-            i += 1
-        elif ch == "'" and i + 2 < n and (text[i + 2] == "'" or (text[i + 1] == "\\" and i + 3 < n and text[i + 3] == "'")):
+                while i < n and text[i] != '"':
+                    if text[i] == "\\" and i + 1 < n:
+                        out.append("  ")
+                        i += 2
+                        continue
+                    out.append("\n" if text[i] == "\n" else " ")
+                    i += 1
+                out.append(" ")
+                i += 1
+            else:
+                out.append(ch)
+                i += 1
+                while i < n and text[i] != '"':
+                    if text[i] == "\\" and i + 1 < n:
+                        out.append(text[i : i + 2])
+                        i += 2
+                        continue
+                    out.append(text[i])
+                    i += 1
+                if i < n:
+                    out.append(text[i])
+                    i += 1
+        elif strip_strings and ch == "'" and i + 2 < n and (
+            text[i + 2] == "'" or (text[i + 1] == "\\" and i + 3 < n and text[i + 3] == "'")
+        ):
             width = 3 if text[i + 2] == "'" else 4
             out.append(" " * width)
             i += width
@@ -94,17 +123,52 @@ def strip_comments_and_strings(text: str) -> str:
     return "".join(out)
 
 
-def lean_sources() -> list[Path]:
-    files = sorted(HKRULES_DIR.rglob("*.lean"))
-    root_lib = REPO_ROOT / "HKRules.lean"
+def strip_comments_and_strings(text: str) -> str:
+    """Blank out Lean comments (`--`, nested `/- -/`) and string/char literals, keeping line structure."""
+    return _strip_comments_impl(text, strip_strings=True)
+
+
+def strip_comments_preserve_strings(text: str) -> str:
+    """Blank out Lean comments (`--`, nested `/- -/`) while keeping string literals intact."""
+    return _strip_comments_impl(text, strip_strings=False)
+
+
+def lean_sources(root: Path = REPO_ROOT) -> list[Path]:
+    hkrules_dir = root / "HKRules"
+    files = sorted(hkrules_dir.rglob("*.lean")) if hkrules_dir.is_dir() else []
+    root_lib = root / "HKRules.lean"
     if root_lib.is_file():
         files.insert(0, root_lib)
     return files
 
 
-def _display(path: Path) -> str:
+def module_name_for_path(path: Path, root: Path = REPO_ROOT) -> str:
     try:
-        return str(path.resolve().relative_to(REPO_ROOT))
+        rel = path.resolve().relative_to(root.resolve())
+        return ".".join(rel.with_suffix("").parts)
+    except ValueError:
+        return path.with_suffix("").name
+
+
+def _camel_to_snake(segment: str) -> str:
+    s = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", segment)
+    s = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", s)
+    return s.lower()
+
+
+def module_to_fragment_name(mod_name: str) -> str:
+    """Convert a Lean module name to a deterministic snake_case JSON fragment filename."""
+    cleaned = mod_name.removeprefix("HKRules.")
+    cleaned = cleaned.removeprefix("Rules.")
+    parts = [_camel_to_snake(seg) for seg in cleaned.split(".") if seg]
+    if not parts:
+        raise ValueError(f"Cannot derive fragment filename from module name: {mod_name!r}")
+    return "_".join(parts) + ".json"
+
+
+def _display(path: Path, root: Path = REPO_ROOT) -> str:
+    try:
+        return str(path.resolve().relative_to(root.resolve()))
     except ValueError:
         return str(path)
 
@@ -136,103 +200,431 @@ def _statement_after_name(code: str, start: int) -> str:
     return code[start:]
 
 
-def public_theorems(paths: list[Path] | None = None) -> dict[str, str]:
-    """Map fully qualified public theorem name -> kind, derived from the Lean source."""
+def _extract_theorems_in_file(path: Path) -> dict[str, str]:
+    """Return sorted `{FQName: kind}` for all public theorems in one Lean file."""
     result: dict[str, str] = {}
-    for path in paths if paths is not None else lean_sources():
-        code = strip_comments_and_strings(path.read_text(encoding="utf-8"))
-        stack: list[tuple[str, str]] = []
-        offset = 0
-        for line in code.split("\n"):
-            line_start = offset
-            offset += len(line) + 1
-            m_ns = re.match(r"\s*namespace\s+(\S+)", line)
-            if m_ns:
-                for seg in m_ns.group(1).split("."):
+    code = strip_comments_and_strings(path.read_text(encoding="utf-8"))
+    stack: list[tuple[str, str]] = []
+    offset = 0
+    for line in code.split("\n"):
+        line_start = offset
+        offset += len(line) + 1
+        m_ns = re.match(r"\s*namespace\s+(\S+)", line)
+        if m_ns:
+            for seg in m_ns.group(1).split("."):
+                if seg:
+                    stack.append(("namespace", seg))
+            continue
+        m_sec = re.match(r"\s*(?:noncomputable\s+)?section(?:\s+(\S+))?\b", line)
+        if m_sec:
+            sec_name = m_sec.group(1) or ""
+            if sec_name:
+                for seg in sec_name.split("."):
                     if seg:
-                        stack.append(("namespace", seg))
-                continue
-            m_sec = re.match(r"\s*(?:noncomputable\s+)?section(?:\s+(\S+))?\b", line)
-            if m_sec:
-                sec_name = m_sec.group(1) or ""
-                if sec_name:
-                    for seg in sec_name.split("."):
-                        if seg:
-                            stack.append(("section", seg))
-                else:
-                    stack.append(("section", ""))
-                continue
-            if re.match(r"\s*mutual\b", line):
-                stack.append(("mutual", ""))
-                continue
-            m_end = re.match(r"\s*end(?:\s+(\S+))?\b", line)
-            if m_end:
-                target = m_end.group(1)
-                if target:
-                    segs = [s for s in target.split(".") if s]
-                    matched = False
-                    if segs and len(stack) >= len(segs):
-                        tail = stack[-len(segs) :]
-                        if all(kind in ("namespace", "section") and name == seg for (kind, name), seg in zip(tail, segs)):
-                            del stack[-len(segs) :]
-                            matched = True
-                    if not matched and stack:
-                        stack.pop()
-                elif stack:
+                        stack.append(("section", seg))
+            else:
+                stack.append(("section", ""))
+            continue
+        if re.match(r"\s*mutual\b", line):
+            stack.append(("mutual", ""))
+            continue
+        m_end = re.match(r"\s*end(?:\s+(\S+))?\b", line)
+        if m_end:
+            target = m_end.group(1)
+            if target:
+                segs = [s for s in target.split(".") if s]
+                matched = False
+                if segs and len(stack) >= len(segs):
+                    tail = stack[-len(segs) :]
+                    if all(kind in ("namespace", "section") and name == seg for (kind, name), seg in zip(tail, segs)):
+                        del stack[-len(segs) :]
+                        matched = True
+                if not matched and stack:
                     stack.pop()
-                continue
-            m_th = _THEOREM_RE.match(line)
-            if not m_th or (m_th.group(1) or "").startswith("private"):
-                continue
-            name = m_th.group(2)
-            prefix = ".".join(ns for kind, ns in stack if kind == "namespace")
-            full = f"{prefix}.{name}" if prefix else name
-            stmt = _statement_after_name(code, line_start + m_th.end()).lstrip()
-            has_binders = stmt[:1] in ("(", "{", "[", "⦃")
-            quantified = "∀" in stmt
-            result[full] = GENERAL_PROPERTY if (has_binders or quantified) else KERNEL_CHECKED_EXAMPLE
+            elif stack:
+                stack.pop()
+            continue
+        m_th = _THEOREM_RE.match(line)
+        if not m_th or (m_th.group(1) or "").startswith("private"):
+            continue
+        name = m_th.group(2)
+        prefix = ".".join(ns for kind, ns in stack if kind == "namespace")
+        full = f"{prefix}.{name}" if prefix else name
+        stmt = _statement_after_name(code, line_start + m_th.end()).lstrip()
+        has_binders = stmt[:1] in ("(", "{", "[", "⦃")
+        quantified = "∀" in stmt
+        result[full] = GENERAL_PROPERTY if (has_binders or quantified) else KERNEL_CHECKED_EXAMPLE
     return dict(sorted(result.items()))
 
 
-def checks_lean_names() -> list[str]:
-    code = strip_comments_and_strings(CHECKS_PATH.read_text(encoding="utf-8"))
-    return re.findall(r"#print\s+axioms\s+(\S+)", code)
+def public_theorems_by_module(
+    paths: list[Path] | None = None,
+    root: Path = REPO_ROOT,
+) -> dict[str, dict[str, str]]:
+    """Map Lean module name -> sorted `{FQName: kind}` for modules with `>= 1` public theorem."""
+    by_mod: dict[str, dict[str, str]] = {}
+    for path in paths if paths is not None else lean_sources(root):
+        found = _extract_theorems_in_file(path)
+        if not found:
+            continue
+        mod = module_name_for_path(path, root)
+        if mod in by_mod:
+            raise ValueError(f"Duplicate Lean module name {mod!r} encountered while scanning sources")
+        by_mod[mod] = found
+    return dict(sorted(by_mod.items()))
 
 
-def check_checks_coverage() -> list[str]:
-    declared = set(public_theorems())
-    audited = checks_lean_names()
-    problems = [f"tests/Checks.lean: duplicate `#print axioms {n}`" for n in sorted({n for n in audited if audited.count(n) > 1})]
-    problems += [f"tests/Checks.lean: missing `#print axioms {n}`" for n in sorted(declared - set(audited))]
-    problems += [f"tests/Checks.lean: `{n}` is not a public theorem under HKRules/" for n in sorted(set(audited) - declared)]
+def find_duplicate_theorems(
+    paths: list[Path] | None = None,
+    root: Path = REPO_ROOT,
+) -> list[str]:
+    seen_in: dict[str, str] = {}
+    dups: list[str] = []
+    for path in paths if paths is not None else lean_sources(root):
+        mod = module_name_for_path(path, root)
+        for name in _extract_theorems_in_file(path):
+            if name in seen_in:
+                dups.append(f"duplicate public theorem `{name}` in {seen_in[name]} and {mod}")
+            else:
+                seen_in[name] = mod
+    return sorted(dups)
+
+
+def public_theorems(paths: list[Path] | None = None, root: Path = REPO_ROOT) -> dict[str, str]:
+    """Map fully qualified public theorem name -> kind, derived from the Lean source."""
+    result: dict[str, str] = {}
+    for mod_theorems in public_theorems_by_module(paths, root).values():
+        result.update(mod_theorems)
+    return dict(sorted(result.items()))
+
+
+def expected_kind_fragments(
+    paths: list[Path] | None = None,
+    root: Path = REPO_ROOT,
+) -> dict[str, dict[str, str]]:
+    """Return `{fragment_filename: {FQName: kind}}`, rejecting filename collisions and duplicate theorems."""
+    by_mod = public_theorems_by_module(paths, root)
+    dups = find_duplicate_theorems(paths, root)
+    if dups:
+        raise ValueError("; ".join(dups))
+    fragments: dict[str, dict[str, str]] = {}
+    seen_mod: dict[str, str] = {}
+    for mod, mapping in by_mod.items():
+        frag = module_to_fragment_name(mod)
+        if frag in fragments:
+            raise ValueError(f"Fragment filename collision {frag!r} between {seen_mod[frag]} and {mod}")
+        fragments[frag] = dict(sorted(mapping.items()))
+        seen_mod[frag] = mod
+    return dict(sorted(fragments.items()))
+
+
+def _render_fragment_json(mapping: dict[str, str]) -> str:
+    return json.dumps(dict(sorted(mapping.items())), indent=2) + "\n"
+
+
+def _write_if_changed(path: Path, content: str) -> bool:
+    if path.is_file() and path.read_text(encoding="utf-8") == content:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8", newline="\n")
+    return True
+
+
+def write_kind_fragments(
+    kinds_dir: Path = KINDS_DIR,
+    paths: list[Path] | None = None,
+    root: Path = REPO_ROOT,
+) -> tuple[list[str], list[str]]:
+    """Generate/update `server/lean_kinds/*.json` fragments and remove stale files."""
+    expected = expected_kind_fragments(paths, root)
+    kinds_dir.mkdir(parents=True, exist_ok=True)
+    written: list[str] = []
+    for frag_name, mapping in expected.items():
+        frag_path = kinds_dir / frag_name
+        if _write_if_changed(frag_path, _render_fragment_json(mapping)):
+            written.append(frag_name)
+    removed: list[str] = []
+    for existing in sorted(kinds_dir.glob("*.json")):
+        if existing.name not in expected:
+            existing.unlink()
+            removed.append(existing.name)
+    return written, removed
+
+
+def check_kind_fragments(
+    kinds_dir: Path = KINDS_DIR,
+    paths: list[Path] | None = None,
+    root: Path = REPO_ROOT,
+) -> list[str]:
+    """Validate `server/lean_kinds/*.json` matches derived per-module theorem kinds exactly."""
+    problems: list[str] = []
+    try:
+        expected = expected_kind_fragments(paths, root)
+    except ValueError as exc:
+        return [str(exc)]
+    if not kinds_dir.is_dir():
+        return ["server/lean_kinds/ is missing: run `python3 scripts/lean_audit.py --write-kinds`"]
+    existing_files = {p.name: p for p in sorted(kinds_dir.glob("*.json"))}
+    seen_in: dict[str, str] = {}
+    for frag_name, frag_path in sorted(existing_files.items()):
+        try:
+            data = json.loads(frag_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            problems.append(f"server/lean_kinds/{frag_name}: invalid JSON ({exc})")
+            continue
+        if not isinstance(data, dict):
+            problems.append(f"server/lean_kinds/{frag_name}: expected JSON object")
+            continue
+        for name, kind in data.items():
+            if kind not in VALID_KINDS:
+                problems.append(f"server/lean_kinds/{frag_name}: invalid kind {kind!r} for {name!r}")
+            if name in seen_in:
+                problems.append(
+                    f"duplicate theorem kind `{name}` across server/lean_kinds/{seen_in[name]} and server/lean_kinds/{frag_name}"
+                )
+            else:
+                seen_in[name] = frag_name
+        if frag_name not in expected:
+            problems.append(
+                f"server/lean_kinds/{frag_name}: stale fragment file (run `python3 scripts/lean_audit.py --write-kinds`)"
+            )
+            continue
+        want_text = _render_fragment_json(expected[frag_name])
+        actual_text = frag_path.read_text(encoding="utf-8")
+        if actual_text != want_text:
+            problems.append(
+                f"server/lean_kinds/{frag_name} is out of date: run `python3 scripts/lean_audit.py --write-kinds`"
+            )
+    for frag_name in sorted(set(expected) - set(existing_files)):
+        problems.append(
+            f"server/lean_kinds/{frag_name} is missing: run `python3 scripts/lean_audit.py --write-kinds`"
+        )
     return problems
 
 
-def render_kinds_module(kinds: dict[str, str]) -> str:
-    lines = [
-        '"""Generated by `python3 scripts/lean_audit.py --write-kinds` from the Lean source. Do not edit."""',
-        "",
-        "from __future__ import annotations",
-        "",
-        f'GENERAL_PROPERTY = "{GENERAL_PROPERTY}"',
-        f'KERNEL_CHECKED_EXAMPLE = "{KERNEL_CHECKED_EXAMPLE}"',
-        "",
-        "# general_property: proved for all inputs (has binders or a universal statement).",
-        "# kernel_checked_example: a closed statement about fixed inputs, checked by the kernel (e.g. `decide`).",
-        "LEAN_THEOREM_KINDS: dict[str, str] = {",
-    ]
-    for name, kind in kinds.items():
-        const = "GENERAL_PROPERTY" if kind == GENERAL_PROPERTY else "KERNEL_CHECKED_EXAMPLE"
-        lines.append(f'    "{name}": {const},')
-    lines.append("}")
+def _extract_command_names_from_def(code_no_comments: str, def_name: str) -> list[str]:
+    """Extract top-level command string keys from `def <def_name> : ... := [ ("cmd", ...), ... ]`."""
+    m = re.search(rf"^\s*(?:@\[[^\]]*\]\s*)?(?:private\s+|protected\s+)?def\s+{re.escape(def_name)}\b", code_no_comments, re.M)
+    if not m:
+        return []
+    eq_idx = code_no_comments.find(":=", m.end())
+    if eq_idx < 0:
+        return []
+    bracket_idx = code_no_comments.find("[", eq_idx + 2)
+    if bracket_idx < 0:
+        return []
+    i, n = bracket_idx + 1, len(code_no_comments)
+    sq_depth, paren_depth = 1, 0
+    names: list[str] = []
+    while i < n and sq_depth > 0:
+        ch = code_no_comments[i]
+        if ch == '"':
+            i += 1
+            while i < n and code_no_comments[i] != '"':
+                if code_no_comments[i] == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                i += 1
+            i += 1
+            continue
+        if ch == "[":
+            sq_depth += 1
+            i += 1
+            continue
+        if ch == "]":
+            sq_depth -= 1
+            i += 1
+            continue
+        if ch == "(":
+            if sq_depth == 1 and paren_depth == 0:
+                m_cmd = re.match(r'\s*"([^"]+)"\s*,', code_no_comments[i + 1 :])
+                if m_cmd:
+                    names.append(m_cmd.group(1))
+            paren_depth += 1
+            i += 1
+            continue
+        if ch == ")":
+            if paren_depth > 0:
+                paren_depth -= 1
+            i += 1
+            continue
+        i += 1
+    return names
+
+
+def _find_cli_commands_symbol(code_no_strings: str) -> str | None:
+    """Return qualified `cliCommands` symbol if a public `def cliCommands` exists in the file."""
+    stack: list[tuple[str, str]] = []
+    for line in code_no_strings.split("\n"):
+        m_ns = re.match(r"\s*namespace\s+(\S+)", line)
+        if m_ns:
+            for seg in m_ns.group(1).split("."):
+                if seg:
+                    stack.append(("namespace", seg))
+            continue
+        m_sec = re.match(r"\s*(?:noncomputable\s+)?section(?:\s+(\S+))?\b", line)
+        if m_sec:
+            sec_name = m_sec.group(1) or ""
+            if sec_name:
+                for seg in sec_name.split("."):
+                    if seg:
+                        stack.append(("section", seg))
+            else:
+                stack.append(("section", ""))
+            continue
+        if re.match(r"\s*mutual\b", line):
+            stack.append(("mutual", ""))
+            continue
+        m_end = re.match(r"\s*end(?:\s+(\S+))?\b", line)
+        if m_end:
+            target = m_end.group(1)
+            if target:
+                segs = [s for s in target.split(".") if s]
+                matched = False
+                if segs and len(stack) >= len(segs):
+                    tail = stack[-len(segs) :]
+                    if all(kind in ("namespace", "section") and name == seg for (kind, name), seg in zip(tail, segs)):
+                        del stack[-len(segs) :]
+                        matched = True
+                if not matched and stack:
+                    stack.pop()
+            elif stack:
+                stack.pop()
+            continue
+        m_def = _CLI_COMMANDS_DEF_RE.match(line)
+        if m_def and not (m_def.group(1) or "").startswith("private"):
+            prefix = ".".join(ns for kind, ns in stack if kind == "namespace")
+            return f"{prefix}.cliCommands" if prefix else "cliCommands"
+    return None
+
+
+def discover_cli_plugins(
+    paths: list[Path] | None = None,
+    root: Path = REPO_ROOT,
+) -> list[tuple[str, str, list[str]]]:
+    """Discover Lean rule modules exporting a public `def cliCommands`.
+
+    Returns sorted list of `(module_name, qualified_symbol, statically_declared_command_names)`.
+    """
+    rules_dir = root / "HKRules" / "Rules"
+    candidates = paths if paths is not None else (sorted(rules_dir.rglob("*.lean")) if rules_dir.is_dir() else [])
+    plugins: list[tuple[str, str, list[str]]] = []
+    for path in candidates:
+        raw = path.read_text(encoding="utf-8")
+        sym = _find_cli_commands_symbol(strip_comments_and_strings(raw))
+        if sym is None:
+            continue
+        mod = module_name_for_path(path, root)
+        cmd_names = _extract_command_names_from_def(strip_comments_preserve_strings(raw), "cliCommands")
+        plugins.append((mod, sym, cmd_names))
+    return sorted(plugins, key=lambda item: item[0])
+
+
+def extract_core_commands(main_path: Path = MAIN_PATH) -> list[str]:
+    if not main_path.is_file():
+        return []
+    raw = main_path.read_text(encoding="utf-8")
+    return _extract_command_names_from_def(strip_comments_preserve_strings(raw), "coreCommands")
+
+
+def render_checks_lean(
+    paths: list[Path] | None = None,
+    root: Path = REPO_ROOT,
+) -> str:
+    """Render `.lake/build/ChecksGen.lean` importing every theorem-bearing module and auditing axioms."""
+    by_mod = public_theorems_by_module(paths, root)
+    all_theorems: list[str] = []
+    for mod_theorems in by_mod.values():
+        all_theorems.extend(mod_theorems)
+    lines = ["-- Generated by scripts/lean_audit.py --emit-checks. Do not commit."]
+    for mod in sorted(by_mod):
+        lines.append(f"import {mod}")
+    if by_mod:
+        lines.append("")
+    for name in sorted(all_theorems):
+        lines.append(f"#print axioms {name}")
     return "\n".join(lines) + "\n"
 
 
-def check_kinds_module() -> list[str]:
-    expected = render_kinds_module(public_theorems())
-    if not KINDS_PATH.is_file() or KINDS_PATH.read_text(encoding="utf-8") != expected:
-        return ["server/lean_theorem_kinds.py is out of date: run `python3 scripts/lean_audit.py --write-kinds`"]
-    return []
+def emit_checks(
+    out_path: Path = CHECKS_GEN_PATH,
+    paths: list[Path] | None = None,
+    root: Path = REPO_ROOT,
+) -> Path:
+    _write_if_changed(out_path, render_checks_lean(paths, root))
+    return out_path
+
+
+def render_registry_lean(
+    paths: list[Path] | None = None,
+    root: Path = REPO_ROOT,
+) -> str:
+    """Render `.lake/build/gen/HKRulesRegistry.lean` aggregating all plugin `cliCommands`."""
+    plugins = discover_cli_plugins(paths, root)
+    lines = ["-- Generated by scripts/lean_audit.py --emit-registry. Do not commit."]
+    for mod, _sym, _cmds in plugins:
+        lines.append(f"import {mod}")
+    lines.extend(["", "namespace HKRulesRegistry", ""])
+    if not plugins:
+        lines.append("def pluginCommands : List (String × (List String → IO UInt32)) := []")
+    else:
+        expr = " ++\n  ".join(sym for _mod, sym, _cmds in plugins)
+        lines.append("def pluginCommands : List (String × (List String → IO UInt32)) :=")
+        lines.append(f"  {expr}")
+    lines.extend(["", "end HKRulesRegistry"])
+    return "\n".join(lines) + "\n"
+
+
+def emit_registry(
+    out_path: Path = REGISTRY_GEN_PATH,
+    paths: list[Path] | None = None,
+    root: Path = REPO_ROOT,
+) -> Path:
+    _write_if_changed(out_path, render_registry_lean(paths, root))
+    return out_path
+
+
+def _referenced_theorems(root: Path = REPO_ROOT) -> set[str]:
+    targets: list[Path] = []
+    main_path = root / "HKRules" / "Main.lean"
+    if main_path.is_file():
+        targets.append(main_path)
+    engine_path = root / "server" / "engine.py"
+    if engine_path.is_file():
+        targets.append(engine_path)
+    rules_py_dir = root / "server" / "rules"
+    if rules_py_dir.is_dir():
+        targets.extend(sorted(rules_py_dir.glob("*.py")))
+    refs: set[str] = set()
+    for path in targets:
+        refs.update(re.findall(r'"(HKRules\.[A-Za-z0-9_.]+)"', path.read_text(encoding="utf-8")))
+    return refs
+
+
+def check_checks_coverage(root: Path = REPO_ROOT) -> list[str]:
+    """Static theorem coverage, uniqueness, reference integrity, and CLI command uniqueness gate."""
+    problems = find_duplicate_theorems(root=root)
+    declared = set(public_theorems(root=root))
+    if len(declared) < 30:
+        problems.append(f"expected at least 30 discovered public theorems, found {len(declared)}")
+    missing_refs = sorted(_referenced_theorems(root) - declared)
+    for name in missing_refs:
+        problems.append(f"referenced theorem `{name}` is not a public theorem under HKRules/")
+
+    cmd_owners: dict[str, str] = {}
+    main_path = root / "HKRules" / "Main.lean"
+    for cmd in extract_core_commands(main_path):
+        if cmd in cmd_owners:
+            problems.append(f"duplicate CLI command `{cmd}` in {cmd_owners[cmd]} and coreCommands")
+        else:
+            cmd_owners[cmd] = "coreCommands"
+    for mod, sym, cmds in discover_cli_plugins(root=root):
+        for cmd in cmds:
+            if cmd in cmd_owners:
+                problems.append(f"duplicate CLI command `{cmd}` in {cmd_owners[cmd]} and {sym} ({mod})")
+            else:
+                cmd_owners[cmd] = f"{sym} ({mod})"
+    return problems
 
 
 _DEPENDS_RE = re.compile(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", re.S)
@@ -256,7 +648,7 @@ def check_axioms_log(text: str, expected: list[str]) -> list[str]:
         if bad:
             problems.append(f"{name} depends on non-allowlisted axioms: {', '.join(bad)}")
     if re.search(r"(?m)(?:^[^:\n]+:\d+:\d+:\s*error:|\berror:)", text):
-        problems.append("Lean reported an error while elaborating tests/Checks.lean")
+        problems.append("Lean reported an error while elaborating generated ChecksGen.lean")
     return problems
 
 
@@ -266,23 +658,35 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--checks", action="store_true")
     ap.add_argument("--kinds", action="store_true")
     ap.add_argument("--write-kinds", action="store_true")
+    ap.add_argument("--emit-checks", nargs="?", const=str(CHECKS_GEN_PATH), default=None, metavar="PATH")
+    ap.add_argument("--emit-registry", nargs="?", const=str(REGISTRY_GEN_PATH), default=None, metavar="PATH")
+    ap.add_argument("--emit-generated", action="store_true")
     ap.add_argument("--axioms-log")
     args = ap.parse_args(argv)
 
+    if args.emit_generated or args.emit_checks is not None:
+        target = Path(args.emit_checks) if args.emit_checks is not None else CHECKS_GEN_PATH
+        emit_checks(target)
+        print(f"WROTE: {_display(target)}")
+    if args.emit_generated or args.emit_registry is not None:
+        target = Path(args.emit_registry) if args.emit_registry is not None else REGISTRY_GEN_PATH
+        emit_registry(target)
+        print(f"WROTE: {_display(target)}")
+
     if args.write_kinds:
-        KINDS_PATH.write_text(render_kinds_module(public_theorems()), encoding="utf-8")
-        print(f"WROTE: {KINDS_PATH.relative_to(REPO_ROOT)}")
+        written, removed = write_kind_fragments()
+        print(f"WROTE: {len(written)} updated, {len(removed)} removed in server/lean_kinds/")
 
     problems: list[str] = []
     if args.source:
-        problems += scan_banned(lean_sources() + [CHECKS_PATH])
+        problems += scan_banned(lean_sources())
     if args.checks:
         problems += check_checks_coverage()
     if args.kinds:
-        problems += check_kinds_module()
+        problems += check_kind_fragments()
     if args.axioms_log:
         log = sys.stdin.read() if args.axioms_log == "-" else Path(args.axioms_log).read_text(encoding="utf-8")
-        problems += check_axioms_log(log, checks_lean_names())
+        problems += check_axioms_log(log, sorted(public_theorems()))
 
     if problems:
         for p in problems:

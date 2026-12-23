@@ -1,0 +1,8 @@
+{
+  "HKRules.Rules.Cap117.StampingRollover.hinnant_calendar_anchors_verified": "kernel_checked_example",
+  "HKRules.Rules.Cap117.StampingRollover.ird_circular_02_2024_christmas_weather_chain": "kernel_checked_example",
+  "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_idempotent_unblocked": "general_property",
+  "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_lands_on_unblocked_day": "general_property",
+  "HKRules.Rules.Cap117.StampingRollover.stamping_rollover_non_regressing_and_bounded": "general_property",
+  "HKRules.Rules.Cap117.StampingRollover.stamping_saturday_non_holiday_does_not_roll": "general_property"
+}

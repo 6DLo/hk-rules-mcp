@@ -1,0 +1,5 @@
+{
+  "HKRules.Rules.Cap622.AnnualReturn.nar1_private_fee_monotone": "general_property",
+  "HKRules.Rules.Cap622.AnnualReturn.nar1_public_fee_monotone": "general_property",
+  "HKRules.Rules.Cap622.AnnualReturn.nar1_saturday_does_not_extend": "kernel_checked_example"
+}

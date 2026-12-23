@@ -729,4 +729,24 @@ def evalCap615AmloCli
   validateCap615Input inp
   .ok (renderCap615JsonReceipt (evalCap615Enacted inp))
 
+private def runCap615Cli (args : List String) : IO UInt32 := do
+  match args with
+  | [dateIso, instStr, custStr, holdersCsv, ctrlCntStr, boVerifiedStr, smoStr, pepStr, pepHighStr,
+     chanStr, txKindStr, txAmtStr, isOccStr, vaActStr, retExtStr] =>
+    match evalCap615AmloCli dateIso instStr custStr holdersCsv ctrlCntStr boVerifiedStr smoStr pepStr pepHighStr chanStr txKindStr txAmtStr isOccStr vaActStr retExtStr with
+    | .ok out =>
+      IO.println out
+      return 0
+    | .error err =>
+      IO.println (jObj [("ok", jBool false), ("error", jStr err)])
+      return 1
+  | _ =>
+    IO.eprintln "Usage: hk-rules cap615-amlo <date> <inst> <cust> <holders_csv> <ctrl_cnt> <bo_verified> <smo> <pep> <pep_high> <chan> <tx_kind> <tx_amt> <is_occ> <va_act> <ret_ext>"
+    return 1
+
+/-- Drop-in CLI command table auto-registered by `HKRulesRegistry`. -/
+def cliCommands : List (String × (List String → IO UInt32)) := [
+  ("cap615-amlo", runCap615Cli)
+]
+
 end HKRules.Rules.Cap615.AmloCddGates

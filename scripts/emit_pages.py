@@ -413,11 +413,11 @@ def build_lean4_claim_url(repo_url: str, m: dict[str, Any], p_info: dict[str, An
         f"- **Target Python Rule / MCP Tool:** `{target_tool}`{paired_suffix}\n"
         f"- **Ordinance / Effective Date:** {m['cap']} · `{m['effective']}`\n"
         f"- **Summary:** {m['summary_en']}\n\n"
-        f"### Target Constructive Theorems (`tests/Checks.lean`)\n"
-        f"- [ ] Formalize pure `Lean 4.36.0` definitions and constructive monotonicity, ceiling-bound, conservation, or effective-date routing theorems under `HKRules/Rules/`\n"
-        f"- [ ] Register `#print axioms` verification in `tests/Checks.lean`\n\n"
+        f"### Target Constructive Theorems (Auto-Audited via `.lake/build/ChecksGen.lean`)\n"
+        f"- [ ] Formalize pure `Lean 4.36.0` definitions and constructive monotonicity, ceiling-bound, conservation, or effective-date routing theorems under `HKRules/Rules/` (auto-discovered by Lake globs and `.lake/build/ChecksGen.lean`)\n"
+        f"- [ ] Generate the per-module theorem-kind fragment `server/lean_kinds/<module>.json` via `python3 scripts/lean_audit.py --write-kinds`\n\n"
         f"### CLI Subcommand & Differential Parity Sweep (`tests/test_lean_parity.py`)\n"
-        f"- [ ] Wire a deterministic CLI subcommand in `HKRules/Main.lean` and add Python-vs-Lean differential parity sweeps in `tests/test_lean_parity.py` (or `tests/suites/test_{mod_id}_lean_parity.py`)\n"
+        f"- [ ] Export `def cliCommands` in the rule module (auto-registered in `HKRulesRegistry`) and add Python-vs-Lean differential parity sweeps in `tests/test_lean_parity.py` (or `tests/suites/test_{mod_id}_lean_parity.py`)\n"
     )
     return (
         f"{base_url}/issues/new"
