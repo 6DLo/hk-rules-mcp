@@ -264,12 +264,12 @@ def collect_backlog_specs(roadmap: dict[str, Any], overlay: dict[str, Any] | Non
                 f"- **Ordinance / Effective Date:** {m['cap']} · `{m['effective']}`\n"
                 f"{source_line}"
                 f"- **Summary:** {m['summary_en']}\n\n"
-                f"### Target Constructive Theorems (`tests/Checks.lean`)\n\n"
-                f"- [ ] Formalize pure `Lean 4.36.0` kernel definitions and decision rules under `HKRules/Rules/` (`0` `Mathlib`, `0` `Float`) and import in `HKRules.lean`\n"
-                f"- [ ] Prove constructive monotonicity, ceiling-bound, conservation, or effective-date routing theorems and audit every exported theorem via `#print axioms` in `tests/Checks.lean`\n"
-                f"- [ ] Classify new public theorems in `server/lean_theorem_kinds.py` via `python3 scripts/lean_audit.py --write-kinds`\n\n"
+                f"### Target Constructive Theorems (Auto-Audited via `.lake/build/ChecksGen.lean`)\n\n"
+                f"- [ ] Formalize pure `Lean 4.36.0` kernel definitions and decision rules under `HKRules/Rules/` (`0` `Mathlib`, `0` `Float`; auto-discovered by Lake globs and `.lake/build/ChecksGen.lean`)\n"
+                f"- [ ] Prove constructive monotonicity, ceiling-bound, conservation, or effective-date routing theorems (automatically audited via `#print axioms` in `.lake/build/ChecksGen.lean`)\n"
+                f"- [ ] Generate the per-module fragment `server/lean_kinds/<module>.json` via `python3 scripts/lean_audit.py --write-kinds`\n\n"
                 f"### CLI Subcommand & Differential Parity Sweep (`tests/test_lean_parity.py`)\n\n"
-                f"- [ ] Wire a deterministic CLI subcommand in `HKRules/Main.lean` matching `{target_tool}` integer inputs and receipt fields\n"
+                f"- [ ] Export `def cliCommands` in the rule module (auto-registered in `HKRulesRegistry`) matching `{target_tool}` integer inputs and receipt fields\n"
                 f"- [ ] Add Python-vs-Lean differential parity sweeps against `.lake/build/bin/hk-rules` in `tests/suites/test_{mod_id}_lean_parity.py` (or `tests/test_lean_parity.py`) and verify full `bash scripts/check.sh`\n"
             )
             lean_spec: dict[str, Any] = {

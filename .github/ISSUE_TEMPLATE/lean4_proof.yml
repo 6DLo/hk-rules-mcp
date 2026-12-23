@@ -18,8 +18,8 @@ body:
   - type: textarea
     id: theorems
     attributes:
-      label: Target Constructive Theorems (`tests/Checks.lean`)
-      description: List the monotonicity, ceiling-bound, conservation, or notch-continuity theorems to prove and audit via `#print axioms`.
+      label: Target Constructive Theorems (auto-audited via `.lake/build/ChecksGen.lean`)
+      description: List the monotonicity, ceiling-bound, conservation, or notch-continuity theorems to prove (auto-discovered and audited via `#print axioms` in `.lake/build/ChecksGen.lean`, classified in `server/lean_kinds/<module>.json`).
       placeholder: |
         - `deduction_never_exceeds_statutory_cap`
         - `net_chargeable_income_monotone`
@@ -29,6 +29,6 @@ body:
     id: parity_plan
     attributes:
       label: CLI Subcommand & Differential Parity Sweep (`tests/test_lean_parity.py`)
-      description: Describe the `HKRules/Main.lean` subcommand arguments and boundary sweep comparing `server/engine.py` against `.lake/build/bin/hk-rules`.
+      description: Describe the module's exported `def cliCommands` subcommand arguments (auto-registered in `HKRulesRegistry`) and boundary sweep comparing `server/engine.py` / `server/rules/` against `.lake/build/bin/hk-rules`.
     validations:
       required: true

@@ -1,0 +1,7 @@
+{
+  "HKRules.Rules.IRD.Fihv2026.fihv_bullion_roundtrip_isolates_non_bullion_sleeve": "general_property",
+  "HKRules.Rules.IRD.Fihv2026.fihv_overseas_sleeve_non_tainting": "general_property",
+  "HKRules.Rules.IRD.Fihv2026.fihv_s88_charity_75_25_carveout_sound": "general_property",
+  "HKRules.Rules.IRD.Fihv2026.fihv_savr_3yr_lookback_rescues_drawdown": "general_property",
+  "HKRules.Rules.IRD.Fihv2026.fihv_uncapped_precious_metals_and_no_5pct_taint_cliff": "general_property"
+}

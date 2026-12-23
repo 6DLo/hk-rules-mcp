@@ -18,11 +18,13 @@
 
 import HKRules.Kernel.Money
 import HKRules.Kernel.EffectiveDate
+import HKRules.Kernel.Json
 
 namespace HKRules.Rules.Cap116.ProgressiveRates
 
 open HKRules.Kernel.Money
 open HKRules.Kernel.EffectiveDate
+open HKRules.Kernel.Json
 
 /-- Upper bound of the 5% band: HK$550,000 annual rateable value. -/
 def band1UpperCents : Nat := 55000000
@@ -357,5 +359,103 @@ theorem post_2025_nonexempt_domestic_uses_progressive (inp : RatesInput)
     simp [hType, hEx, hDate]
   rw [evalRates_grossAnnual]
   exact ⟨by simp [grossAnnualFor, hYes], hYes⟩
+
+/-! ## Drop-in CLI Subcommand (`HKRulesRegistry`) -/
+
+private def insertCommasRev : List Char → List Char
+  | d0 :: d1 :: d2 :: rest@(_ :: _) => d0 :: d1 :: d2 :: ',' :: insertCommasRev rest
+  | ds => ds
+
+private def formatNatWithCommas (n : Nat) : String :=
+  String.ofList ((insertCommasRev (toString n).toList.reverse).reverse)
+
+private def parseBool01Strict (label s : String) : Except String Bool :=
+  match s.trimAscii.toString with
+  | "0" => .ok false
+  | "1" => .ok true
+  | _ => .error s!"Invalid 0/1 flag for {label}: {s}"
+
+private def parseIsoStrict (label s : String) : Except String YMD :=
+  match parseISO s with
+  | some d => .ok d
+  | Option.none => .error s!"Invalid YYYY-MM-DD date for {label}: {s}"
+
+/--
+  `hk-rules rates <tenement_type> <rv_cents> <quarter_start_date> <domestic_exemption_category> <gov_rent_0_or_1>`.
+  Fails closed (no defaults) on any malformed argument, mirroring the `ValueError`s raised by
+  `eval_property_rates` / `handle_hk_property_rates_eval`.
+-/
+def evalRatesCli (tStr rvStr dateStr exStr govStr : String) : Except String String := do
+  let some tenement := TenementType.ofSlug? tStr
+    | throw s!"Unsupported tenement_type: {tStr}"
+  let some rv := parseStrictNat? rvStr
+    | throw "annual_rateable_value_cents must be a non-negative integer."
+  let q ← parseIsoStrict "quarter_start_date" dateStr
+  if q.toKey < scheduleStart.toKey then
+    throw "Pinned Cap. 116 concession schedule requires quarter_start_date >= 2024-04-01."
+  let some ex := DomesticExemption.ofSlug? exStr
+    | throw s!"Unsupported domestic_exemption_category: {exStr}"
+  let gov ← parseBool01Strict "include_government_rent_3pct" govStr
+  let inp : RatesInput := {
+    tenementType := tenement
+    rvCents := rv
+    quarterDate := q
+    exemption := ex
+    includeGovRent := gov
+  }
+  let r := evalRates inp
+  let flatAnnual := flatAnnualCents rv
+  let warning :=
+    if r.usesProgressive && r.grossAnnualCents > flatAnnual then
+      let deltaHkd := formatNatWithCommas ((r.grossAnnualCents - flatAnnual) / 100)
+      [("stale_weight_warning", jStr s!"1 Jan 2025 Cap. 116 progressive domestic rates (8% / 12% above HK$550k / HK$800k RV) added HK${deltaHkd}/year over legacy flat 5% estimates.")]
+    else []
+  return jObj ([
+    ("ok", jBool true),
+    ("rule_id", jStr "cap116.rates.progressive_2025"),
+    ("verification_tier", jStr "tier3_lean4_proved"),
+    ("quarter_start_date_used", jStr q.toISO),
+    ("regime_applied", jStr (regimeLabel inp)),
+    ("tenement_type", jStr tenement.toSlug),
+    ("domestic_exemption_category", jStr ex.toSlug),
+    ("annual_rateable_value_cents", jNat rv),
+    ("gross_annual_rates_cents", jNat r.grossAnnualCents),
+    ("gross_annual_rates_hkd", jStr (formatHKD r.grossAnnualCents)),
+    ("gross_quarterly_rates_cents", jNat r.grossQuarterlyCents),
+    ("quarterly_concession_ceiling_cents", jNat r.concessionCeilingCents),
+    ("concession_applied_cents", jNat r.concessionAppliedCents),
+    ("net_quarterly_rates_cents", jNat r.netQuarterlyCents),
+    ("net_quarterly_rates_hkd", jStr (formatHKD r.netQuarterlyCents)),
+    ("quarterly_government_rent_cents", jNat r.govRentQuarterlyCents),
+    ("total_quarterly_demand_cents", jNat r.totalQuarterlyDemandCents),
+    ("total_quarterly_demand_hkd", jStr (formatHKD r.totalQuarterlyDemandCents)),
+    ("lean_theorems", jArr [
+      jStr "HKRules.Rules.Cap116.ProgressiveRates.progressive_domestic_rates_monotone",
+      jStr "HKRules.Rules.Cap116.ProgressiveRates.progressive_domestic_ge_flat_5pct",
+      jStr "HKRules.Rules.Cap116.ProgressiveRates.progressive_band_handoffs_continuous_550k_800k",
+      jStr "HKRules.Rules.Cap116.ProgressiveRates.concession_clamped_and_gov_rent_isolated",
+      jStr "HKRules.Rules.Cap116.ProgressiveRates.pre_2025_or_exempt_domestic_uses_flat_5pct",
+      jStr "HKRules.Rules.Cap116.ProgressiveRates.post_2025_nonexempt_domestic_uses_progressive"
+    ])
+  ] ++ warning)
+
+private def runRatesCli (args : List String) : IO UInt32 := do
+  match args with
+  | [tStr, rvStr, dateStr, exStr, govStr] =>
+    match evalRatesCli tStr rvStr dateStr exStr govStr with
+    | .ok out =>
+      IO.println out
+      return 0
+    | .error err =>
+      IO.println (jObj [("ok", jBool false), ("error", jStr err)])
+      return 1
+  | _ =>
+    IO.eprintln "Usage: hk-rules rates <tenement_type> <rv_cents> <quarter_start_date> <domestic_exemption_category> <gov_rent_0_or_1>"
+    return 1
+
+/-- Drop-in CLI command table auto-registered by `HKRulesRegistry`. -/
+def cliCommands : List (String × (List String → IO UInt32)) := [
+  ("rates", runRatesCli)
+]
 
 end HKRules.Rules.Cap116.ProgressiveRates

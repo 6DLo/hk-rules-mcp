@@ -1,0 +1,6 @@
+{
+  "HKRules.Rules.IRD.MachineryDepreciation.balancing_charge_and_closing_wdv_complementary": "general_property",
+  "HKRules.Rules.IRD.MachineryDepreciation.depreciation_pool_basis_conservation": "general_property",
+  "HKRules.Rules.IRD.MachineryDepreciation.s16g_s16i_leased_out_routes_to_part6_pool": "general_property",
+  "HKRules.Rules.IRD.MachineryDepreciation.year1_reducing_balance_64_68_72_never_additive": "general_property"
+}

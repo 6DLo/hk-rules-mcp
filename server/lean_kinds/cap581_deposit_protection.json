@@ -1,0 +1,9 @@
+{
+  "HKRules.Rules.Cap581.DepositProtection.dps_cutoff_2024_10_01_jump": "general_property",
+  "HKRules.Rules.Cap581.DepositProtection.dps_joint_equal_share_conservation": "general_property",
+  "HKRules.Rules.Cap581.DepositProtection.dps_over_60m_time_deposit_excluded": "general_property",
+  "HKRules.Rules.Cap581.DepositProtection.dps_payout_le_eligible_principal": "general_property",
+  "HKRules.Rules.Cap581.DepositProtection.dps_payout_le_statutory_limit": "general_property",
+  "HKRules.Rules.Cap581.DepositProtection.dps_payout_monotone_in_eligible": "general_property",
+  "HKRules.Rules.Cap581.DepositProtection.statutoryLimitCents_le_800k": "general_property"
+}

@@ -1,0 +1,7 @@
+{
+  "HKRules.Rules.SFC.FrrCapital.frr_excess_liquid_capital_sign_characterizes_compliance": "general_property",
+  "HKRules.Rules.SFC.FrrCapital.frr_multi_ra_floors_monotone_under_superset": "general_property",
+  "HKRules.Rules.SFC.FrrCapital.frr_no_client_assets_lowers_ra4_ra9_fixed_floor_to_100k": "general_property",
+  "HKRules.Rules.SFC.FrrCapital.frr_s55_120pct_early_warning_buffer_strictly_between_breach_and_safe": "general_property",
+  "HKRules.Rules.SFC.FrrCapital.frr_variable_5pct_rlc_monotone_and_dominates_fixed_floor": "general_property"
+}
