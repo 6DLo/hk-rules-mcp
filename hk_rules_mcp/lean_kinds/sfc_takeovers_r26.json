@@ -1,0 +1,13 @@
+{
+  "HKRules.Rules.SFC.TakeoversR26.below_threshold_mgo_iff_crosses_trigger": "general_property",
+  "HKRules.Rules.SFC.TakeoversR26.bps_and_headroom_bounds": "general_property",
+  "HKRules.Rules.SFC.TakeoversR26.concert_party_dual_input_equivalence": "general_property",
+  "HKRules.Rules.SFC.TakeoversR26.creeper_band_includes_exact_50pct_and_checks_trailing_low": "general_property",
+  "HKRules.Rules.SFC.TakeoversR26.max_additional_shares_exact_without_mgo": "general_property",
+  "HKRules.Rules.SFC.TakeoversR26.note_11_disposal_reset_soundness_and_clamping": "general_property",
+  "HKRules.Rules.SFC.TakeoversR26.note_11_lower_trailing_low_monotonic_trigger": "general_property",
+  "HKRules.Rules.SFC.TakeoversR26.over_50pct_unconditional_control_never_triggers": "general_property",
+  "HKRules.Rules.SFC.TakeoversR26.regime_routing_cutoff_2001_10_19": "general_property",
+  "HKRules.Rules.SFC.TakeoversR26.whitewash_waiver_invariance_on_raw_mgo": "general_property",
+  "HKRules.Rules.SFC.TakeoversR26.zero_acquisition_never_triggers_mgo": "general_property"
+}

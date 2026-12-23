@@ -1135,7 +1135,7 @@
       "cap": "SFC Takeovers Code r. 26.1",
       "effective": "2001-10-19",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "SFC Takeovers Code Rule 26.1 Mandatory General Offer (30% Trigger & 2% 12-Month Creeper)",
       "title_zh": "證監會《收購守則》規則 26.1 強制全面要約（30% 觸發點及 12 個月 2% 自由增購率）",
       "summary_en": "Evaluates 30% concert-party voting-rights mandatory offer triggers, 30%–50% trailing 12-month lowest-percentage + 2% creeper ceilings, Note 11 disposal resets, and >50% unconditional control.",
@@ -1144,11 +1144,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs measure the 2% 12-month creeper from current or year-start holdings instead of the trailing 12-month lowest concert-party voting percentage or misclassify 1-share crossings via floats.",
       "trap_zh": "大模型常以現有或年初持股而非過去 12 個月最低一致行動持股計算 2% 自由增購率，或因浮點誤差誤判單股跨越門檻。",
       "source_hint": "https://www.sfc.hk/en/Regulatory-functions/Corporates/Takeovers-and-mergers",

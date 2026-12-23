@@ -16,7 +16,20 @@ from hk_rules_mcp.rules import (
 PACK = "securities"
 FACT_FILE = "facts/sfc_takeovers_r26.json"
 RULE_ID = "sfc.takeovers_code.rule_26_1_mgo"
-VERIFICATION_TIER = "tier2_boundary_swept"
+VERIFICATION_TIER = "tier3_lean4_proved"
+LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.SFC.TakeoversR26.regime_routing_cutoff_2001_10_19",
+    "HKRules.Rules.SFC.TakeoversR26.below_threshold_mgo_iff_crosses_trigger",
+    "HKRules.Rules.SFC.TakeoversR26.creeper_band_includes_exact_50pct_and_checks_trailing_low",
+    "HKRules.Rules.SFC.TakeoversR26.over_50pct_unconditional_control_never_triggers",
+    "HKRules.Rules.SFC.TakeoversR26.note_11_disposal_reset_soundness_and_clamping",
+    "HKRules.Rules.SFC.TakeoversR26.note_11_lower_trailing_low_monotonic_trigger",
+    "HKRules.Rules.SFC.TakeoversR26.whitewash_waiver_invariance_on_raw_mgo",
+    "HKRules.Rules.SFC.TakeoversR26.max_additional_shares_exact_without_mgo",
+    "HKRules.Rules.SFC.TakeoversR26.zero_acquisition_never_triggers_mgo",
+    "HKRules.Rules.SFC.TakeoversR26.concert_party_dual_input_equivalence",
+    "HKRules.Rules.SFC.TakeoversR26.bps_and_headroom_bounds",
+)
 
 MAX_SHARES = 10**15
 MAX_CONCERT_PARTY_MEMBERS = 50
@@ -294,6 +307,7 @@ def handle_hk_sfc_takeovers_r26_eval(arguments: dict[str, Any]) -> dict[str, Any
         "post_tx_over_50pct_unconditional": post_collective * PCT_SCALE > ctrl * total_shares,
         "acquirer_individually_crossed_trigger": acquirer_individually_crossed_trigger,
         "max_additional_shares_without_mgo": max_additional_shares_without_mgo,
+        "lean_theorems": list(LEAN_THEOREMS),
         "fact_provenance": [fact_pin_for(FACT_FILE)],
     }
     return apply_schedule_coverage_guard(
