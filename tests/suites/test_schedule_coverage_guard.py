@@ -37,6 +37,7 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "cap116_rates.json": ("2027-03-31", "finite_published_table"),
     "cap330_frt_ev.json": ("2028-03-31", "finite_published_table"),
     "cap344_bmo_procurement.json": ("2027-03-31", "annual_review"),
+    "cap545_compulsory_sale.json": ("2027-03-31", "annual_review"),
     "cap57_sickness_maternity_paternity.json": ("2027-03-31", "annual_review"),
     "cap619_competition_sme_gates.json": ("2027-03-31", "annual_review"),
     "corridor_dta_wht_bo.json": ("2027-03-31", "annual_review"),
@@ -202,8 +203,29 @@ def _hkpc_bud(date_iso: str) -> dict[str, Any]:
     }
 
 
+def _compulsory_sale(date_iso: str) -> dict[str, Any]:
+    lot = {
+        "owned_shares": 70,
+        "total_shares": 100,
+        "common_part_shares": 0,
+        "smallest_unit_shares": 5,
+        "occupation_permit_dates": ["1961-06-01"],
+        "every_building_has_permit": True,
+        "designated_area_plan": "none",
+        "industrial_building": "not_industrial",
+    }
+    return {"mode": "application", "application_date": date_iso, "lots": [lot]}
+
+
 # (tool, argument builder, last covered date, first uncovered date, fields that must not change across the edge)
 BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
+    (
+        "hk_compulsory_sale_eval",
+        _compulsory_sale,
+        "2027-03-31",
+        "2027-04-01",
+        ("threshold_met", "route", "lots"),
+    ),
     (
         "hk_business_reg_eval",
         _br,
@@ -325,6 +347,7 @@ HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
         "cap112_rd_patent_box.json",
         "cap330_frt_ev.json",
         "cap344_bmo_procurement.json",
+        "cap545_compulsory_sale.json",
         "cap57_sickness_maternity_paternity.json",
         "cap619_competition_sme_gates.json",
         "corridor_dta_wht_bo.json",

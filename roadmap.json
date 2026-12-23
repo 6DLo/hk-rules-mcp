@@ -1545,31 +1545,29 @@
       "pillar": "property",
       "cap": "Cap. 545 & Cap. 545A",
       "effective": "2024-12-06",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "title_en": "Cap. 545 Compulsory Sale for Redevelopment (6 Dec 2024 65%–90% Thresholds & 7 Designated Areas)",
       "title_zh": "第 545 章強制售賣重新發展（2024 年 12 月新制 65%–90% 門檻、7 個指定地區及毗連地段平均法）",
-      "summary_en": "Evaluates pre/post-2024-12-06 undivided-share compulsory sale thresholds across 50/60/70-year building age bands, 7 gazetted OZP Designated Areas, industrial non-IZ 70% gates, and s.3(8) area-weighted adjoining-lot averaging.",
-      "summary_zh": "按 2024-12-06 新舊制評估 50／60／70 年樓齡不分割份數強拍門檻、7 個指定分區大綱圖地區、非工業區 30 年工廈 70% 門檻及毗連地段面積加權平均與 65% 底線。",
+      "summary_en": "Evaluates pre/post-2024-12-06 undivided-share compulsory sale thresholds across 50/60/70-year building age bands, 7 gazetted OZP Designated Areas, industrial non-IZ 70% gates, s.3(8) simple averaging for shared staircases and area-weighted averaging of both ownership and threshold for adjoining lots, s.3(2A) additional lots, and time limits after an order.",
+      "summary_zh": "按 2024-12-06 新舊制評估 50／60／70 年樓齡不分割份數強拍門檻、7 個指定分區大綱圖地區、非工業區 30 年工廈 70% 門檻、共用樓梯地段簡單平均、毗連地段業權與門檻同按面積加權平均、65% 底線、第 3(2A) 條附加地段，以及售賣令後各項期限。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "trap_en": "LLMs count flat headcount instead of undivided shares excluding common parts, guess Designated Areas from neighbourhood names instead of the 7 gazetted OZP codes, or use unweighted lot averages.",
       "trap_zh": "大模型常以單位數目代替不分割份數、憑俗稱地區猜測指定地區而非核對 7 張法定分區計劃大綱圖編號，或未按地段面積加權平均。",
       "source_hint": "https://www.devb.gov.hk/en/issues_in_focus/doss/index.html",
       "candidate_slugs": [
-        "hk_compulsory_sale_eval",
         "hk_cap545_compulsory_sale_eval",
         "hk_redevelopment_threshold_eval"
-      ]
+      ],
+      "mcp_tool": "hk_compulsory_sale_eval"
     },
     {
       "id": "cap237_240_375_traffic_penalties",

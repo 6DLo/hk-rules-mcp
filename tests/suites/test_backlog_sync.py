@@ -981,6 +981,13 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert f"Open · #{expected_w5_num}" in w5_card
         assert f">Issue #{expected_w5_num} ↗</a>" in w5_card
 
+    compulsory_sale_card = _extract_card_by_title(
+        rendered_html, "Cap. 545 Compulsory Sale for Redevelopment (6 Dec 2024 65%–90% Thresholds & 7 Designated Areas)"
+    )
+    assert "Live · Tier 2" in compulsory_sale_card
+    assert "MCP · hk_compulsory_sale_eval" in compulsory_sale_card
+    assert "Open · #182" not in rendered_html
+
     levy_card = _extract_card_by_title(
         rendered_html,
         "Cap. 41J Insurance Levy Caps and Code of Banking Practice ss. 37 and 39 (s. 39.3 Card Loss Limit up to HK$500)",
@@ -991,7 +998,6 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
     assert "Open · #192" not in rendered_html
 
     for wave6_open_title, expected_w6_num in (
-        ('Cap. 545 Compulsory Sale for Redevelopment (6 Dec 2024 65%–90% Thresholds & 7 Designated Areas)', 182),
         ('Cap. 237 (+25%) & Cap. 240 (+50%) 1 Jan 2026 Traffic Fixed Penalties, Cap. 375 15-Point DOP & P-Plate Gates', 183),
         ('Cap. 486 PDPO 40-Day Data Access Request Gate, Part 6A Direct Marketing Tiers & s.66M Doxxing Cessation', 184),
         ('Cap. 192 Maintenance Arrears Piecewise Judgment Interest (s.28AA), 100% Surcharge Cap & AIO Wage Priority', 185),
