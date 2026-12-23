@@ -63,12 +63,9 @@ private def parseIsoStrict (label s : String) : Except String YMD :=
   | some d => .ok d
   | none => .error s!"Invalid YYYY-MM-DD date for {label}: {s}"
 
-/-- Issue #112/#114 refusal for instruments executed before the 2025-02-26 schedule. -/
-private def stampPre2025Refusal (d : YMD) : String :=
-  jObj [
-    ("ok", jBool false),
-    ("error", jStr s!"hk_stamp_duty_eval covers instruments executed on or after 2025-02-26; execution_date {d.toISO} is earlier. Pre-2025-02-26 schedules (including the 22 Feb 2023 11:00 a.m. Scale 2 change, the Part 1 of Scale 1 / Scale 2 buyer-eligibility split and the pre-2023-11-17 stock duty rate) are not modelled. Use instrument_type='scale1_part2' for the historical Part 2 of Scale 1 schedule.")
-  ]
+/-- Issue #112/#114 refusal message for instruments executed before the 2025-02-26 schedule. -/
+private def stampPre2025RefusalMsg (d : YMD) : String :=
+  s!"hk_stamp_duty_eval covers instruments executed on or after 2025-02-26; execution_date {d.toISO} is earlier. Pre-2025-02-26 schedules (including the 22 Feb 2023 11:00 a.m. Scale 2 change, the Part 1 of Scale 1 / Scale 2 buyer-eligibility split and the pre-2023-11-17 stock duty rate) are not modelled. Use instrument_type='scale1_part2' for the historical Part 2 of Scale 1 schedule."
 
 private def evalStampCli (kind : String) (centsStr dateStr extraStr : String) : Except String String := do
   let cents ← parseNatStrict "cents" centsStr
@@ -79,7 +76,7 @@ private def evalStampCli (kind : String) (centsStr dateStr extraStr : String) : 
   else if (kind == "residential" || kind == "non_residential") && decide (d.toKey < cap117Budget2025Cutoff.toKey) then
     -- Issue #112/#114: fail closed before the 2025-02-26 schedule (historical `scale1_part2` stays available).
     -- Stock and lease refuse through the verified `evalStockTransferOn?` / `evalLeaseDutyOn?` below.
-    .ok (stampPre2025Refusal d)
+    .error (stampPre2025RefusalMsg d)
   else
   let isPost2026 := YMD.le cap117Budget2026Cutoff d
   if kind == "residential" then
@@ -147,7 +144,7 @@ private def evalStampCli (kind : String) (centsStr dateStr extraStr : String) : 
     ])
   else if kind == "stock" then
     match evalStockTransferOn? d cents extraNat with
-    | none => .ok (stampPre2025Refusal d)
+    | none => .error (stampPre2025RefusalMsg d)
     | some br =>
       .ok (jObj [
         ("ok", jBool true),
@@ -171,7 +168,7 @@ private def evalStampCli (kind : String) (centsStr dateStr extraStr : String) : 
       ])
   else
     match evalLeaseDutyOn? d (leaseBandOfCode extraNat) cents with
-    | none => .ok (stampPre2025Refusal d)
+    | none => .error (stampPre2025RefusalMsg d)
     | some duty =>
       .ok (jObj [
         ("ok", jBool true),

@@ -137,7 +137,15 @@ def test_cap117_pre_2025_cutoff_python_vs_lean_parity() -> None:
         for date in ("2022-06-01", "2024-06-01", "2025-02-25"):
             with pytest.raises(ValueError, match="on or after 2025-02-26"):
                 engine.eval_stamp(kind, 350_000_000, date, 2)
-            ln_res = invoke_lean(["stamp", kind, "350000000", date, "2"])
+            proc = subprocess.run(
+                [str(resolve_binary()), "stamp", kind, "350000000", date, "2"],
+                check=False,
+                text=True,
+                capture_output=True,
+                timeout=10,
+            )
+            assert proc.returncode == 1, f"Expected exit code 1 for {kind}@{date}, got {proc.returncode}: {proc.stdout}"
+            ln_res = json.loads(proc.stdout)
             assert ln_res["ok"] is False, f"Lean accepted {kind}@{date}"
             assert "on or after 2025-02-26" in ln_res["error"]
 
@@ -191,7 +199,15 @@ def test_cap117_stock_and_lease_full_receipt_python_vs_lean_parity() -> None:
         for date in ("1999-12-31", "2023-11-16", "2025-02-25"):
             with pytest.raises(ValueError) as exc_info:
                 engine.eval_stamp(kind, 123_456_789, date, 2)
-            ln_res = invoke_lean(["stamp", kind, "123456789", date, "2"])
+            proc = subprocess.run(
+                [str(resolve_binary()), "stamp", kind, "123456789", date, "2"],
+                check=False,
+                text=True,
+                capture_output=True,
+                timeout=10,
+            )
+            assert proc.returncode == 1, f"Expected exit code 1 for {kind}@{date}, got {proc.returncode}: {proc.stdout}"
+            ln_res = json.loads(proc.stdout)
             assert ln_res == {"ok": False, "error": str(exc_info.value)}, f"Refusal mismatch on {kind}@{date}"
 
 
