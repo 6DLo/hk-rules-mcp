@@ -1,0 +1,389 @@
+{
+  "vectors": [
+    {
+      "id": "employment_forum_synth_01_at_the_mecab_limits",
+      "source_type": "clean_room_synthetic",
+      "summary": "Ten claimants with exactly HK$15,000 each, filed on the last day of the 12 months: the Board.",
+      "tool": "hk_employment_tribunal_eval",
+      "input": {
+        "claim_type": "contract_or_ordinance",
+        "filing_date": "2026-12-01",
+        "claimant_amounts_cents": [
+          1500000,
+          1500000,
+          1500000,
+          1500000,
+          1500000,
+          1500000,
+          1500000,
+          1500000,
+          1500000,
+          1500000
+        ],
+        "right_of_action_from": "2025-12-01"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "forum": "mecab",
+        "total_claimed_cents": 15000000,
+        "lawyers_may_appear": false,
+        "mecab": {
+          "max_claimants": 10,
+          "max_cents_per_claimant": 1500000,
+          "outside_because": [],
+          "last_filing_day_for_earliest_part": "2026-12-01",
+          "last_filing_day_for_latest_part": "2026-12-01",
+          "time_status": "in_time"
+        }
+      }
+    },
+    {
+      "id": "employment_forum_synth_02_one_cent_over",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$15,000.01 that fell due three years ago: the Labour Tribunal, with 6 years to file and a HK$50 fee.",
+      "tool": "hk_employment_tribunal_eval",
+      "input": {
+        "claim_type": "contract_or_ordinance",
+        "filing_date": "2026-12-01",
+        "claimant_amounts_cents": [
+          1500001
+        ],
+        "right_of_action_from": "2023-12-01"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "forum": "labour_tribunal",
+        "filing_fee_cents": 5000,
+        "lawyers_may_appear": false,
+        "mecab": {
+          "max_claimants": 10,
+          "max_cents_per_claimant": 1500000,
+          "outside_because": [
+            "over_amount_limit",
+            "over_12_months"
+          ],
+          "possible_with": [
+            "abandon_excess",
+            "memorandum_filed"
+          ],
+          "last_filing_day_for_earliest_part": "2024-12-01",
+          "last_filing_day_for_latest_part": "2024-12-01",
+          "time_status": "out_of_time"
+        }
+      }
+    },
+    {
+      "id": "employment_forum_synth_03_eleven_claimants",
+      "source_type": "clean_room_synthetic",
+      "summary": "Eleven claimants with HK$100 each: the Labour Tribunal, although the amounts are small.",
+      "tool": "hk_employment_tribunal_eval",
+      "input": {
+        "claim_type": "contract_or_ordinance",
+        "filing_date": "2026-12-01",
+        "claimant_amounts_cents": [
+          10000,
+          10000,
+          10000,
+          10000,
+          10000,
+          10000,
+          10000,
+          10000,
+          10000,
+          10000,
+          10000
+        ],
+        "right_of_action_from": "2026-10-01"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "forum": "labour_tribunal",
+        "filing_fee_cents": 2000,
+        "total_claimed_cents": 110000,
+        "mecab": {
+          "max_claimants": 10,
+          "max_cents_per_claimant": 1500000,
+          "outside_because": [
+            "over_claimant_limit"
+          ],
+          "last_filing_day_for_earliest_part": "2027-10-01",
+          "last_filing_day_for_latest_part": "2027-10-01",
+          "time_status": "in_time"
+        }
+      }
+    },
+    {
+      "id": "employment_forum_synth_04_small_but_late",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$15,000 that fell due 13 months ago, with no agreement: the Labour Tribunal under official guidance, but the text is unclear.",
+      "tool": "hk_employment_tribunal_eval",
+      "input": {
+        "claim_type": "contract_or_ordinance",
+        "filing_date": "2026-12-01",
+        "claimant_amounts_cents": [
+          1500000
+        ],
+        "right_of_action_from": "2025-11-01"
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "forum": "labour_tribunal",
+        "filing_fee_cents": 5000,
+        "mecab": {
+          "max_claimants": 10,
+          "max_cents_per_claimant": 1500000,
+          "outside_because": [
+            "over_12_months"
+          ],
+          "possible_with": [
+            "memorandum_filed"
+          ],
+          "last_filing_day_for_earliest_part": "2026-11-01",
+          "last_filing_day_for_latest_part": "2026-11-01",
+          "time_status": "out_of_time"
+        }
+      }
+    },
+    {
+      "id": "employment_forum_synth_05_small_and_late_by_agreement",
+      "source_type": "clean_room_synthetic",
+      "summary": "The same claim with a signed and filed memorandum: the Board.",
+      "tool": "hk_employment_tribunal_eval",
+      "input": {
+        "claim_type": "contract_or_ordinance",
+        "filing_date": "2026-12-01",
+        "claimant_amounts_cents": [
+          1500000
+        ],
+        "right_of_action_from": "2025-11-01",
+        "memorandum_filed": true
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "forum": "mecab",
+        "mecab": {
+          "max_claimants": 10,
+          "max_cents_per_claimant": 1500000,
+          "outside_because": [],
+          "last_filing_day_for_earliest_part": "2026-11-01",
+          "last_filing_day_for_latest_part": "2026-11-01",
+          "time_status": "out_of_time"
+        }
+      }
+    },
+    {
+      "id": "employment_forum_synth_06_excess_given_up",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$20,000, giving up HK$5,000 for good: the Board.",
+      "tool": "hk_employment_tribunal_eval",
+      "input": {
+        "claim_type": "contract_or_ordinance",
+        "filing_date": "2026-12-01",
+        "claimant_amounts_cents": [
+          2000000
+        ],
+        "right_of_action_from": "2026-06-30",
+        "abandon_excess": true
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "forum": "mecab",
+        "mecab": {
+          "max_claimants": 10,
+          "max_cents_per_claimant": 1500000,
+          "outside_because": [],
+          "abandoned_cents": 500000,
+          "most_recoverable_cents": 1500000,
+          "last_filing_day_for_earliest_part": "2027-06-30",
+          "last_filing_day_for_latest_part": "2027-06-30",
+          "time_status": "in_time"
+        }
+      }
+    },
+    {
+      "id": "employment_forum_synth_07_arose_before_17_sep_2021",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$10,000 that fell due on 16 September 2021: the older HK$8,000 limit applies, so the Labour Tribunal.",
+      "tool": "hk_employment_tribunal_eval",
+      "input": {
+        "claim_type": "contract_or_ordinance",
+        "filing_date": "2026-12-01",
+        "claimant_amounts_cents": [
+          1000000
+        ],
+        "right_of_action_from": "2021-09-16"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "forum": "labour_tribunal",
+        "filing_fee_cents": 4000,
+        "mecab": {
+          "max_claimants": 10,
+          "max_cents_per_claimant": 800000,
+          "outside_because": [
+            "over_amount_limit",
+            "over_12_months"
+          ],
+          "possible_with": [
+            "abandon_excess",
+            "memorandum_filed"
+          ],
+          "last_filing_day_for_earliest_part": "2022-09-16",
+          "last_filing_day_for_latest_part": "2022-09-16",
+          "time_status": "out_of_time"
+        }
+      }
+    },
+    {
+      "id": "employment_forum_synth_08_unreasonable_dismissal_small",
+      "source_type": "clean_room_synthetic",
+      "summary": "Remedies for unreasonable dismissal worth HK$5,000: only the Labour Tribunal, whatever the amount.",
+      "tool": "hk_employment_tribunal_eval",
+      "input": {
+        "claim_type": "part_via",
+        "relevant_date": "2026-01-15",
+        "filing_date": "2026-10-14",
+        "claimant_amounts_cents": [
+          500000
+        ]
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "forum": "labour_tribunal",
+        "filing_fee_cents": 3000,
+        "remedies_condition": {
+          "section": "Cap. 57 s. 32I",
+          "met": true,
+          "last_day_for_written_notice": "2026-04-14",
+          "met_by_written_notice": false,
+          "last_day_for_filing": "2026-10-14",
+          "met_by_filing": true,
+          "note": "Notice or filing in time is enough. If neither is, there is no right to these remedies, even with a memorandum."
+        }
+      }
+    },
+    {
+      "id": "employment_forum_synth_09_unreasonable_dismissal_notice_only",
+      "source_type": "clean_room_synthetic",
+      "summary": "Filed one day after the 9 months in s. 32I(b), but within s. 32J(2), and notice was given in time.",
+      "tool": "hk_employment_tribunal_eval",
+      "input": {
+        "claim_type": "part_via",
+        "relevant_date": "2026-01-15",
+        "filing_date": "2026-10-15",
+        "written_notice_date": "2026-04-14"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "forum": "labour_tribunal",
+        "remedies_condition": {
+          "section": "Cap. 57 s. 32I",
+          "met": true,
+          "last_day_for_written_notice": "2026-04-14",
+          "met_by_written_notice": true,
+          "last_day_for_filing": "2026-10-14",
+          "met_by_filing": false,
+          "note": "Notice or filing in time is enough. If neither is, there is no right to these remedies, even with a memorandum."
+        }
+      }
+    },
+    {
+      "id": "employment_forum_synth_10_unreasonable_dismissal_too_late",
+      "source_type": "clean_room_synthetic",
+      "summary": "Filed after 11 months without a memorandum: no tribunal or court can hear it.",
+      "tool": "hk_employment_tribunal_eval",
+      "input": {
+        "claim_type": "part_via",
+        "relevant_date": "2026-01-15",
+        "filing_date": "2026-12-15",
+        "written_notice_date": "2026-04-14"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "forum": "none"
+      }
+    },
+    {
+      "id": "employment_forum_synth_11_severance_payment_notice",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$90,000 severance payment, claimed from the employer in writing within 3 months: the Labour Tribunal.",
+      "tool": "hk_employment_tribunal_eval",
+      "input": {
+        "claim_type": "severance_payment",
+        "filing_date": "2026-12-01",
+        "claimant_amounts_cents": [
+          9000000
+        ],
+        "right_of_action_from": "2026-06-28",
+        "relevant_date": "2026-03-31",
+        "written_notice_date": "2026-04-28"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "forum": "labour_tribunal",
+        "filing_fee_cents": 5000,
+        "severance_payment_condition": {
+          "section": "Cap. 57 s. 31N",
+          "met": true,
+          "last_day_for_written_notice": "2026-06-30",
+          "met_by_written_notice": true,
+          "last_day_for_filing": "2026-06-30",
+          "met_by_filing": false,
+          "note": "If this is not met, there is no right to a severance payment unless it was agreed and paid in that time."
+        }
+      }
+    },
+    {
+      "id": "employment_forum_synth_12_tort",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$3,000,000 for negligence at work: the District Court, not the Labour Tribunal.",
+      "tool": "hk_employment_tribunal_eval",
+      "input": {
+        "claim_type": "tort",
+        "filing_date": "2026-12-01",
+        "claimant_amounts_cents": [
+          300000000
+        ]
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "forum": "district_court",
+        "section": "Cap. 336 s. 32"
+      }
+    },
+    {
+      "id": "employment_forum_synth_13_work_injury",
+      "source_type": "clean_room_synthetic",
+      "summary": "Employees' compensation: the District Court, whatever the amount.",
+      "tool": "hk_employment_tribunal_eval",
+      "input": {
+        "claim_type": "employees_compensation",
+        "filing_date": "2026-12-01"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "forum": "district_court",
+        "section": "Cap. 282 s. 18A"
+      }
+    },
+    {
+      "id": "employment_forum_synth_14_proved_in_winding_up",
+      "source_type": "clean_room_synthetic",
+      "summary": "Unpaid wages already submitted to proof in a winding up: neither the Board nor the Labour Tribunal.",
+      "tool": "hk_employment_tribunal_eval",
+      "input": {
+        "claim_type": "contract_or_ordinance",
+        "filing_date": "2026-12-01",
+        "claimant_amounts_cents": [
+          1500000
+        ],
+        "right_of_action_from": "2026-10-01",
+        "submitted_to_proof": true
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "forum": "insolvency_proof"
+      }
+    }
+  ]
+}
