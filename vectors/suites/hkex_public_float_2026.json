@@ -1,0 +1,368 @@
+{
+  "vectors": [
+    {
+      "id": "hkex_pf_2026_synth_01_standard_25pct_compliant",
+      "source_type": "clean_room_synthetic",
+      "summary": "Standard Main Board issuer meeting exact 25.00% initial prescribed threshold (100M issued, 0 treasury, 25M public).",
+      "tool": "hk_hkex_public_float_eval",
+      "input": {
+        "evaluation_date": "2026-01-01",
+        "board": "main_board",
+        "issuer_category": "standard",
+        "issued_shares": 100000000,
+        "treasury_shares": 0,
+        "public_shares": 25000000,
+        "public_float_market_value_cents": 50000000000,
+        "prescribed_bps": 2500,
+        "trading_days_since_listing": 200
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "hkex.ongoing_public_float_2026",
+        "verification_tier": "tier3_lean4_proved",
+        "denominator_excl_treasury": 100000000,
+        "public_float_bps_floor": 2500,
+        "exact_ratio_bps": true,
+        "meets_initial_prescribed": true,
+        "meets_alt_threshold": false,
+        "compliance_path": "initial_prescribed",
+        "status": "compliant",
+        "is_compliant": true,
+        "significant_shortfall": false,
+        "announcement_within_1_business_day": false,
+        "monthly_return_required": false,
+        "automatic_trading_suspension": false,
+        "special_stock_marker": false,
+        "delisting_cure_months": 0
+      }
+    },
+    {
+      "id": "hkex_pf_2026_synth_02_treasury_exclusion_saves_25pct",
+      "source_type": "clean_room_synthetic",
+      "summary": "Treasury shares excluded from denominator: 20M public of 100M issued with 20M treasury equals exact 25.00% (compliant).",
+      "tool": "hk_hkex_public_float_eval",
+      "input": {
+        "evaluation_date": "2026-03-15",
+        "board": "main_board",
+        "issuer_category": "standard",
+        "issued_shares": 100000000,
+        "treasury_shares": 20000000,
+        "public_shares": 20000000,
+        "public_float_market_value_cents": 40000000000
+      },
+      "expect": {
+        "ok": true,
+        "denominator_excl_treasury": 80000000,
+        "public_float_bps_floor": 2500,
+        "exact_ratio_bps": true,
+        "meets_initial_prescribed": true,
+        "meets_alt_threshold": false,
+        "compliance_path": "initial_prescribed",
+        "status": "compliant",
+        "is_compliant": true,
+        "delisting_cure_months": 0
+      }
+    },
+    {
+      "id": "hkex_pf_2026_synth_03_standard_alt_1b_10pct_compliant",
+      "source_type": "clean_room_synthetic",
+      "summary": "Standard Main Board issuer (>=125 trading days) complies via Alternative Threshold: exact HK$1B market value AND exact 10.00% public share ratio.",
+      "tool": "hk_hkex_public_float_eval",
+      "input": {
+        "evaluation_date": "2026-04-01",
+        "board": "main_board",
+        "issuer_category": "standard",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "public_shares": 100000000,
+        "public_float_market_value_cents": 100000000000,
+        "prescribed_bps": 2500,
+        "trading_days_since_listing": 130
+      },
+      "expect": {
+        "ok": true,
+        "denominator_excl_treasury": 1000000000,
+        "public_float_bps_floor": 1000,
+        "meets_initial_prescribed": false,
+        "meets_alt_threshold": true,
+        "compliance_path": "alternative_threshold",
+        "status": "compliant",
+        "is_compliant": true,
+        "significant_shortfall": false,
+        "automatic_trading_suspension": false,
+        "special_stock_marker": false,
+        "delisting_cure_months": 0
+      }
+    },
+    {
+      "id": "hkex_pf_2026_synth_04_standard_1b_6pct_fails_conjunctive",
+      "source_type": "clean_room_synthetic",
+      "summary": "Standard issuer at HK$1B MV and 6% public ratio fails conjunctive Alternative Threshold; safe harbour (>=125d, >=HK$500M, >=5%) prevents significant shortfall.",
+      "tool": "hk_hkex_public_float_eval",
+      "input": {
+        "evaluation_date": "2026-05-01",
+        "board": "main_board",
+        "issuer_category": "standard",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "public_shares": 60000000,
+        "public_float_market_value_cents": 100000000000,
+        "prescribed_bps": 2500,
+        "trading_days_since_listing": 200
+      },
+      "expect": {
+        "ok": true,
+        "public_float_bps_floor": 600,
+        "meets_initial_prescribed": false,
+        "meets_alt_threshold": false,
+        "compliance_path": "none",
+        "status": "ordinary_shortfall",
+        "is_compliant": false,
+        "significant_shortfall_raw_trigger": true,
+        "safe_harbour_applied": true,
+        "significant_shortfall": false,
+        "announcement_within_1_business_day": true,
+        "monthly_return_required": true,
+        "automatic_trading_suspension": false,
+        "special_stock_marker": false,
+        "delisting_cure_months": 0
+      }
+    },
+    {
+      "id": "hkex_pf_2026_synth_05_ah_1b_6pct_disjunctive_compliant",
+      "source_type": "clean_room_synthetic",
+      "summary": "A+H issuer (>=125 trading days) at HK$1B H-share MV and 6% of H+A class complies under disjunctive MB 19A.28B threshold (both limbs met).",
+      "tool": "hk_hkex_public_float_eval",
+      "input": {
+        "evaluation_date": "2026-05-01",
+        "board": "main_board",
+        "issuer_category": "ah_prc",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "public_shares": 60000000,
+        "public_float_market_value_cents": 100000000000,
+        "trading_days_since_listing": 130
+      },
+      "expect": {
+        "ok": true,
+        "public_float_bps_floor": 600,
+        "meets_ah_market_value": true,
+        "meets_ah_class_ratio": true,
+        "compliance_path": "ah_both",
+        "status": "compliant",
+        "is_compliant": true,
+        "significant_shortfall": false,
+        "announcement_within_1_business_day": false,
+        "monthly_return_required": false,
+        "delisting_cure_months": 0
+      }
+    },
+    {
+      "id": "hkex_pf_2026_synth_06_ah_4pct_mv_700m_ordinary_shortfall",
+      "source_type": "clean_room_synthetic",
+      "summary": "A+H issuer at 4% of H+A class and HK$700M H-share MV breaches ongoing requirement (<HK$1B and <5%) but stays ordinary shortfall (>=HK$500M).",
+      "tool": "hk_hkex_public_float_eval",
+      "input": {
+        "evaluation_date": "2026-06-01",
+        "board": "main_board",
+        "issuer_category": "ah_prc",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "public_shares": 40000000,
+        "public_float_market_value_cents": 70000000000
+      },
+      "expect": {
+        "ok": true,
+        "public_float_bps_floor": 400,
+        "meets_ah_market_value": false,
+        "meets_ah_class_ratio": false,
+        "compliance_path": "none",
+        "status": "ordinary_shortfall",
+        "is_compliant": false,
+        "significant_shortfall_raw_trigger": false,
+        "significant_shortfall": false,
+        "announcement_within_1_business_day": true,
+        "monthly_return_required": true,
+        "automatic_trading_suspension": false,
+        "special_stock_marker": false,
+        "delisting_cure_months": 0
+      }
+    },
+    {
+      "id": "hkex_pf_2026_synth_07_ah_4pct_mv_499m_sig_shortfall_mb_18m",
+      "source_type": "clean_room_synthetic",
+      "summary": "A+H Main Board issuer below both HK$500M (by 1 cent) and 5% triggers significant shortfall with -PF marker, 18-month cure clock and no automatic suspension.",
+      "tool": "hk_hkex_public_float_eval",
+      "input": {
+        "evaluation_date": "2026-06-15",
+        "board": "main_board",
+        "issuer_category": "ah_prc",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "public_shares": 40000000,
+        "public_float_market_value_cents": 49999999999
+      },
+      "expect": {
+        "ok": true,
+        "public_float_bps_floor": 400,
+        "status": "significant_shortfall",
+        "is_compliant": false,
+        "significant_shortfall_raw_trigger": true,
+        "safe_harbour_applied": false,
+        "significant_shortfall": true,
+        "announcement_within_1_business_day": true,
+        "monthly_return_required": true,
+        "automatic_trading_suspension": false,
+        "special_stock_marker": true,
+        "delisting_cure_months": 18
+      }
+    },
+    {
+      "id": "hkex_pf_2026_synth_08_new_listing_124d_no_safe_harbour",
+      "source_type": "clean_room_synthetic",
+      "summary": "Newly listed standard issuer at 124 trading days (< 125) with 6% float and HK$600M MV cannot invoke safe harbour and hits significant shortfall with -PF marker.",
+      "tool": "hk_hkex_public_float_eval",
+      "input": {
+        "evaluation_date": "2026-07-01",
+        "board": "main_board",
+        "issuer_category": "standard",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "public_shares": 60000000,
+        "public_float_market_value_cents": 60000000000,
+        "prescribed_bps": 2500,
+        "trading_days_since_listing": 124
+      },
+      "expect": {
+        "ok": true,
+        "status": "significant_shortfall",
+        "is_compliant": false,
+        "significant_shortfall_raw_trigger": true,
+        "safe_harbour_applied": false,
+        "significant_shortfall": true,
+        "automatic_trading_suspension": false,
+        "special_stock_marker": true,
+        "delisting_cure_months": 18
+      }
+    },
+    {
+      "id": "hkex_pf_2026_synth_09_gem_bespoke_1501bps_half_exact_750_5bps",
+      "source_type": "clean_room_synthetic",
+      "summary": "Standard GEM issuer with bespoke 15.01% (1501 bps) threshold: 15,009/200,000 = 7.5045% < 7.505% triggers exact half-threshold significant shortfall with -PF marker and 12-month GEM cure clock.",
+      "tool": "hk_hkex_public_float_eval",
+      "input": {
+        "evaluation_date": "2026-08-01",
+        "board": "gem",
+        "issuer_category": "standard",
+        "issued_shares": 200000,
+        "treasury_shares": 0,
+        "public_shares": 15009,
+        "public_float_market_value_cents": 10000000000,
+        "prescribed_bps": 1501,
+        "trading_days_since_listing": 300
+      },
+      "expect": {
+        "ok": true,
+        "public_float_bps_floor": 750,
+        "exact_ratio_bps": false,
+        "status": "significant_shortfall",
+        "is_compliant": false,
+        "significant_shortfall_raw_trigger": true,
+        "safe_harbour_applied": false,
+        "significant_shortfall": true,
+        "automatic_trading_suspension": false,
+        "special_stock_marker": true,
+        "delisting_cure_months": 12
+      }
+    },
+    {
+      "id": "hkex_pf_2026_synth_10_takeovers_undertaking_ordinary_shortfall",
+      "source_type": "clean_room_synthetic",
+      "summary": "Standard Main Board issuer at 20% with Takeovers Code offeror restoration undertaking enters ordinary shortfall with 1-business-day announcement and monthly return.",
+      "tool": "hk_hkex_public_float_eval",
+      "input": {
+        "evaluation_date": "2026-09-01",
+        "board": "main_board",
+        "issuer_category": "standard",
+        "issued_shares": 100000000,
+        "treasury_shares": 0,
+        "public_shares": 20000000,
+        "public_float_market_value_cents": 40000000000,
+        "prescribed_bps": 2500,
+        "takeovers_offeror_undertaking": true
+      },
+      "expect": {
+        "ok": true,
+        "public_float_bps_floor": 2000,
+        "status": "ordinary_shortfall",
+        "is_compliant": false,
+        "significant_shortfall": false,
+        "announcement_within_1_business_day": true,
+        "monthly_return_required": true,
+        "automatic_trading_suspension": false,
+        "special_stock_marker": false,
+        "delisting_cure_months": 0,
+        "takeovers_offeror_undertaking": true
+      }
+    },
+    {
+      "id": "hkex_pf_2026_synth_11_standard_alt_124d_blocked",
+      "source_type": "clean_room_synthetic",
+      "summary": "Standard Main Board issuer with HK$1B MV and 10% public shares but only 124 trading days (< 125) cannot use the Alternative Threshold (MB 13.32B) or the HK$500M + 5% safe harbour and hits significant shortfall with -PF marker.",
+      "tool": "hk_hkex_public_float_eval",
+      "input": {
+        "evaluation_date": "2026-10-01",
+        "board": "main_board",
+        "issuer_category": "standard",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "public_shares": 100000000,
+        "public_float_market_value_cents": 100000000000,
+        "prescribed_bps": 2500,
+        "trading_days_since_listing": 124
+      },
+      "expect": {
+        "ok": true,
+        "meets_initial_prescribed": false,
+        "meets_alt_threshold": false,
+        "compliance_path": "none",
+        "status": "significant_shortfall",
+        "is_compliant": false,
+        "significant_shortfall_raw_trigger": true,
+        "safe_harbour_applied": false,
+        "significant_shortfall": true,
+        "automatic_trading_suspension": false,
+        "special_stock_marker": true,
+        "delisting_cure_months": 18
+      }
+    },
+    {
+      "id": "hkex_pf_2026_synth_12_ah_mv_124d_blocked",
+      "source_type": "clean_room_synthetic",
+      "summary": "A+H Main Board issuer with HK$1B MV and 4% H+A shares but only 124 trading days (< 125) cannot use the HK$1B VWAP limb (MB 19A.28B) and enters ordinary shortfall (MV >= HK$500M).",
+      "tool": "hk_hkex_public_float_eval",
+      "input": {
+        "evaluation_date": "2026-10-15",
+        "board": "main_board",
+        "issuer_category": "ah_prc",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "public_shares": 40000000,
+        "public_float_market_value_cents": 100000000000,
+        "trading_days_since_listing": 124
+      },
+      "expect": {
+        "ok": true,
+        "meets_ah_market_value": false,
+        "meets_ah_class_ratio": false,
+        "compliance_path": "none",
+        "status": "ordinary_shortfall",
+        "is_compliant": false,
+        "significant_shortfall": false,
+        "automatic_trading_suspension": false,
+        "special_stock_marker": false,
+        "delisting_cure_months": 0
+      }
+    }
+  ]
+}

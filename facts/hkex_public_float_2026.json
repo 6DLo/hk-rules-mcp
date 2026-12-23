@@ -1,0 +1,36 @@
+{
+  "module": "hkex_public_float_2026",
+  "rule_ref": "HKEX MB LR 8.08(1), 13.32B-13.32G, 19A.28B-19A.28G; GEM LR 11.23, 17.37B-17.37G, 25.21B-25.21G",
+  "effective_date": "2026-01-01",
+  "bps_scale": 10000,
+  "standard_issuer": {
+    "default_prescribed_bps": 2500,
+    "min_bespoke_prescribed_bps": 1500,
+    "max_bespoke_prescribed_bps": 2500,
+    "alt_min_trading_days": 125,
+    "alt_min_market_value_cents": 100000000000,
+    "alt_min_share_bps": 1000,
+    "sig_shortfall_default_lt_bps": 1500,
+    "sig_shortfall_bespoke_fraction_denom": 2,
+    "sig_shortfall_safe_harbour_min_trading_days": 125,
+    "sig_shortfall_safe_harbour_min_mv_cents": 50000000000,
+    "sig_shortfall_safe_harbour_min_bps": 500
+  },
+  "ah_prc_issuer": {
+    "alt_min_trading_days": 125,
+    "alt_min_market_value_cents": 100000000000,
+    "min_class_share_bps": 500,
+    "sig_shortfall_mv_lt_cents": 50000000000,
+    "sig_shortfall_class_bps_lt": 500
+  },
+  "remediation": {
+    "announcement_business_days": 1,
+    "monthly_return_required": true,
+    "automatic_trading_suspension": false,
+    "special_stock_marker_on_ordinary_shortfall": false,
+    "special_stock_marker_on_significant_shortfall": true,
+    "special_stock_marker_suffix": "-PF",
+    "delisting_cure_months_main_board": 18,
+    "delisting_cure_months_gem": 12
+  }
+}

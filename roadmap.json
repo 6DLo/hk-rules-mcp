@@ -1934,31 +1934,27 @@
       "pillar": "securities",
       "cap": "HKEX MB Rules 8.08 & 13.32B–13.32G / GEM 17.37B–17.37G",
       "effective": "2026-01-01",
-      "status": "unclaimed",
-      "tier": "Tier 2 · Boundary Swept",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "HKEX 1 Jan 2026 Ongoing Public Float Gates (HK$1B + 10% Alternative Threshold, A+H 5% Limb & 18m/12m Cure Clocks)",
       "title_zh": "港交所 2026 年 1 月持續公眾持股量新制（HK$10 億加 10% 替代門檻、A+H 股 5% 規則及 18／12 個月補救期）",
       "summary_en": "Evaluates 1 Jan 2026 ex-treasury public float across 25% / initial prescribed thresholds, HK$1B + 10% Alternative Threshold, A+H HK$1B or 5% rules, >=125-trading-day HK$500M + 5% shortfall cliffs, and 18m MB / 12m GEM cure clocks.",
       "summary_zh": "扣除庫存股份評估 2026-01-01 持續公眾持股量：25% 初始門檻、市值 HK$10 億加 10% 替代門檻、A+H 股 HK$10 億或 5% 門檻、嚴重不足界線（含上市滿 125 交易日 HK$5 億加 5% 條款）及主板 18 個月／GEM 12 個月除牌補救期。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
-        "lean4": "open"
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs assume automatic trading suspension on public-float breaches, swap standard conjunctive (HK$1B AND 10%) with A+H disjunctive (HK$1B OR 5%) limbs, or apply the HK$500M + 5% safe harbour before 125 trading days.",
       "trap_zh": "大模型常誤以為公眾持股量不足仍會自動停牌、混淆一般發行人「10 億及 10%」與 A+H 股「10 億或 5%」條件，或在上市未滿 125 個交易日時誤套用 5 億加 5% 豁免。",
       "source_hint": "https://www.hkex.com.hk/-/media/HKEX-Market/News/Market-Consultations/2016-Present/August-2025-Ongoing-Public-Float/Conclusions-Dec-2025/cp202508cc.pdf",
       "candidate_slugs": [
-        "hk_hkex_public_float_eval",
         "hk_listing_public_float_eval",
         "hk_public_float_shortfall_eval"
-      ]
+      ],
+      "mcp_tool": "hk_hkex_public_float_eval"
     },
     {
       "id": "hkpc_bud_grant_sunset_gates",

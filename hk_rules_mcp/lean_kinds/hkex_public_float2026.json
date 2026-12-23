@@ -1,0 +1,10 @@
+{
+  "HKRules.Rules.HKEX.PublicFloat2026.hkex_ah_disjunctive_vs_standard_conjunctive": "general_property",
+  "HKRules.Rules.HKEX.PublicFloat2026.hkex_ah_ordinary_vs_significant_shortfall_partition": "general_property",
+  "HKRules.Rules.HKEX.PublicFloat2026.hkex_alt_threshold_precludes_significant_shortfall": "general_property",
+  "HKRules.Rules.HKEX.PublicFloat2026.hkex_bespoke_prescribed_half_threshold_exact": "general_property",
+  "HKRules.Rules.HKEX.PublicFloat2026.hkex_gem_cure_window_lt_main_board": "general_property",
+  "HKRules.Rules.HKEX.PublicFloat2026.hkex_no_auto_suspension_or_marker_2026": "general_property",
+  "HKRules.Rules.HKEX.PublicFloat2026.hkex_public_float_treasury_denominator_monotone": "general_property",
+  "HKRules.Rules.HKEX.PublicFloat2026.hkex_standard_safe_harbour_precludes_significant_shortfall": "general_property"
+}

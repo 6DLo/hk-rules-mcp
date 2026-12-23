@@ -113,7 +113,7 @@ def test_demand_index_pillar_isolation_and_top_n_boundaries() -> None:
             client.post(f"/v1/eval/{slug}", json={})
 
         sec_res = execute_tool("hk_rules_demand_index", {"pillar": "securities", "top_n": 25})
-        assert {r["chapter_id"] for r in sec_res["roadmap_demand_ranking"]} == {"hkex_public_float_2026"}
+        assert {r["chapter_id"] for r in sec_res["roadmap_demand_ranking"]} == set()
         assert all(r["observed_unfulfilled_calls"] == 0 for r in sec_res["roadmap_demand_ranking"])
 
         sec_live_res = execute_tool(
@@ -127,6 +127,8 @@ def test_demand_index_pillar_isolation_and_top_n_boundaries() -> None:
         assert sec_live_by_id["cap571d_pi_private_placement"]["status"] == "live"
         assert sec_live_by_id["sfc_takeovers_r26"]["status"] == "live"
         assert sec_live_by_id["cap571_part_xv_doi"]["status"] == "live"
+        assert sec_live_by_id["cap656_stablecoin_frs"]["status"] == "live"
+        assert sec_live_by_id["hkex_public_float_2026"]["status"] == "live"
         assert sec_res["live_window"]["unmapped_unknown_calls"] == 29
         assert sec_res["live_window"]["unmapped_unknown_slugs"] == []
 

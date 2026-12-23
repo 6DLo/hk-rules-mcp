@@ -956,6 +956,7 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         ("Cap. 330 Motor Vehicle First Registration Tax Brackets & 1 Apr 2026 Electric Private Car Concession Expiry", "hk_vehicle_frt_eval"),
         ("Stablecoins Ordinance (Cap. 656, 1 Aug 2025) HKMA FRS Capital (HK$25M), 100% Frozen-Inclusive Reserve & Retail Gates", "hk_stablecoin_frs_eval"),
         ("Cap. 652 Construction Industry Security of Payment Ordinance (28 Aug 2025 HK$5M/HK$500k Cascade, Void Pay-When-Paid & Adjudication Clocks)", "hk_cap652_cispo_eval"),
+        ("HKEX 1 Jan 2026 Ongoing Public Float Gates (HK$1B + 10% Alternative Threshold, A+H 5% Limb & 18m/12m Cure Clocks)", "hk_hkex_public_float_eval"),
     ):
         card = _extract_card_by_title(rendered_html, tier3_wave3_title)
         assert "Live · Tier 3" in card
@@ -1002,14 +1003,13 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert f">Issue #{expected_w6_num} ↗</a>" in w6_card
 
     for wave7_open_title, expected_w7_num in (
-        ('HKEX 1 Jan 2026 Ongoing Public Float Gates (HK$1B + 10% Alternative Threshold, A+H 5% Limb & 18m/12m Cure Clocks)', 201),
         ('HKPC BUD Fund (14 Mar 2025 1:3 Matching, 15 Jun 2026 HK$150k Easy BUD & 1 Jul 2026 EMF Merger) & TVP Sunset Gates', 204),
     ):
         w7_card = _extract_card_by_title(rendered_html, wave7_open_title)
         assert f"Open · #{expected_w7_num}" in w7_card
         assert f">Issue #{expected_w7_num} ↗</a>" in w7_card
 
-    for issue_num in (95, 98, 99, 100, 101, 103, 104, 148, 149, 150, 151, 152, 153, 186, 190, 200, 205):
+    for issue_num in (95, 98, 99, 100, 101, 103, 104, 148, 149, 150, 151, 152, 153, 186, 190, 200, 201, 205):
         assert f"Open · #{issue_num}" not in rendered_html
 
 

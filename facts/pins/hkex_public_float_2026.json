@@ -1,0 +1,9 @@
+{
+  "file": "facts/hkex_public_float_2026.json",
+  "upstream_url": "https://www.hkex.com.hk/-/media/HKEX-Market/News/Market-Consultations/2016-Present/August-2025-Ongoing-Public-Float/Conclusions-Dec-2025/cp202508cc.pdf",
+  "authority_class": "hk_regulator_nonstatutory",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-23",
+  "sha256": "3d0a44b9f625a715aa973af46c24d1275c093c8ab7df58d385fef136b25f2afc",
+  "bytes": 1318
+}
