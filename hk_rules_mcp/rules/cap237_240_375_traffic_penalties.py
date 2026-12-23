@@ -149,10 +149,6 @@ TOOLS = [{
     },
 }]
 
-_NOTE_TWO_YEARS = (
-    "Some offences are exactly 2 years apart, to the day. This counts them as within 2 years of each other. If they are not, the "
-    "result changes."
-)
 _NOTE_DEDUCTION = (
     "The result depends on the 3 points deducted after a driving improvement course. Cap. 375 deducts them from the total and "
     "does not say from which offence. This takes them off the period with the most points if an offence in it was committed on or "
@@ -177,6 +173,12 @@ def _date(value: Any, field: str, earliest: str) -> date:
     if value < earliest:
         raise ValueError(f"{field} must not be before {earliest}.")
     return day
+
+
+def _last_day_of_period(first: date, months: int) -> date:
+    """Last day of a period of months that counts `first` as its first day."""
+    end = _add_calendar_months_clamped(first, months)
+    return end - timedelta(days=1) if end.day == first.day else end
 
 
 def _last_day_to_pay(args: dict[str, Any], start: date, days: int) -> dict[str, Any]:
@@ -265,13 +267,16 @@ def _fixed_penalty(args: dict[str, Any], facts: dict[str, Any], notes: list[str]
     return out
 
 
-def _most_points(offences: list[tuple[date, int]], months: int, *, inclusive: bool, course: date | None = None,
+def _most_points(offences: list[tuple[date, int]], months: int, *, course: date | None = None,
                  deduction: int = 0) -> tuple[int, date, date]:
-    """Most points in one period, with its first and last offence. The earliest such period if there are several."""
+    """Most points in one period, with its first and last offence. The earliest such period if there are several.
+
+    A period starts on the day of an offence, so 2 years from 1 August 2020 end on 31 July 2022 (Transport Department).
+    """
     best: tuple[int, date, date] | None = None
     for first, _ in offences:
-        end = _add_calendar_months_clamped(first, months)
-        inside = [(day, points) for day, points in offences if first <= day and (day <= end if inclusive else day < end)]
+        end = _last_day_of_period(first, months)
+        inside = [(day, points) for day, points in offences if first <= day <= end]
         total = sum(points for _, points in inside)
         if course is not None and first <= course:
             total -= deduction
@@ -317,24 +322,20 @@ def _driving_points(args: dict[str, Any], facts: dict[str, Any], notes: list[str
 
     months, limit = facts["points_window_months"], facts["disqualification_points"]
     cut = facts["course_deduction_points"]
-    total, first, last = _most_points(counted, months, inclusive=True, course=course, deduction=cut)
+    total, first, last = _most_points(counted, months, course=course, deduction=cut)
     liable = total >= limit
-    if (_most_points(counted, months, inclusive=False, course=course, deduction=cut)[0] >= limit) != liable:
-        notes.append(_NOTE_TWO_YEARS)
-    if (_most_points(counted, months, inclusive=True)[0] >= limit) != liable:
+    if (_most_points(counted, months)[0] >= limit) != liable:
         notes.append(_NOTE_DEDUCTION)
 
-    def course_needed(offences: list[tuple[date, int]], *, inclusive: bool) -> bool:
-        return bool(offences) and _most_points(offences, months, inclusive=inclusive)[0] >= facts["compulsory_course_points"]
+    def course_needed(offences: list[tuple[date, int]]) -> bool:
+        return bool(offences) and _most_points(offences, months)[0] >= facts["compulsory_course_points"]
 
     countable = [(day, points) for day, points, ordered in rows if not ordered]
     last_course = max((day for day in (course, completed) if day is not None), default=None)
     # Points of an offence on the day the course was completed were not incurred before that day, so they count.
     later = [row for row in countable if last_course is None or row[0] >= last_course]
-    must_attend = course_needed(later, inclusive=True)
-    if course_needed(later, inclusive=False) != must_attend:
-        notes.append(_NOTE_TWO_YEARS)
-    if course_needed(countable, inclusive=True) != must_attend:
+    must_attend = course_needed(later)
+    if course_needed(countable) != must_attend:
         notes.append(_NOTE_COURSE)
     return {
         "rule_id": "cap375.driving_offence_points", "section": "Cap. 375 s. 8",
@@ -349,7 +350,8 @@ def _driving_points(args: dict[str, Any], facts: dict[str, Any], notes: list[str
         "compulsory_course": must_attend,
         "compulsory_course_note": "10 or more points within 2 years: a driving improvement course at the driver's own cost, within 3 "
                                   "months after the date of the notice (s. 8AA).",
-        "scope_note": "Counts by the date of each offence. The Commissioner also sends a warning notice at 8 to 14 points (s. 7). "
+        "scope_note": "Counts by the date of each offence. The 2 years include the day of the first one, so an offence on the same "
+                      "date 2 years later is outside them. The Commissioner also sends a warning notice at 8 to 14 points (s. 7). "
                       "Points under appeal have no effect until the appeal is decided (s. 5).",
     }
 
@@ -402,9 +404,7 @@ def _probationary_licence(args: dict[str, Any], facts: dict[str, Any], notes: li
     if "licence_issue_date" in args:
         start = _date(args["licence_issue_date"], "licence_issue_date", "2009-02-09")
         if "cancelled" not in result:
-            end = _add_calendar_months_clamped(start, months)
-            # The issue date is the first day of the period.
-            out["earliest_last_day"] = (end - timedelta(days=1) if end.day == start.day else end).isoformat()
+            out["earliest_last_day"] = _last_day_of_period(start, months).isoformat()
     return out
 
 

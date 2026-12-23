@@ -184,7 +184,7 @@
     {
       "id": "traffic_penalty_synth_10_spread_over_more_than_two_years",
       "source_type": "clean_room_synthetic",
-      "summary": "15 points in all, but never more than 10 within 2 years: no disqualification.",
+      "summary": "The third offence is exactly 2 years after the first, so never more than 10 points within 2 years: no disqualification.",
       "tool": "hk_traffic_penalty_eval",
       "input": {
         "mode": "driving_points",
@@ -198,7 +198,7 @@
             "points": 5
           },
           {
-            "date": "2026-06-02",
+            "date": "2026-06-01",
             "points": 5
           }
         ],

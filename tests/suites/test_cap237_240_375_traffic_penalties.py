@@ -157,23 +157,30 @@ def test_ten_points_need_a_course() -> None:
 
 
 def test_two_years() -> None:
-    for first, same_day in (("2023-03-10", "2025-03-10"), ("2024-02-29", "2026-02-28"), ("2022-02-28", "2024-02-28")):
-        anniversary = date.fromisoformat(same_day)
-        for shift, tier, total in ((-1, TIER2, 15), (0, TIER1, 15), (1, TIER2, 10)):
-            last = str(anniversary + timedelta(days=shift))
-            r = run(POINTS, tier, offences=offences((first, 10), (last, 5)))
-            assert (r["most_points_within_2_years"], r["liable_to_disqualification"]) == (total, total == 15)
-            if tier == TIER1:
-                assert "exactly 2 years apart" in r["verification_scope_note"]
-        # Exactly 2 years apart, but it makes no difference.
-        run(POINTS, offences=offences((first, 3), (same_day, 3)))
-        assert run(POINTS, TIER1, offences=offences((first, 5), (same_day, 5)))["compulsory_course"] is True
+    # The first day counts. After 29 February the 2 years end on 28 February, as there is no 29th.
+    for first, last_day in (("2020-08-01", "2022-07-31"), ("2023-03-10", "2025-03-09"), ("2024-02-29", "2026-02-28"),
+                            ("2022-02-28", "2024-02-27"), ("2022-03-01", "2024-02-29")):
+        for shift, inside in ((-1, True), (0, True), (1, False), (2, False)):
+            last = str(date.fromisoformat(last_day) + timedelta(days=shift))
+            r = run(POINTS, offences=offences((first, 10), (last, 5)))
+            assert (r["most_points_within_2_years"], r["liable_to_disqualification"]) == ((15, True) if inside else (10, False))
+            assert run(POINTS, offences=offences((first, 5), (last, 5)))["compulsory_course"] is inside
     # The period with the most points does not have to start with the first offence.
     r = run(POINTS, offences=offences(("2020-01-01", 5), ("2021-12-01", 5), ("2022-06-01", 5), ("2023-11-30", 5)))
     assert (r["most_points_within_2_years"], r["period_first_offence"], r["period_last_offence"]) == (15, "2021-12-01", "2023-11-30")
     # Two periods with the same points: the earlier one is shown.
     r = run(POINTS, offences=offences(("2020-01-01", 5), ("2023-01-01", 5)))
     assert (r["most_points_within_2_years"], r["period_first_offence"], r["period_last_offence"]) == (5, "2020-01-01", "2020-01-01")
+
+
+def test_transport_department_example() -> None:
+    """The worked example on the Transport Department's page on the points system, offence by offence."""
+    rows = offences(("2020-08-01", 5), ("2020-11-01", 3), ("2021-02-01", 5), ("2022-08-05", 5), ("2022-10-31", 5))
+    for count, course, total in ((1, None, 5), (2, None, 8), (3, None, 13), (3, "2021-05-01", 10), (4, "2021-05-01", 10),
+                                 (5, "2021-05-01", 15)):
+        r = execute_tool(TOOL, {**POINTS, "offences": rows[:count], **({"points_deducted_on": course} if course else {})})
+        assert (r["most_points_within_2_years"], r["liable_to_disqualification"]) == (total, total == 15)
+    assert (r["period_first_offence"], r["period_last_offence"]) == ("2020-11-01", "2022-10-31")
 
 
 def test_the_same_act_counts_once() -> None:
@@ -245,27 +252,22 @@ def test_court_ordered_course() -> None:
 
 
 def test_random_records() -> None:
-    def close(a: date, b: date, strict: bool) -> bool:
-        """a <= b, and no more than 2 years apart, comparing the calendar dates."""
-        gap = ((b.year - a.year) * 12 + b.month - a.month, b.day)
-        return gap < (24, a.day) if strict else gap <= (24, a.day)
+    def close(a: date, b: date) -> bool:
+        """a <= b, and less than 2 years apart, comparing the calendar dates."""
+        return ((b.year - a.year) * 12 + b.month - a.month, b.day) < (24, a.day)
 
     rng, seen = random.Random(183), Counter()
     for _ in range(3000):
         start = date(2019, 1, 1) + timedelta(days=rng.randint(0, 1500))
         rows = [(start + timedelta(days=rng.choice((0, 730, 731, rng.randint(0, 1400)))), rng.choice((3, 3, 5, 5, 10)))
                 for _ in range(rng.randint(1, 6))]
-        most = {}
-        for strict in (False, True):
-            # Every group of offences in which the first and last are close enough, by its last offence.
-            most[strict] = max(sum(p for d, p in rows if d <= end and close(d, end, strict)) for end, _ in rows)
-        r = execute_tool(TOOL, {**POINTS, "offences": offences(*((str(d), p) for d, p in rows))})
-        assert r["most_points_within_2_years"] == most[False], (rows, r)
-        assert (r["liable_to_disqualification"], r["compulsory_course"]) == (most[False] >= 15, most[False] >= 10)
-        unclear = any((most[False] >= n) != (most[True] >= n) for n in (10, 15))
-        assert r["verification_tier"] == (TIER1 if unclear else TIER2), (rows, r)
-        seen[r["liable_to_disqualification"], r["compulsory_course"], unclear] += 1
-    assert len(seen) == 5 and min(seen.values()) >= 5, seen  # Unclear only if some threshold is met on the wider reading.
+        # Every group of offences in which the first and last are close enough, by its last offence.
+        most = max(sum(p for d, p in rows if d <= end and close(d, end)) for end, _ in rows)
+        r = run(POINTS, offences=offences(*((str(d), p) for d, p in rows)))
+        assert r["most_points_within_2_years"] == most, (rows, r)
+        assert (r["liable_to_disqualification"], r["compulsory_course"]) == (most >= 15, most >= 10)
+        seen[r["liable_to_disqualification"], r["compulsory_course"]] += 1
+    assert len(seen) == 3 and min(seen.values()) >= 50, seen
 
     seen.clear()
     for _ in range(3000):
