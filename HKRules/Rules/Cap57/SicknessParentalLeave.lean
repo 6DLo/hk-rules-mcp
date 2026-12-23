@@ -32,11 +32,12 @@
   - Unified `hk_sickness_parental_leave_eval` receipt routing the leave type to the three verified
     evaluators, and the `sickness-parental-leave` CLI subcommand used by the
     Python-vs-Lean parity tests. The 40-week service flag is reported for every leave type but gates only
-    maternity and paternity leave pay, and the receipt depends on the service weeks only through it.
-  - With no actual date, the first day of leave stands in for it. If the regime could then be the wrong
-    one, the receipt steps down to `tier1_official_vectors`. It also does so if later paternity days may pass
-    the 40-week test, if an early confinement may explain a shortfall in service, or if paternity leave runs
-    past the period in s.15E(3).
+    maternity and paternity leave pay, and the calculated fields depend on the service weeks only through it.
+    The tier and note also look at whether 39 weeks are complete.
+  - With no actual date, the first day of leave stands in for it. The receipt then steps down to
+    `tier1_official_vectors` for all paternity leave, and for maternity leave if the regime could be the wrong
+    one. It also does so if later paternity days may pass the 40-week test, if an early confinement may explain
+    a shortfall in service, or if paternity leave runs past the period in s.15E(3).
 -/
 
 import HKRules.Kernel.Money
@@ -1819,8 +1820,9 @@ def validateLeaveInput (inp : LeaveInput) : Except String Unit := do
 def sicknessScheduleRegimeLabel : String := "cap57_part_v_sickness"
 
 /--
-  Verified receipt of `hk_sickness_parental_leave_eval`: every field of the Python receipt
-  (fields that do not apply to the leave type are `0` / `false`, as in the plugin).
+  The calculated fields of the `hk_sickness_parental_leave_eval` receipt (fields that do not apply to the leave
+  type are `0` / `false`, as in the plugin). The tier, theorem list and note come from `LeaveInput.stepDown`. The
+  CLI prints `null`, not `grossAccruedSicknessDays`, for a recorded balance without the months of service.
 -/
 structure LeaveReceipt where
   leaveType : LeaveType
@@ -1965,8 +1967,8 @@ def evalLeave (inp : LeaveInput) : LeaveReceipt :=
 /--
   Theorem 21 (the unified receipt is the verified branch evaluators' verdict):
   for each leave type every pay, day and eligibility field of the unified receipt is the field
-  of the sickness, maternity or paternity evaluator proved above, so Theorems 1 to 20 hold for the
-  receipt emitted by the `sickness-parental-leave` CLI subcommand.
+  of the sickness, maternity or paternity evaluator proved above, so Theorems 1 to 20 hold for these
+  calculated fields. The JSON text, the tier and the note are not covered.
 -/
 theorem leave_receipt_routes_to_verified_branch_evaluators (inp : LeaveInput) :
     (inp.leaveType = .sickness →
@@ -2023,10 +2025,11 @@ theorem leave_receipt_routes_to_verified_branch_evaluators (inp : LeaveInput) :
       LeaveInput.toSicknessInput, LeaveInput.toMaternityInput, LeaveInput.toPaternityInput]
 
 /--
-  Theorem 22 (the receipt depends on the service weeks only through the 40-week flag):
+  Theorem 22 (the calculated fields depend on the service weeks only through the 40-week flag):
   for every leave type, two inputs that differ only in `continuous_employment_weeks` and fall on
-  the same side of the 40-week threshold produce identical receipts. The threshold is a pure
-  gate: service beyond 40 weeks never changes any pay, day or eligibility field.
+  the same side of the 40-week threshold produce identical calculated fields. The threshold is a pure
+  gate: service beyond 40 weeks never changes any pay, day or eligibility field. The tier and note can
+  still differ below it: at 39 weeks a run of paternity leave may reach 40 (`LeaveInput.paternityServiceDoubt`).
 -/
 theorem leave_receipt_depends_on_service_weeks_only_through_40_week_flag
     (inp : LeaveInput) (w1 w2 : Nat) :
@@ -2228,11 +2231,10 @@ def sicknessParentalLeaveLeanTheorems : List String := [
 ]
 
 /--
-  With no actual date, whether the regime could differ from the one on the first day of leave. Maternity
-  leave starts no later than the confinement (s.12(2)(a)), so only leave starting in the 14 weeks before
-  11 December 2020 is in doubt. Paternity leave can be taken before or after the birth (s.15E(3)), so leave
-  within 14 weeks of 27 February 2015 or 18 January 2019 is. The 14 weeks are a cautious margin, not a
-  statutory limit.
+  Whether a missing actual date leaves the result in doubt. Maternity leave starts no later than the
+  confinement (s.12(2)(a)), so only leave starting in the 14 weeks before 11 December 2020 may fall under the
+  other regime. The 14 weeks are a cautious margin, not a statutory limit. For paternity leave the birth decides
+  both the number of days and the period for taking them (s.15E(2) and (3)), so it always matters.
 -/
 def LeaveInput.dateNeedsConfirming (inp : LeaveInput) : Bool :=
   let within (first last : Nat) :=
@@ -2241,11 +2243,15 @@ def LeaveInput.dateNeedsConfirming (inp : LeaveInput) : Bool :=
     match inp.leaveType with
     | .sickness => false
     | .maternity => within 20200905 20201210
-    | .paternity => within 20141122 20150604 || within 20181013 20190425
+    | .paternity => true
 
 def assumedDateNote : String :=
   "No confinement_or_birth_date was given and the actual date may fall on the other side of a change in " ++
   "the law. This assumes leave_commencement_date; supply the actual date."
+
+def assumedBirthNote : String :=
+  "No confinement_or_birth_date was given, so this assumes a birth on leave_commencement_date. The birth " ++
+  "sets the number of days and when they must be taken (s.15E(2)-(3)); supply the actual date."
 
 def balanceNeedsRecordNote : String :=
   "Totals cannot show whether days were used after the balance reached 120. This is the highest possible " ++
@@ -2256,25 +2262,25 @@ def splitNeedsRecordNote : String :=
   "Supply both sickness day overrides from the s.37 record."
 
 def maternityServiceNote : String :=
-  "Leave starts on the confinement. If that was early, count the 40 weeks to the start date set under s.12AA " ++
-  "instead (s.14(2)(a)): 40 weeks by that date makes the leave paid."
+  "If this leave began with an early confinement, count the 40 weeks to the start date set under s.12AA " ++
+  "instead (s.14(2)(a)), if not already done: 40 weeks by that date makes the leave paid."
 
 def paternityServiceNote : String :=
-  "The 40 weeks are tested for each day (s.15H), so later days may be paid. Evaluate the days from the one " ++
-  "that completes 40 weeks separately, with wages up to the first day of the run (s.15I)."
+  "The 40 weeks are tested for each day (s.15H). Evaluate the days from the first one with 40 full weeks " ++
+  "before it separately, with wages and days counted up to the start of the whole run (s.15I)."
 
 def paternityPeriodNote : String :=
-  "Some of this leave falls after the period in s.15E(3). It is payable only if s.15G(4) moved it past a rest " ++
-  "day, holiday or annual leave. Check the dates."
+  "Only the days after the period in s.15E(3) are in doubt. They count only if notified under s.15F(1) for " ++
+  "a rest day, holiday or annual leave, so that s.15G(4) allows the day right after it. Check them."
 
 /-- Leave that is unpaid only because the 40 weeks of service are not complete. -/
 def LeaveInput.shortOnlyOfService (inp : LeaveInput) : Bool :=
   inp.hasContinuousContract && inp.hasMedicalCertificate &&
     !serviceGateSatisfied inp.continuousEmploymentWeeks
 
-/-- Unpaid maternity leave starting on the confinement, which may be earlier than the s.12AA date. -/
+/-- Unpaid maternity leave starting on the confinement, known or assumed, which may be before the s.12AA date. -/
 def LeaveInput.maternityServiceDoubt (inp : LeaveInput) : Bool :=
-  inp.shortOnlyOfService && inp.confinementOrBirthDate == some inp.leaveCommencementDate
+  inp.shortOnlyOfService && inp.routingDate == inp.leaveCommencementDate
 
 /-- Paternity leave of 2 to 5 days during which the 40th week may be completed. -/
 def LeaveInput.paternityServiceDoubt (inp : LeaveInput) : Bool :=
@@ -2297,7 +2303,8 @@ def LeaveInput.paternityPeriodDoubt (inp : LeaveInput) : Bool :=
 
 /-- The reasons to doubt maternity or paternity leave pay, in the Python plugin's order. -/
 def LeaveInput.leaveNotes (inp : LeaveInput) : List String :=
-  (if inp.dateNeedsConfirming then [assumedDateNote] else []) ++
+  (if inp.dateNeedsConfirming then
+    [if inp.leaveType = .paternity then assumedBirthNote else assumedDateNote] else []) ++
     match inp.leaveType with
     | .sickness => []
     | .maternity => if inp.maternityServiceDoubt then [maternityServiceNote] else []
@@ -2317,6 +2324,29 @@ def LeaveInput.stepDown (inp : LeaveInput) : Option (String × String) :=
     match inp.leaveNotes with
     | [] => none
     | notes => some ("tier1_official_vectors", " ".intercalate notes)
+
+private theorem maternity_doubt (inp : LeaveInput) (hl : inp.leaveType = .maternity) :
+    inp.stepDown.isSome = (inp.dateNeedsConfirming || inp.maternityServiceDoubt) := by
+  simp only [LeaveInput.stepDown, LeaveInput.leaveNotes, hl]
+  cases inp.dateNeedsConfirming <;> cases inp.maternityServiceDoubt <;> simp
+
+/--
+  Theorem 26 (leaving out the actual date never makes a receipt look more certain):
+  if maternity or paternity leave is in doubt with the actual date, it is still in doubt without it.
+-/
+theorem leave_without_the_actual_date_is_never_more_certain (inp : LeaveInput)
+    (h : inp.leaveType ≠ .sickness) (hDoubt : inp.stepDown.isSome = true) :
+    ({ inp with confinementOrBirthDate := none } : LeaveInput).stepDown.isSome = true := by
+  cases hl : inp.leaveType with
+  | sickness => exact absurd hl h
+  | paternity => simp [LeaveInput.stepDown, LeaveInput.leaveNotes, LeaveInput.dateNeedsConfirming]
+  | maternity =>
+    rw [maternity_doubt inp hl] at hDoubt
+    rw [← hl, maternity_doubt { inp with confinementOrBirthDate := none } hl]
+    simp only [Bool.or_eq_true] at hDoubt ⊢
+    refine hDoubt.imp (fun h1 => ?_) (fun h1 => ?_)
+    · simp_all [LeaveInput.dateNeedsConfirming]
+    · simp_all [LeaveInput.maternityServiceDoubt, LeaveInput.shortOnlyOfService, LeaveInput.routingDate]
 
 /-- Tier fields. The dates the pinned facts cover are checked only in the Python tool layer. -/
 def leaveReceiptTierFields (inp : LeaveInput) : List (String × String) :=

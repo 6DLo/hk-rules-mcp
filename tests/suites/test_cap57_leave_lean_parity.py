@@ -235,19 +235,53 @@ def test_cap57_actual_date_decides_the_regime(lean_bin: Path, leave: str, starts
     assert "supply the actual date" in assumed["verification_scope_note"]
 
 
-def test_cap57_missing_actual_date_only_matters_near_a_change(lean_bin: Path) -> None:
-    for leave, change, before, after in (
-        ("maternity", "2020-12-11", 97, -1),
-        ("paternity", "2019-01-18", 97, 97),
-        ("paternity", "2015-02-27", 0, 97),  # Earlier leave is rejected without a birth date.
-    ):
-        day = dt.date.fromisoformat(change)
-        for offset, doubtful in ((-before - 1, False), (-before, True), (after, True), (after + 1, False)):
-            starts = (day + dt.timedelta(days=offset)).isoformat()
-            if leave == "paternity" and starts < "2015-02-27":
-                continue
-            res = _assert_parity(lean_bin, leave_type=leave, leave_commencement_date=starts)
-            assert ("verification_scope_note" in res) is doubtful, starts
+def test_cap57_missing_confinement_only_matters_before_the_2020_change(lean_bin: Path) -> None:
+    day = dt.date(2020, 12, 11)
+    for offset, doubtful in ((-98, False), (-97, True), (-1, True), (0, False)):
+        starts = (day + dt.timedelta(days=offset)).isoformat()
+        res = _assert_parity(lean_bin, leave_type="maternity", leave_commencement_date=starts)
+        assert ("verification_scope_note" in res) is doubtful, starts
+
+
+def test_cap57_missing_birth_date_always_leaves_paternity_leave_in_doubt(lean_bin: Path) -> None:
+    # s.15E(2) and (3): the birth decides the days and the last day. The last days here are 17 February 2021 for a
+    # birth on 10 December 2020 and 18 March 2021 for a birth the day after.
+    case = {"leave_type": "paternity", "continuous_employment_weeks": 104, "leave_days_requested": 1}
+    late = {
+        "2021-02-17": (), "2021-02-18": ("2020-12-10",), "2021-03-18": ("2020-12-10",),
+        "2021-03-19": ("2020-12-10", "2020-12-11"),
+    }  # fmt: skip
+    for starts, late_births in late.items():
+        for birth in (None, "2020-12-10", "2020-12-11"):
+            res = _assert_parity(lean_bin, **case, leave_commencement_date=starts, confinement_or_birth_date=birth)
+            assert res["total_statutory_pay_cents"] == 80_000
+            doubtful = birth is None or birth in late_births
+            assert res["verification_tier"] == ("tier1_official_vectors" if doubtful else "tier3_lean4_proved")
+            note = res.get("verification_scope_note", "")
+            assert ("supply the actual date" in note) is (birth is None)
+            assert ("after the period" in note) is (birth in late_births)
+    for starts in ("2015-02-27", "2017-06-01", "2026-12-18", "2027-04-01"):
+        for days in (None, 0):
+            res = _assert_parity(
+                lean_bin, leave_type="paternity", leave_commencement_date=starts, leave_days_requested=days
+            )
+            assert res["lean_theorems"] == [] and "supply the actual date" in res["verification_scope_note"]
+
+
+def test_cap57_leaving_out_the_actual_date_is_never_more_certain(lean_bin: Path) -> None:
+    for leave, starts, gap, weeks, days in product(
+        ("maternity", "paternity"), ("2019-01-10", "2020-11-20", "2026-12-18"), (0, 1, 69, 70, 97, 98), (38, 39, 40),
+        (None, 1),
+    ):  # fmt: skip
+        first = dt.date.fromisoformat(starts)
+        actual = first + dt.timedelta(days=gap if leave == "maternity" else -gap)
+        case = {
+            "leave_type": leave, "leave_commencement_date": starts, "continuous_employment_weeks": weeks,
+            "leave_days_requested": days,
+        }  # fmt: skip
+        known = _assert_parity(lean_bin, **case, confinement_or_birth_date=actual.isoformat())
+        if known["verification_tier"] != "tier3_lean4_proved":
+            assert _assert_parity(lean_bin, **case)["verification_tier"] == "tier1_official_vectors", case
 
 
 def test_cap57_leave_parity_paternity_floor(lean_bin: Path) -> None:
@@ -400,6 +434,9 @@ def test_cap57_maternity_service_counts_to_the_planned_start(lean_bin: Path) -> 
         ({**early, "continuous_employment_weeks": 39, "has_medical_or_statutory_certificate": False}, False),
         # Leave that began before the confinement began on the s.12AA date.
         ({**early, "continuous_employment_weeks": 39, "leave_commencement_date": "2026-12-17"}, False),
+        # Without the date, the leave is assumed to start on the confinement, so the same doubt applies.
+        ({"leave_type": "maternity", "continuous_employment_weeks": 39}, True),
+        ({"leave_type": "maternity", "continuous_employment_weeks": 40}, False),
     ):
         res = _assert_parity(lean_bin, **case)
         assert ("s.12AA" in res.get("verification_scope_note", "")) is doubtful, case
@@ -408,7 +445,7 @@ def test_cap57_maternity_service_counts_to_the_planned_start(lean_bin: Path) -> 
 
 
 def test_cap57_paternity_service_is_tested_for_each_day(lean_bin: Path) -> None:
-    # s.15H: a run that starts on day 279 of service has one unpaid day and four paid ones.
+    # s.15H: with 279 days of service before the run, its first day is unpaid and the second is the first paid one.
     run = {"leave_type": "paternity", "confinement_or_birth_date": "2026-12-18"}
     for weeks, days, doubtful in ((39, None, True), (39, 2, True), (39, 1, False), (39, 0, False), (38, 5, False)):
         res = _assert_parity(lean_bin, **run, continuous_employment_weeks=weeks, leave_days_requested=days)
@@ -538,9 +575,10 @@ def test_cap57_receipt_steps_down_past_coverage(lean_bin: Path, leave: str) -> N
                 lean_bin, leave_type=leave, leave_commencement_date=starts, confinement_or_birth_date=actual
             )
             covered = starts <= COVERED_UNTIL
+            no_birth_date = leave == "paternity" and actual is None
             assert res["schedule_coverage_complete"] is covered
-            assert res["verification_tier"] == ("tier3_lean4_proved" if covered else "tier1_official_vectors")
-            assert "verification_scope_note" not in res
+            assert (res["verification_tier"] == "tier3_lean4_proved") is (covered and not no_birth_date)
+            assert ("verification_scope_note" in res) is no_birth_date
 
 
 def test_cap57_note_never_names_a_tier_it_does_not_have(lean_bin: Path) -> None:

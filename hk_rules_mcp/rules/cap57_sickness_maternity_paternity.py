@@ -45,8 +45,8 @@ FLOOR_PATERNITY_DATE = dt.date(2015, 2, 27)
 # s.33(1): sickness allowance needs at least one completed month under a continuous contract.
 MIN_SICKNESS_SERVICE_MONTHS = 1
 CATEGORY_2_MAX_DAYS = 84
-# Without the actual date, leave starting this close to a change in the law is in doubt. 98 days is a cautious
-# margin (the longest paternity period after a birth), not a statutory limit.
+# Without the actual date, maternity leave starting this close before 11 December 2020 is in doubt. 98 days is a
+# cautious margin, not a statutory limit.
 CUTOFF_AMBIGUITY_DAYS = 98
 # s.15E(3)(b) and Schedule 10 s.4: paternity leave ends 14 weeks from the birth, or 10 weeks for a birth before
 # 11 December 2020. Both periods include the day of the birth.
@@ -100,8 +100,8 @@ TOOLS: list[dict[str, Any]] = [
                 "confinement_or_birth_date": {
                     "type": "string",
                     "description": (
-                        "Actual confinement or birth date (YYYY-MM-DD), which decides the maternity or paternity regime. "
-                        "If omitted, leave_commencement_date is assumed."
+                        "Actual confinement or birth date (YYYY-MM-DD). It decides the regime and when paternity leave "
+                        "must end. If omitted, leave_commencement_date is assumed and paternity results are not certain."
                     ),
                 },
                 "total_wages_12m_cents": {
@@ -162,8 +162,8 @@ TOOLS: list[dict[str, Any]] = [
                     "maximum": 10000,
                     "default": 0,
                     "description": (
-                        "Paid sickness days taken before this leave (default 0). Not used with a recorded balance. "
-                        "Use 0 if the employer kept no record or lost it (s.37(3))."
+                        "Paid sickness days taken before this leave (default 0). Omit with a recorded balance. If the "
+                        "employer kept no record, or lost or destroyed it (s.37(3)), use 0 and the actual months."
                     ),
                 },
                 "accumulated_paid_sickness_days_override": {
@@ -229,6 +229,10 @@ ASSUMED_DATE_NOTE = (
     "No confinement_or_birth_date was given and the actual date may fall on the other side of a change in the law. "
     "This assumes leave_commencement_date; supply the actual date."
 )
+ASSUMED_BIRTH_NOTE = (
+    "No confinement_or_birth_date was given, so this assumes a birth on leave_commencement_date. The birth "
+    "sets the number of days and when they must be taken (s.15E(2)-(3)); supply the actual date."
+)
 BALANCE_NEEDS_RECORD_NOTE = (
     "Totals cannot show whether days were used after the balance reached 120. This is the highest possible balance; "
     "supply both sickness day overrides from the s.37 record."
@@ -238,16 +242,16 @@ SPLIT_NEEDS_RECORD_NOTE = (
     "Supply both sickness day overrides from the s.37 record."
 )
 MATERNITY_SERVICE_NOTE = (
-    "Leave starts on the confinement. If that was early, count the 40 weeks to the start date set under s.12AA "
-    "instead (s.14(2)(a)): 40 weeks by that date makes the leave paid."
+    "If this leave began with an early confinement, count the 40 weeks to the start date set under s.12AA "
+    "instead (s.14(2)(a)), if not already done: 40 weeks by that date makes the leave paid."
 )
 PATERNITY_SERVICE_NOTE = (
-    "The 40 weeks are tested for each day (s.15H), so later days may be paid. Evaluate the days from the one that "
-    "completes 40 weeks separately, with wages up to the first day of the run (s.15I)."
+    "The 40 weeks are tested for each day (s.15H). Evaluate the days from the first one with 40 full weeks "
+    "before it separately, with wages and days counted up to the start of the whole run (s.15I)."
 )
 PATERNITY_PERIOD_NOTE = (
-    "Some of this leave falls after the period in s.15E(3). It is payable only if s.15G(4) moved it past a rest "
-    "day, holiday or annual leave. Check the dates."
+    "Only the days after the period in s.15E(3) are in doubt. They count only if notified under s.15F(1) for "
+    "a rest day, holiday or annual leave, so that s.15G(4) allows the day right after it. Check them."
 )
 
 
@@ -274,16 +278,15 @@ def _check_sickness_record(
         raise ValueError("The sickness day overrides leave more category 2 days than could have accrued.")
 
 
-def _regime_depends_on_actual_date(leave_type: str, commencement: dt.date) -> bool:
-    """Whether the regime could differ from the one on `commencement` once the actual date is known."""
-    if leave_type == "maternity":
-        # Leave starts no later than the confinement (s.12(2)(a)), so only leave before the cutoff is in doubt.
-        return 0 < (CUTOFF_MATERNITY_14WK - commencement).days < CUTOFF_AMBIGUITY_DAYS
-    # Paternity leave may be taken before or after the birth (s.15E(3)).
-    return any(
-        abs((commencement - cutoff).days) < CUTOFF_AMBIGUITY_DAYS
-        for cutoff in (FLOOR_PATERNITY_DATE, CUTOFF_PATERNITY_5D)
-    )
+def _assumed_date_note(leave_type: str, commencement: dt.date) -> str | None:
+    """The note for a missing confinement or birth date, if the actual date could change the result."""
+    if leave_type == "paternity":
+        # The birth decides both the number of days and the period for taking them, so it always matters.
+        return ASSUMED_BIRTH_NOTE
+    # Leave starts no later than the confinement (s.12(2)(a)), so only leave before the cutoff is in doubt.
+    if 0 < (CUTOFF_MATERNITY_14WK - commencement).days < CUTOFF_AMBIGUITY_DAYS:
+        return ASSUMED_DATE_NOTE
+    return None
 
 
 def eval_sickness_parental_leave(
@@ -526,11 +529,11 @@ def eval_sickness_parental_leave(
         elif split_needs_record:
             tier, notes = "tier2_boundary_swept", [SPLIT_NEEDS_RECORD_NOTE]
     else:
-        if confinement_or_birth_date is None and _regime_depends_on_actual_date(leave_type, commencement_date):
-            notes.append(ASSUMED_DATE_NOTE)
+        if confinement_or_birth_date is None and (note := _assumed_date_note(leave_type, commencement_date)):
+            notes.append(note)
         if leave_type == "maternity":
-            # Only a start on the confinement itself can be earlier than the s.12AA date.
-            if short_only_of_service and confinement_or_birth_date is not None and commencement_date == cutoff_ref_date:
+            # Only a start on the confinement itself, known or assumed, can be earlier than the s.12AA date.
+            if short_only_of_service and commencement_date == cutoff_ref_date:
                 notes.append(MATERNITY_SERVICE_NOTE)
         else:
             # At most 5 days in a run, so only the 40th week can be completed during it.

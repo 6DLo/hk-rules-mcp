@@ -378,7 +378,7 @@ def test_cap57_tier3_receipt_and_honest_step_downs() -> None:
     served = {"leave_type": "sickness", "prior_used_paid_sickness_days": 4}
     doubtful = (
         ({"leave_type": "maternity", "leave_commencement_date": "2020-11-20"}, "tier1_official_vectors"),
-        ({"leave_type": "paternity", "leave_commencement_date": "2019-01-20"}, "tier1_official_vectors"),
+        ({"leave_type": "paternity"}, "tier1_official_vectors"),
         ({**served, "completed_continuous_months": 37}, "tier1_official_vectors"),
         ({**served, "completed_continuous_months": 16}, "tier2_boundary_swept"),
     )

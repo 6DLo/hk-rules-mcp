@@ -4,6 +4,7 @@
   "HKRules.Rules.Cap57.SicknessParentalLeave.leave_receipt_depends_on_service_weeks_only_through_40_week_flag": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.leave_receipt_routes_to_verified_branch_evaluators": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.leave_validation_follows_python_check_order": "kernel_checked_example",
+  "HKRules.Rules.Cap57.SicknessParentalLeave.leave_without_the_actual_date_is_never_more_certain": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.maternity_14_week_regime_cutoff_2020_12_11": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.maternity_2020_amendment_keeps_weeks_1_to_10_and_employer_cost": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.maternity_40_week_service_gate_and_unpaid_leave_entitlement": "general_property",
