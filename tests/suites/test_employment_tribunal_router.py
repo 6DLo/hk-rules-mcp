@@ -35,7 +35,8 @@ def run(base: dict, tier: str = TIER2, **changes) -> dict:
     assert (r["claim_type"], r["filing_date"]) == (case["claim_type"], case["filing_date"])
     assert ("lawyers_may_appear" in r) is (r["forum"] in ("mecab", "labour_tribunal"))
     assert r.get("lawyers_may_appear", False) is False
-    assert ("review_application_fee_cents" in r) is (r["forum"] == "labour_tribunal")
+    assert ("review_application_fee_cents" in r) is (r["forum"] in ("mecab", "labour_tribunal"))
+    assert ("Cap. 453A" in r.get("fee_note", "")) is (r["forum"] == "mecab")
     return r
 
 
@@ -140,7 +141,7 @@ def test_six_years() -> None:
 
 def test_giving_up_the_excess() -> None:
     r = run(WAGES, claimant_amounts_cents=[1_500_001, 700_000, 2_000_000], abandon_excess=True)
-    assert r["forum"] == "mecab" and "filing_fee_cents" not in r
+    assert (r["forum"], r["filing_fee_cents"]) == ("mecab", 5_000)
     assert (r["mecab"]["abandoned_cents"], r["mecab"]["most_recoverable_cents"]) == (500_001, 3_700_000)
     # s. 10 helps only if the amount is the only thing wrong.
     late = dict(WAGES, right_of_action_from="2025-06-01", claimant_amounts_cents=[2_000_000], abandon_excess=True)
@@ -169,7 +170,17 @@ def test_filing_fees() -> None:
         assert (r["total_claimed_cents"], r["filing_fee_cents"]) == (total, fee)
         assert (r["review_application_fee_cents"], r["leave_to_appeal_application_fee_cents"]) == (4_500, 4_500)
         assert run(VIA, claimant_amounts_cents=[total])["filing_fee_cents"] == fee
-    assert "filing_fee_cents" not in run(VIA)
+    assert "filing_fee_cents" not in run(VIA) and "HK$10 for each defendant's address" in run(VIA)["fee_note"]
+    # Cap. 453A has other bands: nothing between HK$30 and HK$50.
+    for total, fee in ((1, 2_000), (199_999, 2_000), (200_000, 2_000), (200_001, 3_000), (499_999, 3_000), (500_000, 3_000),
+                       (500_001, 5_000), (900_000, 5_000), (1_000_001, 5_000)):
+        r = run(WAGES, claimant_amounts_cents=[total])
+        assert (r["forum"], r["filing_fee_cents"]) == ("mecab", fee)
+        assert (r["review_application_fee_cents"], r["leave_to_appeal_application_fee_cents"]) == (4_500, 4_500)
+    # The fee follows the amount still claimed.
+    r = run(WAGES, right_of_action_from="1997-06-24", filing_date="2021-10-01", claimant_amounts_cents=[600_000], tier=TIER1,
+            abandon_excess=True, memorandum_filed=True)
+    assert (r["mecab"]["most_recoverable_cents"], r["filing_fee_cents"]) == (500_000, 3_000)
     note = run(WAGES)["unpaid_award_note"]
     assert "14 days" in note and "HK$350,000" in note and "3 years" in note
 
@@ -184,14 +195,14 @@ def within(start: str, done: str, months: int, first_day_counts: bool) -> bool:
     return gone < (months, a.day) if first_day_counts else gone <= (months, a.day)
 
 
-# The last day of 3, 6 and 9 months "beginning with" the relevant date.
-PERIODS = [("2026-01-15", "2026-04-14", "2026-07-14", "2026-10-14"), ("2026-03-31", "2026-06-30", "2026-09-30", "2026-12-30"),
-           ("2025-11-30", "2026-02-28", "2026-05-29", "2026-08-29"), ("2025-12-01", "2026-02-28", "2026-05-31", "2026-08-31"),
-           ("2023-11-30", "2024-02-29", "2024-05-29", "2024-08-29"), ("2025-05-31", "2025-08-30", "2025-11-30", "2026-02-28")]
+# The last day of the 3 months "beginning with" the relevant date, of 6 more months after them, and of the 9 months.
+PERIODS = [("2026-01-15", "2026-04-14", "2026-10-14", "2026-10-14"), ("2026-03-31", "2026-06-30", "2026-12-31", "2026-12-30"),
+           ("2025-11-30", "2026-02-28", "2026-08-31", "2026-08-29"), ("2025-12-01", "2026-02-28", "2026-08-31", "2026-08-31"),
+           ("2023-11-30", "2024-02-29", "2024-08-31", "2024-08-29"), ("2025-05-31", "2025-08-30", "2026-02-28", "2026-02-28")]
 
 
-@pytest.mark.parametrize(("relevant", "three", "six", "nine"), PERIODS)
-def test_severance_payment_three_months(relevant, three, six, nine) -> None:
+@pytest.mark.parametrize(("relevant", "three", "longest", "nine"), PERIODS)
+def test_severance_payment_three_months(relevant, three, longest, nine) -> None:
     far = dict(SEVERANCE, relevant_date=relevant, right_of_action_from=relevant)
     for late in (-1, 0, 1, 7, 8):
         done, ok = shift(three, late), late <= 0
@@ -221,8 +232,8 @@ def test_severance_payment_forum() -> None:
     assert run(noticed, right_of_action_from="2026-03-31")["forum"] == "mecab"
 
 
-@pytest.mark.parametrize(("relevant", "three", "six", "nine"), PERIODS)
-def test_part_via_time_limits(relevant, three, six, nine) -> None:
+@pytest.mark.parametrize(("relevant", "three", "longest", "nine"), PERIODS)
+def test_part_via_time_limits(relevant, three, longest, nine) -> None:
     base = dict(VIA, relevant_date=relevant)
     for late in (-1, 0, 1, 7, 8, 9, 40):
         filing = shift(nine, late)
@@ -241,14 +252,15 @@ def test_part_via_time_limits(relevant, three, six, nine) -> None:
                 near = (not notice_ok and late > 0 and (late <= 7 or notice == shift(three, 1))) \
                     or (not memorandum and not jurisdiction and late <= 8 and within(relevant, shift(filing, -7), 9, False))
                 assert r["verification_tier"] == (TIER1 if near else TIER2), (filing, notice, memorandum)
-    # An extension covers only the notice, and not beyond 6 months.
-    late_filing = dict(base, filing_date=shift(nine, 1), written_notice_date=six, memorandum_filed=True)
-    r = run(late_filing, commissioner_extended_to=six)["remedies_condition"]
-    assert (r["met"], r["last_day_for_written_notice"], r["last_day_for_filing"]) == (True, six, nine)
-    assert run(late_filing, TIER1)["remedies_condition"]["met"] is False
-    refuse(late_filing, "beyond 6 months", commissioner_extended_to=shift(six, 1))
+    # An extension covers only the notice, by up to 6 more months. The Chinese text limits the extension itself (延展期間).
+    late_filing = dict(base, filing_date=shift(nine, 40), written_notice_date=longest, memorandum_filed=True)
+    r = run(late_filing, commissioner_extended_to=longest)["remedies_condition"]
+    assert (r["met"], r["last_day_for_written_notice"], r["last_day_for_filing"]) == (True, longest, nine)
+    assert run(late_filing)["remedies_condition"]["met"] is False
+    assert run(late_filing, TIER1, commissioner_extended_to=shift(longest, -1))["remedies_condition"]["met"] is False
+    assert run(late_filing, commissioner_extended_to=shift(three, 1))["remedies_condition"]["met"] is False
+    refuse(late_filing, f"by up to 6 more .*{longest}", commissioner_extended_to=shift(longest, 1))
     refuse(late_filing, "must be after", commissioner_extended_to=three)
-    assert run(late_filing, TIER1, commissioner_extended_to=shift(three, 1))["remedies_condition"]["met"] is False
 
 
 def test_the_two_nine_month_limits_differ_by_a_day() -> None:
@@ -257,6 +269,25 @@ def test_the_two_nine_month_limits_differ_by_a_day() -> None:
         == ("labour_tribunal", "2026-10-15", "2026-10-14")
     assert r["remedies_condition"]["met"] is False
     assert run(VIA, filing_date="2026-10-15", written_notice_date="2026-02-01")["remedies_condition"]["met"] is True
+
+
+def test_an_extension_beyond_six_months_in_all() -> None:
+    r = run(VIA, relevant_date="2026-01-01", filing_date="2026-10-01", written_notice_date="2026-06-15",
+            commissioner_extended_to="2026-07-01")
+    assert (r["forum"], r["remedies_condition"]["met_by_written_notice"], r["remedies_condition"]["met"]) \
+        == ("labour_tribunal", True, True)
+
+
+def test_wages_and_severance_pay_are_added_up() -> None:
+    # HK$9,000 of wages and HK$12,000 of severance pay from one employer are over HK$15,000 together.
+    apart = [run(WAGES, claimant_amounts_cents=[900_000]), run(SEVERANCE, claimant_amounts_cents=[1_200_000])]
+    assert [r["forum"] for r in apart] == ["mecab", "mecab"]
+    for base in (WAGES, SEVERANCE):
+        assert run(base, claimant_amounts_cents=[2_100_000])["forum"] == "labour_tribunal"
+    schema = TOOLS[0]["inputSchema"]["properties"]
+    assert "contract_or_ordinance and severance_payment together" in schema["claimant_amounts_cents"]["description"]
+    assert "enter the total" in schema["claim_type"]["description"] and "discrimination" in TOOLS[0]["description"]
+    assert "add up to more than" in apart[0]["scope_note"]
 
 
 def test_part_via_ignores_the_amount() -> None:
@@ -319,6 +350,8 @@ def test_random_money_claims() -> None:
         assert r["mecab"]["time_status"] == names[tuple(parts)] and r["limitation"]["time_status"] == names[tuple(six_years)]
         if board:
             assert r["mecab"].get("abandoned_cents", 0) == sum(over)
+            total = sum(amounts) - sum(over)
+            assert r["filing_fee_cents"] == (2000 if total <= 200_000 else 3000 if total <= 500_000 else 5000)
         else:
             total = sum(amounts)
             assert r["filing_fee_cents"] == 2000 + 1000 * ((total > 200_000) + (total > 500_000) + (total > 1_000_000))

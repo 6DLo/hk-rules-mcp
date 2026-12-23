@@ -24,8 +24,10 @@ _AMOUNTS = {
     "claimant_amounts_cents": {
         "type": "array", "minItems": 1, "maxItems": MAX_CLAIMANTS,
         "items": {"type": "integer", "minimum": 1, "maximum": MAX_CENTS},
-        "description": "One amount for each claimant, in HK cents: everything that claimant claims, before giving up any excess. "
-                       "A claim may not be split to fit under a limit (Cap. 453 s. 9). For tort, one claimant only.",
+        "description": "One amount for each claimant, in HK cents: the total that claimant claims from this employer in "
+                       "contract_or_ordinance and severance_payment together, before giving up any excess. A claim may not be "
+                       "split to fit under a limit (Cap. 453 s. 9). For part_via or tort, that claim alone. For tort, one "
+                       "claimant only.",
     },
 }
 _PROOF = {
@@ -83,8 +85,8 @@ CLAIM_TYPES = tuple(_FIELDS)
 TOOLS = [{
     "name": TOOL,
     "description": "Where an employment claim appears to belong: the Minor Employment Claims Adjudication Board (MECAB, Cap. 453), "
-                   "the Labour Tribunal (Cap. 25) or a court. Also gives the time limits, the Labour Tribunal filing fee and "
-                   "whether lawyers may appear. It does not assess whether the claim will succeed.",
+                   "the Labour Tribunal (Cap. 25) or a court. Also gives the time limits, the filing fee and whether lawyers "
+                   "may appear. Not for discrimination claims. It does not assess whether the claim will succeed.",
     "inputSchema": {
         "type": "object",
         # No field declares a "default": clients that fill in defaults would send fields of another claim type.
@@ -94,7 +96,9 @@ TOOLS = [{
                 "description": "contract_or_ordinance: money due under an employment or apprenticeship contract or under Cap. 57, "
                                "608 or 47, such as wages, holiday pay or wages in lieu of notice. severance_payment: Cap. 57 "
                                "Part VA. part_via: remedies for unreasonable dismissal or change of terms. "
-                               "employees_compensation: Cap. 282. tort: such as negligence. Check each kind separately. "
+                               "employees_compensation: Cap. 282. tort: such as negligence. If there are several kinds, check each for its "
+                               "time limits, but enter the total of the first two each time. Not checked: the notice that a "
+                               "subcontractor's employee must give the principal contractor within 60 days (Cap. 57 s. 43D). "
                                + " ".join(f"{t} requires {', '.join(_REQUIRED[t])}." for t in CLAIM_TYPES)
                                + " Fields that do not apply are rejected.",
             },
@@ -107,8 +111,8 @@ TOOLS = [{
 
 _NOTE_LATE_SMALL_CLAIM = (
     "The amounts are within the Board's limits, but all or part of the claim arose more than 12 months before filing. The Labour "
-    "Department's guide to the Board (December 2016) sends such a claim to the Labour Tribunal, whose own 12-month limit was "
-    "repealed in 1999. The Ordinances are less clear: the Labour Tribunal may not hear claims specified in the Cap. 453 Schedule, "
+    "Department says that such a claim goes to the Labour Tribunal (guide to the Board, 2016, and leaflet on time limits, August "
+    "2026), whose own 12-month limit was repealed in 1999. The Ordinances are less clear: the Labour Tribunal may not hear claims specified in the Cap. 453 Schedule, "
     "and Cap. 453 s. 7(3) mentions only the Small Claims Tribunal, the District Court and the Court of First Instance. Ask the "
     "Labour Tribunal registry before filing."
 )
@@ -171,17 +175,18 @@ def _status(filing: date, *last_days: date) -> str:
     return "in_time" if all(in_time) else "partly_in_time" if any(in_time) else "out_of_time"
 
 
-def _filing_fee(total: int, facts: dict[str, Any]) -> int:
-    return next(t["fee_cents"] for t in facts["labour_tribunal_filing_fees"]
-                if t["max_claim_cents"] is None or total <= t["max_claim_cents"])
-
-
-def _labour_tribunal_fees(total: int | None, facts: dict[str, Any]) -> dict[str, Any]:
-    return {
-        **({"filing_fee_cents": _filing_fee(total, facts)} if total is not None else {}),
-        "review_application_fee_cents": facts["labour_tribunal_review_fee_cents"],
-        "leave_to_appeal_application_fee_cents": facts["labour_tribunal_leave_to_appeal_fee_cents"],
-        "fee_note": "Cap. 25B. The registrar may reduce, remit or defer a fee.",
+def _fees(forum: str, total: int | None, facts: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    if total is not None:
+        out["filing_fee_cents"] = next(row["fee_cents"] for row in facts[f"{forum}_filing_fees"]
+                                       if row["max_claim_cents"] is None or total <= row["max_claim_cents"])
+    service_fee = facts["labour_tribunal_service_fee_per_address_cents"] // 100
+    return out | {
+        "review_application_fee_cents": facts["review_fee_cents"],
+        "leave_to_appeal_application_fee_cents": facts["leave_to_appeal_fee_cents"],
+        "fee_note": ("Cap. 453A." if forum == "mecab" else
+                     f"Cap. 25B. The Tribunal also charges HK${service_fee} for each defendant's address.")
+                    + " The registrar may reduce, remit or defer a fee.",
     }
 
 
@@ -197,8 +202,10 @@ def _notice_or_filing(
             raise ValueError(f"commissioner_extended_to must be after {notice_last.isoformat()}, the end of the 3 months.")
         if filing_months == facts["written_notice_months"]:  # s. 31N extends the time for both.
             filing_last = extended
-        elif extended > _period_beginning_with(relevant, facts["part_via_extended_notice_max_months"]):
-            raise ValueError("The Commissioner cannot extend the time for notice beyond 6 months in all (Cap. 57 s. 32I(a)).")
+        elif extended > (latest := _period_beginning_with(
+            notice_last + timedelta(days=1), facts["part_via_notice_extension_max_months"],
+        )):
+            raise ValueError(f"The Commissioner can extend the 3 months by up to 6 more (Cap. 57 s. 32I(a)), to {latest.isoformat()}.")
         notice_last = extended
     notice = days.get("written_notice_date")
     by_notice, by_filing = notice is not None and notice <= notice_last, filing <= filing_last
@@ -282,9 +289,7 @@ def _money(args: dict[str, Any], days: dict[str, date], facts: dict[str, Any], n
             "section": "Cap. 57 s. 31N", **_notice_or_filing(days, facts, facts["written_notice_months"], notes),
             "note": "If this is not met, there is no right to a severance payment unless it was agreed and paid in that time.",
         }
-    if outside:
-        out |= _labour_tribunal_fees(sum(amounts), facts)
-    return out
+    return out | _fees(out["forum"], sum(amounts) - (excess if abandoned else 0), facts)
 
 
 def _part_via(args: dict[str, Any], days: dict[str, date], facts: dict[str, Any], notes: list[str]) -> dict[str, Any]:
@@ -311,7 +316,7 @@ def _part_via(args: dict[str, Any], days: dict[str, date], facts: dict[str, Any]
             "section": "Cap. 57 s. 32I", **condition,
             "note": "Notice or filing in time is enough. If neither is, there is no right to these remedies, even with a memorandum.",
         },
-        **(_labour_tribunal_fees(sum(amounts) if amounts else None, facts) if allowed else {}),
+        **(_fees("labour_tribunal", sum(amounts) if amounts else None, facts) if allowed else {}),
     }
 
 
@@ -375,7 +380,8 @@ def handle_hk_employment_tribunal_eval(arguments: dict[str, Any]) -> dict[str, A
                                  f"HK${facts['unpaid_award_max_fine_cents'] // 100:,} and imprisoned for "
                                  f"{facts['unpaid_award_max_prison_years']} years.",
             "scope_note": "Where the claim appears to belong. The Board or the Tribunal may still decline or transfer it (Cap. 453 "
-                          "s. 8, Cap. 25 s. 10), for example if the same claimant has another claim before the Board.",
+                          "s. 8, Cap. 25 s. 10), for example if the same claimant's claims before the Board add up to more than "
+                          "its limit.",
         }
     notes = list(dict.fromkeys(notes))
     return {

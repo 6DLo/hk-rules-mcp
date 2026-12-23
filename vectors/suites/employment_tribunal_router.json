@@ -26,6 +26,7 @@
         "verification_tier": "tier2_boundary_swept",
         "forum": "mecab",
         "total_claimed_cents": 15000000,
+        "filing_fee_cents": 5000,
         "lawyers_may_appear": false,
         "mecab": {
           "max_claimants": 10,
@@ -334,7 +335,65 @@
       }
     },
     {
-      "id": "employment_forum_synth_12_tort",
+      "id": "employment_forum_synth_12_extended_notice",
+      "source_type": "clean_room_synthetic",
+      "summary": "The Commissioner extended the 3 months to 1 July: notice on 15 June is in time, although that is over 5 months after the dismissal.",
+      "tool": "hk_employment_tribunal_eval",
+      "input": {
+        "claim_type": "part_via",
+        "relevant_date": "2026-01-01",
+        "filing_date": "2026-10-01",
+        "written_notice_date": "2026-06-15",
+        "commissioner_extended_to": "2026-07-01"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "forum": "labour_tribunal",
+        "remedies_condition": {
+          "section": "Cap. 57 s. 32I",
+          "met": true,
+          "last_day_for_written_notice": "2026-07-01",
+          "met_by_written_notice": true,
+          "last_day_for_filing": "2026-09-30",
+          "met_by_filing": false,
+          "note": "Notice or filing in time is enough. If neither is, there is no right to these remedies, even with a memorandum."
+        }
+      }
+    },
+    {
+      "id": "employment_forum_synth_13_wages_and_severance_together",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$9,000 of wages and HK$12,000 of severance pay from one employer: HK$21,000 in all, so the Labour Tribunal.",
+      "tool": "hk_employment_tribunal_eval",
+      "input": {
+        "claim_type": "contract_or_ordinance",
+        "filing_date": "2026-12-23",
+        "claimant_amounts_cents": [
+          2100000
+        ],
+        "right_of_action_from": "2026-11-30"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "forum": "labour_tribunal",
+        "filing_fee_cents": 5000,
+        "mecab": {
+          "max_claimants": 10,
+          "max_cents_per_claimant": 1500000,
+          "outside_because": [
+            "over_amount_limit"
+          ],
+          "possible_with": [
+            "abandon_excess"
+          ],
+          "last_filing_day_for_earliest_part": "2027-11-30",
+          "last_filing_day_for_latest_part": "2027-11-30",
+          "time_status": "in_time"
+        }
+      }
+    },
+    {
+      "id": "employment_forum_synth_14_tort",
       "source_type": "clean_room_synthetic",
       "summary": "HK$3,000,000 for negligence at work: the District Court, not the Labour Tribunal.",
       "tool": "hk_employment_tribunal_eval",
@@ -352,7 +411,7 @@
       }
     },
     {
-      "id": "employment_forum_synth_13_work_injury",
+      "id": "employment_forum_synth_15_work_injury",
       "source_type": "clean_room_synthetic",
       "summary": "Employees' compensation: the District Court, whatever the amount.",
       "tool": "hk_employment_tribunal_eval",
@@ -367,7 +426,7 @@
       }
     },
     {
-      "id": "employment_forum_synth_14_proved_in_winding_up",
+      "id": "employment_forum_synth_16_proved_in_winding_up",
       "source_type": "clean_room_synthetic",
       "summary": "Unpaid wages already submitted to proof in a winding up: neither the Board nor the Labour Tribunal.",
       "tool": "hk_employment_tribunal_eval",
