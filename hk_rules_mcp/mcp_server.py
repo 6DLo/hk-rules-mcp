@@ -873,6 +873,17 @@ TOOLS: list[dict[str, Any]] = [
                         "(scales the HK$100,000 / HK$120,000 ceiling to floor(base_cap / N); 1..16, default 1)."
                     ),
                 },
+                "domestic_rent_tenancy_months": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 12,
+                    "default": 12,
+                    "description": (
+                        "For salaries: number of months in the year of assessment covered by the qualifying domestic "
+                        "tenancy under Cap. 112 s.26Z(2) / s.26ZA(3) (pro-rates the HK$100,000 / HK$120,000 ceiling by "
+                        "months / 12 and co-tenant count; 1..12, default 12)."
+                    ),
+                },
                 "two_tier_elected": {
                     "type": "boolean",
                     "description": "For profits_corp: whether connected-entity two-tiered 8.25% election applies.",
@@ -2018,9 +2029,11 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         rent = _req_int(arguments, "domestic_rent_cents", default=0)
         rent_newborn = _req_bool(arguments, "domestic_rent_newborn", default=False)
         rent_cotenants = _req_int(arguments, "domestic_rent_cotenants", default=1, min_val=1, max_val=16)
+        rent_tenancy_months = _req_int(arguments, "domestic_rent_tenancy_months", default=12, min_val=1, max_val=12)
         tax_res = engine.eval_tax(
             kind, gross, mpf, ded, allow, two_tier, qdap, tvc, vhis, self_edu, rent, rent_newborn, rent_cotenants,
             year_of_assessment,
+            domestic_rent_tenancy_months=rent_tenancy_months,
         )
         if kind == "salaries":
             tax_res["allowances_cents"] = allow

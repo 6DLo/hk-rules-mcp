@@ -1238,6 +1238,7 @@ def eval_tax(
     domestic_rent_newborn: bool = False,
     domestic_rent_cotenants: int = 1,
     year_of_assessment: str = "2026/27",
+    domestic_rent_tenancy_months: int = 12,
 ) -> dict[str, Any]:
     if vhis is None:
         vhis = []
@@ -1256,12 +1257,19 @@ def eval_tax(
         or not (1 <= domestic_rent_cotenants <= 16)
     ):
         raise ValueError("domestic_rent_cotenants must be an integer between 1 and 16.")
+    if (
+        isinstance(domestic_rent_tenancy_months, bool)
+        or not isinstance(domestic_rent_tenancy_months, int)
+        or not (1 <= domestic_rent_tenancy_months <= 12)
+    ):
+        raise ValueError("domestic_rent_tenancy_months must be an integer between 1 and 12.")
     if kind == "salaries":
         mpf_ded = mpf if mpf <= 1_800_000 else 1_800_000
         capped_qdap_tvc = min(qdap + tvc, 6_000_000)
         capped_vhis = sum(min(v, 800_000) for v in vhis)
         capped_self_edu = min(self_education, 10_000_000)
-        rent_cap = (12_000_000 if domestic_rent_newborn else 10_000_000) // domestic_rent_cotenants
+        base_rent_cap = 12_000_000 if domestic_rent_newborn else 10_000_000
+        rent_cap = (base_rent_cap * domestic_rent_tenancy_months) // (12 * domestic_rent_cotenants)
         capped_rent = min(domestic_rent, rent_cap)
         net_inc = max(0, gross - (mpf_ded + ded + capped_qdap_tvc + capped_vhis + capped_self_edu + capped_rent))
         nci = max(0, net_inc - allow)
@@ -1285,7 +1293,7 @@ def eval_tax(
         reduction = min(assessed, reduction_max)
         payable = assessed - reduction
 
-        return {
+        res: dict[str, Any] = {
             "ok": True,
             "rule_id": "ird.salaries_tax.2026_27",
             "verification_tier": "tier3_lean4_proved",
@@ -1314,6 +1322,16 @@ def eval_tax(
                 "HKRules.Rules.IRD.SalariesDeductions.concessionary_deductions_monotone_reduce_salaries_tax",
             ],
         }
+        if domestic_rent_tenancy_months < 12:
+            res["verification_tier"] = "tier2_boundary_swept"
+            res["lean_theorems"] = []
+            res["domestic_rent_tenancy_months"] = domestic_rent_tenancy_months
+            res["verification_scope_note"] = (
+                "Part-year domestic rent tenancy pro-rating under Cap. 112 s.26Z(2) / s.26ZA(3) "
+                "(domestic_rent_tenancy_months < 12) is boundary-swept in Python; Lean 4 proofs "
+                "currently cover full-year (12-month) tenancies."
+            )
+        return res
 
     flat_tax = (gross * 165) // 1_000
     if not two_tier:

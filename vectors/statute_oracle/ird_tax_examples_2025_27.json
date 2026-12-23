@@ -203,9 +203,8 @@
       "retrieved_date": "2026-12-20",
       "note": "The publication gives no income; $600,000 is a placeholder, so only the rent deduction is checked.",
       "tool": "hk_tax_eval",
-      "input": {"tax_type": "salaries", "year_of_assessment": "2025/26", "gross_or_profits_cents": 60000000, "domestic_rent_cents": 12000000, "domestic_rent_cotenants": 1, "domestic_rent_newborn": false},
-      "expect": {"domestic_rent_cotenants": 1},
-      "known_gaps": {"capped_domestic_rent_cents": {"published": 5000000, "reason": "IRD reduces the ceiling to 6/12 for a tenancy covering 6 months of the year; hk_tax_eval has no tenancy-months input and allows the full-year ceiling."}}
+      "input": {"tax_type": "salaries", "year_of_assessment": "2025/26", "gross_or_profits_cents": 60000000, "domestic_rent_cents": 12000000, "domestic_rent_cotenants": 1, "domestic_rent_newborn": false, "domestic_rent_tenancy_months": 6},
+      "expect": {"capped_domestic_rent_cents": 5000000, "domestic_rent_cotenants": 1, "domestic_rent_tenancy_months": 6}
     },
     {
       "id": "ird_domestic_rent_example4_two_cotenants",
@@ -237,9 +236,8 @@
       "retrieved_date": "2026-12-20",
       "note": "The publication gives no income; $600,000 is a placeholder, so only the rent deduction is checked.",
       "tool": "hk_tax_eval",
-      "input": {"tax_type": "salaries", "year_of_assessment": "2025/26", "gross_or_profits_cents": 60000000, "domestic_rent_cents": 12000000, "domestic_rent_cotenants": 1, "domestic_rent_newborn": true},
-      "expect": {"domestic_rent_cotenants": 1},
-      "known_gaps": {"capped_domestic_rent_cents": {"published": 6000000, "reason": "IRD reduces the ceiling to 6/12 for a tenancy covering 6 months of the year; hk_tax_eval has no tenancy-months input and allows the full-year ceiling."}}
+      "input": {"tax_type": "salaries", "year_of_assessment": "2025/26", "gross_or_profits_cents": 60000000, "domestic_rent_cents": 12000000, "domestic_rent_cotenants": 1, "domestic_rent_newborn": true, "domestic_rent_tenancy_months": 6},
+      "expect": {"capped_domestic_rent_cents": 6000000, "domestic_rent_cotenants": 1, "domestic_rent_tenancy_months": 6}
     }
   ]
 }
