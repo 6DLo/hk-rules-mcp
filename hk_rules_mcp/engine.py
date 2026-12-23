@@ -1016,7 +1016,9 @@ def eval_severance_lsp(
     employer_voluntary_mpf_or_gratuity_cents: int = 0,
     commencement_date: str | None = None,
     payment_type: str = "sp",
+    scheme_contributions_payable: bool | None = None,
 ) -> dict[str, Any]:
+    """`scheme_contributions_payable` is s.31ZEA(2)(c). None keeps the two-part calculation and says that it was assumed."""
     if payment_type not in ("sp", "lsp"):
         raise ValueError(f"Unsupported payment_type: {payment_type!r}")
     term_key, term_iso = parse_ymd_key(termination_date)
@@ -1042,13 +1044,14 @@ def eval_severance_lsp(
         raise ValueError("pre_transition_monthly_wage_cents must be non-negative.")
 
     req_years = 2 if payment_type == "sp" else 5
-    if (
+    service_from_dates = (
         comm_dt is not None
         and pre_transition_years is None
         and pre_transition_days is None
         and post_transition_years is None
         and post_transition_days is None
-    ):
+    )
+    if service_from_dates and comm_dt is not None:
         transition_dt = dt.date(2025, 5, 1)
         if term_key < SP_LSP_TRANSITION_DATE_KEY:
             pre_y, pre_d, pre_denom = _split_service_years_days(comm_dt, term_end_excl)
@@ -1099,6 +1102,10 @@ def eval_severance_lsp(
     if comm_key is not None and comm_key >= SP_LSP_TRANSITION_DATE_KEY and (pre_y > 0 or pre_d > 0):
         raise ValueError("pre_transition service must be 0 when commencement_date >= 2025-05-01.")
 
+    # Schedule 11 splits the calculation only if the service straddles the transition date (s.31ZEA(2)(a) and (b)).
+    straddles = term_key >= SP_LSP_TRANSITION_DATE_KEY and (pre_y > 0 or pre_d > 0)
+    one_formula = straddles and scheme_contributions_payable is False
+    service_y = service_d = 0
     if term_key < SP_LSP_TRANSITION_DATE_KEY:
         if (
             pre_transition_monthly_wage_cents is not None
@@ -1121,11 +1128,32 @@ def eval_severance_lsp(
             "Cap. 57 SP/LSP Post-1 May 2025 MPF-Offset Abolition "
             "(post-transition tranche only; 0 ERMC offset; monthly-rated 2/3 formula)"
         )
+    elif one_formula:
+        if pre_transition_monthly_wage_cents not in (None, termination_monthly_wage_cents):
+            raise ValueError(
+                "Omit pre_transition_monthly_wage_cents when scheme_contributions_payable is false: "
+                "the last wages apply to the whole service (Cap. 57 ss.31G, 31V and 31ZEA)."
+            )
+        if service_from_dates and comm_dt is not None:
+            service_y, service_d, service_denom = _split_service_years_days(comm_dt, term_end_excl)
+        else:
+            transition_dt = dt.date(2025, 5, 1)
+            service_start = _anniversary_date(transition_dt - dt.timedelta(days=pre_d), -pre_y)
+            service_end_excl = _anniversary_date(transition_dt, post_y) + dt.timedelta(days=post_d)
+            service_y, service_d, service_denom = _split_service_years_days(service_start, service_end_excl)
+        # Not a tranche: there is no pre-transition portion, so mandatory contributions cannot be set off below.
+        raw_pre_cents = 0
+        raw_post_cents = _tranche_sp_lsp_cents(termination_monthly_wage_cents, service_y, service_d, service_denom)
+        regime = (
+            "Cap. 57 SP/LSP for an employee without MPF or ORSO contributions "
+            "(s.31ZEA; last wages for the whole service; monthly-rated 2/3 formula)"
+        )
     else:
         if pre_transition_monthly_wage_cents is None:
             raise ValueError(
                 "pre_transition_monthly_wage_cents is required for pre-2025-05-01 service "
-                "when termination_date >= 2025-05-01."
+                "when termination_date >= 2025-05-01. If the employer has no MPF or occupational retirement scheme "
+                "contributions to make for this employee, set scheme_contributions_payable to false instead."
             )
         raw_pre_cents = _tranche_sp_lsp_cents(pre_transition_monthly_wage_cents, pre_y, pre_d, pre_denom)
         raw_post_cents = _tranche_sp_lsp_cents(termination_monthly_wage_cents, post_y, post_d, post_denom)
@@ -1203,6 +1231,35 @@ def eval_severance_lsp(
             f"1 May 2025 MPF-offset abolition prohibits offsetting post-transition SP/LSP with ERMC: "
             f"{w_hkd} of employer mandatory MPF contributions would have been wrongly offset "
             "under pre-2025-05-01 rules and must instead be retained in the employee's MPF account."
+        )
+    if one_formula:
+        for key in (
+            "pre_transition_years", "pre_transition_days", "post_transition_years", "post_transition_days",
+            "raw_pre_transition_cents", "raw_post_transition_cents", "pre_transition_cents", "post_transition_cents",
+        ):
+            del res[key]
+        res.pop("stale_weight_warning", None)
+        res |= {
+            "service_years": service_y,
+            "service_days": service_d,
+            "verification_tier": "tier2_boundary_swept",
+            "lean_theorems": [],
+            "verification_scope_note": (
+                "The Lean model covers the two-part calculation in Schedule 11, not this single one."
+            ),
+        }
+        if employer_mandatory_mpf_cents > 0:
+            res["verification_tier"] = "tier1_official_vectors"
+            res["verification_scope_note"] += (
+                " Mandatory contributions were entered although none are payable. They are not set off: ss.31I and 31Y name "
+                "only voluntary benefits and gratuities. Whether Schedule 11 applies if contributions were payable earlier, "
+                "for example until age 65, is not settled here."
+            )
+    elif straddles and scheme_contributions_payable is None:
+        res["scheme_contributions_note"] = (
+            "Assumes that the employer has to contribute to an MPF or occupational retirement scheme for this employee "
+            "(Cap. 57 s.31ZEA). If not, for example for a domestic helper, set scheme_contributions_payable to false: the last "
+            "wages then apply to the whole service."
         )
     return res
 
