@@ -1,0 +1,10 @@
+{
+  "HKRules.Rules.Cap619.CompetitionSmeGates.fcr_excluded_iff_within_200m_and_not_serious": "general_property",
+  "HKRules.Rules.Cap619.CompetitionSmeGates.fcr_exclusion_antitone_in_combined_turnover": "general_property",
+  "HKRules.Rules.Cap619.CompetitionSmeGates.s93_ceiling_dominates_any_three_years": "general_property",
+  "HKRules.Rules.Cap619.CompetitionSmeGates.s93_ceiling_invariant_under_year_order": "general_property",
+  "HKRules.Rules.Cap619.CompetitionSmeGates.s93_max_penalty_at_most_30pct_of_peak_year": "general_property",
+  "HKRules.Rules.Cap619.CompetitionSmeGates.s93_rounding_below_statutory_10pct_by_under_3_cents": "general_property",
+  "HKRules.Rules.Cap619.CompetitionSmeGates.scr_excluded_iff_own_turnover_within_40m": "general_property",
+  "HKRules.Rules.Cap619.CompetitionSmeGates.serious_conduct_never_fcr_excluded_and_ceiling_applies": "general_property"
+}

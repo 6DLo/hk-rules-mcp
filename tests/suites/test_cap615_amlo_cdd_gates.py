@@ -401,7 +401,7 @@ def test_cap615_tier_step_down_honesty_and_theorem_classification() -> None:
         },
     )
     assert enacted["verification_tier"] == "tier3_lean4_proved"
-    assert len(enacted["lean_theorems"]) == 6
+    assert len(enacted["lean_theorems"]) == 8
     assert all(v == GENERAL_PROPERTY for v in enacted["lean_theorem_kinds"].values())
     assert "verification_scope_note" not in enacted
 
