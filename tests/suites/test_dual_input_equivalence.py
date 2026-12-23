@@ -144,7 +144,9 @@ def test_sickness_balance_from_service_or_explicit() -> None:
     # Labour Department FAQ (Sick Leave, A2): 2 days a month for 12 months, then 4, at most 120.
     rng = random.Random(1645)
     for _ in range(RUNS):
-        months, used = rng.randint(0, 40), rng.randint(0, 60)
+        # Cap service at 36 months (12*2 + 24*4 = 120 days) so gross accrual stays within the
+        # statutory 120-day accumulation ceiling and net balance is independent of leave timing.
+        months, used = rng.randint(0, 36), rng.randint(0, 60)
         balance = min(120, max(0, min(months, 12) * 2 + max(0, months - 12) * 4 - used))
         base = {
             "leave_type": "sickness",

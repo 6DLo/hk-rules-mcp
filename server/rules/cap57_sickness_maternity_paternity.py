@@ -394,7 +394,9 @@ def eval_sickness_parental_leave(
     return apply_schedule_coverage_guard(
         res,
         fact_file=FACT_FILE,
-        governing_date=commencement_date.isoformat(),
+        governing_date=(
+            commencement_date if leave_type == "sickness" else max(commencement_date, cutoff_ref_date)
+        ).isoformat(),
         schedule_label="Cap. 57 sickness, maternity, and paternity leave caps and thresholds",
     )
 

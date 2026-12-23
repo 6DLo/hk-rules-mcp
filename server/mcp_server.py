@@ -374,7 +374,8 @@ def _apply_holiday_coverage_guard(
 
 
 # Issue #142: dated fact files pin `covered_until` (last date the pinned figures are known to cover) and
-# `coverage_kind` (why the coverage ends there). Structural statutes with no review calendar leave both unset.
+# `coverage_kind` (why the coverage ends there — `"annual_review"` covers both regular review calendars and
+# pinned annual verification horizons). Structural statutes with neither leave both unset.
 # `covered_from` is the first covered date. It is only needed where the evaluator accepts earlier dates.
 _FROM_FACT_FILE = object()
 SCHEDULE_COVERAGE_KINDS: tuple[str, ...] = ("finite_published_table", "annual_review")

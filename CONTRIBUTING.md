@@ -45,7 +45,7 @@ Extract **bare numerical rates, thresholds, ratios, and `YYYY-MM-DD` effective d
 }
 ```
 
-If the figures stop on a published date or are revised on a regular review date (for example a fee table that runs to 31 March, or limits reviewed every 1 April), also pin `"covered_until": "YYYY-MM-DD"` (the last date the figures cover) and `"coverage_kind"` (`"finite_published_table"` or `"annual_review"`) in `facts/<slug>.json`. Leave both out for structural statutes with no review calendar. If your evaluator accepts dates before the figures start instead of rejecting them, pin `"covered_from"` (the first date they cover) as well.
+If the figures stop on a published date or are revised on a regular review date (for example a fee table that runs to 31 March, or limits reviewed every 1 April), also pin `"covered_until": "YYYY-MM-DD"` (the last date the figures cover) and `"coverage_kind"` (`"finite_published_table"` or `"annual_review"`) in `facts/<slug>.json`. `"annual_review"` also covers pinned annual verification horizons when no embedded dated table row list is stored. Leave both out for structural statutes with neither a review calendar nor a verification horizon. If your evaluator accepts dates before the figures start instead of rejecting them, pin `"covered_from"` (the first date they cover) as well.
 
 ### 2. Modular Rule Evaluator (`server/rules/<slug>.py`)
 

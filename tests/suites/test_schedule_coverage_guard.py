@@ -29,8 +29,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 FACTS_DIR = REPO_ROOT / "facts"
 
 # Every dated fact file, the date its pinned figures are known to cover, and why the coverage ends there.
-# Fact files without `covered_until` are structural (no review calendar), keyed by an enumerated year of
-# assessment that the tools already restrict, or (public holidays) guarded by `coverage_years`.
+# Fact files without `covered_until` are structural (no review calendar or verification horizon), keyed by an
+# enumerated year of assessment that the tools already restrict, or (public holidays) guarded by `coverage_years`.
 EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "cap112_rd_patent_box.json": ("2027-03-31", "annual_review"),
     "cap310_br.json": ("2027-03-31", "finite_published_table"),
@@ -267,6 +267,23 @@ LAST_SCHEDULE_ROW: dict[str, tuple[str | None, str]] = {
     "immd_eligible_universities.json": (None, "delisted_effective_date"),
 }
 
+# Dated fact files that pin a verification horizon without an embedded dated table row list.
+HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
+    {
+        "cap112_rd_patent_box.json",
+        "cap344_bmo_procurement.json",
+        "cap57_sickness_maternity_paternity.json",
+        "cap619_competition_sme_gates.json",
+        "corridor_dta_wht_bo.json",
+        "sfc_takeovers_r26.json",
+    }
+)
+
+
+def test_dated_fact_files_partition_cleanly_between_schedule_rows_and_horizon_pins() -> None:
+    assert not (set(LAST_SCHEDULE_ROW) & HORIZON_ONLY_FACTS)
+    assert set(LAST_SCHEDULE_ROW) | HORIZON_ONLY_FACTS == set(EXPECTED_COVERAGE)
+
 
 def _last_schedule_row_end(doc: dict[str, Any], rows_key: str | None, start_key: str) -> str:
     if rows_key is None:
@@ -290,6 +307,8 @@ def test_covered_until_matches_last_schedule_row_and_postdates_retrieval(fact_na
     if fact_name in LAST_SCHEDULE_ROW:
         rows_key, start_key = LAST_SCHEDULE_ROW[fact_name]
         assert covered_until == _last_schedule_row_end(doc, rows_key, start_key)
+    else:
+        assert fact_name in HORIZON_ONLY_FACTS
     # A pin that had already lapsed when the figures were retrieved would warn on every current-date call.
     assert covered_until > dt.date.fromisoformat(doc["retrieved_date"]).isoformat()
 
@@ -698,3 +717,72 @@ def test_malformed_covered_from_fails_closed(covered_from: Any) -> None:
             schedule_label="limits",
             covered_from=covered_from,
         )
+
+
+@pytest.mark.parametrize(
+    ("leave_type", "commencement_date", "confinement_or_birth_date", "expect_complete"),
+    [
+        ("maternity", "2027-03-20", "2027-03-31", True),
+        ("maternity", "2027-03-20", "2027-04-01", False),
+        ("paternity", "2027-03-31", "2027-03-20", True),
+        ("paternity", "2027-04-01", "2027-03-20", False),
+    ],
+)
+def test_cap57_leave_coverage_guard_uses_later_of_commencement_and_confinement_date(
+    leave_type: str,
+    commencement_date: str,
+    confinement_or_birth_date: str,
+    expect_complete: bool,
+) -> None:
+    res = execute_tool(
+        "hk_sickness_parental_leave_eval",
+        {
+            "leave_type": leave_type,
+            "leave_commencement_date": commencement_date,
+            "confinement_or_birth_date": confinement_or_birth_date,
+            "total_wages_12m_cents": 36_500_000,
+            "continuous_employment_weeks": 40,
+        },
+    )
+    assert res["schedule_coverage_complete"] is expect_complete
+    assert res["schedule_covered_until"] == "2027-03-31"
+    if expect_complete:
+        assert "schedule_coverage_warning" not in res
+        assert res["verification_tier"] != TIER1
+    else:
+        assert res["verification_tier"] == TIER1
+        assert res["schedule_coverage_warning"].startswith(
+            f"{max(commencement_date, confinement_or_birth_date)} is after 2027-03-31"
+        )
+
+
+def test_cap57_sickness_coverage_guard_ignores_unused_confinement_date() -> None:
+    covered = execute_tool(
+        "hk_sickness_parental_leave_eval",
+        {
+            "leave_type": "sickness",
+            "is_pregnancy_related_sickness": True,
+            "leave_commencement_date": "2026-08-15",
+            "confinement_or_birth_date": "2027-04-15",
+            "total_wages_12m_cents": 36_500_000,
+            "leave_days_requested": 1,
+        },
+    )
+    assert covered["schedule_coverage_complete"] is True
+    assert covered["schedule_covered_until"] == "2027-03-31"
+    assert "schedule_coverage_warning" not in covered
+    assert covered["verification_tier"] != TIER1
+
+    past_horizon = execute_tool(
+        "hk_sickness_parental_leave_eval",
+        {
+            "leave_type": "sickness",
+            "leave_commencement_date": "2027-04-01",
+            "total_wages_12m_cents": 36_500_000,
+            "leave_days_requested": 4,
+        },
+    )
+    assert past_horizon["schedule_coverage_complete"] is False
+    assert past_horizon["schedule_covered_until"] == "2027-03-31"
+    assert past_horizon["verification_tier"] == TIER1
+    assert past_horizon["schedule_coverage_warning"].startswith("2027-04-01 is after 2027-03-31")
