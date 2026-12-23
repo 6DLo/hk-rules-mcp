@@ -41,6 +41,7 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "cap619_competition_sme_gates.json": ("2027-03-31", "annual_review"),
     "corridor_dta_wht_bo.json": ("2027-03-31", "annual_review"),
     "ha_income_asset_limits.json": ("2027-03-31", "annual_review"),
+    "hkpc_bud_grant_sunset_gates.json": ("2027-03-31", "annual_review"),
     "cap57_leave_smw.json": ("2027-04-30", "annual_review"),
     "cap91_legal_aid_means.json": ("2027-12-03", "annual_review"),
     "immd_eligible_universities.json": ("2026-12-31", "annual_review"),
@@ -193,6 +194,14 @@ def _sfc_r26(date_iso: str) -> dict[str, Any]:
     }
 
 
+def _hkpc_bud(date_iso: str) -> dict[str, Any]:
+    return {
+        "programme": "bud_general",
+        "application_date": date_iso,
+        "eligible_spend_cents": 40_000_000,
+    }
+
+
 # (tool, argument builder, last covered date, first uncovered date, fields that must not change across the edge)
 BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
     (
@@ -276,6 +285,13 @@ BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
         "2027-04-01",
         ("raw_mgo_triggered", "mandatory_offer_required", "trigger_limb"),
     ),
+    (
+        "hk_sme_grant_bud_eval",
+        _hkpc_bud,
+        "2027-03-31",
+        "2027-04-01",
+        ("eligible", "matching_ratio_bps", "initial_payment_pct", "approved_grant_cents"),
+    ),
 ]
 
 
@@ -312,6 +328,7 @@ HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
         "cap57_sickness_maternity_paternity.json",
         "cap619_competition_sme_gates.json",
         "corridor_dta_wht_bo.json",
+        "hkpc_bud_grant_sunset_gates.json",
         "sfc_takeovers_r26.json",
     }
 )

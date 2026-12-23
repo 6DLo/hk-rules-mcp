@@ -1945,31 +1945,27 @@
       "pillar": "corporate",
       "cap": "TID / HKPC BUD Fund & ITC TVP Sunset",
       "effective": "2026-07-01",
-      "status": "unclaimed",
-      "tier": "Tier 2 · Boundary Swept",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "HKPC BUD Fund (14 Mar 2025 1:3 Matching, 15 Jun 2026 HK$150k Easy BUD & 1 Jul 2026 EMF Merger) & TVP Sunset Gates",
       "title_zh": "生產力局 BUD 專項基金（2025 年 3 月 1:3 配對、2026 年 6 月申請易 HK$15 萬上限及 EMF 合併）與科技券停辦門檻",
       "summary_en": "Evaluates 14 Mar 2025 1:3 (25%) BUD matching and 20% initial payment, 15 Jun 2026 HK$150k Easy BUD across 48 economies (3m cooldown, 0% upfront), HK$800k active / HK$7M lifetime caps, 2/3/5-quote tiers, 1 Jul 2026 EMF merger, and 31 Dec 2024 TVP closure.",
       "summary_zh": "評估 2025-03-14 新制 1:3（25%）配對與 20% 首期撥款、2026-06-15「申請易」加碼至 HK$15 萬（涵蓋 48 個經濟體、3 個月冷靜期、零預支）、HK$80 萬並行與 HK$700 萬累計上限、2／3／5 份報價門檻、2026-07-01 合併市場推廣基金及科技券停辦攔截。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
-        "lean4": "open"
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs recommend closed TVP (shut 31 Dec 2024) or standalone post-Jun-2026 EMF grants, quote repealed 1:1 (50%) BUD matching and 75% upfront payments, or miss the 15 Jun 2026 HK$150k Easy BUD cap and next-day deposit rule.",
       "trap_zh": "大模型常推薦已於 2024 年底停辦的科技券或已併入 BUD 的獨立市場推廣基金、沿用舊制 1:1（50%）資助及 75% 首期撥款，或忽略 2026 年 6 月申請易上調至 15 萬及遞交翌日始可簽約付訂的規定。",
       "source_hint": "https://www.legco.gov.hk/yr2026/english/fc/fc/papers/f26-07e.pdf",
       "candidate_slugs": [
-        "hk_sme_grant_bud_eval",
         "hk_bud_fund_easy_bud_eval",
         "hk_tvp_emf_grant_eval"
-      ]
+      ],
+      "mcp_tool": "hk_sme_grant_bud_eval"
     },
     {
       "id": "cap652_cispo_payment_security",

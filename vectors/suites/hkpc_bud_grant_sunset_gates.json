@@ -1,0 +1,344 @@
+{
+  "vectors": [
+    {
+      "id": "hkpc_bud_01_tvp_permanently_closed_2025_01_01",
+      "source_type": "clean_room_synthetic",
+      "summary": "TVP application submitted on 2025-01-01 (1 day after 2024-12-31 closure) is permanently blocked.",
+      "tool": "hk_sme_grant_bud_eval",
+      "input": {
+        "programme": "tvp",
+        "application_date": "2025-01-01",
+        "eligible_spend_cents": 20000000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "hk_statutes.hkpc.bud_grant_sunset_gates",
+        "verification_tier": "tier3_lean4_proved",
+        "regime_applied": "tvp_permanently_closed",
+        "eligible": false,
+        "sunset_blocked": true,
+        "ineligibility_reasons": ["tvp_permanently_closed_2024_12_31"],
+        "matching_ratio_label": "closed",
+        "matching_ratio_bps": 0,
+        "approved_grant_cents": 0,
+        "initial_payment_cents": 0,
+        "schedule_coverage_complete": true
+      }
+    },
+    {
+      "id": "hkpc_bud_02_tvp_last_day_2024_12_31",
+      "source_type": "clean_room_synthetic",
+      "summary": "TVP application submitted on 2024-12-31 is not sunset-blocked; steps down to tier1_official_vectors since legacy TVP grant math is unmodeled.",
+      "tool": "hk_sme_grant_bud_eval",
+      "input": {
+        "programme": "tvp",
+        "application_date": "2024-12-31",
+        "eligible_spend_cents": 20000000
+      },
+      "expect": {
+        "regime_applied": "tvp_pre_closure_legacy",
+        "verification_tier": "tier1_official_vectors",
+        "matching_ratio_label": "legacy_unmodeled_pre_closure",
+        "eligible": true,
+        "sunset_blocked": false,
+        "ineligibility_reasons": [],
+        "approved_grant_cents": 0
+      }
+    },
+    {
+      "id": "hkpc_bud_03_general_legacy_1to1_75pct_initial",
+      "source_type": "clean_room_synthetic",
+      "summary": "General BUD received 2025-03-13 (1 day before reform) uses legacy 1:1 (50%) matching and 75% initial payment.",
+      "tool": "hk_sme_grant_bud_eval",
+      "input": {
+        "programme": "bud_general",
+        "application_date": "2025-03-13",
+        "eligible_spend_cents": 100000000,
+        "audit_fee_cents": 1200000,
+        "project_duration_months": 24,
+        "procurement_item_value_cents": 5000000
+      },
+      "expect": {
+        "regime_applied": "bud_general_legacy_1to1",
+        "eligible": true,
+        "eligible_economies_count": 40,
+        "matching_ratio_label": "1:1",
+        "matching_ratio_bps": 5000,
+        "initial_payment_pct": 75,
+        "capped_audit_fee_cents": 1000000,
+        "max_audit_grant_cents": 500000,
+        "total_eligible_spend_cents": 101000000,
+        "raw_matched_grant_cents": 50500000,
+        "approved_grant_cents": 50500000,
+        "initial_payment_cents": 37875000,
+        "enterprise_cash_cents": 50500000,
+        "procurement_tier": "over_5k_to_50k",
+        "required_quotations": 2,
+        "open_tender_required": false
+      }
+    },
+    {
+      "id": "hkpc_bud_04_general_post_2025_03_14_1to3_20pct_initial",
+      "source_type": "clean_room_synthetic",
+      "summary": "General BUD received 2025-03-14 uses 1:3 (25%) matching, 20% initial payment, and HK$10k audit cap.",
+      "tool": "hk_sme_grant_bud_eval",
+      "input": {
+        "programme": "bud_general",
+        "application_date": "2025-03-14",
+        "eligible_spend_cents": 100000000,
+        "audit_fee_cents": 1200000,
+        "project_duration_months": 24,
+        "procurement_item_value_cents": 5000001
+      },
+      "expect": {
+        "regime_applied": "bud_general_1to3_2025",
+        "eligible": true,
+        "matching_ratio_label": "1:3",
+        "matching_ratio_bps": 2500,
+        "initial_payment_pct": 20,
+        "capped_audit_fee_cents": 1000000,
+        "max_audit_grant_cents": 250000,
+        "total_eligible_spend_cents": 101000000,
+        "raw_matched_grant_cents": 25250000,
+        "approved_grant_cents": 25250000,
+        "initial_payment_cents": 5050000,
+        "enterprise_cash_cents": 75750000,
+        "procurement_tier": "over_50k_to_300k",
+        "required_quotations": 3,
+        "open_tender_required": false
+      }
+    },
+    {
+      "id": "hkpc_bud_05_easy_bud_pre_2026_06_15_cap_100k",
+      "source_type": "clean_room_synthetic",
+      "summary": "Easy BUD on 2026-06-14 is capped at HK$100,000 across 40 economies with 0% initial payment and HK$5k audit cap.",
+      "tool": "hk_sme_grant_bud_eval",
+      "input": {
+        "programme": "easy_bud",
+        "application_date": "2026-06-14",
+        "eligible_spend_cents": 60000000,
+        "audit_fee_cents": 800000,
+        "project_duration_months": 12,
+        "prior_easy_bud_submission_date": "2026-03-14",
+        "earliest_contract_or_deposit_date": "2026-06-15"
+      },
+      "expect": {
+        "regime_applied": "easy_bud_100k_1to3_2025",
+        "eligible": true,
+        "eligible_economies_count": 40,
+        "matching_ratio_bps": 2500,
+        "initial_payment_pct": 0,
+        "per_app_cap_cents": 10000000,
+        "capped_audit_fee_cents": 500000,
+        "max_audit_grant_cents": 125000,
+        "raw_matched_grant_cents": 15125000,
+        "approved_grant_cents": 10000000,
+        "initial_payment_cents": 0,
+        "easy_bud_cooldown_next_eligible_date": "2026-06-14"
+      }
+    },
+    {
+      "id": "hkpc_bud_06_easy_bud_from_2026_06_15_cap_150k_48_econ",
+      "source_type": "clean_room_synthetic",
+      "summary": "Easy BUD on 2026-06-15 expands to HK$150,000 cap and 48 economies requiring HK$600k eligible spend at 1:3.",
+      "tool": "hk_sme_grant_bud_eval",
+      "input": {
+        "programme": "easy_bud",
+        "application_date": "2026-06-15",
+        "eligible_spend_cents": 60000000,
+        "audit_fee_cents": 500000,
+        "project_duration_months": 12,
+        "prior_easy_bud_submission_date": "2026-03-15",
+        "earliest_contract_or_deposit_date": "2026-06-16"
+      },
+      "expect": {
+        "regime_applied": "easy_bud_150k_1to3_2026",
+        "eligible": true,
+        "eligible_economies_count": 48,
+        "per_app_cap_cents": 15000000,
+        "max_audit_grant_cents": 125000,
+        "raw_matched_grant_cents": 15125000,
+        "approved_grant_cents": 15000000,
+        "initial_payment_cents": 0,
+        "enterprise_cash_cents": 45500000
+      }
+    },
+    {
+      "id": "hkpc_bud_07_easy_bud_cooldown_and_same_day_deposit_blocked",
+      "source_type": "clean_room_synthetic",
+      "summary": "Easy BUD violating 3-month cooldown (1 day early) and same-day deposit rule is disqualified.",
+      "tool": "hk_sme_grant_bud_eval",
+      "input": {
+        "programme": "easy_bud",
+        "application_date": "2026-06-15",
+        "eligible_spend_cents": 40000000,
+        "prior_easy_bud_submission_date": "2026-03-16",
+        "earliest_contract_or_deposit_date": "2026-06-15"
+      },
+      "expect": {
+        "eligible": false,
+        "sunset_blocked": false,
+        "ineligibility_reasons": [
+          "easy_bud_3m_cooldown_active",
+          "easy_bud_commenced_before_next_day"
+        ],
+        "approved_grant_cents": 0,
+        "easy_bud_cooldown_next_eligible_date": "2026-06-16"
+      }
+    },
+    {
+      "id": "hkpc_bud_08_emf_transitional_allowed_on_2026_06_30",
+      "source_type": "clean_room_synthetic",
+      "summary": "Standalone EMF claim post-merger for activity completed on 2026-06-30 remains eligible at 1:3 and 20% initial.",
+      "tool": "hk_sme_grant_bud_eval",
+      "input": {
+        "programme": "emf_standalone",
+        "application_date": "2026-07-05",
+        "activity_completion_date": "2026-06-30",
+        "eligible_spend_cents": 40000000
+      },
+      "expect": {
+        "regime_applied": "emf_transitional_post_merger_claim",
+        "eligible": true,
+        "sunset_blocked": false,
+        "matching_ratio_label": "1:3",
+        "matching_ratio_bps": 2500,
+        "initial_payment_pct": 20,
+        "approved_grant_cents": 10000000,
+        "initial_payment_cents": 2000000
+      }
+    },
+    {
+      "id": "hkpc_bud_09_emf_post_2026_06_30_activity_blocked",
+      "source_type": "clean_room_synthetic",
+      "summary": "Standalone EMF activity completed on 2026-07-01 is blocked following consolidation into BUD Fund.",
+      "tool": "hk_sme_grant_bud_eval",
+      "input": {
+        "programme": "emf_standalone",
+        "application_date": "2026-07-10",
+        "activity_completion_date": "2026-07-01",
+        "eligible_spend_cents": 40000000
+      },
+      "expect": {
+        "regime_applied": "emf_consolidated_closed",
+        "eligible": false,
+        "sunset_blocked": true,
+        "ineligibility_reasons": ["emf_consolidated_into_bud_2026_07_01"],
+        "approved_grant_cents": 0
+      }
+    },
+    {
+      "id": "hkpc_bud_10_concurrent_and_lifetime_caps_bind",
+      "source_type": "clean_room_synthetic",
+      "summary": "General BUD grant constrained by HK$800k concurrent active funding ceiling (only HK$200k remaining).",
+      "tool": "hk_sme_grant_bud_eval",
+      "input": {
+        "programme": "bud_general",
+        "application_date": "2026-08-01",
+        "eligible_spend_cents": 200000000,
+        "active_bud_funding_cents": 60000000,
+        "cumulative_bud_used_cents": 650000000,
+        "cumulative_bud_projects": 69,
+        "procurement_item_value_cents": 140000001
+      },
+      "expect": {
+        "eligible": true,
+        "raw_matched_grant_cents": 50000000,
+        "remaining_concurrent_cents": 20000000,
+        "remaining_lifetime_cents": 50000000,
+        "approved_grant_cents": 20000000,
+        "initial_payment_cents": 4000000,
+        "procurement_tier": "open_tender",
+        "required_quotations": 5,
+        "open_tender_required": true
+      }
+    },
+    {
+      "id": "hkpc_bud_11_ecommerce_easy_and_ip_subcaps",
+      "source_type": "clean_room_synthetic",
+      "summary": "E-commerce Easy project constrained by both IP registration sub-cap (HK$600k) and E-commerce Easy cumulative cap (HK$1M).",
+      "tool": "hk_sme_grant_bud_eval",
+      "input": {
+        "programme": "bud_ecommerce_easy",
+        "application_date": "2026-09-01",
+        "eligible_spend_cents": 200000000,
+        "ip_spend_cents": 100000000,
+        "cumulative_ip_used_cents": 55000000,
+        "cumulative_ecom_used_cents": 85000000
+      },
+      "expect": {
+        "eligible": true,
+        "raw_matched_grant_cents": 50000000,
+        "ip_raw_grant_cents": 25000000,
+        "ip_grant_capped_cents": 5000000,
+        "remaining_ip_cents": 5000000,
+        "remaining_ecom_cents": 15000000,
+        "approved_grant_cents": 15000000,
+        "initial_payment_cents": 3000000
+      }
+    },
+    {
+      "id": "hkpc_bud_12_listed_company_and_70_projects_ineligible",
+      "source_type": "clean_room_synthetic",
+      "summary": "Listed applicant at 70 lifetime BUD projects is ineligible with zero grant.",
+      "tool": "hk_sme_grant_bud_eval",
+      "input": {
+        "programme": "bud_general",
+        "application_date": "2026-10-01",
+        "eligible_spend_cents": 80000000,
+        "is_listed_company": true,
+        "cumulative_bud_projects": 70
+      },
+      "expect": {
+        "eligible": false,
+        "ineligibility_reasons": [
+          "listed_company_ineligible",
+          "bud_lifetime_project_limit_reached"
+        ],
+        "approved_grant_cents": 0
+      }
+    },
+    {
+      "id": "hkpc_bud_13_emf_100k_cap_and_1m_cumulative",
+      "source_type": "clean_room_synthetic",
+      "summary": "Standalone EMF claim on HK$2M spend (raw HK$500k at 1:3) is capped at HK$100k per application (and bounded by HK$1M cumulative ceiling).",
+      "tool": "hk_sme_grant_bud_eval",
+      "input": {
+        "programme": "emf_standalone",
+        "application_date": "2026-07-05",
+        "activity_completion_date": "2026-06-30",
+        "eligible_spend_cents": 200000000,
+        "emf_prior_cumulative_grant_cents": 92000000
+      },
+      "expect": {
+        "regime_applied": "emf_transitional_post_merger_claim",
+        "eligible": true,
+        "per_app_cap_cents": 10000000,
+        "raw_matched_grant_cents": 50000000,
+        "remaining_emf_cents": 8000000,
+        "emf_claim_deadline_date": "2026-08-29",
+        "approved_grant_cents": 8000000,
+        "initial_payment_cents": 1600000
+      }
+    },
+    {
+      "id": "hkpc_bud_14_emf_60d_claim_window_expired",
+      "source_type": "clean_room_synthetic",
+      "summary": "Standalone EMF transitional claim filed 61 calendar days after 2026-06-30 completion (2026-08-30) is rejected.",
+      "tool": "hk_sme_grant_bud_eval",
+      "input": {
+        "programme": "emf_standalone",
+        "application_date": "2026-08-30",
+        "activity_completion_date": "2026-06-30",
+        "eligible_spend_cents": 40000000
+      },
+      "expect": {
+        "eligible": false,
+        "sunset_blocked": false,
+        "emf_claim_deadline_date": "2026-08-29",
+        "ineligibility_reasons": ["emf_claim_window_60d_expired"],
+        "approved_grant_cents": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "file": "facts/hkpc_bud_grant_sunset_gates.json",
+  "upstream_url": "https://www.legco.gov.hk/yr2026/english/fc/fc/papers/f26-07e.pdf",
+  "authority_class": "hk_regulator_nonstatutory",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-23",
+  "sha256": "589e439b4d604ade9abdfebe51681ec25c106af6e1c1692a0f4664c3a8dbf401",
+  "bytes": 2112
+}
