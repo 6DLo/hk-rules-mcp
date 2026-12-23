@@ -520,7 +520,7 @@ def test_emit_pages_live_tier1_tier2_lean4_links_and_tier3_exclusion(
     assert "<!-- hk-rules-backlog: cap116_rates:lean4 -->" in claim_body
     assert "`hk_property_rates_eval`" in claim_body
     assert ".lake/build/ChecksGen.lean" in claim_body
-    assert "server/lean_kinds/" in claim_body
+    assert "hk_rules_mcp/lean_kinds/" in claim_body
     assert "def cliCommands" in claim_body
     assert "tests/test_lean_parity.py" in claim_body
 
@@ -945,6 +945,8 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         ("Cap. 57 Sickness Allowance (4-Day Gate & 120d Cap), 14-Week Maternity HK$80k Cap & 5-Day Paternity Pay", "hk_sickness_parental_leave_eval"),
         ("Cap. 91 & Cap. 91B Legal Aid Financial Eligibility (4 Dec 2026 HK$461,370 OLAS / HK$2,306,830 SLAS & Age-60 Disregard)", "hk_legal_aid_means_eval"),
         ("Cap. 117 Stock Transfer (0.1% Per Note + HK$5) & Lease Term-Tier Stamp Duty", "hk_stamp_duty_eval"),
+        ("Cap. 112 Sch. 45 R&D Super-Deduction (300% / 200%) & Sch. 17FD 5% Patent Box Nexus Regime", "hk_rd_patent_box_eval"),
+        ("Cap. 619 Competition Ordinance Conduct Rule Turnover Safe Harbours (HK$200M / HK$40M) & s.93 Penalty Cap", "hk_cap619_competition_eval"),
     ):
         card = _extract_card_by_title(rendered_html, tier3_wave3_title)
         assert "Live · Tier 3" in card
@@ -955,8 +957,6 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
     for wave4_live_title, expected_tool, expected_lean_num in (
         ("SFC Takeovers Code Rule 26.1 Mandatory General Offer (30% Trigger & 2% 12-Month Creeper)", "hk_sfc_takeovers_r26_eval", 180),
         ("Cap. 571 Part XV Disclosure of Interests (5% Threshold, Whole-Pct Crossing & 1% Short Position)", "hk_cap571_doi_eval", 180),
-        ("Cap. 112 Sch. 45 R&D Super-Deduction (300% / 200%) & Sch. 17FD 5% Patent Box Nexus Regime", "hk_rd_patent_box_eval", 163),
-        ("Cap. 619 Competition Ordinance Conduct Rule Turnover Safe Harbours (HK$200M / HK$40M) & s.93 Penalty Cap", "hk_cap619_competition_eval", 180),
         ("Cap. 344 Building Management (13 Jul 2025) High-Value Tender, HK$30k/Flat Works & In-Person Quorum Gates", "hk_cap344_bmo_procurement_eval", 162),
     ):
         card = _extract_card_by_title(rendered_html, wave4_live_title)
@@ -998,8 +998,15 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert f"Open · #{expected_w6_num}" in w6_card
         assert f">Issue #{expected_w6_num} ↗</a>" in w6_card
 
+    fees_card = _extract_card_by_title(
+        rendered_html,
+        "Cap. 115A Specified Talent & Capital Scheme Two-Tier Visa Fees (26 Feb 2025 HK$600 App + HK$600 / HK$1,300 180-Day Cliff)",
+    )
+    assert "Live · Tier 2" in fees_card
+    assert "MCP · hk_immd_scheme_fees_eval" in fees_card
+    assert "Prove in Lean 4 ↗" in fees_card or "Lean 4 #" in fees_card
+
     for wave7_open_title, expected_w7_num in (
-        ('Cap. 115A Specified Talent & Capital Scheme Two-Tier Visa Fees (26 Feb 2025 HK$600 App + HK$600 / HK$1,300 180-Day Cliff)', 200),
         ('HKEX 1 Jan 2026 Ongoing Public Float Gates (HK$1B + 10% Alternative Threshold, A+H 5% Limb & 18m/12m Cure Clocks)', 201),
         ('HKPC BUD Fund (14 Mar 2025 1:3 Matching, 15 Jun 2026 HK$150k Easy BUD & 1 Jul 2026 EMF Merger) & TVP Sunset Gates', 204),
         ('Cap. 652 Construction Industry Security of Payment Ordinance (28 Aug 2025 HK$5M/HK$500k Cascade, Void Pay-When-Paid & Adjudication Clocks)', 205),
@@ -1008,7 +1015,7 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert f"Open · #{expected_w7_num}" in w7_card
         assert f">Issue #{expected_w7_num} ↗</a>" in w7_card
 
-    for issue_num in (95, 98, 99, 100, 101, 103, 104, 148, 149, 150, 151, 152, 153):
+    for issue_num in (95, 98, 99, 100, 101, 103, 104, 148, 149, 150, 151, 152, 153, 200):
         assert f"Open · #{issue_num}" not in rendered_html
 
 

@@ -10,13 +10,13 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 import pytest
 
-from server.lean_theorem_kinds import LEAN_THEOREM_KINDS
-from server.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from server.rules.cap57_sickness_maternity_paternity import LEAN_THEOREMS, eval_sickness_parental_leave
+from hk_rules_mcp.lean_theorem_kinds import LEAN_THEOREM_KINDS
+from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.rules.cap57_sickness_maternity_paternity import LEAN_THEOREMS, eval_sickness_parental_leave
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VECTORS_PATH = REPO_ROOT / "vectors" / "suites" / "cap57_sickness_maternity_paternity.json"
-RULE_PATH = REPO_ROOT / "server" / "rules" / "cap57_sickness_maternity_paternity.py"
+RULE_PATH = REPO_ROOT / "hk_rules_mcp" / "rules" / "cap57_sickness_maternity_paternity.py"
 FACT_PATH = REPO_ROOT / "facts" / "cap57_sickness_maternity_paternity.json"
 PIN_PATH = REPO_ROOT / "facts" / "pins" / "cap57_sickness_maternity_paternity.json"
 

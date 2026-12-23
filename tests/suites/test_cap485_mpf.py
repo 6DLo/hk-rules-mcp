@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from server.mcp_server import RATE_LIMITER, app, execute_tool
-from server.rules.cap485_mpf import eval_mpf
+from hk_rules_mcp.mcp_server import RATE_LIMITER, app, execute_tool
+from hk_rules_mcp.rules.cap485_mpf import eval_mpf
 
 
 def test_cap485_income_brackets_half_up_rounding_and_holiday_transitions() -> None:

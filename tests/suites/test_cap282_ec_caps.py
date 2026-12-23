@@ -8,7 +8,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 import pytest
 
-from server.mcp_server import RATE_LIMITER, app, execute_tool
+from hk_rules_mcp.mcp_server import RATE_LIMITER, app, execute_tool
 
 VECTORS_PATH = Path(__file__).resolve().parents[2] / "vectors" / "suites" / "cap282_ec_caps.json"
 

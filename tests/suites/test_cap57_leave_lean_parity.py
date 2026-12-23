@@ -19,9 +19,9 @@ from typing import Any
 
 import pytest
 
-from server.lean_theorem_kinds import GENERAL_PROPERTY, LEAN_THEOREM_KINDS
-from server.mcp_server import execute_tool
-from server.rules.cap57_sickness_maternity_paternity import LEAN_THEOREMS, LEAVE_TYPES, eval_sickness_parental_leave
+from hk_rules_mcp.lean_theorem_kinds import GENERAL_PROPERTY, LEAN_THEOREM_KINDS
+from hk_rules_mcp.mcp_server import execute_tool
+from hk_rules_mcp.rules.cap57_sickness_maternity_paternity import LEAN_THEOREMS, LEAVE_TYPES, eval_sickness_parental_leave
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_sickness_parental_leave_eval"
@@ -152,7 +152,11 @@ def _assert_parity(binary: Path, **case: Any) -> dict[str, Any]:
         return lean
     assert code == 0, (case, lean)
     # Coverage is checked in the Python tool layer. Past it the tier drops, and nothing else may differ from Lean.
-    covered = args["leave_commencement_date"] <= COVERED_UNTIL
+    # Parental leave is covered only if both the leave and the confinement or birth are.
+    dates = [args["leave_commencement_date"]]
+    if args["leave_type"] != "sickness":
+        dates.append(args.get("confinement_or_birth_date", dates[0]))
+    covered = max(dates) <= COVERED_UNTIL
     assert py["schedule_coverage_complete"] is covered
     if not covered:
         assert py["verification_tier"] == "tier1_official_vectors"

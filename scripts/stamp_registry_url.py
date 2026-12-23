@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SERVER_JSON_PATH = REPO_ROOT / "server.json"
 PYPROJECT_PATH = REPO_ROOT / "pyproject.toml"
-SERVER_INIT_PATH = REPO_ROOT / "server" / "__init__.py"
+SERVER_INIT_PATH = REPO_ROOT / "hk_rules_mcp" / "__init__.py"
 README_PATH = REPO_ROOT / "README.md"
 
 EXPECTED_SCHEMA = "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json"
@@ -37,7 +37,7 @@ def read_pyproject_meta() -> tuple[str, str]:
 def read_server_init_version() -> str:
     m = INIT_VERSION_RE.search(SERVER_INIT_PATH.read_text(encoding="utf-8"))
     if not m:
-        raise ValueError("Could not parse __version__ from server/__init__.py")
+        raise ValueError("Could not parse __version__ from hk_rules_mcp/__init__.py")
     return m.group(1)
 
 
@@ -61,7 +61,7 @@ def validate_manifest(doc: dict) -> list[str]:
     pkg_name, expected_ver = read_pyproject_meta()
     init_ver = read_server_init_version()
     if init_ver != expected_ver:
-        errors.append(f"server/__init__.py __version__ {init_ver!r} != pyproject.toml {expected_ver!r}")
+        errors.append(f"hk_rules_mcp/__init__.py __version__ {init_ver!r} != pyproject.toml {expected_ver!r}")
 
     if doc.get("$schema") != EXPECTED_SCHEMA:
         errors.append(f"$schema must equal {EXPECTED_SCHEMA!r}")

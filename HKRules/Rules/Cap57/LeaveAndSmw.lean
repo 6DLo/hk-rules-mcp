@@ -42,7 +42,7 @@ inductive ExemptionType where
   | specifiedStudentIntern
   deriving Repr, DecidableEq
 
-/-- Canonical wire slug matching `LEAVE_SMW_EXEMPTIONS` in `server/engine.py`. -/
+/-- Canonical wire slug matching `LEAVE_SMW_EXEMPTIONS` in `hk_rules_mcp/engine.py`. -/
 def ExemptionType.toSlug : ExemptionType → String
   | .none => "none"
   | .liveInDomesticWorker => "live_in_domestic_worker"
@@ -121,7 +121,7 @@ structure LeaveSmwInput where
   exemptionType : ExemptionType := .none
   deriving Repr, DecidableEq
 
-/-- Verified evaluation verdict mirroring `eval_leave_smw` in `server/engine.py`. -/
+/-- Verified evaluation verdict mirroring `eval_leave_smw` in `hk_rules_mcp/engine.py`. -/
 structure LeaveSmwResult where
   evaluationDateUsed : YMD
   regimeApplied : String
@@ -143,7 +143,7 @@ structure LeaveSmwResult where
   employerMustRecordHours : Bool
   deriving Repr, DecidableEq
 
-/-- Validate domain boundaries matching `eval_leave_smw` in `server/engine.py`. -/
+/-- Validate domain boundaries matching `eval_leave_smw` in `hk_rules_mcp/engine.py`. -/
 def validateLeaveSmwInput (inp : LeaveSmwInput) : Except String Unit := do
   match inp.wagePeriodDays with
   | some d =>

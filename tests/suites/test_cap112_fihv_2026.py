@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from server.mcp_server import RATE_LIMITER, app, execute_tool
+from hk_rules_mcp.mcp_server import RATE_LIMITER, app, execute_tool
 
 
 def test_cap112_fihv_boundaries_ownership_savr_50_cap_and_bullion() -> None:

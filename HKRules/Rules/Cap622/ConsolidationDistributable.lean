@@ -27,7 +27,7 @@ namespace HKRules.Rules.Cap622.ConsolidationDistributable
 open HKRules.Kernel.EffectiveDate
 open HKRules.Kernel.Json
 
-/-- Canonical rule identifier matching `server/rules/cap622_consolidation_distributable.py`. -/
+/-- Canonical rule identifier matching `hk_rules_mcp/rules/cap622_consolidation_distributable.py`. -/
 def cap622AccountingRuleId : String :=
   "companies.cap622.distributable_and_consolidation_gates"
 
@@ -93,7 +93,7 @@ structure Cap622AccountingInput where
   isPrivateCompanyLimitedByShares : Bool := true
   deriving Repr, DecidableEq
 
-/-- Structured output mirroring `eval_cap622_accounting_gates` in `server/rules/cap622_consolidation_distributable.py`. -/
+/-- Structured output mirroring `eval_cap622_accounting_gates` in `hk_rules_mcp/rules/cap622_consolidation_distributable.py`. -/
 structure Cap622AccountingResult where
   fyeDate : YMD
   isListedCompany : Bool

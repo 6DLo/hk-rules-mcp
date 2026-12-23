@@ -11,7 +11,7 @@ body:
     id: target_rule
     attributes:
       label: Target Python Rule / MCP Tool & Paired Issue
-      description: Which `server/engine.py` evaluator or paired Python issue does this Lean module verify?
+      description: Which `hk_rules_mcp/engine.py` evaluator or paired Python issue does this Lean module verify?
       placeholder: "e.g., hk_tax_eval shared-cap deductions (#4) -> HKRules/Rules/IRD/Deductions.lean"
     validations:
       required: true
@@ -19,7 +19,7 @@ body:
     id: theorems
     attributes:
       label: Target Constructive Theorems (auto-audited via `.lake/build/ChecksGen.lean`)
-      description: List the monotonicity, ceiling-bound, conservation, or notch-continuity theorems to prove (auto-discovered and audited via `#print axioms` in `.lake/build/ChecksGen.lean`, classified in `server/lean_kinds/<module>.json`).
+      description: List the monotonicity, ceiling-bound, conservation, or notch-continuity theorems to prove (auto-discovered and audited via `#print axioms` in `.lake/build/ChecksGen.lean`, classified in `hk_rules_mcp/lean_kinds/<module>.json`).
       placeholder: |
         - `deduction_never_exceeds_statutory_cap`
         - `net_chargeable_income_monotone`
@@ -29,6 +29,6 @@ body:
     id: parity_plan
     attributes:
       label: CLI Subcommand & Differential Parity Sweep (`tests/test_lean_parity.py`)
-      description: Describe the module's exported `def cliCommands` subcommand arguments (auto-registered in `HKRulesRegistry`) and boundary sweep comparing `server/engine.py` / `server/rules/` against `.lake/build/bin/hk-rules`.
+      description: Describe the module's exported `def cliCommands` subcommand arguments (auto-registered in `HKRulesRegistry`) and boundary sweep comparing `hk_rules_mcp/engine.py` / `hk_rules_mcp/rules/` against `.lake/build/bin/hk-rules`.
     validations:
       required: true

@@ -49,7 +49,7 @@ dev = [
 ]
 
 [project.scripts]
-hk-rules-mcp = "server.mcp_server:cli_main"
+hk-rules-mcp = "hk_rules_mcp.mcp_server:cli_main"
 
 [project.urls]
 Homepage = "https://duckjaiii.github.io/hk-rules-mcp/"
@@ -59,7 +59,7 @@ Issues = "https://github.com/DUCKJAIII/hk-rules-mcp/issues"
 "LLM Index" = "https://duckjaiii.github.io/hk-rules-mcp/llms.txt"
 
 [tool.setuptools.packages.find]
-include = ["server*"]
+include = ["hk_rules_mcp*"]
 
 [tool.setuptools.package-data]
-server = ["lean_kinds/*.json", "_data/*.json", "_data/facts/*.json", "_data/facts/pins/*.json"]
+hk_rules_mcp = ["lean_kinds/*.json", "_data/*.json", "_data/facts/*.json", "_data/facts/pins/*.json"]

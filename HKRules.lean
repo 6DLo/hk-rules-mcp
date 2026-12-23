@@ -42,5 +42,6 @@ import HKRules.Rules.ImmD.NewCies2026
 import HKRules.Rules.Cap91.LegalAidMeans
 
 /-!
-  Root library entrypoint importing every verified Hong Kong statutory module.
+  Root library entrypoint importing the core verified Hong Kong statutory modules.
+  Drop-in modules under `HKRules/Rules/` are auto-discovered by `lakefile.toml` globs.
 -/

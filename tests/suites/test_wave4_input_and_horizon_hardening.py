@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 import pytest
 
-from server.mcp_server import RATE_LIMITER, TOOLS, app, execute_tool
+from hk_rules_mcp.mcp_server import RATE_LIMITER, TOOLS, app, execute_tool
 
 WAVE4_VALID_PAYLOADS: dict[str, dict[str, object]] = {
     "hk_sickness_parental_leave_eval": {
@@ -51,8 +51,10 @@ OPTIONAL_NON_NULL_FIELD: dict[str, str] = {
     "hk_sfc_takeovers_r26_eval": "trailing_12m_lowest_collective_voting_shares",
 }
 
-# Wave 4 tools promoted to Tier 3 Lean 4 Proved (#161); the rest are still Tier 2 Boundary Swept.
+# Wave 4 tools promoted to Tier 3 Lean 4 Proved; the rest are still Tier 2 Boundary Swept.
 WAVE4_IN_HORIZON_TIER: dict[str, str] = {
+    "hk_cap619_competition_eval": "tier3_lean4_proved",
+    "hk_rd_patent_box_eval": "tier3_lean4_proved",
     "hk_sickness_parental_leave_eval": "tier3_lean4_proved",
 }
 

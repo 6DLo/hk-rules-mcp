@@ -2,7 +2,8 @@
   HKRules.Rules.Cap57.SicknessParentalLeave
   Clean-room formalization of Employment Ordinance (Cap. 57) Part V sickness allowance, Part III
   maternity leave pay and Part IIIA paternity leave pay (Issue #161), mirroring the sickness,
-  maternity and paternity branches of `hk_sickness_parental_leave_eval` in `server/rules/cap57_sickness_maternity_paternity.py`
+  maternity and paternity branches of `hk_sickness_parental_leave_eval` in
+  `hk_rules_mcp/rules/cap57_sickness_maternity_paternity.py`
   (paired Python Issue #151):
   - 12-month 4/5ths average daily wage (ADW) kernel shared by the sickness, maternity and paternity
     leave pay evaluators: counted wages and counted days exclude statutory excluded periods, and

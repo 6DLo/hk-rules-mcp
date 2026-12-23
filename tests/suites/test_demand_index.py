@@ -7,8 +7,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from server.mcp_server import KNOWN_TOOL_NAMES, RATE_LIMITER, TELEMETRY, app, execute_tool
-from server.rules.demand_index import CANDIDATE_SLUGS_BY_CHAPTER
+from hk_rules_mcp.mcp_server import KNOWN_TOOL_NAMES, RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.rules.demand_index import CANDIDATE_SLUGS_BY_CHAPTER
 
 
 def test_demand_index_catalog_matches_roadmap_and_no_known_collisions() -> None:
@@ -80,7 +80,9 @@ def test_demand_index_ranks_wedges_exact_bps_and_include_live() -> None:
         ]
         assert res["live_window"]["unmapped_unknown_calls"] == 0
         assert res["live_window"]["unmapped_unknown_slugs"] == []
-        assert len(res["roadmap_demand_ranking"]) == 24
+        roadmap = json.loads((Path(__file__).resolve().parents[2] / "roadmap.json").read_text(encoding="utf-8"))
+        unclaimed = sorted(m["id"] for m in roadmap["modules"] if m["status"] == "unclaimed")
+        assert [r["chapter_id"] for r in res["roadmap_demand_ranking"]] == unclaimed[:25]
         assert all(r["status"] == "unclaimed" and r["observed_unfulfilled_calls"] == 0 for r in res["roadmap_demand_ranking"])
 
         res_live = execute_tool("hk_rules_demand_index", {"pillar": "all", "top_n": 25, "include_live": True})

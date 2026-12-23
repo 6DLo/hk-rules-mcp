@@ -8,7 +8,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from server.mcp_server import execute_tool  # noqa: E402
+from hk_rules_mcp.mcp_server import execute_tool  # noqa: E402
 
 
 def _salaries(**extra: object) -> dict:

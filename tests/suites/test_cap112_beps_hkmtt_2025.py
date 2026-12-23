@@ -5,8 +5,8 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 import pytest
 
-from server.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from server.rules.cap112_beps_hkmtt_2025 import eval_hkmtt_pillar2
+from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.rules.cap112_beps_hkmtt_2025 import eval_hkmtt_pillar2
 
 IN_SCOPE_REVS = [80_000_000_000, 78_000_000_000, 72_000_000_000, 70_000_000_000]
 LARGE_GROUP = {

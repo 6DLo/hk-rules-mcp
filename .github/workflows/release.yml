@@ -67,7 +67,7 @@ jobs:
           pip install --no-cache-dir --require-hashes --no-deps -r requirements.lock -r requirements-dev.lock -r requirements-release.lock
           pip install --no-cache-dir --no-build-isolation --no-deps -e .
 
-      - name: Verify tag matches pyproject.toml, server/__init__.py, and server.json
+      - name: Verify tag matches pyproject.toml, hk_rules_mcp/__init__.py, and server.json
         id: check_version
         env:
           REF_NAME: ${{ github.ref_name }}
@@ -76,13 +76,13 @@ jobs:
           python3 - << 'EOF'
           import json, os, tomllib
           from pathlib import Path
-          import server
+          import hk_rules_mcp
 
           with Path("pyproject.toml").open("rb") as fh:
               pyproject = tomllib.load(fh)
           ver = pyproject["project"]["version"]
           server_doc = json.loads(Path("server.json").read_text(encoding="utf-8"))
-          assert server.__version__ == ver, f"server.__version__={server.__version__} != {ver}"
+          assert hk_rules_mcp.__version__ == ver, f"hk_rules_mcp.__version__={hk_rules_mcp.__version__} != {ver}"
           assert server_doc["version"] == ver, f"server.json version={server_doc['version']} != {ver}"
           assert server_doc["packages"][0]["version"] == ver, "packages[0].version mismatch"
 

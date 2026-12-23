@@ -17,8 +17,8 @@ from typing import Any
 
 import pytest
 
-from server.mcp_server import execute_tool
-from server.rules.cap116_rates import DOMESTIC_EXEMPTIONS, LEAN_THEOREMS, TENEMENT_TYPES
+from hk_rules_mcp.mcp_server import execute_tool
+from hk_rules_mcp.rules.cap116_rates import DOMESTIC_EXEMPTIONS, LEAN_THEOREMS, TENEMENT_TYPES
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 TOOL = "hk_property_rates_eval"

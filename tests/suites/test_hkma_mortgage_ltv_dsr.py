@@ -7,8 +7,8 @@ import datetime as dt
 import pytest
 from fastapi.testclient import TestClient
 
-from server.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from server.rules.hkma_mortgage_ltv_dsr import PROPERTY_TYPES, eval_hk_mortgage_ltv_dsr
+from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
+from hk_rules_mcp.rules.hkma_mortgage_ltv_dsr import PROPERTY_TYPES, eval_hk_mortgage_ltv_dsr
 
 
 def test_hkma_mortgage_statutes_pack_discovery() -> None:

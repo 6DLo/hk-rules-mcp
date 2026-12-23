@@ -46,7 +46,7 @@ inductive HousingScheme where
   | gshGreenForm
   deriving Repr, DecidableEq
 
-/-- Canonical snake_case identifier matching `HA_SCHEMES` in `server/engine.py`. -/
+/-- Canonical snake_case identifier matching `HA_SCHEMES` in `hk_rules_mcp/engine.py`. -/
 def HousingScheme.toSlug : HousingScheme → String
   | .prh => "prh"
   | .hosWhiteForm => "hos_white_form"
@@ -161,7 +161,7 @@ structure HousingInput where
   hasValidGreenFormOrPrhTenancy : Bool := false
   deriving Repr, DecidableEq
 
-/-- Validate domain preconditions mirroring `eval_housing` in `server/engine.py`. -/
+/-- Validate domain preconditions mirroring `eval_housing` in `hk_rules_mcp/engine.py`. -/
 def validateHousingInput (inp : HousingInput) : Except String Unit := do
   if inp.householdSize < 1 then
     .error "household_size must be at least 1."
@@ -330,7 +330,7 @@ def evalCapGate (isExempt : Bool) (amountCents : Cents) (limitOpt : Option Cents
     | some lim => decide (amountCents ≤ lim)
     | none => true
 
-/-- Emit disqualification reason slugs in exact `server/engine.py` order. -/
+/-- Emit disqualification reason slugs in exact `hk_rules_mcp/engine.py` order. -/
 def evalDisqualificationReasons
     (propertyGatePassed greenFormGatePassed incomeGatePassed assetGatePassed : Bool) : List String :=
   (if !propertyGatePassed then ["owns_hk_domestic_property"] else []) ++
@@ -338,7 +338,7 @@ def evalDisqualificationReasons
     (if !incomeGatePassed then ["assessable_income_exceeds_limit"] else []) ++
     (if !assetGatePassed then ["net_assets_exceed_limit"] else [])
 
-/-- Complete deterministic evaluation result matching `eval_housing` in `server/engine.py`. -/
+/-- Complete deterministic evaluation result matching `eval_housing` in `hk_rules_mcp/engine.py`. -/
 structure HousingResult where
   ruleId : String
   applicationDateUsed : YMD
@@ -928,7 +928,7 @@ def haHousingLeanTheorems : List String := [
   "HKRules.Rules.HousingAuthority.Eligibility2026.domestic_property_ownership_universal_disqualifier"
 ]
 
-/-- Render a `HousingResult` as deterministic JSON matching `eval_housing` in `server/engine.py`. -/
+/-- Render a `HousingResult` as deterministic JSON matching `eval_housing` in `hk_rules_mcp/engine.py`. -/
 def renderHousingJson (r : HousingResult) : String :=
   let baseFields : List (String × String) := [
     ("ok", jBool true),

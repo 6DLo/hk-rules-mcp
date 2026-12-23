@@ -40,7 +40,7 @@ structure DelistedInstitutionEntry where
 /-- Effective date (`2026-01-01`) of the 5 additions to and 4 removals from the ImmD Aggregate List. -/
 def immdDelistingCutoff : YMD := ⟨2026, 1, 1⟩
 
-/-- Default application date (`2026-12-13`) matching `resolve_immd_university` in `server/engine.py`. -/
+/-- Default application date (`2026-12-13`) matching `resolve_immd_university` in `hk_rules_mcp/engine.py`. -/
 def immdDefaultApplicationDate : YMD := ⟨2026, 12, 13⟩
 
 private def activeChunk1 : List InstitutionEntry := [
@@ -552,12 +552,12 @@ inductive ArmDisqualifier where
   | continuingEdOrBranchArmExcluded
   deriving Repr, DecidableEq
 
-/-- Canonical machine-readable exclusion reason slug matching `server/engine.py`. -/
+/-- Canonical machine-readable exclusion reason slug matching `hk_rules_mcp/engine.py`. -/
 def ArmDisqualifier.toReason : ArmDisqualifier → String
   | .honoraryQualificationExcluded => "honorary_qualification_excluded"
   | .continuingEdOrBranchArmExcluded => "continuing_ed_or_branch_arm_excluded"
 
-/-- Canonical warning text emitted for FAQ arm / honorary exclusions matching `server/engine.py`. -/
+/-- Canonical warning text emitted for FAQ arm / honorary exclusions matching `hk_rules_mcp/engine.py`. -/
 def ArmDisqualifier.toWarning : ArmDisqualifier → String
   | .honoraryQualificationExcluded =>
     "ImmD TTPS/QMAS FAQ exclusion: honorary degrees awarded by eligible universities are not accepted."
@@ -699,7 +699,7 @@ private def activeEntryKeys (inst : InstitutionEntry) : List (String × Institut
     | none => []
   kEn ++ kZh ++ kParen
 
-/-- Reference table builder matching `_build_immd_lookup_tables` registration order in `server/engine.py`. -/
+/-- Reference table builder matching `_build_immd_lookup_tables` registration order in `hk_rules_mcp/engine.py`. -/
 def buildImmdLookupTables :
     List (String × InstitutionEntry) × List (String × DelistedInstitutionEntry) :=
   let baseActive := activeInstitutions.foldr (fun inst acc => activeEntryKeys inst ++ acc) []
@@ -818,7 +818,7 @@ structure UniversityResolution where
   qmasWarning : Option String
 
 /--
-  Pure-Lean institution resolver matching `resolve_immd_university` in `server/engine.py`:
+  Pure-Lean institution resolver matching `resolve_immd_university` in `hk_rules_mcp/engine.py`:
   - Matches active `206`-institution list (English, Chinese, parenthetical/formerly, `"The "` prefix, aliases)
     before `4`-institution `2026-01-01` delisted list.
   - Enforces honorary degree exclusion over continuing-education / branch-arm exclusion, overriding even
@@ -965,7 +965,7 @@ structure VisaUniEvalResult where
 
 /--
   Evaluate TTPS or QMAS eligibility given a resolved `UniversityResolution`, matching
-  `eval_visa(..., university_resolution=res)` in `server/engine.py`.
+  `eval_visa(..., university_resolution=res)` in `hk_rules_mcp/engine.py`.
 -/
 def evalVisaWithUni
     (scheme : VisaScheme)

@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from server.mcp_server import execute_tool
+from hk_rules_mcp.mcp_server import execute_tool
 
 # Lease band code -> duty rate in basis points.
 LEASE_RATE_BPS = {0: 25, 1: 25, 2: 50, 3: 100}
