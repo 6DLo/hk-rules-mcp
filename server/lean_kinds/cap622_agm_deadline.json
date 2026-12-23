@@ -1,0 +1,6 @@
+{
+  "HKRules.Rules.Cap622.AgmDeadline.addCalendarMonthsClamped_valid_gregorian_date": "general_property",
+  "HKRules.Rules.Cap622.AgmDeadline.first_arp_over_12m_s610_2_max_lower_bounds": "general_property",
+  "HKRules.Rules.Cap622.AgmDeadline.public_subsidiary_shortens_private_agm_to_6m": "general_property",
+  "HKRules.Rules.Cap622.AgmDeadline.s612_s613_waives_agm_but_preserves_s431_laying_cutoff": "general_property"
+}

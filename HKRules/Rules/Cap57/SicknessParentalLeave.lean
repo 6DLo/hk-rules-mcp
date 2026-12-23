@@ -28,12 +28,11 @@
     days are paid at uncapped 4/5ths ADW and borne by the employer, behind the same 40-week
     continuous-service gate as maternity leave pay.
   - Unified `hk_sickness_parental_leave_eval` receipt routing the leave type to the three verified
-    evaluators, and the `sickness-parental-leave` CLI subcommand (`HKRules/Main.lean`) used by the
+    evaluators, and the `sickness-parental-leave` CLI subcommand used by the
     Python-vs-Lean parity tests. The 40-week service flag is reported for every leave type but gates only
     maternity and paternity leave pay, and the receipt depends on the service weeks only through it.
   - With no actual date, the first day of leave stands in for it. If the regime could then be the wrong
-    one, the receipt steps down to `tier1_official_vectors`. So does leave after 31 March 2027, the last
-    date the pinned facts cover.
+    one, the receipt steps down to `tier1_official_vectors`.
 -/
 
 import HKRules.Kernel.Money
@@ -2153,10 +2152,6 @@ def sicknessParentalLeaveLeanTheorems : List String := [
   "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_cat2_flag_iff_paid_days_exceed_category_1_balance"
 ]
 
-/-- Last leave commencement date covered by the pinned Cap. 57 leave facts (`covered_until`). -/
-def leaveFactsCoveredUntil : YMD :=
-  { year := 2027, month := 3, day := 31 }
-
 /--
   With no actual date, whether the regime could differ from the one on the first day of leave. Maternity
   leave starts no later than the confinement (s.12(2)(a)), so only leave starting in the 14 weeks before
@@ -2195,18 +2190,15 @@ def LeaveInput.stepDown (inp : LeaveInput) : Option (String × String) :=
   else if inp.dateNeedsConfirming then some ("tier1_official_vectors", assumedDateNote)
   else none
 
-/-- Tier fields. After `leaveFactsCoveredUntil` every receipt is Tier 1, as in the Python tool. -/
+/-- Tier fields. The dates the pinned facts cover are checked only in the Python tool layer. -/
 def leaveReceiptTierFields (inp : LeaveInput) : List (String × String) :=
-  let covered := decide (inp.leaveCommencementDate.toKey ≤ leaveFactsCoveredUntil.toKey)
-  let tier := match inp.stepDown with
-    | some (t, _) => t
-    | none => "tier3_lean4_proved"
-  [("verification_tier", jStr (if covered then tier else "tier1_official_vectors")),
-    ("schedule_coverage_complete", jBool covered)] ++
-    match inp.stepDown with
-    | some (_, note) =>
-      [("lean_theorems", jArr ([] : List String)), ("verification_scope_note", jStr note)]
-    | none => [("lean_theorems", jArr (sicknessParentalLeaveLeanTheorems.map jStr))]
+  match inp.stepDown with
+  | some (tier, note) =>
+    [("verification_tier", jStr tier), ("lean_theorems", jArr ([] : List String)),
+      ("verification_scope_note", jStr note)]
+  | none =>
+    [("verification_tier", jStr "tier3_lean4_proved"),
+      ("lean_theorems", jArr (sicknessParentalLeaveLeanTheorems.map jStr))]
 
 /-- ASCII digits only: `String.toNat?` alone would also accept `1_000`. -/
 private def parseNatStrict (label s : String) : Except String Nat :=
@@ -2315,5 +2307,25 @@ def evalSicknessParentalLeaveCli
     ("employer_net_cost_cents", jNat r.employerNetCostCents),
     ("rmlp_government_reimbursement_cents", jNat r.rmlpGovernmentReimbursementCents)
   ]))
+
+private def runSicknessParentalLeaveCli (args : List String) : IO UInt32 := do
+  let result := match args with
+    | [leaveType, date, actualDate, totalWages, exclWages, periodDays, exclDays, weeks, months, priorUsed,
+        override, category1, daysReq, flags] =>
+      evalSicknessParentalLeaveCli leaveType date actualDate totalWages exclWages periodDays exclDays weeks
+        months priorUsed override category1 daysReq flags
+    | _ => .error "sickness-parental-leave needs 14 arguments."
+  match result with
+  | .ok receipt =>
+    IO.println receipt
+    return 0
+  | .error message =>
+    IO.println (jObj [("ok", jBool false), ("error", jStr message)])
+    return 1
+
+/-- Drop-in CLI command table auto-registered by `HKRulesRegistry`. -/
+def cliCommands : List (String × (List String → IO UInt32)) := [
+  ("sickness-parental-leave", runSicknessParentalLeaveCli)
+]
 
 end HKRules.Rules.Cap57.SicknessParentalLeave

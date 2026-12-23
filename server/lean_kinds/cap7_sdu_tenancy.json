@@ -1,0 +1,7 @@
+{
+  "HKRules.Rules.Cap7.SduTenancy.s120aaze_max_rent_monotone_in_first_rent_and_index": "general_property",
+  "HKRules.Rules.Cap7.SduTenancy.s120aaze_negative_index_mandates_rent_reduction": "general_property",
+  "HKRules.Rules.Cap7.SduTenancy.s120aaze_second_term_rent_never_exceeds_plus_10pct": "general_property",
+  "HKRules.Rules.Cap7.SduTenancy.s120aazl_s120aazm_zero_markup_utility_compliance_iff": "general_property",
+  "HKRules.Rules.Cap7.SduTenancy.s120aazt_ar2_deadline_exact_60_days": "general_property"
+}

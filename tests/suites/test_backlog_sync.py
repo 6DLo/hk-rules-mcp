@@ -519,7 +519,9 @@ def test_emit_pages_live_tier1_tier2_lean4_links_and_tier3_exclusion(
     claim_body = parsed_qs["body"][0]
     assert "<!-- hk-rules-backlog: cap116_rates:lean4 -->" in claim_body
     assert "`hk_property_rates_eval`" in claim_body
-    assert "tests/Checks.lean" in claim_body
+    assert ".lake/build/ChecksGen.lean" in claim_body
+    assert "server/lean_kinds/" in claim_body
+    assert "def cliCommands" in claim_body
     assert "tests/test_lean_parity.py" in claim_body
 
     # 3. Unmapped live Tier 1 rule with browser calculator keeps Open Schedule + Calculator AND appends Prove in Lean 4

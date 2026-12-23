@@ -183,6 +183,11 @@ def test_wheel_and_sdist_bundle_locked_facts_and_run_outside_repo(tmp_path: Path
     for pin_frag in sorted((REPO_ROOT / "facts" / "pins").glob("*.json")):
         rel_frag = pin_frag.relative_to(REPO_ROOT).as_posix()
         assert f"{prefix}/{rel_frag}" in sdist_names, f"Missing {rel_frag} in sdist archive"
+    kind_frags = sorted((REPO_ROOT / "server" / "lean_kinds").glob("*.json"))
+    assert len(kind_frags) >= 40
+    for kind_frag in kind_frags:
+        rel_kind = kind_frag.relative_to(REPO_ROOT).as_posix()
+        assert f"{prefix}/{rel_kind}" in sdist_names, f"Missing {rel_kind} in sdist archive"
 
     site_pkgs = tmp_path / "isolated_site_packages"
     site_pkgs.mkdir(parents=True, exist_ok=True)
@@ -215,6 +220,13 @@ def test_wheel_and_sdist_bundle_locked_facts_and_run_outside_repo(tmp_path: Path
             assert bundled_fact in wheel_names, f"Missing bundled JSON {bundled_fact} in wheel"
             assert hashlib.sha256(zf.read(bundled_fact)).hexdigest() == hashlib.sha256(
                 fact_json.read_bytes()
+            ).hexdigest()
+
+        for kind_frag in kind_frags:
+            rel_kind = kind_frag.relative_to(REPO_ROOT).as_posix()
+            assert rel_kind in wheel_names, f"Missing theorem-kind fragment {rel_kind} in wheel"
+            assert hashlib.sha256(zf.read(rel_kind)).hexdigest() == hashlib.sha256(
+                kind_frag.read_bytes()
             ).hexdigest()
 
         zf.extractall(site_pkgs)

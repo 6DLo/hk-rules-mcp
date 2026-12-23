@@ -1,0 +1,6 @@
+{
+  "HKRules.Rules.IRD.PropertyTax2026.high_earner_5m_standard_rate_separate_dominates_zero_interest": "general_property",
+  "HKRules.Rules.IRD.PropertyTax2026.property_vs_pa_recommended_election_optimal": "general_property",
+  "HKRules.Rules.IRD.PropertyTax2026.s42_1_pa_mortgage_interest_clamped_to_nav": "general_property",
+  "HKRules.Rules.IRD.PropertyTax2026.s5b_nav_and_standalone_property_tax_monotone": "general_property"
+}

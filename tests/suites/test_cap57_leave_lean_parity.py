@@ -24,7 +24,13 @@ from server.rules.cap57_sickness_maternity_paternity import LEAN_THEOREMS, LEAVE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_sickness_parental_leave_eval"
-PYTHON_ONLY_KEYS = {"fact_provenance", "lean_theorem_kinds", "schedule_covered_until", "schedule_coverage_warning"}
+PYTHON_ONLY_KEYS = {
+    "fact_provenance",
+    "lean_theorem_kinds",
+    "schedule_covered_until",
+    "schedule_coverage_complete",
+    "schedule_coverage_warning",
+}
 COVERED_UNTIL = "2027-03-31"
 
 # CLI argument order; the last three flags are packed into one bitmask.
@@ -143,6 +149,12 @@ def _assert_parity(binary: Path, **case: Any) -> dict[str, Any]:
         assert (code, lean) == (1, {"ok": False, "error": str(direct.value)}), case
         return lean
     assert code == 0, (case, lean)
+    # Coverage is checked in the Python tool layer. Past it the tier drops, and nothing else may differ from Lean.
+    covered = args["leave_commencement_date"] <= COVERED_UNTIL
+    assert py["schedule_coverage_complete"] is covered
+    if not covered:
+        assert py["verification_tier"] == "tier1_official_vectors"
+        lean["verification_tier"] = "tier1_official_vectors"
     assert lean == {k: v for k, v in py.items() if k not in PYTHON_ONLY_KEYS}, case
     expected = _statutory_figures(case)
     assert {k: py[k] for k in expected} == expected, case
@@ -350,7 +362,7 @@ def test_cap57_balances_match_random_records() -> None:
 
 
 @pytest.mark.parametrize("leave", LEAVE_TYPES)
-def test_cap57_both_sides_step_down_past_coverage(lean_bin: Path, leave: str) -> None:
+def test_cap57_receipt_steps_down_past_coverage(lean_bin: Path, leave: str) -> None:
     for starts in (COVERED_UNTIL, "2027-04-01", "2099-12-31"):
         for actual in (None, "2027-03-20"):
             res = _assert_parity(

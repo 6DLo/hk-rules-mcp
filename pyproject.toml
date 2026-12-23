@@ -62,4 +62,4 @@ Issues = "https://github.com/DUCKJAIII/hk-rules-mcp/issues"
 include = ["server*"]
 
 [tool.setuptools.package-data]
-server = ["_data/*.json", "_data/facts/*.json", "_data/facts/pins/*.json"]
+server = ["lean_kinds/*.json", "_data/*.json", "_data/facts/*.json", "_data/facts/pins/*.json"]

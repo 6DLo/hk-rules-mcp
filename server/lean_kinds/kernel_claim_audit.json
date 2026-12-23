@@ -1,0 +1,6 @@
+{
+  "HKRules.Kernel.ClaimAudit.batch_verification_tier_monotone_le_constituents": "general_property",
+  "HKRules.Kernel.ClaimAudit.scenario_delta_and_ranking_sound": "general_property",
+  "HKRules.Kernel.ClaimAudit.unit_separated_additive_drift_sound": "general_property",
+  "HKRules.Kernel.ClaimAudit.whole_hkd_scale100_exact_iff": "general_property"
+}

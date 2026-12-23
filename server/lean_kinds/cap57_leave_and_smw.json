@@ -1,0 +1,7 @@
+{
+  "HKRules.Rules.Cap57.LeaveAndSmw.annual_leave_monotone_and_bounded_7_to_14": "general_property",
+  "HKRules.Rules.Cap57.LeaveAndSmw.s49a_non_monthly_cross_multiplication_sound": "general_property",
+  "HKRules.Rules.Cap57.LeaveAndSmw.smw_exempt_categories_zero_floor_and_no_recording": "general_property",
+  "HKRules.Rules.Cap57.LeaveAndSmw.smw_top_up_restores_exact_floor": "general_property",
+  "HKRules.Rules.Cap57.LeaveAndSmw.statutory_holidays_monotone_and_reaches_17_by_2030": "general_property"
+}

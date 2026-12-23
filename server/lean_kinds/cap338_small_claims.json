@@ -1,0 +1,7 @@
+{
+  "HKRules.Rules.Cap338.SmallClaims.cap338b_filing_fee_monotone_and_bounded": "general_property",
+  "HKRules.Rules.Cap338.SmallClaims.s19_legal_representation_unconditionally_false": "general_property",
+  "HKRules.Rules.Cap338.SmallClaims.s8_anti_splitting_overrides_s9_abandonment": "general_property",
+  "HKRules.Rules.Cap338.SmallClaims.s9_abandonment_rescues_over_75k_at_max_tier": "general_property",
+  "HKRules.Rules.Cap338.SmallClaims.sct_claim_conservation_and_75k_ceiling": "general_property"
+}
