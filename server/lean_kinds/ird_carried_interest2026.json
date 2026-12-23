@@ -1,0 +1,7 @@
+{
+  "HKRules.Rules.IRD.CarriedInterest2026.carry_allocation_conservation": "general_property",
+  "HKRules.Rules.IRD.CarriedInterest2026.employee_holdco_preserves_salaries_exclusion": "general_property",
+  "HKRules.Rules.IRD.CarriedInterest2026.gmt_employee_salaries_delinked": "general_property",
+  "HKRules.Rules.IRD.CarriedInterest2026.pod_carry_non_tainting": "general_property",
+  "HKRules.Rules.IRD.CarriedInterest2026.pre_april_2025_accrual_zero": "general_property"
+}

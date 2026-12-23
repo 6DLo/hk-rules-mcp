@@ -30,7 +30,13 @@ from server.rules.cap112_rd_patent_box import (
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 TOOL = "hk_rd_patent_box_eval"
-PYTHON_ONLY_KEYS = {"fact_provenance", "lean_theorem_kinds", "schedule_covered_until", "schedule_coverage_warning"}
+PYTHON_ONLY_KEYS = {
+    "fact_provenance",
+    "lean_theorem_kinds",
+    "schedule_covered_until",
+    "schedule_coverage_complete",
+    "schedule_coverage_warning",
+}
 LAST_COVERED_YEAR = 2026
 BAND = 200_000_000  # HK$2M: the Type B 300% tier and the two-tiered profits band
 
@@ -128,6 +134,12 @@ def _assert_parity(binary: Path, **case: Any) -> dict[str, Any]:
     py = execute_tool(TOOL, {**DEFAULTS, **case})
     code, lean = _run_lean(binary, _cli_args(case))
     assert code == 0, (case, lean)
+    # Coverage is checked in the Python tool layer. Past it the tier drops, and nothing else may differ from Lean.
+    covered = {**DEFAULTS, **case}["year_of_assessment_start"] <= LAST_COVERED_YEAR
+    assert py["schedule_coverage_complete"] is covered
+    if not covered:
+        assert py["verification_tier"] == "tier1_official_vectors"
+        lean["verification_tier"] = "tier1_official_vectors"
     assert lean == {k: v for k, v in py.items() if k not in PYTHON_ONLY_KEYS}, case
     expected = _statutory_figures(case)
     assert {k: py[k] for k in expected} == expected, case
@@ -248,7 +260,7 @@ def test_cap112_s14_5_excludes_only_corporations(lean_bin: Path) -> None:
 
 
 @pytest.mark.parametrize("year", [LAST_COVERED_YEAR, LAST_COVERED_YEAR + 1, 2099, 2100])
-def test_cap112_rd_patent_box_both_sides_step_down_past_coverage(lean_bin: Path, year: int) -> None:
+def test_cap112_rd_patent_box_receipt_steps_down_past_coverage(lean_bin: Path, year: int) -> None:
     res = _assert_parity(
         lean_bin,
         year_of_assessment_start=year,

@@ -1,0 +1,7 @@
+{
+  "HKRules.Rules.Cap310.BusinessRegistration.br_total_payable_conservation_and_branch_le_main": "general_property",
+  "HKRules.Rules.Cap310.BusinessRegistration.one_stop_cr_submission_date_straddle": "general_property",
+  "HKRules.Rules.Cap310.BusinessRegistration.pwif_3yr_waiver_step_monotonicity": "general_property",
+  "HKRules.Rules.Cap310.BusinessRegistration.pwif_levy_restored_2026_04_01_step": "general_property",
+  "HKRules.Rules.Cap310.BusinessRegistration.three_year_certificate_strict_savings_vs_3x_one_year": "general_property"
+}

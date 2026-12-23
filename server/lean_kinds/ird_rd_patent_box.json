@@ -1,0 +1,9 @@
+{
+  "HKRules.Rules.IRD.RdPatentBox.concessionary_portion_is_exact_fraction_of_ip_profits": "general_property",
+  "HKRules.Rules.IRD.RdPatentBox.election_costs_only_corporations_and_at_most_hk165000": "general_property",
+  "HKRules.Rules.IRD.RdPatentBox.more_eligible_rd_never_lowers_concession_or_raises_tax": "general_property",
+  "HKRules.Rules.IRD.RdPatentBox.no_concession_without_election_in_force_for_eligible_ip": "general_property",
+  "HKRules.Rules.IRD.RdPatentBox.rd_fraction_at_most_one_and_capped_iff_non_eligible_within_30pct": "general_property",
+  "HKRules.Rules.IRD.RdPatentBox.s14_5_excludes_two_tiered_rates_only_for_electing_corporations": "general_property",
+  "HKRules.Rules.IRD.RdPatentBox.type_b_deduction_monotone_and_at_least_twice_type_a": "general_property"
+}

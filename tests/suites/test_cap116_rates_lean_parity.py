@@ -116,7 +116,12 @@ def test_cap116_tier3_metadata() -> None:
     )
     assert res["verification_tier"] == "tier3_lean4_proved"
     assert res["lean_theorems"] == list(LEAN_THEOREMS)
-    checks = (REPO_ROOT / "tests" / "Checks.lean").read_text(encoding="utf-8")
+    import sys
+
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    import lean_audit  # noqa: E402
+
+    checks = lean_audit.render_checks_lean()
     for name in LEAN_THEOREMS:
         assert f"#print axioms {name}\n" in checks
 

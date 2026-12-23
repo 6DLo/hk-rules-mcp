@@ -1,0 +1,8 @@
+{
+  "HKRules.Rules.Cap116.ProgressiveRates.concession_clamped_and_gov_rent_isolated": "general_property",
+  "HKRules.Rules.Cap116.ProgressiveRates.post_2025_nonexempt_domestic_uses_progressive": "general_property",
+  "HKRules.Rules.Cap116.ProgressiveRates.pre_2025_or_exempt_domestic_uses_flat_5pct": "general_property",
+  "HKRules.Rules.Cap116.ProgressiveRates.progressive_band_handoffs_continuous_550k_800k": "general_property",
+  "HKRules.Rules.Cap116.ProgressiveRates.progressive_domestic_ge_flat_5pct": "general_property",
+  "HKRules.Rules.Cap116.ProgressiveRates.progressive_domestic_rates_monotone": "general_property"
+}

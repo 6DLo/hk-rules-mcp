@@ -1,0 +1,7 @@
+{
+  "HKRules.Rules.HousingAuthority.Eligibility2026.domestic_property_ownership_universal_disqualifier": "general_property",
+  "HKRules.Rules.HousingAuthority.Eligibility2026.green_form_income_and_asset_exemption_invariance": "general_property",
+  "HKRules.Rules.HousingAuthority.Eligibility2026.prh_and_white_form_limits_monotone_in_effective_size": "general_property",
+  "HKRules.Rules.HousingAuthority.Eligibility2026.remark2_all_elderly_doubles_prh_asset_ceiling": "general_property",
+  "HKRules.Rules.HousingAuthority.Eligibility2026.statutory_mpf_deduction_monotone_and_capped": "general_property"
+}

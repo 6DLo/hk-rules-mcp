@@ -84,7 +84,9 @@ def test_lean4_spec_includes_draft_pr_first_and_lean_audit_write_kinds() -> None
         assert "Open a Draft PR (`Closes #<issue>`) early" in sp["body"]
         assert "no need to wait for issue assignment before starting" in sp["body"]
         assert "python3 scripts/lean_audit.py --write-kinds" in sp["body"]
-        assert "server/lean_theorem_kinds.py" in sp["body"]
+        assert "server/lean_kinds/" in sp["body"]
+        assert ".lake/build/ChecksGen.lean" in sp["body"]
+        assert "def cliCommands" in sp["body"]
 
 
 def test_skip_open_lean_prs_avoids_duplicate_issues_without_polluting_overlay(tmp_path: Path) -> None:

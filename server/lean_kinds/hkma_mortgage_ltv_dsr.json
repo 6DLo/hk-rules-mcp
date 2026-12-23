@@ -1,0 +1,7 @@
+{
+  "HKRules.Rules.HKMA.MortgageLtvDsr.dsr_cross_mult_sound_no_bps_floor_false_pass": "general_property",
+  "HKRules.Rules.HKMA.MortgageLtvDsr.hkmc_mip_9m_and_12m_notch_continuity_and_loan_monotonicity": "general_property",
+  "HKRules.Rules.HKMA.MortgageLtvDsr.net_worth_basis_bypasses_dsr_and_blocks_mip": "general_property",
+  "HKRules.Rules.HKMA.MortgageLtvDsr.post_2024_10_16_uniform_70pct_ltv_50pct_dsr_eliminates_multi_haircut": "general_property",
+  "HKRules.Rules.HKMA.MortgageLtvDsr.standalone_car_park_180m_vs_standard_360m_tenor_gate": "general_property"
+}

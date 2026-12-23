@@ -463,10 +463,6 @@ private def minYear : Nat := 2018
 private def maxYear : Nat := 2100
 private def maxAmountCents : Nat := 10000000000000000
 
-/-- Last year of assessment (2026/27) covered by the pinned rates. Later years keep the figures but step
-    down to Tier 1, as in the Python tool. -/
-private def lastCoveredYear : Nat := 2026
-
 def parseEntity? (s : String) : Option EntityType :=
   [EntityType.corporation, .unincorporated].find? (·.toSlug == s)
 
@@ -492,7 +488,8 @@ private def parseFlag (label s : String) : Except String Bool :=
   `hk-rules rd-patent-box <year_of_assessment_start> <entity_type> <type_b_cents> <type_a_cents>
   <non_qualifying_cents> <patent_box_elected 0|1> <ip_asset_type> <ip_profits_cents> <ee_cents> <ne_cents>
   <other_profits_cents> <two_tiered_otherwise_available 0|1>`.
-  Malformed or out-of-range input is rejected, never defaulted.
+  Malformed or out-of-range input is rejected, never defaulted. The covered-until date is in the fact file, so
+  the Python tool layer applies the Tier 1 step-down after it.
 -/
 def evalRdPatentBoxCli
     (yearStr entityStr typeBStr typeAStr nonQualStr electedStr assetStr ipProfitsStr eeStr neStr otherStr
@@ -517,12 +514,10 @@ def evalRdPatentBoxCli
     twoTieredOtherwiseAvailable := ← parseFlag "two_tiered_otherwise_available" twoTierStr
   }
   let r := evalRdPatentBox inp
-  let covered := decide (year ≤ lastCoveredYear)
   return jObj [
     ("ok", jBool true),
     ("rule_id", jStr "ird.cap112.sch45_rd_and_sch17fd_patent_box"),
-    ("verification_tier", jStr (if covered then "tier3_lean4_proved" else "tier1_official_vectors")),
-    ("schedule_coverage_complete", jBool covered),
+    ("verification_tier", jStr "tier3_lean4_proved"),
     ("year_of_assessment_start", jNat year),
     ("entity_type", jStr entity.toSlug),
     ("standard_tax_rate_bps", jNat (standardRateBps entity)),
@@ -553,5 +548,24 @@ def evalRdPatentBoxCli
     ("patent_box_net_tax_saving_vs_baseline_cents", toString r.savingCents),
     ("lean_theorems", jArr (rdPatentBoxLeanTheorems.map jStr))
   ]
+
+private def runRdPatentBoxCli (args : List String) : IO UInt32 := do
+  match args with
+  | [year, entity, typeB, typeA, nonQual, elected, asset, ipProfits, ee, ne, other, twoTier] =>
+    match evalRdPatentBoxCli year entity typeB typeA nonQual elected asset ipProfits ee ne other twoTier with
+    | .ok out =>
+      IO.println out
+      return 0
+    | .error err =>
+      IO.println (jObj [("ok", jBool false), ("error", jStr err)])
+      return 1
+  | _ =>
+    IO.eprintln "Usage: hk-rules rd-patent-box <year_of_assessment_start> <entity_type> <type_b_cents> <type_a_cents> <non_qualifying_cents> <patent_box_elected 0|1> <ip_asset_type> <ip_profits_cents> <ee_cents> <ne_cents> <other_profits_cents> <two_tiered_otherwise_available 0|1>"
+    return 1
+
+/-- Drop-in CLI command table auto-registered by `HKRulesRegistry`. -/
+def cliCommands : List (String × (List String → IO UInt32)) := [
+  ("rd-patent-box", runRdPatentBoxCli)
+]
 
 end HKRules.Rules.IRD.RdPatentBox

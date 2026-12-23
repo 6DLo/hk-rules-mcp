@@ -7,6 +7,7 @@ include setup.py
 include server.json
 include roadmap.json
 recursive-include facts *.json
+recursive-include server/lean_kinds *.json
 prune .cache
 prune .github
 prune .lake

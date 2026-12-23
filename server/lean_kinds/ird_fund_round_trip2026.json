@@ -1,0 +1,6 @@
+{
+  "HKRules.Rules.IRD.FundRoundTrip2026.natural_person_fund_of_one_zero_general_deeming": "general_property",
+  "HKRules.Rules.IRD.FundRoundTrip2026.roundtrip_investor_deemed_le_share": "general_property",
+  "HKRules.Rules.IRD.FundRoundTrip2026.roundtrip_single_taxation_upper_bound": "general_property",
+  "HKRules.Rules.IRD.FundRoundTrip2026.specific_loan_20pct_isolates_non_loan_sleeves": "general_property"
+}

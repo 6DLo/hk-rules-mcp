@@ -1,0 +1,7 @@
+{
+  "HKRules.Rules.Cap485.MpfContribution.mpf_below_7100_exempts_employee_not_employer": "general_property",
+  "HKRules.Rules.Cap485.MpfContribution.mpf_contributions_bounded_by_1500_hkd": "general_property",
+  "HKRules.Rules.Cap485.MpfContribution.mpf_employer_and_employee_monotone_in_income": "general_property",
+  "HKRules.Rules.Cap485.MpfContribution.mpfa_jan16_vs_jan02_calendar_month_boundary": "general_property",
+  "HKRules.Rules.Cap485.MpfContribution.s7a7_30day_holiday_asymmetrical_employer_unaffected": "general_property"
+}

@@ -1,0 +1,7 @@
+{
+  "HKRules.Rules.SFC.PiPrivatePlacement.cap32_sch17_pi_only_implies_max50_and_zero_offer_excluded": "general_property",
+  "HKRules.Rules.SFC.PiPrivatePlacement.pi_real_estate_equity_strictly_excluded": "general_property",
+  "HKRules.Rules.SFC.PiPrivatePlacement.pi_s4_trust_corporation_requires_40m_assets_not_8m_portfolio": "general_property",
+  "HKRules.Rules.SFC.PiPrivatePlacement.pi_s5_individual_aggregation_monotone_and_associate_bounded": "general_property",
+  "HKRules.Rules.SFC.PiPrivatePlacement.pi_s6_pi_owned_ihc_qualifies_below_8m_and_40m": "general_property"
+}
