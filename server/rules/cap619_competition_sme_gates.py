@@ -17,7 +17,19 @@ from server.rules import (
 PACK = "statutes"
 FACT_FILE = "facts/cap619_competition_sme_gates.json"
 RULE_ID = "compcomm.cap619.conduct_safe_harbours_and_s93_cap"
-VERIFICATION_TIER = "tier2_boundary_swept"
+# Every input path is modelled by `evalCompetition` in HKRules/Rules/Cap619/CompetitionSmeGates.lean and compared by
+# tests/suites/test_cap619_lean_parity.py.
+VERIFICATION_TIER = "tier3_lean4_proved"
+LEAN_THEOREMS = (
+    "HKRules.Rules.Cap619.CompetitionSmeGates.fcr_excluded_iff_within_200m_and_not_serious",
+    "HKRules.Rules.Cap619.CompetitionSmeGates.scr_excluded_iff_own_turnover_within_40m",
+    "HKRules.Rules.Cap619.CompetitionSmeGates.serious_conduct_never_fcr_excluded_and_ceiling_applies",
+    "HKRules.Rules.Cap619.CompetitionSmeGates.fcr_exclusion_antitone_in_combined_turnover",
+    "HKRules.Rules.Cap619.CompetitionSmeGates.s93_ceiling_invariant_under_year_order",
+    "HKRules.Rules.Cap619.CompetitionSmeGates.s93_ceiling_dominates_any_three_years",
+    "HKRules.Rules.Cap619.CompetitionSmeGates.s93_max_penalty_at_most_30pct_of_peak_year",
+    "HKRules.Rules.Cap619.CompetitionSmeGates.s93_rounding_below_statutory_10pct_by_under_3_cents",
+)
 STATUTORY_CUTOFFS = {"cap619_conduct_rules_commencement": "2015-12-14"}
 
 COMMENCEMENT_DATE = dt.date(2015, 12, 14)
@@ -241,6 +253,7 @@ def eval_cap619_competition(
         "s93_max_penalty_per_selected_year_cents": s93_max_penalty_per_selected_year_cents,
         "s93_raw_10pct_3yr_ceiling_cents": s93_raw_10pct_3yr_ceiling_cents,
         "s93_max_pecuniary_penalty_cents": s93_max_pecuniary_penalty_cents,
+        "lean_theorems": list(LEAN_THEOREMS),
         "fact_provenance": [fact_pin_for(FACT_FILE)],
     }
     return apply_schedule_coverage_guard(

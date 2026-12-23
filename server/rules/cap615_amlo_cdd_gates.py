@@ -21,9 +21,11 @@ VERIFICATION_TIER = "tier3_lean4_proved"
 
 LEAN_THEOREMS: tuple[str, ...] = (
     "HKRules.Rules.Cap615.AmloCddGates.cap615_ubo_strict_gt_2500_bps",
+    "HKRules.Rules.Cap615.AmloCddGates.cap615_ubo_verification_evidence",
     "HKRules.Rules.Cap615.AmloCddGates.cap615_occasional_and_travel_rule_floors",
     "HKRules.Rules.Cap615.AmloCddGates.cap615_occasional_cdd_thresholds",
     "HKRules.Rules.Cap615.AmloCddGates.cap615_former_pep_relief_cutoff_20230601",
+    "HKRules.Rules.Cap615.AmloCddGates.cap615_occasional_no_pep_approval",
     "HKRules.Rules.Cap615.AmloCddGates.cap615_digital_id_s9_cutoff_20230601",
     "HKRules.Rules.Cap615.AmloCddGates.cap615_retention_years_floor_five",
 )
