@@ -11,6 +11,15 @@ from hk_rules_mcp.rules import fact_pin_for, load_fact_json, req_enum, req_int, 
 PACK = "statutes"
 FACT_FILE = "facts/immd_specified_scheme_fees_2025.json"
 RULE_ID = "immd.cap115a.specified_scheme_fees"
+LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.ImmD.SpecifiedSchemeFees.specified_scheme_application_iff_made_from_commencement",
+    "HKRules.Rules.ImmD.SpecifiedSchemeFees.specified_scheme_fee_is_1300_iff_the_period_is_long",
+    "HKRules.Rules.ImmD.SpecifiedSchemeFees.relevant_period_follows_schedule_2_part_1",
+    "HKRules.Rules.ImmD.SpecifiedSchemeFees.six_month_line_matches_180_days_from_every_start_date",
+    "HKRules.Rules.ImmD.SpecifiedSchemeFees.flat_fee_follows_the_payment_date",
+    "HKRules.Rules.ImmD.SpecifiedSchemeFees.unsuccessful_application_pays_only_the_application_fee",
+    "HKRules.Rules.ImmD.SpecifiedSchemeFees.total_is_the_same_fees_for_each_applicant",
+)
 STATUTORY_CUTOFFS = {
     "immd_other_visa_fee_230": "2019-03-25",
     "immd_specified_scheme_fees": "2025-02-26",
@@ -188,7 +197,8 @@ def handle_hk_immd_scheme_fees_eval(arguments: dict[str, Any]) -> dict[str, Any]
     receipt = {
         "ok": True,
         "rule_id": RULE_ID,
-        "verification_tier": "tier1_official_vectors" if uncertain else "tier2_boundary_swept",
+        "verification_tier": "tier1_official_vectors" if uncertain else "tier3_lean4_proved",
+        "lean_theorems": [] if uncertain else list(LEAN_THEOREMS),
         "scheme": scheme,
         "application_type": kind,
         "submission_date": day,

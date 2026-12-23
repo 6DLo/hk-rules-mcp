@@ -1928,7 +1928,7 @@
       "cap": "Cap. 115A Sch. 2",
       "effective": "2025-02-26",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 115A Specified Talent & Capital Scheme Two-Tier Visa Fees (26 Feb 2025 HK$600 App + HK$600 / HK$1,300 180-Day Cliff)",
       "title_zh": "第 115A 章指定人才及資本入境計劃雙層簽證費新制（2025 年 2 月 HK$600 申請費及 180 日 HK$600／HK$1,300 簽發費）",
       "summary_en": "Routes 26 Feb 2025 11:00 a.m. commencement across 10 Specified Schemes, non-refundable HK$600 per-person application fees, HK$600 (<=180d) vs HK$1,300 (>180d / >=6m) issuance tiers, and 4 Table 3 relevant-period formulas.",
@@ -1937,11 +1937,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs quote the legacy flat HK$230 fee, subtract payment date instead of prior expiry date on pure extensions of stay, or apply Specified Scheme fees to New CIES unconditional-stay filings.",
       "trap_zh": "大模型常沿用舊制劃一 HK$230 簽證費、在純延長逗留期限時誤減繳費日而非原逗留期屆滿日，或誤對新資本投資者無條件限制逗留申請收費。",
       "source_hint": "https://www.immd.gov.hk/eng/specifiedschemes.html",

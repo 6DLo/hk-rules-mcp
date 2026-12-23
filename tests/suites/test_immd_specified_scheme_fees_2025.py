@@ -37,8 +37,8 @@ def test_fact_pin_and_vectors() -> None:
         assert v["tool"] == TOOL
         r = execute_tool(TOOL, v["input"])
         assert r["fact_provenance"] == [pin]
-        assert r["verification_tier"] in {"tier1_official_vectors", "tier2_boundary_swept"}
-        assert "lean_theorems" not in r
+        assert r["verification_tier"] in {"tier1_official_vectors", "tier3_lean4_proved"}
+        assert bool(r["lean_theorems"]) is (r["verification_tier"] == "tier3_lean4_proved")
         assert {k: r[k] for k in v["expect"]} == v["expect"], v["id"]
 
 
@@ -54,7 +54,7 @@ def test_table1_application_cutoff_and_table2_family_totals(scheme: str) -> None
             case = dict(same_day, submission_time_hkt=time, fixed_period=181, fixed_unit="days", dependants=d)
             r = execute_tool(TOOL, case)
             assert r["specified_scheme_application"] is True
-            assert r["verification_tier"] == "tier2_boundary_swept"
+            assert r["verification_tier"] == "tier3_lean4_proved"
             assert r["applicant_count"] == d + 1
             assert r["total_application_fee_cents"] == 60_000 * (1 + d)
             assert r["total_issuance_fee_cents"] == 130_000 * (1 + d)
@@ -100,7 +100,7 @@ def test_other_fee_history_and_transition_warning(kind: str) -> None:
         assert r["application_fee_per_person_cents"] == 0
         assert r["issuance_fee_per_person_cents"] == fee
         assert r["total_fee_cents"] == fee * 3
-        assert r["verification_tier"] == ("tier1_official_vectors" if uncertain else "tier2_boundary_swept")
+        assert r["verification_tier"] == ("tier1_official_vectors" if uncertain else "tier3_lean4_proved")
         assert ("stale_weight_warning" in r) is uncertain
         if uncertain:
             assert "payment date" in r["stale_weight_warning"] and "2025-09-08" in r["stale_weight_warning"]
@@ -110,7 +110,7 @@ def test_flat_fee_revision_does_not_change_specified_fees() -> None:
     for day in ("2025-09-07", "2025-09-08", "2025-09-09"):
         r = execute_tool(TOOL, dict(BASE, payment_date=day, last_stay_date=day))
         assert r["total_fee_cents"] == 120_000
-        assert r["verification_tier"] == "tier2_boundary_swept"
+        assert r["verification_tier"] == "tier3_lean4_proved"
         assert "stale_weight_warning" not in r
 
 
@@ -189,7 +189,7 @@ def test_statutes_discovery_and_receipt(client: TestClient) -> None:
     r = client.post("/mcp?packs=statutes", json=call).json()["result"]["structuredContent"]
     assert r["total_fee_cents"] == 360_000
     assert r["relevant_period_days"] == 30
-    assert r["verification_tier"] == "tier2_boundary_swept"
+    assert r["verification_tier"] == "tier3_lean4_proved"
     assert client.post(f"/v1/eval/{TOOL}", json=args).json() == r
 
 
