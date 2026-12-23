@@ -70,7 +70,8 @@
       "issue": 100
     },
     "cap41_ia_levy_cobp": {
-      "issue": 192
+      "issue": 192,
+      "lean_issue": 257
     },
     "cap485_mpf": {
       "lean_issue": 85
