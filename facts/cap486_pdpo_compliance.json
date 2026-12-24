@@ -7,16 +7,17 @@
     "https://www.elegislation.gov.hk/hk/cap1",
     "https://www.elegislation.gov.hk/hk/cap149",
     "https://www.elegislation.gov.hk/hk/cap221",
+    "https://www.elegislation.gov.hk/hk/cap442",
     "https://www.pcpd.org.hk/english/publications/files/DAR_e.pdf",
     "https://www.pcpd.org.hk/english/publications/files/GN_DM_e.pdf",
     "https://www.pcpd.org.hk/misc/booklets/e-lawbook/html/files/assets/basic-html/page-144.html"
   ],
   "references": [
-    "Cap. 486 ss. 18-21, 27, 28, 50, 50A, 64, 64A, 66M-66O and Part 6A", "Ord. No. 32 of 2021 (8 October 2021)",
-    "Cap. 1 s. 71(1)(a) and (b)", "Cap. 149 Sch. (every Sunday is a general holiday)", "Cap. 221 Sch. 8 (levels of fines)",
+    "Cap. 486 ss. 18-21, 27-29, 50, 50A, 64, 64A, 66M-66O and Part 6A", "Ord. No. 32 of 2021 (8 October 2021)",
+    "Cap. 1 s. 71(1)(a) and (b)", "Cap. 149 Sch. (every Sunday is a general holiday)", "Cap. 221 Sch. 8 (levels of fines)", "Cap. 442 s. 27 (late appeals)",
     "AAB 17/2004, AAB 37/2009 and AAB 52/2011 (fees for data access requests)"
   ],
-  "retrieved_date": "2026-12-23",
+  "retrieved_date": "2026-12-24",
   "law_from": "2021-10-08",
   "access_request_days": 40,
   "refusal_log_years": 4,

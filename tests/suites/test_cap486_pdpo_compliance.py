@@ -252,6 +252,8 @@ def test_exemptions() -> None:
     for gain, stop in itertools.product((True, False), ("none", "data_subject")):
         r = run(GIVE, drop=gone, exemption="own_agent", for_gain=gain, stop_request=stop)
         assert (r["allowed"], r["exempt_under"]) == (True, "35I(2)")
+        assert "Division 2 (ss. 35C and 35E to 35G) applies" in r["agent_note"]
+    assert "agent_note" not in run(GIVE)
     assert run(GIVE, drop=gone, exemption="social_or_health_services", for_gain=False)["exempt_under"] == "35I(1)"
     refuse(GIVE, "not provided for gain", gone, exemption="social_or_health_services")
     refuse(OWN, "does not apply to this activity", gone, exemption="own_agent")
@@ -307,6 +309,8 @@ def test_appeals(base, urgent, suspends) -> None:
     for lodged, in_time in (("2026-06-01", True), ("2026-06-14", True), ("2026-06-15", True), ("2026-06-16", False)):
         r = run(base, appeal_date=lodged, **changes)
         assert (r["appeal_in_time"], r["must_comply_by_date_in_notice"]) == (in_time, not (suspends and in_time))
+        # A late appeal suspends nothing, unless the time is extended (Cap. 442 s. 27).
+        assert r["appeal_suspends_notice"] is (suspends and in_time) and "Cap. 442 s. 27" in r["late_appeal_note"]
     # Served on 11 December 2026: day 14 is Christmas Day, then a holiday and a Sunday.
     for lodged, in_time in (("2026-12-28", True), ("2026-12-29", False)):
         r = run(base, served_date="2026-12-11", appeal_date=lodged, **changes)
@@ -353,7 +357,11 @@ def test_schema_and_transports(client) -> None:
     schema = TOOLS[0]["inputSchema"]
     assert '"default"' not in json.dumps(schema) and schema["additionalProperties"] is False
     assert schema["properties"]["severe_weather_dates"]["maxItems"] == 30
-    assert "silence is none" in schema["properties"]["consent"]["description"]
+    for field, words in (
+        ("consent", "silence is none"), ("response_date", "was served"), ("exemption", "Check the marketing itself with own_use"),
+        ("stop_request", "or its marketing agent"),
+    ):
+        assert words in schema["properties"][field]["description"], field
     assert TOOL in execute_tool("hk_rules_manifest", {"pack": "statutes"})["tools"]
     for case in CASES:
         rpc = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": TOOL, "arguments": case}}

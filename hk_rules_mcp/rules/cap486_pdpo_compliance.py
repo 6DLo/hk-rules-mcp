@@ -71,10 +71,14 @@ _FIELDS: dict[str, dict[str, Any]] = {
         "response": {
             "type": "string", "enum": list(RESPONSES),
             "description": "What the data user did, with response_date. complied: supplied a copy, or said in writing that it holds no "
-                           "data. told_unable: gave written notice that it cannot comply in time and why, and supplied what it could. "
+                           "data. told_unable: gave written notice that it cannot comply in time and why, and supplied what it "
+                           "could. "
                            "refused: gave written notice of refusal with reasons.",
         },
-        "response_date": {**_DAY, "description": "The date of that response."},
+        "response_date": {
+            **_DAY,
+            "description": "The day the requestor was served with the copy or notice (ss. 29 and 68), not the day it was written.",
+        },
         "refusal_ground": {
             "type": "string", "enum": list(REFUSALS), "description": "Required with a response of refused, and only then.",
         },
@@ -111,16 +115,21 @@ _FIELDS: dict[str, dict[str, Any]] = {
         "exemption": {
             "type": "string", "enum": list(EXEMPTIONS),
             "description": "Only if one applies. social_or_health_services: services of the Social Welfare Department (or subvented by "
-                           "it), Hospital Authority or Department of Health, or care whose absence would likely cause serious harm; for "
+                           "it), Hospital Authority or Department of Health, or care whose absence would likely cause serious "
+                           "harm; for "
                            "provide_to_others, only without gain. own_agent: given to an agent that markets for the data user. "
-                           "used_before_april_2013: own_use for the same class of goods or services as before 1 April 2013, meeting all "
-                           "of s. 35D(1). supplier_confirmed_consent: own_use of data whose supplier confirmed in writing that ss. 35J "
+                           "Check the marketing itself with own_use. "
+                           "used_before_april_2013: own_use for the same class of goods or services as before 1 April 2013, "
+                           "meeting all "
+                           "of s. 35D(1). supplier_confirmed_consent: own_use of data whose supplier confirmed in writing that "
+                           "ss. 35J "
                            "and 35K were complied with, for the class of goods or services it named.",
         },
         "informed": {
             **_BOOL,
             "description": "The person was first given everything in s. 35C(2) (own_use) or, in writing, s. 35J(2) (provide_to_others): "
-                           "the intention and need for consent, kinds of data, classes of goods or services, a free channel to reply "
+                           "the intention and need for consent, kinds of data, classes of goods or services, a free channel to "
+                           "reply "
                            "and, for provide_to_others, the classes of recipients and whether it is for gain.",
         },
         "consent": {
@@ -146,7 +155,7 @@ _FIELDS: dict[str, dict[str, Any]] = {
         },
         "stop_request": {
             "type": "string", "enum": list(STOPS),
-            "description": "Who asked the data user to stop before this use or provision. supplier: only for own_use, a written notice "
+            "description": "Who asked the data user, or its marketing agent, to stop before this use or provision. supplier: only for own_use, a written notice "
                            "under s. 35L(4) from the data user that supplied the data.",
         },
         "severe_weather_dates": {**_WEATHER, "description": "Only for own_use with oral consent. " + _WEATHER["description"]},
@@ -201,8 +210,10 @@ _REQUIRED = {
 TOOLS = [{
     "name": TOOL,
     "description": "Hong Kong Personal Data (Privacy) Ordinance (Cap. 486): the 40-day limit and grounds of refusal for a data access "
-                   "request (access_request), its fee (access_fee), consent and penalties in direct marketing (direct_marketing), the "
-                   "doxxing offences (doxxing), and appeals and fines for the Commissioner's notices (notice). Law from 8 October 2021. "
+                   "request (access_request), its fee (access_fee), consent and penalties in direct marketing "
+                   "(direct_marketing), the "
+                   "doxxing offences (doxxing), and appeals and fines for the Commissioner's notices (notice). Law from 8 "
+                   "October 2021. "
                    "Amounts are in HK cents.",
     "inputSchema": {
         "type": "object",
@@ -298,7 +309,8 @@ def _access_request(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
         **result,
         "breach_max_fine_cents": facts["access_breach_max_fine_cents"],
         "time_note": "40 days after the request is received, not counting that day. They are calendar days, not working days, but a last "
-                     "day that is a Sunday, public holiday, gale or black rainstorm warning day moves to the next day that is not (Cap. "
+                     "day that is a Sunday, public holiday, gale or black rainstorm warning day moves to the next day that is "
+                     "not (Cap. "
                      "1 s. 71(1)).",
         **weather,
         "breach_note": "The fine is the maximum (level 3) for a breach of ss. 19 to 21 without reasonable excuse (s. 64A). A late answer "
@@ -319,8 +331,10 @@ def _access_fee(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
         limit = min(limit, req_int(args, "lowest_fee_in_other_form_cents", max_val=MAX_CENTS))
     section, basis = {
         "access_copy": ("28(2)-(5)", "Not excessive (s. 28(3)), and no higher than the lowest fee for another form (s. 28(4)). The "
-                                     "Ordinance does not define excessive. The Administrative Appeals Board allows only costs directly "
-                                     "related to and necessary for complying (AAB 37/2009), by the cheapest way available (AAB 52/2011)."),
+                                     "Ordinance does not define excessive. The Administrative Appeals Board allows only costs "
+                                     "directly "
+                                     "related to and necessary for complying (AAB 37/2009), by the cheapest way available (AAB "
+                                     "52/2011)."),
         "further_copy": ("28(6)", "No more than the administrative and other costs of supplying the further copy."),
         "refusal": ("28(1)", "No fee is allowed for refusing a request."),
         "correction_request": ("28(1)", "No fee is allowed for a data correction request, whether the data user complies or refuses."),
@@ -337,7 +351,8 @@ def _access_fee(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
         "basis": basis,
         "breach_max_fine_cents": facts["access_breach_max_fine_cents"],
         "timing_note": "The data user may wait for payment of a proper fee before complying (s. 28(5)). It should give notice of the fee early enough to be "
-                       "paid, and the data supplied, within the 40 days (AAB 17/2004). The Commissioner's guidance is to do so as soon as "
+                       "paid, and the data supplied, within the 40 days (AAB 17/2004). The Commissioner's guidance is to do so "
+                       "as soon as "
                        "possible and within those 40 days. s. 28 itself sets no date.",
     }, []
 
@@ -420,18 +435,25 @@ def _direct_marketing(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
             breach("35G(4)" if own else "35L(6)", "The person had asked the data user to stop.", penalty)
     if stop == "supplier":
         breach("35L(7)", "The supplier of the data had told the data user in writing to stop.", penalties["standard"])
+    agent = exempt_under == "35I(2)"
     return {
         "rule_id": "cap486.direct_marketing",
         "section": "Part 6A, Division 2" if own else "Part 6A, Division 3",
         "allowed": not breaches,
         "exempt_under": exempt_under,
+        **({"agent_note": "Only giving the data to the agent is exempt. The agent's marketing is the data user's own use, so Division 2 "
+                          "(ss. 35C and 35E to 35G) applies to it: consent, and stopping when asked. Check it with own_use."}
+           if agent else {}),
         "breaches": breaches,
         **result,
         "penalty_note": "Maximums on conviction for each offence. It is a defence to prove that all reasonable precautions were taken and "
                         "all due diligence exercised.",
         "scope_note": "Part 6A covers marketing addressed to specific persons by name, or calls to specific persons. If the person was not "
-                      "first informed, the offences in ss. 35E, 35K and 35L(6) are not listed: they depend on that information having "
-                      "been given. The data protection principles are not covered.",
+                      "first informed, the offences in ss. 35E, 35K and 35L(6) are not listed: they depend on that information "
+                      "having "
+                      "been given. After a request under s. 35L(1)(b) the data user must also tell those who already have the "
+                      "data, "
+                      "in writing, to stop (s. 35L(4)). This does not check that. The data protection principles are not covered.",
     }, checked
 
 
@@ -457,7 +479,8 @@ def _doxxing(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
         "tier_note": "s. 64(3A) needs intent or recklessness as to specified harm, not actual harm. s. 64(3C) also needs the disclosure to "
                      "have caused it. If s. 64(3C) is listed, s. 64(3A) is also made out.",
         "defence_note": "Maximums on conviction. Defences in s. 64(4): reasonable belief that disclosure was needed to prevent or detect "
-                        "crime, or that there was consent; disclosure required or authorized by law or a court; and lawful news activity "
+                        "crime, or that there was consent; disclosure required or authorized by law or a court; and lawful news "
+                        "activity "
                         "reasonably believed to be in the public interest.",
         "time_note": "A summary offence must be prosecuted within 2 years of being committed (s. 64B).",
     }, []
@@ -475,7 +498,8 @@ def _notice(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
         if lodged < served:
             raise ValueError("appeal_date is before served_date.")
         in_time = lodged <= last
-    suspends = not cessation and not urgent
+    # Only an appeal in time suspends a notice. Without an appeal, this says whether one would.
+    suspends = not cessation and not urgent and in_time is not False
     penalties = facts["notice_penalties"]
     if "offence_days" in args:
         days = req_int(args, "offence_days", max_val=MAX_DAYS)
@@ -495,16 +519,23 @@ def _notice(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
         "appeal_note": (
             "An appeal does not affect the notice (s. 66N(2)). It must be complied with by the date it specifies."
             if cessation else
-            "The steps need not be taken while an appeal lodged in time is pending (s. 50(4)), unless the notice says they are urgent (s. "
-            "50(5)). An urgent notice still cannot require them within 7 days beginning with the date of service."),
+            "The steps need not be taken while an appeal lodged in time is pending (s. 50(4)), unless the notice says they are "
+            "urgent (s. "
+            "50(5)). The notice cannot require them before the time to appeal ends (s. 50(1B) and (4)) or, if urgent, within 7 "
+            "days "
+            "beginning with the date of service."),
+        "late_appeal_note": "The Chairman of the Board may extend the time to appeal for good cause, on a written application, even after "
+                            "it has passed (Cap. 442 s. 27).",
         "time_note": "14 days after service, not counting the day of service. A last day that is a Sunday, public holiday, gale or black "
                      "rainstorm warning day moves on (Cap. 1 s. 71(1)).",
         **weather,
         "defence_note": (
-            "Maximums on conviction. A reasonable excuse is a defence, including that compliance could not reasonably be expected given its "
+            "Maximums on conviction. A reasonable excuse is a defence, including that compliance could not reasonably be "
+            "expected given its "
             "difficulty, the technology available or the risk of substantial loss to others (s. 66O(2))."
             if cessation else
-            "Maximums on conviction. All due diligence to comply is a defence (s. 50A(2)). Repeating the same act on purpose after complying "
+            "Maximums on conviction. All due diligence to comply is a defence (s. 50A(2)). Repeating the same act on purpose "
+            "after complying "
             "is a separate offence, with the penalties for a first conviction (s. 50A(3))."),
     }, [counted, last]
 
