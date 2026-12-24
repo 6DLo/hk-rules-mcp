@@ -2,7 +2,8 @@
   "schema_version": "1.0.0",
   "issues": {
     "cap109_dutiable_commodities": {
-      "issue": 187
+      "issue": 187,
+      "lean_issue": 302
     },
     "cap112_beps_hkmtt_2025": {
       "issue": 99
@@ -45,7 +46,8 @@
       "lean_issue": 144
     },
     "cap123_mbis_mwis_cap572": {
-      "issue": 177
+      "issue": 177,
+      "lean_issue": 306
     },
     "cap128_land_registration": {
       "issue": 282
