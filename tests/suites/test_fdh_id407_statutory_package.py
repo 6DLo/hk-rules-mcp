@@ -227,6 +227,13 @@ def test_five_years_of_service(reason, redundancy, payment) -> None:
     assert short["cap57_payment"] == ("severance_payment" if redundancy else "none")
 
 
+def test_annual_leave_during_notice() -> None:
+    # Kao, Lee & Yip v Lau Wing, FACV 7/2008, paras. 40 and 43: s. 6(2A) only protects the employee.
+    for r in (run(END), run(END, drop="redundancy", reason="ended_by_helper")):
+        assert "notice given by the employer (s. 6(2A)), but a helper who resigns may take statutory annual leave" in r["notice_note"]
+        assert "FACV 7/2008" in r["notice_note"] and "Maternity leave does not count either (s. 6(2B))" in r["notice_note"]
+
+
 def test_the_average_is_only_for_notice() -> None:
     r = end(FIVE, "ended_by_employer", False, average_monthly_wages_cents=400_000)
     assert r["pay_instead_of_notice_cents"] == 400_000
