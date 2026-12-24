@@ -35,12 +35,14 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "cap112_rd_patent_box.json": ("2027-03-31", "annual_review"),
     "cap310_br.json": ("2027-03-31", "finite_published_table"),
     "cap116_rates.json": ("2027-03-31", "finite_published_table"),
+    "cap192_maintenance_enforcement.json": ("2027-03-31", "finite_published_table"),
     "cap330_frt_ev.json": ("2028-03-31", "finite_published_table"),
     "cap344_bmo_procurement.json": ("2027-03-31", "annual_review"),
     "cap545_compulsory_sale.json": ("2027-03-31", "annual_review"),
     "cap57_sickness_maternity_paternity.json": ("2027-03-31", "annual_review"),
     "cap619_competition_sme_gates.json": ("2027-03-31", "annual_review"),
     "corridor_dta_wht_bo.json": ("2027-03-31", "annual_review"),
+    "fdh_id407_statutory_package.json": ("2027-09-27", "annual_review"),
     "ha_income_asset_limits.json": ("2027-03-31", "annual_review"),
     "hkpc_bud_grant_sunset_gates.json": ("2027-03-31", "annual_review"),
     "cap57_leave_smw.json": ("2027-04-30", "annual_review"),
@@ -218,6 +220,25 @@ def _compulsory_sale(date_iso: str) -> dict[str, Any]:
 
 
 # (tool, argument builder, last covered date, first uncovered date, fields that must not change across the edge)
+def _helper_contract(signed_date: str) -> dict[str, Any]:
+    return {
+        "mode": "contract_check",
+        "signed_date": signed_date,
+        "contract_wages_cents": 522_000,
+        "food_provided": True,
+        "lives_in_free_of_charge": True,
+    }
+
+
+def _maintenance(last_day_of_interest: str) -> dict[str, Any]:
+    return {
+        "mode": "arrears",
+        "calculation_date": (dt.date.fromisoformat(last_day_of_interest) + dt.timedelta(days=1)).isoformat(),
+        "instalments": [{"due_date": "2027-01-01", "amount_cents": 1_000_000}],
+        "payments": [],
+    }
+
+
 BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
     (
         "hk_compulsory_sale_eval",
@@ -225,6 +246,20 @@ BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
         "2027-03-31",
         "2027-04-01",
         ("threshold_met", "route", "lots"),
+    ),
+    (
+        "hk_fdh_contract_eval",
+        _helper_contract,
+        "2027-09-27",
+        "2027-09-28",
+        ("minimum_wage_cents", "wage_shortfall_cents", "meets_minimums"),
+    ),
+    (
+        "hk_maintenance_arrears_eval",
+        _maintenance,
+        "2027-03-31",
+        "2027-04-01",
+        ("maintenance_unpaid_cents", "surcharge_ceiling_cents", "leave"),
     ),
     (
         "hk_business_reg_eval",
@@ -345,12 +380,14 @@ LAST_SCHEDULE_ROW: dict[str, tuple[str | None, str]] = {
 HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
     {
         "cap112_rd_patent_box.json",
+        "cap192_maintenance_enforcement.json",
         "cap330_frt_ev.json",
         "cap344_bmo_procurement.json",
         "cap545_compulsory_sale.json",
         "cap57_sickness_maternity_paternity.json",
         "cap619_competition_sme_gates.json",
         "corridor_dta_wht_bo.json",
+        "fdh_id407_statutory_package.json",
         "hkpc_bud_grant_sunset_gates.json",
         "sfc_takeovers_r26.json",
     }

@@ -1,0 +1,326 @@
+{
+  "vectors": [
+    {
+      "id": "hat_apdt_stay_across_2025_start",
+      "tool": "hk_hat_apdt_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "hotel_stay",
+        "check_in_date": "2024-12-31",
+        "nightly_charges_cents": [
+          80000,
+          80000,
+          80000
+        ],
+        "hotel_room_count": 40
+      },
+      "expect": {
+        "tax_cents": 4800,
+        "quarters": [
+          {
+            "quarter_end_date": "2024-12-31",
+            "nights": 1,
+            "rate_bps": 0,
+            "taxable_charges_cents": 0,
+            "tax_cents": 0
+          },
+          {
+            "quarter_end_date": "2025-03-31",
+            "nights": 2,
+            "rate_bps": 300,
+            "taxable_charges_cents": 160000,
+            "tax_cents": 4800
+          }
+        ]
+      }
+    },
+    {
+      "id": "hat_apdt_stay_across_quarters",
+      "tool": "hk_hat_apdt_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "hotel_stay",
+        "check_in_date": "2026-06-28",
+        "nightly_charges_cents": [
+          120000,
+          120000,
+          120000,
+          120000,
+          120000
+        ],
+        "hotel_room_count": 40,
+        "rooms_booked": 2
+      },
+      "expect": {
+        "check_out_date": "2026-07-03",
+        "tax_cents": 36000,
+        "quarters": [
+          {
+            "quarter_end_date": "2026-06-30",
+            "nights": 3,
+            "rate_bps": 300,
+            "taxable_charges_cents": 720000,
+            "tax_cents": 21600
+          },
+          {
+            "quarter_end_date": "2026-09-30",
+            "nights": 2,
+            "rate_bps": 300,
+            "taxable_charges_cents": 480000,
+            "tax_cents": 14400
+          }
+        ]
+      }
+    },
+    {
+      "id": "hat_apdt_stay_27_nights",
+      "tool": "hk_hat_apdt_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "hotel_stay",
+        "check_in_date": "2026-02-01",
+        "nightly_charges_cents": [
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000
+        ],
+        "hotel_room_count": 40
+      },
+      "expect": {
+        "tax_cents": 40500,
+        "exemptions": []
+      }
+    },
+    {
+      "id": "hat_apdt_stay_28_nights",
+      "tool": "hk_hat_apdt_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "hotel_stay",
+        "check_in_date": "2026-02-01",
+        "nightly_charges_cents": [
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000,
+          50000
+        ],
+        "hotel_room_count": 40
+      },
+      "expect": {
+        "tax_cents": 0,
+        "exemptions": [
+          "long_term_stay"
+        ]
+      }
+    },
+    {
+      "id": "hat_apdt_guesthouse_9_rooms",
+      "tool": "hk_hat_apdt_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "hotel_stay",
+        "check_in_date": "2026-02-01",
+        "nightly_charges_cents": [
+          50000
+        ],
+        "hotel_room_count": 9
+      },
+      "expect": {
+        "tax_cents": 0,
+        "exemptions": [
+          "fewer_than_10_rooms"
+        ]
+      }
+    },
+    {
+      "id": "hat_apdt_return_one_day_late",
+      "tool": "hk_hat_apdt_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "hotel_return",
+        "quarter_end_date": "2026-06-30",
+        "taxable_charges_cents": 250000000,
+        "hotel_room_count": 40,
+        "paid_date": "2026-07-14",
+        "return_sent_date": "2026-07-15"
+      },
+      "expect": {
+        "tax_cents": 7500000,
+        "due_date": "2026-07-14",
+        "paid_on_time": true,
+        "return_sent_on_time": false,
+        "maximum_fine_cents": 2500000
+      }
+    },
+    {
+      "id": "hat_apdt_return_0_percent_quarter",
+      "tool": "hk_hat_apdt_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "hotel_return",
+        "quarter_end_date": "2024-12-31",
+        "taxable_charges_cents": 250000000,
+        "hotel_room_count": 40
+      },
+      "expect": {
+        "tax_cents": 0,
+        "return_required": false
+      }
+    },
+    {
+      "id": "hat_apdt_ticket_bought_last_day_of_120",
+      "tool": "hk_hat_apdt_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "departure",
+        "ticket_purchase_date": "2025-09-30",
+        "departure_date": "2025-12-20",
+        "age_years": 35,
+        "arrival_route": "none"
+      },
+      "expect": {
+        "tax_cents": 12000,
+        "schedule_1_amount_on_departure_cents": 20000,
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "hat_apdt_ticket_bought_first_day_of_200",
+      "tool": "hk_hat_apdt_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "departure",
+        "ticket_purchase_date": "2025-10-01",
+        "departure_date": "2025-12-20",
+        "age_years": 35,
+        "arrival_route": "none"
+      },
+      "expect": {
+        "tax_cents": 20000,
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "hat_apdt_child_of_11",
+      "tool": "hk_hat_apdt_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "departure",
+        "ticket_purchase_date": "2026-03-01",
+        "departure_date": "2026-04-05",
+        "age_years": 11,
+        "arrival_route": "none"
+      },
+      "expect": {
+        "tax_cents": 0,
+        "exemption_paragraphs": [
+          "Sch. 2 para. 11"
+        ]
+      }
+    },
+    {
+      "id": "hat_apdt_air_transfer_next_day",
+      "tool": "hk_hat_apdt_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "departure",
+        "ticket_purchase_date": "2026-03-01",
+        "departure_date": "2026-04-05",
+        "age_years": 40,
+        "arrival_route": "by_air",
+        "arrival_date": "2026-04-04"
+      },
+      "expect": {
+        "tax_cents": 0,
+        "exemption_paragraphs": [
+          "Sch. 2 para. 2A"
+        ],
+        "refundable_if_paid_cents": 20000
+      }
+    },
+    {
+      "id": "hat_apdt_land_transfer_after_day_trip",
+      "tool": "hk_hat_apdt_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "departure",
+        "ticket_purchase_date": "2026-03-01",
+        "departure_date": "2026-04-05",
+        "age_years": 40,
+        "arrival_route": "by_land_or_sea",
+        "arrival_date": "2026-04-05",
+        "left_by_land_or_sea": true
+      },
+      "expect": {
+        "tax_cents": 20000,
+        "transfer_not_exempt_reason": "left_by_land_or_sea_on_departure_day_or_day_before"
+      }
+    },
+    {
+      "id": "hat_apdt_flight_not_taken",
+      "tool": "hk_hat_apdt_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "departure",
+        "ticket_purchase_date": "2026-03-01",
+        "departure_date": "2026-04-05",
+        "age_years": 40,
+        "arrival_route": "none",
+        "did_not_depart": true
+      },
+      "expect": {
+        "tax_cents": 0,
+        "refundable_if_paid_cents": 20000,
+        "refund_from": "airline_or_agent"
+      }
+    }
+  ]
+}

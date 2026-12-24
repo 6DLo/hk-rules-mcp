@@ -281,6 +281,8 @@ def collect_backlog_specs(roadmap: dict[str, Any], overlay: dict[str, Any] | Non
                 "body": body,
                 "mcp_tool": str(m.get("mcp_tool") or ""),
             }
+            if isinstance(m.get("issue"), int) and not isinstance(m.get("issue"), bool):
+                lean_spec["paired_python_issue"] = int(m["issue"])
             if raw_source_hint:
                 lean_spec["source_hint"] = raw_source_hint
             specs.append(lean_spec)
@@ -409,6 +411,11 @@ def find_open_lean_pr_modules(
     return covered
 
 
+def _is_legacy_lean_only_title(title: str) -> bool:
+    lower = title.lower()
+    return "lean 4" in lower and "(python" not in lower and "python +" not in lower
+
+
 def match_existing_issues(
     specs: list[dict[str, Any]],
     existing_issues: list[dict[str, Any]],
@@ -438,6 +445,13 @@ def match_existing_issues(
         body_str = str(iss.get("body") or "")
         markers_by_issue[num] = {(m_id, trk) for m_id, trk in BACKLOG_MARKER_RE.findall(body_str)}
 
+    paired_python_issues: set[int] = {
+        int(spec["paired_python_issue"])
+        for spec in specs
+        if isinstance(spec.get("paired_python_issue"), int)
+        and not isinstance(spec.get("paired_python_issue"), bool)
+    }
+
     matched_map: dict[tuple[str, str], int] = {}
     used_issue_numbers: set[int] = set()
 
@@ -464,27 +478,27 @@ def match_existing_issues(
         mcp_tool = _extract_spec_mcp_tool(spec)
         fallback_num: int | None = None
 
-        # Priority A: module_id appears in body (or title) of a Lean 4 issue without another module's marker
+        # Priority A: module_id appears in body (or title) of a Lean-only issue without another module's marker
         for iss in real_issues:
             num = int(iss["number"])
-            if num in used_issue_numbers or markers_by_issue.get(num):
+            if num in used_issue_numbers or num in paired_python_issues or markers_by_issue.get(num):
                 continue
             title = str(iss.get("title") or "")
             body = str(iss.get("body") or "")
-            if "lean 4" in title.lower() and (mod_id in body or mod_id in title):
+            if _is_legacy_lean_only_title(title) and (mod_id in body or mod_id in title):
                 fallback_num = num
                 break
 
-        # Priority B: mcp_tool appears in title or body of a Lean 4 issue without another module's marker
+        # Priority B: mcp_tool appears in title or body of a Lean-only issue without another module's marker
         if fallback_num is None and mcp_tool:
             for iss in real_issues:
                 num = int(iss["number"])
-                if num in used_issue_numbers or markers_by_issue.get(num):
+                if num in used_issue_numbers or num in paired_python_issues or markers_by_issue.get(num):
                     continue
                 title = str(iss.get("title") or "")
                 body = str(iss.get("body") or "")
                 title_or_body = f"{title}\n{body}"
-                if "lean 4" in title.lower() and mcp_tool in title_or_body:
+                if _is_legacy_lean_only_title(title) and mcp_tool in title_or_body:
                     fallback_num = num
                     break
 
