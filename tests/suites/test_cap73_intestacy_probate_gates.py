@@ -20,8 +20,9 @@ ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_intestacy_probate_eval"
 NAME = "cap73_intestacy_probate_gates.json"
 TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
-SPOUSE = dict(mode="distribution", death_date="2026-06-01", residuary_estate_cents=300_000_000, surviving_spouse=True,
-              personal_chattels_cents=0, surviving_parents=0, relatives=[])
+SPOUSE = dict(mode="distribution", death_date="2026-06-01", residuary_estate_cents=300_000_000,
+              inherits_under_law_outside_hong_kong=False, surviving_spouse=True, personal_chattels_cents=0,
+              surviving_parents=0, relatives=[])
 SINGLE = {k: v for k, v in SPOUSE.items() if k != "personal_chattels_cents"} | dict(surviving_spouse=False)
 SMALL = dict(mode="small_estate", death_date="2026-06-01", estate_value_cents=5_000_000, money_only=True,
              held_property_for_others=False)
@@ -345,8 +346,23 @@ def test_input_descriptions_say_who_counts() -> None:
     assert "Cap. 16 order, still counts (s. 4A(2))" in spouse and "s. 31" not in spouse
     assert "related only through him" in fields["surviving_parents"]["description"]
     assert "Cap. 219 s. 11" in fields["relatives"]["items"]["properties"]["survived"]["description"]
-    for text in (fields["residuary_estate_cents"]["description"], run(SPOUSE)["scope_note"]):
-        assert "s. 8A" in text
+    elsewhere = fields["inherits_under_law_outside_hong_kong"]["description"]
+    assert "the spouse or anyone else who takes" in elsewhere and "true is refused" in elsewhere
+    assert "Ask if it is not known" in elsewhere and "only by a will or by survivorship does not count" in elsewhere
+    assert "inherits_under_law_outside_hong_kong" in fields["mode"]["description"]
+    assert "s. 8A" in elsewhere and "s. 8A" in run(SPOUSE)["scope_note"]
+
+
+def test_interests_under_another_intestacy_law_are_refused() -> None:
+    """s. 8A(2): HK$200,000 that the spouse takes elsewhere cuts the net sum from HK$500,000 to HK$300,000, so the split of
+    HK$1M is 650,000 and 350,000, not 750,000 and 250,000. The tool must not give the second answer."""
+    case = dict(SPOUSE, residuary_estate_cents=100_000_000, relatives=[person(1, "child")])
+    assert amounts(run(case)) == {"spouse": [75_000_000], 1: 25_000_000}
+    refuse(case, "comes off the spouse's net sum", inherits_under_law_outside_hong_kong=True)
+    refuse(SINGLE, r"counts towards the share of anyone else \(s. 8A\(2\) and \(3\)\)", surviving_parents=2,
+           inherits_under_law_outside_hong_kong=True)
+    refuse(case, "Missing for distribution: inherits_under_law_outside_hong_kong", drop="inherits_under_law_outside_hong_kong")
+    refuse(SMALL, "inapplicable", inherits_under_law_outside_hong_kong=False)  # Cap. 10 asks only about property in Hong Kong.
 
 
 def test_a_judicially_separated_spouse_takes_nothing() -> None:
@@ -391,7 +407,9 @@ def test_http_422(client) -> None:
     for key, top in (("surviving_parents", 2), ("surviving_grandparents", 4)):
         for bad in (True, -1, 1.0, "1", top + 1, None):
             reject({**SPOUSE, key: bad})
-    for base, key in ((SPOUSE, "surviving_spouse"), (SMALL, "money_only"), (SMALL, "held_property_for_others")):
+    reject({**SPOUSE, "inherits_under_law_outside_hong_kong": True})
+    for base, key in ((SPOUSE, "surviving_spouse"), (SPOUSE, "inherits_under_law_outside_hong_kong"),
+                      (SMALL, "money_only"), (SMALL, "held_property_for_others")):
         for bad in (0, 1, "true"):
             reject({**base, key: bad})
     for base in (SPOUSE, SMALL):

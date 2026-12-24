@@ -34,8 +34,14 @@ _DISTRIBUTION = {
         **_CENTS,
         "description": "Net estate that no will disposes of, including personal chattels, after funeral and administration "
                        "expenses, debts and other liabilities. Leave out joint property that passes by survivorship and "
-                       "land outside Hong Kong. Not supported if the spouse or a relative also inherits under the intestacy "
-                       "law of another place, such as the Mainland (s. 8A).",
+                       "land outside Hong Kong.",
+    },
+    "inherits_under_law_outside_hong_kong": {
+        "type": "boolean",
+        "description": "true if the spouse or anyone else who takes also acquires an interest in the deceased's estate under the "
+                       "intestacy law of a place other than Hong Kong, for example a flat on the Mainland that passes under "
+                       "Mainland intestacy law. This can reduce what they take here (s. 8A), so true is refused. Property "
+                       "elsewhere that passes only by a will or by survivorship does not count. Ask if it is not known.",
     },
     "surviving_spouse": {
         "type": "boolean",
@@ -106,7 +112,10 @@ _SMALL = {
 }
 _FIELDS = {"distribution": _DISTRIBUTION, "small_estate": _SMALL}
 _REQUIRED = {
-    "distribution": ["death_date", "residuary_estate_cents", "surviving_spouse", "surviving_parents", "relatives"],
+    "distribution": [
+        "death_date", "residuary_estate_cents", "inherits_under_law_outside_hong_kong", "surviving_spouse", "surviving_parents",
+        "relatives",
+    ],
     "small_estate": ["death_date", "estate_value_cents", "money_only", "held_property_for_others"],
 }
 
@@ -224,6 +233,11 @@ class _Family:
 def _distribution(args: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     facts = load_fact_json(FACT_FILE)
     death = _death(args, facts)
+    if req_bool(args, "inherits_under_law_outside_hong_kong", default=False):
+        raise ValueError(
+            "Not supported: someone also inherits under the intestacy law of another place. Its value at the death comes off the "
+            "spouse's net sum, or counts towards the share of anyone else (s. 8A(2) and (3)), and may need a valuer (s. 8A(5))."
+        )
     estate = req_int(args, "residuary_estate_cents", max_val=MAX_CENTS)
     spouse = req_bool(args, "surviving_spouse", default=False)
     if spouse != ("personal_chattels_cents" in args):
@@ -324,9 +338,9 @@ def _distribution(args: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     out["relatives_not_taking"] = [key for key in family.people if key not in taking]
     out["rounding_note"] = "Shares are rounded down to a cent. Cents left over go one each, in the order listed. A convention."
     out["scope_note"] = (
-        "Not covered: an estate partly disposed of by will (s. 8), a spouse or relative who also inherits under the "
-        "intestacy law of another place, which can reduce what they take here (s. 8A), movables if the deceased was domiciled "
-        "elsewhere, land outside Hong Kong, claims under Cap. 481, and the spouse's right to acquire the home (Sch. 2)."
+        "Correct only if nobody also inherits under the intestacy law of another place, as entered (s. 8A). Not covered: an "
+        "estate partly disposed of by will (s. 8), movables if the deceased was domiciled elsewhere, land outside Hong Kong, "
+        "claims under Cap. 481, and the spouse's right to acquire the home (Sch. 2)."
     )
     return out, notes
 
