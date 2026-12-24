@@ -1,0 +1,164 @@
+{
+  "vectors": [
+    {
+      "id": "oala_2026_single_hkmc_annuity_example",
+      "tool": "hk_oala_wfa_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "scheme": "oala",
+        "assessment_date": "2026-06-01",
+        "applicant_age": 65,
+        "marital_status": "single",
+        "base_monthly_income_cents": 250000,
+        "gross_assets_cents": 60000000,
+        "annuity_lump_sum_premium_cents": 50000000,
+        "annuity_monthly_payout_cents": 290000,
+        "co_residing_children_income_cents": 8000000,
+        "co_residing_children_assets_cents": 200000000
+      },
+      "expect": {
+        "regime": "2026_27",
+        "income_limit_cents": 1090000,
+        "asset_limit_cents": 41500000,
+        "countable_monthly_income_cents": 540000,
+        "countable_assets_cents": 10000000,
+        "co_residing_children_excluded": true,
+        "eligible": true,
+        "monthly_allowance_cents": 434500,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "oala_2025_26_married_under65_spouse_mpf_disregard",
+      "tool": "hk_oala_wfa_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "scheme": "oala",
+        "assessment_date": "2025-12-01",
+        "applicant_age": 66,
+        "marital_status": "married",
+        "spouse_age": 62,
+        "base_monthly_income_cents": 1700000,
+        "gross_assets_cents": 95000000,
+        "spouse_under_65_mpf_tvc_accrued_cents": 40000000,
+        "spouse_under_65_mandatory_mpf_monthly_cents": 150000
+      },
+      "expect": {
+        "regime": "2025_26",
+        "income_limit_cents": 1644000,
+        "asset_limit_cents": 61600000,
+        "spouse_under_65_disregard_applied": true,
+        "disregarded_mpf_tvc_asset_cents": 40000000,
+        "disregarded_mpf_income_cents": 150000,
+        "countable_monthly_income_cents": 1550000,
+        "countable_assets_cents": 55000000,
+        "eligible": true,
+        "monthly_allowance_cents": 425000,
+        "couple_total_monthly_allowance_cents": 425000
+      }
+    },
+    {
+      "id": "wfa_2026_leaflet_household_a_4p_2c_192h",
+      "tool": "hk_oala_wfa_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "scheme": "wfa",
+        "assessment_date": "2026-05-01",
+        "household_size": 4,
+        "eligible_children": 2,
+        "working_hours_tenths": 1920,
+        "monthly_income_cents": 2100000,
+        "household_assets_cents": 30000000
+      },
+      "expect": {
+        "regime": "2026_27",
+        "income_plateau_kind": "4p_5p_plateau",
+        "hour_tier": "higher",
+        "income_band": "full",
+        "eligible": true,
+        "household_monthly_allowance_cents": 161000,
+        "child_unit_monthly_allowance_cents": 161000,
+        "child_total_monthly_allowance_cents": 322000,
+        "total_monthly_allowance_cents": 483000,
+        "six_month_claim_total_cents": 2898000
+      }
+    },
+    {
+      "id": "wfa_2026_leaflet_household_b_1p_180h_half",
+      "tool": "hk_oala_wfa_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "scheme": "wfa",
+        "assessment_date": "2026-05-01",
+        "household_size": 1,
+        "eligible_children": 0,
+        "working_hours_tenths": 1800,
+        "monthly_income_cents": 1600000,
+        "household_assets_cents": 15000000
+      },
+      "expect": {
+        "regime": "2026_27",
+        "hour_tier": "medium",
+        "income_band": "half",
+        "eligible": true,
+        "household_monthly_allowance_cents": 69000,
+        "child_total_monthly_allowance_cents": 0,
+        "total_monthly_allowance_cents": 69000,
+        "six_month_claim_total_cents": 414000
+      }
+    },
+    {
+      "id": "wfa_2026_leaflet_household_c_single_parent_4p_3c_80h",
+      "tool": "hk_oala_wfa_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "scheme": "wfa",
+        "assessment_date": "2026-05-01",
+        "household_size": 4,
+        "eligible_children": 3,
+        "working_hours_tenths": 800,
+        "monthly_income_cents": 2000000,
+        "household_assets_cents": 20000000,
+        "is_single_parent": true
+      },
+      "expect": {
+        "regime": "2026_27",
+        "hour_tier": "higher",
+        "income_band": "full",
+        "eligible": true,
+        "household_monthly_allowance_cents": 161000,
+        "child_total_monthly_allowance_cents": 483000,
+        "total_monthly_allowance_cents": 644000,
+        "six_month_claim_total_cents": 3864000
+      }
+    },
+    {
+      "id": "benefit_cliff_2026_wfa_4p_2c_full_to_tq_plus_one_dollar",
+      "tool": "hk_benefit_cliff_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2026-05-01",
+        "household_size": 4,
+        "eligible_children": 2,
+        "working_hours_tenths": 1920,
+        "household_assets_cents": 50000000,
+        "base_monthly_income_cents": 2650000,
+        "new_monthly_income_cents": 2650100,
+        "include_prh_gate": true
+      },
+      "expect": {
+        "income_delta_cents": 100,
+        "base_wfa_monthly_cents": 483000,
+        "new_wfa_monthly_cents": 362400,
+        "benefit_loss_cents": 120600,
+        "six_month_benefit_loss_cents": 723600,
+        "net_monthly_cash_delta_cents": -120500,
+        "effective_loss_bps": 12060000,
+        "cliff_detected": true,
+        "prh_eligible_base": true,
+        "prh_eligible_new": true,
+        "prh_gate_breached": false
+      }
+    }
+  ]
+}

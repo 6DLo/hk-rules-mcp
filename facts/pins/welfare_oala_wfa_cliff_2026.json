@@ -1,0 +1,9 @@
+{
+  "file": "facts/welfare_oala_wfa_cliff_2026.json",
+  "upstream_url": "https://www.swd.gov.hk/oala/index_e.html",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-25",
+  "sha256": "d3392fda245aa02b4fc9bc0d8f73d2bf6945f85c27dcd79745ebba35b95e0b98",
+  "bytes": 6002
+}

@@ -40,7 +40,7 @@ def test_demand_index_zero_call_state() -> None:
         assert res["live_window"]["top_live_tools"] == []
         assert res["live_window"]["unmapped_unknown_calls"] == 0
         assert res["live_window"]["unmapped_unknown_slugs"] == []
-        assert len(res["roadmap_demand_ranking"]) == 8
+        assert len(res["roadmap_demand_ranking"]) == 7
         assert all(r["status"] == "unclaimed" and r["observed_unfulfilled_calls"] == 0 for r in res["roadmap_demand_ranking"])
 
         res_live = execute_tool("hk_rules_demand_index", {"pillar": "all", "top_n": 10, "include_live": True})
