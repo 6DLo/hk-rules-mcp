@@ -1,0 +1,19 @@
+{
+  "HKRules.Rules.Cap163.MoneyLendersCaps.dsr_cap_monotone_in_income": "general_property",
+  "HKRules.Rules.Cap163.MoneyLendersCaps.dsr_cap_routing_exact": "general_property",
+  "HKRules.Rules.Cap163.MoneyLendersCaps.dsr_exceeded_iff_over_max_repayment": "general_property",
+  "HKRules.Rules.Cap163.MoneyLendersCaps.effectiveRateBps_monotone_in_deduction": "general_property",
+  "HKRules.Rules.Cap163.MoneyLendersCaps.effectiveRate_monotone_in_deduction": "general_property",
+  "HKRules.Rules.Cap163.MoneyLendersCaps.effectiveRate_monotone_in_instalment": "general_property",
+  "HKRules.Rules.Cap163.MoneyLendersCaps.eval_rate_status_matches_flags": "general_property",
+  "HKRules.Rules.Cap163.MoneyLendersCaps.exempt_ai_always_compliant": "general_property",
+  "HKRules.Rules.Cap163.MoneyLendersCaps.mr_a_cr_example_729_bps": "kernel_checked_example",
+  "HKRules.Rules.Cap163.MoneyLendersCaps.post_reform_illegal_if_pre_reform_illegal": "general_property",
+  "HKRules.Rules.Cap163.MoneyLendersCaps.principal_plus_interest_appropriation_eq_10000": "general_property",
+  "HKRules.Rules.Cap163.MoneyLendersCaps.rateCapBps_extortionate_lt_criminal": "general_property",
+  "HKRules.Rules.Cap163.MoneyLendersCaps.rateCapBps_post_reform_strictly_tighter": "general_property",
+  "HKRules.Rules.Cap163.MoneyLendersCaps.s18_rejects_unsigned_memorandum": "general_property",
+  "HKRules.Rules.Cap163.MoneyLendersCaps.s22_rejects_illegal_clauses": "general_property",
+  "HKRules.Rules.Cap163.MoneyLendersCaps.s24_exceeded_implies_s25_exceeded": "general_property",
+  "HKRules.Rules.Cap163.MoneyLendersCaps.s29_10_rejects_positive_separate_fee": "general_property"
+}

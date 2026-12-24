@@ -1411,31 +1411,27 @@
       "pillar": "public_gates",
       "cap": "Cap. 163 & 2026 CR Conditions",
       "effective": "2026-08-01",
-      "status": "unclaimed",
-      "tier": "Tier 2 · Boundary Swept",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 163 Money Lenders Effective Interest Caps (30 Dec 2022 48% / 36% Reform), s.22 No-Compound Gate & 1 Aug 2026 Low-Income DSR Caps",
       "title_zh": "第 163 章放債人實際年利率上限（48%／36% 新制）、第 22 條禁複息條款及 2026 年 8 月低收入無抵押貸款供款比率上限",
       "summary_en": "Computes Cap. 163 Sch. 2 effective annual interest rates after upfront deductions against pre/post-2022-12-30 caps (48% s.24 ban / 36% s.25 presumption), s.22/s.29(10) fee & compound bans, and 1 Aug 2026 35%/40% low-income DSR ceilings.",
       "summary_zh": "按附表 2 扣除預扣款項計算實際年利率並核對 2022-12-30 新舊制上限（48% 刑事禁止／36% 推定敲詐）、第 22 條禁複息與第 29(10) 條禁手續費規定，以及 2026-08-01 月入 HK$6,000／12,000 以下 35%／40% 供款比率上限。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
-        "lean4": "open"
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs multiply flat monthly interest by 12 instead of computing Cap. 163 Sch. 2 effective rates, allow compound interest or s.29(10) arrangement fees, or miss the 1 Aug 2026 35%/40% DSR caps on <=HK$12,000 monthly-income borrowers.",
       "trap_zh": "大模型常直接將每月平息乘 12 而非按附表 2 計算實際年利率、漏判複息與獨立手續費違法，或忽略 2026 年 8 月生效之低收入借款人 35%／40% 還款佔入息比率上限。",
       "source_hint": "https://www.cr.gov.hk/en/services/money-lenders/calculator.htm",
       "candidate_slugs": [
-        "hk_money_lenders_eval",
         "hk_cap163_effective_rate_eval",
         "hk_loan_usury_cap_eval"
-      ]
+      ],
+      "mcp_tool": "hk_money_lenders_eval"
     },
     {
       "id": "employment_tribunal_router",
