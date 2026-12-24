@@ -1,0 +1,37 @@
+{
+  "dataset_id": "cap7_tenancy_cr109_forfeiture",
+  "source_provider": "Hong Kong e-Legislation and Rating and Valuation Department",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap7",
+  "secondary_urls": [
+    "https://www.rvd.gov.hk/en/our_services/tenancy_matters.html",
+    "https://www.rvd.gov.hk/doc/en/forms/cr109.pdf",
+    "https://www.elegislation.gov.hk/hk/cap4",
+    "https://www.elegislation.gov.hk/hk/cap17",
+    "https://www.elegislation.gov.hk/hk/cap336",
+    "https://www.elegislation.gov.hk/hk/cap338"
+  ],
+  "references": [
+    "Cap. 7 s. 117(3)",
+    "Cap. 7 s. 119L",
+    "Cap. 7 Part IVA ss. 120AAZT-120AAZU",
+    "Cap. 4 s. 21F(3)",
+    "Cap. 17 s. 8",
+    "Cap. 336 ss. 32, 69(3)",
+    "Cap. 338 Schedule"
+  ],
+  "retrieved_date": "2026-12-25",
+  "verified_from": "1900-01-01",
+  "cr109_free_window_months": 1,
+  "cr109_late_fee_cents": 31000,
+  "part_iva_effective_date": "2022-01-22",
+  "ar2_deadline_days": 60,
+  "ar2_level3_max_fine_cents": 1000000,
+  "ar2_continuing_daily_fine_cents": 20000,
+  "s117_3_effective_date": "2002-12-27",
+  "implied_forfeiture_days": 15,
+  "relief_period_days_post_2002": 7,
+  "relief_period_days_pre_2002": 28,
+  "forum_limits_effective_date": "2018-12-03",
+  "sct_max_claim_cents": 7500000,
+  "dc_max_claim_cents": 300000000
+}

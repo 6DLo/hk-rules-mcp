@@ -1,0 +1,15 @@
+{
+  "HKRules.Rules.Cap7.TenancyCr109Forfeiture.addOneCalendarMonth_strictly_later": "general_property",
+  "HKRules.Rules.Cap7.TenancyCr109Forfeiture.addOneCalendarMonth_valid": "general_property",
+  "HKRules.Rules.Cap7.TenancyCr109Forfeiture.cr109_binary_fee_gating": "general_property",
+  "HKRules.Rules.Cap7.TenancyCr109Forfeiture.forfeiture_relief_period_cutoff_7_vs_28": "general_property",
+  "HKRules.Rules.Cap7.TenancyCr109Forfeiture.forfeiture_triggered_monotone_in_overdue_days": "general_property",
+  "HKRules.Rules.Cap7.TenancyCr109Forfeiture.form_routing_part_iv_vs_part_iva": "general_property",
+  "HKRules.Rules.Cap7.TenancyCr109Forfeiture.forum_routing_exhaustive_and_disjoint": "general_property",
+  "HKRules.Rules.Cap7.TenancyCr109Forfeiture.monetary_only_forum_monotone_in_claim": "general_property",
+  "HKRules.Rules.Cap7.TenancyCr109Forfeiture.notice_overdue_days_zero_iff_not_overdue": "general_property",
+  "HKRules.Rules.Cap7.TenancyCr109Forfeiture.part_iva_ar2_criminal_offence_gating": "general_property",
+  "HKRules.Rules.Cap7.TenancyCr109Forfeiture.possession_always_routes_to_lands_tribunal": "general_property",
+  "HKRules.Rules.Cap7.TenancyCr109Forfeiture.s117_3_implied_forfeiture_and_15day_threshold": "general_property",
+  "HKRules.Rules.Cap7.TenancyCr109Forfeiture.unendorsed_notice_bars_rent_action_never_voids_lease": "general_property"
+}
