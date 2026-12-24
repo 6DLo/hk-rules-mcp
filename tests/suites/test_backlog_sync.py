@@ -1053,9 +1053,9 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         "Cap. 73 Intestates' Estates Distribution Waterfall (HK$500k / HK$1M Spouse Legacy) & Cap. 10 Small-Estate Gates "
         "(HK$50k / HK$150k)",
     )
-    assert "Live · Tier 2" in intestacy_card
+    assert "Live · Tier 3" in intestacy_card
     assert "MCP · hk_intestacy_probate_eval" in intestacy_card
-    assert "Prove in Lean 4 ↗" in intestacy_card or "Lean 4 #" in intestacy_card
+    assert "Prove in Lean 4 ↗" not in intestacy_card and "Lean 4 #" not in intestacy_card
     assert "Open · #173" not in rendered_html
 
     helper_card = _extract_card_by_title(

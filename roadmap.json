@@ -1385,7 +1385,7 @@
       "cap": "Cap. 73 & Cap. 10",
       "effective": "2006-02-11",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 73 Intestates' Estates Distribution Waterfall (HK$500k / HK$1M Spouse Legacy) & Cap. 10 Small-Estate Gates (HK$50k / HK$150k)",
       "title_zh": "第 73 章無遺囑者遺產分派次序（配偶 HK$50 萬／100 萬法定遺產）及第 10 章小額遺產簡易門檻（HK$5 萬／15 萬）",
       "summary_en": "Computes cent-conserving Cap. 73 s.4 intestate distributions across spouse HK$500k (with issue) vs HK$1M (parents/whole-blood siblings or their issue, no issue) legacies, per-stirpes shares, and Cap. 10 s.60K (HK$50k HAD) / s.15 (HK$150k OA) fast-tracks.",
@@ -1394,11 +1394,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs swap the HK$500,000 (with issue) and HK$1,000,000 (no issue, surviving parents/whole-blood siblings) spouse legacies, treat unadopted stepchildren as issue, or conflate Cap. 10 s.60K (HK$50k) with s.15 (HK$150k).",
       "trap_zh": "大模型常混淆配偶有後嗣（50 萬）與無後嗣（100 萬）法定遺產額、誤將未正式領養繼子女視作後嗣，或混淆民政署 5 萬確認書（第 60K 條）與遺產管理官 15 萬簡易管理（第 15 條）。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap73",

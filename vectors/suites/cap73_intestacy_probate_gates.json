@@ -30,7 +30,7 @@
         ]
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "spouse_and_issue",
         "section": "4(3)",
         "spouse_total_cents": 185000000,
@@ -78,7 +78,7 @@
         ]
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "spouse_and_parents",
         "section": "4(4)",
         "shares": [
@@ -129,7 +129,7 @@
         ]
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "spouse_and_whole_blood_siblings",
         "section": "4(4)",
         "shares": [
@@ -170,7 +170,7 @@
         ]
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "spouse_only",
         "section": "4(2)",
         "shares": [
@@ -208,7 +208,7 @@
         ]
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "spouse_and_issue",
         "spouse_net_sum_cents": 48000000,
         "spouse_share_of_balance_cents": 0,
@@ -283,7 +283,7 @@
         ]
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "issue",
         "section": "4(5)",
         "shares": [
@@ -354,7 +354,7 @@
         ]
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "shares": [
           {
             "beneficiary": "relative",
@@ -413,7 +413,7 @@
         ]
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "shares": [
           {
             "beneficiary": "relative",
@@ -495,7 +495,7 @@
         "surviving_grandparents": 3
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "grandparents",
         "section": "4(8)",
         "shares": [
@@ -531,7 +531,7 @@
         "surviving_grandparents": 0
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "government",
         "section": "4(9)",
         "shares": [
@@ -555,7 +555,7 @@
         "money_only": true
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "confirmation_notice_possible": true,
         "summary_administration_possible": true
       }
@@ -573,7 +573,7 @@
         "money_only": false
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "confirmation_notice_possible": false,
         "confirmation_notice_barred_by": [
           "not_money_only",
