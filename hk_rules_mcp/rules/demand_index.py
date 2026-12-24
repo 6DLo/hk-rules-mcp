@@ -88,7 +88,7 @@ CANDIDATE_SLUGS_BY_CHAPTER: dict[str, tuple[str, ...]] = {
     "cap112_fsie_participation": ("hk_fsie_exemption_eval", "hk_cap112_fsie_eval", "hk_participation_exemption_eval"),
     "cap112_provisional_surcharge": ("hk_provisional_tax_holdover_eval", "hk_ird_surcharge_eval", "hk_cap112_s82a_penalty_eval"),
     "cap348_cap140_hat_apdt": ("hk_hotel_accommodation_tax_eval", "hk_air_departure_tax_eval"),
-    "cap57_notice_layoff_gates": ("hk_cap57_notice_layoff_eval", "hk_wages_in_lieu_eval", "hk_statutory_layoff_eval"),
+    "cap57_notice_layoff_gates": ("hk_wages_in_lieu_eval", "hk_statutory_layoff_eval"),
     "cap622_redomiciliation_dereg": ("hk_cap622_redomiciliation_eval", "hk_company_redomiciliation_eval", "hk_cap622_deregistration_eval"),
     "cap347_cap336_limitation_forum": ("hk_limitation_civil_forum_eval", "hk_cap347_limitation_eval", "hk_cap336_district_court_eval"),
     "cap621_first_hand_sales": ("hk_first_hand_sales_eval", "hk_cap621_pasp_forfeiture_eval", "hk_srpa_disclosure_clocks_eval"),
