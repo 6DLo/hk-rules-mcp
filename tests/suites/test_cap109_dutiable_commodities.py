@@ -238,6 +238,8 @@ def test_highest_cigar_duty_covers_the_chinese_text(weights) -> None:
     r = execute_tool(TOOL, {**VISITOR, "cigars_mg": sum(weights), "heaviest_cigar_mg": max(weights)})
     due = half_up(Fraction((sum(weights) - best_whole_cigars(weights)) * 425_800, 10**6))
     assert r["tobacco_duty_lowest_cents"] <= due <= r["tobacco_duty_highest_cents"]
+    if weights == [5_000] * 6:  # At least 20 g is exempt, because a further 5 g cigar would still fit under 25 g.
+        assert r["tobacco_duty_highest_cents"] == 4_258
 
 
 def test_only_one_kind_of_tobacco_is_exempt() -> None:
@@ -312,15 +314,17 @@ def test_no_penalty_is_shown_over_the_10_000_dollar_limit() -> None:
     assert any("accept the penalty shown" in n for n in r["notes"]) and any("No penalty is shown" in n for n in r["notes"])
 
 
-def test_duty_value_may_mean_the_value_of_the_liquor() -> None:
+def test_the_penalty_limit_goes_by_the_duty_and_not_the_value() -> None:
+    # Audit Report No. 65 ch. 7 para. 3.6(a)(i): no penalty if the duty payable is over HK$10,000.
     driver = dict(VISITOR, cross_boundary_driver=True)
-    for value, unclear in ((1_000_000, False), (1_000_001, True)):
-        r = receipt(TIER1 if unclear else TIER2, **driver, liquor_items=[bottle(1_000, value)])
-        assert any("does not define duty value" in n for n in r["notes"]) is unclear
-        assert r["undeclared_penalty_lowest_cents"] == 5 * 118_000 + 500_000
-    # A costly bottle inside the allowance is not dutiable, so it does not matter.
-    r = receipt(**VISITOR, liquor_items=[bottle(1_000, 5_000_000)], cigarettes=20)
-    assert not any("duty value" in n for n in r["notes"])
+    for value, penalty in ((9_820_000, 5_500_000), (9_820_010, None)):
+        r = receipt(**driver, liquor_items=[bottle(1_000, value)])
+        assert r["duty_lowest_cents"] == 1_000_000 + (penalty is None)
+        assert r["undeclared_penalty_lowest_cents"] == r["undeclared_penalty_highest_cents"] == penalty
+    # The limit is explained whenever goods are over the allowance, whatever they are.
+    for goods in (dict(cigarettes=20), dict(cigarettes=5_000), dict(liquor_items=[bottle(1_000, 900_000, quantity=2)])):
+        r = execute_tool(TOOL, {**VISITOR, **goods})
+        assert any("use the duty payable" in n for n in r["notes"])
 
 
 def test_penalty_range_and_unknown_value() -> None:

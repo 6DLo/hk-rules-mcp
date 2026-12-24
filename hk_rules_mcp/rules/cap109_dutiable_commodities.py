@@ -69,7 +69,8 @@ _LIQUOR = {
                 },
                 "value_cents": {
                     "type": "integer", "minimum": 0, "maximum": MAX_CENTS,
-                    "description": "Value of one bottle or pack in HK cents (s. 26A): the open-market price when the goods "
+                    "description": "Value of one bottle or pack in HK cents (s. 26A), without the share of any wine or "
+                                   "weaker drink in the pack: the open-market price when the goods "
                                    "left the seller for export (or the place where they were made in Hong Kong), before "
                                    "Hong Kong duty and without transport and insurance to Hong Kong. Convert foreign "
                                    "currency at the Hong Kong Association of Banks' opening selling rate for the 15th "
@@ -197,15 +198,15 @@ def _row(rows: list[dict[str, Any]], day: str, args: dict[str, Any] | None = Non
     return [r for r in rows if r["from"] <= day][-1]
 
 
-def _liquor_items(args: dict[str, Any], facts: dict[str, Any], day: str, notes: list[str]) -> tuple[list[dict], bool, int]:
-    """Sch. 1 Part I. Returns one row for each entry, whether the HK$160 a litre rate was used, and the known value."""
+def _liquor_items(args: dict[str, Any], facts: dict[str, Any], day: str, notes: list[str]) -> tuple[list[dict], bool]:
+    """Sch. 1 Part I. Returns one row for each entry and whether the HK$160 a litre rate was used."""
     raw = args["liquor_items"]
     if not isinstance(raw, list) or not 1 <= len(raw) <= MAX_ITEMS:
         raise ValueError(f"liquor_items must list 1 to {MAX_ITEMS} entries.")
     allowed = _LIQUOR["liquor_items"]["items"]["properties"].keys()
     law = facts["liquor"]
     rate = _row(law["rates"], day, args)
-    rows, unknown_ml, total_value = [], 0, 0
+    rows, unknown_ml = [], 0
     for item in raw:
         if not isinstance(item, dict) or item.keys() - allowed or any(v is None for v in item.values()):
             raise ValueError(f"Each liquor_items entry may only have {', '.join(allowed)}, without nulls.")
@@ -229,14 +230,12 @@ def _liquor_items(args: dict[str, Any], facts: dict[str, Any], day: str, notes: 
             basis = "two_tier_by_value_per_litre" if large else "two_tier_by_bottle"
         rows.append({"basis": basis, "volume_ml": volume, "quantity": quantity, "duty_each_cents": duty,
                      "duty_cents": duty * quantity})
-        if value is not None and strength > law["dutiable_above_strength_bps"]:
-            total_value += value * quantity
     if unknown_ml >= law["unknown_value_below_ml"]:
         raise ValueError("value_cents may be omitted only for less than 12 litres in total (Sch. 1 Part I para. 2).")
     if unknown_ml:
         notes.append("Without a value, Customs may charge HK$160 a litre (Sch. 1 Part I para. 2). It may also fix a "
                      "value instead (s. 26A(5)).")
-    return rows, unknown_ml > 0, total_value
+    return rows, unknown_ml > 0
 
 
 def _tobacco_amounts(args: dict[str, Any]) -> dict[str, int]:
@@ -271,7 +270,7 @@ ROUNDING = "Nearest cent, half a cent up. Neither Cap. 109 nor Customs publishes
 
 
 def _liquor(args: dict[str, Any], facts: dict[str, Any], day: str, notes: list[str]) -> dict[str, Any]:
-    rows, unknown, _ = _liquor_items(args, facts, day, notes)
+    rows, unknown = _liquor_items(args, facts, day, notes)
     receipt = {"rule_id": "cap109.liquor_duty", "items": rows, "duty_cents": sum(r["duty_cents"] for r in rows)}
     if unknown:
         receipt["verification_tier"] = "tier1_official_vectors"
@@ -392,9 +391,9 @@ def _passenger(args: dict[str, Any], facts: dict[str, Any], day: str, notes: lis
         "tobacco_allowance": not refused,
     }
 
-    low = high = excess_ml = liquor_value = 0
+    low = high = excess_ml = 0
     if "liquor_items" in args:
-        rows, unknown, liquor_value = _liquor_items(args, facts, day, notes)
+        rows, unknown = _liquor_items(args, facts, day, notes)
         rows = [r for r in rows if r["basis"] != "zero_rated"]
         excess_ml = max(0, sum(r["volume_ml"] * r["quantity"] for r in rows) - allowed_ml)
         if excess_ml:
@@ -402,7 +401,7 @@ def _passenger(args: dict[str, Any], facts: dict[str, Any], day: str, notes: lis
             high = _liquor_after_allowance(rows, allowed_ml, False)
         if excess_ml and allowed_ml:
             notes.append("The first litre is exempt, but no published rule says which bottle it comes from or how a "
-                         "part-exempt bottle is charged. The range assumes duty in proportion to volume. The duty would be "
+                         "part-exempt bottle is charged. The range assumes duty in proportion to volume. The duty could be "
                          "higher if Customs charges a part-exempt bottle in full or the rest of it as a bottle of its own.")
         if excess_ml and (allowed_ml or unknown):
             receipt["verification_tier"] = "tier1_official_vectors"
@@ -462,15 +461,11 @@ def _passenger(args: dict[str, Any], facts: dict[str, Any], day: str, notes: lis
         if total_low <= limit:
             notes.append("Instead of prosecuting, Customs may accept the penalty shown: 5 times the duty plus a fixed sum "
                          "(s. 47A and Sch. 3). If the goods were seized, they are then released and the duty counts as "
-                         "paid, so do not add the duty to the penalty.")
+                         "paid, so do not add the duty to the penalty. Customs may refuse, for example after earlier penalties.")
         if total_high > limit:
-            notes.append("No penalty is shown where the duty is over HK$10,000, because Customs can accept 5 times the "
-                         "duty only for goods with a duty value of HK$10,000 or less (Sch. 3).")
-        elif excess_ml and liquor_value > limit:
-            receipt["verification_tier"] = "tier1_official_vectors"
-            notes.append("The penalty is available only if Customs assesses the goods' duty value at HK$10,000 or less "
-                         "(Sch. 3). The Ordinance does not define duty value. If it means the value of this liquor and not "
-                         "the duty, Customs can only prosecute.")
+            notes.append("No penalty is shown where the duty is over HK$10,000, because Customs then has to prosecute.")
+        notes.append("The HK$10,000 limit is on the goods' duty value (Sch. 3), which the Ordinance does not define. Customs' "
+                     "guidelines, quoted in the Director of Audit's Report No. 65 (2015), use the duty payable.")
     assumed = [text for key, text in (
         ("cross_boundary_driver", "did not drive a vehicle into Hong Kong"),
         ("not_for_own_use", "brought the goods for own use in own baggage"),
