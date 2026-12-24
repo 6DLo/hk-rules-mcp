@@ -1811,6 +1811,7 @@ def test_cap57_severance_lsp_python_vs_lean_parity() -> None:
             employer_voluntary_mpf_or_gratuity_cents=ervc,
             commencement_date=comm_date,
             payment_type=payment_type,
+            scheme_contributions_payable=True,  # What the Lean model covers (s.31ZEA). Omitted, only a note is added.
         )
         if pre_y is None and pre_d is None and post_y is None and post_d is None and comm_date is not None:
             split_spec = "auto"

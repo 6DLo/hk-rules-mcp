@@ -53,7 +53,7 @@ CANDIDATE_SLUGS_BY_CHAPTER: dict[str, tuple[str, ...]] = {
     "new_cies_2026": ("hk_cies_30m_eval",),
     "cap91_legal_aid_means": ("hk_olas_slas_eval",),
     "welfare_oala_wfa_cliff_2026": ("hk_oala_wfa_eval", "hk_benefit_cliff_eval", "hk_working_family_allowance_eval"),
-    "cap57_eoy_deductions_wages": ("hk_cap57_eoy_deductions_eval", "hk_end_of_year_payment_eval", "hk_wage_deduction_s32_eval"),
+    "cap57_eoy_deductions_wages": ("hk_end_of_year_payment_eval", "hk_wage_deduction_s32_eval"),
     "fdh_id407_statutory_package": ("hk_fdh_contract_eval", "hk_foreign_domestic_helper_eval", "hk_id407_maw_eval"),
     "cap73_intestacy_probate_gates": ("hk_intestacy_probate_eval", "hk_cap73_intestate_estate_eval", "hk_small_estate_probate_eval"),
     "cap163_money_lenders_caps": ("hk_money_lenders_eval", "hk_cap163_effective_rate_eval", "hk_loan_usury_cap_eval"),
