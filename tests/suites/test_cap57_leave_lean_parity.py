@@ -612,7 +612,7 @@ def test_cap57_start_with_an_expected_date_follows_ss12_and_12aa(lean_bin: Path)
                     if confinement is not None and first > confinement:
                         reason = "no later than the confinement"
                     else:
-                        reason = "at least 2 weeks before" if start > -14 else "at most 4 weeks before"
+                        reason = "4 weeks before" if start > -14 else "at most 4 weeks before"
                     assert str(error).startswith(f"Basic maternity leave starts {reason}")
                     rejected += 1
                 else:
@@ -647,6 +647,26 @@ def test_cap57_late_confinement_adds_unpaid_days_and_no_pay(lean_bin: Path) -> N
         assert with_date == without
 
 
+def test_cap57_confinement_over_six_weeks_late_puts_the_dates_in_doubt(lean_bin: Path) -> None:
+    # The Ordinance sets no limit, so the days still count. The second case has the wrong year. The third is the example
+    # in #305 with an expected date that is wrong as well.
+    for starts, expected, confinement, days in (
+        ("2026-05-04", "2026-06-01", "2026-07-13", 42),
+        ("2026-05-04", "2026-06-01", "2026-07-14", 43),
+        ("2025-11-04", "2025-12-02", "2026-12-05", 368),
+        ("2020-01-01", "2020-01-29", "2026-06-01", 2315),
+    ):
+        for contract in (True, False):
+            res = _assert_parity(
+                lean_bin, leave_type="maternity", leave_commencement_date=starts, confinement_or_birth_date=confinement,
+                expected_date_of_confinement=expected, has_continuous_contract=contract,
+            )  # fmt: skip
+            assert res["late_confinement_extra_unpaid_days"] == (days if contract else 0)
+            assert ("check both dates" in res.get("verification_scope_note", "")) is (days > 42)
+            assert res["verification_tier"] == ("tier1_official_vectors" if days > 42 else "tier3_lean4_proved")
+            assert res["paid_days"] == (98 if contract else 0)
+
+
 def test_cap57_expected_date_is_only_for_maternity_leave(lean_bin: Path) -> None:
     for leave in LEAVE_TYPES:
         res = _assert_parity(
@@ -676,7 +696,7 @@ def test_cap57_confinement_before_24_weeks_is_in_doubt(lean_bin: Path, expected:
         )  # fmt: skip
         assert ("miscarriage" in res.get("verification_scope_note", "")) is doubtful, confinement
         assert res["verification_tier"] == ("tier1_official_vectors" if doubtful else "tier3_lean4_proved")
-        # A child who survives is still born in a confinement, so the figures stay.
+        # A child born alive is still born in a confinement, so the figures stay.
         assert res["paid_days"] == (98 if confinement >= "2020-12-11" else 70)
 
 

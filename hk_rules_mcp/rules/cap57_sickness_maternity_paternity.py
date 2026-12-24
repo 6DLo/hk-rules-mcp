@@ -64,6 +64,8 @@ MATERNITY_START_MAX_DAYS_BEFORE = 28
 # to count them. These are the days left to an expected date at 40 weeks, the usual medical count.
 MISCARRIAGE_DAYS_BEFORE_EXPECTED = 112
 MISCARRIAGE_DAYS_BEFORE_EXPECTED_BEFORE_2020_12_11 = 84
+# A confinement later than this is probably a mistyped date. 6 weeks is a cautious margin, not a statutory limit.
+LATE_CONFINEMENT_CHECK_DAYS = 42
 
 _ALLOWED_KEYS = frozenset(
     {
@@ -95,8 +97,9 @@ TOOLS: list[dict[str, Any]] = [
             "and paternity (5d vs 3d) 4/5ths ADW leave pay evaluator. "
             + "employer_net_cost_cents assumes the employer's RMLP claim is approved. "
             "cat2_hospital_certificate_required means the employer may ask for a hospital certificate (s.33(5A)). "
-            + "late_confinement_extra_unpaid_days is on top of statutory_max_days (s.12(2)(b)). No maternity leave "
-            "pay is due for it (s.14(2)), but holiday pay may be (s.12(11))."
+            + "late_confinement_extra_unpaid_days is on top of statutory_max_days and unpaid_leave_entitlement_days "
+            "(s.12(2)(b)). "
+            + "No maternity leave pay is due for it (s.14(2)), but holiday pay may be (s.12(11))."
         ),
         "inputSchema": {
             "type": "object",
@@ -124,10 +127,11 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "description": (
                         "Maternity leave only: the expected date on the medical certificate (YYYY-MM-DD). If given, "
-                        "basic leave must start 2 to 4 weeks before it (s.12AA), or on the confinement if that came "
-                        "first. "
-                        + "Give confinement_or_birth_date too for the extra days after a late confinement. "
-                        "leave_commencement_date must not include earlier leave for illness (s.12(2)(c))."
+                        "basic leave must start 4 weeks before it, or 2 to 4 weeks before it if the employer agrees "
+                        "(s.12AA). "
+                        + "If the confinement came before that start date, leave starts on the confinement. Give "
+                        "confinement_or_birth_date for this, and for the extra days after a late one. "
+                        + "leave_commencement_date must not include earlier leave for illness (s.12(2)(c))."
                     ),
                 },
                 "total_wages_12m_cents": {
@@ -268,16 +272,20 @@ SPLIT_NEEDS_RECORD_NOTE = (
     "Supply both sickness day overrides from the s.37 record."
 )
 MATERNITY_TOO_LATE_ERROR = (
-    "Basic maternity leave starts at least 2 weeks before expected_date_of_confinement, even by agreement "
-    "(s.12AA(1)). A confinement after that does not move the start (s.12(2)(a)(ii)). Check the dates."
+    "Basic maternity leave starts 4 weeks before expected_date_of_confinement, or by agreement as late as 2 weeks "
+    "before it (s.12AA). A confinement after that does not move the start (s.12(2)(a)(ii))."
 )
 MATERNITY_TOO_EARLY_ERROR = (
     "Basic maternity leave starts at most 4 weeks before expected_date_of_confinement (s.12AA). If the confinement came "
     "first, give it as confinement_or_birth_date and start on that day (s.12(2)(a)(ii))."
 )
 BEFORE_24_WEEKS_NOTE = (
-    "Counting 40 weeks to the expected date, this confinement came before 24 weeks of pregnancy (28 until 10 December "
-    "2020). A miscarriage (s.2) gives sickness days, not maternity leave (s.33(3B))."
+    "By a 40-week count, this is before 24 weeks of pregnancy (28 until 10 December 2020). Unless the child was born "
+    "alive, it is a miscarriage: sickness days, not maternity leave (ss.2, 33(3B))."
+)
+LATE_CONFINEMENT_NOTE = (
+    "This confinement is more than 6 weeks after the expected date. The Ordinance sets no limit, so every extra day "
+    "is counted, but check both dates."
 )
 MATERNITY_SERVICE_NOTE = (
     "If this leave began with an early confinement, count the 40 weeks to the start date set under s.12AA "
@@ -604,6 +612,8 @@ def eval_sickness_parental_leave(
                 else MISCARRIAGE_DAYS_BEFORE_EXPECTED_BEFORE_2020_12_11
             ):
                 notes.append(BEFORE_24_WEEKS_NOTE)
+            if expected_date is not None and (cutoff_ref_date - expected_date).days > LATE_CONFINEMENT_CHECK_DAYS:
+                notes.append(LATE_CONFINEMENT_NOTE)
             # Only a start on the confinement itself, known or assumed, can be earlier than the s.12AA date. A start on
             # the last day that s.12AA allows cannot.
             if (

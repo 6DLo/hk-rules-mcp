@@ -415,7 +415,7 @@ def test_cap57_maternity_start_and_late_confinement_with_an_expected_date() -> N
             if 14 <= days_before <= 28:
                 assert evaluate(days_before, confined_after)["paid_days"] == 98
             else:
-                with pytest.raises(ValueError, match="at least 2 weeks" if days_before < 14 else "at most 4 weeks"):
+                with pytest.raises(ValueError, match="as late as 2 weeks" if days_before < 14 else "at most 4 weeks"):
                     evaluate(days_before, confined_after)
 
     # 2. s.12(2)(a)(ii): a confinement before the s.12AA date starts the leave, but only on that day. One in the last 2
@@ -447,6 +447,13 @@ def test_cap57_maternity_start_and_late_confinement_with_an_expected_date() -> N
     for confined_after in (None, 7):
         no_contract = evaluate(28, confined_after, has_continuous_contract=False)
         assert no_contract["late_confinement_extra_unpaid_days"] == 0
+
+    # The Ordinance sets no limit. Past 6 weeks the figures stay, but the receipt asks for the dates to be checked.
+    for confined_after, tier in ((42, "tier3_lean4_proved"), (43, "tier1_official_vectors")):
+        res = evaluate(28, confined_after)
+        assert (res["late_confinement_extra_unpaid_days"], res["paid_days"]) == (confined_after, 98)
+        assert res["verification_tier"] == tier
+        assert ("check both dates" in res.get("verification_scope_note", "")) is (confined_after == 43)
 
     # 4. s.2: before 24 weeks of pregnancy it may be a miscarriage, so the receipt steps down.
     for days_before, tier in ((112, "tier3_lean4_proved"), (113, "tier1_official_vectors")):

@@ -40,7 +40,8 @@
     a shortfall in service, or if paternity leave runs past the period in s.15E(3).
   - The expected date of confinement (Issue #305) is optional and for maternity leave only. With it, the first day of
     leave must be one that ss.12(2)(a) and 12AA allow, and the receipt adds the unpaid days for a late confinement
-    (s.12(2)(b)). It steps down if the confinement came so early that it may have been a miscarriage (s.2).
+    (s.12(2)(b)). It steps down if the confinement came so early that it may have been a miscarriage (s.2), or so late
+    that a date is probably wrong. No input says whether the employer agreed to a start later than 4 weeks before.
 -/
 
 import HKRules.Kernel.Money
@@ -1791,8 +1792,8 @@ def LeaveInput.startsTooEarly (inp : LeaveInput) : Bool :=
 
 /-- Rejection message for a start that is too late (the Python plugin's message). -/
 def maternityTooLateMessage : String :=
-  "Basic maternity leave starts at least 2 weeks before expected_date_of_confinement, even by agreement " ++
-  "(s.12AA(1)). A confinement after that does not move the start (s.12(2)(a)(ii)). Check the dates."
+  "Basic maternity leave starts 4 weeks before expected_date_of_confinement, or by agreement as late as 2 weeks " ++
+  "before it (s.12AA). A confinement after that does not move the start (s.12(2)(a)(ii))."
 
 /-- Rejection message for a start that is too early (the Python plugin's message). -/
 def maternityTooEarlyMessage : String :=
@@ -2308,8 +2309,12 @@ def splitNeedsRecordNote : String :=
   "Supply both sickness day overrides from the s.37 record."
 
 def before24WeeksNote : String :=
-  "Counting 40 weeks to the expected date, this confinement came before 24 weeks of pregnancy (28 until 10 " ++
-  "December 2020). A miscarriage (s.2) gives sickness days, not maternity leave (s.33(3B))."
+  "By a 40-week count, this is before 24 weeks of pregnancy (28 until 10 December 2020). Unless the child was " ++
+  "born alive, it is a miscarriage: sickness days, not maternity leave (ss.2, 33(3B))."
+
+def lateConfinementNote : String :=
+  "This confinement is more than 6 weeks after the expected date. The Ordinance sets no limit, so every extra " ++
+  "day is counted, but check both dates."
 
 def maternityServiceNote : String :=
   "If this leave began with an early confinement, count the 40 weeks to the start date set under s.12AA " ++
@@ -2353,6 +2358,15 @@ def LeaveInput.before24WeeksDoubt (inp : LeaveInput) : Bool :=
     decide (toDayNum inp.leaveCommencementDate + miscarriageDaysBeforeExpected inp.leaveCommencementDate <
       toDayNum expected)
   | none => false
+
+/-- A confinement later than this is probably a mistyped date. A cautious margin, not a statutory limit. -/
+def lateConfinementCheckDays : Nat := 6 * daysPerWeek
+
+/-- Maternity leave with a known confinement more than 6 weeks after the expected date. -/
+def LeaveInput.lateConfinementDoubt (inp : LeaveInput) : Bool :=
+  match inp.expectedDateOfConfinement, inp.confinementOrBirthDate with
+  | some expected, some actual => decide (toDayNum expected + lateConfinementCheckDays < toDayNum actual)
+  | _, _ => false
 
 /-- Maternity leave starting on the last day that s.12AA allows, so the start cannot have been set for a later one. -/
 def LeaveInput.startsOnLastStatutoryDay (inp : LeaveInput) : Bool :=
@@ -2399,6 +2413,7 @@ def LeaveInput.leaveNotes (inp : LeaveInput) : List String :=
     | .sickness => []
     | .maternity =>
       (if inp.before24WeeksDoubt then [before24WeeksNote] else []) ++
+        (if inp.lateConfinementDoubt then [lateConfinementNote] else []) ++
         (if inp.maternityServiceDoubt then [maternityServiceNote] else [])
     | .paternity =>
       (if inp.paternityServiceDoubt then [paternityServiceNote] else []) ++
@@ -2419,16 +2434,20 @@ def LeaveInput.stepDown (inp : LeaveInput) : Option (String × String) :=
     | notes => some ("tier1_official_vectors", " ".intercalate notes)
 
 private theorem maternity_doubt (inp : LeaveInput) (hl : inp.leaveType = .maternity) :
-    inp.stepDown.isSome = (inp.dateNeedsConfirming || inp.before24WeeksDoubt || inp.maternityServiceDoubt) := by
+    inp.stepDown.isSome = (inp.dateNeedsConfirming || inp.before24WeeksDoubt || inp.maternityServiceDoubt ||
+      inp.lateConfinementDoubt) := by
   simp only [LeaveInput.stepDown, LeaveInput.leaveNotes, hl]
-  cases inp.dateNeedsConfirming <;> cases inp.before24WeeksDoubt <;> cases inp.maternityServiceDoubt <;> simp
+  cases inp.dateNeedsConfirming <;> cases inp.before24WeeksDoubt <;> cases inp.maternityServiceDoubt <;>
+    cases inp.lateConfinementDoubt <;> simp
 
 /--
   Theorem 26 (leaving out the actual date never makes a receipt look more certain):
-  if maternity or paternity leave is in doubt with the actual date, it is still in doubt without it.
+  if maternity or paternity leave is in doubt with the actual date, it is still in doubt without it. The one
+  exception is a doubt about that date itself, because it is more than 6 weeks after the expected one.
 -/
 theorem leave_without_the_actual_date_is_never_more_certain (inp : LeaveInput)
-    (h : inp.leaveType ≠ .sickness) (hDoubt : inp.stepDown.isSome = true) :
+    (h : inp.leaveType ≠ .sickness) (hDoubt : inp.stepDown.isSome = true)
+    (hDate : inp.lateConfinementDoubt = false) :
     ({ inp with confinementOrBirthDate := none } : LeaveInput).stepDown.isSome = true := by
   cases hl : inp.leaveType with
   | sickness => exact absurd hl h
@@ -2436,8 +2455,8 @@ theorem leave_without_the_actual_date_is_never_more_certain (inp : LeaveInput)
   | maternity =>
     rw [maternity_doubt inp hl] at hDoubt
     rw [← hl, maternity_doubt { inp with confinementOrBirthDate := none } hl]
-    simp only [Bool.or_eq_true] at hDoubt ⊢
-    refine hDoubt.imp (Or.imp (fun h1 => ?_) (fun h1 => h1)) (fun h1 => ?_)
+    simp only [hDate, Bool.or_false, Bool.or_eq_true] at hDoubt ⊢
+    refine Or.inl (hDoubt.imp (Or.imp (fun h1 => ?_) (fun h1 => h1)) (fun h1 => ?_))
     · simp_all [LeaveInput.dateNeedsConfirming]
     · simp_all [LeaveInput.maternityServiceDoubt, LeaveInput.shortOnlyOfService, LeaveInput.routingDate,
         LeaveInput.startsOnLastStatutoryDay]
@@ -2528,7 +2547,8 @@ private theorem maternity_accepted_iff (inp : LeaveInput) (hFields : validateLea
 /--
   Theorem 28 (with an expected date, a start is accepted exactly when the Ordinance gives it): once the field checks
   pass, the first day of maternity leave is accepted exactly when s.12(2)(a) gives it for some start date that s.12AA
-  allows, 2 to 4 weeks before the expected date of confinement.
+  allows, 2 to 4 weeks before the expected date of confinement. Any but the first of those dates needs the employer's
+  agreement, which is not an input.
 -/
 theorem maternity_start_accepted_iff_s12_gives_it_for_a_s12AA_date (inp : LeaveInput) (expected : YMD)
     (hFields : validateLeaveFields inp = .ok ()) (hReal : inp.DatesAreReal) (hl : inp.leaveType = .maternity)
@@ -2572,21 +2592,28 @@ theorem maternity_start_accepted_iff_s12_gives_it_for_a_s12AA_date (inp : LeaveI
   Theorem 29 (a late confinement adds unpaid leave and changes nothing else): under a continuous contract, the further
   leave of s.12(2)(b) runs from the day after the expected date to the confinement, and there is none if the
   confinement is not late. Without a continuous contract there is none. The expected date never changes a
-  calculated field, and at most the 14 weeks of s.12(2)(a) are paid, however late the confinement is (s.14(2)).
+  calculated field, and at most the 14 weeks of s.12(2)(a) are paid, however late the confinement is (s.14(2)). The
+  dates are in doubt exactly when there are more than 42 extra days, which is this tool's margin, not a legal limit.
 -/
 theorem late_confinement_extends_leave_by_the_days_late_without_pay (inp : LeaveInput) :
     (∀ expected actual, inp.expectedDateOfConfinement = some expected →
         inp.confinementOrBirthDate = some actual → inp.hasContinuousContract = true →
         ∃ days, inp.lateConfinementDays = some days ∧
           (toDayNum actual ≤ toDayNum expected → days = 0) ∧
-          (toDayNum expected < toDayNum actual → toDayNum expected + days = toDayNum actual)) ∧
+          (toDayNum expected < toDayNum actual → toDayNum expected + days = toDayNum actual) ∧
+          (inp.lateConfinementDoubt = true ↔ 42 < days)) ∧
+      (inp.leaveType = .maternity → inp.lateConfinementDoubt = true → inp.stepDown.isSome = true) ∧
       (inp.confinementOrBirthDate = none → inp.hasContinuousContract = true → inp.lateConfinementDays = none) ∧
       (inp.hasContinuousContract = false → inp.lateConfinementDays = some 0) ∧
       (∀ other, evalLeave { inp with expectedDateOfConfinement := other } = evalLeave inp) ∧
       (inp.leaveType = .maternity → (evalLeave inp).paidDays ≤ 14 * 7) := by
-  refine ⟨fun expected actual hE hA hc => ?_, fun hA hc => ?_, fun hc => ?_, fun _ => rfl, fun hl => ?_⟩
-  · exact ⟨toDayNum actual - toDayNum expected, by simp [LeaveInput.lateConfinementDays, hc, hE, hA],
-      by omega, by omega⟩
+  refine ⟨fun expected actual hE hA hc => ?_, fun hl h => by simp [maternity_doubt inp hl, h], fun hA hc => ?_,
+    fun hc => ?_, fun _ => rfl, fun hl => ?_⟩
+  · refine ⟨toDayNum actual - toDayNum expected, by simp [LeaveInput.lateConfinementDays, hc, hE, hA],
+      by omega, by omega, ?_⟩
+    simp only [LeaveInput.lateConfinementDoubt, hE, hA, decide_eq_true_eq]
+    simp only [lateConfinementCheckDays, daysPerWeek]
+    omega
   · cases hE : inp.expectedDateOfConfinement <;> simp [LeaveInput.lateConfinementDays, hc, hE, hA]
   · simp [LeaveInput.lateConfinementDays, hc]
   · have hPaid := MaternityInput.paidDays_le inp.toMaternityInput
@@ -2656,9 +2683,10 @@ theorem confinement_before_24_weeks_is_in_doubt_exactly (inp : LeaveInput) (expe
     split at h <;> split <;> omega
 
 /--
-  Theorem 31 (the 40-week note appears exactly when it can matter): with an expected date, accepted maternity leave
-  that falls short only of the 40 weeks is in doubt exactly when s.12AA allows a later start date for which the
-  confinement, known or assumed, still gives the same first day. The 40 weeks count to that later date (s.14(2)(a)).
+  Theorem 31 (the 40-week note appears exactly when a later s.12AA date is possible): with an expected date, accepted
+  maternity leave that falls short only of the 40 weeks is in doubt exactly when s.12AA allows a later start date for
+  which the confinement, known or assumed, still gives the same first day. The 40 weeks count to that later date
+  (s.14(2)(a)). The note does not look at whether the few extra weeks would be enough.
 -/
 theorem maternity_service_doubt_iff_a_later_s12AA_date_gives_the_same_start (inp : LeaveInput) (expected : YMD)
     (hFields : validateLeaveFields inp = .ok ()) (hAccepted : validateLeaveInput inp = .ok ())
@@ -2696,8 +2724,9 @@ theorem maternity_service_doubt_iff_a_later_s12AA_date_gives_the_same_start (inp
 
 /--
   Theorem 32 (examples for an expected date of 1 June 2026, kernel-checked): a start is accepted from 4 to 18 May, or
-  on an earlier confinement that is given. A confinement on 8 June adds 7 unpaid days to the 98 paid ones. The first
-  confinement that is not before 24 weeks is 9 February. Paternity leave does not take an expected date.
+  on an earlier confinement that is given. A confinement on 8 June adds 7 unpaid days to the 98 paid ones, and one
+  after 13 July, more than 6 weeks late, puts the dates in doubt. The first confinement that is not before 24 weeks is
+  9 February. Paternity leave does not take an expected date.
 -/
 theorem expected_date_examples_kernel_checked :
     let day (month day : Nat) : YMD := { year := 2026, month := month, day := day }
@@ -2719,6 +2748,8 @@ theorem expected_date_examples_kernel_checked :
       validateLeaveInput early = .ok () ∧ early.lateConfinementDays = some 0 ∧ early.stepDown = none ∧
       validateLeaveInput late = .ok () ∧ late.lateConfinementDays = some 7 ∧ late.stepDown = none ∧
       (evalLeave late).paidDays = 98 ∧ (evalLeave late).totalStatutoryPayCents = 7840000 ∧
+      (leave (day 5 4) (some (day 7 13))).stepDown = none ∧
+      (leave (day 5 4) (some (day 7 14))).stepDown = some ("tier1_official_vectors", lateConfinementNote) ∧
       (leave (day 2 9) (some (day 2 9))).stepDown = none ∧
       (leave (day 2 8) (some (day 2 8))).stepDown = some ("tier1_official_vectors", before24WeeksNote) ∧
       validateLeaveInput { early with leaveType := .paternity } =
