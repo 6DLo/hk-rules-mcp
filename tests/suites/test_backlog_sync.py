@@ -1007,6 +1007,7 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
     )
     assert "Live · Tier 2" in eoy_card
     assert "MCP · hk_cap57_eoy_deductions_eval" in eoy_card
+    assert "Prove in Lean 4 ↗" in eoy_card or "Lean 4 #" in eoy_card
     assert "Open · #171" not in rendered_html
 
     levy_card = _extract_card_by_title(

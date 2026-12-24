@@ -362,6 +362,26 @@
           "wages_after_deductions_cents": 20000
         }
       }
+    },
+    {
+      "id": "cap57_eoy_synth_16_one_month_ends_on_sunday",
+      "source_type": "clean_room_synthetic",
+      "summary": "The month in s. 10A ends on Sunday 31 January 2027. It is not extended, but the tier steps down.",
+      "tool": "hk_cap57_eoy_deductions_eval",
+      "input": {
+        "mode": "late_wages",
+        "wages_basis": "wage_period_end",
+        "due_date": "2026-12-31",
+        "paid_date": "2027-02-01"
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "interest_payable": true,
+        "interest_days_so_far": 32,
+        "last_day_within_one_month": "2027-01-31",
+        "last_day_if_month_is_extended": "2027-02-01",
+        "unpaid_after_one_month": true
+      }
     }
   ]
 }

@@ -128,6 +128,9 @@ _DEDUCTIONS = {
                 "already_deducted_cents": {
                     **_CENTS, "description": "Deducted for the same case in earlier wage periods. Omit if none.",
                 },
+                "claimed_cents": {
+                    **_CENTS, "description": "Deduction proposed for this case now. Omit to test the rest of the loss.",
+                },
             },
             "required": ["loss_cents"],
             "additionalProperties": False,
@@ -238,18 +241,28 @@ def _payment_period(args: dict[str, Any]) -> tuple[date, date]:
     return start, end
 
 
-def _pay_by(args: dict[str, Any], due: date, days: int) -> dict[str, Any]:
-    """The 7 days leave out the due day, and move on from a holiday or severe weather day (Cap. 1 s. 71(1)(a) and (b))."""
+def _closed_days(args: dict[str, Any]) -> set[str]:
+    """Public holidays other than Sundays, and the severe weather days supplied."""
     from hk_rules_mcp import mcp_server
 
     raw = args.get("severe_weather_dates", [])
     if not isinstance(raw, list) or len(raw) > MAX_WEATHER_DATES:
         raise ValueError(f"severe_weather_dates must be a list of at most {MAX_WEATHER_DATES} dates.")
     closed = {_date({"severe_weather_dates": day}, "severe_weather_dates").isoformat() for day in raw}
-    closed |= mcp_server.load_holidays().keys()
-    seventh = day = due + timedelta(days=days)
+    return closed | mcp_server.load_holidays().keys()
+
+
+def _move_on(day: date, closed: set[str]) -> date:
+    """The first day from `day` on that is not a Sunday, another public holiday or a severe weather day."""
     while day.weekday() == 6 or day.isoformat() in closed:
         day += timedelta(days=1)
+    return day
+
+
+def _pay_by(args: dict[str, Any], due: date, days: int) -> dict[str, Any]:
+    """The 7 days leave out the due day, and move on from a holiday or severe weather day (Cap. 1 s. 71(1)(a) and (b))."""
+    seventh = due + timedelta(days=days)
+    day = _move_on(seventh, _closed_days(args))
     out: dict[str, Any] = {"seventh_day": seventh.isoformat(), "pay_by_date": day.isoformat()}
     if "severe_weather_dates" not in args:
         out["severe_weather_note"] = (
@@ -260,7 +273,11 @@ def _pay_by(args: dict[str, Any], due: date, days: int) -> dict[str, Any]:
 
 
 def _reference_periods(hired: date, due: date) -> dict[tuple[date, date], int | None]:
-    """Reference periods for a due day, with their whole calendar months (None if there is a part month left over)."""
+    """Reference periods for a due day, with their whole calendar months (None if that is not a clear count).
+
+    Months are whole only if the day after the period has the same day number as the hiring date. 29 October to 28 February is
+    not: it is also November to February and 3 more days.
+    """
     periods: dict[tuple[date, date], int | None] = {}
     for after in (due, due.replace(day=1)):  # s. 11A(3) as written, then Concise Guide Appendix 1.
         year, month, length = _month(after, -12)
@@ -269,7 +286,8 @@ def _reference_periods(hired: date, due: date) -> dict[tuple[date, date], int | 
         if hired <= start:
             periods[start, end] = 12
         elif hired <= end:
-            periods[hired, end] = next((m for m in range(1, 12) if _last_day(hired, m) == end), None)
+            whole = after.day == hired.day
+            periods[hired, end] = (after.year - hired.year) * 12 + after.month - hired.month if whole else None
     return periods
 
 
@@ -295,8 +313,8 @@ def _full_month(args: dict[str, Any], hired: date, due: date) -> tuple[int, int]
         raise ValueError(f"The reference period does not fit the due day {due.isoformat()}. Expected: {expected}.")
     months = periods[start, end]
     if months is None:
-        raise ValueError("The reference period is not a whole number of calendar months, and neither the Ordinance nor the "
-                         "Concise Guide says how to count the rest. Supply full_month_wages_cents instead.")
+        raise ValueError("The reference period is not clearly a whole number of calendar months, and neither the Ordinance nor "
+                         "the Concise Guide says how to count the rest. Supply full_month_wages_cents instead.")
     days = (end - start).days + 1
     wages, off_wages = _cents(args, "reference_wages_cents"), _cents(args, "disregarded_wages_cents")
     off_days = req_int(args, "disregarded_days", default=0, max_val=365)
@@ -456,17 +474,21 @@ def _wage_deductions(args: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     cases = args.get("damage_cases", [])
     if not isinstance(cases, list) or ("damage_cases" in args and not 1 <= len(cases) <= MAX_CASES):
         raise ValueError(f"damage_cases must contain 1 to {MAX_CASES} cases.")
-    claimed, per_case, over_deducted = 0, [], 0
+    claimed, damage, per_case, over_deducted = 0, 0, [], 0
     for case in cases:
-        if not isinstance(case, dict) or not {"loss_cents"} <= case.keys() <= {"loss_cents", "already_deducted_cents"}:
-            raise ValueError("Each damage case needs loss_cents and may give already_deducted_cents.")
+        if not isinstance(case, dict) or not {"loss_cents"} <= case.keys() <= {
+            "loss_cents", "already_deducted_cents", "claimed_cents",
+        }:
+            raise ValueError("Each damage case needs loss_cents and may give already_deducted_cents and claimed_cents.")
         if None in case.values():
-            raise ValueError("Omit already_deducted_cents if nothing was deducted, instead of passing null.")
+            raise ValueError("Omit optional fields of a damage case instead of passing null.")
         loss = req_int(case, "loss_cents", max_val=MAX_CENTS)
         earlier = req_int(case, "already_deducted_cents", default=0, max_val=MAX_CENTS)
         limit = min(loss, facts["damage_per_case_cents"])
-        claimed += max(0, loss - earlier)
+        claim = req_int(case, "claimed_cents", default=max(0, loss - earlier), max_val=MAX_CENTS)
+        claimed += claim
         per_case.append(max(0, limit - earlier))
+        damage += min(claim, per_case[-1])
         over_deducted += max(0, earlier - limit)
     advance = _cents(args, "advance_recovery_cents")
     others = sum(_cents(args, key) for key in OTHER_HEADS)
@@ -476,7 +498,7 @@ def _wage_deductions(args: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
 
     def limits(base: int) -> dict[str, Any]:
         """Limits if `base` is the wages payable in s. 32(2)(b), (2)(e) and (3)."""
-        damage_ok = min(sum(per_case), base // facts["damage_wage_divisor"], available)
+        damage_ok = min(damage, base // facts["damage_wage_divisor"], available)
         advance_ok = min(advance, base // facts["advance_wage_divisor"], available)
         permitted = min(damage_ok + advance_ok + others, available)
         if not approved:
@@ -536,6 +558,7 @@ def _late_wages(args: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     late = day.isoformat() > window["pay_by_date"]
     if not late:
         window.pop("severe_weather_note", None)  # A warning can only extend the deadline.
+    notes: list[str] = []
     out: dict[str, Any] = {
         "rule_id": "labour.cap57.late_wages",
         "section": "23 and 25A" if basis == "wage_period_end" else "24, 25 and 25A",
@@ -559,7 +582,14 @@ def _late_wages(args: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
                                        "notice, and the employer is treated as ending it with payment in lieu (s. 10A). The "
                                        "contract does not end by itself.",
         }
-    return out, []
+        extended = _move_on(month_end, _closed_days(args))
+        if extended != month_end:
+            out["last_day_if_month_is_extended"] = extended.isoformat()
+            notes.append("The month in s. 10A ends on a holiday or severe weather day. It is not extended here: the Court of "
+                         "Appeal has said that Cap. 1 s. 71(1)(b) extends periods of days, not months (Li Tat Kong v Official "
+                         "Receiver, CACV 220/2000, para. 29). That view was not needed for its decision. After "
+                         "last_day_if_month_is_extended the month has ended on either view.")
+    return out, notes
 
 
 _EVALUATORS = {"end_of_year_payment": _end_of_year_payment, "wage_deductions": _wage_deductions, "late_wages": _late_wages}
@@ -587,7 +617,8 @@ def handle_hk_cap57_eoy_deductions_eval(arguments: dict[str, Any]) -> dict[str, 
         **result, "fact_provenance": pins,
     }
     if "pay_by_date" in result:
-        years = tuple(int(result[key][:4]) for key in ("seventh_day", "pay_by_date"))
+        last_days = ("seventh_day", "pay_by_date", "last_day_within_one_month", "last_day_if_month_is_extended")
+        years = tuple(int(result[key][:4]) for key in last_days if key in result)
         mcp_server._apply_holiday_coverage_guard(receipt, years, mcp_server.load_holiday_coverage_years())
     return receipt
 

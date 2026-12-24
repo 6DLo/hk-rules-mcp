@@ -49,6 +49,13 @@ def moved_on(day: date, closed: frozenset[str] = frozenset()) -> date:
     return day
 
 
+def one_month(due: date) -> date:
+    """The same day number of the next month, or the last day of that month if it has no such day."""
+    first = (due.replace(day=1) + timedelta(days=31)).replace(day=1)
+    days = [day for day in (first + timedelta(days=n) for n in range(31)) if day.month == first.month]
+    return days[min(due.day, len(days)) - 1]
+
+
 def refuse(base: dict, match: str, **changes) -> None:
     with pytest.raises(ValueError, match=match):
         execute_tool(TOOL, {k: v for k, v in {**base, **changes}.items() if v is not None})
@@ -154,18 +161,21 @@ def test_monthly_average_follows_the_concise_guide() -> None:
     ("2020-01-01", "2024-02-29", "2023-03-01", "2024-02-28", 12),
     # Employed for less than 12 months: the shorter period, if it is a whole number of months.
     ("2022-06-23", "2023-05-23", "2022-06-23", "2023-05-22", 11), ("2022-07-01", "2023-06-22", "2022-07-01", "2023-05-31", 11),
-    ("2023-03-01", "2023-06-01", "2023-03-01", "2023-05-31", 3), ("2023-03-31", "2023-07-01", "2023-03-31", "2023-06-30", 3),
+    ("2023-03-01", "2023-06-01", "2023-03-01", "2023-05-31", 3),
+    # 29 October to 28 February is 4 months from the 29th, but also November to February and 3 days. Neither count is taken.
+    ("2025-10-28", "2026-02-28", "2025-10-28", "2026-02-27", 4), ("2025-10-29", "2026-03-01", "2025-10-29", "2026-02-28", None),
+    ("2025-10-30", "2026-03-01", "2025-10-30", "2026-02-28", None), ("2025-10-31", "2026-03-01", "2025-10-31", "2026-02-28", None),
+    ("2025-11-01", "2026-03-01", "2025-11-01", "2026-02-28", 4), ("2023-03-31", "2023-07-01", "2023-03-31", "2023-06-30", None),
+    ("2023-10-29", "2024-02-29", "2023-10-29", "2024-02-28", 4), ("2023-10-30", "2024-03-01", "2023-10-30", "2024-02-29", None),
     # Page 2, note 7: hired on 5 July 2007, specified date 4 April 2008. The last part month cannot be counted.
     ("2007-07-05", "2008-04-04", "2007-07-05", "2008-03-31", None), ("2007-07-05", "2008-04-05", "2007-07-05", "2008-04-04", 9),
     ("2022-07-20", "2023-01-01", "2022-07-20", "2022-12-31", None),
     ("2022-02-25", "2023-01-01", "2022-02-25", "2022-12-31", None),
 ])
 def test_reference_period(hired, due, start, end, months) -> None:
-    due_day = date.fromisoformat(due)
-    case = dict(payment_period_start=f"{due_day.year - 1}-01-01", payment_period_end=f"{due_day.year - 1}-12-31",
-                contract_due_date=due, employment_start_date=hired, full_month_wages_cents=None, reference_wages_cents=700_001)
-    if hired[:4] == due[:4]:
-        case |= dict(payment_period_start=f"{due_day.year}-01-01", payment_period_end=f"{due_day.year}-12-31")
+    first, last = (date.fromisoformat(due) - timedelta(days=days) for days in (365, 1))
+    case = dict(payment_period_start=first.isoformat(), payment_period_end=last.isoformat(), contract_due_date=due,
+                employment_start_date=hired, full_month_wages_cents=None, reference_wages_cents=700_001)
     dates = dict(reference_period_start=start, reference_period_end=end)
     if months is None:
         refuse(EOY, "whole number of calendar months", **case, **dates)
@@ -176,6 +186,36 @@ def test_reference_period(hired, due, start, end, months) -> None:
         for move in (-1, 1):
             other = (date.fromisoformat(dates[key]) + timedelta(days=move)).isoformat()
             refuse(EOY, "does not fit the due day", **case, **{**dates, key: other})
+
+
+def test_reference_period_on_every_hiring_day() -> None:
+    def later(day: date, months: int) -> date | None:
+        """The same day number that many months later, if that month has it."""
+        month = day.month - 1 + months
+        try:
+            return day.replace(year=day.year + month // 12, month=month % 12 + 1)
+        except ValueError:
+            return None
+
+    counted = 0
+    for due in (date(2026, 3, 1), date(2026, 2, 28), date(2025, 12, 31), date(2026, 4, 30), date(2026, 5, 15)):
+        for days in range(1, 365):
+            hired = due - timedelta(days=days)
+            case = dict(payment_period_start=(due - timedelta(days=365)).isoformat(), employment_start_date=hired.isoformat(),
+                        payment_period_end=(due - timedelta(days=1)).isoformat(), contract_due_date=due.isoformat(),
+                        full_month_wages_cents=None, reference_wages_cents=12_300_000,
+                        reference_period_start=hired.isoformat(), reference_period_end=(due - timedelta(days=1)).isoformat(),
+                        contract_pro_rata_cents=1)
+            months = [m for m in range(1, 12) if later(hired, m) == due]
+            if not months:
+                refuse(EOY, "not clearly a whole number", **case)
+                continue
+            r = run(EOY, **case)
+            assert r["three_month_gate_met"] is (months[0] >= 3)
+            if months[0] >= 3:
+                assert r["full_month_wages_cents"] == 12_300_000 // months[0]
+            counted += 1
+    assert counted == 11 + 11 + 6 + 10 + 11  # Six other months have a 31st, and February has no 30th.
 
 
 def test_reference_period_must_be_before_the_due_day() -> None:
@@ -405,6 +445,16 @@ def test_damage_limits() -> None:
     for cases, over in (([(20_000, 40_000)], 20_000), ([(20_000, 20_000), (90_000, 30_001)], 1), ([(90_000, 30_000)], 0)):
         r = run(WAGES, damage_cases=[dict(loss_cents=a, already_deducted_cents=b) for a, b in cases])
         assert (r["damage_over_deducted_earlier_cents"], r["damage_permitted_cents"]) == (over, 0)
+    # A proposed deduction: within the limit if it is no more than HK$300 and the rest of the loss.
+    for loss, earlier, claim, expected in ((90_000, 0, 30_000, 30_000), (90_000, 0, 30_001, 30_000), (90_000, 0, 0, 0),
+                                           (90_000, 10_000, 20_000, 20_000), (90_000, 10_000, 20_001, 20_000),
+                                           (20_000, 5_000, 15_000, 15_000), (20_000, 5_000, 15_001, 15_000)):
+        r = run(WAGES, damage_cases=[dict(loss_cents=loss, already_deducted_cents=earlier, claimed_cents=claim)])
+        assert (r["damage_permitted_cents"], r["excess_deductions_cents"]) == (expected, claim - expected)
+        assert r["within_limits"] is (claim == expected)
+        assert r["damage_per_case_limits_cents"] == [min(loss, 30_000) - earlier]
+    # Room left in one case cannot be used for another.
+    assert permitted(dict(loss_cents=90_000, claimed_cents=10_000), dict(loss_cents=90_000, claimed_cents=50_000)) == 40_000
     twenty = [dict(loss_cents=30_000)] * 20
     assert permitted(*twenty) == 500_000
     assert permitted(*twenty[:16]) == 480_000
@@ -457,10 +507,15 @@ def test_deductions_against_a_search_for_the_largest_lawful_total() -> None:
         case = {**WAGES, "wages_payable_cents": wages * 1000, "absence_cents": absence * 1000, "over_half_approved": approved,
                 "advance_recovery_cents": advance * 1000, "maintenance_order_cents": order * 1000,
                 **{head: value * 1000 for head, value in heads.items()}}
+        claims = [rng.choice((None, rng.randint(0, 40))) for _ in cases]  # None: the rest of the loss.
         if cases:
-            case["damage_cases"] = [dict(loss_cents=a * 1000, already_deducted_cents=b * 1000) for a, b in cases]
-        damage = sum(len([x for x in range(1, a + 1) if x + b <= min(a, 30)]) for a, b in cases)
-        others, claimed = sum(heads.values()), sum(max(0, a - b) for a, b in cases)
+            case["damage_cases"] = [
+                dict(loss_cents=a * 1000, already_deducted_cents=b * 1000, **({} if c is None else dict(claimed_cents=c * 1000)))
+                for (a, b), c in zip(cases, claims, strict=True)
+            ]
+        claims = [max(0, a - b) if c is None else c for (a, b), c in zip(cases, claims, strict=True)]
+        damage = sum(len([x for x in range(1, c + 1) if x + b <= min(a, 30)]) for (a, b), c in zip(cases, claims, strict=True))
+        others, claimed = sum(heads.values()), sum(claims)
         r = execute_tool(TOOL, case)
         for base, got in ((wages, r), (wages - absence, r.get("limits_after_absence", r))):
             lawful = [(d, a, o) for d in range(damage + 1) for a in range(advance + 1) for o in range(others + 1)
@@ -485,12 +540,16 @@ def test_deductions_against_a_search_for_the_largest_lawful_total() -> None:
 # --- Late wages ------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(("due", "within"), [
-    ("2026-01-31", "2026-02-28"), ("2024-01-31", "2024-02-29"), ("2026-02-28", "2026-03-28"), ("2026-12-31", "2027-01-31"),
+@pytest.mark.parametrize(("due", "within", "extended"), [
+    ("2026-01-31", "2026-02-28", None), ("2024-01-31", "2024-02-29", None),
+    ("2026-02-28", "2026-03-28", None),  # A Saturday that is not a holiday.
+    ("2026-12-31", "2027-01-31", "2027-02-01"),  # Sunday.
+    ("2026-04-01", "2026-05-01", "2026-05-02"),  # Labour Day.
 ])
-def test_late_wage_days(due, within) -> None:
+def test_late_wage_days(due, within, extended) -> None:
     start = date.fromisoformat(due)  # The 7th day after each of these is a working day.
-    tier = "tier1_official_vectors" if due < "2025" else "tier2_boundary_swept"  # The pinned holidays start in 2025.
+    # The pinned holidays start in 2025.
+    tier = "tier1_official_vectors" if due < "2025" or extended else "tier2_boundary_swept"
     for days in range(0, 45):
         day = start + timedelta(days=days)
         for key in ("as_of_date", "paid_date"):
@@ -498,7 +557,7 @@ def test_late_wage_days(due, within) -> None:
             assert r["interest_payable"] is (days > 7)
             assert r["interest_days_so_far"] == (days if days > 7 else 0)
             assert r["interest_from"] == (due if days > 7 else None)
-            assert r["last_day_within_one_month"] == within
+            assert (r["last_day_within_one_month"], r.get("last_day_if_month_is_extended")) == (within, extended)
             assert r["unpaid_after_one_month"] is (day.isoformat() > within)
 
 
@@ -508,10 +567,12 @@ def test_seventh_day_on_a_holiday_or_severe_weather_day() -> None:
         seventh = date(2026, 1, 1) + timedelta(days=i)
         due, last = (seventh - timedelta(days=7)).isoformat(), moved_on(seventh)
         moved += last != seventh
+        month = one_month(date.fromisoformat(due))
         for basis in ("wage_period_end", "contract_end"):
+            tier = "tier1_official_vectors" if basis == "wage_period_end" and moved_on(month) != month else "tier2_boundary_swept"
             for days in (0, 1):  # In time on the last day, late on the next.
                 paid = last + timedelta(days=days)
-                r = run(LATE, wages_basis=basis, due_date=due, as_of_date=None, paid_date=paid.isoformat())
+                r = run(LATE, tier, wages_basis=basis, due_date=due, as_of_date=None, paid_date=paid.isoformat())
                 assert (r["seventh_day"], r["pay_by_date"]) == (seventh.isoformat(), last.isoformat())
                 assert r["interest_payable"] is bool(days) and ("severe_weather_note" in r) is bool(days)
                 assert r["interest_days_so_far"] == (days and (paid - date.fromisoformat(due)).days)
@@ -529,11 +590,44 @@ def test_seventh_day_on_a_holiday_or_severe_weather_day() -> None:
         assert r["pay_by_date"] == last and r["interest_days_so_far"] == 24 and "severe_weather_note" not in r
 
 
+def test_one_month_that_ends_on_a_holiday_or_severe_weather_day() -> None:
+    # Li Tat Kong v Official Receiver, CACV 220/2000, para. 29: Cap. 1 s. 71(1)(b) extends periods of days, not months.
+    moved = 0
+    for i in range(335):  # Due on 31 December 2025 to 30 November 2026: every month that ends in 2026.
+        due = date(2025, 12, 31) + timedelta(days=i)
+        month = one_month(due)
+        extended = moved_on(month)
+        moved += extended != month
+        for days in (0, 1):
+            r = run(LATE, "tier1_official_vectors" if extended != month else "tier2_boundary_swept", due_date=due.isoformat(),
+                    as_of_date=(month + timedelta(days=days)).isoformat())
+            assert r["last_day_within_one_month"] == month.isoformat() and r["unpaid_after_one_month"] is bool(days)
+            assert r.get("last_day_if_month_is_extended") == (extended.isoformat() if extended != month else None)
+    assert moved > 60
+    # Saturday 28 February 2026, then Sunday; and Sunday 31 January 2027.
+    for due, closed, extended in (("2026-01-31", [], None), ("2026-01-31", ["2026-02-27"], None),
+                                  ("2026-01-31", ["2026-02-28"], "2026-03-02"), ("2026-12-31", [], "2027-02-01"),
+                                  ("2026-12-31", ["2027-02-01"], "2027-02-02")):
+        r = run(LATE, "tier1_official_vectors" if extended else "tier2_boundary_swept", due_date=due, as_of_date="2027-02-01",
+                severe_weather_dates=closed)
+        assert r.get("last_day_if_month_is_extended") == extended and r["unpaid_after_one_month"]
+
+
 def test_dates_outside_the_pinned_holidays_step_down() -> None:
-    for due, tier in (("2024-12-24", "tier1_official_vectors"), ("2024-12-25", "tier2_boundary_swept"),
-                      ("2027-12-24", "tier2_boundary_swept"), ("2027-12-25", "tier1_official_vectors")):
-        r = run(LATE, tier, due_date=due, as_of_date=due)
+    for basis, due, tier in (
+        ("contract_end", "2024-12-24", "tier1_official_vectors"), ("contract_end", "2024-12-25", "tier2_boundary_swept"),
+        ("contract_end", "2027-12-24", "tier2_boundary_swept"), ("contract_end", "2027-12-25", "tier1_official_vectors"),
+        # The month in s. 10A ends later than the 7 days.
+        ("wage_period_end", "2024-12-24", "tier1_official_vectors"), ("wage_period_end", "2024-12-25", "tier2_boundary_swept"),
+        ("wage_period_end", "2027-11-30", "tier2_boundary_swept"), ("wage_period_end", "2027-12-01", "tier1_official_vectors"),
+    ):
+        r = run(LATE, tier, wages_basis=basis, due_date=due, as_of_date=due)
         assert r["holiday_coverage_complete"] is (tier == "tier2_boundary_swept")
+    # The month ends on Thursday 30 December 2027. With warnings that day and the next, the later date would be in 2028.
+    for closed, extended, covered in ((["2027-12-30"], "2027-12-31", True),
+                                      (["2027-12-30", "2027-12-31"], "2028-01-01", False)):
+        r = run(LATE, "tier1_official_vectors", due_date="2027-11-30", as_of_date="2027-12-20", severe_weather_dates=closed)
+        assert (r["last_day_if_month_is_extended"], r["holiday_coverage_complete"]) == (extended, covered)
     assert run(LATE, "tier1_official_vectors", due_date="2030-02-03", as_of_date="2030-02-11")["pay_by_date"] == "2030-02-11"
 
 
@@ -609,6 +703,8 @@ def test_http_422(client) -> None:
             reject({**base, key: value})
     reject({**WAGES, "damage_cases": [{"loss_cents": 30_000, "already_deducted_cents": None}]})
     reject({**WAGES, "damage_cases": [{"loss_cents": None}]})
+    for claim in (None, -1, 1.0, "1", True, 10**15 + 1):
+        reject({**WAGES, "damage_cases": [{"loss_cents": 30_000, "claimed_cents": claim}]})
     for bad in (
         dict(termination="employer"), dict(employment_end_date="2026-12-01"), dict(employment_start_date="2027-01-01"),
         dict(employment_end_date="2026-02-28", termination="employer"), dict(probation_end_date="2026-02-28"),
