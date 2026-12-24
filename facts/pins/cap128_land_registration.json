@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap128_land_registration.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap128",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-24",
+  "sha256": "eb9e1997a7aa135b72e32066acd5a19ef9bb9ab49af1fcc4006f04ccce92048a",
+  "bytes": 2954
+}

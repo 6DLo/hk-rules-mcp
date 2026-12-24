@@ -1,0 +1,54 @@
+{
+  "dataset_id": "cap128_land_registration",
+  "source_provider": "Hong Kong e-Legislation and The Land Registry",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap128",
+  "secondary_urls": [
+    "https://www.elegislation.gov.hk/hk/cap128A",
+    "https://www.elegislation.gov.hk/hk/cap128B",
+    "https://www.legco.gov.hk/yr2025/english/subleg/negative/2025ln079-e.pdf",
+    "https://www.legco.gov.hk/yr2026/english/subleg/negative/2026ln130-e.pdf",
+    "https://www.legco.gov.hk/yr2026/english/subleg/negative/2026ln135-e.pdf",
+    "https://legalref.judiciary.hk/lrs/common/ju/ju_frame.jsp?DIS=77051",
+    "https://www.legco.gov.hk/yr2026/english/hc/papers/hc20261127cb2-1651-e.pdf",
+    "https://www.landreg.gov.hk/en/notices/lrcm0407.htm",
+    "https://www.landreg.gov.hk/en/notices/lrcm0225.htm",
+    "https://www.landreg.gov.hk/en/notices/lrcm0226.htm",
+    "https://www.landreg.gov.hk/en/form/regfee.htm",
+    "https://www.landreg.gov.hk/en/faq/faq_reg_4.htm",
+    "https://www.landreg.gov.hk/en/faq/faq_reg_7.htm",
+    "https://www.legco.gov.hk/yr2026/english/panels/dev/papers/dev20260714cb1-838-3-e.pdf"
+  ],
+  "references": [
+    "Cap. 128 ss. 2A(3), 3, 4, 5, 5A, 17 and 27(3)",
+    "Cap. 128A regs. 5(5), 10, 15 and 16",
+    "Cap. 128B Sch. items 1 to 7; L.N. 79 of 2025; L.N. 130 and 135 of 2026",
+    "Cap. 1 ss. 3 and 71(1); CACV 220/2000 paras. 28-30",
+    "[2022] HKCA 1146 paras. 18-21; [2025] HKCA 675 paras. 81-85, on appeal [2026] HKCFA 17 paras. 11-15",
+    "HCMP 166/2011 paras. 42-76 and [2018] HKCFI 2722 paras. 14-18 (s. 17); [2026] HKCFI 5926 paras. 9 and 29-35 (late registration)"
+  ],
+  "retrieved_date": "2026-12-24",
+  "title_registration_expected_from": "2027-01-01",
+  "priority": {
+    "law_from": "1981-06-08",
+    "relation_back_months": 1,
+    "court_document_days_after_registration": 1,
+    "registration_lasts_years": 5
+  },
+  "fees": {
+    "law_from": "1997-07-01",
+    "consideration_limit_cents": 75000000,
+    "phases": [
+      {"from": "1997-07-01", "item_1a_cents": 23000, "item_1b_cents": 45000, "items_2_3_5_cents": 21000, "item_6_cents": 200000},
+      {"from": "2025-07-16", "item_1a_cents": 26500, "item_1b_cents": 52000, "items_2_3_5_cents": 28000, "item_6_cents": 266000},
+      {"from": "2026-07-01", "item_1a_cents": 30500, "item_1b_cents": 60500, "items_2_3_5_cents": 37500, "item_6_cents": 354000},
+      {"from": "2027-07-01", "item_1a_cents": 35500, "item_1b_cents": 70000, "items_2_3_5_cents": 51000, "item_6_cents": 475000}
+    ],
+    "item_4": {"unit_limit": 10, "up_to_limit_cents": 100000, "above_limit_cents": 200000},
+    "item_6_mortgages_per_unit": 100,
+    "e_lodgement": {
+      "from": "2027-10-04", "item_1a_cents": 30000, "item_1b_cents": 59500, "items_2_3_5_cents": 43500, "item_6_cents": 404000,
+      "item_4": {"up_to_limit_cents": 85000, "above_limit_cents": 170000}
+    },
+    "item_7": {"law_from": "2005-02-12", "period_days": 28, "cents_per_period": 20000}
+  }
+}

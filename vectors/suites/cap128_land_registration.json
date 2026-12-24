@@ -1,0 +1,735 @@
+{
+  "vectors": [
+    {
+      "id": "cap128_synth_01_late_deed_loses_to_mortgage",
+      "source_type": "clean_room_synthetic",
+      "summary": "An agreement signed on 5 January 2026 is registered on 6 February, one day late. A mortgage of 20 January registered on 30 January comes first.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "priority",
+        "documents": [
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2026-01-05",
+            "registration_date": "2026-02-06"
+          },
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2026-01-20",
+            "registration_date": "2026-01-30"
+          }
+        ]
+      },
+      "expect": {
+        "priority_order": [
+          [
+            2
+          ],
+          [
+            1
+          ]
+        ],
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "cap128_synth_02_last_day_keeps_priority",
+      "source_type": "clean_room_synthetic",
+      "summary": "The same agreement registered on 5 February 2026, the last day, comes first.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "priority",
+        "documents": [
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2026-01-05",
+            "registration_date": "2026-02-05"
+          },
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2026-01-20",
+            "registration_date": "2026-01-30"
+          }
+        ]
+      },
+      "expect": {
+        "priority_order": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "cap128_synth_03_end_of_january",
+      "source_type": "clean_room_synthetic",
+      "summary": "A deed of 31 January 2026 has until 28 February, not 2 or 3 March.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "priority",
+        "documents": [
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2026-01-31",
+            "registration_date": "2026-02-28"
+          }
+        ]
+      },
+      "expect": {
+        "priority_order": [
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "cap128_synth_04_charging_order_next_day",
+      "source_type": "clean_room_synthetic",
+      "summary": "A charging order registered on 10 March 2026 ranks from 11 March, after an assignment made on 10 March and registered on 9 April.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "priority",
+        "documents": [
+          {
+            "type": "charging_order",
+            "registration_date": "2026-03-10"
+          },
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2026-03-10",
+            "registration_date": "2026-04-09"
+          }
+        ]
+      },
+      "expect": {
+        "priority_order": [
+          [
+            2
+          ],
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "cap128_synth_05_charging_order_first_minute",
+      "source_type": "clean_room_synthetic",
+      "summary": "The same charging order comes before an assignment made on 11 March 2026.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "priority",
+        "documents": [
+          {
+            "type": "charging_order",
+            "registration_date": "2026-03-10"
+          },
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2026-03-11",
+            "registration_date": "2026-04-09"
+          }
+        ]
+      },
+      "expect": {
+        "priority_order": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "cap128_synth_06_dates_in_2022_hkca_1146",
+      "source_type": "clean_room_synthetic",
+      "summary": "The dates in [2022] HKCA 1146: the order nisi registered on 23 November 2017 comes before the assignment of 3 January 2018.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "priority",
+        "documents": [
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2018-01-03",
+            "registration_date": "2018-01-19"
+          },
+          {
+            "type": "charging_order",
+            "document_date": "2017-11-20",
+            "registration_date": "2017-11-23"
+          }
+        ]
+      },
+      "expect": {
+        "priority_order": [
+          [
+            2
+          ],
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "cap128_synth_07_lis_pendens",
+      "source_type": "clean_room_synthetic",
+      "summary": "A lis pendens does not go back to the date of the writ.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "priority",
+        "documents": [
+          {
+            "type": "lis_pendens",
+            "document_date": "2026-05-04",
+            "registration_date": "2026-05-20"
+          },
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2026-05-18",
+            "registration_date": "2026-06-10"
+          }
+        ]
+      },
+      "expect": {
+        "priority_order": [
+          [
+            2
+          ],
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "cap128_synth_08_judgment_relates_back",
+      "source_type": "clean_room_synthetic",
+      "summary": "A judgment, unlike a charging order, goes back to the date it was entered.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "priority",
+        "documents": [
+          {
+            "type": "judgment_or_order",
+            "document_date": "2026-05-04",
+            "registration_date": "2026-05-20"
+          },
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2026-05-18",
+            "registration_date": "2026-06-10"
+          }
+        ]
+      },
+      "expect": {
+        "priority_order": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "cap128_synth_09_month_ends_on_sunday",
+      "source_type": "clean_room_synthetic",
+      "summary": "The month ends on Sunday 15 March 2026 and the deed is registered on Monday. It is treated as late, and the other order is shown.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "priority",
+        "documents": [
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2026-02-15",
+            "registration_date": "2026-03-16"
+          },
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2026-03-02",
+            "registration_date": "2026-03-10"
+          }
+        ]
+      },
+      "expect": {
+        "priority_order": [
+          [
+            2
+          ],
+          [
+            1
+          ]
+        ],
+        "priority_order_if_extended": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ],
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap128_synth_10_unregistered",
+      "source_type": "clean_room_synthetic",
+      "summary": "An unregistered agreement has no rank.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "priority",
+        "documents": [
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2026-01-05"
+          },
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2026-01-20",
+            "registration_date": "2026-01-30"
+          }
+        ]
+      },
+      "expect": {
+        "priority_order": [
+          [
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "cap128_synth_11_century_centre_hcmp_166_2011",
+      "source_type": "clean_room_synthetic",
+      "summary": "The dates in HCMP 166/2011: the first bank registered its order absolute again late, but stays ahead of the second.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "priority",
+        "documents": [
+          {
+            "type": "charging_order",
+            "registration_date": "2001-06-14",
+            "later_registration_dates": [
+              "2001-07-23",
+              "2005-08-13",
+              "2010-09-29"
+            ]
+          },
+          {
+            "type": "charging_order",
+            "registration_date": "2002-08-17",
+            "later_registration_dates": [
+              "2002-10-18",
+              "2007-09-07"
+            ]
+          }
+        ],
+        "assessment_date": "2011-06-27"
+      },
+      "expect": {
+        "priority_order": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ],
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap128_synth_12_deed_made_in_a_gap",
+      "source_type": "clean_room_synthetic",
+      "summary": "A charging order registered in March 2015 and again in June 2020 comes behind a deed of May 2020, made after the 5 years ended.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "priority",
+        "documents": [
+          {
+            "type": "charging_order",
+            "registration_date": "2015-03-10",
+            "later_registration_dates": [
+              "2020-06-01"
+            ]
+          },
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2020-05-04",
+            "registration_date": "2020-05-11"
+          }
+        ]
+      },
+      "expect": {
+        "priority_order": [
+          [
+            2
+          ],
+          [
+            1
+          ]
+        ],
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap128_synth_13_deed_made_before_the_gap",
+      "source_type": "clean_room_synthetic",
+      "summary": "The same charging order stays ahead of a deed of May 2018.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "priority",
+        "documents": [
+          {
+            "type": "charging_order",
+            "registration_date": "2015-03-10",
+            "later_registration_dates": [
+              "2020-06-01"
+            ]
+          },
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2018-05-02",
+            "registration_date": "2018-05-10"
+          }
+        ]
+      },
+      "expect": {
+        "priority_order": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ],
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap128_synth_14_deed_made_before_the_gap_registered_in_it",
+      "source_type": "clean_room_synthetic",
+      "summary": "A deed made in February 2020, while the charging order was registered, but registered in May 2020 during the gap, comes behind it.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "priority",
+        "documents": [
+          {
+            "type": "charging_order",
+            "registration_date": "2015-03-10",
+            "later_registration_dates": [
+              "2020-06-01"
+            ]
+          },
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2020-02-03",
+            "registration_date": "2020-05-11"
+          }
+        ]
+      },
+      "expect": {
+        "priority_order": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ],
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap128_synth_15_two_late_documents",
+      "source_type": "clean_room_synthetic",
+      "summary": "A mortgage registered late comes before an agreement registered even later, but it was not registered when the buyer signed, so s. 3(2) may protect the buyer.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "priority",
+        "documents": [
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2026-01-05",
+            "registration_date": "2026-02-20"
+          },
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2026-02-02",
+            "registration_date": "2026-03-20"
+          }
+        ]
+      },
+      "expect": {
+        "priority_order": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ],
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap128_synth_16_no_single_order",
+      "source_type": "clean_room_synthetic",
+      "summary": "The first order comes before the second, the second before a deed, and the deed before the first, whose registration had ended.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "priority",
+        "documents": [
+          {
+            "type": "charging_order",
+            "registration_date": "2000-01-03",
+            "later_registration_dates": [
+              "2010-01-04"
+            ]
+          },
+          {
+            "type": "charging_order",
+            "registration_date": "2003-01-03",
+            "later_registration_dates": [
+              "2007-12-03"
+            ]
+          },
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2007-01-05",
+            "registration_date": "2007-01-10"
+          }
+        ]
+      },
+      "expect": {
+        "priority_order": null,
+        "order_between_pairs": [
+          {
+            "documents": [
+              1,
+              2
+            ],
+            "first": 1
+          },
+          {
+            "documents": [
+              1,
+              3
+            ],
+            "first": 3
+          },
+          {
+            "documents": [
+              2,
+              3
+            ],
+            "first": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap128_synth_17_late_charge_2026_hkcfi_5926",
+      "source_type": "clean_room_synthetic",
+      "summary": "The dates in [2026] HKCFI 5926: legal charges of 5 November 2024, registered 13 months later, come after agreements of 4 December 2025.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "priority",
+        "documents": [
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2024-11-05",
+            "registration_date": "2025-12-23"
+          },
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2025-12-04",
+            "registration_date": "2025-12-16"
+          }
+        ]
+      },
+      "expect": {
+        "priority_order": [
+          [
+            2
+          ],
+          [
+            1
+          ]
+        ],
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "cap128_synth_18_fee_at_750k",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$750,000 exactly pays the lower fee from 1 July 2026.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "fee",
+        "registration_type": "transfer_mortgage_or_release",
+        "received_date": "2026-12-24",
+        "consideration_cents": 75000000
+      },
+      "expect": {
+        "fee_cents": 30500,
+        "schedule_item": "1(a)",
+        "next_change_date": "2027-07-01",
+        "fee_after_next_change_cents": 35500
+      }
+    },
+    {
+      "id": "cap128_synth_19_fee_above_750k",
+      "source_type": "clean_room_synthetic",
+      "summary": "One dollar more pays HK$605.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "fee",
+        "registration_type": "transfer_mortgage_or_release",
+        "received_date": "2026-12-24",
+        "consideration_cents": 75000100
+      },
+      "expect": {
+        "fee_cents": 60500,
+        "schedule_item": "1(b)"
+      }
+    },
+    {
+      "id": "cap128_synth_20_fee_before_first_rise",
+      "source_type": "clean_room_synthetic",
+      "summary": "At noon on 15 July 2025 the old HK$450 still applies.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "fee",
+        "registration_type": "transfer_mortgage_or_release",
+        "received_date": "2025-07-15",
+        "consideration_cents": 500000000
+      },
+      "expect": {
+        "fee_cents": 45000,
+        "fee_period_from": "1997-07-01"
+      }
+    },
+    {
+      "id": "cap128_synth_21_fee_after_1_30_pm",
+      "source_type": "clean_room_synthetic",
+      "summary": "After 1.30 p.m. on 15 July 2025 the fee is HK$520.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "fee",
+        "registration_type": "transfer_mortgage_or_release",
+        "received_date": "2025-07-15",
+        "received_after_1_30_pm": true,
+        "consideration_cents": 500000000
+      },
+      "expect": {
+        "fee_cents": 52000,
+        "fee_period_from": "2025-07-16"
+      }
+    },
+    {
+      "id": "cap128_synth_22_fee_gift",
+      "source_type": "clean_room_synthetic",
+      "summary": "A gift of a HK$600,000 share pays the higher fee first, with HK$300 that may be refunded.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "fee",
+        "registration_type": "transfer_mortgage_or_release",
+        "received_date": "2026-12-24",
+        "no_or_nominal_consideration": true,
+        "property_value_cents": 60000000
+      },
+      "expect": {
+        "fee_cents": 60500,
+        "possible_refund_cents": 30000
+      }
+    },
+    {
+      "id": "cap128_synth_23_fee_agreement_2027",
+      "source_type": "clean_room_synthetic",
+      "summary": "An agreement for sale and purchase costs HK$510 from 1 July 2027.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "fee",
+        "registration_type": "agreement_for_sale_or_mortgage",
+        "received_date": "2027-07-01"
+      },
+      "expect": {
+        "fee_cents": 51000,
+        "next_change_date": null
+      }
+    },
+    {
+      "id": "cap128_synth_24_fee_101_mortgages",
+      "source_type": "clean_room_synthetic",
+      "summary": "101 mortgages transferred count as two lots of 100.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "fee",
+        "registration_type": "transfer_of_mortgages",
+        "received_date": "2026-07-01",
+        "mortgages_transferred": 101
+      },
+      "expect": {
+        "fee_cents": 708000
+      }
+    },
+    {
+      "id": "cap128_synth_25_fee_covenant",
+      "source_type": "clean_room_synthetic",
+      "summary": "A deed of mutual covenant for 11 units costs HK$2,000 and did not rise.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "fee",
+        "registration_type": "deed_of_mutual_covenant",
+        "received_date": "2026-12-24",
+        "property_units": 11
+      },
+      "expect": {
+        "fee_cents": 200000,
+        "next_change_date": null
+      }
+    },
+    {
+      "id": "cap128_synth_26_fee_electronic_2027",
+      "source_type": "clean_room_synthetic",
+      "summary": "A HK$3,000,000 assignment on 5 October 2027 costs HK$700 on paper and HK$595 electronically.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "fee",
+        "registration_type": "transfer_mortgage_or_release",
+        "received_date": "2027-10-05",
+        "consideration_cents": 300000000
+      },
+      "expect": {
+        "fee_cents": 70000,
+        "e_lodgement_fee_cents": 59500
+      }
+    },
+    {
+      "id": "cap128_synth_27_fee_withheld_29th_day",
+      "source_type": "clean_room_synthetic",
+      "summary": "A withheld document collected on 2 March 2026 and returned on 30 March is in its second period of 28 days.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "fee",
+        "registration_type": "withheld_document_returned",
+        "received_date": "2026-03-30",
+        "collected_date": "2026-03-02"
+      },
+      "expect": {
+        "fee_cents": 40000,
+        "periods_of_28_days": 2,
+        "verification_tier": "tier1_official_vectors"
+      }
+    }
+  ]
+}

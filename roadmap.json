@@ -2238,31 +2238,29 @@
       "pillar": "property",
       "cap": "Cap. 128 & Cap. 128B",
       "effective": "2025-07-16",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "title_en": "Cap. 128 Land Registration 1-Month Priority Relation-Back (s. 5) & Cap. 128B 2025–2027 Phased Fee Schedule (HK$750k Cliff)",
       "title_zh": "第 128 章土地註冊一個月優先次序追溯（第 5 條）及第 128B 章 2025–2027 年分階段註冊費（HK$750,000 分界）",
-      "summary_en": "Evaluates instrument priority under Cap. 128 ss. 3 and 5 (registration within 1 month of execution relates back to execution date vs. post-1-month priority by registration date, with charging orders and lis pendens s. 5A exceptions) and computes exact Cap. 128B Item 1 registration fees across the Land Registration Fees (Amendment) Regulation 2025 three-phase hike (<=HK$750,000 / >HK$750,000: pre-2025-07-16 HK$230/HK$450, 2025-07-16 HK$265/HK$520, 2026-07-01 HK$305/HK$605, 2027-07-01 HK$355/HK$700).",
-      "summary_zh": "評估第 128 章第 3 及第 5 條文書優先次序（簽立後 1 個月內註冊可追溯至簽立日、逾期則按註冊日排序，以及押記令與待決案件第 5A 條例外），並按《2025 年土地註冊費用（修訂）規例》三階段加費計算第 128B 章第 1 項註冊費（代價不超逾／超逾 HK$750,000：2025-07-16 前 HK$230／HK$450；2025-07-16 起 HK$265／HK$520；2026-07-01 起 HK$305／HK$605；2027-07-01 起 HK$355／HK$700）。",
+      "summary_en": "Ranks documents affecting the same land under Cap. 128: registration within one month relates back to the date of execution or judgment (s. 5), later registration counts from the registration date (s. 3), and a registered charging order or lis pendens has priority from the start of the next day (s. 5A). Computes Cap. 128B Sch. items 1 to 7, with items 1, 2, 3, 5 and 6 raised in three phases (item 1, up to / above HK$750,000: HK$230/450 before 2025-07-16, HK$265/520, HK$305/605 from 2026-07-01, HK$355/700 from 2027-07-01), the 1.30 p.m. cut-off on the day before, and the higher fee for no or nominal consideration.",
+      "summary_zh": "按第 128 章為影響同一土地的文書排列優先次序：一個月內註冊追溯至簽立或判決日期（第 5 條），逾期則按註冊日期（第 3 條），已註冊的押記令或待決案件由註冊翌日起享有優先權（第 5A 條）。並計算第 128B 章附表第 1 至 7 項註冊費，其中第 1、2、3、5、6 項分三階段調高（第 1 項，不超過／超過 HK$750,000：2025-07-16 前 HK$230／450，其後 HK$265／520，2026-07-01 起 HK$305／605，2027-07-01 起 HK$355／700），包括加費前一日下午 1 時 30 分的分界，以及無代價或象徵式代價須先付較高費用。",
       "trap_en": "LLMs still quote the repealed pre-July-2025 HK$230/HK$450 Cap. 128B fees instead of routing by the 2025-07-16 / 2026-07-01 / 2027-07-01 phased schedule, rank competing instruments strictly by presentation date without the s. 5 1-month relation-back rule, or wrongly apply relation-back to charging orders or lis pendens (s. 5A).",
       "trap_zh": "大模型常仍引用 2025 年 7 月前已修訂的 HK$230／HK$450 舊註冊費而未按 2025-07-16／2026-07-01／2027-07-01 三階段分界路由、只按遞交日排次序而漏算第 5 條 1 個月追溯效力，或對押記令或待決案件誤套追溯規則（第 5A 條例外）。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap128",
       "candidate_slugs": [
-        "hk_land_registration_eval",
         "hk_cap128_priority_eval",
         "hk_land_registry_fee_eval"
-      ]
+      ],
+      "mcp_tool": "hk_land_registration_eval"
     },
     {
       "id": "hkex_listing_eligibility_18c",
