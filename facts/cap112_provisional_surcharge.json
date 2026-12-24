@@ -8,11 +8,12 @@
     "https://www.ird.gov.hk/eng/faq/ins.htm",
     "https://www.ird.gov.hk/eng/pol/ppo.htm",
     "https://www.ird.gov.hk/eng/pdf/irc6401e.pdf",
+    "https://www.ird.gov.hk/eng/pdf/dipn59.pdf",
     "https://www.gov.hk/en/residents/taxes/taxfiling/object/provisional.htm",
     "https://www.gov.hk/en/residents/taxes/taxfiling/consequences/consequencenotpaytax.htm",
     "https://www.gov.hk/en/residents/taxes/taxfiling/consequences/recovertax.htm"
   ],
-  "references": ["Cap. 112 ss. 63C, 63CA, 63E, 63H, 63J, 63M, 63O, 71(1)-(6) and 82A", "Cap. 1 s. 71(1)-(2)", "HCMA 1019/2009 paras. 11-12", "CACV 26/2004 paras. 12-16"],
+  "references": ["Cap. 112 ss. 63C, 63CA, 63E, 63H, 63J, 63M, 63O, 71(1)-(6) and 82A, Sch. 44 s. 4 and Sch. 59 s. 2", "Cap. 1 s. 71(1)-(2)", "HCMA 1019/2009 paras. 11-12", "CACV 26/2004 paras. 12-16"],
   "retrieved_date": "2026-12-24",
   "holdover": {
     "text_in_force_from": "2025-02-28",
@@ -30,16 +31,16 @@
   "additional_tax": {
     "min_days_to_respond": 21,
     "breaches": {
-      "incorrect_return_or_information": {"section": "82A(1)(a)-(c)", "max_multiple": 3},
-      "refund_not_notified": {"section": "82A(1)(ca)-(cd)", "max_multiple": 3},
-      "return_not_filed_in_time": {"section": "82A(1)(d)", "max_multiple": 3},
-      "chargeability_not_notified": {"section": "82A(1)(e)", "max_multiple": 3},
-      "foreign_tax_change_not_notified": {"section": "82A(1A)", "max_multiple": 1},
-      "mutual_agreement_information": {"section": "82A(1B)", "max_multiple": 3},
-      "transfer_pricing_adjustment": {"section": "82A(1D) and (1F)", "max_multiple": 1},
-      "corresponding_relief_or_advance_pricing": {"section": "82A(1H)", "max_multiple": 1},
-      "section_15j_or_schedules_17fc_17fd": {"section": "82A(1I)-(1K)", "max_multiple": 3},
-      "top_up_tax_return": {"section": "82A(1L)", "max_multiple": 3}
+      "incorrect_return_or_information": {"section": "82A(1)(a)-(c)", "max_multiple": 3, "in_force_from": {"82A(1)(a)-(c)": "2010-03-12"}},
+      "refund_not_notified": {"section": "82A(1)(ca)-(cd)", "max_multiple": 3, "in_force_from": {"82A(1)(ca) VHIS premiums": "2019-04-01", "82A(1)(cb) annuity premiums": "2019-04-01", "82A(1)(cc) rent for 2024/25 or later": "2024-05-31", "82A(1)(cd) assisted reproduction costs": "2025-02-28"}},
+      "return_not_filed_in_time": {"section": "82A(1)(d)", "max_multiple": 3, "in_force_from": {"82A(1)(d)": "2010-03-12"}},
+      "chargeability_not_notified": {"section": "82A(1)(e)", "max_multiple": 3, "in_force_from": {"82A(1)(e)": "2010-03-12"}},
+      "foreign_tax_change_not_notified": {"section": "82A(1A)", "max_multiple": 1, "in_force_from": {"82A(1A)": "2018-07-13"}},
+      "mutual_agreement_information": {"section": "82A(1B)", "max_multiple": 3, "in_force_from": {"82A(1B)": "2018-07-13"}},
+      "transfer_pricing_adjustment": {"section": "82A(1D) and (1F)", "max_multiple": 1, "in_force_from": {"82A(1D) and (1F) for s. 50AAF(5)": "2018-07-13", "82A(1D) and (1F) for s. 50AAK(9)": "2019-04-01"}},
+      "corresponding_relief_or_advance_pricing": {"section": "82A(1H)", "max_multiple": 1, "in_force_from": {"82A(1H)": "2018-07-13"}},
+      "section_15j_or_schedules_17fc_17fd": {"section": "82A(1I)-(1K)", "max_multiple": 3, "in_force_from": {"82A(1I) s. 15J": "2023-01-01", "82A(1J) Sch. 17FC": "2023-01-01", "82A(1K) Sch. 17FD": "2024-07-05"}},
+      "top_up_tax_return": {"section": "82A(1L)", "max_multiple": 3, "in_force_from": {"82A(1L)": "2025-06-06"}}
     }
   }
 }

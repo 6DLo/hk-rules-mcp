@@ -32,6 +32,11 @@ LEAN_THEOREMS: tuple[str, ...] = (
     "HKRules.Rules.Cap57.SicknessParentalLeave.leave_receipt_routes_to_verified_branch_evaluators",
     "HKRules.Rules.Cap57.SicknessParentalLeave.sickness_cat2_flag_iff_paid_days_exceed_category_1_balance",
 )
+# Cited as well when expected_date_of_confinement is given.
+EXPECTED_DATE_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap57.SicknessParentalLeave.maternity_start_accepted_iff_s12_gives_it_for_a_s12AA_date",
+    "HKRules.Rules.Cap57.SicknessParentalLeave.late_confinement_extends_leave_by_the_days_late_without_pay",
+)
 STATUTORY_CUTOFFS = {
     "cap57_maternity_14wk_80k_cap": "2020-12-11",
     "cap57_paternity_5_days": "2019-01-18",
@@ -52,12 +57,22 @@ CUTOFF_AMBIGUITY_DAYS = 98
 # 11 December 2020. Both periods include the day of the birth.
 PATERNITY_PERIOD_DAYS = 98
 PATERNITY_PERIOD_DAYS_BEFORE_2020_12_11 = 70
+# s.12AA: basic maternity leave starts 4 weeks before the expected date of confinement, or 2 to 4 weeks by agreement.
+MATERNITY_START_MIN_DAYS_BEFORE = 14
+MATERNITY_START_MAX_DAYS_BEFORE = 28
+# s.2: a miscarriage is before 24 weeks of pregnancy, or 28 weeks until 10 December 2020. The Ordinance does not say how
+# to count them. These are the days left to an expected date at 40 weeks, the usual medical count.
+MISCARRIAGE_DAYS_BEFORE_EXPECTED = 112
+MISCARRIAGE_DAYS_BEFORE_EXPECTED_BEFORE_2020_12_11 = 84
+# A confinement later than this is probably a mistyped date. 6 weeks is a cautious margin, not a statutory limit.
+LATE_CONFINEMENT_CHECK_DAYS = 42
 
 _ALLOWED_KEYS = frozenset(
     {
         "leave_type",
         "leave_commencement_date",
         "confinement_or_birth_date",
+        "expected_date_of_confinement",
         "total_wages_12m_cents",
         "excluded_wages_12m_cents",
         "period_calendar_days",
@@ -81,7 +96,10 @@ TOOLS: list[dict[str, Any]] = [
             "Cap. 57 Parts III, IIIA & V sickness, maternity (14w HK$80k weeks 11-14 cap + RMLP vs 10w), "
             "and paternity (5d vs 3d) 4/5ths ADW leave pay evaluator. "
             + "employer_net_cost_cents assumes the employer's RMLP claim is approved. "
-            "cat2_hospital_certificate_required means the employer may ask for a hospital certificate (s.33(5A))."
+            "cat2_hospital_certificate_required means the employer may ask for a hospital certificate (s.33(5A)). "
+            + "late_confinement_extra_unpaid_days is on top of statutory_max_days and unpaid_leave_entitlement_days "
+            "(s.12(2)(b)). "
+            + "No maternity leave pay is due for it (s.14(2)), but holiday pay may be (s.12(11))."
         ),
         "inputSchema": {
             "type": "object",
@@ -103,6 +121,17 @@ TOOLS: list[dict[str, Any]] = [
                     "description": (
                         "Actual confinement or birth date (YYYY-MM-DD). It decides the regime and when paternity leave "
                         "must end. If omitted, leave_commencement_date is assumed and paternity results are not certain."
+                    ),
+                },
+                "expected_date_of_confinement": {
+                    "type": "string",
+                    "description": (
+                        "Maternity leave only: the expected date on the medical certificate (YYYY-MM-DD). If given, "
+                        "basic leave must start 4 weeks before it, or 2 to 4 weeks before it if the employer agrees "
+                        "(s.12AA). "
+                        + "If the confinement came before that start date, leave starts on the confinement. Give "
+                        "confinement_or_birth_date for this, and for the extra days after a late one. "
+                        + "leave_commencement_date must not include earlier leave for illness (s.12(2)(c))."
                     ),
                 },
                 "total_wages_12m_cents": {
@@ -242,6 +271,23 @@ SPLIT_NEEDS_RECORD_NOTE = (
     "The pay does not change, but the category 1 and 2 split depends on when earlier days were used. "
     "Supply both sickness day overrides from the s.37 record."
 )
+MATERNITY_TOO_LATE_ERROR = (
+    "Basic maternity leave starts 4 weeks before expected_date_of_confinement, or by agreement as late as 2 weeks "
+    "before it (s.12AA). A confinement after that does not move the start (s.12(2)(a)(ii))."
+)
+MATERNITY_TOO_EARLY_ERROR = (
+    "Basic maternity leave starts at most 4 weeks before expected_date_of_confinement (s.12AA). "
+    + "If the confinement came before the start date set under s.12AA, give it as confinement_or_birth_date and start "
+    "on that day (s.12(2)(a)(ii))."
+)
+BEFORE_24_WEEKS_NOTE = (
+    "By a 40-week count, this is before 24 weeks of pregnancy (28 until 10 December 2020). Unless the child was born "
+    "alive, it is a miscarriage: sickness days, not maternity leave (ss.2, 33(3B))."
+)
+LATE_CONFINEMENT_NOTE = (
+    "This confinement is more than 6 weeks after the expected date. The Ordinance sets no limit, but check both "
+    "dates."
+)
 MATERNITY_SERVICE_NOTE = (
     "If this leave began with an early confinement, count the 40 weeks to the start date set under s.12AA "
     "instead (s.14(2)(a)), if not already done: 40 weeks by that date makes the leave paid."
@@ -299,6 +345,7 @@ def eval_sickness_parental_leave(
     leave_type: str,
     leave_commencement_date: str,
     confinement_or_birth_date: str | None = None,
+    expected_date_of_confinement: str | None = None,
     total_wages_12m_cents: int,
     excluded_wages_12m_cents: int = 0,
     period_calendar_days: int = 365,
@@ -321,6 +368,11 @@ def eval_sickness_parental_leave(
         commencement_date
         if confinement_or_birth_date is None
         else req_iso_date(confinement_or_birth_date, "confinement_or_birth_date")
+    )
+    expected_date = (
+        None
+        if expected_date_of_confinement is None
+        else req_iso_date(expected_date_of_confinement, "expected_date_of_confinement")
     )
 
     _check_bounded_int(total_wages_12m_cents, "total_wages_12m_cents", 0, MAX_WAGE_CENTS)
@@ -357,6 +409,8 @@ def eval_sickness_parental_leave(
         cat2_implied = accumulated_paid_sickness_days_override - category_1_sickness_days_override
         if not 0 <= cat2_implied <= 84:
             raise ValueError("The sickness day overrides must leave 0..84 category 2 days.")
+    if expected_date is not None and leave_type != "maternity":
+        raise ValueError("expected_date_of_confinement is only for maternity leave.")
 
     facts = load_fact_json(FACT_FILE)
     pay_num = int(facts["daily_pay_fraction_numerator"])
@@ -386,6 +440,8 @@ def eval_sickness_parental_leave(
     weeks_11_to_14_80k_cap_applied = False
     unpaid_leave_entitlement_days = 0
     rmlp_government_reimbursement_cents = 0
+    days_before_expected: int | None = None
+    late_confinement_days: int | None = None
 
     if leave_type == "sickness":
         s_facts = facts["sickness_allowance"]
@@ -448,6 +504,18 @@ def eval_sickness_parental_leave(
                 "Basic maternity leave starts no later than the confinement (s.12(2)(a)). "
                 "Check leave_commencement_date and confinement_or_birth_date."
             )
+        if expected_date is not None:
+            days_before_expected = (expected_date - commencement_date).days
+            if days_before_expected < MATERNITY_START_MIN_DAYS_BEFORE:
+                raise ValueError(MATERNITY_TOO_LATE_ERROR)
+            on_confinement = confinement_or_birth_date is not None and commencement_date == cutoff_ref_date
+            if days_before_expected > MATERNITY_START_MAX_DAYS_BEFORE and not on_confinement:
+                raise ValueError(MATERNITY_TOO_EARLY_ERROR)
+            # s.12(2)(b): unknown until the confinement, unless there is no statutory leave at all (s.12(1)).
+            if not has_continuous_contract:
+                late_confinement_days = 0
+            elif confinement_or_birth_date is not None:
+                late_confinement_days = max(0, (cutoff_ref_date - expected_date).days)
         gate_weeks = int(m_facts["paid_service_gate_weeks"])
         is_14_week_regime = cutoff_ref_date >= CUTOFF_MATERNITY_14WK
         m_sched = m_facts["post_2020_12_11"] if is_14_week_regime else m_facts["pre_2020_12_11"]
@@ -538,8 +606,22 @@ def eval_sickness_parental_leave(
         if confinement_or_birth_date is None and (note := _assumed_date_note(leave_type, commencement_date)):
             notes.append(note)
         if leave_type == "maternity":
-            # Only a start on the confinement itself, known or assumed, can be earlier than the s.12AA date.
-            if short_only_of_service and commencement_date == cutoff_ref_date:
+            # Leave this early can only have started on the confinement, or it would have been rejected.
+            if days_before_expected is not None and days_before_expected > (
+                MISCARRIAGE_DAYS_BEFORE_EXPECTED
+                if commencement_date >= CUTOFF_MATERNITY_14WK
+                else MISCARRIAGE_DAYS_BEFORE_EXPECTED_BEFORE_2020_12_11
+            ):
+                notes.append(BEFORE_24_WEEKS_NOTE)
+            if expected_date is not None and (cutoff_ref_date - expected_date).days > LATE_CONFINEMENT_CHECK_DAYS:
+                notes.append(LATE_CONFINEMENT_NOTE)
+            # Only a start on the confinement itself, known or assumed, can be earlier than the s.12AA date. A start on
+            # the last day that s.12AA allows cannot.
+            if (
+                short_only_of_service
+                and commencement_date == cutoff_ref_date
+                and days_before_expected != MATERNITY_START_MIN_DAYS_BEFORE
+            ):
                 notes.append(MATERNITY_SERVICE_NOTE)
         else:
             # At most 5 days in a run, so only the 40th week can be completed during it.
@@ -561,7 +643,9 @@ def eval_sickness_parental_leave(
         "ok": True,
         "rule_id": RULE_ID,
         "verification_tier": tier,
-        "lean_theorems": [] if notes else list(LEAN_THEOREMS),
+        "lean_theorems": (
+            [] if notes else [*LEAN_THEOREMS, *(EXPECTED_DATE_LEAN_THEOREMS if expected_date is not None else ())]
+        ),
         **({"verification_scope_note": " ".join(notes)} if notes else {}),
         "leave_type": leave_type,
         "leave_commencement_date": commencement_date.isoformat(),
@@ -602,12 +686,17 @@ def eval_sickness_parental_leave(
         "rmlp_government_reimbursement_cents": rmlp_government_reimbursement_cents,
         "fact_provenance": [fact_pin_for(FACT_FILE)],
     }
+    governing_date = commencement_date if leave_type == "sickness" else max(commencement_date, cutoff_ref_date)
+    if expected_date is not None:
+        res["expected_date_of_confinement"] = expected_date.isoformat()
+        res["late_confinement_extra_unpaid_days"] = late_confinement_days
+        # The confinement decides which rules apply. Until it is known, the expected date is the best guide to it.
+        if confinement_or_birth_date is None:
+            governing_date = expected_date
     return apply_schedule_coverage_guard(
         res,
         fact_file=FACT_FILE,
-        governing_date=(
-            commencement_date if leave_type == "sickness" else max(commencement_date, cutoff_ref_date)
-        ).isoformat(),
+        governing_date=governing_date.isoformat(),
         schedule_label="Cap. 57 sickness, maternity, and paternity leave caps and thresholds",
     )
 
@@ -625,6 +714,11 @@ def handle_hk_sickness_parental_leave_eval(arguments: dict[str, Any]) -> dict[st
     confinement_iso = (
         req_iso_date(arguments.get("confinement_or_birth_date"), "confinement_or_birth_date").isoformat()
         if "confinement_or_birth_date" in arguments
+        else None
+    )
+    expected_iso = (
+        req_iso_date(arguments.get("expected_date_of_confinement"), "expected_date_of_confinement").isoformat()
+        if "expected_date_of_confinement" in arguments
         else None
     )
     total_wages_12m_cents = req_int(
@@ -684,6 +778,7 @@ def handle_hk_sickness_parental_leave_eval(arguments: dict[str, Any]) -> dict[st
         leave_type=leave_type,
         leave_commencement_date=comm_iso,
         confinement_or_birth_date=confinement_iso,
+        expected_date_of_confinement=expected_iso,
         total_wages_12m_cents=total_wages_12m_cents,
         excluded_wages_12m_cents=excluded_wages_12m_cents,
         period_calendar_days=period_calendar_days,

@@ -18,6 +18,7 @@ STATUTORY_CUTOFFS = {"cap57_notice_pay_12_month_average": "2007-07-13"}
 
 MAX_CENTS = 10**15
 MAX_WEEKS = 104
+SHORT_PERIOD_DAYS = 6  # Cap. 1 s. 71(1)(d)
 MODES = ("termination_notice", "lay_off")
 TERMS = ("open_ended", "fixed_term", "fixed_term_treated_as_monthly")
 MAX_NOTICE = {"days": 366, "weeks": 104, "months": 24}
@@ -171,6 +172,16 @@ def _notice_ends(given: date, length: int, unit: str) -> tuple[date, date]:
     return end, date(year, month, last) if to_month_end else date(year, month, given.day) - timedelta(days=1)
 
 
+def _extended_end(given: date, ends: date, closed: set[str]) -> date:
+    """Last day of notice in days or weeks if Cap. 1 s. 71(1)(b) and (d) apply to it."""
+    if (ends - given).days > SHORT_PERIOD_DAYS:
+        return _move_on(ends, closed)
+    day = given
+    for _ in range((ends - given).days):  # s. 71(1)(d) leaves out every public holiday, not only one on the last day.
+        day = _move_on(day + timedelta(days=1), closed)
+    return day
+
+
 def _required_notice(
     args: dict[str, Any], facts: dict[str, Any], probation: bool, free: bool,
 ) -> tuple[int | None, str | None, str, str, list[str]]:
@@ -301,20 +312,34 @@ def _termination_notice(args: dict[str, Any], facts: dict[str, Any]) -> tuple[di
                      + (" On that second count, the notice given is long enough" + (
                          " and nothing is due." if left == stated else ".") if stated and together <= stated < ends else ""))
     if length and unit != "months":
-        extended = _move_on(ends, mcp_server.load_holidays().keys())
+        closed = mcp_server.load_holidays().keys()
+        extended, moved = _extended_end(given, ends, closed), _move_on(ends, closed)
+        short = (ends - given).days <= SHORT_PERIOD_DAYS
         if extended != ends:
             out["last_day_if_extended"] = extended.isoformat()
             if stated is None or stated < extended or left < stated:
-                notes.append(f"{ends.isoformat()} is a Sunday or another public holiday. Cap. 1 s. 71(1)(b) may extend the "
-                             f"notice to {extended.isoformat()}. No decision was found on whether it applies here, so the "
-                             "later day is safer." + (
-                                 " If it applies, the notice given is too short, and the payment for no notice may be due "
-                                 "(s. 8A(1))." if stated and ends <= stated < extended else ""))
+                doubt, safer, applies = "it applies", "later", "it applies"
+                if short:
+                    why = (f"The notice includes a Sunday or another public holiday. Cap. 1 s. 71(1)(d) leaves these days out of a "
+                           f"time limit of 6 days or less, so it may extend the notice to {extended.isoformat()}. It speaks of "
+                           "doing an act within a time, which may not describe a minimum notice.")
+                    if moved != ends:  # s. 71(1)(b) looks only at the last day, so it may apply even if (d) does not.
+                        why += (f" Even if it does not apply, s. 71(1)(b) may extend the notice to {moved.isoformat()}, because "
+                                f"{ends.isoformat()} is itself a Sunday or another public holiday.")
+                        doubt, safer = "either applies", "latest"
+                        applies = "either applies" if stated and stated < moved else "s. 71(1)(d) applies"
+                else:
+                    why = (f"{ends.isoformat()} is a Sunday or another public holiday. Cap. 1 s. 71(1)(b) may extend the notice to "
+                           f"{extended.isoformat()}.")
+                notes.append(f"{why} No decision was found on whether {doubt} here, so the {safer} day is safer." + (
+                    f" If {applies}, the notice given is too short, and the payment for no notice may be due (s. 8A(1))."
+                    if stated and ends <= stated < extended else ""))
     if length:
         out |= {
             "notice_note": ("A month includes the day notice is given (s. 6(4)). " if unit == "months" else
                             "The day notice is given is not counted (Cap. 1 s. 71(1)(a)). A gale or black rainstorm warning on "
-                            "the last day may also extend the notice (s. 71(1)(b)). ")
+                            + ("any day of the notice may also extend it (s. 71(1)(d)). " if short else
+                               "the last day may also extend the notice (s. 71(1)(b)). "))
             + "Annual leave does not count towards notice given by the employer (s. 6(2A)), but an employee who resigns may take "
               "statutory annual leave during it (Kao, Lee & Yip v Lau Wing, FACV 7/2008). Maternity leave does not count either "
               "(s. 6(2B)); that case did not deal with it.",
@@ -498,8 +523,10 @@ def handle_hk_cap57_notice_layoff_eval(arguments: dict[str, Any]) -> dict[str, A
         **({"verification_scope_note": " ".join(notes)} if notes else {}),
         **result, "fact_provenance": [fact_pin_for(file) for file in (FACT_FILE, *([HOLIDAY_FILE] if by_days else []))],
     }
-    if by_days:  # The last day is checked against the pinned public holidays.
+    if by_days:  # The last day, or every day of a short notice, is checked against the pinned public holidays.
         last_days = {result[key] for key in ("earliest_last_day_with_notice", "last_day_if_extended") if key in result}
+        if result["required_notice_unit"] == "days" and result["required_notice_length"] <= SHORT_PERIOD_DAYS:
+            last_days.add((_date(arguments, "notice_date") + timedelta(days=1)).isoformat())
         mcp_server._apply_holiday_coverage_guard(
             receipt, tuple(sorted({int(day[:4]) for day in last_days})), mcp_server.load_holiday_coverage_years(),
         )

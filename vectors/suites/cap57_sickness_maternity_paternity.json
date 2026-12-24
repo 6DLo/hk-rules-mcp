@@ -239,6 +239,68 @@
         "remaining_sickness_balance_days": 3,
         "total_statutory_pay_cents": 2640000
       }
+    },
+    {
+      "id": "cap57_leave_synth_08_late_confinement_adds_7_unpaid_days",
+      "source_type": "clean_room_synthetic",
+      "summary": "Expected 1 June 2026, leave from 4 May (4 weeks before), confinement 8 June: 14 weeks paid (HK$78,400) and 7 more days of leave without maternity leave pay (ss.12(2)(b), 14(2)).",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {
+        "leave_type": "maternity",
+        "leave_commencement_date": "2026-05-04",
+        "confinement_or_birth_date": "2026-06-08",
+        "expected_date_of_confinement": "2026-06-01",
+        "total_wages_12m_cents": 36500000
+      },
+      "expect": {
+        "rule_id": "labour.cap57.sickness_maternity_paternity_pay",
+        "verification_tier": "tier3_lean4_proved",
+        "statutory_max_days": 98,
+        "paid_days": 98,
+        "late_confinement_extra_unpaid_days": 7,
+        "total_statutory_pay_cents": 7840000,
+        "rmlp_government_reimbursement_cents": 2240000
+      }
+    },
+    {
+      "id": "cap57_leave_synth_09_confinement_before_the_s12AA_date_starts_the_leave",
+      "source_type": "clean_room_synthetic",
+      "summary": "Expected 1 June 2026, confinement 20 April, before any date s.12AA allows (4 to 18 May): leave starts on 20 April (s.12(2)(a)(ii)) and all 14 weeks are paid -> HK$78,400.",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {
+        "leave_type": "maternity",
+        "leave_commencement_date": "2026-04-20",
+        "confinement_or_birth_date": "2026-04-20",
+        "expected_date_of_confinement": "2026-06-01",
+        "total_wages_12m_cents": 36500000
+      },
+      "expect": {
+        "rule_id": "labour.cap57.sickness_maternity_paternity_pay",
+        "verification_tier": "tier3_lean4_proved",
+        "paid_days": 98,
+        "late_confinement_extra_unpaid_days": 0,
+        "total_statutory_pay_cents": 7840000
+      }
+    },
+    {
+      "id": "cap57_leave_synth_10_start_agreed_2_weeks_before_confinement_not_yet_known",
+      "source_type": "clean_room_synthetic",
+      "summary": "Expected 8 March 2027, start agreed for 22 February, the latest date s.12AA(1) allows: 98 paid days. Any extra days for a late confinement are not known yet.",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {
+        "leave_type": "maternity",
+        "leave_commencement_date": "2027-02-22",
+        "expected_date_of_confinement": "2027-03-08",
+        "total_wages_12m_cents": 36500000
+      },
+      "expect": {
+        "rule_id": "labour.cap57.sickness_maternity_paternity_pay",
+        "verification_tier": "tier3_lean4_proved",
+        "paid_days": 98,
+        "expected_date_of_confinement": "2027-03-08",
+        "late_confinement_extra_unpaid_days": null,
+        "total_statutory_pay_cents": 7840000
+      }
     }
   ]
 }
