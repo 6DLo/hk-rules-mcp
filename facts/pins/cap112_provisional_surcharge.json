@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap112_provisional_surcharge.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap112",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-24",
+  "sha256": "0be364ecf086efa6f057d9190746866cfd44ddd3a226c0773158e6651f1b9e8e",
+  "bytes": 2230
+}

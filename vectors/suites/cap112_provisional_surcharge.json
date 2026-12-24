@@ -1,0 +1,389 @@
+{
+  "vectors": [
+    {
+      "id": "cap112_provisional_synth_01_two_instalments",
+      "source_type": "clean_room_synthetic",
+      "summary": "Notice of 5 August 2026, instalments due 4 January and 1 April 2027. The last days to apply are 7 December 2026 and 4 March 2027. An application on 8 December is in time for the second only.",
+      "tool": "hk_provisional_tax_holdover_eval",
+      "input": {
+        "mode": "holdover",
+        "tax_type": "salaries",
+        "ground": "reduced_income",
+        "notice_date": "2026-08-05",
+        "due_date": "2027-01-04",
+        "second_due_date": "2027-04-01",
+        "application_date": "2026-12-08",
+        "current_year_cents": 33000000,
+        "prior_year_cents": 38600000
+      },
+      "expect": {
+        "ground_met": true,
+        "instalments": [
+          {
+            "instalment": 1,
+            "due_date": "2027-01-04",
+            "limit_from_due_date": "2026-12-07",
+            "last_day_to_apply": "2026-12-07",
+            "in_time": false
+          },
+          {
+            "instalment": 2,
+            "due_date": "2027-04-01",
+            "limit_from_due_date": "2027-03-04",
+            "last_day_to_apply": "2027-03-04",
+            "in_time": true
+          }
+        ],
+        "time_may_be_extended": false,
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "cap112_provisional_synth_02_both_limits_agree",
+      "source_type": "clean_room_synthetic",
+      "summary": "Notice of 4 January 2027 with tax due on 15 February 2027: both limits end on 18 January 2027.",
+      "tool": "hk_provisional_tax_holdover_eval",
+      "input": {
+        "mode": "holdover",
+        "tax_type": "salaries",
+        "ground": "reduced_income",
+        "notice_date": "2027-01-04",
+        "due_date": "2027-02-15",
+        "application_date": "2027-01-18",
+        "current_year_cents": 1,
+        "prior_year_cents": 100
+      },
+      "expect": {
+        "limit_from_notice_date": "2027-01-18",
+        "instalments": [
+          {
+            "instalment": 1,
+            "due_date": "2027-02-15",
+            "limit_from_due_date": "2027-01-18",
+            "last_day_to_apply": "2027-01-18",
+            "in_time": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap112_provisional_synth_03_notice_close_to_due_date",
+      "source_type": "clean_room_synthetic",
+      "summary": "Notice of 11 December 2026 with tax due on 4 January 2027. The 28-day limit, 7 December, has passed before the notice is given, and the 14th day is Christmas Day, so the last day is 28 December.",
+      "tool": "hk_provisional_tax_holdover_eval",
+      "input": {
+        "mode": "holdover",
+        "tax_type": "salaries",
+        "ground": "reduced_income",
+        "notice_date": "2026-12-11",
+        "due_date": "2027-01-04",
+        "application_date": "2026-12-28",
+        "current_year_cents": 1,
+        "prior_year_cents": 100
+      },
+      "expect": {
+        "limit_from_notice_date": "2026-12-28",
+        "instalments": [
+          {
+            "instalment": 1,
+            "due_date": "2027-01-04",
+            "limit_from_due_date": "2026-12-07",
+            "last_day_to_apply": "2026-12-28",
+            "in_time": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap112_provisional_synth_04_drop_below_ten_percent",
+      "source_type": "clean_room_synthetic",
+      "summary": "Net chargeable income falls from HK$518,000 to HK$475,000. That is above 90% (HK$466,200), so the ground is not met.",
+      "tool": "hk_provisional_tax_holdover_eval",
+      "input": {
+        "mode": "holdover",
+        "tax_type": "salaries",
+        "ground": "reduced_income",
+        "notice_date": "2026-08-05",
+        "due_date": "2027-01-04",
+        "current_year_cents": 47500000,
+        "prior_year_cents": 51800000
+      },
+      "expect": {
+        "ground_met": false,
+        "comparisons": [
+          {
+            "compared_with": "preceding_year",
+            "base_cents": 51800000,
+            "must_be_below_cents": 46620000,
+            "is_below": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap112_provisional_synth_05_property_exactly_90_percent",
+      "source_type": "clean_room_synthetic",
+      "summary": "Assessable value falls from HK$300,000 to HK$270,000. Exactly 90% is not less than 90%.",
+      "tool": "hk_provisional_tax_holdover_eval",
+      "input": {
+        "mode": "holdover",
+        "tax_type": "property",
+        "ground": "reduced_income",
+        "notice_date": "2026-08-05",
+        "due_date": "2027-01-04",
+        "current_year_cents": 27000000,
+        "prior_year_cents": 30000000
+      },
+      "expect": {
+        "ground_met": false,
+        "section": "63O(1) and (2)(a)"
+      }
+    },
+    {
+      "id": "cap112_provisional_synth_06_property_one_cent_below",
+      "source_type": "clean_room_synthetic",
+      "summary": "One cent less than 90% is enough.",
+      "tool": "hk_provisional_tax_holdover_eval",
+      "input": {
+        "mode": "holdover",
+        "tax_type": "property",
+        "ground": "reduced_income",
+        "notice_date": "2026-08-05",
+        "due_date": "2027-01-04",
+        "current_year_cents": 26999999,
+        "prior_year_cents": 30000000
+      },
+      "expect": {
+        "ground_met": true
+      }
+    },
+    {
+      "id": "cap112_provisional_synth_07_business_ceases",
+      "source_type": "clean_room_synthetic",
+      "summary": "A business closing during the year needs lower profits, but not 10% lower.",
+      "tool": "hk_provisional_tax_holdover_eval",
+      "input": {
+        "mode": "holdover",
+        "tax_type": "profits",
+        "ground": "ceased",
+        "notice_date": "2026-08-05",
+        "due_date": "2027-01-04",
+        "current_year_cents": 99000000,
+        "prior_year_cents": 100000000
+      },
+      "expect": {
+        "ground_met": true,
+        "section": "63J(1) and (2)(c)"
+      }
+    },
+    {
+      "id": "cap112_provisional_synth_08_rent_deduction_late",
+      "source_type": "clean_room_synthetic",
+      "summary": "Only for a higher deduction may the Commissioner extend the time to apply.",
+      "tool": "hk_provisional_tax_holdover_eval",
+      "input": {
+        "mode": "holdover",
+        "tax_type": "salaries",
+        "ground": "higher_deductions",
+        "notice_date": "2026-08-05",
+        "due_date": "2027-01-04",
+        "application_date": "2026-12-09"
+      },
+      "expect": {
+        "ground_met": null,
+        "time_may_be_extended": true,
+        "instalments": [
+          {
+            "instalment": 1,
+            "due_date": "2027-01-04",
+            "limit_from_due_date": "2026-12-07",
+            "last_day_to_apply": "2026-12-07",
+            "in_time": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap112_provisional_synth_09_ten_percent_on_tax_and_surcharge",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$100,000 unpaid for over 6 months: 5% is HK$5,000, then 10% of HK$105,000 is HK$10,500, not HK$10,000.",
+      "tool": "hk_provisional_tax_holdover_eval",
+      "input": {
+        "mode": "surcharge",
+        "due_date": "2026-01-05",
+        "amount_due_cents": 10000000,
+        "as_of_date": "2026-07-06"
+      },
+      "expect": {
+        "status": "in_default_over_6_months",
+        "first_surcharge_max_cents": 500000,
+        "unpaid_after_6_months_cents": 10500000,
+        "further_surcharge_max_cents": 1050000,
+        "balance_cents": 11550000,
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "cap112_provisional_synth_10_last_day_of_six_months",
+      "source_type": "clean_room_synthetic",
+      "summary": "On the last day of the 6 months only the 5% can have been added.",
+      "tool": "hk_provisional_tax_holdover_eval",
+      "input": {
+        "mode": "surcharge",
+        "due_date": "2026-01-05",
+        "amount_due_cents": 10000000,
+        "as_of_date": "2026-07-05"
+      },
+      "expect": {
+        "status": "in_default",
+        "six_months_end": "2026-07-05",
+        "further_surcharge_max_cents": 0,
+        "balance_cents": 10500000,
+        "further_surcharge_if_still_unpaid_cents": 1050000
+      }
+    },
+    {
+      "id": "cap112_provisional_synth_11_first_instalment_missed",
+      "source_type": "clean_room_synthetic",
+      "summary": "First instalment of HK$75,000 missed: the second, HK$25,000, falls due at once, so 5% is charged on HK$100,000.",
+      "tool": "hk_provisional_tax_holdover_eval",
+      "input": {
+        "mode": "surcharge",
+        "due_date": "2026-01-05",
+        "amount_due_cents": 7500000,
+        "second_due_date": "2026-04-08",
+        "second_amount_cents": 2500000,
+        "as_of_date": "2026-01-06"
+      },
+      "expect": {
+        "status": "in_default",
+        "tax_in_default_cents": 10000000,
+        "first_surcharge_max_cents": 500000,
+        "in_default_from_due_date": "2026-01-05"
+      }
+    },
+    {
+      "id": "cap112_provisional_synth_12_second_instalment_missed",
+      "source_type": "clean_room_synthetic",
+      "summary": "First instalment paid on time and the second missed: 5% on the second only.",
+      "tool": "hk_provisional_tax_holdover_eval",
+      "input": {
+        "mode": "surcharge",
+        "due_date": "2026-01-05",
+        "amount_due_cents": 7500000,
+        "second_due_date": "2026-04-08",
+        "second_amount_cents": 2500000,
+        "as_of_date": "2026-04-09",
+        "payments": [
+          {
+            "date": "2026-01-05",
+            "amount_cents": 7500000
+          }
+        ]
+      },
+      "expect": {
+        "tax_in_default_cents": 2500000,
+        "first_surcharge_max_cents": 125000,
+        "in_default_from_due_date": "2026-04-08",
+        "six_months_end": "2026-10-08",
+        "balance_cents": 2625000
+      }
+    },
+    {
+      "id": "cap112_provisional_synth_13_tax_paid_late_surcharge_unpaid",
+      "source_type": "clean_room_synthetic",
+      "summary": "Tax paid a week late without the 5%: after 6 months 10% is charged on the unpaid HK$5,000 alone.",
+      "tool": "hk_provisional_tax_holdover_eval",
+      "input": {
+        "mode": "surcharge",
+        "due_date": "2026-01-05",
+        "amount_due_cents": 10000000,
+        "as_of_date": "2026-07-06",
+        "payments": [
+          {
+            "date": "2026-01-12",
+            "amount_cents": 10000000
+          }
+        ]
+      },
+      "expect": {
+        "unpaid_after_6_months_cents": 500000,
+        "further_surcharge_max_cents": 50000,
+        "balance_cents": 550000
+      }
+    },
+    {
+      "id": "cap112_provisional_synth_14_due_date_on_sunday",
+      "source_type": "clean_room_synthetic",
+      "summary": "A due date on Sunday 4 January 2026, paid on Monday, is late: the fixed date in the notice does not move.",
+      "tool": "hk_provisional_tax_holdover_eval",
+      "input": {
+        "mode": "surcharge",
+        "due_date": "2026-01-04",
+        "amount_due_cents": 10000000,
+        "as_of_date": "2026-01-05",
+        "payments": [
+          {
+            "date": "2026-01-05",
+            "amount_cents": 10000000
+          }
+        ]
+      },
+      "expect": {
+        "status": "in_default",
+        "tax_in_default_cents": 10000000,
+        "first_surcharge_max_cents": 500000,
+        "balance_cents": 500000
+      }
+    },
+    {
+      "id": "cap112_provisional_synth_15_understated_income",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$50,000 of tax undercharged by an incorrect return: additional tax of up to 3 times, HK$150,000, on top of the tax.",
+      "tool": "hk_provisional_tax_holdover_eval",
+      "input": {
+        "mode": "additional_tax",
+        "breach": "incorrect_return_or_information",
+        "undercharged_tax_cents": 5000000
+      },
+      "expect": {
+        "max_multiple": 3,
+        "additional_tax_max_cents": 15000000,
+        "tax_and_additional_tax_max_cents": 20000000,
+        "section": "82A(1)(a)-(c)"
+      }
+    },
+    {
+      "id": "cap112_provisional_synth_16_transfer_pricing",
+      "source_type": "clean_room_synthetic",
+      "summary": "For a transfer pricing adjustment the ceiling is the tax on the adjustment, not 3 times.",
+      "tool": "hk_provisional_tax_holdover_eval",
+      "input": {
+        "mode": "additional_tax",
+        "breach": "transfer_pricing_adjustment",
+        "undercharged_tax_cents": 5000000
+      },
+      "expect": {
+        "max_multiple": 1,
+        "additional_tax_max_cents": 5000000
+      }
+    },
+    {
+      "id": "cap112_provisional_synth_17_already_prosecuted",
+      "source_type": "clean_room_synthetic",
+      "summary": "No additional tax once a prosecution has been started on the same facts.",
+      "tool": "hk_provisional_tax_holdover_eval",
+      "input": {
+        "mode": "additional_tax",
+        "breach": "return_not_filed_in_time",
+        "undercharged_tax_cents": 5000000,
+        "prosecuted": true
+      },
+      "expect": {
+        "liable": false,
+        "not_liable_because": "prosecuted",
+        "additional_tax_max_cents": 0
+      }
+    }
+  ]
+}

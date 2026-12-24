@@ -1112,7 +1112,6 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
 
     for wave8_open_title, expected_w8_num in (
         ('Cap. 112 FSIE Regime (2024 Expanded Disposal Gains) & Participation Exemption (5% / 12m / 15% Subject-to-Tax)', 275),
-        ('Cap. 112 Provisional Tax Holdover (90% Test, 28d/14d Cutoffs), s. 71(5)/(5A) 5%/10% Surcharges & s. 82A 3x Ceiling', 276),
         ('Cap. 622 Inward Company Re-domiciliation (23 May 2025: 12m Solvency, 75% Vote, 120d Exit) & s. 750 Deregistration Gates', 279),
         ('Cap. 347 Statutory Limitation Clocks (2y/3y/6y/12y) & Cap. 336 District Court (HK$3M / HK$320k RV) vs. CFI Civil Forum Router', 280),
         ('Cap. 128 Land Registration 1-Month Priority Relation-Back (s. 5) & Cap. 128B 2025–2027 Phased Fee Schedule (HK$750k Cliff)', 282),
@@ -1131,6 +1130,15 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
     assert "MCP · hk_first_hand_sales_eval" in first_hand_card
     assert "Prove in Lean 4 ↗" in first_hand_card or "Lean 4 #" in first_hand_card
     assert "Open · #281" not in rendered_html
+
+    provisional_card = _extract_card_by_title(
+        rendered_html,
+        "Cap. 112 Provisional Tax Holdover (90% Test, 28d/14d Cutoffs), s. 71(5)/(5A) 5%/10% Surcharges & s. 82A 3x Ceiling",
+    )
+    assert "Live · Tier 2" in provisional_card
+    assert "MCP · hk_provisional_tax_holdover_eval" in provisional_card
+    assert "Prove in Lean 4 ↗" in provisional_card or "Lean 4 #" in provisional_card
+    assert "Open · #276" not in rendered_html
 
     hotel_departure_card = _extract_card_by_title(
         rendered_html,
