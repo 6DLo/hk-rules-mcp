@@ -186,8 +186,9 @@ def test_24_hours_matter_only_to_identity_card_holders_and_only_for_liquor() -> 
     for hours, duty in ((0, 23_000), (23, 23_000), (24, 0), (25, 0)):
         r = receipt(**{**RESIDENT, "hours_outside_hong_kong": hours}, **goods)
         assert r["liquor_refused_under_24_hours"] is (hours < 24)
+        assert any("covers liquor only" in n for n in r["notes"]) is (hours < 24)
         assert (r["liquor_duty_lowest_cents"], r["liquor_duty_highest_cents"]) == (duty, duty)
-        assert r["tobacco_duty_cents"] == 0 and r["tobacco_exempt_kind"] == "cigarettes"
+        assert r["tobacco_duty_highest_cents"] == 0 and r["tobacco_allowance"] is True and r["tobacco_exempt_kind"] == "cigarettes"
     assert receipt(**VISITOR, hours_outside_hong_kong=1, **goods)["duty_highest_cents"] == 0
 
 
@@ -200,6 +201,8 @@ def test_people_without_any_allowance() -> None:
         assert r["no_allowance_reasons"] == [reason] and r["tobacco_exempt_kind"] is None
         assert r["liquor_allowance_ml"] == 0 and r["tobacco_allowance"] is False
         assert r["duty_lowest_cents"] == r["duty_highest_cents"] == full
+        assert any("Goods for trade" in n for n in r["notes"]) is (reason == "not_for_own_use")
+        assert not any("Assumes" in n for n in r["notes"])
     assert receipt(**VISITOR, **goods)["duty_highest_cents"] == 0
 
 
@@ -208,25 +211,45 @@ def test_cigar_allowance() -> None:
     assert receipt(**VISITOR, cigars_mg=40_000, heaviest_cigar_mg=40_000)["must_declare"] is False
     assert receipt(**VISITOR, cigars_mg=25_000)["must_declare"] is False
     r = receipt(**VISITOR, cigars_mg=50_000, heaviest_cigar_mg=40_000)
-    assert r["tobacco_excess"] == {"cigars_mg": 10_000} and r["tobacco_duty_cents"] == 4_258
+    assert r["tobacco_excess"] == {"cigars_mg": 10_000} and r["tobacco_duty_lowest_cents"] == 4_258
     r = receipt(TIER1, **VISITOR, cigars_mg=60_000, heaviest_cigar_mg=20_000)
     assert r["tobacco_excess"] == {"cigars_mg": 35_000} and any("Chinese text" in n for n in r["notes"])
+    # Three 20 g cigars: 35 g are dutiable in the English text and two whole cigars in the Chinese text.
+    assert (r["tobacco_duty_lowest_cents"], r["tobacco_duty_highest_cents"]) == (14_903, 17_032)
+    assert (r["duty_lowest_cents"], r["duty_highest_cents"]) == (14_903, 17_032)
+    assert r["undeclared_penalty_highest_cents"] == 5 * 17_032 + 500_000
     # A whole 25 g cigar is exempt in both texts.
     assert receipt(**VISITOR, cigars_mg=60_000, heaviest_cigar_mg=25_000)["tobacco_excess"] == {"cigars_mg": 35_000}
     with pytest.raises(ValueError, match="heaviest_cigar_mg is required"):
         receipt(**VISITOR, cigars_mg=25_001)
 
 
+def best_whole_cigars(weights: list[int]) -> int:
+    """Most weight exempt on the Chinese text: one cigar, or several that together weigh 25 g or less."""
+    groups = (sum(c) for n in range(2, len(weights) + 1) for c in itertools.combinations(weights, n))
+    return max([max(weights), *(g for g in groups if g <= 25_000)])
+
+
+@pytest.mark.parametrize("weights", [
+    [15_000, 15_000], [5_000] * 6, [12_500, 12_500, 1], [24_000, 2_000], [24_999, 2], [9_000, 9_000, 9_000], [40_000, 3_000],
+    [13_000, 12_000, 11_000, 10_000], [1_000] * 8 + [18_000],
+])
+def test_highest_cigar_duty_covers_the_chinese_text(weights) -> None:
+    r = execute_tool(TOOL, {**VISITOR, "cigars_mg": sum(weights), "heaviest_cigar_mg": max(weights)})
+    due = half_up(Fraction((sum(weights) - best_whole_cigars(weights)) * 425_800, 10**6))
+    assert r["tobacco_duty_lowest_cents"] <= due <= r["tobacco_duty_highest_cents"]
+
+
 def test_only_one_kind_of_tobacco_is_exempt() -> None:
     # 19 cigarettes save HK$62.81, 25 g of rolling tobacco HK$100.13, 25 g of cigars HK$106.45.
     r = receipt(**VISITOR, cigarettes=19, other_tobacco_mg=25_000)
     assert r["tobacco_exempt_kind"] == "other_manufactured_tobacco"
-    assert r["tobacco_excess"] == {"cigarettes": 19} and r["tobacco_duty_cents"] == 6_281
+    assert r["tobacco_excess"] == {"cigarettes": 19} and r["tobacco_duty_lowest_cents"] == 6_281
     assert any("Only one kind of tobacco" in n for n in r["notes"])
     r = receipt(**VISITOR, cigarettes=19, other_tobacco_mg=25_000, cigars_mg=25_000)
-    assert r["tobacco_exempt_kind"] == "cigars" and r["tobacco_duty_cents"] == 6_281 + 10_013
+    assert r["tobacco_exempt_kind"] == "cigars" and r["tobacco_duty_lowest_cents"] == 6_281 + 10_013
     r = receipt(**VISITOR, cigarettes=19, chinese_prepared_tobacco_mg=25_000)
-    assert r["tobacco_exempt_kind"] == "cigarettes" and r["tobacco_duty_cents"] == 2_028
+    assert r["tobacco_exempt_kind"] == "cigarettes" and r["tobacco_duty_lowest_cents"] == 2_028
     # The 25 g is shared, dearer tobacco first.
     r = receipt(**VISITOR, other_tobacco_mg=20_000, chinese_prepared_tobacco_mg=20_000)
     assert r["tobacco_excess"] == {"chinese_prepared_tobacco_mg": 15_000}
@@ -270,7 +293,52 @@ def test_undeclared_goods() -> None:
         r = receipt(**{**VISITOR, "duty_date": day}, cigarettes=219)
         assert r["undeclared_penalty_lowest_cents"] == 5 * 66_120 + fixed
     r = receipt(**VISITOR, cigarettes=19)
-    assert r["undeclared_penalty_highest_cents"] == 0 and r["notes"] == []
+    assert r["undeclared_penalty_lowest_cents"] == r["undeclared_penalty_highest_cents"] == 0
+    assert not any("Red Channel" in n for n in r["notes"])
+
+
+def test_no_penalty_is_shown_over_the_10_000_dollar_limit() -> None:
+    # HK$3.306 a stick: 3,024 sticks over the limit carry HK$9,997.34 and 3,025 carry HK$10,000.65.
+    for count, duty, penalty in ((3_043, 999_734, 5 * 999_734 + 500_000), (3_044, 1_000_065, None)):
+        r = receipt(**VISITOR, cigarettes=count)
+        assert r["duty_lowest_cents"] == duty
+        assert r["undeclared_penalty_lowest_cents"] == r["undeclared_penalty_highest_cents"] == penalty
+        assert any("accept the penalty shown" in n for n in r["notes"]) is (penalty is not None)
+        assert any("No penalty is shown" in n for n in r["notes"]) is (penalty is None)
+    # The litre may come from either bottle: HK$140 or HK$20,180 of duty.
+    r = receipt(TIER1, **VISITOR, liquor_items=[bottle(700, 20_000_000), bottle(1_000, 20_000)])
+    assert (r["duty_lowest_cents"], r["duty_highest_cents"]) == (14_000, 2_018_000)
+    assert (r["undeclared_penalty_lowest_cents"], r["undeclared_penalty_highest_cents"]) == (570_000, None)
+
+
+def test_duty_value_may_mean_the_value_of_the_liquor() -> None:
+    driver = dict(VISITOR, cross_boundary_driver=True)
+    for value, unclear in ((1_000_000, False), (1_000_001, True)):
+        r = receipt(TIER1 if unclear else TIER2, **driver, liquor_items=[bottle(1_000, value)])
+        assert any("does not define duty value" in n for n in r["notes"]) is unclear
+        assert r["undeclared_penalty_lowest_cents"] == 5 * 118_000 + 500_000
+    # A costly bottle inside the allowance is not dutiable, so it does not matter.
+    r = receipt(**VISITOR, liquor_items=[bottle(1_000, 5_000_000)], cigarettes=20)
+    assert not any("duty value" in n for n in r["notes"])
+
+
+def test_penalty_range_and_unknown_value() -> None:
+    r = receipt(TIER1, **VISITOR, liquor_items=[bottle(700, 30_000), bottle(700, 100_000)])
+    assert (r["undeclared_penalty_lowest_cents"], r["undeclared_penalty_highest_cents"]) == (560_000, 580_000)
+    assert any("part-exempt bottle in full" in n for n in r["notes"])
+    assert any("do not add the duty to the penalty" in n for n in r["notes"])
+    r = receipt(TIER1, **dict(VISITOR, age_years=17), liquor_items=[{"volume_ml": 700, "strength_bps": 4_000}])
+    assert r["duty_lowest_cents"] == r["duty_highest_cents"] == 11_200
+
+
+def test_receipt_states_what_it_assumed() -> None:
+    def assumed(**more) -> list[str]:
+        return [n for n in receipt(**VISITOR, cigarettes=19, **more)["notes"] if n.startswith("Assumes")]
+
+    assert "did not drive" in assumed()[0] and "own use" in assumed()[0]
+    assert "own use" not in assumed(not_for_own_use=False)[0]
+    assert "drive" not in assumed(cross_boundary_driver=False)[0]
+    assert assumed(cross_boundary_driver=False, not_for_own_use=False) == []
 
 
 def test_dates_covered() -> None:

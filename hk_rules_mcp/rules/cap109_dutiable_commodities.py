@@ -40,7 +40,8 @@ _COMMON = {
     "duty_date": {
         "type": "string", "format": "date",
         "description": "Day the duty is payable, from 2014-02-27: the day the goods leave the ship, aircraft, train or "
-                       "vehicle that brought them, or leave the warehouse. For a passenger, the day of arrival.",
+                       "vehicle that brought them, or leave the warehouse. For goods made in Hong Kong, the day they leave the "
+                       "place where they were made or the warehouse. For a passenger, the day of arrival.",
     },
     "before_11am": {
         "type": "boolean",
@@ -58,8 +59,9 @@ _LIQUOR = {
             "properties": {
                 "volume_ml": {
                     "type": "integer", "minimum": 1, "maximum": MAX_ML,
-                    "description": "Liquor in one bottle, in millilitres. If bottles are packaged as a single item, "
-                                   "count the pack as one bottle and give its total volume.",
+                    "description": "Liquor in one bottle, in millilitres. If bottles above 30% are packaged together as "
+                                   "a single item, count them as one bottle and give their total volume, without any "
+                                   "wine or weaker drink in the pack.",
                 },
                 "strength_bps": {
                     "type": "integer", "minimum": 0, "maximum": 10_000,
@@ -68,8 +70,11 @@ _LIQUOR = {
                 "value_cents": {
                     "type": "integer", "minimum": 0, "maximum": MAX_CENTS,
                     "description": "Value of one bottle or pack in HK cents (s. 26A): the open-market price when the goods "
-                                   "left the seller for export, before Hong Kong duty and without transport and "
-                                   "insurance to Hong Kong. Omit only if the value cannot be determined.",
+                                   "left the seller for export (or the place where they were made in Hong Kong), before "
+                                   "Hong Kong duty and without transport and insurance to Hong Kong. Convert foreign "
+                                   "currency at the Hong Kong Association of Banks' opening selling rate for the 15th "
+                                   "of the month before import, or the last working day before it if none was "
+                                   "published. Omit only if the value cannot be determined.",
                 },
                 "quantity": {
                     "type": "integer", "minimum": 1, "maximum": MAX_QUANTITY,
@@ -97,14 +102,16 @@ _TOBACCO = {
     "other_tobacco_mg": {
         "type": "integer", "minimum": 0, "maximum": MAX_MG,
         "description": "Weight in mg of other manufactured tobacco, such as rolling or pipe tobacco. Leave out tobacco for "
-                       "making cigarettes in a factory, smokeless tobacco, heated tobacco and e-cigarettes.",
+                       "making cigarettes in a factory. Not covered: smokeless tobacco, e-cigarettes and heated tobacco. "
+                       "Importing e-cigarettes or heated tobacco has been an offence since 2022-04-30, even for own use "
+                       "(Cap. 60 s. 13B). Before that day heated tobacco was dutiable.",
     },
 }
 _OIL = {
     "oil_type": {
         "type": "string", "enum": list(OILS),
-        "description": "Marked (coloured) diesel is exempt, so leave it out. The two cleaner diesels must meet the "
-                       "definitions in Sch. 1 Part III paras. 5 and 6.",
+        "description": "Marked (coloured) diesel is exempt and kerosene has no duty rate, so leave them out. The two "
+                       "cleaner diesels must meet the definitions in Sch. 1 Part III paras. 5 and 6.",
     },
 }
 _VOLUME = {
@@ -132,7 +139,8 @@ _PASSENGER = {
     "not_for_own_use": {
         "type": "boolean",
         "description": "The goods are for sale, business or another person, or did not come in the passenger's own "
-                       "baggage. Goods bought at a duty-free shop on arrival count as own baggage.",
+                       "baggage. Goods bought at a duty-free shop on arrival count as own baggage. Applies to all the goods "
+                       "entered, so work out own-use goods in a separate call.",
     },
     "heaviest_cigar_mg": {
         "type": "integer", "minimum": 1, "maximum": MAX_MG,
@@ -189,15 +197,15 @@ def _row(rows: list[dict[str, Any]], day: str, args: dict[str, Any] | None = Non
     return [r for r in rows if r["from"] <= day][-1]
 
 
-def _liquor_items(args: dict[str, Any], facts: dict[str, Any], day: str, notes: list[str]) -> tuple[list[dict], bool]:
-    """Sch. 1 Part I. Returns one row for each entry and whether the HK$160 a litre rate was used."""
+def _liquor_items(args: dict[str, Any], facts: dict[str, Any], day: str, notes: list[str]) -> tuple[list[dict], bool, int]:
+    """Sch. 1 Part I. Returns one row for each entry, whether the HK$160 a litre rate was used, and the known value."""
     raw = args["liquor_items"]
     if not isinstance(raw, list) or not 1 <= len(raw) <= MAX_ITEMS:
         raise ValueError(f"liquor_items must list 1 to {MAX_ITEMS} entries.")
     allowed = _LIQUOR["liquor_items"]["items"]["properties"].keys()
     law = facts["liquor"]
     rate = _row(law["rates"], day, args)
-    rows, unknown_ml = [], 0
+    rows, unknown_ml, total_value = [], 0, 0
     for item in raw:
         if not isinstance(item, dict) or item.keys() - allowed or any(v is None for v in item.values()):
             raise ValueError(f"Each liquor_items entry may only have {', '.join(allowed)}, without nulls.")
@@ -221,12 +229,14 @@ def _liquor_items(args: dict[str, Any], facts: dict[str, Any], day: str, notes: 
             basis = "two_tier_by_value_per_litre" if large else "two_tier_by_bottle"
         rows.append({"basis": basis, "volume_ml": volume, "quantity": quantity, "duty_each_cents": duty,
                      "duty_cents": duty * quantity})
+        if value is not None and strength > law["dutiable_above_strength_bps"]:
+            total_value += value * quantity
     if unknown_ml >= law["unknown_value_below_ml"]:
         raise ValueError("value_cents may be omitted only for less than 12 litres in total (Sch. 1 Part I para. 2).")
     if unknown_ml:
         notes.append("Without a value, Customs may charge HK$160 a litre (Sch. 1 Part I para. 2). It may also fix a "
                      "value instead (s. 26A(5)).")
-    return rows, unknown_ml > 0
+    return rows, unknown_ml > 0, total_value
 
 
 def _tobacco_amounts(args: dict[str, Any]) -> dict[str, int]:
@@ -261,7 +271,7 @@ ROUNDING = "Nearest cent, half a cent up. Neither Cap. 109 nor Customs publishes
 
 
 def _liquor(args: dict[str, Any], facts: dict[str, Any], day: str, notes: list[str]) -> dict[str, Any]:
-    rows, unknown = _liquor_items(args, facts, day, notes)
+    rows, unknown, _ = _liquor_items(args, facts, day, notes)
     receipt = {"rule_id": "cap109.liquor_duty", "items": rows, "duty_cents": sum(r["duty_cents"] for r in rows)}
     if unknown:
         receipt["verification_tier"] = "tier1_official_vectors"
@@ -325,19 +335,26 @@ def _liquor_after_allowance(rows: list[dict], allowance_ml: int, dearest_first: 
 
 
 def _tobacco_allowance(
-    args: dict[str, Any], law: dict[str, Any], amounts: dict[str, int], units: dict[str, int],
+    args: dict[str, Any], law: dict[str, Any], amounts: dict[str, int], units: dict[str, int], whole_cigars: bool,
 ) -> tuple[str | None, dict[str, int]]:
-    """Cap. 109G s. 2(2): one of three quantities. Picks the one that saves the most duty."""
+    """Cap. 109G s. 2(2): one of three quantities. Picks the one that saves the most duty.
+
+    whole_cigars follows the Chinese text: one cigar, or several that together weigh no more than 25 g. Without each
+    weight, several can always be found that weigh more than 25 g less the heaviest, so the duty is an upper limit.
+    """
     cigars = amounts["cigars_mg"]
     if cigars > law["cigars_mg"] and "heaviest_cigar_mg" not in args:
         raise ValueError("heaviest_cigar_mg is required if cigars_mg is over 25000.")
     heaviest = req_int(args, "heaviest_cigar_mg", default=0, max_val=MAX_MG)
     if heaviest > cigars:
         raise ValueError("heaviest_cigar_mg cannot be more than cigars_mg.")
+    exempt_cigars = min(cigars, law["cigars_mg"])
+    if whole_cigars and cigars > law["cigars_mg"]:
+        exempt_cigars = law["cigars_mg"] - heaviest
     other = min(amounts["other_tobacco_mg"], law["other_tobacco_mg"])
     options = {
         "cigarettes": {"cigarettes": min(amounts["cigarettes"], law["cigarettes"])},
-        "cigars": {"cigars_mg": max(heaviest, min(cigars, law["cigars_mg"]))},
+        "cigars": {"cigars_mg": max(heaviest, exempt_cigars)},
         "other_manufactured_tobacco": {
             "other_tobacco_mg": other,
             "chinese_prepared_tobacco_mg": min(amounts["chinese_prepared_tobacco_mg"], law["other_tobacco_mg"] - other),
@@ -375,9 +392,9 @@ def _passenger(args: dict[str, Any], facts: dict[str, Any], day: str, notes: lis
         "tobacco_allowance": not refused,
     }
 
-    low = high = excess_ml = 0
+    low = high = excess_ml = liquor_value = 0
     if "liquor_items" in args:
-        rows, unknown = _liquor_items(args, facts, day, notes)
+        rows, unknown, liquor_value = _liquor_items(args, facts, day, notes)
         rows = [r for r in rows if r["basis"] != "zero_rated"]
         excess_ml = max(0, sum(r["volume_ml"] * r["quantity"] for r in rows) - allowed_ml)
         if excess_ml:
@@ -385,52 +402,81 @@ def _passenger(args: dict[str, Any], facts: dict[str, Any], day: str, notes: lis
             high = _liquor_after_allowance(rows, allowed_ml, False)
         if excess_ml and allowed_ml:
             notes.append("The first litre is exempt, but no published rule says which bottle it comes from or how a "
-                         "part-exempt bottle is charged. The range assumes duty in proportion to volume.")
+                         "part-exempt bottle is charged. The range assumes duty in proportion to volume. The duty would be "
+                         "higher if Customs charges a part-exempt bottle in full or the rest of it as a bottle of its own.")
         if excess_ml and (allowed_ml or unknown):
             receipt["verification_tier"] = "tier1_official_vectors"
     if too_short:
         notes.append("The 24-hour rule for identity card holders covers liquor only. It does not affect the tobacco "
                      "allowance (Cap. 109G ss. 1(2) and 2(2)).")
 
-    tobacco_duty, category, exempt = 0, None, {}
+    tobacco_low = tobacco_high = 0
+    category, exempt, exempt_whole = None, {}, {}
     if any(amounts.values()):
         units = _tobacco_units(_row(facts["tobacco"]["rates"], day, args), _sticks_charged(args, facts))
-        best = _tobacco_allowance(args, law, amounts, units)
+        best, whole = (_tobacco_allowance(args, law, amounts, units, w) for w in (False, True))
         if not refused:
-            category, exempt = best
+            (category, exempt), (_, exempt_whole) = best, whole
         excess = {key: amounts[key] - exempt.get(key, 0) for key in _GOODS}
-        tobacco_duty = sum(_tobacco_duty(excess, units).values())
+        tobacco_low = sum(_tobacco_duty(excess, units).values())
+        tobacco_high = sum(_tobacco_duty({k: amounts[k] - exempt_whole.get(k, 0) for k in _GOODS}, units).values())
         receipt["tobacco_excess"] = {key: q for key, q in excess.items() if q}
         kinds = (amounts["cigarettes"] > 0, amounts["cigars_mg"] > 0,
                  amounts["chinese_prepared_tobacco_mg"] + amounts["other_tobacco_mg"] > 0)
         if category and sum(kinds) > 1:
             notes.append("Only one kind of tobacco is exempt: 19 cigarettes, or cigars, or 25 g of other tobacco. The "
                          "one that saves the most duty is used.")
-        if category == "cigars" and excess["cigars_mg"] and args["heaviest_cigar_mg"] < law["cigars_mg"]:
+        if tobacco_high != tobacco_low:
             receipt["verification_tier"] = "tier1_official_vectors"
-            notes.append("25 g of the cigars is treated as exempt, as in the English text. The Chinese text exempts one "
-                         "cigar, or several that together weigh no more than 25 g, so the duty may be a little higher.")
+            notes.append("The lowest duty and tobacco_excess treat 25 g of the cigars as exempt, as in the English text. "
+                         "The Chinese text exempts one cigar, or several that together weigh no more than 25 g. The "
+                         "highest duty is the most that could be due on that reading.")
 
     fixed = _row(law["compounding_fixed"], day)["amount_cents"]
     multiple = law["compounding_duty_multiple"]
-    total_low, total_high = low + tobacco_duty, high + tobacco_duty
+    total_low, total_high = low + tobacco_low, high + tobacco_high
+    limit = law["compounding_duty_value_limit_cents"]
     over = excess_ml > 0 or bool(receipt.get("tobacco_excess"))
+
+    def penalty(duty: int) -> int | None:
+        if not over:
+            return 0
+        return multiple * duty + fixed if duty <= limit else None
+
     receipt.update(
         tobacco_exempt_kind=category,
         liquor_excess_ml=excess_ml,
         must_declare=over,
         liquor_duty_lowest_cents=low,
         liquor_duty_highest_cents=high,
-        tobacco_duty_cents=tobacco_duty,
+        tobacco_duty_lowest_cents=tobacco_low,
+        tobacco_duty_highest_cents=tobacco_high,
         duty_lowest_cents=total_low,
         duty_highest_cents=total_high,
-        undeclared_penalty_lowest_cents=multiple * total_low + fixed if over else 0,
-        undeclared_penalty_highest_cents=multiple * total_high + fixed if over else 0,
+        undeclared_penalty_lowest_cents=penalty(total_low),
+        undeclared_penalty_highest_cents=penalty(total_high),
     )
     if over:
         notes.append("Declare the excess in the Red Channel and pay the duty (s. 34A). If it is not declared, Customs may "
-                     "prosecute, or may instead accept the penalty shown: 5 times the duty plus a fixed sum. It can do so "
-                     "only if it assesses the goods' duty value at HK$10,000 or less (s. 47A and Sch. 3).")
+                     "prosecute.")
+        if total_low <= limit:
+            notes.append("Instead of prosecuting, Customs may accept the penalty shown: 5 times the duty plus a fixed sum "
+                         "(s. 47A and Sch. 3). If the goods were seized, they are then released and the duty counts as "
+                         "paid, so do not add the duty to the penalty.")
+        if total_high > limit:
+            notes.append("No penalty is shown where the duty is over HK$10,000, because Customs can accept 5 times the "
+                         "duty only for goods with a duty value of HK$10,000 or less (Sch. 3).")
+        elif excess_ml and liquor_value > limit:
+            receipt["verification_tier"] = "tier1_official_vectors"
+            notes.append("The penalty is available only if Customs assesses the goods' duty value at HK$10,000 or less "
+                         "(Sch. 3). The Ordinance does not define duty value. If it means the value of this liquor and not "
+                         "the duty, Customs can only prosecute.")
+    assumed = [text for key, text in (
+        ("cross_boundary_driver", "did not drive a vehicle into Hong Kong"),
+        ("not_for_own_use", "brought the goods for own use in own baggage"),
+    ) if key not in args]
+    if assumed and not refused:
+        notes.append(f"Assumes the passenger {' and '.join(assumed)}. Otherwise nothing is exempt.")
     if "not_for_own_use" in refused:
         notes.append("Goods for trade also need an import declaration, a licence and a permit.")
     return receipt

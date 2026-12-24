@@ -15,13 +15,13 @@
     "Cap. 109G ss. 1 and 2 (L.N. 35 of 2010)",
     "L.N. 25 of 2014, L.N. 16 of 2023, L.N. 25 of 2024",
     "L.N. 136 of 2024 and L.N. 193 of 2024",
-    "Ord. No. 39 of 2025 s. 15"
+    "Ord. No. 39 of 2025 s. 15",
+    "Cap. 60 s. 13B"
   ],
   "retrieved_date": "2026-12-24",
   "coverage_kind": "annual_review",
   "covered_until": "2027-01-31",
   "supported_from": "2014-02-27",
-  "rates_change_hour": 11,
   "liquor": {
     "dutiable_above_strength_bps": 3000,
     "rates": [
@@ -70,6 +70,7 @@
     "cigars_mg": 25000,
     "other_tobacco_mg": 25000,
     "compounding_duty_multiple": 5,
+    "compounding_duty_value_limit_cents": 1000000,
     "compounding_fixed": [
       {"from": "2014-02-27", "amount_cents": 200000},
       {"from": "2025-09-19", "amount_cents": 500000}

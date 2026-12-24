@@ -254,7 +254,7 @@
       },
       "expect": {
         "liquor_allowance_ml": 0,
-        "tobacco_duty_cents": 0,
+        "tobacco_duty_lowest_cents": 0,
         "duty_lowest_cents": 23000,
         "undeclared_penalty_lowest_cents": 615000
       }
@@ -303,7 +303,27 @@
         "no_allowance_reasons": [
           "cross_boundary_driver"
         ],
-        "tobacco_duty_cents": 6281
+        "tobacco_duty_lowest_cents": 6281
+      }
+    },
+    {
+      "id": "customs_duty_two_cigars_over_25g",
+      "tool": "hk_customs_duty_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "passenger",
+        "age_years": 30,
+        "holds_hkid": false,
+        "duty_date": "2026-06-01",
+        "cigars_mg": 30000,
+        "heaviest_cigar_mg": 15000
+      },
+      "expect": {
+        "tobacco_excess": {
+          "cigars_mg": 5000
+        },
+        "tobacco_duty_lowest_cents": 2129,
+        "tobacco_duty_highest_cents": 6387
       }
     }
   ]

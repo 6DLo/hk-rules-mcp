@@ -1690,8 +1690,8 @@
       "tier": "Tier 2 · Boundary Swept",
       "title_en": "Cap. 109 Dutiable Commodities: 16 Oct 2024 Two-Tier >30% Liquor Duty (>1L Normalization), Tobacco & Passenger Gates",
       "title_zh": "第 109 章應課稅品：2024 年 10 月烈酒雙層稅率（逾 1 公升按每公升折算）、煙草稅及入境旅客 19 支煙免稅門檻",
-      "summary_en": "Computes two-tier >30% ABV liquor duty (100% first HK$200 + 10% excess with per-litre >1L normalization), HK$3,306/1,000-stick cigarette duty (90mm stick rule), fuel duties, and 19-cigarette / 24h HKID passenger allowances.",
-      "summary_zh": "計算逾 30% 酒精濃度烈酒雙層稅率（首 HK$200 徵 100%／餘額 10%，逾 1 公升須按每公升平均價值折算）、每千支 HK$3,306 香煙稅（90 毫米長度折算）及旅客 19 支香煙與離港 24 小時免稅門檻。",
+      "summary_en": "Computes two-tier >30% ABV liquor duty (100% first HK$200 + 10% excess with per-litre >1L normalization), HK$3,306/1,000-stick cigarette duty (90mm stick rule), fuel duties, and the 19-cigarette and 1-litre passenger allowances (HKID holders need 24h away for the liquor only).",
+      "summary_zh": "計算逾 30% 酒精濃度烈酒雙層稅率（首 HK$200 徵 100%／餘額 10%，逾 1 公升須按每公升平均價值折算）、每千支 HK$3,306 香煙稅（90 毫米長度折算）及旅客 19 支香煙與 1 公升烈酒免稅額（只有烈酒要求身份證持有人離港滿 24 小時）。",
       "stages": {
         "vectors": "done",
         "fact_pin": "done",
