@@ -315,6 +315,7 @@ def _notice(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
         served = _date(args, "penalty_notice_date")
         if served <= day:
             raise ValueError("penalty_notice_date must be after notice_date.")
+        governing = max(governing, served)
         result["fixed_penalty_pay_or_dispute_by"] = (served + timedelta(days=facts["window_fixed_penalty_days"])).isoformat()
         result["fixed_penalty_date_note"] = (
             "21 days, not counting the date of the penalty notice. If the last day is a public holiday, gale or black rainstorm "
@@ -330,13 +331,16 @@ def _in_fire_scope(args: dict[str, Any], facts: dict[str, Any], use: str) -> tup
     plans = _date(args, "plans_first_submitted_date") if "plans_first_submitted_date" in args else None
     built = _date(args, "constructed_date") if "constructed_date" in args else None
     cap121 = req_bool(args, "built_under_cap121", default=False)
+    # Every field is checked first, even if the answer does not turn on it.
+    storeys = req_int(args, "domestic_storeys", max_val=MAX_STOREYS) if use == "domestic" else None
+    all_industrial = use == "composite" and req_bool(args, "non_domestic_part_all_industrial", default=False)
     if use == "non_domestic":
         return False, "Cap. 572 covers only composite and domestic buildings (s. 4)."
     if cap121:
         return False, "The building was constructed in accordance with Cap. 121 (s. 4)."
-    if use == "domestic" and req_int(args, "domestic_storeys", max_val=MAX_STOREYS) <= facts["exempt_domestic_max_storeys"]:
+    if storeys is not None and storeys <= facts["exempt_domestic_max_storeys"]:
         return False, "A domestic building needs more than 3 storeys used principally for domestic purposes (s. 3(1))."
-    if use == "composite" and req_bool(args, "non_domestic_part_all_industrial", default=False):
+    if all_industrial:
         return False, "The non-domestic part is wholly industrial or storage (s. 3(1), composite building)."
     cutoff = date.fromisoformat(facts["fire_safety_cutoff"])
     if plans and plans <= cutoff:

@@ -268,8 +268,17 @@ def test_older_and_later_notices() -> None:
 
 
 def test_fixed_penalty_date() -> None:
-    for served, last in (("2026-12-01", "2026-12-22"), ("2026-06-16", "2026-07-07"), ("2028-02-10", "2028-03-02")):
-        assert run(WINDOW, penalty_notice_date=served)["fixed_penalty_pay_or_dispute_by"] == last
+    # Past covered_until (2027-03-31), the date of the penalty notice also steps the receipt down.
+    for served, last, tier in (("2026-12-01", "2026-12-22", TIER2), ("2026-06-16", "2026-07-07", TIER2),
+                               ("2027-03-31", "2027-04-21", TIER2), ("2027-04-01", "2027-04-22", TIER1),
+                               ("2028-02-10", "2028-03-02", TIER1)):
+        r = run(WINDOW, tier, penalty_notice_date=served)
+        assert (r["fixed_penalty_pay_or_dispute_by"], r["schedule_coverage_complete"]) == (last, tier == TIER2)
+    # The later of the two dates decides, whichever it is.
+    offence = {"offence_start_date": "2027-04-01", "offence_days": 1}
+    assert run(WINDOW, TIER1, penalty_notice_date="2026-12-01", **offence)["schedule_coverage_complete"] is False
+    offence["offence_start_date"] = "2026-12-01"
+    assert run(WINDOW, TIER1, penalty_notice_date="2027-04-01", **offence)["schedule_coverage_complete"] is False
     refuse(WINDOW, "after notice_date", penalty_notice_date="2026-06-15")
     refuse(NOTICE, "only to a window notice", penalty_notice_date="2026-12-01")
 
@@ -411,6 +420,7 @@ def test_http_422(client) -> None:
             reject({**base, key: bad})
     for base, key, low, high in (
         (BLOCK, "storeys", 1, 200), (FLATS, "domestic_storeys", 0, 200),
+        ({**FLATS, "built_under_cap121": True}, "domestic_storeys", 0, 200),
         ({**NOTICE, "notice_date": "2012-06-30", "offence_start_date": "2012-07-01"}, "offence_days", 0, 31_960),
         ({**SHOPS, **BREACH, "failure_start_date": "2007-07-01"}, "failure_days", 1, 33_787),
     ):
@@ -420,6 +430,7 @@ def test_http_422(client) -> None:
             reject({**base, key: bad})
     for base, key in (
         (BLOCK, "has_occupation_permit"), (SHOPS, "built_under_cap121"), (SHOPS, "non_domestic_part_all_industrial"),
+        ({**SHOPS, "built_under_cap121": True}, "non_domestic_part_all_industrial"),
         ({**BLOCK, "last_window_notice_date": "2022-01-01"}, "last_window_notice_complied"),
         ({**BLOCK, "last_building_notice_date": "2022-01-01"}, "last_building_notice_complied"),
     ):
