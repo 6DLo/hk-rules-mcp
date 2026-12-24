@@ -1077,12 +1077,14 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
     assert "Prove in Lean 4 ↗" not in levy_card and "Lean 4 #" not in levy_card
     assert "Open · #192" not in rendered_html
 
-    for wave6_open_title, expected_w6_num in (
-        ('Cap. 6 Bankruptcy & Cap. 32 Winding-Up: HK$10k 21-Day Statutory Demand, 4y/5y/8y Discharge & Clawback Windows', 188),
-    ):
-        w6_card = _extract_card_by_title(rendered_html, wave6_open_title)
-        assert f"Open · #{expected_w6_num}" in w6_card
-        assert f">Issue #{expected_w6_num} ↗</a>" in w6_card
+    insolvency_card = _extract_card_by_title(
+        rendered_html,
+        "Cap. 6 Bankruptcy & Cap. 32 Winding-Up: HK$10k 21-Day Statutory Demand, 4y/5y/8y Discharge & Clawback Windows",
+    )
+    assert "Live · Tier 3" in insolvency_card
+    assert "MCP · hk_insolvency_gates_eval" in insolvency_card
+    assert "Prove in Lean 4 ↗" not in insolvency_card and "Lean 4 #" not in insolvency_card
+    assert "Open · #188" not in rendered_html
 
     customs_card = _extract_card_by_title(
         rendered_html,

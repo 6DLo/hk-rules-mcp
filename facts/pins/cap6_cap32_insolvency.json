@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap6_cap32_insolvency.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap32",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-25",
+  "sha256": "11023abc8d6bb36440430bda763964feb805c5178f7b3cd2abc23771438e7740",
+  "bytes": 2312
+}

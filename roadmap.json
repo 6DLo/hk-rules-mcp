@@ -1703,28 +1703,24 @@
       "pillar": "accounting",
       "cap": "Cap. 6 & Cap. 32 Pt. V",
       "effective": "2016-11-01",
-      "status": "unclaimed",
-      "tier": "Tier 2 · Boundary Swept",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
+      "mcp_tool": "hk_insolvency_gates_eval",
       "title_en": "Cap. 6 Bankruptcy & Cap. 32 Winding-Up: HK$10k 21-Day Statutory Demand, 4y/5y/8y Discharge & Clawback Windows",
       "title_zh": "第 6 章破產及第 32 章清盤門檻：HK$1 萬 21 日法定要求償債書、4／5／8 年自動解除破產及回溯期與破欠代位權",
       "summary_en": "Evaluates HK$10,000 21-day statutory demand service rules, OR deposits, 4y/5y (max 8y) discharge and s.30AB suspension, 6m/2y/5y unfair-preference and undervalue lookbacks, and Cap. 32 s.265 HK$8k vs PWIF subrogation.",
       "summary_zh": "評估 HK$10,000 法定要求償債書 21 日送達規則、破產管理署按金、首次 4 年／重犯 5 年（最長 8 年）解除破產期、6 個月／2 年／5 年不公平優惠與低價交易回溯期，以及第 265 條 HK$8,000 優先債權與破欠基金代位分拆。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
-        "lean4": "open"
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs conflate Cap. 380 PWIF ex-gratia caps (HK$80k wages) with Cap. 32 s.265 preferential liquidation caps (HK$8k wages), apply HK$10k creditor floors to debtor self-petitions, or miss 2-year associate preference clawbacks.",
       "trap_zh": "大模型常混淆第 380 章破欠特惠金上限（欠薪 8 萬）與第 32 章第 265 條清盤優先債權上限（欠薪 8 千）、誤對債務人自行呈請套用 1 萬元門檻，或忽略關連人士 2 年不公平優惠回溯期。",
       "source_hint": "https://www.oro.gov.hk/pdf/eng/compliance/ORO_circular_no_1_of_2016.pdf",
       "candidate_slugs": [
-        "hk_insolvency_gates_eval",
         "hk_bankruptcy_winding_up_eval",
         "hk_statutory_demand_eval"
       ]

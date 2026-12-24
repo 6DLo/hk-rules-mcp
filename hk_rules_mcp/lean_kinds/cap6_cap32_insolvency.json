@@ -1,0 +1,14 @@
+{
+  "HKRules.Rules.Cap6Cap32.Insolvency.add_years_clamped_preserves_valid": "general_property",
+  "HKRules.Rules.Cap6Cap32.Insolvency.associate_preference_presumption_iff": "general_property",
+  "HKRules.Rules.Cap6Cap32.Insolvency.cap32_s265_pwif_subrogation_conservation": "general_property",
+  "HKRules.Rules.Cap6Cap32.Insolvency.cap32_stat_demand_deemed_insolvent_iff": "general_property",
+  "HKRules.Rules.Cap6Cap32.Insolvency.cap6_debtor_petition_no_floor_and_satisfied": "general_property",
+  "HKRules.Rules.Cap6Cap32.Insolvency.cap6_discharge_ceiling_8y": "general_property",
+  "HKRules.Rules.Cap6Cap32.Insolvency.cap6_s30ab_clock_suspended_iff": "general_property",
+  "HKRules.Rules.Cap6Cap32.Insolvency.clawback_actionable_iff_window_and_insolvent": "general_property",
+  "HKRules.Rules.Cap6Cap32.Insolvency.insolvency_clawback_inclusion": "general_property",
+  "HKRules.Rules.Cap6Cap32.Insolvency.petition_upfront_cash_and_summary_gate": "general_property",
+  "HKRules.Rules.Cap6Cap32.Insolvency.pwif_subrogation_s265_cap_strictly_below_pwif": "general_property",
+  "HKRules.Rules.Cap6Cap32.Insolvency.pwif_subrogation_schedule_regime_dominance": "general_property"
+}

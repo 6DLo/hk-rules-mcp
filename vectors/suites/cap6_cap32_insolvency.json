@@ -1,0 +1,200 @@
+{
+  "vectors": [
+    {
+      "id": "insolv_synth_01_cap32_form1a_valid_deemed_insolvent",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 32 s. 178(1)(a) HK$10,000 undisputed liquidated debt left at registered office for 21 days triggers deemed inability to pay and HK$12,295 upfront cash.",
+      "tool": "hk_insolvency_gates_eval",
+      "input": {
+        "mode": "petition_demand",
+        "petition_type": "corporate_winding_up",
+        "debt_cents": 1000000,
+        "debt_liquidated_and_unsecured": true,
+        "bona_fide_disputed": false,
+        "days_since_service": 21,
+        "left_at_registered_office": true,
+        "estimated_assets_cents": 20000000
+      },
+      "expect": {
+        "rule_id": "insolvency.cap6_cap32.petition_demand",
+        "verification_tier": "tier3_lean4_proved",
+        "debt_meets_minimum_floor": true,
+        "statutory_demand_complies_21d": true,
+        "service_valid_for_demand": true,
+        "deemed_unable_to_pay": true,
+        "petition_gate_satisfied": true,
+        "summary_procedure_eligible": true,
+        "oro_deposit_cents": 1125000,
+        "court_filing_fee_cents": 104500,
+        "total_upfront_cash_cents": 1229500,
+        "blocking_reasons": []
+      }
+    },
+    {
+      "id": "insolv_synth_02_cap32_form1a_email_only_rejected",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 32 Form 1A not left at registered office fails deemed insolvency even for HK$500k undisputed debt past 21 days.",
+      "tool": "hk_insolvency_gates_eval",
+      "input": {
+        "mode": "petition_demand",
+        "petition_type": "corporate_winding_up",
+        "debt_cents": 50000000,
+        "debt_liquidated_and_unsecured": true,
+        "bona_fide_disputed": false,
+        "days_since_service": 30,
+        "left_at_registered_office": false,
+        "estimated_assets_cents": 20000001
+      },
+      "expect": {
+        "deemed_unable_to_pay": false,
+        "petition_gate_satisfied": false,
+        "summary_procedure_eligible": false,
+        "blocking_reasons": ["form_1a_not_left_at_registered_office"]
+      }
+    },
+    {
+      "id": "insolv_synth_03_cap6_debtor_self_petition_no_floor",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 6 s. 10(3) debtor self-petition with HK$5,000 debt has no HK$10,000 floor and uses HK$8,000 ORO deposit plus HK$1,045 filing fee.",
+      "tool": "hk_insolvency_gates_eval",
+      "input": {
+        "mode": "petition_demand",
+        "petition_type": "debtor_bankruptcy",
+        "debt_cents": 500000,
+        "debt_liquidated_and_unsecured": true,
+        "bona_fide_disputed": false,
+        "days_since_service": 0,
+        "estimated_assets_cents": 5000000
+      },
+      "expect": {
+        "minimum_debt_floor_cents": 0,
+        "debt_meets_minimum_floor": true,
+        "petition_gate_satisfied": true,
+        "deemed_unable_to_pay": false,
+        "summary_procedure_eligible": true,
+        "oro_deposit_cents": 800000,
+        "court_filing_fee_cents": 104500,
+        "total_upfront_cash_cents": 904500,
+        "blocking_reasons": []
+      }
+    },
+    {
+      "id": "insolv_synth_04_cap6_discharge_first_time_max_8y_leap",
+      "source_type": "clean_room_synthetic",
+      "summary": "First-time bankrupt ordered 2024-02-29 with 4y extension reaches 8y max and clamps discharge date to 2032-02-29.",
+      "tool": "hk_insolvency_gates_eval",
+      "input": {
+        "mode": "discharge",
+        "bankruptcy_order_date": "2024-02-29",
+        "is_repeat_bankrupt": false,
+        "extension_years": 4,
+        "non_commencement_order": false
+      },
+      "expect": {
+        "rule_id": "insolvency.cap6.discharge_s30a_s30ab",
+        "discharge_regime": "s30ab_nco_post_2016_11_01",
+        "s30ab_applies": true,
+        "base_period_years": 4,
+        "max_extension_years": 4,
+        "total_relevant_period_years": 8,
+        "clock_suspended": false,
+        "clock_start_date": "2024-02-29",
+        "projected_discharge_date": "2032-02-29"
+      }
+    },
+    {
+      "id": "insolv_synth_05_cap6_s30ab_nco_suspended_repeat",
+      "source_type": "clean_room_synthetic",
+      "summary": "Repeat bankrupt post-2016-11-01 under s. 30AB non-commencement order without compliance suspends 5y+3y clock.",
+      "tool": "hk_insolvency_gates_eval",
+      "input": {
+        "mode": "discharge",
+        "bankruptcy_order_date": "2025-05-01",
+        "is_repeat_bankrupt": true,
+        "extension_years": 3,
+        "non_commencement_order": true
+      },
+      "expect": {
+        "base_period_years": 5,
+        "max_extension_years": 3,
+        "total_relevant_period_years": 8,
+        "clock_suspended": true,
+        "clock_start_date": null,
+        "projected_discharge_date": null
+      }
+    },
+    {
+      "id": "insolv_synth_06_clawback_associate_24m_presumption",
+      "source_type": "clean_room_synthetic",
+      "summary": "Corporate repayment to connected person 20 months before winding-up sits inside 24m associate window with desire-to-prefer presumption.",
+      "tool": "hk_insolvency_gates_eval",
+      "input": {
+        "mode": "clawback",
+        "regime": "corporate_cap32",
+        "transaction_type": "unfair_preference",
+        "is_associate_or_connected": true,
+        "months_before_commencement": 20,
+        "insolvent_at_or_by_transaction": true
+      },
+      "expect": {
+        "rule_id": "insolvency.cap6_cap32.clawback_windows",
+        "lookback_window_months": 24,
+        "within_lookback_window": true,
+        "clawback_potentially_actionable": true,
+        "desire_to_prefer_presumed": true,
+        "statutory_reference": "Cap. 32 ss. 266 & 266B"
+      }
+    },
+    {
+      "id": "insolv_synth_07_subrogation_post_2025_03_21",
+      "source_type": "clean_room_synthetic",
+      "summary": "2025-03-21 termination routes to HK$200k+50% PWIF SP cap (HK$295k max on HK$390k SP) while Cap. 32 s. 265 preferential cap remains HK$18k total.",
+      "tool": "hk_insolvency_gates_eval",
+      "input": {
+        "mode": "s265_pwif_subrogation",
+        "termination_date": "2025-03-21",
+        "one_month_wages_cents": 6000000,
+        "arrears_wages_within_4m_cents": 10000000,
+        "wilon_owed_cents": 6000000,
+        "severance_owed_cents": 39000000
+      },
+      "expect": {
+        "rule_id": "insolvency.cap32_cap380.s265_pwif_subrogation",
+        "pwif_schedule_regime": "2025-03-21_current",
+        "pwif_severance_base_cap_cents": 20000000,
+        "pwif_wages_payout_cents": 8000000,
+        "pwif_wilon_payout_cents": 4500000,
+        "pwif_severance_payout_cents": 29500000,
+        "pwif_payout_cents": 42000000,
+        "pref_subrogated_cents": 1800000,
+        "ordinary_subrogated_cents": 40200000,
+        "employee_residual_pref_cents": 0,
+        "employee_residual_ordinary_cents": 13000000,
+        "total_owed_cents": 55000000
+      }
+    },
+    {
+      "id": "insolv_synth_08_subrogation_2022_to_2025_sp_100k",
+      "source_type": "clean_room_synthetic",
+      "summary": "2025-03-20 termination stays on 2022-06-17..2025-03-20 PWIF schedule (HK$100k+50% SP -> HK$245k max on HK$390k SP).",
+      "tool": "hk_insolvency_gates_eval",
+      "input": {
+        "mode": "s265_pwif_subrogation",
+        "termination_date": "2025-03-20",
+        "one_month_wages_cents": 6000000,
+        "arrears_wages_within_4m_cents": 10000000,
+        "wilon_owed_cents": 6000000,
+        "severance_owed_cents": 39000000
+      },
+      "expect": {
+        "pwif_schedule_regime": "2022-06-17_to_2025-03-20",
+        "pwif_severance_base_cap_cents": 10000000,
+        "pwif_severance_payout_cents": 24500000,
+        "pwif_payout_cents": 37000000,
+        "pref_subrogated_cents": 1800000,
+        "ordinary_subrogated_cents": 35200000,
+        "employee_residual_ordinary_cents": 18000000
+      }
+    }
+  ]
+}
