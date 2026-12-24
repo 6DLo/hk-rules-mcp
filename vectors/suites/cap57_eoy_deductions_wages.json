@@ -17,7 +17,7 @@
         "reference_period_end": "2027-01-31"
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "full",
         "payment_period_start": "2026-02-17",
         "payment_period_end": "2027-02-05",
@@ -45,7 +45,7 @@
         "full_month_wages_cents": 3650000
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "pro_rata",
         "three_month_gate_met": true,
         "service_days": 184,
@@ -72,7 +72,7 @@
         "full_month_wages_cents": 3650000
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "not_payable",
         "three_month_gate_met": false,
         "section": "11F(1) and (1A)"
@@ -95,7 +95,7 @@
         "full_month_wages_cents": 3650000
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "pro_rata",
         "qualifying_service_from": "2026-10-01",
         "qualifying_service_met_on": "2026-12-31",
@@ -120,7 +120,7 @@
         "full_month_wages_cents": 3650000
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "not_payable",
         "section": "11F(1B)"
       }
@@ -144,7 +144,7 @@
         "full_month_wages_cents": 3650000
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "pro_rata",
         "end_of_year_payment_cents": 3060000,
         "due_date": "2027-01-15",
@@ -166,7 +166,7 @@
         "employment_start_date": "2020-01-01"
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "not_covered",
         "section": "11A(1) and 11AA(1)"
       }
@@ -191,7 +191,7 @@
         "loan_cents": 350000
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "damage_per_case_limits_cents": [
           30000,
           20000
@@ -215,7 +215,7 @@
         "maintenance_order_cents": 600000
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "within_limits": true,
         "permitted_deductions_cents": 500000,
         "maintenance_order_payable_cents": 500000,
@@ -235,7 +235,7 @@
         "paid_date": "2026-02-07"
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "interest_payable": false,
         "interest_days_so_far": 0
       }
@@ -252,7 +252,7 @@
         "as_of_date": "2026-03-01"
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "interest_payable": true,
         "interest_from": "2026-01-31",
         "interest_days_so_far": 29,
@@ -279,7 +279,7 @@
         "reference_period_end": "2026-12-31"
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "pro_rata",
         "full_month_wages_cents": 2000000,
         "end_of_year_payment_cents": 1008219,
@@ -306,7 +306,7 @@
         "contract_amount_cents": 3000000
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "full",
         "end_of_year_payment_cents": 3000000,
         "due_date": "2027-01-15",
@@ -326,7 +326,7 @@
         "paid_date": "2026-04-08"
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "seventh_day": "2026-04-03",
         "pay_by_date": "2026-04-08",
         "interest_payable": false,

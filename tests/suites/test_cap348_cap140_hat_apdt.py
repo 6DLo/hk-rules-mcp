@@ -26,7 +26,7 @@ FLIGHT = dict(mode="departure", ticket_purchase_date="2026-03-01", departure_dat
 LAND = dict(FLIGHT, arrival_route="by_land_or_sea", left_by_land_or_sea=False)
 
 
-def receipt(case: dict, tier: str = "tier2_boundary_swept", **changes) -> dict:
+def receipt(case: dict, tier: str = "tier3_lean4_proved", **changes) -> dict:
     r = execute_tool(TOOL, {**case, **changes})
     assert r["ok"] is True and r["mode"] == case["mode"]
     assert r["verification_tier"] == tier
@@ -202,7 +202,7 @@ def test_departure_rate_follows_the_ticket() -> None:
         ("2025-10-01", "2025-10-01", 20_000, False),
         ("2025-10-02", "2026-06-01", 20_000, False),
     ):
-        r = receipt(FLIGHT, "tier1_official_vectors" if differs else "tier2_boundary_swept",
+        r = receipt(FLIGHT, "tier1_official_vectors" if differs else "tier3_lean4_proved",
                     ticket_purchase_date=bought, departure_date=flown)
         assert r["tax_cents"] == r["rate_cents"] == tax and r["refundable_if_paid_cents"] == 0
         assert r.get("schedule_1_amount_on_departure_cents") == (20_000 if differs else None)
@@ -223,7 +223,7 @@ def test_age_12_boundary() -> None:
 ])
 def test_transfer_windows(arrival, stay, air, land) -> None:
     dates = dict(ticket_purchase_date="2025-09-01", arrival_date=arrival, departure_date=day(arrival, stay))
-    tier = "tier1_official_vectors" if dates["departure_date"] >= "2025-10-01" else "tier2_boundary_swept"
+    tier = "tier1_official_vectors" if dates["departure_date"] >= "2025-10-01" else "tier3_lean4_proved"
     for case, exempt, paragraph in ((dict(FLIGHT, arrival_route="by_air"), air, "2A"), (LAND, land, "2B")):
         r = receipt(case, tier, **dates)
         assert r["exempt"] is exempt and r["tax_cents"] == (0 if exempt else 12_000)
