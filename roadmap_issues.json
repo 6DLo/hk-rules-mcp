@@ -16,11 +16,17 @@
     "cap112_fihv_2026": {
       "lean_issue": 92
     },
+    "cap112_fsie_participation": {
+      "issue": 275
+    },
     "cap112_fund_transition_2026": {
       "lean_issue": 74
     },
     "cap112_property_tax": {
       "lean_issue": 90
+    },
+    "cap112_provisional_surcharge": {
+      "issue": 276
     },
     "cap112_rd_patent_box": {
       "issue": 150,
@@ -40,6 +46,9 @@
     },
     "cap123_mbis_mwis_cap572": {
       "issue": 177
+    },
+    "cap128_land_registration": {
+      "issue": 282
     },
     "cap163_money_lenders_caps": {
       "issue": 174
@@ -65,6 +74,12 @@
     "cap344_bmo_procurement": {
       "issue": 153,
       "lean_issue": 162
+    },
+    "cap347_cap336_limitation_forum": {
+      "issue": 280
+    },
+    "cap348_cap140_hat_apdt": {
+      "issue": 277
     },
     "cap380_pwif_exgratia": {
       "issue": 100
@@ -101,6 +116,9 @@
     "cap57_leave_smw": {
       "lean_issue": 87
     },
+    "cap57_notice_layoff_gates": {
+      "issue": 278
+    },
     "cap57_severance": {
       "lean_issue": 83
     },
@@ -108,9 +126,15 @@
       "issue": 151,
       "lean_issue": 161
     },
+    "cap584_svf_licensing_float": {
+      "issue": 284
+    },
     "cap619_competition_sme_gates": {
       "issue": 152,
       "lean_issue": 180
+    },
+    "cap621_first_hand_sales": {
+      "issue": 281
     },
     "cap622_agm": {
       "lean_issue": 76
@@ -123,6 +147,9 @@
     },
     "cap622_part5_share_capital": {
       "issue": 193
+    },
+    "cap622_redomiciliation_dereg": {
+      "issue": 279
     },
     "cap622_sch3_reporting_exemption": {
       "lean_issue": 86
@@ -166,6 +193,9 @@
     },
     "hkex_ch14a_connected": {
       "issue": 95
+    },
+    "hkex_listing_eligibility_18c": {
+      "issue": 283
     },
     "hkex_public_float_2026": {
       "issue": 201

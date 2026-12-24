@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from hk_rules_mcp.rules.cap41_ia_levy_cobp import TOOLS
+from hk_rules_mcp.rules.cap41_ia_levy_cobp import CARD_LEAN_THEOREMS, LEVY_LEAN_THEOREMS, TOOLS
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_ia_levy_card_cap_eval"
@@ -33,8 +33,8 @@ PHASES = [
 def receipt(case: dict, **changes) -> dict:
     r = execute_tool(TOOL, {**case, **changes})
     assert r["ok"] is True and r["mode"] == case["mode"]
-    assert r["verification_tier"] == "tier2_boundary_swept"
-    assert "lean_theorems" not in r
+    assert r["verification_tier"] == "tier3_lean4_proved"
+    assert r["lean_theorems"] == list(LEVY_LEAN_THEOREMS if case["mode"] == "levy" else CARD_LEAN_THEOREMS)
     return r
 
 
@@ -230,6 +230,15 @@ def test_system_fault_warning_and_cash_advance_exclusion() -> None:
     assert "max_liability_cents" not in r and "holder_liability_cents" not in r
     for flags in ({}, {"fraudulent": True}, {"prompt_notice": False}, {"after_adequate_notice": True}):
         assert receipt(advance, **flags)["cash_advance_cap"] == "not_applicable"
+
+
+def test_losses_while_reporting_channels_were_down_are_out_of_scope() -> None:
+    # s. 38.3 puts them on the issuer, and no input identifies them. The tool must not say that prompt_notice covers them.
+    text = TOOLS[0]["inputSchema"]["properties"]["prompt_notice"]["description"]
+    assert "outside this tool" in text and "38.3" in text and "Use true" not in text
+    for changes in ({}, {"event": "cash_advance"}, {"prompt_notice": False}, {"counterfeit": True}, {"fraudulent": True}):
+        note = receipt(CARD, **changes)["reporting_outage_note"]
+        assert note.startswith("Not tested here.") and "issuer is liable" in note and "reasonable time" in note
 
 
 def test_transition_note_covers_the_first_year_of_the_code() -> None:

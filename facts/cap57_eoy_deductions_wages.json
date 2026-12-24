@@ -1,0 +1,32 @@
+{
+  "dataset_id": "cap57_eoy_deductions_wages",
+  "source_provider": "Hong Kong e-Legislation",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap57",
+  "secondary_urls": [
+    "https://www.labour.gov.hk/eng/public/wcp/ConciseGuide/03.pdf",
+    "https://www.labour.gov.hk/eng/public/wcp/ConciseGuide/08.pdf",
+    "https://www.labour.gov.hk/eng/public/wcp/ConciseGuide/Appendix1.pdf",
+    "https://www.elegislation.gov.hk/hk/cap1",
+    "https://www.elegislation.gov.hk/hk/cap13",
+    "https://www.elegislation.gov.hk/hk/cap16",
+    "https://www.elegislation.gov.hk/hk/cap192"
+  ],
+  "references": [
+    "Cap. 57 ss. 10A, 11A-11F, 15L, 23-25A and 32",
+    "Cap. 1 s. 71(1)(a) and (b) (last day on a holiday or severe weather day)",
+    "Li Tat Kong v Official Receiver, CACV 220/2000, 11 January 2001, paras. 28-30 (Cap. 1 s. 71(1)(b) and periods of months)",
+    "Cap. 13 s. 20(5), Cap. 16 s. 9A(5) and Cap. 192 s. 28(5) (attachment orders)",
+    "Labour Department Concise Guide Chapters 3 and 8 and Appendix 1"
+  ],
+  "retrieved_date": "2026-12-23",
+  "presumption_from": "1997-06-27",
+  "average_wages_from": "2007-07-13",
+  "qualifying_months": 3,
+  "probation_excluded_months_max": 3,
+  "payment_days": 7,
+  "late_wages_termination_months": 1,
+  "damage_per_case_cents": 30000,
+  "damage_wage_divisor": 4,
+  "advance_wage_divisor": 4,
+  "aggregate_wage_divisor": 2
+}

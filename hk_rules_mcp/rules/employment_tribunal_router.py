@@ -15,7 +15,7 @@ STATUTORY_CUTOFFS = {"cap453_mecab_limit_15000": "2021-09-17"}
 
 MAX_CENTS = 10**12
 MAX_CLAIMANTS = 200
-# A last day moves on from days when offices are closed (Cap. 1 s. 71). Being late by more than this cannot be explained by that.
+# Being late by more than this cannot be explained by a holiday, severe weather or a closed registry on the last day.
 MAX_CLOSED_DAYS = 7
 
 _DAY = {"type": "string", "format": "date"}
@@ -128,10 +128,17 @@ _NOTE_LATE_BEFORE_BOARD = (
     "The memorandum deals with the Board's 12 months. Whether the employer can still rely on the 6 years in Cap. 347 before the "
     "Board is not settled here."
 )
-_NOTE_CLOSED_DAYS = (
-    f"A time limit was missed by {MAX_CLOSED_DAYS} days or less. The last day moves on if it was a public holiday or a gale or "
-    "black rainstorm warning day or, at the Labour Tribunal registry, also a Saturday or other closure day (Cap. 1 s. 71). That "
-    "is not taken into account here."
+# Cap. 1 s. 71(1A) is about any "period of time" for an act at a court office, which s. 71(2) defines. s. 71(1)(b) is not.
+_NOTE_REGISTRY_CLOSED = (
+    f"A time limit for filing at the Labour Tribunal was missed by {MAX_CLOSED_DAYS} days or less. If its registry was closed on "
+    "the last day (a Saturday, public holiday, gale or black rainstorm warning day, or other closure day), the time may run to "
+    "the next day it was open (Cap. 1 s. 71(1A)(a)). That is not taken into account here."
+)
+_NOTE_NOT_EXTENDED = (
+    f"A time limit for written notice or for filing with the Board was missed by {MAX_CLOSED_DAYS} days or less. It is not "
+    "extended here if the last day was a public holiday or a severe weather day: the Court of Appeal has said that Cap. 1 "
+    "s. 71(1)(b) extends periods of days, not months or years (Li Tat Kong v Official Receiver, CACV 220/2000, para. 29). That "
+    "view was not needed for its decision. The Board is not a court office for s. 71(1A)."
 )
 _NOTE_EARLY_NOTICE = "The written notice was given before the relevant date. Whether that is too early is not settled here."
 
@@ -174,6 +181,10 @@ def _just_missed(done: date, last_day: date) -> bool:
     return 0 < (done - last_day).days <= MAX_CLOSED_DAYS
 
 
+def _late_filing_note(forum: str) -> str:
+    return _NOTE_NOT_EXTENDED if forum == "mecab" else _NOTE_REGISTRY_CLOSED
+
+
 def _status(filing: date, *last_days: date) -> str:
     in_time = [filing <= day for day in last_days]
     return "in_time" if all(in_time) else "partly_in_time" if any(in_time) else "out_of_time"
@@ -195,7 +206,7 @@ def _fees(forum: str, total: int | None, facts: dict[str, Any]) -> dict[str, Any
 
 
 def _notice_or_filing(
-    days: dict[str, date], facts: dict[str, Any], filing_months: int, notes: list[str],
+    days: dict[str, date], facts: dict[str, Any], filing_months: int, forum: str, notes: list[str],
 ) -> dict[str, Any]:
     """Cap. 57 ss. 31N and 32I: written notice to the employer in time, or a claim filed in time. Either is enough."""
     relevant, filing = days["relevant_date"], days["filing_date"]
@@ -216,8 +227,10 @@ def _notice_or_filing(
     if not by_filing:
         if by_notice and notice is not None and notice < relevant:
             notes.append(_NOTE_EARLY_NOTICE)
-        if not by_notice and (_just_missed(filing, filing_last) or notice is not None and _just_missed(notice, notice_last)):
-            notes.append(_NOTE_CLOSED_DAYS)
+        if not by_notice and _just_missed(filing, filing_last):
+            notes.append(_late_filing_note(forum))
+        if notice is not None and _just_missed(notice, notice_last):
+            notes.append(_NOTE_NOT_EXTENDED)
     return {
         "met": by_notice or by_filing,
         "last_day_for_written_notice": notice_last.isoformat(), "met_by_written_notice": by_notice,
@@ -256,11 +269,14 @@ def _money(args: dict[str, Any], days: dict[str, date], facts: dict[str, Any], n
         notes.append(_NOTE_MIXED_AMOUNTS)
     if not outside and limitation != "in_time":
         notes.append(_NOTE_LATE_BEFORE_BOARD)
-    if any(_just_missed(filing, day) for day in limitation_days + ([] if memorandum else board_days)):
-        notes.append(_NOTE_CLOSED_DAYS)
+    forum = "labour_tribunal" if outside else "mecab"
+    if not memorandum and any(_just_missed(filing, day) for day in board_days):
+        notes.append(_NOTE_NOT_EXTENDED)
+    if any(_just_missed(filing, day) for day in limitation_days):
+        notes.append(_late_filing_note(forum))
 
     out: dict[str, Any] = {
-        "forum": "labour_tribunal" if outside else "mecab",
+        "forum": forum,
         "section": "Cap. 25 s. 7 and Sch." if outside else "Cap. 453 s. 5 and Sch.",
         "claimants": len(amounts),
         "total_claimed_cents": sum(amounts),
@@ -293,10 +309,10 @@ def _money(args: dict[str, Any], days: dict[str, date], facts: dict[str, Any], n
         )
     if "relevant_date" in days:
         out["severance_payment_condition"] = {
-            "section": "Cap. 57 s. 31N", **_notice_or_filing(days, facts, facts["written_notice_months"], notes),
+            "section": "Cap. 57 s. 31N", **_notice_or_filing(days, facts, facts["written_notice_months"], forum, notes),
             "note": "If this is not met, there is no right to a severance payment unless it was agreed and paid in that time.",
         }
-    return out | _fees(out["forum"], sum(amounts) - (excess if abandoned else 0), facts)
+    return out | _fees(forum, sum(amounts) - (excess if abandoned else 0), facts)
 
 
 def _part_via(args: dict[str, Any], days: dict[str, date], facts: dict[str, Any], notes: list[str]) -> dict[str, Any]:
@@ -306,9 +322,9 @@ def _part_via(args: dict[str, Any], days: dict[str, date], facts: dict[str, Any]
     memorandum = req_bool(args, "memorandum_filed", default=False)
     in_time = filing <= last_day
     amounts = _amounts(args) if "claimant_amounts_cents" in args else None
-    condition = _notice_or_filing(days, facts, months, notes)
+    condition = _notice_or_filing(days, facts, months, "labour_tribunal", notes)
     if not memorandum and _just_missed(filing, last_day):
-        notes.append(_NOTE_CLOSED_DAYS)
+        notes.append(_NOTE_REGISTRY_CLOSED)
     allowed = in_time or memorandum
     return {
         "forum": "labour_tribunal" if allowed else "none",
