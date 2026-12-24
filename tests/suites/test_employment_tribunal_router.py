@@ -347,6 +347,9 @@ def test_courts() -> None:
                           (300_000_000, "district_court"), (300_000_001, "court_of_first_instance")):
         r = run(TORT, claimant_amounts_cents=[amount])
         assert r["forum"] == forum and "Sch. para. 3" in r["excluded_from"] and "3 years" in r["time_note"]
+        # Cap. 338 Sch. para. 1(a)(i): the Small Claims Tribunal cannot hear defamation.
+        assert ("defamation_note" in r) is (forum == "small_claims_tribunal")
+    assert "District Court (Cap. 336 s. 32)" in run(TORT)["defamation_note"]
     refuse(TORT, "one claimant at a time", claimant_amounts_cents=[1, 1])
     r = run(INJURY)
     assert (r["forum"], r["section"]) == ("district_court", "Cap. 282 s. 18A")

@@ -528,6 +528,8 @@ def _after_order(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str,
             raise ValueError("Staying on under s. 4B is possible only for orders made on or after 2024-12-06.")
         since = _date(args["occupied_since"], "occupied_since")
         filed = _date(args["occupation_notice_date"], "occupation_notice_date", facts["amended_from"])
+        if since > filed:
+            raise ValueError("occupied_since is after occupation_notice_date.")
         reasons = []
         if filed >= ordered:
             reasons.append("The notice of occupation must be filed before the date of the order (Cap. 17A r. 78FA).")
