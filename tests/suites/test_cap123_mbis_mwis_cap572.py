@@ -307,6 +307,9 @@ def test_kind_of_building() -> None:
         assert run(base, built_under_cap121=True)["status"] == "out_of_scope"
     office = dict(mode="fire_safety", building_use="non_domestic", built_under_cap121=False)
     assert run(office)["status"] == "out_of_scope" and "Cap. 502" in run(office)["scope_note"]
+    # Cap. 572 has no exemption like Cap. 123 s. 41, but an Ordinance binds the Government only if it says or implies so.
+    assert "Housing Authority buildings are covered" in run(FLATS)["scope_note"]
+    assert "Government owns (Cap. 1 s. 66(1))" in run(FLATS)["scope_note"]
 
 
 def test_requirements() -> None:

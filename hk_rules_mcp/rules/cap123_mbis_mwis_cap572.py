@@ -370,7 +370,9 @@ def _fire_safety(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
         ],
         "duty_note": "Being in scope creates no duty by itself. The Director of Buildings or the Director of Fire Services must first "
                      "serve a fire safety direction, which sets a reasonable period to comply (s. 5(4)).",
-        "scope_note": "Commercial buildings can fall under Cap. 502 instead, which is not covered here.",
+        "scope_note": "Commercial buildings can fall under Cap. 502 instead, which is not covered here. Housing Authority buildings "
+                      "are covered by Cap. 572. It does not say that it binds the Government, so it may not apply to a building "
+                      "that the Government owns (Cap. 1 s. 66(1)).",
     }
     if len({"breach", "failure_start_date", "failure_days"} & args.keys()) not in (0, 3):
         raise ValueError("Supply breach, failure_start_date and failure_days together.")
