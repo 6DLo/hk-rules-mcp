@@ -1,0 +1,27 @@
+{
+  "dataset_id": "cap57_notice_layoff_gates",
+  "source_provider": "Hong Kong e-Legislation",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap57",
+  "secondary_urls": [
+    "https://www.labour.gov.hk/eng/public/wcp/ConciseGuide/09.pdf",
+    "https://www.labour.gov.hk/eng/public/wcp/ConciseGuide/11.pdf",
+    "https://www.labour.gov.hk/eng/public/wcp/ConciseGuide/Appendix1.pdf",
+    "https://www.elegislation.gov.hk/hk/cap1"
+  ],
+  "references": [
+    "Cap. 57 ss. 5-7, 8A, 9, 10, 10A, 15 and 33(4B) (notice and payment instead)",
+    "Cap. 57 ss. 2, 31B, 31E and 31N (lay-off; a week runs from Sunday to Saturday)",
+    "Cap. 1 s. 71(1)(a) and (b) (periods of days)",
+    "Labour Department Concise Guide Chapters 9 and 11 and Appendix 1"
+  ],
+  "retrieved_date": "2026-12-24",
+  "average_wages_from": "2007-07-13",
+  "minimum_notice_days": 7,
+  "default_notice_months": 1,
+  "probation_free_months": 1,
+  "layoff_supported_from": "1997-07-01",
+  "layoff_tests": [
+    {"weeks": 4, "share_numerator": 1, "share_denominator": 2},
+    {"weeks": 26, "share_numerator": 1, "share_denominator": 3}
+  ]
+}

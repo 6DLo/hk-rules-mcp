@@ -1103,7 +1103,6 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
     for wave8_open_title, expected_w8_num in (
         ('Cap. 112 FSIE Regime (2024 Expanded Disposal Gains) & Participation Exemption (5% / 12m / 15% Subject-to-Tax)', 275),
         ('Cap. 112 Provisional Tax Holdover (90% Test, 28d/14d Cutoffs), s. 71(5)/(5A) 5%/10% Surcharges & s. 82A 3x Ceiling', 276),
-        ('Cap. 57 Termination Notice & Wages in Lieu (ss. 6–7 Probation 0d/7d/1m) & s. 31E Statutory Lay-Off Triggers', 278),
         ('Cap. 622 Inward Company Re-domiciliation (23 May 2025: 12m Solvency, 75% Vote, 120d Exit) & s. 750 Deregistration Gates', 279),
         ('Cap. 347 Statutory Limitation Clocks (2y/3y/6y/12y) & Cap. 336 District Court (HK$3M / HK$320k RV) vs. CFI Civil Forum Router', 280),
         ('Cap. 621 First-Hand Residential Sales: 5% Preliminary Deposit Forfeiture, 5-Working-Day ASP & 3d/7d Disclosure Clocks', 281),
@@ -1122,6 +1121,14 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
     assert "Live · Tier 2" in hotel_departure_card
     assert "MCP · hk_hat_apdt_eval" in hotel_departure_card
     assert "Open · #277" not in rendered_html
+
+    notice_card = _extract_card_by_title(
+        rendered_html,
+        "Cap. 57 Termination Notice & Wages in Lieu (ss. 6–7 Probation 0d/7d/1m) & s. 31E Statutory Lay-Off Triggers",
+    )
+    assert "Live · Tier 2" in notice_card
+    assert "MCP · hk_cap57_notice_layoff_eval" in notice_card
+    assert "Open · #278" not in rendered_html
 
     mpf_default_card = _extract_card_by_title(
         rendered_html,

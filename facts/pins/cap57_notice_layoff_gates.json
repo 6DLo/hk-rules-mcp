@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap57_notice_layoff_gates.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap57",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-24",
+  "sha256": "6788f8a7b56f134d7c3b989b609a3a82cb1fda9070c12843fe6a85419eff3e87",
+  "bytes": 1111
+}
