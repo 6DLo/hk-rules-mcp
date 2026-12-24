@@ -1,5 +1,8 @@
 {
+  "HKRules.Rules.Cap57.SicknessParentalLeave.confinement_before_24_weeks_is_in_doubt_exactly": "general_property",
+  "HKRules.Rules.Cap57.SicknessParentalLeave.expected_date_examples_kernel_checked": "kernel_checked_example",
   "HKRules.Rules.Cap57.SicknessParentalLeave.four_fifths_pay_monotone_exact_and_le_full_adw": "general_property",
+  "HKRules.Rules.Cap57.SicknessParentalLeave.late_confinement_extends_leave_by_the_days_late_without_pay": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.leave_dates_accepted_iff_statute_allows_them": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.leave_receipt_depends_on_service_weeks_only_through_40_week_flag": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.leave_receipt_routes_to_verified_branch_evaluators": "general_property",
@@ -10,6 +13,8 @@
   "HKRules.Rules.Cap57.SicknessParentalLeave.maternity_40_week_service_gate_and_unpaid_leave_entitlement": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.maternity_pay_monotone_in_wages_and_days_requested": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.maternity_python_tier2_vectors_kernel_checked": "kernel_checked_example",
+  "HKRules.Rules.Cap57.SicknessParentalLeave.maternity_service_doubt_iff_a_later_s12AA_date_gives_the_same_start": "general_property",
+  "HKRules.Rules.Cap57.SicknessParentalLeave.maternity_start_accepted_iff_s12_gives_it_for_a_s12AA_date": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.maternity_weeks_11_to_14_capped_at_80k_and_rmlp_reimbursed": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.maternity_weeks_1_to_10_uncapped_and_pay_split_conserved": "general_property",
   "HKRules.Rules.Cap57.SicknessParentalLeave.paternity_2019_amendment_extends_3_to_5_days_same_gate": "general_property",
