@@ -219,7 +219,7 @@
         "first_surcharge_max_cents": 500000,
         "unpaid_after_6_months_cents": 10500000,
         "further_surcharge_max_cents": 1050000,
-        "balance_cents": 11550000,
+        "balance_max_cents": 11550000,
         "verification_tier": "tier2_boundary_swept"
       }
     },
@@ -238,7 +238,7 @@
         "status": "in_default",
         "six_months_end": "2026-07-05",
         "further_surcharge_max_cents": 0,
-        "balance_cents": 10500000,
+        "balance_max_cents": 10500000,
         "further_surcharge_if_still_unpaid_cents": 1050000
       }
     },
@@ -286,7 +286,7 @@
         "first_surcharge_max_cents": 125000,
         "in_default_from_due_date": "2026-04-08",
         "six_months_end": "2026-10-08",
-        "balance_cents": 2625000
+        "balance_max_cents": 2625000
       }
     },
     {
@@ -309,7 +309,7 @@
       "expect": {
         "unpaid_after_6_months_cents": 500000,
         "further_surcharge_max_cents": 50000,
-        "balance_cents": 550000
+        "balance_max_cents": 550000
       }
     },
     {
@@ -330,10 +330,10 @@
         ]
       },
       "expect": {
-        "status": "in_default",
+        "status": "paid_late",
         "tax_in_default_cents": 10000000,
         "first_surcharge_max_cents": 500000,
-        "balance_cents": 500000
+        "balance_max_cents": 500000
       }
     },
     {

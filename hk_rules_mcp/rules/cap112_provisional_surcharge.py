@@ -59,8 +59,9 @@ _FIELDS: dict[str, dict[str, Any]] = {
             "description": "Why the tax should be held over. reduced_income: this year's figure is, or is likely to be, below 90% of last "
                            "year's. new_allowance (salaries): entitled this year to an allowance not counted in the notice. "
                            "higher_deductions: salaries: self-education, retirement scheme contributions, elderly residential care, home "
-                           "loan interest, VHIS, annuity, voluntary MPF, rent or assisted reproduction costs above last year's limit; "
-                           "profits: a self-employed person's mandatory MPF above last year's limit. loss_brought_forward (profits): a "
+                           "loan interest, VHIS, annuity, voluntary MPF, rent or assisted reproduction costs that are deductible this "
+                           "year and above last year's limit, so normally only if the limit has gone up; profits: the same for a "
+                           "self-employed person's mandatory MPF. loss_brought_forward (profits): a "
                            "loss was left out or is wrong. ceased: the income, business or ownership has ended or will end this year. "
                            "personal_assessment (profits, property): elected for this year and likely to lower the tax. objection: "
                            "objected to last year's assessment of the same tax.",
@@ -76,13 +77,14 @@ _FIELDS: dict[str, dict[str, Any]] = {
             **_CENTS,
             "description": "For reduced_income, and for ceased with profits or property. The actual or likely figure for the whole year "
                            "(1 April to 31 March, or the basis period) for which the provisional tax is charged, in HK cents: net "
-                           "chargeable income after deductions and allowances (salaries), assessable profits (profits) or assessable "
-                           "value (property). Not gross salary.",
+                           "chargeable income after deductions and allowances (salaries), assessable profits (profits), or assessable "
+                           "value before rates and the 20% allowance (property). Not gross salary, and not net assessable value.",
         },
         "prior_year_cents": {
             **_CENTS, "minimum": 1,
-            "description": "The same figure for the preceding year. For salaries, use the allowances and deduction limits of the year of "
-                           "the provisional tax (s. 63E(2A)). Give this, estimated_sum_cents or both.",
+            "description": "The same figure for the preceding year. For salaries, use the net chargeable income in the "
+                           "Provisional column of the tax notice, not the Final column: it applies this year's allowances to last "
+                           "year's income, as s. 63E(2A) requires. Give this, estimated_sum_cents or both.",
         },
         "estimated_sum_cents": {
             **_CENTS, "minimum": 1,
@@ -279,12 +281,15 @@ def _holdover(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
     notes = []
     if tax == "salaries" and "prior_year_cents" in args:
         notes.append(
-            "Work out last year's net chargeable income with this year's allowances and deduction limits (ss. 63E(2A) and 63CA). The "
+            "Last year's net chargeable income must use this year's allowances and deduction limits (ss. 63E(2A) and 63CA). That is the "
+            "figure in the Provisional column of the tax notice, unless the assessor used an estimate. The "
             "examples in the IRD's FAQ use last year's own allowances instead. That gives a higher figure to beat when allowances have "
             "gone up, so a case that fails here may pass on the IRD's method."
         )
     if ground in ("new_allowance", "higher_deductions"):
         notes.append("This ground has no 90% test. If the figure for the year is also below 90%, reduced_income is a separate ground.")
+    if extendable:
+        notes.append("The cost must also be deductible this year. Spending above a limit that has not gone up does not count.")
     if ground == "ceased" and compares:
         notes.append("This ground needs a lower figure than before, but not 10% lower.")
     if len(rows) == 2 and rows[0]["is_below"] != rows[1]["is_below"]:
@@ -320,10 +325,16 @@ def _holdover(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
         "notes": notes,
         "deadline_note": "The last day is the later of 28 days before the due date and 14 days after the date of the notice. The written "
                          "application must reach the Commissioner by then.",
-        "effect_note": "The Commissioner may hold over all or part of the tax, and must give the decision in writing. Until then the tax "
-                       "stays payable. It is held over until the final tax for the year is payable"
-                       + (", or until the objection is decided or settled if sooner." if ground == "objection" else "."),
-    }, {fourteenth.year, after_notice.year}
+        "effect_note": "Only provisional tax can be held over here, not last year's final tax in the same notice. The Commissioner may hold "
+                       "over all or part of it, and must give the decision in writing. Until then it stays payable. It is held over until the final tax for the year is payable"
+                       + (", or until the objection is decided or settled if sooner. Holding over the final tax "
+                          "objected to needs a separate order (s. 71(2))." if ground == "objection" else "."),
+        # A warning moves only the 14th day, which matters unless the other limit is well after it.
+        **({"severe_weather_note": f"Assumes no gale (No. 8 or above) or black rainstorm warning on {after_notice.isoformat()}, the 14th day "
+                                   "after the notice or the day it moves to. List any in severe_weather_dates."}
+           if "severe_weather_dates" not in args and due - timedelta(days=rule["days_before_due_date"]) <= after_notice + timedelta(days=7)
+           else {}),
+    }, {fourteenth.year, after_notice.year, *(int(row["last_day_to_apply"][:4]) for row in instalments)}
 
 
 def _payments(args: dict[str, Any], as_of: date) -> list[tuple[date, int]]:
@@ -372,9 +383,7 @@ def _surcharge(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
     balance = max(0, left)
     if missed:
         assert ends is not None
-        status = "in_default" if as_of <= ends else "in_default_over_6_months"
-        if not balance:
-            status = "paid_late"
+        status = "paid_late" if paid(as_of) >= total else "in_default" if as_of <= ends else "in_default_over_6_months"
     else:
         status = "up_to_date" if left > 0 else "paid_in_time"
     forecast = balance if missed and ends and as_of <= ends else 0
@@ -392,7 +401,7 @@ def _surcharge(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
         "unpaid_after_6_months_cents": unpaid_then,
         "further_surcharge_max_cents": further,
         "total_surcharge_max_cents": first + further,
-        "balance_cents": balance,
+        "balance_max_cents": balance,
         "overpaid_cents": max(0, -left),
         "next_due_date": pending[0].isoformat() if pending and not missed else None,
         "next_due_cents": pending[1] if pending and not missed else 0,
@@ -400,12 +409,15 @@ def _surcharge(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
         "discretion_note": "These are the most the Commissioner may add: up to 5% of the tax in default, then up to 10% of what is unpaid "
                            "when 6 months have passed, including the first surcharge. Both are at the Commissioner's discretion. The "
                            "IRD's notices say that both will be imposed. Part cents are dropped.",
-        "due_date_note": "The date in the notice is not moved for a Sunday, public holiday or severe weather day. In HCMA 1019/2009, an "
-                         "immigration case, the court held that Cap. 1 s. 71(1) does not apply to a fixed date, as no time is computed. "
-                         "No decision on tax was found.",
+        "due_date_note": "This does not move the date in the notice for a Sunday, public holiday or severe weather day. Cap. 1 s. 71(1)(c) "
+                         "allows the next day for an act due on a certain day, but in HCMA 1019/2009, an "
+                         "immigration case, the court held that s. 71(1) does not apply to a fixed date, as no time is computed. "
+                         "No decision on tax was found, so pay by "
+                         "the date in the notice.",
         "objection_note": "An objection or appeal does not put off payment unless the Commissioner orders the tax held over (s. 71(2)). "
                           "An agreement to pay by instalments does not by itself stop surcharges.",
-        "limits_note": "Not included: court costs, and interest after the IRD starts proceedings.",
+        "limits_note": "Not included: court costs, interest after the IRD starts proceedings, and interest on tax held over for an objection "
+                       "and later found payable (s. 71(10)).",
         "notes": [],
     }
     notes = result["notes"]
@@ -416,7 +428,7 @@ def _surcharge(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
             notes.append("The first instalment was not fully paid on time, so the whole balance is in default. The IRD's notices make the "
                          "total due on the first date and only accept payment by instalments.")
         if balance and paid(as_of) >= total:
-            notes.append("The tax itself has been paid. The balance is the surcharge, if the Commissioner orders it.")
+            notes.append("The tax itself has been paid. The balance is the surcharge, which is owed only if the Commissioner orders it.")
     return result, set()
 
 
@@ -444,9 +456,17 @@ def _additional_tax(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
         "tax_and_additional_tax_max_cents": tax + ceiling,
         "ceiling_note": "This is a ceiling, not the usual amount. It is on top of the tax itself (s. 82A(2)). The IRD's published penalty "
                         "policy uses percentages of the tax undercharged that depend on the conduct, disclosure and past breaches, and many "
-                        "are far below the ceiling.",
+                        "are far below the ceiling." + (
+                            " For salaries and property tax without an audit or investigation, the policy is normally to settle this "
+                            "breach under s. 80(5) instead, and to use s. 82A only in exceptional cases."
+                            if breach in ("return_not_filed_in_time", "chargeability_not_notified") else ""),
+        "several_breaches_note": "Do not add up the ceilings for several breaches in the same year. The IRD's policy is normally to penalise "
+                                 "only the most serious.",
+        "law_note": "Uses s. 82A as it stood in December 2026. Subsections (1A) to (1H) were added in 2018, (1I) and (1J) in 2022, (1K) in "
+                    "2024 and (1L) in 2025, so they may not cover earlier conduct.",
         "assumption_note": {
-            None: "This assumes that the person cannot prove reasonable efforts to find the arm's length amount (s. 82A(1G))." if pricing
+            None: "This assumes that the assessment is final and conclusive (s. 82A(1C) and (1E)) and that the person cannot prove "
+                  "reasonable efforts to find the arm's length amount (s. 82A(1G))." if pricing
             else "This assumes no reasonable excuse and no prosecution on the same facts.",
             "reasonable_excuse": "Section 82A applies only without reasonable excuse. The IRD or the Board of Review may not accept the "
                                  "excuse.",
@@ -454,7 +474,7 @@ def _additional_tax(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
                           "fine instead, which is not covered here.",
             "reasonable_efforts": "The person must prove those efforts (s. 82A(1G)).",
         }[barred],
-        "procedure_note": f"The Commissioner or a deputy must first give notice, with at least {rule['min_days_to_respond']} days from service "
+        "procedure_note": None if barred else f"The Commissioner or a deputy must first give notice, with at least {rule['min_days_to_respond']} days from service "
                           "to make written representations (s. 82A(4)), unless the person is about to leave Hong Kong. A person charged "
                           "additional tax cannot be prosecuted on the same facts (s. 82A(7)).",
     }, set()
@@ -481,9 +501,6 @@ def handle_hk_provisional_tax_holdover_eval(arguments: dict[str, Any]) -> dict[s
         "fact_provenance": [fact_pin_for(FACT_FILE), *([fact_pin_for(HOLIDAY_FILE)] if years else [])],
     }
     if years:
-        if "severe_weather_dates" not in arguments:
-            receipt["severe_weather_note"] = "Assumes no gale (No. 8 or above) or black rainstorm warning on the last day. List any in " \
-                                             "severe_weather_dates."
         mcp_server._apply_holiday_coverage_guard(receipt, tuple(sorted(years)), mcp_server.load_holiday_coverage_years())
     return receipt
 

@@ -112,6 +112,20 @@ def test_last_day_for_every_notice_of_2026() -> None:
             assert said(r, "counted back") == (last_days(r)[0] == shift(due, -28) != next_open(shift(due, -28)))
 
 
+def test_a_late_notice_moves_both_instalments() -> None:
+    # Day 14 is Christmas Day, so the 14 days run to Monday 28 December. Both 28-day limits are earlier.
+    r = run(HOLD, notice_date="2026-12-11", due_date="2026-12-11", second_due_date="2027-01-04")
+    assert last_days(r) == ["2026-12-28", "2026-12-28"]
+    assert last_days(run(HOLD, notice_date="2026-12-11", due_date="2027-01-04", second_due_date="2027-01-26")) == ["2026-12-28", "2026-12-29"]
+
+
+def test_weather_is_asked_about_only_when_it_can_matter() -> None:
+    assert "severe_weather_note" not in run(HOLD)
+    for gap, asked in ((42, True), (49, True), (50, False)):  # Notice of Monday 2 November 2026: day 14 is Monday 16 November.
+        r = run(HOLD, notice_date="2026-11-02", due_date=shift("2026-11-02", gap))
+        assert ("2026-11-16" in r.get("severe_weather_note", "")) == asked
+
+
 def test_in_time_at_the_edges() -> None:
     for applied, first, second in (("2026-12-06", True, True), ("2026-12-07", True, True), ("2026-12-08", False, True),
                                    ("2027-03-04", False, True), ("2027-03-05", False, False)):
@@ -267,7 +281,7 @@ def test_against_a_day_by_day_ledger() -> None:
                           "2026-10-09", "2026-12-31"):
                 case = {**base, "as_of_date": as_of, "payments": pay(*(row for row in rows if row[0] <= as_of))}
                 r = run(case)
-                assert (r["first_surcharge_max_cents"], r["further_surcharge_max_cents"], r["balance_cents"]) == ledger(case), case
+                assert (r["first_surcharge_max_cents"], r["further_surcharge_max_cents"], r["balance_max_cents"]) == ledger(case), case
                 assert r["total_surcharge_max_cents"] == r["first_surcharge_max_cents"] + r["further_surcharge_max_cents"]
                 assert r["total_tax_cents"] == 10_000_000
                 checked += 1
@@ -276,7 +290,7 @@ def test_against_a_day_by_day_ledger() -> None:
 
 def test_ten_percent_covers_the_first_surcharge() -> None:
     r = run(LATE)
-    assert (r["first_surcharge_max_cents"], r["further_surcharge_max_cents"], r["balance_cents"]) == (500_000, 1_050_000, 11_550_000)
+    assert (r["first_surcharge_max_cents"], r["further_surcharge_max_cents"], r["balance_max_cents"]) == (500_000, 1_050_000, 11_550_000)
     before = run(LATE, as_of_date="2026-07-05")
     assert (before["further_surcharge_max_cents"], before["further_surcharge_if_still_unpaid_cents"]) == (0, 1_050_000)
     assert r["further_surcharge_if_still_unpaid_cents"] == 0
@@ -311,9 +325,9 @@ def test_statuses() -> None:
     assert run(LATE, as_of_date="2026-01-05")["next_due_cents"] == whole
     assert run(LATE, payments=pay(("2025-12-01", whole)))["status"] == "paid_in_time"
     r = run(LATE, payments=pay(("2026-01-12", whole)))
-    assert (r["status"], r["balance_cents"]) == ("in_default_over_6_months", 550_000) and said(r, "tax itself has been paid")
+    assert (r["status"], r["balance_max_cents"]) == ("paid_late", 550_000) and said(r, "tax itself has been paid")
     r = run(LATE, payments=pay(("2026-01-12", whole + 500_000)))
-    assert (r["status"], r["balance_cents"], r["overpaid_cents"]) == ("paid_late", 0, 0) and not said(r, "tax itself has been paid")
+    assert (r["status"], r["balance_max_cents"], r["overpaid_cents"]) == ("paid_late", 0, 0) and not said(r, "tax itself has been paid")
     assert run(LATE, payments=pay(("2026-01-12", whole + 500_007)))["overpaid_cents"] == 7
     assert run(LATE, payments=pay(("2026-01-05", whole + 9)))["overpaid_cents"] == 9
 
@@ -341,6 +355,8 @@ def test_the_irds_sample_notice() -> None:
 def test_holiday_coverage() -> None:
     assert run(HOLD, TIER1, notice_date="2027-12-20", due_date="2028-02-15")["holiday_coverage_complete"] is False
     assert run(HOLD, notice_date="2027-11-30", due_date="2028-01-04")["holiday_coverage_complete"] is True
+    # A last day counted back from the due date can also fall in a year without pinned holidays.
+    assert run(HOLD, TIER1, notice_date="2027-09-01", due_date="2028-02-23")["holiday_coverage_complete"] is False
     # The 14th day is in 2027, but a warning moves the last day into 2028.
     r = run(HOLD, TIER1, notice_date="2027-12-17", due_date="2028-01-05", severe_weather_dates=["2027-12-31"])
     assert r["limit_from_notice_date"][:4] == "2028" and r["holiday_coverage_complete"] is False
@@ -373,6 +389,27 @@ def test_ceiling_for_each_breach(breach: str, section: str, multiple: int) -> No
         assert (r["liable"], r["not_liable_because"], r["additional_tax_max_cents"]) == (False, key, 0)
         assert r["tax_and_additional_tax_max_cents"] == 5_000_000
         assert run(EXTRA, breach=breach, **{key: False})["liable"] is True
+
+
+def test_notes_that_depend_on_the_breach() -> None:
+    for breach in TOOLS[0]["inputSchema"]["properties"]["breach"]["enum"]:
+        r = run(EXTRA, breach=breach)
+        assert ("s. 80(5)" in r["ceiling_note"]) == (breach in ("return_not_filed_in_time", "chargeability_not_notified"))
+        assert "21 days" in r["procedure_note"]
+    assert run(EXTRA, prosecuted=True)["procedure_note"] is None
+    assert "final and conclusive" in run(EXTRA, breach="transfer_pricing_adjustment")["assumption_note"]
+
+
+def test_inputs_that_are_easy_to_get_wrong() -> None:
+    fields = TOOLS[0]["inputSchema"]["properties"]
+    assert "Provisional column" in fields["prior_year_cents"]["description"]
+    assert "before rates and the 20% allowance" in fields["current_year_cents"]["description"]
+    # The IRD's sample notice shows HK$236,000 (Final) and HK$210,000 (Provisional). A fall to HK$200,000 passes only on the first.
+    for prior, met in ((23_600_000, True), (21_000_000, False)):
+        assert run(HOLD, current_year_cents=20_000_000, prior_year_cents=prior)["ground_met"] is met
+    assert said(run(FACTS_ONLY, ground="higher_deductions"), "deductible this year")
+    assert "Only provisional tax" in run(HOLD)["effect_note"]
+    assert "s. 71(2)" in run(FACTS_ONLY, ground="objection")["effect_note"]
 
 
 def test_every_breach_in_the_schema_is_pinned() -> None:
