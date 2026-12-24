@@ -142,10 +142,11 @@ _FIELDS: dict[str, dict[str, Any]] = {
             "description": "Optional, from 2010-03-12. Checks which parts of s. 82A were in force, but not the year of assessment. Give "
                            "the date the wrong return, claim or information was given, or the day after the last day for doing what was "
                            "not done (a refund must be reported within 3 months). For transfer_pricing_adjustment, give the date the "
-                           "adjusted transaction was itself entered into or effected, not that of a master agreement, the return or the "
-                           "assessment: when a term loan was drawn, or the date of each order, or of the sales a royalty is for (IRD "
-                           "DIPN 59 para. 68). For a loss carried forward, use a transaction in the year of the loss. Check each "
-                           "transaction separately.",
+                           "adjusted transaction was itself entered into or effected, whichever came first, not that of a master "
+                           "agreement, the return or the assessment. For a term loan, give the date it was drawn, or earlier if it was "
+                           "already binding without conditions. For orders, give the date of each order, and for a royalty, the date of "
+                           "the sales it is for (IRD DIPN 59 para. 68). For a loss carried forward, use a transaction in the year of the "
+                           "loss. Check each transaction separately.",
         },
         "undercharged_tax_cents": {
             **_CENTS,
@@ -337,7 +338,7 @@ def _holdover(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
     years = {fourteenth.year, after_notice.year, *(int(row["last_day_to_apply"][:4]) for row in instalments)}
     next_day = after_notice + timedelta(days=1)
     if assumes_no_warning:
-        years.add(next_day.year)  # A warning could move the last day into the next year.
+        years.add(next_day.year)  # A warning could move that limit into the next year.
     return {
         "rule_id": "cap112.holdover",
         "section": f"{section}(1) and (2){GROUNDS[ground][tax]}",
@@ -359,7 +360,7 @@ def _holdover(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
                           "objected to needs a separate order (s. 71(2))." if ground == "objection" else "."),
         **({"severe_weather_note": f"Assumes no gale (No. 8 or above) or black rainstorm warning on {after_notice.isoformat()}, the 14th day "
                                    "after the notice or the day it moves to. List any in severe_weather_dates."
-                                   + ("" if after_notice.year == next_day.year else f" A warning then would move the last day into "
+                                   + ("" if after_notice.year == next_day.year else f" A warning then would move that limit into "
                                       f"{next_day.year}, so the public holidays of that year matter too.")}
            if assumes_no_warning else {}),
     }, years
@@ -470,10 +471,12 @@ def _breach_date(args: dict[str, Any], breach: str, rule: dict[str, Any]) -> dic
     if day < first:
         if breach in ("incorrect_return_or_information", "return_not_filed_in_time", "chargeability_not_notified"):
             raise ValueError(f"breach_date must be on or after {first}, the earliest version of s. 82A(1) checked for this tool.")
+        other = "Another breach, such as incorrect_return_or_information, may apply."
         reason = {
             "transfer_pricing_adjustment": "An earlier agreement does not settle this: a later order, drawdown or royalty can be a "
                                            "transaction of its own. Otherwise incorrect_return_or_information may apply.",
-            "mutual_agreement_information": "Another breach, such as incorrect_return_or_information, may apply.",
+            "mutual_agreement_information": other,
+            "corresponding_relief_or_advance_pricing": other,
         }.get(breach, "The duty itself did not exist before then, so check the date.")
         what = "a transaction" if breach == "transfer_pricing_adjustment" else "a breach"
         raise ValueError(f"Section {rule['section']} does not cover {what} before {first}. {reason}")

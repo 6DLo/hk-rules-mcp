@@ -369,7 +369,7 @@ def test_holiday_coverage() -> None:
     # An unlisted warning on Friday 31 December 2027 could move the last day into 2028, so say that 2028 is not covered.
     late = dict(notice_date="2027-12-17", due_date="2028-01-05")
     r = run(HOLD, TIER1, **late)
-    assert r["holiday_coverage_complete"] is False and "would move the last day into 2028" in r["severe_weather_note"]
+    assert r["holiday_coverage_complete"] is False and "would move that limit into 2028" in r["severe_weather_note"]
     assert run(HOLD, **late, severe_weather_dates=[])["holiday_coverage_complete"] is True
     r = run(HOLD, notice_date="2027-12-16", due_date="2028-01-05")
     assert r["holiday_coverage_complete"] is True and "A warning then" not in r["severe_weather_note"]
@@ -458,6 +458,8 @@ def test_a_breach_before_the_provision_is_explained() -> None:
         match = {
             "transfer_pricing_adjustment": f"cover a transaction before {first}. An earlier agreement does not settle this",
             "mutual_agreement_information": f"cover a breach before {first}. Another breach",
+            # Advance pricing applications were already possible by practice, under the DIPN 48 of March 2012.
+            "corresponding_relief_or_advance_pricing": f"cover a breach before {first}. Another breach",
         }.get(breach, f"cover a breach before {first}. The duty itself did not exist")
         if first == "2010-03-12":
             match = f"on or after {first}, the earliest version"
@@ -483,8 +485,8 @@ def test_limits_that_a_date_cannot_check_are_stated() -> None:
         assert ("Sch. 44 s. 3" in law(breach)) is (breach == "mutual_agreement_information")
     # IRD DIPN 59 para. 68: the test is the transaction, not the contract.
     text = TOOLS[0]["inputSchema"]["properties"]["breach_date"]["description"]
-    for words in ("the adjusted transaction was itself entered into or effected", "not that of a master agreement", "when a term loan was drawn", "year of the loss",
-                  "not the year of assessment", "day after the last day"):
+    for words in ("the adjusted transaction was itself entered into or effected", "whichever came first, not that of a master agreement", "the date it was drawn", "year of the loss",
+                  "not the year of assessment", "day after the last day", "the sales it is for"):
         assert words in text
 
 
