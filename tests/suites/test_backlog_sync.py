@@ -1001,6 +1001,14 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert f"Open · #{expected_w5_num}" in w5_card
         assert f">Issue #{expected_w5_num} ↗</a>" in w5_card
 
+    maintenance_card = _extract_card_by_title(
+        rendered_html, "Cap. 192 Maintenance Arrears Piecewise Judgment Interest (s.28AA), 100% Surcharge Cap & AIO Wage Priority"
+    )
+    assert "Live · Tier 2" in maintenance_card
+    assert "MCP · hk_maintenance_arrears_eval" in maintenance_card
+    assert "Prove in Lean 4 ↗" in maintenance_card or "Lean 4 #" in maintenance_card
+    assert "Open · #185" not in rendered_html
+
     eoy_card = _extract_card_by_title(
         rendered_html,
         "Cap. 57 Part IIA End-of-Year Payment (ss.11A–11F Probation/Pro-Rata Split) & s.32 Wage-Deduction Dual/50% Ceilings",
@@ -1023,7 +1031,6 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         ('Cap. 545 Compulsory Sale for Redevelopment (6 Dec 2024 65%–90% Thresholds & 7 Designated Areas)', 182),
         ('Cap. 237 (+25%) & Cap. 240 (+50%) 1 Jan 2026 Traffic Fixed Penalties, Cap. 375 15-Point DOP & P-Plate Gates', 183),
         ('Cap. 486 PDPO 40-Day Data Access Request Gate, Part 6A Direct Marketing Tiers & s.66M Doxxing Cessation', 184),
-        ('Cap. 192 Maintenance Arrears Piecewise Judgment Interest (s.28AA), 100% Surcharge Cap & AIO Wage Priority', 185),
         ('Cap. 109 Dutiable Commodities: 16 Oct 2024 Two-Tier >30% Liquor Duty (>1L Normalization), Tobacco & Passenger Gates', 187),
         ('Cap. 6 Bankruptcy & Cap. 32 Winding-Up: HK$10k 21-Day Statutory Demand, 4y/5y/8y Discharge & Clawback Windows', 188),
     ):
