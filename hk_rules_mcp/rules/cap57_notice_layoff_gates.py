@@ -7,18 +7,19 @@ from datetime import date, timedelta
 from typing import Any
 
 from hk_rules_mcp.rules import fact_pin_for, load_fact_json, req_bool, req_enum, req_int, req_iso_date
-from hk_rules_mcp.rules.cap57_eoy_deductions_wages import _reference_periods
+from hk_rules_mcp.rules.cap57_eoy_deductions_wages import _move_on, _reference_periods
 from hk_rules_mcp.rules.fdh_id407_statutory_package import _month_of_notice_ends
 
 PACK = "statutes"
 TOOL = "hk_cap57_notice_layoff_eval"
 FACT_FILE = "facts/cap57_notice_layoff_gates.json"
+HOLIDAY_FILE = "facts/hk_public_holidays.json"
 STATUTORY_CUTOFFS = {"cap57_notice_pay_12_month_average": "2007-07-13"}
 
 MAX_CENTS = 10**15
 MAX_WEEKS = 104
 MODES = ("termination_notice", "lay_off")
-TERMS = ("open_ended", "signed_fixed_term", "other_fixed_term")
+TERMS = ("open_ended", "fixed_term", "fixed_term_treated_as_monthly")
 MAX_NOTICE = {"days": 366, "weeks": 104, "months": 24}
 
 _CENTS = {"type": "integer", "minimum": 0, "maximum": MAX_CENTS}
@@ -29,10 +30,13 @@ _NOTICE = {
         **_DATE,
         "description": "Day notice is given. If none is given, the day the contract is ended. Not before 2007-07-13.",
     },
+    "notice_ends_on": {
+        **_DATE,
+        "description": "Last day of the notice as it was given, long enough or not. Omit if no notice was given.",
+    },
     "last_day": {
         **_DATE,
-        "description": "Last day of the employment, only if notice is given on notice_date. Used to find any shortfall. Omit to "
-                       "get the payment for no notice at all.",
+        "description": "Only if the employment ended before notice_ends_on: its last day.",
     },
     "on_probation": {
         "type": "boolean", "description": "The contract expressly provides for probation, and it has not ended on notice_date.",
@@ -47,9 +51,9 @@ _NOTICE = {
     "agreed_notice_unit": {"type": "string", "enum": list(MAX_NOTICE)},
     "contract_term": {
         "type": "string", "enum": list(TERMS),
-        "description": "other_fixed_term: over one month, but not in writing signed by both sides, or a manual worker's term of "
-                       "6 months or more. It counts as running from month to month (s. 5(2) and (3)). signed_fixed_term: any "
-                       "other fixed term. open_ended is assumed if omitted.",
+        "description": "fixed_term_treated_as_monthly: a term over one month that is not in writing signed by both sides, or a "
+                       "manual worker's term of 6 months or more (s. 5(2) and (3)). fixed_term: any other fixed "
+                       "term. open_ended is assumed if omitted.",
     },
     "average_daily_wages_cents": {
         **_CENTS, "description": "Average daily wages under s. 7(1A)-(1D), if already known. For notice in days or weeks.",
@@ -64,7 +68,7 @@ _NOTICE = {
                        "of the monthly wages (s. 7(4)).",
     },
     "reference_period_start": {
-        **_DATE, "description": "12 months before the end of the reference period, or employment_start_date if later.",
+        **_DATE, "description": "First day of the 12 months up to reference_period_end, or employment_start_date if later.",
     },
     "reference_period_end": {
         **_DATE,
@@ -104,11 +108,15 @@ _LAY_OFF = {
                 },
                 "days_without_work": {
                     "type": "integer", "minimum": 0, "maximum": 7,
-                    "description": "Normal working days with no work of that kind, and less than the full wages for the day.",
+                    "description": "Normal working days on which the employer provided no work of that kind, paid or not.",
                 },
-                "days_without_work_paid_in_full": {
+                "days_paid_in_full": {
                     "type": "integer", "minimum": 0, "maximum": 7,
-                    "description": "Other normal working days with no work, paid as if there had been work. Omit if none.",
+                    "description": "How many days_without_work were paid as if there had been work. Omit if none.",
+                },
+                "days_paid_in_part": {
+                    "type": "integer", "minimum": 0, "maximum": 7,
+                    "description": "How many days_without_work were paid at less than that. Omit if none.",
                 },
             },
             "required": ["normal_working_days", "days_without_work"],
@@ -176,7 +184,7 @@ def _required_notice(
         agreed = req_int(args, "agreed_notice_length", min_val=0 if unit == "days" else 1, max_val=MAX_NOTICE[unit])
     term = req_enum(args, "contract_term", TERMS, default="open_ended")
     # s. 5(1) needs a continuous contract with no express agreement to the contrary. s. 5(2) and (3) do not.
-    monthly = term == "other_fixed_term" or (continuous and term == "open_ended")
+    monthly = term == "fixed_term_treated_as_monthly" or (continuous and term == "open_ended")
     least = facts["minimum_notice_days"]
     if free:
         return 0, "days", "6(3)(a)" if agreed is None else "6(3A)(a)", "first_month_of_probation", []
@@ -195,7 +203,7 @@ def _required_notice(
     if monthly:
         return facts["default_notice_months"], "months", "6(2)(a)", "statutory_default", []
     why = "The one-month default is for contracts that count as running from month to month (s. 5). " + (
-        "A signed fixed term does not." if term == "signed_fixed_term" else
+        "This fixed term does not." if term == "fixed_term" else
         "Without a continuous contract, only some fixed terms do: see contract_term."
     )
     return None, None, "6(2)(c)", "none_set", [
@@ -246,12 +254,17 @@ def _nearest(numerator: int, denominator: int) -> int:
 
 
 def _termination_notice(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    from hk_rules_mcp import mcp_server
+
     hired, given = _date(args, "employment_start_date"), _date(args, "notice_date")
-    last_day = _date(args, "last_day") if "last_day" in args else None
+    stated = _date(args, "notice_ends_on") if "notice_ends_on" in args else None
+    if "last_day" in args and stated is None:
+        raise ValueError("last_day needs notice_ends_on. If no notice was given, omit both: notice_date is the last day.")
+    left = _date(args, "last_day") if "last_day" in args else stated or given
     if given.isoformat() < facts["average_wages_from"]:
-        raise ValueError("Contracts ended before 2007-07-13 are not supported.")
-    if not hired <= given <= (last_day or given):
-        raise ValueError("The dates must be in this order: employment_start_date, notice_date, last_day.")
+        raise ValueError("notice_date before 2007-07-13 is not supported.")
+    if not hired <= given <= left <= (stated or left):
+        raise ValueError("The dates must be in this order: employment_start_date, notice_date, last_day, notice_ends_on.")
     for key in (*_AVERAGES, "reference_wages_cents", "disregarded_wages_cents", "disregarded_days", "unpaid_days_in_notice"):
         if key in args:  # Checked here because no wages are used if no notice is needed.
             req_int(args, key, max_val=_NOTICE[key]["maximum"])
@@ -260,9 +273,8 @@ def _termination_notice(args: dict[str, Any], facts: dict[str, Any]) -> tuple[di
             _date(args, key)
     probation = req_bool(args, "on_probation", default=False)
     free_until, _ = _notice_ends(hired, facts["probation_free_months"], "months")
-    free = probation and (last_day or given) <= free_until
-    length, unit, section, basis, notes = _required_notice(args, facts, probation, free)
-    if probation and given <= free_until and not free:
+    length, unit, section, basis, notes = _required_notice(args, facts, probation, probation and left <= free_until)
+    if probation and given <= free_until < left:
         notes.append("Notice was given in the first month of probation, but the contract ends after that month. This requires "
                      "the notice for a contract ended after the first month. If s. 6(3) and (3A) look to the day of the notice, "
                      "none is needed.")
@@ -274,33 +286,54 @@ def _termination_notice(args: dict[str, Any], facts: dict[str, Any]) -> tuple[di
     if "contract_term" not in args and (basis == "statutory_default" or (section == "6(2)(c)" and unit == "days"
                                                                          and length < facts["minimum_notice_days"])):
         out["term_note"] = "Assumes no fixed term. A fixed term may need different notice: see contract_term."
+    out["protection_note"] = (
+        "Except under s. 9, an employer may not dismiss an employee who has given notice of pregnancy (s. 15, with another "
+        "exception in the first 12 weeks of probation) or on a paid sickness day (s. 33(4B)). Other limits may apply."
+    )
     if length is None:
         return {**out, "payment_note": "No payment is worked out, because the Ordinance does not give the length."}, notes
 
     ends, together = _notice_ends(given, length, unit)
+    out |= {"earliest_last_day_with_notice": ends.isoformat()}
     if ends != together:
         notes.append("This counts each month of notice in turn (s. 6(4)), which gives the later date. Counted together, the "
                      f"notice ends on {together.isoformat()}. The Ordinance does not say how to count several months.")
-    out |= {
-        "earliest_last_day_with_notice": ends.isoformat(),
-        "notice_note": "Annual leave and maternity leave do not count towards notice (s. 6(2A) and (2B)). A month includes the "
-                       "day notice is given (s. 6(4)); days and weeks do not (Cap. 1 s. 71(1)(a)). If a period of days ends on "
-                       "a public holiday, allow another day: s. 71(1)(b) may extend it.",
-        "exceptions_note": "No notice is needed for summary dismissal (s. 9) or if the employee leaves under s. 10. An employee "
-                           "who leaves over wages more than one month late is owed the payment for no notice (s. 10A). An "
-                           "employer may not dismiss an employee who has given notice of pregnancy (s. 15, with an exception in "
-                           "the first 12 weeks of probation) or on a paid sickness day (s. 33(4B)), or in some other cases.",
-    }
-    short = days = 0
-    if last_day:
-        short = max(0, (ends - last_day).days)
-        days = (ends - given).days + (unit == "months")
-        out |= {"last_day": last_day.isoformat(), "notice_is_long_enough": not short, "days_short": short}
+    if length and unit != "months":
+        extended = _move_on(ends, mcp_server.load_holidays().keys())
+        if extended != ends:
+            out["last_day_if_extended"] = extended.isoformat()
+            if stated is None or stated < extended:
+                notes.append(f"{ends.isoformat()} is a Sunday or another public holiday. Cap. 1 s. 71(1)(b) may extend the "
+                             f"notice to {extended.isoformat()}. No decision was found on whether it applies here, so the later day is "
+                             "safer.")
+    if length:
+        out |= {
+            "notice_note": ("A month includes the day notice is given (s. 6(4)). " if unit == "months" else
+                            "The day notice is given is not counted (Cap. 1 s. 71(1)(a)). A gale or black rainstorm warning on "
+                            "the last day may also extend the notice (s. 71(1)(b)). ")
+            + "Annual leave does not count towards notice given by the employer (s. 6(2A)), but an employee who resigns may take "
+              "statutory annual leave during it (Kao, Lee & Yip v Lau Wing, FACV 7/2008). Maternity leave does not count either "
+              "(s. 6(2B)); that case did not deal with it.",
+            "no_notice_note": "No notice is needed for summary dismissal (s. 9), or if the employee leaves under s. 10 or while "
+                              "suspended (s. 11(2)). Either side may waive notice or payment when notice is due (s. 8(a)). An "
+                              "employee who leaves over wages more than one month late is owed the payment for no notice "
+                              "(s. 10A).",
+        }
+    due = bool(length)
+    if stated:
+        enough = stated >= ends
+        due = due and not (enough and left == stated)
+        out |= {
+            "notice_ends_on": stated.isoformat(), "last_day": left.isoformat(), "notice_is_long_enough": enough,
+            "days_short": max(0, (ends - stated).days), "days_left_early": (stated - left).days,
+        }
+    if stated or not length:  # If no notice is given, the payment depends on whether the contract is ended without it.
+        out["payment_due"] = due
     wages = _wages(args, hired, given, unit) if length else None
     if wages is None:
         if "unpaid_days_in_notice" in args and length:
             raise ValueError("unpaid_days_in_notice needs wages.")
-        return {**out, **({} if length else {"payment_instead_of_notice_cents": 0})}, notes
+        return {**out, **({} if due else {"payment_instead_of_notice_cents": 0})}, notes
     count, per = wages
     if unit == "months":
         if "unpaid_days_in_notice" in args:
@@ -311,22 +344,41 @@ def _termination_notice(args: dict[str, Any], facts: dict[str, Any]) -> tuple[di
             raise ValueError("Notice in days or weeks needs unpaid_days_in_notice: 0 if every day would be paid (s. 7(1A)(a)).")
         whole = length * (7 if unit == "weeks" else 1)
         paid = whole - req_int(args, "unpaid_days_in_notice", max_val=whole)
-    amount = _nearest(count * paid * (short if last_day else 1), per * (days if last_day else 1))
-    out |= {
-        f"average_{'monthly' if unit == 'months' else 'daily'}_wages_cents": _nearest(count, per),
-        **({} if unit == "months" else {"paid_days_in_notice": paid}),
-        "payment_instead_of_notice_cents": amount,
-        "payment_section": "7(2) and 8A(2)" if last_day else "7(1A) and 8A(1)",
-        "payment_note": "Paid by the side that ends the contract to the other. Worked out exactly and rounded once, to the "
-                        "nearest cent. The Ordinance does not say how to round.",
-    }
+        out["paid_days_in_notice"] = paid
+    out[f"average_{'monthly' if unit == 'months' else 'daily'}_wages_cents"] = _nearest(count, per)
     if unit == "months" and args.get("disregarded_days"):
         out["average_note"] = ("The months are not rounded. Example 4 in Appendix 1 of the Concise Guide rounds them to one "
                                "decimal place, which gives a slightly different average.")
-    return out, notes
+    if not due:
+        return {**out, "payment_instead_of_notice_cents": 0}, notes
+
+    in_full = _nearest(count * paid, per)
+    days = (ends - given).days + (unit == "months")
+    in_proportion = _nearest(count * paid * (ends - left).days, per * days)  # Only used if left is before ends.
+    if stated is None:
+        amount, payment_section = in_full, "7(1A) and 8A(1)"
+    elif stated < ends:
+        amount, payment_section = in_full, "8A(1)"
+        out["payment_if_in_proportion_cents"] = in_proportion
+        notes.append("The notice was shorter than required, so this gives the payment for no notice at all. Sections 7(2) and "
+                     "8A(2), which take off the time served, only apply after proper notice. No decision was found on this. The "
+                     "amount in proportion to the time not served is also given.")
+    elif stated == ends:
+        amount, payment_section = in_proportion, "7(2) and 8A(2)"
+    else:
+        amount, payment_section = None, "7(2) and 8A(2)"
+        notes.append("The notice was longer than required, and the employment ended before it did. A payment is due for the "
+                     "rest of the notice, but the Ordinance does not say how to work it out in proportion to the payment for the "
+                     f"required notice. If only the required notice was meant, use {ends.isoformat()} as notice_ends_on.")
+    return {
+        **out, "payment_instead_of_notice_cents": amount, "payment_section": payment_section,
+        "payment_note": "Paid by the side that ends the contract to the other." + (
+            "" if amount is None else " Worked out exactly and rounded once, to the nearest cent. The Ordinance does not say how "
+                                      "to round."),
+    }, notes
 
 
-def _weeks(args: dict[str, Any]) -> list[tuple[int, int, int]]:
+def _weeks(args: dict[str, Any]) -> list[tuple[int, int, int, int]]:
     raw = args["weeks"]
     if not isinstance(raw, list) or not 4 <= len(raw) <= MAX_WEEKS:
         raise ValueError(f"weeks must be a list of 4 to {MAX_WEEKS} weeks.")
@@ -336,11 +388,12 @@ def _weeks(args: dict[str, Any]) -> list[tuple[int, int, int]]:
         if not isinstance(week, dict) or week.keys() - allowed or any(value is None for value in week.values()):
             raise ValueError(f"Week {number} must be an object with only {', '.join(allowed)}.")
         normal = req_int(week, "normal_working_days", max_val=7)
-        unpaid = req_int(week, "days_without_work", max_val=7)
-        in_full = req_int(week, "days_without_work_paid_in_full", default=0, max_val=7)
-        if unpaid + in_full > normal:
-            raise ValueError(f"Week {number} has more days without work than normal working days.")
-        rows.append((normal, unpaid, in_full))
+        idle = req_int(week, "days_without_work", max_val=7)
+        in_full, in_part = (req_int(week, key, default=0, max_val=7) for key in ("days_paid_in_full", "days_paid_in_part"))
+        if not in_full + in_part <= idle <= normal:
+            raise ValueError(f"Week {number}: days_paid_in_full and days_paid_in_part are part of days_without_work, which is "
+                             "part of normal_working_days.")
+        rows.append((normal, idle, in_full, in_part))
     return rows
 
 
@@ -355,51 +408,57 @@ def _lay_off(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any
     if not depends:
         return {
             **out, "result": "not_covered",
-            "reason": "s. 31E(1) only covers contracts under which pay depends on work being provided. For other contracts, "
-                      "wages are still due under the contract if the employer has no work.",
+            "reason": "s. 31E(1) only covers contracts under which pay depends on work being provided. Under other contracts, "
+                      "wages are normally still due if there is no work. If the contract allows lay-off, no period of it may be "
+                      "over the same two limits (s. 11(3) and (4)).",
         }, []
 
-    tests, over, over_in_words = [], set(), set()
+    tests, over, over_in_guide = [], set(), set()
     for test in facts["layoff_tests"]:
         size, top, bottom = test["weeks"], test["share_numerator"], test["share_denominator"]
         windows = []
         for start in range(len(rows) - size + 1):
-            normal, unpaid, in_full = (sum(column) for column in zip(*rows[start:start + size]))
+            normal, idle, in_full, in_part = (sum(column) for column in zip(*rows[start:start + size]))
             begin = first + timedelta(days=7 * start)
             end = begin + timedelta(days=7 * size - 1)
-            exceeds = unpaid * bottom > normal * top
-            if exceeds:
+            # s. 31E(1): all the days without work count, unless the pay for them equals the wages for all of them.
+            counted = 0 if in_full == idle else idle
+            if counted * bottom > normal * top:
                 over.add((size, end))
-            if unpaid and (unpaid + in_full) * bottom > normal * top:
-                over_in_words.add((size, end))
-            windows.append((exceeds, normal, unpaid, begin, end))
+            if (idle - in_full - in_part) * bottom > normal * top:
+                over_in_guide.add((size, end))
+            windows.append((counted * bottom > normal * top, normal, counted, begin, end, idle))
         row: dict[str, Any] = {"weeks": size, "limit": f"more than {top}/{bottom}", "periods_tested": len(windows)}
         if windows:
             hits = [w for w in windows if w[0]]
-            # The first period over the limit, or else the one with the highest share.
+            # The first period over the limit, or else the first with the highest share.
             shown = hits[0] if hits else windows[0]
             for w in () if hits else windows:
                 if w[2] * max(shown[1], 1) > shown[2] * max(w[1], 1):
                     shown = w
             row |= {
                 "over_limit": bool(hits), "period_start": shown[3].isoformat(), "period_end": shown[4].isoformat(),
-                "normal_working_days": shown[1], "days_without_work": shown[2],
+                "normal_working_days": shown[1], "days_without_work": shown[5],
             }
         else:
             row["over_limit"] = None
         tests.append(row)
     notes = []
-    if over != over_in_words:
-        notes.append("Some days without work were paid in full. This leaves them out, as the Labour Department does (Concise "
-                     "Guide Chapter 11). On the words of s. 31E(1), every day without work counts unless all of them were paid, "
-                     "which gives a different result for at least one period.")
+    if over != over_in_guide:
+        notes.append("Some days without work were paid. This follows the words of s. 31E(1): all the days without work count, "
+                     "unless the pay for them in the period equals the wages for all of them. The Concise Guide (Chapter 11) "
+                     "counts only days with no work and no wages, which gives a different result for at least one period.")
     ends = sorted(end for _, end in over)
+    tested_26 = bool(tests[-1]["periods_tested"])
     return {
-        **out, "result": "laid_off" if over else "unclear" if over_in_words else "not_laid_off", "tests": tests,
+        **out,
+        "result": "laid_off" if over else "limits_not_exceeded" if tested_26 else "four_week_limit_not_exceeded",
+        "tests": tests,
         "first_relevant_date": ends[0].isoformat() if ends else None,
         "last_relevant_date": ends[-1].isoformat() if ends else None,
-        **({} if ends or tests[-1]["periods_tested"] else {
-            "weeks_note": "The 26-week test was not done, because it needs at least 26 weeks.",
+        **({} if ends or tested_26 else {
+            "weeks_note": "The 26-week test was not done, because it needs at least 26 weeks. The employee may still be laid off "
+                          "under it.",
         }),
         "severance_note": "A laid-off employee is owed a severance payment only with at least 24 months under a continuous "
                           "contract ending with the relevant date (s. 31B(1)), and must claim it within 3 months beginning with "
@@ -412,6 +471,8 @@ _EVALUATORS = {"termination_notice": _termination_notice, "lay_off": _lay_off}
 
 
 def handle_hk_cap57_notice_layoff_eval(arguments: dict[str, Any]) -> dict[str, Any]:
+    from hk_rules_mcp import mcp_server
+
     mode = req_enum(arguments, "mode", MODES)
     if arguments.keys() - _FIELDS[mode].keys() - {"mode"}:
         raise ValueError(f"Unknown or inapplicable fields for {mode}.")
@@ -421,12 +482,19 @@ def handle_hk_cap57_notice_layoff_eval(arguments: dict[str, Any]) -> dict[str, A
     if missing:
         raise ValueError(f"Missing for {mode}: {', '.join(missing)}.")
     result, notes = _EVALUATORS[mode](arguments, load_fact_json(FACT_FILE))
-    return {
+    by_days = bool(result.get("required_notice_length")) and result["required_notice_unit"] != "months"
+    receipt = {
         "ok": True, "mode": mode,
         "verification_tier": "tier1_official_vectors" if notes else "tier2_boundary_swept",
         **({"verification_scope_note": " ".join(notes)} if notes else {}),
-        **result, "fact_provenance": [fact_pin_for(FACT_FILE)],
+        **result, "fact_provenance": [fact_pin_for(file) for file in (FACT_FILE, *([HOLIDAY_FILE] if by_days else []))],
     }
+    if by_days:  # The last day is checked against the pinned public holidays.
+        last_days = {result[key] for key in ("earliest_last_day_with_notice", "last_day_if_extended") if key in result}
+        mcp_server._apply_holiday_coverage_guard(
+            receipt, tuple(sorted({int(day[:4]) for day in last_days})), mcp_server.load_holiday_coverage_years(),
+        )
+    return receipt
 
 
 HANDLERS = {TOOL: handle_hk_cap57_notice_layoff_eval}

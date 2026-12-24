@@ -145,7 +145,7 @@
     {
       "id": "cap57_notice_synth_07_notice_cut_short",
       "source_type": "clean_room_synthetic",
-      "summary": "1 month's notice from 15 June runs to 14 July. Leaving on 30 June is 14 days short of 30: HK$20,000 x 14/30.",
+      "summary": "1 month's notice from 15 June to 14 July, but gone after 30 June, 14 days of 30 early: HK$20,000 x 14/30.",
       "tool": "hk_cap57_notice_layoff_eval",
       "input": {
         "mode": "termination_notice",
@@ -154,13 +154,15 @@
         "on_probation": false,
         "has_continuous_contract": true,
         "last_day": "2026-06-30",
-        "average_monthly_wages_cents": 2000000
+        "average_monthly_wages_cents": 2000000,
+        "notice_ends_on": "2026-07-14"
       },
       "expect": {
         "verification_tier": "tier2_boundary_swept",
-        "days_short": 14,
-        "notice_is_long_enough": false,
-        "payment_instead_of_notice_cents": 933333
+        "notice_is_long_enough": true,
+        "payment_instead_of_notice_cents": 933333,
+        "days_left_early": 14,
+        "payment_section": "7(2) and 8A(2)"
       }
     },
     {
@@ -174,8 +176,8 @@
         "notice_date": "2026-01-31",
         "on_probation": false,
         "has_continuous_contract": true,
-        "last_day": "2026-02-28",
-        "average_monthly_wages_cents": 2000000
+        "average_monthly_wages_cents": 2000000,
+        "notice_ends_on": "2026-02-28"
       },
       "expect": {
         "verification_tier": "tier2_boundary_swept",
@@ -196,7 +198,7 @@
         "notice_date": "2026-06-15",
         "on_probation": false,
         "has_continuous_contract": true,
-        "contract_term": "signed_fixed_term"
+        "contract_term": "fixed_term"
       },
       "expect": {
         "verification_tier": "tier1_official_vectors",
@@ -234,7 +236,7 @@
       },
       "expect": {
         "verification_tier": "tier2_boundary_swept",
-        "result": "not_laid_off",
+        "result": "four_week_limit_not_exceeded",
         "first_relevant_date": null
       }
     },
@@ -429,9 +431,9 @@
       }
     },
     {
-      "id": "cap57_notice_synth_14_layoff_some_days_paid",
+      "id": "cap57_notice_synth_14_layoff_half_pay",
       "source_type": "clean_room_synthetic",
-      "summary": "10 of 20 days without work or full pay, and one more paid in full: the Guide and the words of s. 31E(1) differ.",
+      "summary": "No work on 11 of 20 days, each at half pay: laid off on the words of s. 31E(1), though the Concise Guide counts only unpaid days.",
       "tool": "hk_cap57_notice_layoff_eval",
       "input": {
         "mode": "lay_off",
@@ -440,26 +442,30 @@
         "weeks": [
           {
             "normal_working_days": 5,
-            "days_without_work": 3
+            "days_without_work": 3,
+            "days_paid_in_part": 3
+          },
+          {
+            "normal_working_days": 5,
+            "days_without_work": 3,
+            "days_paid_in_part": 3
+          },
+          {
+            "normal_working_days": 5,
+            "days_without_work": 3,
+            "days_paid_in_part": 3
           },
           {
             "normal_working_days": 5,
             "days_without_work": 2,
-            "days_without_work_paid_in_full": 1
-          },
-          {
-            "normal_working_days": 5,
-            "days_without_work": 3
-          },
-          {
-            "normal_working_days": 5,
-            "days_without_work": 2
+            "days_paid_in_part": 2
           }
         ]
       },
       "expect": {
         "verification_tier": "tier1_official_vectors",
-        "result": "unclear"
+        "result": "laid_off",
+        "first_relevant_date": "2026-07-04"
       }
     },
     {
@@ -506,7 +512,7 @@
         "notice_date": "2026-06-15",
         "on_probation": false,
         "has_continuous_contract": false,
-        "contract_term": "other_fixed_term",
+        "contract_term": "fixed_term_treated_as_monthly",
         "agreed_notice_length": 3,
         "agreed_notice_unit": "days",
         "average_daily_wages_cents": 50000,
@@ -518,6 +524,168 @@
         "section": "6(2)(b)",
         "paid_days_in_notice": 3,
         "payment_instead_of_notice_cents": 150000
+      }
+    },
+    {
+      "id": "cap57_notice_synth_17_notice_too_short",
+      "source_type": "clean_room_synthetic",
+      "summary": "1 month is needed but the notice was only to 30 June: the payment for no notice, and HK$9,333.33 if time served counts.",
+      "tool": "hk_cap57_notice_layoff_eval",
+      "input": {
+        "mode": "termination_notice",
+        "employment_start_date": "2020-01-01",
+        "notice_date": "2026-06-15",
+        "on_probation": false,
+        "has_continuous_contract": true,
+        "notice_ends_on": "2026-06-30",
+        "average_monthly_wages_cents": 2000000
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "notice_is_long_enough": false,
+        "days_short": 14,
+        "payment_section": "8A(1)",
+        "payment_instead_of_notice_cents": 2000000,
+        "payment_if_in_proportion_cents": 933333
+      }
+    },
+    {
+      "id": "cap57_notice_synth_18_seven_days_ending_on_a_sunday",
+      "source_type": "clean_room_synthetic",
+      "summary": "7 days' notice given on a Sunday ends on the next Sunday, which Cap. 1 s. 71(1)(b) may extend to Monday.",
+      "tool": "hk_cap57_notice_layoff_eval",
+      "input": {
+        "mode": "termination_notice",
+        "employment_start_date": "2020-01-01",
+        "notice_date": "2026-06-14",
+        "on_probation": false,
+        "has_continuous_contract": true,
+        "agreed_notice_length": 7,
+        "agreed_notice_unit": "days",
+        "notice_ends_on": "2026-06-21"
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "earliest_last_day_with_notice": "2026-06-21",
+        "last_day_if_extended": "2026-06-22",
+        "notice_is_long_enough": true
+      }
+    },
+    {
+      "id": "cap57_notice_synth_19_layoff_twenty_five_weeks",
+      "source_type": "clean_room_synthetic",
+      "summary": "Half the days without work for 25 weeks: not over the 4-week limit, and too few weeks for the other test.",
+      "tool": "hk_cap57_notice_layoff_eval",
+      "input": {
+        "mode": "lay_off",
+        "pay_depends_on_work": true,
+        "first_week_start": "2026-06-07",
+        "weeks": [
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          },
+          {
+            "normal_working_days": 6,
+            "days_without_work": 3
+          }
+        ]
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "four_week_limit_not_exceeded"
       }
     }
   ]
