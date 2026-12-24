@@ -152,7 +152,7 @@
       "tool": "hk_first_hand_sales_eval",
       "input": {
         "mode": "agreement",
-        "sale_type": "associate_or_family",
+        "sale_type": "group_company_or_family",
         "preliminary_agreement_date": "2026-09-24",
         "price_cents": 800000000
       },
@@ -323,6 +323,51 @@
             "only_if": null
           }
         ]
+      }
+    },
+    {
+      "id": "cap621_synth_15_replaced_brochure_had_run_out",
+      "source_type": "clean_room_synthetic",
+      "summary": "The brochure was updated on the day before the sale, but the version it replaced, printed on 1 January 2026, had run out on 1 April. The sale must wait until the new one has been out for 7 days.",
+      "tool": "hk_first_hand_sales_eval",
+      "input": {
+        "mode": "documents",
+        "sale_type": "ordinary",
+        "sale_date": "2026-04-10",
+        "brochure_first_full_day": "2026-01-02",
+        "brochure_checked_date": "2026-04-09",
+        "price_list_first_full_day": "2026-04-07",
+        "sales_arrangements_first_full_day": "2026-04-07",
+        "earlier_brochure_checked_date": "2026-01-01",
+        "updated_brochure_first_full_day": "2026-04-09"
+      },
+      "expect": {
+        "brochure_in_date": true,
+        "brochure_in_date_for_7_days_before": false,
+        "earlier_brochure_usable_until": "2026-04-01",
+        "ready_for_sale_date": false,
+        "earliest_sale_date": "2026-04-16"
+      }
+    },
+    {
+      "id": "cap621_synth_16_replaced_brochure_not_described",
+      "source_type": "clean_room_synthetic",
+      "summary": "The same update, without saying what was replaced: the tool cannot confirm that the sale is allowed.",
+      "tool": "hk_first_hand_sales_eval",
+      "input": {
+        "mode": "documents",
+        "sale_type": "ordinary",
+        "sale_date": "2026-04-10",
+        "brochure_first_full_day": "2026-01-02",
+        "brochure_checked_date": "2026-04-09",
+        "price_list_first_full_day": "2026-04-07",
+        "sales_arrangements_first_full_day": "2026-04-07"
+      },
+      "expect": {
+        "brochure_in_date": true,
+        "brochure_in_date_for_7_days_before": null,
+        "ready_for_sale_date": null,
+        "earliest_sale_date": "2026-04-16"
       }
     }
   ]

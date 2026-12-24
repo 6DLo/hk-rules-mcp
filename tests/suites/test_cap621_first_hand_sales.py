@@ -155,6 +155,7 @@ def test_documents_ready() -> None:
         ("sales_brochure", 7, "2026-04-08"), ("price_list", 3, "2026-04-12"), ("sales_arrangements", 3, "2026-04-12")]
     assert [(d["max_fine_hard_copy_cents"], d["max_fine_website_cents"]) for d in r["documents"]] == [
         (100_000_000, 10_000_000), (100_000_000, 10_000_000), (50_000_000, 50_000_000)]
+    assert [d["first_full_day"] for d in run(SALE, **READY)["documents"]] == ["2026-04-08", "2026-04-12", "2026-04-12"]
     for index, field in enumerate(("brochure_first_full_day", "price_list_first_full_day", "sales_arrangements_first_full_day")):
         for days, ready in ((-1, True), (0, True), (1, False), (30, False)):
             r = run(SALE, **{**READY, field: shift(READY[field], days)})
@@ -189,6 +190,78 @@ def test_brochure_age(sale, oldest) -> None:
     assert run(SALE, sale_date=sale)["brochure_in_date"] is None
 
 
+def day_by_day(sale: str, checked: str, earlier: str | None = None, updated: str | None = None) -> bool | None:
+    """Go through the 7 days and the sale date, and ask of each whether the version offered then was in date."""
+    answers = []
+    for back in range(8):
+        day = shift(sale, -back)
+        version = earlier if updated and day < updated else checked
+        if version > day:
+            answers.append(None)
+        else:
+            answers.append(day <= run(SALE, sale_date=version, brochure_checked_date=version)["brochure_usable_until"])
+    return False if False in answers else None if None in answers else True
+
+
+# Sale on 10 April 2026, so the 7 days are 3 to 9 April. A brochure printed on 1 January can be used until 1 April.
+@pytest.mark.parametrize(("checked", "earlier", "updated", "before", "ready", "earliest"), [
+    # Examined the day before the sale. The tool cannot know what was offered until then.
+    ("2026-04-09", None, None, None, None, "2026-04-16"),
+    ("2026-04-04", None, None, None, None, "2026-04-11"),
+    ("2026-04-03", None, None, True, True, "2026-04-10"),
+    # The version replaced had run out on 1 April.
+    ("2026-04-09", "2026-01-01", "2026-04-09", False, False, "2026-04-16"),
+    ("2026-04-02", "2026-01-01", "2026-04-04", False, False, "2026-04-11"),
+    # It ran out before the 7 days began, and the new one was out in time.
+    ("2026-04-02", "2026-01-01", "2026-04-03", True, True, "2026-04-10"),
+    # It need only last until it is replaced: 8 January lasts until 8 April, 7 January until 7 April.
+    ("2026-04-09", "2026-01-09", "2026-04-09", True, True, None),
+    ("2026-04-08", "2026-01-08", "2026-04-09", True, True, None),
+    ("2026-04-08", "2026-01-07", "2026-04-09", False, False, "2026-04-16"),
+    ("2026-04-10", "2026-01-09", "2026-04-10", True, True, None),
+    ("2026-04-10", "2026-01-08", "2026-04-10", False, False, "2026-04-17"),
+    # A third version must have been offered on 3 April.
+    ("2026-04-09", "2026-04-04", "2026-04-09", None, None, "2026-04-11"),
+    # The version used on the sale date is itself too old.
+    ("2026-01-09", None, None, True, False, None),
+    ("2026-01-08", None, None, False, False, None),
+])
+def test_a_brochure_replaced_before_the_sale(checked, earlier, updated, before, ready, earliest) -> None:
+    given = {"sale_date": "2026-04-10", "brochure_first_full_day": "2026-01-02", "price_list_first_full_day": "2026-04-07",
+             "sales_arrangements_first_full_day": "2026-04-07", "brochure_checked_date": checked}
+    if earlier:
+        given |= {"earlier_brochure_checked_date": earlier, "updated_brochure_first_full_day": updated}
+    r = run(SALE, **given)
+    assert (r["brochure_in_date_for_7_days_before"], r["ready_for_sale_date"]) == (before, ready)
+    assert r["ready_for_sale_date"] is day_by_day("2026-04-10", checked, earlier, updated)
+    assert r["earliest_sale_date"] == (earliest or ("2026-04-10" if ready else None))
+    assert ("cannot be confirmed" in r["brochure_age_note"]) is (before is None)
+    assert (r["earlier_brochure_usable_until"] is None) is (earlier is None)
+
+
+def test_every_way_of_replacing_a_brochure() -> None:
+    """Compare with the day-by-day search for many replacements, and look for the earliest sale date one day at a time."""
+    for age in (0, 3, 50, 84, 88, 89, 90, 91, 92, 95):
+        for examined in range(-10, 1):
+            for wait in (0, 1, 4):
+                sale, checked = "2026-04-10", shift("2026-04-10", examined)
+                updated, earlier = shift(checked, wait), shift(checked, -age)
+                given = {"brochure_first_full_day": "2025-12-01", "price_list_first_full_day": "2026-04-05",
+                         "sales_arrangements_first_full_day": "2026-04-05", "brochure_checked_date": checked, "sale_date": sale}
+                if age and updated <= sale:
+                    given |= {"earlier_brochure_checked_date": earlier, "updated_brochure_first_full_day": updated}
+                    versions = (checked, earlier, updated)
+                elif age or wait:
+                    continue
+                else:
+                    versions = (checked,)
+                r = run(SALE, **given)
+                assert r["ready_for_sale_date"] is day_by_day(sale, *versions), given
+                first = "2026-04-08" if r["ready_for_sale_date"] else sale
+                days = [shift(first, i) for i in range(20)]
+                assert r["earliest_sale_date"] == next((d for d in days if day_by_day(d, *versions)), None), given
+
+
 def test_brochure_usable_until_is_the_last_good_day() -> None:
     for i in range(0, 800, 3):
         checked = shift("2026-10-01", i)
@@ -205,7 +278,7 @@ def test_brochure_usable_until_is_the_last_good_day() -> None:
     ("tender_or_auction", {"sales_brochure", "sales_arrangements"}, True, True, "s. 67"),
     ("sitting_tenant", {"sales_brochure"}, True, True, "s. 66"),
     ("whole_building", set(), False, True, "s. 63"),
-    ("associate_or_family", set(), False, True, "s. 64"),
+    ("group_company_or_family", set(), False, True, "s. 64"),
     ("housing_authority", set(), False, False, "s. 65"),
 ])
 def test_exceptions(sale_type, needed, agreement, register, law) -> None:
@@ -233,6 +306,38 @@ def test_exceptions(sale_type, needed, agreement, register, law) -> None:
     assert r["applies"] is register and len(r["entries"]) == 2 * register
 
 
+def test_what_the_notes_say() -> None:
+    kinds = TOOLS[0]["inputSchema"]["properties"]["sale_type"]["description"]
+    # s. 2(1): an associate corporation is a subsidiary, or a subsidiary of the same holding company. s. 59(7) persons are not exempt.
+    assert "its subsidiary, its holding company or another subsidiary of that holding company" in kinds
+    assert "only partly owned and not a subsidiary, or a director or manager of the vendor, does not count" in kinds
+    # Each kind leaves out at least as much as those after it.
+    order = "housing_authority, whole_building or group_company_or_family, sitting_tenant, tender_or_auction"
+    assert f"use the first that fits of {order}" in kinds
+    for sale_type in ("ordinary", "tender_or_auction", "whole_building", "group_company_or_family", "housing_authority"):
+        r = run(SALE, sale_type=sale_type)
+        # ss. 66(4) and 68 are in Division 9, which none of ss. 63 to 67 leaves out.
+        assert "s. 66(4)" in r["information_form_note"] and "s. 68" in r["information_form_note"]
+        assert "at least 95%" in r["scope_note"] and "36 months" in r["scope_note"] and "s. 10" in r["scope_note"]
+        for note in ("counting_note", "on_the_day_note", "earliest_date_note", "brochure_age_note"):
+            assert (note in r) is r["applies"]
+        assert ("revised_price_note" in r) is (sale_type == "ordinary")
+        r = run(REGISTER, sale_type=sale_type)
+        for note in ("hours_note", "copy_note", "working_day_note"):
+            assert (note in r) is r["applies"]
+    tenant = run(SALE, sale_type="sitting_tenant", tenant_agreed_no_brochure=True)
+    assert "must give the tenant a vendor's information form (s. 66(4))" in tenant["exception"]
+    assert "gives the owner no choice" in run(SIGN)["buyer_not_signing_note"] and "not what was actually paid" in run(SIGN)["deposit_note"]
+    for given, noted in (({}, True), ({"buyer_signed_date": "2026-10-02"}, True), ({"assessment_date": "2026-10-02"}, False),
+                         ({"buyer_signed_date": "2026-10-02", "owner_signed_date": "2026-10-07"}, False),
+                         ({"buyer_signed_date": "2026-10-03"}, False)):
+        assert (run(SIGN, **given)["status_note"] is not None) is noted
+    sections = {"preliminary_agreement_signed": ["59(2)(a)", "59(2)(c)"], "agreement_signed": ["59(2)(b)"],
+                "agreement_signed_without_preliminary": ["59(3)"], "price_revised": ["59(4)"], "agreement_terminated": ["59(5)"]}
+    for event, expected in sections.items():
+        assert [e["section"] for e in run(REGISTER, event=event)["entries"]] == expected
+
+
 def test_tenant_who_waives_the_brochure() -> None:
     r = run(SALE, sale_type="sitting_tenant", tenant_agreed_no_brochure=True)
     assert r["applies"] is False and not any(d["needed"] for d in r["documents"]) and r["ready_for_sale_date"] is None
@@ -256,6 +361,19 @@ def test_input_errors() -> None:
     for cents in (1, 20, 50, 99):
         refuse(SIGN, "whole number of dollars", price_cents=800_000_000 + cents)
     refuse(SALE, "after sale_date", brochure_checked_date="2026-04-16")
+    swap = {"brochure_checked_date": "2026-04-10", "earlier_brochure_checked_date": "2026-02-01",
+            "updated_brochure_first_full_day": "2026-04-11"}
+    run(SALE, **swap)
+    for field in swap:
+        refuse(SALE, "together", drop=field, **swap)
+    for field, bad in (("earlier_brochure_checked_date", "2026-04-10"), ("updated_brochure_first_full_day", "2026-04-09"),
+                       ("updated_brochure_first_full_day", "2026-04-16")):
+        refuse(SALE, "run in order", **{**swap, field: bad})
+    for good in ("2026-04-10", "2026-04-15"):
+        run(SALE, **{**swap, "updated_brochure_first_full_day": good})
+    refuse(SALE, "count the earlier version too", **swap, brochure_first_full_day="2026-04-11")
+    run(SALE, **swap, brochure_first_full_day="2026-04-10")
+    refuse(SALE, "does not need the sales brochure", sale_type="whole_building", **swap)
     refuse(REGISTER, "only to preliminary_agreement_signed", event="agreement_signed", event_time="10:00")
     refuse(SALE, "inapplicable fields", severe_weather_dates=["2026-04-10"])
 
@@ -309,6 +427,8 @@ def test_http_422(client) -> None:
     for base, key in (
         (SIGN, "preliminary_agreement_date"), (SIGN, "buyer_signed_date"), (signed, "owner_signed_date"), (SIGN, "assessment_date"),
         (REGISTER, "event_date"), (SALE, "sale_date"), *((SALE, field) for field in READY),
+        ({**SALE, **READY, "updated_brochure_first_full_day": "2026-04-10"}, "earlier_brochure_checked_date"),
+        ({**SALE, **READY, "earlier_brochure_checked_date": "2026-02-01"}, "updated_brochure_first_full_day"),
         # Dates are checked even when they cannot change the answer.
         ({**SIGN, "sale_type": "housing_authority"}, "assessment_date"),
     ):
