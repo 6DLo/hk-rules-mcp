@@ -1798,7 +1798,8 @@ def maternityTooLateMessage : String :=
 /-- Rejection message for a start that is too early (the Python plugin's message). -/
 def maternityTooEarlyMessage : String :=
   "Basic maternity leave starts at most 4 weeks before expected_date_of_confinement (s.12AA). If the confinement " ++
-  "came before that, give it as confinement_or_birth_date and start then (s.12(2)(a)(ii))."
+  "came before the start date set under s.12AA, give it as confinement_or_birth_date and start on that day " ++
+  "(s.12(2)(a)(ii))."
 
 /-- The expected date of confinement is accepted for maternity leave only. -/
 def validateExpectedDateLeaveType (leaveType : LeaveType) (expected : Option YMD) : Except String Unit :=
@@ -2592,9 +2593,9 @@ theorem maternity_start_accepted_iff_s12_gives_it_for_a_s12AA_date (inp : LeaveI
   Theorem 29 (a late confinement adds unpaid leave and changes nothing else): under a continuous contract, the further
   leave of s.12(2)(b) runs from the day after the expected date to the confinement, and there is none if the
   confinement is not late. Without a continuous contract there is none. The expected date never changes a
-  calculated field, and at most the 14 weeks of s.12(2)(a) are paid, however late the confinement is (s.14(2)). The
-  dates are in doubt exactly when, under a continuous contract, there are more than 42 extra days. That is this tool's
-  margin, not a legal limit.
+  calculated field, and at most the 14 weeks of s.12(2)(a) are paid, however late the confinement is (s.14(2)). Under a
+  continuous contract, the dates are in doubt exactly when there are more than 42 extra days. That is this tool's margin,
+  not a legal limit.
 -/
 theorem late_confinement_extends_leave_by_the_days_late_without_pay (inp : LeaveInput) :
     (∀ expected actual, inp.expectedDateOfConfinement = some expected →
