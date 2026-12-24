@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap7_tenancy_cr109_forfeiture.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap7",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-25",
+  "sha256": "432a883d6abb8429dfee573929e9428f69e9568f4b78dd798c284a6420f2f1c0",
+  "bytes": 1297
+}

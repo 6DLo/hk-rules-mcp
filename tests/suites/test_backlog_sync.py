@@ -990,7 +990,6 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
 
     for wave5_open_title, expected_w5_num in (
         ('SWD Old Age Living Allowance (1 Feb 2026 HK$4,345) & WFSFAA Working Family Allowance (2026/27) Benefit-Cliff Compositor', 170),
-        ('Cap. 7 Part IV Domestic Tenancy Form CR109 (s.119L 1-Month Free vs HK$310 Late Fee & Rent-Action Bar) & s.117(3) 15-Day Forfeiture Gate', 176),
     ):
         w5_card = _extract_card_by_title(rendered_html, wave5_open_title)
         assert f"Open · #{expected_w5_num}" in w5_card
@@ -1004,6 +1003,15 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
     assert "MCP · hk_money_lenders_eval" in money_lenders_card
     assert "Prove in Lean 4 ↗" not in money_lenders_card and "Lean 4 #" not in money_lenders_card
     assert "Open · #174" not in rendered_html
+
+    cr109_card = _extract_card_by_title(
+        rendered_html,
+        "Cap. 7 Part IV Domestic Tenancy Form CR109 (s.119L 1-Month Free vs HK$310 Late Fee & Rent-Action Bar) & s.117(3) 15-Day Forfeiture Gate",
+    )
+    assert "Live · Tier 3" in cr109_card
+    assert "MCP · hk_tenancy_cr109_eval" in cr109_card
+    assert "Prove in Lean 4 ↗" not in cr109_card and "Lean 4 #" not in cr109_card
+    assert "Open · #176" not in rendered_html
 
     compulsory_sale_card = _extract_card_by_title(
         rendered_html, "Cap. 545 Compulsory Sale for Redevelopment (6 Dec 2024 65%–90% Thresholds & 7 Designated Areas)"
