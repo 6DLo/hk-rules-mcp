@@ -253,13 +253,20 @@ def test_other_classes_and_refunds() -> None:
     for route, paragraph in (("airside_transit", "1 or 2"), ("restricted_area_transfer", "12")):
         r = receipt(FLIGHT, arrival_route=route)
         assert r["tax_cents"] == 0 and r["exemption_paragraphs"] == [f"Sch. 2 para. {paragraph}"]
-        assert r["refund_from"] == "airport_authority_platform" and r["refund_days_from_departure"] == 28
+        assert r["refund_days_from_departure"] == 28
     r = receipt(FLIGHT, arrival_route="other_listed_class")
     assert r["tax_cents"] == 0 and any("The tool does not check it" in n for n in r["notes"])
-    for flown, source in (("2025-09-30", "civil_aviation_department"), ("2025-10-01", "airport_authority_platform")):
-        r = execute_tool(TOOL, dict(FLIGHT, ticket_purchase_date="2025-09-01", departure_date=flown, age_years=11))
+    # The refund site took restricted area transfers only from 3 November 2026.
+    before = "airport_authority_or_civil_aviation_department"
+    for route, flown, source in (
+        ("airside_transit", "2025-09-30", before), ("airside_transit", "2025-10-01", "airport_authority_platform"),
+        ("restricted_area_transfer", "2025-09-30", before), ("restricted_area_transfer", "2025-10-01", "airport_authority"),
+        ("restricted_area_transfer", "2026-11-02", "airport_authority"),
+        ("restricted_area_transfer", "2026-11-03", "airport_authority_platform"),
+    ):
+        r = execute_tool(TOOL, dict(FLIGHT, ticket_purchase_date="2025-09-01", departure_date=flown, arrival_route=route))
         assert r["refund_from"] == source
-        assert any("apdtrefund.hk" in n for n in r["notes"]) is (flown == "2025-10-01")
+        assert any("apdtrefund.hk" in n for n in r["notes"]) is (source == "airport_authority_platform")
     r = receipt(FLIGHT, did_not_depart=True)
     assert r["tax_cents"] == 0 and r["exempt"] is False
     assert r["refundable_if_paid_cents"] == 20_000 and r["refund_from"] == "airline_or_agent"
@@ -282,8 +289,9 @@ def test_schema_and_omitted_flags(client) -> None:
     for field, words in (
         ("hotel_room_count", "same business registration"), ("non_profit_society", "neither set up nor run"),
         ("nightly_charges_cents", "the hotel's own rate to the agent"), ("nightly_charges_cents", "no-show"),
-        ("taxable_charges_cents", "no-show"), ("quarter_end_date", "closed"),
-        ("departure_date", "the new ticket's day"), ("arrival_route", "Choose this first"),
+        ("taxable_charges_cents", "billed but not yet paid"), ("quarter_end_date", "closed"),
+        ("departure_date", "the new ticket's day"), ("arrival_route", "Choose this over by_land_or_sea"),
+        ("arrival_route", "by_air: arrived on a flight"), ("ticket_purchase_date", "use the new purchase"),
         ("arrival_route", "Vietnamese refugees"),
     ):
         assert words in schema["properties"][field]["description"], field

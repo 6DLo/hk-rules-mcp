@@ -45,7 +45,7 @@ _STAY = {
         "items": {"type": "integer", "minimum": 0, "maximum": MAX_CENTS},
         "description": "Room charge in HK cents for each consecutive night, in order, for one room. Include extra beds, "
                        "late check-out and the value of points, coupons, goods or services given for the room. Leave out "
-                       "the service charge, meals, this tax, no-show charges and unpaid charges. For a room sold through "
+                       "the service charge, meals, this tax, no-show charges and bad debts. For a room sold through "
                        "an agent or website, use the hotel's own rate to the agent after the hotel's discount, not the "
                        "price the guest paid. List only nights stayed, or all nights paid for if that makes 28 or more.",
     },
@@ -62,8 +62,9 @@ _RETURN = {
     },
     "taxable_charges_cents": {
         "type": "integer", "minimum": 0, "maximum": 10**15,
-        "description": "Room charges for the quarter in HK cents, counted as in nightly_charges_cents. Leave out service "
-                       "charges, no-show and unpaid charges, stays of 28 nights or more, and nights under HK$15.",
+        "description": "Room charges for the quarter in HK cents, counted as in nightly_charges_cents. Include "
+                       "charges billed but not yet paid. Leave out service charges, no-show charges, bad debts, stays of "
+                       "28 nights or more, and nights under HK$15.",
     },
     "paid_date": {**_DATE, "description": "Day the tax was paid."},
     "return_sent_date": {**_DATE, "description": "Day the signed return was sent."},
@@ -73,19 +74,24 @@ _RETURN = {
     },
 }
 _DEPARTURE = {
-    "ticket_purchase_date": {**_DATE, "description": "Day the ticket out of Hong Kong was first bought. Sets the rate."},
+    "ticket_purchase_date": {
+        **_DATE,
+        "description": "Day the ticket out of Hong Kong was bought. Sets the rate. For a changed ticket use the first "
+                       "purchase. If it was refunded and a new one bought, use the new purchase.",
+    },
     "departure_date": {
         **_DATE,
         "description": "From 2022-07-22. Departure day of the flight actually taken, as scheduled when the ticket for that "
-                       "flight was issued. After a change of flight use the new ticket's day. Ignore later delays. If no flight was taken, use the one booked.",
+                       "flight was issued. After a change of flight use the new ticket's day. Ignore later delays. If no "
+                       "flight was taken, use the one booked.",
     },
     "age_years": {"type": "integer", "minimum": 0, "maximum": 130, "description": "Age at departure."},
     "arrival_route": {
         "type": "string", "enum": list(ROUTES),
         "description": "none: no transfer. airside_transit: arrived by air and did not pass arrival immigration. "
-                       "by_air: was scheduled to land by air on the departure day or the day before, on any ticket. "
-                       "Choose this first, even if the passenger then left and came back by land or sea. "
-                       "by_land_or_sea: otherwise, entered through immigration other than by air. "
+                       "by_air: arrived on a flight scheduled to land on the departure day or the day before, on any "
+                       "ticket. Choose this over by_land_or_sea, even if the passenger then left and came back by land or "
+                       "sea. by_land_or_sea: otherwise, entered through immigration other than by air. "
                        "restricted_area_transfer: came from the Mainland or Macao by an approved ferry or vehicle and "
                        "stayed in the restricted area. other_listed_class: only if a class in Cap. 140 Sch. 2 "
                        "paras 3 to 8 or 10 has been checked and fits: emergency landing, government, military or UN "
@@ -209,8 +215,8 @@ def _hotel_stay(args: dict[str, Any]) -> dict[str, Any]:
     if low_nights:
         notes.append("Nights charged at less than HK$15 are exempt (s. 6(1)(a)).")
     if sum(q["tax_cents"] > 0 for q in quarters.values()) > 1:
-        notes.append("If the stay was first booked for 28 nights or more and then cut short, the IRD takes the tax for the "
-                     "earlier quarter as an adjustment in the return for the quarter of the change.")
+        notes.append("If the stay was first booked for 28 nights or more and then cut short, the IRD has the hotel include "
+                     "the earlier quarter's nights and charges in the return for the quarter of the change.")
     return {
         "rule_id": "cap348.hotel_accommodation_tax",
         "check_in_date": check_in.isoformat(),
@@ -372,8 +378,14 @@ def _departure(args: dict[str, Any]) -> dict[str, Any]:
         receipt["refund_from"] = "airline_or_agent"
         notes.append("Tax paid for a flight the passenger did not take is refunded in full by the operator (s. 14(1)).")
     elif exemptions:
-        platform = departure.isoformat() >= facts["refund_platform_from"]
-        receipt["refund_from"] = "airport_authority_platform" if platform else "civil_aviation_department"
+        transfer = route == "restricted_area_transfer"
+        opened = facts["refund_platform_restricted_area_from" if transfer else "refund_platform_from"]
+        platform = departure.isoformat() >= opened
+        receipt["refund_from"] = (
+            "airport_authority_platform" if platform
+            else "airport_authority" if departure.isoformat() >= facts["refund_platform_from"]
+            else "airport_authority_or_civil_aviation_department"
+        )
         receipt["refund_days_from_departure"] = facts["refund_days"]
         notes.append("If the tax was paid with the ticket, apply within 28 calendar days from the departure flight"
                      + (" at www.apdtrefund.hk" if platform else "") + ". This limit is administrative. Airlines may leave "
@@ -382,8 +394,9 @@ def _departure(args: dict[str, Any]) -> dict[str, Any]:
         notes.append("Exempt only if a class in Sch. 2 paras. 3 to 8 or 10 fits in full. The tool does not check it. "
                      "Paras. 5, 8 and 10 need a certificate or evidence of status.")
     if route == "by_land_or_sea" and why:
-        notes.append("Use by_air instead if the passenger was also scheduled to land in Hong Kong by air on the departure "
-                     "day or the day before. Land or sea trips in between do not affect that exemption (Sch. 2 para. 2A).")
+        notes.append("Use by_air instead if the passenger also arrived in Hong Kong on a flight scheduled to land on the "
+                     "departure day or the day before. Land or sea trips in between do not affect "
+                     "that exemption (Sch. 2 para. 2A).")
     if amount != on_departure:
         receipt["schedule_1_amount_on_departure_cents"] = on_departure
         receipt["verification_tier"] = "tier1_official_vectors"
