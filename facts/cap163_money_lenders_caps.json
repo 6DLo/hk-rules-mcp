@@ -1,0 +1,32 @@
+{
+  "dataset_id": "cap163_money_lenders_caps",
+  "source_provider": "Hong Kong e-Legislation, FSTB & Companies Registry",
+  "upstream_url": "https://www.cr.gov.hk/en/services/money-lenders/calculator.htm",
+  "secondary_urls": [
+    "https://www.info.gov.hk/gia/general/202212/29/P2022122800417.htm",
+    "https://www.cr.gov.hk/en/publications/docs/Conditions_ML_e_Apr2026.pdf",
+    "https://www.elegislation.gov.hk/hk/cap163"
+  ],
+  "references": [
+    "Cap. 163 ss. 3, 18, 22, 24, 25, 29(10), Sch. 1 and Sch. 2",
+    "Cap. 155 authorized institutions exemption",
+    "CR Licensing Conditions (April 2026, effective 2026-08-01) Condition 16"
+  ],
+  "retrieved_date": "2026-12-25",
+  "commencement_date": "1980-12-12",
+  "rate_cap_reform_date": "2022-12-30",
+  "pre_reform_s24_criminal_cap_bps": 6000,
+  "pre_reform_s25_extortionate_threshold_bps": 4800,
+  "post_reform_s24_criminal_cap_bps": 4800,
+  "post_reform_s25_extortionate_threshold_bps": 3600,
+  "memorandum_sign_days": 7,
+  "dsr_phase1_effective_date": "2026-08-01",
+  "dsr_tier1_max_income_cents": 600000,
+  "dsr_tier1_cap_bps": 3500,
+  "dsr_tier2_max_income_cents": 1200000,
+  "dsr_tier2_cap_bps": 4000,
+  "schedule2_month_days": 30,
+  "schedule2_months_per_year": 12,
+  "schedule2_week_days": 7,
+  "schedule2_weeks_per_year": 52
+}

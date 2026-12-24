@@ -1,0 +1,265 @@
+{
+  "vectors": [
+    {
+      "id": "cap163_cr_01_mr_a_729_bps",
+      "source_type": "official_example",
+      "summary": "Companies Registry Mr. A worked example: HK$100,000 x 48 monthly instalments of HK$2,393.40 = 729 bps (7.29% p.a.).",
+      "tool": "hk_money_lenders_eval",
+      "input": {
+        "agreement_date": "2023-01-15",
+        "amount_borrowed_cents": 10000000,
+        "amount_deducted_cents": 0,
+        "instalment_amount_cents": 239340,
+        "instalment_count": 48,
+        "instalment_unit": "month",
+        "interval_complete_period": true,
+        "interval_periods": 1
+      },
+      "expect": {
+        "rate_regime": "post_2022_12_30",
+        "s24_criminal_cap_bps": 4800,
+        "s25_extortionate_threshold_bps": 3600,
+        "net_principal_cents": 10000000,
+        "total_payable_cents": 11488320,
+        "total_interest_cents": 1488320,
+        "principal_appropriation_bps": 8704,
+        "interest_appropriation_bps": 1296,
+        "effective_rate_bps": 729,
+        "rate_status": "within_statutory_cap",
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap163_synth_02_pre_reform_55pct_not_criminal",
+      "source_type": "clean_room_synthetic",
+      "summary": "Pre-2022-12-30 loan at exact 55.00% effective rate is presumed extortionate (>48%) but not criminal (<=60%).",
+      "tool": "hk_money_lenders_eval",
+      "input": {
+        "agreement_date": "2022-12-29",
+        "amount_borrowed_cents": 1000000,
+        "amount_deducted_cents": 0,
+        "instalment_amount_cents": 1550000,
+        "instalment_count": 1,
+        "instalment_unit": "month",
+        "interval_complete_period": true,
+        "interval_periods": 12
+      },
+      "expect": {
+        "rate_regime": "pre_2022_12_30",
+        "s24_criminal_cap_bps": 6000,
+        "s25_extortionate_threshold_bps": 4800,
+        "effective_rate_bps": 5500,
+        "exceeds_s24_criminal_cap": false,
+        "exceeds_s25_extortionate_threshold": true,
+        "rate_status": "presumed_extortionate",
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap163_synth_03_post_reform_55pct_criminal",
+      "source_type": "clean_room_synthetic",
+      "summary": "Same loan on 2022-12-30 at exact 55.00% crosses the lowered 48% s. 24 criminal cap.",
+      "tool": "hk_money_lenders_eval",
+      "input": {
+        "agreement_date": "2022-12-30",
+        "amount_borrowed_cents": 1000000,
+        "amount_deducted_cents": 0,
+        "instalment_amount_cents": 1550000,
+        "instalment_count": 1,
+        "instalment_unit": "month",
+        "interval_complete_period": true,
+        "interval_periods": 12
+      },
+      "expect": {
+        "rate_regime": "post_2022_12_30",
+        "s24_criminal_cap_bps": 4800,
+        "s25_extortionate_threshold_bps": 3600,
+        "effective_rate_bps": 5500,
+        "exceeds_s24_criminal_cap": true,
+        "exceeds_s25_extortionate_threshold": true,
+        "rate_status": "illegal_criminal_rate",
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap163_synth_04_upfront_deduction_pushes_over_cap",
+      "source_type": "clean_room_synthetic",
+      "summary": "Gross HK$10,000 loan with HK$2,000 deducted upfront (C = HK$8,000) repaid HK$14,000 in 12 months yields 75.00% effective rate.",
+      "tool": "hk_money_lenders_eval",
+      "input": {
+        "agreement_date": "2025-05-01",
+        "amount_borrowed_cents": 1000000,
+        "amount_deducted_cents": 200000,
+        "instalment_amount_cents": 1400000,
+        "instalment_count": 1,
+        "instalment_unit": "month",
+        "interval_complete_period": true,
+        "interval_periods": 12
+      },
+      "expect": {
+        "net_principal_cents": 800000,
+        "total_payable_cents": 1400000,
+        "total_interest_cents": 600000,
+        "effective_rate_bps": 7500,
+        "exceeds_s24_criminal_cap": true,
+        "rate_status": "illegal_criminal_rate",
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap163_synth_05_s22_s29_violations",
+      "source_type": "clean_room_synthetic",
+      "summary": "Low-rate loan fails s. 18, s. 22 (compound & default step-up), and s. 29(10) separate arrangement fee gates.",
+      "tool": "hk_money_lenders_eval",
+      "input": {
+        "agreement_date": "2025-05-01",
+        "amount_borrowed_cents": 5000000,
+        "amount_deducted_cents": 0,
+        "instalment_amount_cents": 450000,
+        "instalment_count": 12,
+        "memorandum_signed_within_7_days": false,
+        "has_compound_interest": true,
+        "default_rate_exceeds_simple_contract_rate": true,
+        "separate_arrangement_fee_cents": 10000
+      },
+      "expect": {
+        "s18_memorandum_compliant": false,
+        "s22_compound_compliant": false,
+        "s22_default_rate_compliant": false,
+        "s22_compliant": false,
+        "s29_10_no_separate_fee_compliant": false,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap163_synth_06_cap155_ai_exempt",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 155 Authorized Institution (s. 3) / Sch. 1 exempted lender bypasses Cap. 163 rate caps, s. 22, s. 29(10), and CR DSR caps.",
+      "tool": "hk_money_lenders_eval",
+      "input": {
+        "agreement_date": "2026-09-01",
+        "amount_borrowed_cents": 1000000,
+        "amount_deducted_cents": 0,
+        "instalment_amount_cents": 1800000,
+        "instalment_count": 1,
+        "interval_periods": 12,
+        "is_authorized_institution_or_exempt": true,
+        "memorandum_signed_within_7_days": false,
+        "has_compound_interest": true,
+        "separate_arrangement_fee_cents": 50000,
+        "borrower_monthly_income_cents": 500000
+      },
+      "expect": {
+        "effective_rate_bps": 8000,
+        "exceeds_s24_criminal_cap": false,
+        "exceeds_s25_extortionate_threshold": false,
+        "rate_status": "exempt_authorized_institution",
+        "s18_memorandum_compliant": true,
+        "s22_compliant": true,
+        "s29_10_no_separate_fee_compliant": true,
+        "dsr_status": "exempt_authorized_institution",
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap163_cr_07_dsr_case1_compliant",
+      "source_type": "official_example",
+      "summary": "CR April 2026 Condition 16 Case 1: HK$20,000 / 12m @ HK$1,937.50 (30.00% APR), HK$6,000 income -> 32.29% DSR <= 35% cap.",
+      "tool": "hk_money_lenders_eval",
+      "input": {
+        "agreement_date": "2026-08-01",
+        "amount_borrowed_cents": 2000000,
+        "amount_deducted_cents": 0,
+        "instalment_amount_cents": 193750,
+        "instalment_count": 12,
+        "is_unsecured_personal_loan": true,
+        "borrower_monthly_income_cents": 600000,
+        "existing_monthly_unsecured_repayment_cents": 0
+      },
+      "expect": {
+        "effective_rate_bps": 3000,
+        "dsr_cap_bps": 3500,
+        "dsr_max_monthly_repayment_cents": 210000,
+        "dsr_bps": 3229,
+        "dsr_exceeds_cap": false,
+        "dsr_status": "compliant",
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap163_cr_08_dsr_case3_existing_debt_breach",
+      "source_type": "official_example",
+      "summary": "CR April 2026 Condition 16 Case 3: same loan plus HK$1,000 existing unsecured repayment pushes HK$6,000 earner to 48.96% DSR > 35% cap.",
+      "tool": "hk_money_lenders_eval",
+      "input": {
+        "agreement_date": "2026-08-01",
+        "amount_borrowed_cents": 2000000,
+        "amount_deducted_cents": 0,
+        "instalment_amount_cents": 193750,
+        "instalment_count": 12,
+        "is_unsecured_personal_loan": true,
+        "borrower_monthly_income_cents": 600000,
+        "existing_monthly_unsecured_repayment_cents": 100000
+      },
+      "expect": {
+        "effective_rate_bps": 3000,
+        "total_monthly_repayment_cents": 293750,
+        "dsr_cap_bps": 3500,
+        "dsr_max_monthly_repayment_cents": 210000,
+        "dsr_bps": 4896,
+        "dsr_exceeds_cap": true,
+        "dsr_status": "exceeds_cap",
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap163_cr_09_dsr_case4_20pct_compliant",
+      "source_type": "official_example",
+      "summary": "CR April 2026 Condition 16 Case 4: HK$10,000 / 11m @ HK$1,000 (20.00% APR) plus HK$500 existing -> 25.00% DSR <= 35% cap.",
+      "tool": "hk_money_lenders_eval",
+      "input": {
+        "agreement_date": "2026-08-01",
+        "amount_borrowed_cents": 1000000,
+        "amount_deducted_cents": 0,
+        "instalment_amount_cents": 100000,
+        "instalment_count": 11,
+        "is_unsecured_personal_loan": true,
+        "borrower_monthly_income_cents": 600000,
+        "existing_monthly_unsecured_repayment_cents": 50000
+      },
+      "expect": {
+        "effective_rate_bps": 2000,
+        "total_monthly_repayment_cents": 150000,
+        "dsr_cap_bps": 3500,
+        "dsr_bps": 2500,
+        "dsr_exceeds_cap": false,
+        "dsr_status": "compliant",
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap163_synth_10_dsr_tier2_12k_boundary",
+      "source_type": "clean_room_synthetic",
+      "summary": "Borrower earning exactly HK$12,000 falls into the 40% DSR cap tier (HK$4,800 max monthly repayment).",
+      "tool": "hk_money_lenders_eval",
+      "input": {
+        "agreement_date": "2026-08-01",
+        "amount_borrowed_cents": 5000000,
+        "amount_deducted_cents": 0,
+        "instalment_amount_cents": 480000,
+        "instalment_count": 12,
+        "is_unsecured_personal_loan": true,
+        "borrower_monthly_income_cents": 1200000,
+        "existing_monthly_unsecured_repayment_cents": 0
+      },
+      "expect": {
+        "dsr_cap_bps": 4000,
+        "dsr_max_monthly_repayment_cents": 480000,
+        "dsr_bps": 4000,
+        "dsr_exceeds_cap": false,
+        "dsr_status": "compliant",
+        "overall_compliant": true
+      }
+    }
+  ]
+}

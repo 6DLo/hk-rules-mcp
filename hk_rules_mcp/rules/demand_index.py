@@ -56,7 +56,7 @@ CANDIDATE_SLUGS_BY_CHAPTER: dict[str, tuple[str, ...]] = {
     "cap57_eoy_deductions_wages": ("hk_end_of_year_payment_eval", "hk_wage_deduction_s32_eval"),
     "fdh_id407_statutory_package": ("hk_foreign_domestic_helper_eval", "hk_id407_maw_eval"),
     "cap73_intestacy_probate_gates": ("hk_cap73_intestate_estate_eval", "hk_small_estate_probate_eval"),
-    "cap163_money_lenders_caps": ("hk_money_lenders_eval", "hk_cap163_effective_rate_eval", "hk_loan_usury_cap_eval"),
+    "cap163_money_lenders_caps": ("hk_cap163_effective_rate_eval", "hk_loan_usury_cap_eval"),
     "employment_tribunal_router": ("hk_labour_tribunal_mecab_eval", "hk_cap25_cap453_router_eval"),
     "cap7_tenancy_cr109_forfeiture": ("hk_tenancy_cr109_eval", "hk_cap7_forfeiture_eval", "hk_residential_lease_cr109_eval"),
     "cap123_mbis_mwis_cap572": ("hk_mbis_mwis_inspection_eval", "hk_cap572_fire_safety_eval"),

@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap163_money_lenders_caps.json",
+  "upstream_url": "https://www.cr.gov.hk/en/services/money-lenders/calculator.htm",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-25",
+  "sha256": "af7ddcc369280d5cdafa95c844259bf1c53cd13dc6b83845916c3ae02d63cf12",
+  "bytes": 1293
+}
