@@ -1,0 +1,53 @@
+{
+  "dataset_id": "cap545_compulsory_sale",
+  "source_provider": "Hong Kong e-Legislation, Development Bureau and Legislative Council",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap545",
+  "secondary_urls": [
+    "https://www.elegislation.gov.hk/hk/cap545A",
+    "https://www.legco.gov.hk/yr2024/english/ord/2024ord025-e.pdf",
+    "https://www.legco.gov.hk/yr09-10/english/subleg/negative/ln006-10-e.pdf",
+    "https://www.devb.gov.hk/filemanager/en/content_29/Guide%20to%20LCSRO.pdf",
+    "https://www.legco.gov.hk/yr2023/english/brief/devbplur70418515_20231219-e.pdf",
+    "https://www.legco.gov.hk/yr2022/english/panels/dev/papers/dev20221122cb1-776-5-e.pdf",
+    "https://data.gov.hk/en-data/dataset/hk-doj-hkel-legislation-past"
+  ],
+  "references": [
+    "Cap. 545 ss. 2, 3, 4(2A), 4B, 4C, 5(4), 7(6), 8, 9(2) and Sch. 3", "Cap. 545A ss. 2-5 and Sch.",
+    "Ord. No. 25 of 2024 (6 December 2024)", "L.N. 6 of 2010 (1 April 2010)",
+    "DEVB Guide to Cap. 545 (December 2024), paras. 3.2 and 3.3, examples 1-28"
+  ],
+  "retrieved_date": "2026-12-23",
+  "covered_until": "2027-03-31",
+  "coverage_kind": "annual_review",
+  "law_from": "1999-06-07",
+  "general_percent": 90,
+  "minimum_percent_in_each_averaged_lot": 65,
+  "large_unit_percent": 10,
+  "industrial_min_years": 30,
+  "age_ground_waiver_min_years": 50,
+  "regimes": [
+    {"from": "1999-06-07", "large_unit": null, "industrial": null, "age_bands": [], "area_averaging": false},
+    {"from": "2010-04-01", "large_unit": 80, "industrial": 80, "age_bands": [[50, null, 80, 80]], "area_averaging": false},
+    {
+      "from": "2024-12-06", "large_unit": 80, "industrial": 70,
+      "age_bands": [[50, 60, 70, 80], [60, 70, 65, 70], [70, null, 65, 65]], "area_averaging": true
+    }
+  ],
+  "designated_area_plans": {
+    "S/H3/34": "Sai Ying Pun and Sheung Wan",
+    "S/H5/31": "Wan Chai",
+    "S/K2/24": "Yau Ma Tei",
+    "S/K3/36": "Mong Kok",
+    "S/K5/39": "Cheung Sha Wan, including Sham Shui Po",
+    "S/K10/30": "Ma Tau Kok, including Kowloon City and To Kwa Wan",
+    "S/TW/35": "Tsuen Wan"
+  },
+  "amended_from": "2024-12-06",
+  "sale_months": 3,
+  "further_sale_months": 3,
+  "redevelopment_years_one_lot": 6,
+  "redevelopment_years_more_lots": 7,
+  "occupation_months": 6,
+  "owner_occupier_min_months": 3,
+  "notice_days": 14
+}

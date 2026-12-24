@@ -39,6 +39,7 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "cap192_maintenance_enforcement.json": ("2027-03-31", "finite_published_table"),
     "cap330_frt_ev.json": ("2028-03-31", "finite_published_table"),
     "cap344_bmo_procurement.json": ("2027-03-31", "annual_review"),
+    "cap545_compulsory_sale.json": ("2027-03-31", "annual_review"),
     "cap57_sickness_maternity_paternity.json": ("2027-03-31", "annual_review"),
     "cap619_competition_sme_gates.json": ("2027-03-31", "annual_review"),
     "corridor_dta_wht_bo.json": ("2027-03-31", "annual_review"),
@@ -209,6 +210,20 @@ def _customs_duty(date_iso: str) -> dict[str, Any]:
     return {"mode": "tobacco", "duty_date": date_iso, "cigarettes": 1000}
 
 
+def _compulsory_sale(date_iso: str) -> dict[str, Any]:
+    lot = {
+        "owned_shares": 70,
+        "total_shares": 100,
+        "common_part_shares": 0,
+        "smallest_unit_shares": 5,
+        "occupation_permit_dates": ["1961-06-01"],
+        "every_building_has_permit": True,
+        "designated_area_plan": "none",
+        "industrial_building": "not_industrial",
+    }
+    return {"mode": "application", "application_date": date_iso, "lots": [lot]}
+
+
 # (tool, argument builder, last covered date, first uncovered date, fields that must not change across the edge)
 def _helper_contract(signed_date: str) -> dict[str, Any]:
     return {
@@ -231,6 +246,13 @@ def _maintenance(last_day_of_interest: str) -> dict[str, Any]:
 
 BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
     ("hk_customs_duty_eval", _customs_duty, "2027-01-31", "2027-02-01", ("duty_cents", "duty_by_goods_cents")),
+    (
+        "hk_compulsory_sale_eval",
+        _compulsory_sale,
+        "2027-03-31",
+        "2027-04-01",
+        ("threshold_met", "route", "lots"),
+    ),
     (
         "hk_fdh_contract_eval",
         _helper_contract,
@@ -368,6 +390,7 @@ HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
         "cap192_maintenance_enforcement.json",
         "cap330_frt_ev.json",
         "cap344_bmo_procurement.json",
+        "cap545_compulsory_sale.json",
         "cap57_sickness_maternity_paternity.json",
         "cap619_competition_sme_gates.json",
         "corridor_dta_wht_bo.json",

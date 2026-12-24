@@ -309,6 +309,7 @@ def test_no_penalty_is_shown_over_the_10_000_dollar_limit() -> None:
     r = receipt(TIER1, **VISITOR, liquor_items=[bottle(700, 20_000_000), bottle(1_000, 20_000)])
     assert (r["duty_lowest_cents"], r["duty_highest_cents"]) == (14_000, 2_018_000)
     assert (r["undeclared_penalty_lowest_cents"], r["undeclared_penalty_highest_cents"]) == (570_000, None)
+    assert any("accept the penalty shown" in n for n in r["notes"]) and any("No penalty is shown" in n for n in r["notes"])
 
 
 def test_duty_value_may_mean_the_value_of_the_liquor() -> None:
