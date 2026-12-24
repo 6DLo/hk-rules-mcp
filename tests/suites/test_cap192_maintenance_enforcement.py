@@ -265,6 +265,44 @@ def test_hyab_scenario_after_enforcement() -> None:
     assert r["maintenance_unpaid_cents"] == 0 and r["total_owed_cents"] < 100
 
 
+def test_court_of_appeal_table_of_interest() -> None:
+    """DD v LKW, CACV 216/2013, para. 10: HK$1,735,460 due on 5 June 2008 and paid on 18 May 2012."""
+    table = [("2008-07-01", "11586.234"), ("2008-10-01", "36438.780"), ("2009-01-01", "35989.457"), ("2009-04-01", "35055.341"),
+             ("2010-01-01", "104603.068"), ("2011-01-01", "138836.800"), ("2012-01-01", "138836.800"), ("2012-05-18", "52348.302")]
+    base = dict(ARREARS, instalments=due(("2008-06-05", 173_546_000)), proceedings_begun_date="2008-06-05")
+    total = Fraction(0)
+    for end, interest in table:
+        total += Fraction(interest) * 100
+        r = run(base, calculation_date=end)
+        assert abs(r["interest_unpaid_cents"] - total) <= 1, end
+    assert r["interest_unpaid_cents"] == 55_369_478  # The judgment gives HK$553,694.783.
+    r = run(base, calculation_date="2012-05-18", payments=paid(("2012-05-18", 55_369_478 + 173_546_000)))
+    assert (r["total_owed_cents"], r["credit_cents"]) == (0, 0)
+
+
+def test_arrears_that_a_court_order_already_fixed() -> None:
+    """HK$1,000 of past maintenance, fixed by a later order and payable on 1 June 2026, is owed once."""
+    fixed = dict(ARREARS, calculation_date="2026-06-11", court_orders=ordered(("arrears", "2026-06-01", 100_000)), instalments=[])
+    r = run(fixed)
+    assert (r["total_owed_cents"], r["ordered_arrears_unpaid_cents"]) == (100_000, 100_000)
+    assert (r["interest_unpaid_cents"], r["surcharge_ceiling_cents"], r["leave"]) == (0, 0, "not_needed")
+    part = run(fixed, payments=paid(("2026-06-05", 40_000)))
+    assert (part["total_owed_cents"], part["payments_applied"][0]["ordered_arrears_cents"]) == (60_000, 40_000)
+    refuse(fixed, "Supply instalments", drop="court_orders")
+    refuse(fixed, "has no effect", leave_from_date="2026-06-01")
+    # Both fields tell the caller not to enter the same arrears twice.
+    fields = TOOLS[0]["inputSchema"]["properties"]
+    assert "enter that once, in court_orders" in fields["instalments"]["description"]
+    assert "out of instalments" in fields["court_orders"]["description"]
+    assert "already took into account" in fields["payments"]["description"]
+
+
+def test_maintenance_pending_suit_is_not_covered() -> None:
+    # s. 2 defines a maintenance order by ss. 4, 5, 8 and 15, not s. 3.
+    assert "pending suit" in TOOLS[0]["inputSchema"]["properties"]["instalments"]["description"]
+    assert "Maintenance pending suit (s. 3) is not one" in run(ARREARS)["scope_note"]
+
+
 # --- Leave of the court (s. 12) --------------------------------------------------------------------
 
 
@@ -310,13 +348,16 @@ def test_leave_granted() -> None:
     r = run(ARREARS, TIER1, instalments=two, leave_from_date="2026-04-06")
     # Five days for the old instalment, from the date the court specified, and ten for the other.
     assert (r["leave"], r["interest_unpaid_cents"], r["needs_leave_cents"]) == ("granted", 5 * 8_000 + 10 * 8_000, 0)
-    assert r["surcharge_ceiling_cents"] == 36_500_000 and "s. 28AB(13)" in r["verification_scope_note"]
+    # Leave makes the old arrears count towards the ceiling. The other reading of s. 28AB(13) is shown too.
+    assert (r["surcharge_ceiling_cents"], r["surcharge_ceiling_later_arrears_only_cents"]) == (73_000_000, 36_500_000)
+    assert "s. 28AB(13)" in r["verification_scope_note"]
     # A specified date on or before the due date changes nothing and leaves nothing out.
     for day in ("2024-05-01", "2024-06-01"):
         same = run(ARREARS, instalments=two, leave_from_date=day)
         plain = run(ARREARS, instalments=two)
         assert same["interest_unpaid_cents"] == plain["interest_unpaid_cents"]
         assert same["surcharge_ceiling_cents"] == 73_000_000
+        assert not {"surcharge_ceiling_later_arrears_only_cents"} & (same.keys() | plain.keys())
     earlier = run(ARREARS, TIER1, instalments=two, leave_from_date="2026-04-06", payments=paid(("2025-06-01", 1_000_000)))
     assert "Payments made before leave_from_date" in earlier["verification_scope_note"]
     assert earlier["maintenance_unpaid_cents"] == 72_000_000
@@ -327,10 +368,17 @@ def test_leave_granted() -> None:
     assert run(ARREARS, instalments=both, leave_from_date="2024-05-01")["interest_unpaid_cents"] \
         == run(ARREARS, instalments=both)["interest_unpaid_cents"]
     # What counts is what was unpaid when proceedings began: this was cleared later, with five days of interest.
-    cleared = run(ARREARS, TIER1, calculation_date="2026-04-20", instalments=due(("2024-06-01", 36_500_000)),
+    cleared = run(ARREARS, calculation_date="2026-04-20", instalments=due(("2024-06-01", 36_500_000)),
                   proceedings_begun_date="2026-04-01", leave_from_date="2026-04-06",
                   payments=paid(("2026-04-11", 36_500_000 + 10_000_000)))
     assert (cleared["total_owed_cents"], cleared["credit_cents"]) == (0, 10_000_000 - 5 * 8_000)
+    assert cleared["surcharge_ceiling_cents"] == 0 and "surcharge_ceiling_later_arrears_only_cents" not in cleared
+    # Only what is still unpaid counts, on either reading, and never arrears from before 1 May 2005.
+    rest = run(ARREARS, TIER1, instalments=two, leave_from_date="2026-04-06",
+               payments=paid(("2026-04-11", 15 * 8_000 + 36_500_000 + 500)))
+    assert (rest["surcharge_ceiling_cents"], rest["surcharge_ceiling_later_arrears_only_cents"]) == (36_499_500, 0)
+    ancient = run(ARREARS, calculation_date="2007-01-01", instalments=due(("2005-04-30", 1_000)), leave_from_date="2006-12-01")
+    assert ancient["surcharge_ceiling_cents"] == 0 and "surcharge_ceiling_later_arrears_only_cents" not in ancient
     refuse(ARREARS, "has no effect", instalments=two, leave_from_date="2026-04-06", payments=paid(("2024-06-01", 36_500_000)))
     refuse(ARREARS, "has no effect", leave_from_date="2026-04-01")
     refuse(ARREARS, "after calculation_date", instalments=two, leave_from_date="2026-04-12")
@@ -554,4 +602,5 @@ def test_http_422(client) -> None:
         ):
             reject({**ARREARS, key: bad})
     reject({**ARREARS, "instalments": []})
+    reject({**ARREARS, "instalments": [], "court_orders": []})
     reject({**ARREARS, "court_orders": [{**good["court_orders"], "kind": "fine"}]})

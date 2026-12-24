@@ -74,11 +74,14 @@ _FIELDS: dict[str, dict[str, Any]] = {
             **_DAY, "description": "Amounts are worked out as at this date, from 2005-05-01. It earns no interest itself.",
         },
         "instalments": _rows(
-            "Every payment due under the maintenance order up to calculation_date, paid or not, including lump sums.",
+            "Every payment due under the maintenance order up to calculation_date, paid or not, including lump sums. Leave out "
+            "past maintenance that a later court order already fixed as a sum to pay: enter that once, in court_orders. [] if that is "
+            "all of it. Not for maintenance pending suit (s. 3), which earns no interest under s. 28AA.",
             {"due_date": _DAY, "amount_cents": _CENTS},
         ),
         "payments": _rows(
-            "Every payment the payer made up to calculation_date, on time or late. [] if none.",
+            "Every payment the payer made up to calculation_date, on time or late. [] if none. Leave out payments that a sum in "
+            "court_orders already took into account.",
             {"paid_date": _DAY, "amount_cents": _CENTS},
         ),
         "court_orders": _rows(
@@ -285,10 +288,10 @@ def _arrears(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any
     if until < interest_from:
         raise ValueError("calculation_date must be on or after 2005-05-01, when ss. 28AA and 28AB came into operation.")
     instalments = _list(args, "instalments", "due_date", until)
-    if not instalments:
-        raise ValueError("instalments must not be empty.")
     payments = _list(args, "payments", "paid_date", until)
     orders = _list(args, "court_orders", "payable_date", until)
+    if not instalments and not orders:
+        raise ValueError("Supply instalments. They can be empty only if court_orders covers everything that is owed.")
     begun = _date(args.get("proceedings_begun_date", args["calculation_date"]), "proceedings_begun_date")
     if begun > until:
         raise ValueError("proceedings_begun_date is after calculation_date.")
@@ -317,9 +320,6 @@ def _arrears(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any
         if any(min(old.values()) <= payment["day"] < leave_from for payment in payments):
             notes.append("Payments made before leave_from_date are applied as if the arrears that needed leave had earned no "
                          "interest until then. s. 28AA(5) does not say how to treat interest already paid.")
-        if min(old.values()) < leave_from:
-            notes.append("The surcharge ceiling leaves out arrears due before leave_from_date, reading s. 28AB(13) literally. "
-                         "The court may take a different view.")
     state = ledger(until, {key: leave_from for key in old} if leave_from else {})
 
     unpaid = [row for row in state.rows if row["left"]]
@@ -332,10 +332,14 @@ def _arrears(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any
     interest = state.interest()
     total = maintenance + interest + sum(state.ordered[kind] for kind in ("surcharge", "costs", "arrears"))
     needing_leave = sum(row["left"] for row in barred) + barred_interest
-    ceiling = sum(
-        row["left"] for row in unpaid
-        if row["due"] >= interest_from and (row["key"] not in old or (leave_from is not None and row["due"] >= leave_from))
-    )
+    # Arrears with leave count, as they do for interest under the same words in s. 28AA(5).
+    counted = [row for row in unpaid if row["due"] >= interest_from and (leave_from or row["key"] not in old)]
+    ceiling = sum(row["left"] for row in counted)
+    later_only = sum(row["left"] for row in counted if row["key"] not in old or (leave_from and row["due"] >= leave_from))
+    if later_only != ceiling:
+        notes.append("The surcharge ceiling counts the arrears that the court gave leave to enforce. s. 28AB(13) says that the "
+                     "surcharge is calculated from leave_from_date. If that leaves out arrears due before it, the ceiling is "
+                     "surcharge_ceiling_later_arrears_only_cents. We found no judgment on this.")
     return {
         "rule_id": "cap192.maintenance_arrears",
         "section": "12, 28AA and 28AB",
@@ -353,21 +357,25 @@ def _arrears(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any
         "needs_leave_interest_cents": barred_interest,
         "total_without_leave_cents": total - needing_leave,
         "surcharge_ceiling_cents": ceiling,
+        **({"surcharge_ceiling_later_arrears_only_cents": later_only} if later_only != ceiling else {}),
         "unpaid_instalments": [
             {"due_date": row["due"].isoformat(), "unpaid_cents": row["left"], "over_12_months": row["key"] in old}
             for row in reversed(unpaid)
         ],
         "payments_applied": state.applied,
-        "interest_note": "Simple interest from the due date to the day before payment, by actual days over the days in the "
-                         "calendar year (HYAB FAQ). None on arrears due before 1 May 2005. Part of a cent is carried forward.",
+        "interest_note": "Simple interest from the due date to the day before payment (DD v LKW, CACV 216/2013, para. 10, and "
+                         "HYAB's worked scenario), by actual days over the days in the calendar year (HYAB FAQ 5). None on arrears "
+                         "due before 1 May 2005. Part of a cent is carried forward.",
         "payment_note": "Each payment goes to interest, surcharge, costs, maintenance with the latest due date first, then "
                         "arrears fixed by a court (s. 28AA(6)). Any excess is credited to what falls due next.",
         "surcharge_note": "A ceiling, not an amount due: 100% of the maintenance still unpaid, if the surcharge were paid on "
                           "calculation_date. The court may order one, on application, for repeated default without reasonable "
                           "excuse (s. 28AB). Arrears entered in court_orders and arrears needing leave are left out.",
-        "scope_note": "For orders under Cap. 192. Arrears entered in court_orders earn no interest, as in the HYAB scenario. Not "
-                      "covered: a reduced sum of interest (s. 28AA(8)), arrears the court remits (s. 12(2)), and interest on a "
-                      "surcharge or costs.",
+        "scope_note": "For a maintenance order as defined in Cap. 192 s. 2. Maintenance pending suit (s. 3) is not one (KJ v KMLM, "
+                      "HCMC 4/2010, paras. 88-95), so ss. 28AA and 28AB do not apply to it. Judges have differed on whether it "
+                      "earns interest under Cap. 179 s. 53A (LKW v CWH [2026] HKFC 125, para. 70). Arrears entered in "
+                      "court_orders earn no interest, as in the HYAB scenario. Not covered: a reduced sum of interest "
+                      "(s. 28AA(8)), arrears the court remits (s. 12(2)), and interest on a surcharge or costs.",
     }, notes, None if own_rate else until - timedelta(days=1)
 
 

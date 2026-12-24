@@ -201,7 +201,7 @@
     {
       "id": "cap192_synth_08_leave_granted_from_a_date",
       "source_type": "clean_room_synthetic",
-      "summary": "With leave from 6 April 2026, an instalment from June 2024 earns five days of interest and one from 1 April earns ten.",
+      "summary": "With leave from 6 April 2026, an instalment from June 2024 earns five days of interest and one from 1 April earns ten. Both readings of the surcharge ceiling are shown.",
       "tool": "hk_maintenance_arrears_eval",
       "input": {
         "mode": "arrears",
@@ -222,7 +222,9 @@
       "expect": {
         "leave": "granted",
         "interest_unpaid_cents": 120000,
-        "verification_tier": "tier1_official_vectors"
+        "verification_tier": "tier1_official_vectors",
+        "surcharge_ceiling_cents": 73000000,
+        "surcharge_ceiling_later_arrears_only_cents": 36500000
       }
     },
     {
@@ -320,6 +322,32 @@
         "order_possible": true,
         "can_run_past_18": true,
         "under_18_on_order_date": false
+      }
+    },
+    {
+      "id": "cap192_synth_14_arrears_fixed_by_an_order",
+      "source_type": "clean_room_synthetic",
+      "summary": "All of the past maintenance, HK$1,000, was fixed by an order payable on 1 June 2026. It is owed once and earns no interest.",
+      "tool": "hk_maintenance_arrears_eval",
+      "input": {
+        "mode": "arrears",
+        "calculation_date": "2026-06-11",
+        "instalments": [],
+        "payments": [],
+        "court_orders": [
+          {
+            "kind": "arrears",
+            "payable_date": "2026-06-01",
+            "amount_cents": 100000
+          }
+        ]
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "maintenance_unpaid_cents": 0,
+        "interest_unpaid_cents": 0,
+        "ordered_arrears_unpaid_cents": 100000,
+        "total_owed_cents": 100000
       }
     }
   ]
