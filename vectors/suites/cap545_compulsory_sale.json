@@ -1013,6 +1013,143 @@
         "redevelopment_max_years": 6,
         "complete_sale_by": "2025-03-05"
       }
+    },
+    {
+      "id": "cap545_synth_17_staircase_lots_that_each_reach_their_own",
+      "source_type": "clean_room_synthetic",
+      "summary": "Lots 1 and 2 share a staircase and average 75%, below the higher of their percentages, but 70% and 80% are enough in each. Lots 3 and 4 average 72.5%.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "application",
+        "application_date": "2026-06-01",
+        "lots": [
+          {
+            "owned_shares": 70,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "staircase_set": 1
+          },
+          {
+            "owned_shares": 80,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1971-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "staircase_set": 1
+          },
+          {
+            "owned_shares": 65,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 10000
+          },
+          {
+            "owned_shares": 80,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 10000
+          }
+        ],
+        "adjoining_lots": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      },
+      "expect": {
+        "threshold_met": true,
+        "route": "mixed_lots",
+        "averages": [
+          {
+            "lots": [
+              3,
+              4
+            ],
+            "method": "weighted_by_area",
+            "owned_bps": 7250,
+            "threshold_bps": 7000,
+            "met": true
+          }
+        ],
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "cap545_synth_18_common_part_shares_held_by_someone_else",
+      "source_type": "clean_room_synthetic",
+      "summary": "All 95 shares of the units are owned. Whoever holds the 5 shares for common parts is still a minority owner, so an application is possible.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "application",
+        "application_date": "2026-06-01",
+        "lots": [
+          {
+            "owned_shares": 95,
+            "total_shares": 100,
+            "common_part_shares": 5,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial"
+          }
+        ]
+      },
+      "expect": {
+        "threshold_met": true,
+        "route": "single_lot",
+        "lots": [
+          {
+            "lot": 1,
+            "owned_bps": 10000,
+            "threshold_bps": 7000,
+            "enough_alone": true,
+            "more_shares_needed_alone": 0,
+            "classes": [
+              "age_60_to_69"
+            ],
+            "age_ground_can_be_waived": true
+          }
+        ],
+        "verification_tier": "tier1_official_vectors"
+      }
     }
   ]
 }

@@ -69,9 +69,9 @@ def one(tier: str = TIER2, day: str = DAY, **changes) -> dict:
     return apply([lot(50, **changes)], tier, day)["lots"][0]
 
 
-def order(**changes) -> dict:
+def order(tier: str = TIER2, **changes) -> dict:
     r = execute_tool(TOOL, {"mode": "after_order", "order_date": "2026-03-10", "lots_in_order": 1, **changes})
-    assert r["verification_tier"] == TIER2
+    assert r["verification_tier"] == tier
     return r
 
 
@@ -198,12 +198,23 @@ def test_buildings_in_different_age_bands() -> None:
     assert figure == 90 and "would be 70%" in note
     # Another class still applies, and one building under 50 simply means no age class.
     assert percent(TIER2, 49, 65)[0] == 90
-    assert percent(TIER1, 55, 65, smallest_unit_shares=11)[0] == 80
-    assert percent(TIER1, 55, 65, industrial_building="outside_industrial_zone")[0] == 70
+    # The newest building alone would not need less, so the doubt about the age bands changes nothing.
+    assert percent(TIER2, 55, 65, smallest_unit_shares=11)[0] == 80
+    assert percent(TIER2, 55, 65, industrial_building="outside_industrial_zone")[0] == 70
+    figure, note = percent(TIER1, 65, 75, smallest_unit_shares=11)
+    assert figure == 80 and "would be 70%" in note
     r = apply([lot(50, occupation_permit_dates=["1971-06-01", "1961-06-01"])], TIER2, day="2024-12-05")
     assert r["lots"][0]["threshold_bps"] == 8000
     r = apply([lot(50, occupation_permit_dates=["1971-06-01", "1961-06-01"])], TIER1)
     assert r["lots"][0]["age_ground_can_be_waived"] is True
+    # Every building must be 50 or more, not only the oldest.
+    assert one(occupation_permit_dates=["1961-06-01", "1976-06-02"])["age_ground_can_be_waived"] is False
+    assert one(occupation_permit_dates=["1961-06-01", "1976-06-01"], tier=TIER1)["age_ground_can_be_waived"] is True
+
+
+def test_section_names_only_law_in_force() -> None:
+    for day, notice in (("1999-06-07", False), ("2010-03-31", False), ("2010-04-01", True), ("2024-12-06", True)):
+        assert ("Cap. 545A" in apply([lot(95)], day=day)["section"]) is notice
 
 
 def test_buildings_without_a_permit() -> None:
@@ -364,6 +375,51 @@ def test_lots_that_share_a_staircase_and_might_adjoin() -> None:
         assert r["threshold_met"] is met and averages(r)[0][3] == 8000 and "The highest is used" in r["verification_scope_note"]
 
 
+def test_staircase_lots_that_each_reach_their_own_percentage() -> None:
+    # 70% of a lot that needs 70% and 80% of one that needs 80% average 75%. Both are majority-owned lots, so they need no average.
+    own = [lot(70, 65, stairs=1), lot(80, 55, stairs=1)]
+    pair = [lot(65, area=100), lot(80, area=100)]
+    r = apply([*own, *pair])
+    assert (r["route"], averages(r), r["must_redevelop_as_one_site"]) == (
+        "mixed_lots", [([3, 4], "weighted_by_area", 7250, 7000, True)], True)
+    # With another shared staircase, and with an additional lot.
+    assert apply([*own, *SET2])["route"] == "mixed_lots"
+    r = apply([*own, *SET2, lot(65, area=100)], TIER1)
+    assert r["threshold_met"] is False and r["problems"][0].startswith("Averaged by area")
+    r = apply([lot(75, area=900), *own, *SET2, lot(65, area=100)])
+    assert (r["route"], r["additional_lots"]) == ("additional_lots", [6])
+    # Additional lots need a set of staircase-connected lots, and these two are none.
+    r = apply([lot(75, area=900), *own, lot(66, area=100)], TIER1)
+    assert (r["threshold_met"], r["averages"]) == (False, []) and "counted as lots that each reach their own" in r["verification_scope_note"]
+    # They must still adjoin the others, and one point less in either lot is too little.
+    assert apply([*own, *pair], pairs=[[1, 2], [3, 4]])["threshold_met"] is False
+    for changed in ([lot(69, 65, stairs=1), own[1]], [own[0], lot(79, 55, stairs=1)]):
+        r = apply([*changed, *pair], TIER1)
+        assert r["threshold_met"] is False and r["problems"] == ["Lots 1, 2 share a staircase, and the average owned in them is below 80%."]
+    # A wholly owned lot (s. 3(2B)): enough with a set of adjoining lots, but not with majority-owned lots alone.
+    whole = [lot(100, 40, stairs=1), lot(75, 65, stairs=1)]
+    assert apply([*whole, *pair])["route"] == "mixed_lots"
+    r = apply([*whole, lot(90)], TIER1)
+    assert r["threshold_met"] is False and [p.split(" ", 2)[1] for p in r["problems"]] == ["1,", "1"]
+    assert "counted as lots that each reach their own" in r["verification_scope_note"]
+    # Lots 5 and 6 average out, but they adjoin only the two lots whose status is in doubt.
+    r = apply([*SET2, *own, lot(65, area=100), lot(75, area=900)], TIER1, pairs=[[1, 2], [2, 3], [3, 4], [4, 5], [3, 6]])
+    assert r["problems"] == ["No additional lot adjoins a lot with a shared staircase."]
+    assert "counted as lots that each reach their own" in r["verification_scope_note"]
+    # Three lots: the first reaches its own percentage and can be entered by itself.
+    three = [lot(66, 75, stairs=1), lot(85, 55, stairs=1), lot(76, 55, stairs=1)]
+    r = apply(three, TIER1)
+    assert r["threshold_met"] is False and "without staircase_set" in r["verification_scope_note"]
+    assert apply([lot(66, 75), *three[1:]])["route"] == "mixed_lots"
+    r = apply([lot(60, stairs=1), lot(70, 55, stairs=1), lot(60, stairs=1)], TIER1)
+    assert "without staircase_set" not in r["verification_scope_note"]
+    assert "without staircase_set" not in apply(three[:1] + three[2:], TIER1)["verification_scope_note"]
+    # Before the amendment every lot had to reach its own percentage, whatever the average.
+    assert apply([lot(80, stairs=1), lot(90, 40, stairs=1)], day="2024-12-05")["route"] == "majority_owned_lots"
+    r = apply([lot(80, stairs=1), lot(90, 40, stairs=1), lot(70)], day="2024-12-05")
+    assert len(r["problems"]) == 1 and "every lot had to reach" in r["problems"][0]
+
+
 def test_additional_lots() -> None:
     # Lot 4 falls short and adjoins only lot 3, which is in no class. Lot 5 adjoins the staircase lots, so with it both can be additional.
     lots = [*SET, lot(95, 40, 100), lot(65, area=100), lot(73, area=900)]
@@ -408,6 +464,26 @@ def test_wholly_owned_lots() -> None:
         r = apply(lots, TIER1, day="2024-12-05")
         assert r["threshold_met"] is False and len(r["problems"]) == 1 and "Bond Star" in r["verification_scope_note"]
     assert apply([lot(100, stairs=1), lot(75, stairs=1)], day="2024-12-06")["route"] == "staircase_connected_lots"
+
+
+def test_common_part_shares_held_by_someone_else() -> None:
+    # s. 3(7)(a) leaves them out of the percentage only. Whoever holds them is still a minority owner, so an order is needed.
+    units = lot(95, common_part_shares=5)
+    r = apply([units], TIER1)
+    assert (r["route"], r["lots"][0]["owned_bps"]) == ("single_lot", 10000)
+    assert "In lot 1 " in r["verification_scope_note"] and "this answer does not apply" in r["verification_scope_note"]
+    assert apply([units, units], TIER1)["route"] == "majority_owned_lots"
+    assert apply([units, lot(85)], TIER1, pairs=[])["route"] == "majority_owned_lots"
+    assert apply([units, lot(85)], TIER1, pairs=[], day="2024-12-05")["route"] == "majority_owned_lots"
+    r = apply([{**units, "staircase_set": 1}, lot(75, stairs=1)], TIER1, day="2024-12-05")
+    assert (r["route"], averages(r)) == ("staircase_connected_lots", [([1, 2], "simple", 8750, 8000, True)])
+    assert "Bond Star" not in r["verification_scope_note"]
+    # With a wholly owned lot beside it, the answer again depends on who holds them.
+    assert apply([units, lot(100)], TIER1)["route"] == "adjoining_lots"
+    # It makes no difference where s. 3(2B) allows a wholly owned lot, or where the percentage is not reached anyway.
+    assert apply([{**units, "area_sqm_x100": 100_00}, lot(65, area=100)])["route"] == "adjoining_lots"
+    assert apply([units, lot(75)], pairs=[], day="2024-12-05")["threshold_met"] is False
+    assert apply([lot(94, common_part_shares=5)])["route"] == "single_lot"
 
 
 def test_combinations_before_december_2024() -> None:
@@ -469,15 +545,18 @@ def allowed(lots: list[Row], beside: set[tuple[int, int]], additional: bool = Tr
 
     if all(reaches) and not any(owned == 100 for owned, *_ in lots):
         return True
-    stairs = [tuple(i for i in everyone if lots[i][3] == key) for key in {row[3] for row in lots if row[3]}]
-    if any(sum(lots[i][0] for i in s) < len(s) * max(lots[i][1] for i in s) for s in stairs):
+    sets = [tuple(i for i in everyone if lots[i][3] == key) for key in {row[3] for row in lots if row[3]}]
+    stairs = [s for s in sets if sum(lots[i][0] for i in s) >= len(s) * max(lots[i][1] for i in s)]
+    # Lots of any other set must each be a majority-owned lot. The average by area was not meant for them, so they do not count in it.
+    separate = [i for s in sets if s not in stairs for i in s]
+    if not all(reaches[i] for i in separate):
         return False
     rest = tuple(i for i in everyone if not lots[i][3])
-    if len(stairs) == 1 and not rest:
+    if len(stairs) == 1 and not rest and not separate:
         return True
     if not _joined(everyone, beside):
         return False
-    if not stairs and adjoining(rest):
+    if not stairs and not separate and adjoining(rest):
         return True
     for size in range(len(rest) + 1 if additional else 1):
         for extra in combinations(rest, size):
@@ -489,7 +568,7 @@ def allowed(lots: list[Row], beside: set[tuple[int, int]], additional: bool = Tr
             base = tuple(i for i in rest if i not in extra)
             for blocks in _splits(base):
                 if all(reaches[b[0]] if len(b) == 1 else adjoining(b) for b in blocks):
-                    kinds = {"stairs"} if stairs else set()
+                    kinds = ({"stairs"} if stairs else set()) | ({"one"} if separate else set())
                     kinds |= {"one" if len(b) == 1 else "set" for b in blocks}
                     if (len(stairs) > 1 or len(kinds) > 1) and len(everyone) - len(extra) >= 3:
                         return True
@@ -500,7 +579,8 @@ def test_random_cases_against_the_full_search() -> None:
     rng = random.Random(545)
     ages = {65: 75, 70: 65, 80: 55, 90: 40}
     seen: dict[str | None, int] = {}
-    for trial in range(4000):
+    own = 0  # Answers that rest on staircase lots that each reach their own percentage.
+    for trial in range(5000):
         count = rng.randint(2, 6)
         beside = [[a, b] for a, b in combinations(range(1, count + 1), 2) if b == a + 1 and rng.random() < 0.93 or rng.random() < 0.15]
         keys: list[int | None] = [None] * count
@@ -519,6 +599,9 @@ def test_random_cases_against_the_full_search() -> None:
                 short = not key and rng.random() < 0.5
                 rows.append((Fraction(rng.choice((66, 74, 80) if key else (65, 66) if short else (72, 76, 95))),
                              90 if rng.random() < 0.05 else 70, rng.randint(1, 3) if short else rng.randint(4, 9), key))
+        if trial % 10 == 1 and 1 in keys:  # Two lots that share a staircase, each just at its own percentage.
+            n = keys.index(1)
+            rows[n:n + 2] = [(Fraction(needed), needed, rows[n][2], 1) for needed in rng.sample((65, 70, 80, 90), 2)]
         if all(owned == 100 for owned, *_ in rows):
             continue
         both = {(a - 1, b - 1) for a, b in beside} | {(b - 1, a - 1) for a, b in beside}
@@ -531,9 +614,11 @@ def test_random_cases_against_the_full_search() -> None:
         # Additional lots are named only if no other combination works.
         assert (r["route"] == "additional_lots") is (r["threshold_met"] and not allowed(rows, both, additional=False)), case
         seen[r["route"]] = seen.get(r["route"], 0) + 1
+        in_sets = {number for average in r["averages"] if average["method"] == "simple" for number in average["lots"]}
+        own += r["route"] in ("mixed_lots", "additional_lots") and any(key and n not in in_sets for n, key in enumerate(keys, 1))
     # Every kind of result has to come up often enough for the comparison to mean something.
     assert set(seen) == {None, "majority_owned_lots", "staircase_connected_lots", "adjoining_lots", "mixed_lots", "additional_lots"}
-    assert min(seen.values()) >= 40, seen
+    assert min(seen.values()) >= 40 and own >= 10, (seen, own)
 
 
 # --- After an order --------------------------------------------------------------------------------
@@ -558,7 +643,9 @@ def test_sale_and_redevelopment_dates() -> None:
     # Short months and leap years.
     r = order(order_date="2025-11-30", owner_date="2025-12-31")
     assert (r["complete_sale_by"], r["complete_sale_by_if_extended"], r["tenants_must_leave_by"]) == ("2026-02-28", "2026-05-30", "2026-06-30")
-    assert order(order_date="2028-01-10", owner_date="2028-02-29")["redevelop_by_at_latest"] == "2034-02-28"
+    assert order(TIER1, order_date="2028-01-10", owner_date="2028-02-29")["redevelop_by_at_latest"] == "2034-02-28"
+    # Only the two limits of 14 days move for holidays (Cap. 1 s. 71(1)(b); CACV 220/2000, para. 29).
+    assert "Only a limit of 14 days moves on" in r["date_note"] and "days, not months" in r["date_note"]
     refuse({"mode": "after_order", "order_date": "2026-03-10", "lots_in_order": 1, "owner_date": "2026-03-09"}, "before order_date")
     refuse({"mode": "after_order", "order_date": "1999-06-06", "lots_in_order": 1}, "on or after 1999-06-07")
 
@@ -573,6 +660,13 @@ def test_owner_occupiers() -> None:
     short = stay("2025-12-10", "2026-03-09")
     assert short["can_stay"] is False and "3 months" in short["reasons"][0] and len(short["reasons"]) == 1
     assert len(stay("2026-02-01", "2026-03-11")["reasons"]) == 2
+    # The 3 months end on the day before the notice. Before 30 April they start on 30 January, and before 28 February on 28 November.
+    for since, filed, ordered, enough in (
+        ("2026-01-30", "2026-04-30", "2026-05-01", True), ("2026-01-31", "2026-04-30", "2026-05-01", False),
+        ("2025-11-28", "2026-02-28", "2026-03-10", True), ("2025-11-29", "2026-02-28", "2026-03-10", False),
+        ("2026-02-28", "2026-05-31", "2026-06-01", True), ("2026-03-01", "2026-05-31", "2026-06-01", False),
+    ):
+        assert stay(since, filed, order_date=ordered)["can_stay"] is enough, (since, filed)
     assert stay("2020-01-01", "2026-03-09")["stay_until_at_latest"] is None
     assert stay("2020-01-01", "2026-03-09", owner_date="2026-05-31")["stay_until_at_latest"] == "2026-11-30"
     assert stay("2020-01-01", "2026-03-10", owner_date="2026-05-31")["stay_until_at_latest"] is None
@@ -641,7 +735,12 @@ def test_schema_and_transports(client) -> None:
 def test_coverage_and_largest_case() -> None:
     assert apply([lot(70)], day="2027-03-31")["schedule_coverage_complete"] is True
     assert apply([lot(70)], TIER1, day="2027-04-01")["schedule_coverage_complete"] is False
-    assert "schedule_coverage_complete" not in order()
+    # After an order, the later of the two dates decides.
+    assert order()["schedule_coverage_complete"] is True
+    assert order(order_date="2027-03-31")["schedule_coverage_complete"] is True
+    assert order(TIER1, order_date="2027-04-01")["schedule_coverage_complete"] is False
+    assert order(order_date="2027-01-10", owner_date="2027-03-31")["schedule_coverage_complete"] is True
+    assert "time limits" in order(TIER1, order_date="2027-01-10", owner_date="2027-04-01")["schedule_coverage_warning"]
     big = [lot(0, 65, owned_shares=700_000_001 + n, total_shares=10**9 - n, smallest_unit_shares=1, area=1 + n) for n in range(16)]
     big[0]["owned_shares"] = 650_000_000
     everything = [[a, b] for a, b in combinations(range(1, 17), 2)]

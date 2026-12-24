@@ -209,7 +209,7 @@ def _classify(lot: _Lot, facts: dict[str, Any], regime: dict[str, Any], day: dat
     if higher:
         notes.append(f"Lot {number} is in more than one class, and Cap. 545A does not say which percentage then applies. The lowest is used. "
                      f"The table in the Government's guide gives {', and '.join(higher)}. Take legal advice.")
-    if band_of_newest and len(classes) == len(special):
+    if band_of_newest and band_of_newest < lot["percent"]:
         notes.append(f"Lot {number} has buildings in different age bands. Read literally, each age class needs every building on the lot to "
                      f"be in the same band, so no age class applies. By its newest building alone the figure would be {band_of_newest}%. "
                      "Take legal advice.")
@@ -249,7 +249,9 @@ def _lot(row: Any, number: int, facts: dict[str, Any], regime: dict[str, Any], d
         raise ValueError(f"Lot {number}: every_building_has_permit needs at least one date in occupation_permit_dates.")
     _classify(lot, facts, regime, day, notes)
     lot["enough"] = lot["owned"] * 100 >= lot["percent"] * lot["base"]
-    lot["whole"] = lot["owned"] == lot["base"]
+    lot["all_units"] = lot["owned"] == lot["base"]
+    # Whoever holds shares for common parts is still a minority owner: s. 3(7)(a) leaves them out only of the percentage.
+    lot["whole"] = lot["all_units"] and lot["base"] == lot["total"]
     return lot
 
 
@@ -288,28 +290,42 @@ def _clusters(lots: list[_Lot], pairs: set[tuple[int, int]]) -> list[list[_Lot]]
     return groups
 
 
-def _staircase_sets(lots: list[_Lot], notes: list[str], problems: list[str]) -> tuple[list[dict[str, Any]], list[_Lot]]:
-    """The simple average of each set of lots that share a staircase, and the lots in no set."""
-    averages = []
+def _below(average: dict[str, Any]) -> str:
+    return (f"Lots {_names(average['lots'])} share a staircase, and the average owned in them is below "
+            f"{average['threshold_bps'] // 100}%.")
+
+
+def _staircase_sets(lots: list[_Lot], notes: list[str], problems: list[str]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """The simple average of each set of lots that share a staircase. Sets that miss the highest percentage although each lot reaches
+    its own come second: those lots count as majority-owned lots (s. 3(2)(a) and (d)(i)), so they need no average."""
+    averages, separate = [], []
     for key in sorted({lot["stairs"] for lot in lots if lot["stairs"]}):
         members = [lot for lot in lots if lot["stairs"] == key]
         percents = {lot["percent"] for lot in members}
         average = _average(members, [1] * len(members), [max(percents)] * len(members), "simple")
+        if not average["met"] and all(lot["enough"] for lot in members):
+            separate.append(average)
+            continue
         averages.append(average)
         if len(percents) > 1:
             notes.append(f"Lots {_names(average['lots'])} share a staircase but have different percentages. The Ordinance does not say "
                          "which one the average must reach. The highest is used.")
+            if not average["met"] and len(members) > 2 and any(lot["enough"] for lot in members):
+                notes.append("A lot that reaches its own percentage can instead be entered without staircase_set and area_sqm_x100, if the "
+                             "other lots still share a staircase without it.")
         if not average["met"]:
-            problems.append(f"Lots {_names(average['lots'])} share a staircase, and the average owned in them is below {max(percents)}%.")
-    return averages, [lot for lot in lots if not lot["stairs"]]
+            problems.append(_below(average))
+    return averages, separate
 
 
 def _combine(
     lots: list[_Lot], pairs: set[tuple[int, int]], facts: dict[str, Any], notes: list[str], problems: list[str],
 ) -> tuple[str, list[dict[str, Any]], list[int]]:
     """The combination in s. 3(2)(b) to (d) or (2A) that 2 or more lots could form, its averages and any additional lots."""
-    averages, rest = _staircase_sets(lots, notes, problems)
-    if not rest and len(averages) == 1:
+    averages, separate = _staircase_sets(lots, notes, problems)
+    rest = [lot for lot in lots if not lot["stairs"]]
+    stairs = [lot for lot in lots if any(lot["number"] in average["lots"] for average in averages)]
+    if not rest and not separate and len(averages) == 1:
         return "staircase_connected_lots", averages, []
     if len(_clusters(lots, pairs)) > 1:
         problems.append("The lots do not all adjoin to form one cluster. Check adjoining_lots.")
@@ -328,22 +344,34 @@ def _combine(
             averages.append(average)
         if average and not average["met"]:
             short += group
-    stairs = [lot for lot in lots if lot["stairs"]]
+    route = "mixed_lots" if stairs or separate else "adjoining_lots"
+    unsettled = [
+        f"Lots {_names(average['lots'])} share a staircase but have different percentages. The Ordinance does not say which one the average must "
+        "reach. They miss the highest, so they are counted as lots that each reach their own percentage, and left out of the averages by area."
+        for average in separate
+    ]
     if not short:
-        return ("mixed_lots" if stairs else "adjoining_lots"), averages, []
+        if separate and not stairs and all(len(group) == 1 for group in groups):
+            # Only majority-owned lots are left, which is no combination under s. 3(2)(d).
+            problems.extend(map(_below, separate))
+            notes += unsettled
+            return route, averages + separate, []
+        return route, averages, []
     # s. 3(2A): with a staircase-connected set, lots that fall short can be additional lots if all lots outside the sets average out.
-    overall = _by_area(rest)
+    overall = _by_area(rest) if stairs or not separate else None
     if overall and len(overall["lots"]) > 1 and overall not in averages:
         averages.append(overall)
     if not (overall and overall["met"]):
+        notes += unsettled
         no_area = any(lot["classes"] and not lot["area"] for lot in rest)
         problems.append("Averaged by area, the percentage owned is below the average percentage needed."
                         + (" Lots given without an area were left out." if no_area else ""))
     if not stairs:
-        return "adjoining_lots", averages, []
+        return route, averages, []
     additional = [lot for lot in short if lot["classes"]]
     beside = [lot for lot in rest if lot["classes"] and any((lot["number"], other["number"]) in pairs for other in stairs)]
     if not beside:
+        notes += unsettled
         problems.append("No additional lot adjoins a lot with a shared staircase.")
     elif not any(lot in beside for lot in additional):
         additional = [lot for lot in rest if lot["classes"]]
@@ -405,17 +433,24 @@ def _application(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str,
                              "not meant for them.")
     else:
         route = "staircase_connected_lots"
-        averages, rest = _staircase_sets(lots, notes, problems)
-        if (rest or len(averages) > 1) and not all(lot["enough"] for lot in lots):
+        averages, separate = _staircase_sets(lots, notes, problems)
+        one_set = all(lot["stairs"] for lot in lots) and len(averages) + len(separate) == 1
+        if not one_set and not all(lot["enough"] for lot in lots):
             problems.append("Before 6 December 2024 every lot had to reach its own percentage, unless all of them shared a staircase.")
         if whole:
             problems.append(f"Lot {_names(whole)} is wholly owned. Before 6 December 2024 the Ordinance did not provide for that.")
             notes.append("The Court of Appeal held that a wholly owned lot could not be included (Bond Star v Capital Well, 2003). The Court of "
                          "Final Appeal later left the question open, and it stayed in dispute until the amendment.")
     met = not problems
+    unsure = [lot["number"] for lot in lots if lot["all_units"] and not lot["whole"]]
+    if met and unsure and (
+        all(lot["all_units"] for lot in lots) or not regime["area_averaging"] or route == "majority_owned_lots"
+    ):
+        notes.append(f"In lot {_names(unsure)} the applicants own every share except those for common parts, so whoever holds those is taken to "
+                     "be a minority owner. If the applicants hold them too, the lot is wholly owned and this answer does not apply.")
     return {
         "rule_id": "cap545.application_threshold",
-        "section": f"Cap. 545 s. {ROUTES[route]} and Cap. 545A ss. 3 and 4",
+        "section": f"Cap. 545 s. {ROUTES[route]}" + (" and Cap. 545A ss. 3 and 4" if regime["age_bands"] else ""),
         "application_date": day.isoformat(),
         "rules_from": regime["from"],
         "threshold_met": met,
@@ -460,9 +495,12 @@ def _after_order(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str,
         "complete_sale_by": sell_by.isoformat(),
         "complete_sale_by_if_extended": extended.isoformat(),
         "redevelopment_max_years": years,
-        "sale_note": "The order lapses if the lot is not sold in time. The Tribunal may allow one further period of 3 months (s. 5(4)). The "
-                     "Government's guide counts to completion of the sale, not to the auction.",
-        "date_note": "These dates are not moved for holidays, which can only make a time limit later (Cap. 1 s. 71).",
+        "sale_note": "The order lapses at once if the lot is not sold in time. The Tribunal may allow one further period of 3 months (s. 5(4)), "
+                     "so apply before the first one ends. Its directions fix the exact dates. The Government's guide counts to completion "
+                     "of the sale, not to the auction.",
+        "date_note": "These dates are not moved for holidays. Only a limit of 14 days moves on from a holiday or severe weather day (Cap. 1 s. "
+                     "71(1)(b)). Do not count on that for a limit in months or years: the Court of Appeal has said that s. 71(1)(b) extends "
+                     "periods of days, not months (Li Tat Kong v Official Receiver, CACV 220/2000, para. 29).",
     }
     owner = _date(args["owner_date"], "owner_date") if "owner_date" in args else None
     if owner:
@@ -479,6 +517,9 @@ def _after_order(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str,
                 "tell_tenants_by": notify,
                 "redevelopment_note": "The latest date an order can set. The order may set an earlier one, and the Tribunal may allow longer (Sch. "
                                       "3). The new building must be complete and fit for occupation.",
+                "tenant_note": "Tenancies made before the purchaser became the owner end on that day. The tenants must give up the property "
+                               "when the 6 months end, subject to any conditions the Tribunal sets (s. 8(1)(b)). It is the purchaser who must "
+                               "tell them and the Director of Lands (ss. 7(6) and 8(2)).",
             })
     if ("occupied_since" in args) != ("occupation_notice_date" in args):
         raise ValueError("Supply occupied_since and occupation_notice_date together.")
@@ -490,7 +531,8 @@ def _after_order(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str,
         reasons = []
         if filed >= ordered:
             reasons.append("The notice of occupation must be filed before the date of the order (Cap. 17A r. 78FA).")
-        if _add_months(since, facts["owner_occupier_min_months"]) > filed:
+        # Counted back from the notice, so that it works at the end of a month: before 30 April, 3 months start on 30 January.
+        if since > _add_months(filed, -facts["owner_occupier_min_months"]):
             reasons.append("The owner must have occupied the property for at least 3 months immediately before filing the notice (s. 4B(1)).")
         stays = not reasons
         result["owner_occupier"] = {
@@ -498,8 +540,9 @@ def _after_order(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str,
             "reasons": reasons,
             "stay_until_at_latest": _add_months(owner, facts["occupation_months"]).isoformat()
             if stays and owner and result["sale_in_time"] != "no" else None,
-            "payment_note": "The Tribunal may order payment to the purchaser for the period in the notice, based on the rateable value (s. 4B(2) "
-                            "to (4)). It comes out of the owner's share of the proceeds.",
+            "payment_note": "The Tribunal may order payment to the purchaser for the period in the notice, based on the rateable value, or on the "
+                            "market rent if the property was not in the valuation list on the date of the order (s. 4B(2) to (4)). It comes "
+                            "out of the owner's share of the proceeds.",
         }
     return result, []
 
@@ -523,11 +566,11 @@ def handle_hk_compulsory_sale_eval(arguments: dict[str, Any]) -> dict[str, Any]:
         **({"verification_scope_note": " ".join(notes)} if notes else {}),
         **result, "fact_provenance": [fact_pin_for(FACT_FILE)],
     }
-    if mode == "after_order":
-        return receipt
-    return apply_schedule_coverage_guard(
-        receipt, fact_file=FACT_FILE, governing_date=result["application_date"], schedule_label="percentages and designated areas",
-    )
+    if mode == "application":
+        day, label = arguments["application_date"], "percentages and designated areas"
+    else:
+        day, label = max(arguments["order_date"], arguments.get("owner_date", "")), "time limits"
+    return apply_schedule_coverage_guard(receipt, fact_file=FACT_FILE, governing_date=day, schedule_label=label)
 
 
 HANDLERS = {TOOL: handle_hk_compulsory_sale_eval}
