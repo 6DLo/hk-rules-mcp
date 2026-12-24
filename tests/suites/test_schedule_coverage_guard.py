@@ -32,6 +32,7 @@ FACTS_DIR = REPO_ROOT / "facts"
 # Fact files without `covered_until` are structural (no review calendar or verification horizon), keyed by an
 # enumerated year of assessment that the tools already restrict, or (public holidays) guarded by `coverage_years`.
 EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
+    "cap109_dutiable_commodities.json": ("2027-01-31", "annual_review"),
     "cap112_rd_patent_box.json": ("2027-03-31", "annual_review"),
     "cap310_br.json": ("2027-03-31", "finite_published_table"),
     "cap116_rates.json": ("2027-03-31", "finite_published_table"),
@@ -206,6 +207,10 @@ def _hkpc_bud(date_iso: str) -> dict[str, Any]:
     }
 
 
+def _customs_duty(date_iso: str) -> dict[str, Any]:
+    return {"mode": "tobacco", "duty_date": date_iso, "cigarettes": 1000}
+
+
 def _compulsory_sale(date_iso: str) -> dict[str, Any]:
     lot = {
         "owned_shares": 70,
@@ -241,6 +246,7 @@ def _maintenance(last_day_of_interest: str) -> dict[str, Any]:
 
 
 BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
+    ("hk_customs_duty_eval", _customs_duty, "2027-01-31", "2027-02-01", ("duty_cents", "duty_by_goods_cents")),
     (
         "hk_building_safety_eval",
         lambda notice_date: {"mode": "notice", "notice_kind": "building_common_parts", "notice_date": notice_date},
@@ -387,6 +393,7 @@ LAST_SCHEDULE_ROW: dict[str, tuple[str | None, str]] = {
 # Dated fact files that pin a verification horizon without an embedded dated table row list.
 HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
     {
+        "cap109_dutiable_commodities.json",
         "cap112_rd_patent_box.json",
         "cap123_mbis_mwis_cap572.json",
         "cap192_maintenance_enforcement.json",

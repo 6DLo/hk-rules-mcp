@@ -1,0 +1,81 @@
+{
+  "dataset_id": "cap109_dutiable_commodities",
+  "source_provider": "Hong Kong e-Legislation",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap109",
+  "secondary_urls": [
+    "https://www.elegislation.gov.hk/hk/cap109G",
+    "https://www.customs.gov.hk/en/service-enforcement-information/trade-facilitation/dutiable-commodities/types-and-duty-rates/index.html",
+    "https://www.customs.gov.hk/en/service-enforcement-information/passenger-clearance/duty-free-concessions/index.html",
+    "https://www.customs.gov.hk/en/customs-announcement/press-release/index_id_4095.html",
+    "https://www.legco.gov.hk/yr2024/english/brief/cedbscr126182_20241017-e.pdf",
+    "https://www.aud.gov.hk/pdf_e/e65ch07.pdf"
+  ],
+  "references": [
+    "Cap. 109 ss. 3, 4, 26A, 34A, 47A and Schs. 1 and 3",
+    "Cap. 109A regs. 10 and 12(1)(ea)",
+    "Cap. 109G ss. 1 and 2 (L.N. 35 of 2010)",
+    "L.N. 25 of 2014, L.N. 16 of 2023, L.N. 25 of 2024",
+    "L.N. 136 of 2024 and L.N. 193 of 2024",
+    "Ord. No. 39 of 2025 s. 15",
+    "Cap. 60 s. 13B",
+    "Director of Audit Report No. 65 ch. 7 para. 3.6(a)(i): limit on duty payable"
+  ],
+  "retrieved_date": "2026-12-24",
+  "coverage_kind": "annual_review",
+  "covered_until": "2027-01-31",
+  "supported_from": "2014-02-27",
+  "liquor": {
+    "dutiable_above_strength_bps": 3000,
+    "rates": [
+      {"from": "2014-02-27", "first_tier_cents": null, "remainder_bps": 10000},
+      {"from": "2024-10-16", "first_tier_cents": 20000, "remainder_bps": 1000}
+    ],
+    "normalise_above_ml": 1000,
+    "unknown_value_cents_per_litre": 16000,
+    "unknown_value_below_ml": 12000
+  },
+  "tobacco": {
+    "rates": [
+      {
+        "from": "2014-02-27", "cigarettes_cents_per_1000": 190600, "cigars_cents_per_kg": 245500,
+        "chinese_prepared_cents_per_kg": 46800, "other_cents_per_kg": 230900
+      },
+      {
+        "from": "2023-02-22", "cigarettes_cents_per_1000": 250600, "cigars_cents_per_kg": 322800,
+        "chinese_prepared_cents_per_kg": 61500, "other_cents_per_kg": 303600
+      },
+      {
+        "from": "2024-02-28", "cigarettes_cents_per_1000": 330600, "cigars_cents_per_kg": 425800,
+        "chinese_prepared_cents_per_kg": 81100, "other_cents_per_kg": 400500
+      }
+    ],
+    "cigarette_length_step_tenths_mm": 900
+  },
+  "oil_cents_per_litre": {
+    "aircraft_spirit": 651,
+    "leaded_petrol": 682,
+    "unleaded_petrol": 606,
+    "light_diesel": 289,
+    "ultra_low_sulphur_diesel": 289,
+    "euro_v_diesel": 0
+  },
+  "methyl_alcohol": {
+    "base_cents_per_hectolitre": 84000,
+    "extra_cents_per_hectolitre_per_percent": 2810,
+    "extra_above_percent": 30
+  },
+  "passenger": {
+    "minimum_age_years": 18,
+    "hkid_minimum_hours_outside": 24,
+    "liquor_ml": 1000,
+    "cigarettes": 19,
+    "cigars_mg": 25000,
+    "other_tobacco_mg": 25000,
+    "compounding_duty_multiple": 5,
+    "compounding_duty_value_limit_cents": 1000000,
+    "compounding_fixed": [
+      {"from": "2014-02-27", "amount_cents": 200000},
+      {"from": "2025-09-19", "amount_cents": 500000}
+    ]
+  }
+}
