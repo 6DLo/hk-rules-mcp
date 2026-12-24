@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from hk_rules_mcp.rules.cap112_provisional_surcharge import GROUNDS, TOOLS
+from hk_rules_mcp.rules.cap112_provisional_surcharge import GROUNDS, STATUTORY_CUTOFFS, TOOLS
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_provisional_tax_holdover_eval"
@@ -263,7 +263,9 @@ def ledger(case: dict) -> tuple[int, int, int]:
                 owed += five
                 year, month, dom = (int(x) for x in checks[yesterday].split("-"))
                 month += 6
-                ends = f"{year + (month > 12)}-{(month - 1) % 12 + 1:02d}-{dom:02d}"
+                year, month = year + (month > 12), (month - 1) % 12 + 1
+                last = (31, 29 if year % 4 == 0 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[month - 1]
+                ends = f"{year}-{month:02d}-{min(dom, last):02d}"
         day = shift(day, 1)
     return five, ten, max(0, owed)
 
@@ -286,6 +288,13 @@ def test_against_a_day_by_day_ledger() -> None:
                 assert r["total_tax_cents"] == 10_000_000
                 checked += 1
     assert checked == 240
+
+
+def test_ledger_at_month_end() -> None:
+    for as_of in ("2026-08-31", "2026-09-01", "2027-02-28", "2027-03-01"):
+        case = {**LATE, "due_date": "2026-08-31", "as_of_date": as_of}
+        r = run(case)
+        assert (r["first_surcharge_max_cents"], r["further_surcharge_max_cents"], r["balance_max_cents"]) == ledger(case), case
 
 
 def test_ten_percent_covers_the_first_surcharge() -> None:
@@ -357,6 +366,14 @@ def test_holiday_coverage() -> None:
     assert run(HOLD, notice_date="2027-11-30", due_date="2028-01-04")["holiday_coverage_complete"] is True
     # A last day counted back from the due date can also fall in a year without pinned holidays.
     assert run(HOLD, TIER1, notice_date="2027-09-01", due_date="2028-02-23")["holiday_coverage_complete"] is False
+    # An unlisted warning on Friday 31 December 2027 could move the last day into 2028, so say that 2028 is not covered.
+    late = dict(notice_date="2027-12-17", due_date="2028-01-05")
+    r = run(HOLD, TIER1, **late)
+    assert r["holiday_coverage_complete"] is False and "would move that limit into 2028" in r["severe_weather_note"]
+    assert run(HOLD, **late, severe_weather_dates=[])["holiday_coverage_complete"] is True
+    r = run(HOLD, notice_date="2027-12-16", due_date="2028-01-05")
+    assert r["holiday_coverage_complete"] is True and "A warning then" not in r["severe_weather_note"]
+    assert "an empty list means there were none" in TOOLS[0]["inputSchema"]["properties"]["severe_weather_dates"]["description"]
     # The 14th day is in 2027, but a warning moves the last day into 2028.
     r = run(HOLD, TIER1, notice_date="2027-12-17", due_date="2028-01-05", severe_weather_dates=["2027-12-31"])
     assert r["limit_from_notice_date"][:4] == "2028" and r["holiday_coverage_complete"] is False
@@ -389,6 +406,102 @@ def test_ceiling_for_each_breach(breach: str, section: str, multiple: int) -> No
         assert (r["liable"], r["not_liable_because"], r["additional_tax_max_cents"]) == (False, key, 0)
         assert r["tax_and_additional_tax_max_cents"] == 5_000_000
         assert run(EXTRA, breach=breach, **{key: False})["liable"] is True
+
+
+# The first day of each part of s. 82A, read from the past versions of the section on e-Legislation. The part for s. 50AAK is from
+# Sch. 44 s. 4(4). The dates in (1)(a)-(e) are only the earliest version compared.
+STARTS = {
+    "incorrect_return_or_information": {"82A(1)(a)-(c)": "2010-03-12"},
+    "refund_not_notified": {
+        "82A(1)(ca) VHIS premiums": "2019-04-01", "82A(1)(cb) annuity premiums": "2019-04-01",
+        "82A(1)(cc) rent for 2024/25 or later": "2024-05-31", "82A(1)(cd) assisted reproduction costs": "2025-02-28",
+    },
+    "return_not_filed_in_time": {"82A(1)(d)": "2010-03-12"},
+    "chargeability_not_notified": {"82A(1)(e)": "2010-03-12"},
+    "foreign_tax_change_not_notified": {"82A(1A)": "2018-07-13"},
+    "mutual_agreement_information": {"82A(1B)": "2018-07-13"},
+    "transfer_pricing_adjustment": {"82A(1D) and (1F) for s. 50AAF(5)": "2018-07-13", "82A(1D) and (1F) for s. 50AAK(9)": "2019-04-01"},
+    "corresponding_relief_or_advance_pricing": {"82A(1H)": "2018-07-13"},
+    "section_15j_or_schedules_17fc_17fd": {
+        "82A(1I) s. 15J": "2023-01-01", "82A(1J) Sch. 17FC": "2023-01-01", "82A(1K) Sch. 17FD": "2024-07-05",
+    },
+    "top_up_tax_return": {"82A(1L)": "2025-06-06"},
+}
+
+
+def test_breach_date_selects_the_provisions_in_force() -> None:
+    assert list(STARTS) == TOOLS[0]["inputSchema"]["properties"]["breach"]["enum"]
+    for breach, starts in STARTS.items():
+        plain = run(EXTRA, breach=breach)
+        assert "breach_date" not in plain and "provisions_in_force" not in plain
+        for start in set(starts.values()):
+            for day in (start, shift(start, -1), shift(start, 1)):
+                if day < min(starts.values()):
+                    continue
+                r = run(EXTRA, breach=breach, breach_date=day)
+                late = [part for part, first in starts.items() if first > day]
+                assert (r["breach_date"], r["provisions_in_force"]) == (day, [p for p in starts if p not in late]), (breach, day)
+                # The tool does not ask which part it was, so it cannot say that the person is liable if some did not apply yet.
+                assert r["liable"] is (None if late else True)
+                assert all(part in r["breach_date_note"] for part in late) if late else r["breach_date_note"] is None
+                assert not late or "this ceiling does not apply" in r["breach_date_note"]
+                assert {k: v for k, v in r.items() if k in plain and k != "liable"} == {k: v for k, v in plain.items() if k != "liable"}
+    barred = run(EXTRA, breach="refund_not_notified", breach_date="2020-01-01", prosecuted=True)
+    assert (barred["liable"], barred["additional_tax_max_cents"]) == (False, 0) and "null" not in barred["breach_date_note"]
+    assert "liable is null" in run(EXTRA, breach="refund_not_notified", breach_date="2020-01-01")["breach_date_note"]
+    refuse(HOLD, "inapplicable", breach_date="2026-01-01")
+
+
+def test_a_breach_before_the_provision_is_explained() -> None:
+    for breach, starts in STARTS.items():
+        first = min(starts.values())
+        match = {
+            "transfer_pricing_adjustment": f"for a transaction before {first}. An earlier agreement does not settle this",
+            "mutual_agreement_information": f"for a breach before {first}. Another breach",
+            # Advance pricing applications were already possible by practice, under the DIPN 48 of March 2012.
+            "corresponding_relief_or_advance_pricing": f"for a breach before {first}. Another breach",
+        }.get(breach, f"for a breach before {first}. The duty itself did not exist")
+        if first == "2010-03-12":
+            match = f"on or after {first}, the earliest version"
+        refuse(EXTRA, match, breach=breach, breach_date=shift(first, -1))
+
+
+def test_limits_that_a_date_cannot_check_are_stated() -> None:
+    def law(breach: str) -> str:
+        return run(EXTRA, breach=breach)["law_note"]
+
+    # Sch. 59 s. 2: a refund of rent for 2022/23 or 2023/24 is outside (1)(cc), even if the breach was in 2025.
+    for extra in ({}, {"breach_date": "2025-01-16"}, {"breach_date": "2026-01-01"}):
+        r = run(EXTRA, breach="refund_not_notified", **extra)
+        assert "rent only for the year of assessment 2024/25 or later (Sch. 59 s. 2)" in r["law_note"]
+        assert "year of assessment 2024/25" in r["assumption_note"]
+    # Sch. 44 s. 4(1) to (4).
+    for breach, starts in STARTS.items():
+        limited = min(starts.values()) == "2018-07-13"
+        assert ("2018/19, and not to a transaction entered into or effected before 13 July 2018" in law(breach)) is limited
+        assert ("For s. 50AAK, read 2019/20 and 1 April 2019" in law(breach)) is limited
+        assert ("Sch. 59" in law(breach)) is ("2024/25" in run(EXTRA, breach=breach)["assumption_note"]) is (breach == "refund_not_notified")
+        assert ("11 June 2021" in law(breach)) is (breach == "incorrect_return_or_information")
+        assert ("Sch. 44 s. 3" in law(breach)) is (breach == "mutual_agreement_information")
+    # IRD DIPN 59 para. 68: the test is the transaction, not the contract.
+    text = TOOLS[0]["inputSchema"]["properties"]["breach_date"]["description"]
+    for words in ("the adjusted transaction was itself entered into or effected", "whichever came first, not that of a master agreement", "the date it was drawn", "year of the loss",
+                  "not the year of assessment", "day after the last day", "the sales it is for"):
+        assert words in text
+
+
+def test_cutoffs() -> None:
+    assert STATUTORY_CUTOFFS == {
+        "cap112_late_tax_surcharge": "2012-02-09", "cap112_s82a_2018_subsections": "2018-07-13",
+        "cap112_s82a_foreign_sourced_income": "2023-01-01", "cap112_s82a_patent_box": "2024-07-05",
+        "cap112_provisional_tax_holdover": "2025-02-28", "cap112_s82a_top_up_tax": "2025-06-06",
+    }
+    assert STATUTORY_CUTOFFS.items() <= execute_tool("hk_rules_manifest", {})["active_statutory_cutoffs"].items()
+
+
+def test_the_note_on_a_day_counted_back_cites_the_case() -> None:
+    r = run(FACTS_ONLY, ground="new_allowance", due_date="2027-01-29")  # 28 days before is New Year's Day.
+    assert r["instalments"][0]["last_day_to_apply"] == "2027-01-01" and said(r, "CACV 26/2004")
 
 
 def test_notes_that_depend_on_the_breach() -> None:
