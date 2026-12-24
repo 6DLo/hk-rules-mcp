@@ -21,8 +21,8 @@ TOOL = "hk_intestacy_probate_eval"
 NAME = "cap73_intestacy_probate_gates.json"
 TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
 SPOUSE = dict(mode="distribution", death_date="2026-06-01", residuary_estate_cents=300_000_000,
-              inherits_under_law_outside_hong_kong=False, surviving_spouse=True, personal_chattels_cents=0,
-              surviving_parents=0, relatives=[])
+              inherits_under_law_outside_hong_kong=False, spouse_or_issue_takes_under_will=False, surviving_spouse=True,
+              personal_chattels_cents=0, surviving_parents=0, relatives=[])
 SINGLE = {k: v for k, v in SPOUSE.items() if k != "personal_chattels_cents"} | dict(surviving_spouse=False)
 SMALL = dict(mode="small_estate", death_date="2026-06-01", estate_value_cents=5_000_000, money_only=True,
              held_property_for_others=False)
@@ -348,9 +348,16 @@ def test_input_descriptions_say_who_counts() -> None:
     assert "Cap. 219 s. 11" in fields["relatives"]["items"]["properties"]["survived"]["description"]
     elsewhere = fields["inherits_under_law_outside_hong_kong"]["description"]
     assert "the spouse or anyone else who takes" in elsewhere and "true is refused" in elsewhere
-    assert "Ask if it is not known" in elsewhere and "only by a will or by survivorship does not count" in elsewhere
+    assert "Ask if it is not known" in elsewhere and "only by survivorship does not count" in elsewhere
     assert "inherits_under_law_outside_hong_kong" in fields["mode"]["description"]
     assert "s. 8A" in elsewhere and "s. 8A" in run(SPOUSE)["scope_note"]
+    # A will elsewhere must not be waved through by the question about other intestacy laws.
+    assert "passes by a will, see spouse_or_issue_takes_under_will" in elsewhere
+    will = fields["spouse_or_issue_takes_under_will"]["description"]
+    assert "the spouse, a child or another descendant takes any interest" in will and "true is refused" in will
+    assert "specifically left to the spouse do not count" in will and "false if there is no will" in will
+    assert "spouse_or_issue_takes_under_will" in fields["mode"]["description"]
+    assert "under a will (s. 8), as entered" in run(SPOUSE)["scope_note"]
 
 
 def test_interests_under_another_intestacy_law_are_refused() -> None:
@@ -363,6 +370,19 @@ def test_interests_under_another_intestacy_law_are_refused() -> None:
            inherits_under_law_outside_hong_kong=True)
     refuse(case, "Missing for distribution: inherits_under_law_outside_hong_kong", drop="inherits_under_law_outside_hong_kong")
     refuse(SMALL, "inapplicable", inherits_under_law_outside_hong_kong=False)  # Cap. 10 asks only about property in Hong Kong.
+
+
+def test_interests_under_a_will_are_refused() -> None:
+    """s. 8(1)(a): HK$1M left to the spouse by will uses up the net sum of HK$500,000, so another HK$1M that no will disposes of
+    is split 500,000 and 500,000, not 750,000 and 250,000. The tool must not give the second answer."""
+    case = dict(SPOUSE, residuary_estate_cents=100_000_000, relatives=[person(1, "child")])
+    assert amounts(run(case)) == {"spouse": [75_000_000], 1: 25_000_000}
+    refuse(case, r"comes off the net sum.*s. 8\(1\)\(a\) and \(b\)", spouse_or_issue_takes_under_will=True)
+    # s. 8(1)(b): what a child takes by will counts towards that child's share, with or without a spouse.
+    refuse(SINGLE, "counts towards their share", relatives=[person(1, "child"), person(2, "child")],
+           spouse_or_issue_takes_under_will=True)
+    refuse(case, "Missing for distribution: spouse_or_issue_takes_under_will", drop="spouse_or_issue_takes_under_will")
+    refuse(SMALL, "inapplicable", spouse_or_issue_takes_under_will=False)
 
 
 def test_a_judicially_separated_spouse_takes_nothing() -> None:
@@ -408,7 +428,9 @@ def test_http_422(client) -> None:
         for bad in (True, -1, 1.0, "1", top + 1, None):
             reject({**SPOUSE, key: bad})
     reject({**SPOUSE, "inherits_under_law_outside_hong_kong": True})
+    reject({**SPOUSE, "spouse_or_issue_takes_under_will": True})
     for base, key in ((SPOUSE, "surviving_spouse"), (SPOUSE, "inherits_under_law_outside_hong_kong"),
+                      (SPOUSE, "spouse_or_issue_takes_under_will"),
                       (SMALL, "money_only"), (SMALL, "held_property_for_others")):
         for bad in (0, 1, "true"):
             reject({**base, key: bad})
