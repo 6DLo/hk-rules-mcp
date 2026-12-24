@@ -312,18 +312,28 @@ def _termination_notice(args: dict[str, Any], facts: dict[str, Any]) -> tuple[di
                      + (" On that second count, the notice given is long enough" + (
                          " and nothing is due." if left == stated else ".") if stated and together <= stated < ends else ""))
     if length and unit != "months":
-        extended = _extended_end(given, ends, mcp_server.load_holidays().keys())
+        closed = mcp_server.load_holidays().keys()
+        extended, moved = _extended_end(given, ends, closed), _move_on(ends, closed)
         short = (ends - given).days <= SHORT_PERIOD_DAYS
         if extended != ends:
             out["last_day_if_extended"] = extended.isoformat()
             if stated is None or stated < extended or left < stated:
-                notes.append(("The notice includes a Sunday or another public holiday. Cap. 1 s. 71(1)(d) leaves these days out "
-                              "of a time limit of 6 days or less, so it may extend the " if short else
-                              f"{ends.isoformat()} is a Sunday or another public holiday. Cap. 1 s. 71(1)(b) may extend the ")
-                             + f"notice to {extended.isoformat()}. No decision was found on whether it applies here, so the "
-                             "later day is safer." + (
-                                 " If it applies, the notice given is too short, and the payment for no notice may be due "
-                                 "(s. 8A(1))." if stated and ends <= stated < extended else ""))
+                doubt, safer, applies = "it applies", "later", "it applies"
+                if short:
+                    why = (f"The notice includes a Sunday or another public holiday. Cap. 1 s. 71(1)(d) leaves these days out of a "
+                           f"time limit of 6 days or less, so it may extend the notice to {extended.isoformat()}. It speaks of "
+                           "doing an act within a time, which may not describe a minimum notice.")
+                    if moved != ends:  # s. 71(1)(b) looks only at the last day, so it may apply even if (d) does not.
+                        why += (f" Even if it does not apply, s. 71(1)(b) may extend the notice to {moved.isoformat()}, because "
+                                f"{ends.isoformat()} is itself a Sunday or another public holiday.")
+                        doubt, safer = "either applies", "latest"
+                        applies = "either applies" if stated and stated < moved else "s. 71(1)(d) applies"
+                else:
+                    why = (f"{ends.isoformat()} is a Sunday or another public holiday. Cap. 1 s. 71(1)(b) may extend the notice to "
+                           f"{extended.isoformat()}.")
+                notes.append(f"{why} No decision was found on whether {doubt} here, so the {safer} day is safer." + (
+                    f" If {applies}, the notice given is too short, and the payment for no notice may be due (s. 8A(1))."
+                    if stated and ends <= stated < extended else ""))
     if length:
         out |= {
             "notice_note": ("A month includes the day notice is given (s. 6(4)). " if unit == "months" else

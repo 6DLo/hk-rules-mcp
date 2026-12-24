@@ -261,8 +261,9 @@ def test_short_notice_leaves_out_every_public_holiday() -> None:
         working = [d for d in after if d.isoweekday() != 7 and d.isoformat()[5:] not in HOLIDAYS_2026]
         for length in range(1, 8):
             ends = given + length * DAY
-            later = working[length - 1] if length <= 6 else next(d for d in working if d >= ends)
-            for stated in (None, ends - DAY, ends, later - DAY, later):
+            moved = next(d for d in working if d >= ends)  # s. 71(1)(b) alone
+            later = working[length - 1] if length <= 6 else moved
+            for stated in (None, ends - DAY, ends, moved, later - DAY, later):
                 case = {**base, **agreed(length), "notice_date": given.isoformat()}
                 if stated and stated < given:
                     continue
@@ -274,6 +275,13 @@ def test_short_notice_leaves_out_every_public_holiday() -> None:
                 note = r.get("verification_scope_note", "")
                 assert ("s. 71(1)(d) leaves these days out" in note) is (doubt and length <= 6)
                 assert ("the notice given is too short" in note) is bool(doubt and stated and stated >= ends)
+                # If the last day is itself a public holiday, s. 71(1)(b) may apply even if s. 71(1)(d) does not.
+                both = doubt and length <= 6 and moved != ends
+                assert (f"s. 71(1)(b) may extend the notice to {moved.isoformat()}, because {ends.isoformat()}" in note) is both
+                assert ("whether either applies here, so the latest day" in note) is both
+                assert ("If either applies, the notice" in note) is bool(both and stated and ends <= stated < moved)
+                assert ("If s. 71(1)(d) applies, the notice" in note) is bool(both and stated and stated >= moved)
+                assert ("may not describe a minimum notice" in note) is (doubt and length <= 6)
                 if stated:
                     assert r["notice_is_long_enough"] is (stated >= ends)
             changed += length <= 6 and later != ends and ends in working
@@ -286,8 +294,13 @@ def test_short_notice_leaves_out_every_public_holiday() -> None:
     # The days in between need holiday coverage too, not only the last day.
     r = run(base, "tier1_official_vectors", notice_date="2024-12-30", **agreed(3))
     assert "Year(s) 2024 fall outside" in r["stale_weight_warning"]
-    r = execute_tool(TOOL, dict(base, notice_date="2024-12-31", **agreed(3)))
-    assert r["holiday_coverage_complete"] is True
+    for day, length, covered in (("2024-12-30", agreed(6), False), ("2024-12-31", agreed(3), True),
+                                 ("2024-12-30", agreed(7), True), ("2024-12-30", agreed(1, "weeks"), True)):
+        assert execute_tool(TOOL, dict(base, notice_date=day, **length))["holiday_coverage_complete"] is covered
+    # Friday 25 to Sunday 27 December 2026 are public holidays, and so is the last of 3 days.
+    r = run(base, "tier1_official_vectors", notice_date="2026-12-24", **agreed(3))
+    assert (r["earliest_last_day_with_notice"], r["last_day_if_extended"]) == ("2026-12-27", "2026-12-30")
+    assert "s. 71(1)(b) may extend the notice to 2026-12-28" in r["verification_scope_note"]
 
 
 # --- Payment ---------------------------------------------------------------------------------------
