@@ -1036,7 +1036,6 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
 
     for wave6_open_title, expected_w6_num in (
         ('Cap. 545 Compulsory Sale for Redevelopment (6 Dec 2024 65%–90% Thresholds & 7 Designated Areas)', 182),
-        ('Cap. 237 (+25%) & Cap. 240 (+50%) 1 Jan 2026 Traffic Fixed Penalties, Cap. 375 15-Point DOP & P-Plate Gates', 183),
         ('Cap. 109 Dutiable Commodities: 16 Oct 2024 Two-Tier >30% Liquor Duty (>1L Normalization), Tobacco & Passenger Gates', 187),
         ('Cap. 6 Bankruptcy & Cap. 32 Winding-Up: HK$10k 21-Day Statutory Demand, 4y/5y/8y Discharge & Clawback Windows', 188),
     ):
@@ -1044,10 +1043,17 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert f"Open · #{expected_w6_num}" in w6_card
         assert f">Issue #{expected_w6_num} ↗</a>" in w6_card
 
+    traffic_card = _extract_card_by_title(
+        rendered_html,
+        "Cap. 237 (+25%) & Cap. 240 (+50%) 1 Jan 2026 Traffic Fixed Penalties, Cap. 375 15-Point DOP & P-Plate Gates",
+    )
+    assert "Live · Tier 2" in traffic_card
+    assert "MCP · hk_traffic_penalty_eval" in traffic_card
+    assert "Open · #183" not in rendered_html
+
     for wave8_open_title, expected_w8_num in (
         ('Cap. 112 FSIE Regime (2024 Expanded Disposal Gains) & Participation Exemption (5% / 12m / 15% Subject-to-Tax)', 275),
         ('Cap. 112 Provisional Tax Holdover (90% Test, 28d/14d Cutoffs), s. 71(5)/(5A) 5%/10% Surcharges & s. 82A 3x Ceiling', 276),
-        ('Cap. 348 Hotel Accommodation Tax (1 Jan 2025 3% Re-Imposition) & Cap. 140 Air Passenger Departure Tax (1 Oct 2025 HK$200)', 277),
         ('Cap. 57 Termination Notice & Wages in Lieu (ss. 6–7 Probation 0d/7d/1m) & s. 31E Statutory Lay-Off Triggers', 278),
         ('Cap. 622 Inward Company Re-domiciliation (23 May 2025: 12m Solvency, 75% Vote, 120d Exit) & s. 750 Deregistration Gates', 279),
         ('Cap. 347 Statutory Limitation Clocks (2y/3y/6y/12y) & Cap. 336 District Court (HK$3M / HK$320k RV) vs. CFI Civil Forum Router', 280),
@@ -1059,6 +1065,14 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         w8_card = _extract_card_by_title(rendered_html, wave8_open_title)
         assert f"Open · #{expected_w8_num}" in w8_card
         assert f">Issue #{expected_w8_num} ↗</a>" in w8_card
+
+    hotel_departure_card = _extract_card_by_title(
+        rendered_html,
+        "Cap. 348 Hotel Accommodation Tax (1 Jan 2025 3% Re-Imposition) & Cap. 140 Air Passenger Departure Tax (1 Oct 2025 HK$200)",
+    )
+    assert "Live · Tier 2" in hotel_departure_card
+    assert "MCP · hk_hat_apdt_eval" in hotel_departure_card
+    assert "Open · #277" not in rendered_html
 
     mpf_default_card = _extract_card_by_title(
         rendered_html,
