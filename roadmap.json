@@ -2041,6 +2041,316 @@
       "candidate_slugs": [
         "hk_us_aml_corridor_eval"
       ]
+    },
+    {
+      "id": "cap112_fsie_participation",
+      "pillar": "tax",
+      "cap": "Cap. 112 ss. 15H–15T",
+      "effective": "2024-01-01",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "title_en": "Cap. 112 FSIE Regime (2024 Expanded Disposal Gains) & Participation Exemption (5% / 12m / 15% Subject-to-Tax)",
+      "title_zh": "第 112 章外地收入豁免徵稅機制（2024 年擴展處置收益）及持股免稅（5%／12 個月／15% 須課稅條件）",
+      "summary_en": "Evaluates MNE entity FSIE scope across interest, dividends, IP income and non-IP disposal gains (pre/post-2024-01-01), economic substance, nexus fraction, intra-group relief, and the 5% equity / 12-month / 15% headline-rate participation exemption.",
+      "summary_zh": "評估跨國企業實體外地利息、股息、知識產權收入及非知識產權處置收益（2024-01-01 前後）的經濟實質、關聯比例、集團內部寬免及 5% 股權／12 個月／15% 名義稅率持股免稅門檻。",
+      "trap_en": "LLMs treat Hong Kong foreign-sourced disposal gains as unconditionally offshore-exempt after 1 Jan 2024, omit the 15% headline-rate subject-to-tax gate, or apply FSIE to standalone non-MNE companies.",
+      "trap_zh": "大模型常在 2024 年 1 月 1 日後仍誤稱外地處置收益無條件離岸免稅、漏檢 15% 名義稅率須課稅條件，或把 FSIE 誤用於非跨國企業獨立公司。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap112",
+      "candidate_slugs": [
+        "hk_fsie_exemption_eval",
+        "hk_cap112_fsie_eval",
+        "hk_participation_exemption_eval"
+      ]
+    },
+    {
+      "id": "cap112_provisional_surcharge",
+      "pillar": "tax",
+      "cap": "Cap. 112 ss. 63E, 63J, 63O, 71 & 82A",
+      "effective": "2026/27",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "title_en": "Cap. 112 Provisional Tax Holdover (90% Test, 28d/14d Cutoffs), s. 71(5)/(5A) 5%/10% Surcharges & s. 82A 3x Ceiling",
+      "title_zh": "第 112 章暫繳稅緩繳（90% 測試、28／14 日期限）、第 71(5)/(5A) 條 5%／10% 附加費及第 82A 條三倍罰款上限",
+      "summary_en": "Computes provisional salaries/profits/property tax holdover eligibility (net chargeable income under s. 63E(2)(b), assessable profits under s. 63J(2)(a), or assessable value under s. 63O(2)(a) below 90% of prior year), the later-of 28-day-before-due / 14-day-after-notice filing cliff, 5% immediate and 10% 6-month overdue surcharges, and the s. 82A 3x additional tax statutory ceiling.",
+      "summary_zh": "計算暫繳薪俸稅／利得稅／物業稅緩繳資格（第 63E(2)(b) 條應課稅入息實額、第 63J(2)(a) 條應評稅利潤或第 63O(2)(a) 條應評稅值低於上年度 90%）、到期前 28 日或發單後 14 日較後者限期、5% 即時及逾期 6 個月 10% 附加費及第 82A 條三倍補加稅上限。",
+      "trap_en": "LLMs apply the 10% surcharge only to the unpaid tax instead of the combined tax plus prior 5% surcharge (s. 71(5A)), or miss the later-of 28-day / 14-day holdover filing deadline.",
+      "trap_zh": "大模型常只對欠稅本金而非連同首筆 5% 附加費的總欠款計算第 71(5A) 條 10% 附加費，或漏算到期前 28 日與發單後 14 日取較後者的緩繳期限。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap112",
+      "candidate_slugs": [
+        "hk_provisional_tax_holdover_eval",
+        "hk_ird_surcharge_eval",
+        "hk_cap112_s82a_penalty_eval"
+      ]
+    },
+    {
+      "id": "cap348_cap140_hat_apdt",
+      "pillar": "tax",
+      "cap": "Cap. 348 & Cap. 140",
+      "effective": "2025-10-01",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "title_en": "Cap. 348 Hotel Accommodation Tax (1 Jan 2025 3% Re-Imposition) & Cap. 140 Air Passenger Departure Tax (1 Oct 2025 HK$200)",
+      "title_zh": "第 348 章酒店房租稅（2025 年 1 月恢復 3%）及第 140 章飛機乘客離境稅（2025 年 10 月加至 HK$200）",
+      "summary_en": "Evaluates Cap. 348 Hotel Accommodation Tax (0% waived through 2024-12-31 vs. 3% from 2025-01-01, <10-room and HK$15/night statutory exemptions, 14-day quarterly filing) and Cap. 140 Air Passenger Departure Tax (HK$120 vs. HK$200 ticket-purchase cutoff on 2025-10-01, under-12 and same-day or next-day arrival/departure transit exemptions (Cap. 140 Sch. 2)).",
+      "summary_zh": "評估第 348 章酒店房租稅（2024-12-31 前 0% 寬免與 2025-01-01 起 3%、少於 10 間客房及每晚 HK$15 豁免）及第 140 章飛機乘客離境稅（2025-10-01 購票日 HK$120／HK$200 分界、12 歲以下及即日或翌日抵港離境過境豁免（第 140 章附表 2））。",
+      "trap_en": "LLMs still quote 0% Hotel Accommodation Tax from the 2008–2024 waiver or HK$120 Air Passenger Departure Tax after 1 Oct 2025, or route APDT by flight departure date instead of ticket purchase date.",
+      "trap_zh": "大模型常仍沿用 2008–2024 年 0% 酒店房租稅寬免或 2025 年 10 月後的舊 HK$120 離境稅，或誤以起飛日而非購票日判斷 HK$200 新稅率分界。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap348",
+      "candidate_slugs": [
+        "hk_hat_apdt_eval",
+        "hk_hotel_accommodation_tax_eval",
+        "hk_air_departure_tax_eval"
+      ]
+    },
+    {
+      "id": "cap57_notice_layoff_gates",
+      "pillar": "employment",
+      "cap": "Cap. 57 ss. 6–7 & s. 31E",
+      "effective": "2007-07-13",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "title_en": "Cap. 57 Termination Notice & Wages in Lieu (ss. 6–7 Probation 0d/7d/1m) & s. 31E Statutory Lay-Off Triggers",
+      "title_zh": "第 57 章終止合約通知期及代通知金（第 6–7 條試用期 0／7 日／1 個月）及第 31E 條法定停工觸發門檻",
+      "summary_en": "Computes statutory termination notice and wages in lieu across first-month probation (0 days), post-first-month probation (>=7 days), and continuous contracts (agreed >=7 days or 1 month default) using 12-month ADW/AMW, plus s. 31E lay-off triggers (>1/2 normal working days unpaid in 4 consecutive weeks or >1/3 in 26 consecutive weeks).",
+      "summary_zh": "按第 6–7 條計算首月試用期（0 日）、首月後試用期（不少於 7 日）及連續性合約（議定不少於 7 日或預設 1 個月）的通知期與 12 個月平均工資代通知金，並核對第 31E 條停工門檻（連續 4 週逾半或 26 週逾三分之一正常工作日未獲派工）。",
+      "trap_en": "LLMs enforce a contractual 7-day notice inside the first month of probation (void under s. 6(3A)), compute wages in lieu from basic salary instead of 12-month ADW/AMW, or treat exact 50% unpaid days in 4 weeks as a s. 31E lay-off (statute requires strictly more than half).",
+      "trap_zh": "大模型常在試用期首月仍套用合約 7 日通知期（違反第 6(3A) 條）、以底薪而非 12 個月平均工資算代通知金，或誤將 4 週剛好一半未派工當作第 31E 條停工（法例須嚴格超逾一半）。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap57",
+      "candidate_slugs": [
+        "hk_cap57_notice_layoff_eval",
+        "hk_wages_in_lieu_eval",
+        "hk_statutory_layoff_eval"
+      ]
+    },
+    {
+      "id": "cap622_redomiciliation_dereg",
+      "pillar": "corporate",
+      "cap": "Cap. 622 Part 17A & s. 750",
+      "effective": "2025-05-23",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "title_en": "Cap. 622 Inward Company Re-domiciliation (23 May 2025: 12m Solvency, 75% Vote, 120d Exit) & s. 750 Deregistration Gates",
+      "title_zh": "第 622 章公司遷冊來港機制（2025 年 5 月 23 日：12 個月償付能力、75% 決議、120 日撤銷註冊）及第 750 條撤銷註冊門檻",
+      "summary_en": "Evaluates Hong Kong inward company re-domiciliation eligibility effective 2025-05-23 (eligible company types, 1-financial-year operational track record, 12-month solvency & director certificate, 75% member resolution, 120-day original-domicile deregistration clock) alongside Cap. 622 s. 750 private-company deregistration gates (3-month dormancy, unanimous consent, IRD Notice of No Objection).",
+      "summary_zh": "評估 2025-05-23 生效的香港公司遷冊來港門檻（合資格公司類型、首個財政年度完結、12 個月償付能力、75% 成員決議及 120 日原註冊地撤銷期限）以及第 750 條私人公司撤銷註冊條件（3 個月停業、全體成員同意及稅局不反對通知書）。",
+      "trap_en": "LLMs claim Hong Kong has no statutory company re-domiciliation regime (outdated after 23 May 2025), invent an economic-substance asset floor that HK deliberately omitted, or overlook the 120-day post-redomiciliation deregistration deadline.",
+      "trap_zh": "大模型常仍稱香港未設公司遷冊制度（2025 年 5 月 23 日後已過時）、虛構香港已豁免的經濟實質資產門檻，或遺漏遷冊後 120 日內在原註冊地撤銷註冊的法定期限。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap622",
+      "candidate_slugs": [
+        "hk_cap622_redomiciliation_eval",
+        "hk_company_redomiciliation_eval",
+        "hk_cap622_deregistration_eval"
+      ]
+    },
+    {
+      "id": "cap347_cap336_limitation_forum",
+      "pillar": "public_gates",
+      "cap": "Cap. 347 & Cap. 336",
+      "effective": "2018-12-03",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "title_en": "Cap. 347 Statutory Limitation Clocks (2y/3y/6y/12y) & Cap. 336 District Court (HK$3M / HK$320k RV) vs. CFI Civil Forum Router",
+      "title_zh": "第 347 章時效條例期限（2／3／6／12 年）及第 336 章區域法院（HK$300 萬／HK$32 萬應課差餉租值）與原訟法庭民事分流",
+      "summary_en": "Computes statutory limitation expiry dates under Cap. 347 (6y contract/tort s. 4(1), 12y deed/judgment/land recovery ss. 4(3)/4(4)/7(2), 3y personal injury s. 27, 2y contribution s. 6, disability/fraud postponement) and routes civil monetary/land claims across SCT (<=HK$75k), District Court (<=HK$3M / <=HK$320k rateable value, effective 2018-12-03), and CFI.",
+      "summary_zh": "計算第 347 章法定訴訟時效（合約／侵權 6 年、契據／判決／收回土地 12 年、人身傷亡 3 年、分擔 2 年及無行為能力／欺詐延展），並按金額與應課差餉租值將民事申索分流至小額錢債審裁處（<=HK$75,000）、區域法院（<=HK$300 萬／<=HK$32 萬，2018-12-03 起）及原訟法庭。",
+      "trap_en": "LLMs still use the pre-2018 HK$1M District Court civil jurisdiction limit instead of HK$3M (HK$320k rateable value for land), apply a 6-year limit to personal injury claims (3 years under s. 27), or confuse simple contract (6y) with deeds under seal (12y).",
+      "trap_zh": "大模型常仍沿用 2018 年前的 HK$100 萬區域法院限額而非現行 HK$300 萬（土地應課差餉租值 HK$32 萬）、將人身傷亡誤套 6 年時效（第 27 條為 3 年），或混淆普通合約（6 年）與蓋印契據（12 年）。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap347",
+      "candidate_slugs": [
+        "hk_limitation_civil_forum_eval",
+        "hk_cap347_limitation_eval",
+        "hk_cap336_district_court_eval"
+      ]
+    },
+    {
+      "id": "cap621_first_hand_sales",
+      "pillar": "property",
+      "cap": "Cap. 621",
+      "effective": "2013-04-29",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "title_en": "Cap. 621 First-Hand Residential Sales: 5% Preliminary Deposit Forfeiture, 5-Working-Day ASP & 3d/7d Disclosure Clocks",
+      "title_zh": "第 621 章一手住宅物業銷售：5% 臨時訂金沒收、5 個工作日正式買賣合約及 3 日價單／7 日售樓書期限",
+      "summary_en": "Evaluates Cap. 621 statutory timelines and cooling-off forfeiture mechanics: mandatory fixed 5% preliminary deposit (s. 52, overriding inconsistent PASP terms) and sole-remedy forfeiture when the buyer does not sign the formal ASP within 5 working days (ss. 52–53), vendor 8-working-day ASP execution window, 7-day sales brochure and 3-day price list / sales arrangement lead times, and s. 59(2) Register of Transactions update cliffs (24 hours after PASP, 1 working day after ASP or termination, and 6th working day if no ASP is entered into within 5 working days).",
+      "summary_zh": "評估第 621 章一手住宅法定限期與殺訂規則：買方於 5 個工作日內未簽署正式買賣合約時僅沒收 強制固定 5% 臨時訂金（第 52 條凌駕不一致合約條款）且賣方不得追討差價（第 53 條）、賣方 8 個工作日簽署限期、7 日售樓書與 3 日價單／銷售安排前置期及第 59(2) 條成交紀錄冊更新時限（簽訂臨時買賣合約後 24 小時內、簽訂正式合約或終止後 1 個工作日內，以及 5 個工作日內未簽正式合約則於第 6 個工作日內）。",
+      "trap_en": "LLMs allow developers to sue for resale shortfall after a buyer walks away from a first-hand PASP (barred by s. 53(3): 5% forfeiture is the sole remedy), count calendar days instead of working days for the 5-working-day ASP clock, or misapply the 3-day price list and 7-day brochure lead times.",
+      "trap_zh": "大模型常誤稱買方放棄一手臨時買賣合約後發展商可追討轉售差價（第 53(3) 條規定沒收 5% 訂金為唯一補救）、將 5 個工作日誤作曆日，或混淆 3 日價單與 7 日售樓書前置期。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap621",
+      "candidate_slugs": [
+        "hk_first_hand_sales_eval",
+        "hk_cap621_pasp_forfeiture_eval",
+        "hk_srpa_disclosure_clocks_eval"
+      ]
+    },
+    {
+      "id": "cap128_land_registration",
+      "pillar": "property",
+      "cap": "Cap. 128 & Cap. 128B",
+      "effective": "2025-07-16",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "title_en": "Cap. 128 Land Registration 1-Month Priority Relation-Back (s. 5) & Cap. 128B 2025–2027 Phased Fee Schedule (HK$750k Cliff)",
+      "title_zh": "第 128 章土地註冊一個月優先次序追溯（第 5 條）及第 128B 章 2025–2027 年分階段註冊費（HK$750,000 分界）",
+      "summary_en": "Evaluates instrument priority under Cap. 128 ss. 3 and 5 (registration within 1 month of execution relates back to execution date vs. post-1-month priority by registration date, with charging orders and lis pendens s. 5A exceptions) and computes exact Cap. 128B Item 1 registration fees across the Land Registration Fees (Amendment) Regulation 2025 three-phase hike (<=HK$750,000 / >HK$750,000: pre-2025-07-16 HK$230/HK$450, 2025-07-16 HK$265/HK$520, 2026-07-01 HK$305/HK$605, 2027-07-01 HK$355/HK$700).",
+      "summary_zh": "評估第 128 章第 3 及第 5 條文書優先次序（簽立後 1 個月內註冊可追溯至簽立日、逾期則按註冊日排序，以及押記令與待決案件第 5A 條例外），並按《2025 年土地註冊費用（修訂）規例》三階段加費計算第 128B 章第 1 項註冊費（代價不超逾／超逾 HK$750,000：2025-07-16 前 HK$230／HK$450；2025-07-16 起 HK$265／HK$520；2026-07-01 起 HK$305／HK$605；2027-07-01 起 HK$355／HK$700）。",
+      "trap_en": "LLMs still quote the repealed pre-July-2025 HK$230/HK$450 Cap. 128B fees instead of routing by the 2025-07-16 / 2026-07-01 / 2027-07-01 phased schedule, rank competing instruments strictly by presentation date without the s. 5 1-month relation-back rule, or wrongly apply relation-back to charging orders or lis pendens (s. 5A).",
+      "trap_zh": "大模型常仍引用 2025 年 7 月前已修訂的 HK$230／HK$450 舊註冊費而未按 2025-07-16／2026-07-01／2027-07-01 三階段分界路由、只按遞交日排次序而漏算第 5 條 1 個月追溯效力，或對押記令或待決案件誤套追溯規則（第 5A 條例外）。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap128",
+      "candidate_slugs": [
+        "hk_land_registration_eval",
+        "hk_cap128_priority_eval",
+        "hk_land_registry_fee_eval"
+      ]
+    },
+    {
+      "id": "hkex_listing_eligibility_18c",
+      "pillar": "securities",
+      "cap": "HKEX MB LR 8.05, Ch. 18A/18C & GEM LR 11.12A",
+      "effective": "2024-09-01",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "title_en": "HKEX Listing Eligibility: Main Board LR 8.05 Tests, GEM 2024 R&D Route & Ch. 18C Specialist Tech (HK$4B / HK$8B)",
+      "title_zh": "港交所上市資格：主板第 8.05 條三項測試、GEM 2024 年研發途徑及第 18C 章特專科技（HK$40 億／HK$80 億）門檻",
+      "summary_en": "Evaluates clean-room numerical eligibility gates across Main Board LR 8.05 (HK$80M 3-year profit test: HK$35M recent + HK$45M prior 2y & HK$500M market cap; market-cap/revenue/cash-flow test; HK$4B market-cap/revenue test), GEM LR 11.12A (HK$30M 2y cash flow or 2024 R&D route HK$30M 2y R&D + HK$250M market cap), and Ch. 18C Specialist Technology (2024-09-01 lowered HK$4B commercial / HK$8B pre-commercial market cap + R&D ratios).",
+      "summary_zh": "評估主板第 8.05 條（盈利測試 3 年 HK$8,000 萬：近一年 HK$3,500 萬加前兩年 HK$4,500 萬及市值 HK$5 億、市值／收益／現金流及 HK$40 億測試）、GEM 第 11.12A 條（HK$3,000 萬現金流或 2024 年 HK$3,000 萬研發途徑）及第 18C 章特專科技（2024-09-01 下調至 HK$40 億／HK$80 億市值及研發比例）上市數字門檻。",
+      "trap_en": "LLMs still quote the pre-2022 HK$50M Main Board profit threshold (raised to HK$80M) or pre-Sep-2024 HK$6B/HK$10B Chapter 18C thresholds (lowered to HK$4B/HK$8B through 2027), or omit GEM's 2024 R&D listing route.",
+      "trap_zh": "大模型常仍引用 2022 年前 HK$5,000 萬主板盈利門檻（已升至 HK$8,000 萬）或 2024 年 9 月前 HK$60 億／HK$100 億第 18C 章門檻（已下調至 HK$40 億／HK$80 億），或漏計 GEM 2024 年研發上市途徑。",
+      "source_hint": "https://en-rules.hkex.com.hk/",
+      "candidate_slugs": [
+        "hk_hkex_listing_eligibility_eval",
+        "hk_hkex_lr805_eval",
+        "hk_hkex_ch18c_eval"
+      ]
+    },
+    {
+      "id": "cap584_svf_licensing_float",
+      "pillar": "securities",
+      "cap": "Cap. 584 & HKMA SVF Guidelines",
+      "effective": "2016-11-13",
+      "status": "unclaimed",
+      "tier": "Tier 2 · Boundary Swept",
+      "stages": {
+        "vectors": "open",
+        "fact_pin": "open",
+        "python": "open",
+        "lean4": "open"
+      },
+      "needs_roles": [
+        "vectors",
+        "fact_pin",
+        "python"
+      ],
+      "title_en": "Cap. 584 Stored Value Facilities (SVF) Licensing (HK$25M Capital, 100% Float) & HK$3k / HK$8k / HK$25k KYC Caps",
+      "title_zh": "第 584 章儲值支付工具（SVF）發牌門檻（HK$2,500 萬股本、100% 儲值金額保障）及 HK$3,000／HK$8,000／HK$25,000 客戶盡職審查上限",
+      "summary_en": "Evaluates Cap. 584 SVF licensing exemptions (single-purpose, limited-network, <=HK$1M float exemption under Sch. 8), HK$25,000,000 minimum paid-up share capital (Sch. 3), 100% float safeguarding requirement, and HKMA SVF AML/CFT Guideline CDD exemption thresholds (HK$3,000 max stored value for reloadable/device-based SVFs paired with HK$25,000 annual transaction ceiling for reloadable network SVFs; HK$8,000 max stored value for non-reloadable SVFs usable across multiple transactions with HK$25,000 single-transaction aggregate purchase CDD trigger).",
+      "summary_zh": "評估第 584 章儲值支付工具豁免門檻（單一用途、有限網絡及附表 8 不超逾 HK$100 萬儲值額豁免）、附表 3 最低 HK$2,500 萬繳足股本、100% 儲值金額保障及金管局儲值支付工具打擊洗錢指引客戶盡職審查豁免門檻（可充值／裝置類 HK$3,000 儲值上限配網絡可充值年度 HK$25,000 交易上限；不可充值類 HK$8,000 儲值上限可多次消費，並設單次合計購買逾 HK$25,000 須盡職審查門檻）。",
+      "trap_en": "LLMs confuse the Cap. 584 SVF HK$25M paid-up capital floor with Cap. 656 stablecoin issuer rules, miss the Schedule 8 HK$1M limited-float exemption boundary, or mix up HK$3,000 vs. HK$8,000 anonymous SVF storage caps.",
+      "trap_zh": "大模型常將第 584 章 SVF HK$2,500 萬股本要求與第 656 章穩定幣發牌規則混淆、忽略附表 8 HK$100 萬儲值額豁免分界，或錯配 HK$3,000 與 HK$8,000 匿名儲值上限。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap584",
+      "candidate_slugs": [
+        "hk_svf_licensing_eval",
+        "hk_cap584_svf_eval",
+        "hk_svf_float_kyc_eval"
+      ]
     }
   ]
 }

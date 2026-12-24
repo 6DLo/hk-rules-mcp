@@ -118,6 +118,19 @@ EXPECTED_4_WAVE7_PYTHON_ISSUES: dict[str, int] = {
     "cap652_cispo_payment_security": 205,
 }
 
+EXPECTED_10_WAVE8_PYTHON_ISSUES: dict[str, int] = {
+    "cap112_fsie_participation": 275,
+    "cap112_provisional_surcharge": 276,
+    "cap348_cap140_hat_apdt": 277,
+    "cap57_notice_layoff_gates": 278,
+    "cap622_redomiciliation_dereg": 279,
+    "cap347_cap336_limitation_forum": 280,
+    "cap621_first_hand_sales": 281,
+    "cap128_land_registration": 282,
+    "hkex_listing_eligibility_18c": 283,
+    "cap584_svf_licensing_float": 284,
+}
+
 
 def _extract_card_by_title(index_html: str, title_en: str) -> str:
     escaped_title = html.escape(title_en)
@@ -129,7 +142,14 @@ def _extract_card_by_title(index_html: str, title_en: str) -> str:
 
 def _build_full_current_and_wave3_roadmap(base_roadmap: dict[str, Any]) -> dict[str, Any]:
     wave_rm = copy.deepcopy(base_roadmap)
-    wave4_ids = set(EXPECTED_6_WAVE4_PYTHON_ISSUES) | set(EXPECTED_8_WAVE5_PYTHON_ISSUES) | set(EXPECTED_12_WAVE6_PYTHON_ISSUES) | set(EXPECTED_4_WAVE7_PYTHON_ISSUES) | {"cap117_stock_lease"}
+    wave4_ids = (
+        set(EXPECTED_6_WAVE4_PYTHON_ISSUES)
+        | set(EXPECTED_8_WAVE5_PYTHON_ISSUES)
+        | set(EXPECTED_12_WAVE6_PYTHON_ISSUES)
+        | set(EXPECTED_4_WAVE7_PYTHON_ISSUES)
+        | set(EXPECTED_10_WAVE8_PYTHON_ISSUES)
+        | {"cap117_stock_lease"}
+    )
     wave_rm["modules"] = [m for m in wave_rm["modules"] if m["id"] not in wave4_ids]
     if not any(p["id"] == "agent_economics" for p in wave_rm["pillars"]):
         wave_rm["pillars"].append(
@@ -263,6 +283,7 @@ def test_committed_roadmap_issues_overlay_maps_all_31_live_open_issues() -> None
         **EXPECTED_8_WAVE5_PYTHON_ISSUES,
         **EXPECTED_12_WAVE6_PYTHON_ISSUES,
         **EXPECTED_4_WAVE7_PYTHON_ISSUES,
+        **EXPECTED_10_WAVE8_PYTHON_ISSUES,
     }
     _validate_overlay_schema_and_baselines(
         overlay_doc,
@@ -1001,6 +1022,22 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         w6_card = _extract_card_by_title(rendered_html, wave6_open_title)
         assert f"Open · #{expected_w6_num}" in w6_card
         assert f">Issue #{expected_w6_num} ↗</a>" in w6_card
+
+    for wave8_open_title, expected_w8_num in (
+        ('Cap. 112 FSIE Regime (2024 Expanded Disposal Gains) & Participation Exemption (5% / 12m / 15% Subject-to-Tax)', 275),
+        ('Cap. 112 Provisional Tax Holdover (90% Test, 28d/14d Cutoffs), s. 71(5)/(5A) 5%/10% Surcharges & s. 82A 3x Ceiling', 276),
+        ('Cap. 348 Hotel Accommodation Tax (1 Jan 2025 3% Re-Imposition) & Cap. 140 Air Passenger Departure Tax (1 Oct 2025 HK$200)', 277),
+        ('Cap. 57 Termination Notice & Wages in Lieu (ss. 6–7 Probation 0d/7d/1m) & s. 31E Statutory Lay-Off Triggers', 278),
+        ('Cap. 622 Inward Company Re-domiciliation (23 May 2025: 12m Solvency, 75% Vote, 120d Exit) & s. 750 Deregistration Gates', 279),
+        ('Cap. 347 Statutory Limitation Clocks (2y/3y/6y/12y) & Cap. 336 District Court (HK$3M / HK$320k RV) vs. CFI Civil Forum Router', 280),
+        ('Cap. 621 First-Hand Residential Sales: 5% Preliminary Deposit Forfeiture, 5-Working-Day ASP & 3d/7d Disclosure Clocks', 281),
+        ('Cap. 128 Land Registration 1-Month Priority Relation-Back (s. 5) & Cap. 128B 2025–2027 Phased Fee Schedule (HK$750k Cliff)', 282),
+        ('HKEX Listing Eligibility: Main Board LR 8.05 Tests, GEM 2024 R&D Route & Ch. 18C Specialist Tech (HK$4B / HK$8B)', 283),
+        ('Cap. 584 Stored Value Facilities (SVF) Licensing (HK$25M Capital, 100% Float) & HK$3k / HK$8k / HK$25k KYC Caps', 284),
+    ):
+        w8_card = _extract_card_by_title(rendered_html, wave8_open_title)
+        assert f"Open · #{expected_w8_num}" in w8_card
+        assert f">Issue #{expected_w8_num} ↗</a>" in w8_card
 
     mpf_default_card = _extract_card_by_title(
         rendered_html,
