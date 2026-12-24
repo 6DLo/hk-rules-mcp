@@ -146,7 +146,8 @@ _PASSENGER = {
     "heaviest_cigar_mg": {
         "type": "integer", "minimum": 1, "maximum": MAX_MG,
         "description": "Weight of the heaviest cigar in mg. For a single cigar, the same as cigars_mg. Required if "
-                       "cigars_mg is over 25000.",
+                       "cigars_mg is over 25000, unless the passenger has no allowance (under 18, a driver, or goods not "
+                       "for own use).",
     },
 }
 _FIELDS = {
@@ -344,9 +345,7 @@ def _tobacco_allowance(
     cigars = amounts["cigars_mg"]
     if cigars > law["cigars_mg"] and "heaviest_cigar_mg" not in args:
         raise ValueError("heaviest_cigar_mg is required if cigars_mg is over 25000.")
-    heaviest = req_int(args, "heaviest_cigar_mg", default=0, max_val=MAX_MG)
-    if heaviest > cigars:
-        raise ValueError("heaviest_cigar_mg cannot be more than cigars_mg.")
+    heaviest = args.get("heaviest_cigar_mg", 0)
     exempt_cigars = min(cigars, law["cigars_mg"])
     if whole_cigars and cigars > law["cigars_mg"]:
         exempt_cigars = law["cigars_mg"] - heaviest
@@ -373,8 +372,12 @@ def _passenger(args: dict[str, Any], facts: dict[str, Any], day: str, notes: lis
     amounts = _tobacco_amounts(args)
     if "liquor_items" not in args and not any(key in args for key in _GOODS):
         raise ValueError("passenger mode needs liquor_items or tobacco.")
-    if "heaviest_cigar_mg" in args and not amounts["cigars_mg"]:
-        raise ValueError("heaviest_cigar_mg needs cigars_mg.")
+    # Checked even if nothing is exempt, when the weight is not needed.
+    if "heaviest_cigar_mg" in args:
+        if not amounts["cigars_mg"]:
+            raise ValueError("heaviest_cigar_mg needs cigars_mg.")
+        if req_int(args, "heaviest_cigar_mg", min_val=1, max_val=MAX_MG) > amounts["cigars_mg"]:
+            raise ValueError("heaviest_cigar_mg cannot be more than cigars_mg.")
 
     refused = [name for name, applies in (
         ("under_18", age < law["minimum_age_years"]),
@@ -413,9 +416,9 @@ def _passenger(args: dict[str, Any], facts: dict[str, Any], day: str, notes: lis
     category, exempt, exempt_whole = None, {}, {}
     if any(amounts.values()):
         units = _tobacco_units(_row(facts["tobacco"]["rates"], day, args), _sticks_charged(args, facts))
-        best, whole = (_tobacco_allowance(args, law, amounts, units, w) for w in (False, True))
         if not refused:
-            (category, exempt), (_, exempt_whole) = best, whole
+            category, exempt = _tobacco_allowance(args, law, amounts, units, False)
+            _, exempt_whole = _tobacco_allowance(args, law, amounts, units, True)
         excess = {key: amounts[key] - exempt.get(key, 0) for key in _GOODS}
         tobacco_low = sum(_tobacco_duty(excess, units).values())
         tobacco_high = sum(_tobacco_duty({k: amounts[k] - exempt_whole.get(k, 0) for k in _GOODS}, units).values())
