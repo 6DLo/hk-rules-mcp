@@ -116,7 +116,7 @@ _LAY_OFF = {
                 },
                 "days_paid_in_part": {
                     "type": "integer", "minimum": 0, "maximum": 7,
-                    "description": "How many days_without_work were paid at less than that. Omit if none.",
+                    "description": "How many days_without_work were paid something, but less than that. Omit if none.",
                 },
             },
             "required": ["normal_working_days", "days_without_work"],
@@ -297,15 +297,19 @@ def _termination_notice(args: dict[str, Any], facts: dict[str, Any]) -> tuple[di
     out |= {"earliest_last_day_with_notice": ends.isoformat()}
     if ends != together:
         notes.append("This counts each month of notice in turn (s. 6(4)), which gives the later date. Counted together, the "
-                     f"notice ends on {together.isoformat()}. The Ordinance does not say how to count several months.")
+                     f"notice ends on {together.isoformat()}. The Ordinance does not say how to count several months."
+                     + (" On that second count, the notice given is long enough" + (
+                         " and nothing is due." if left == stated else ".") if stated and together <= stated < ends else ""))
     if length and unit != "months":
         extended = _move_on(ends, mcp_server.load_holidays().keys())
         if extended != ends:
             out["last_day_if_extended"] = extended.isoformat()
-            if stated is None or stated < extended:
+            if stated is None or stated < extended or left < stated:
                 notes.append(f"{ends.isoformat()} is a Sunday or another public holiday. Cap. 1 s. 71(1)(b) may extend the "
-                             f"notice to {extended.isoformat()}. No decision was found on whether it applies here, so the later day is "
-                             "safer.")
+                             f"notice to {extended.isoformat()}. No decision was found on whether it applies here, so the "
+                             "later day is safer." + (
+                                 " If it applies, the notice given is too short, and the payment for no notice may be due "
+                                 "(s. 8A(1))." if stated and ends <= stated < extended else ""))
     if length:
         out |= {
             "notice_note": ("A month includes the day notice is given (s. 6(4)). " if unit == "months" else
@@ -372,7 +376,8 @@ def _termination_notice(args: dict[str, Any], facts: dict[str, Any]) -> tuple[di
                      f"required notice. If only the required notice was meant, use {ends.isoformat()} as notice_ends_on.")
     return {
         **out, "payment_instead_of_notice_cents": amount, "payment_section": payment_section,
-        "payment_note": "Paid by the side that ends the contract to the other." + (
+        "payment_note": ("This is the payment if no notice is given. " if stated is None else "")
+        + "Paid by the side that ends the contract to the other." + (
             "" if amount is None else " Worked out exactly and rounded once, to the nearest cent. The Ordinance does not say how "
                                       "to round."),
     }, notes
@@ -439,6 +444,8 @@ def _lay_off(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any
             row |= {
                 "over_limit": bool(hits), "period_start": shown[3].isoformat(), "period_end": shown[4].isoformat(),
                 "normal_working_days": shown[1], "days_without_work": shown[5],
+                **({"paid_note": "All of the days without work were paid in full, so they do not count (s. 31E(1))."}
+                   if shown[5] > shown[2] else {}),
             }
         else:
             row["over_limit"] = None
@@ -450,9 +457,11 @@ def _lay_off(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any
                      "counts only days with no work and no wages, which gives a different result for at least one period.")
     ends = sorted(end for _, end in over)
     tested_26 = bool(tests[-1]["periods_tested"])
+    neither = "limits_not_exceeded" if tested_26 else "four_week_limit_not_exceeded"
     return {
         **out,
-        "result": "laid_off" if over else "limits_not_exceeded" if tested_26 else "four_week_limit_not_exceeded",
+        "result": "laid_off" if over else neither,
+        **({"result_in_concise_guide": "laid_off" if over_in_guide else neither} if notes else {}),
         "tests": tests,
         "first_relevant_date": ends[0].isoformat() if ends else None,
         "last_relevant_date": ends[-1].isoformat() if ends else None,

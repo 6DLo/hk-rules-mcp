@@ -187,6 +187,15 @@ def test_several_months_of_notice() -> None:
     for given, end, other in (("2026-03-30", "2026-05-31", "2026-05-29"), ("2026-01-29", "2026-03-31", "2026-03-28")):
         r = run(MONTHLY, "tier1_official_vectors", notice_date=given, **agreed(2, "months"))
         assert r["earliest_last_day_with_notice"] == end and other in r["verification_scope_note"]
+    # Between the two dates, the other count decides whether anything is due.
+    case = dict(notice_date="2026-01-30", **agreed(2, "months"), average_monthly_wages_cents=2_000_000)
+    for stated, last_day, text in (("2026-03-28", None, None), ("2026-03-29", None, "long enough and nothing is due."),
+                                   ("2026-03-30", None, "long enough and nothing is due."), ("2026-03-31", None, None),
+                                   ("2026-03-30", "2026-03-20", "the notice given is long enough.")):
+        r = run(MONTHLY, "tier1_official_vectors", **case, notice_ends_on=stated, last_day=last_day)
+        assert r["payment_instead_of_notice_cents"] == (0 if stated == "2026-03-31" else 4_000_000)
+        assert ("On that second count" in r["verification_scope_note"]) is (text is not None)
+        assert text is None or text in r["verification_scope_note"]
     for given, end in (("2026-01-31", "2026-03-31"), ("2026-02-28", "2026-04-30"), ("2026-03-15", "2026-05-14")):
         assert run(MONTHLY, notice_date=given, **agreed(2, "months"))["earliest_last_day_with_notice"] == end
 
@@ -220,8 +229,15 @@ def test_notice_that_ends_on_a_public_holiday() -> None:
             doubt = later != ends and (stated is None or stated < later)
             assert (r["verification_tier"] == "tier1_official_vectors") is doubt, (given, stated)
             assert not doubt or f"extend the notice to {later.isoformat()}" in r["verification_scope_note"]
+            too_short = bool(doubt and stated and stated >= ends)
+            assert ("the notice given is too short" in r.get("verification_scope_note", "")) is too_short, (given, stated)
         doubtful += later != ends
     assert doubtful == sum(closed(date(2026, 1, 8) + n * DAY) for n in range(350)) > 52
+    # Leaving before the later day keeps the note, even if the notice was given to that day.
+    r = run(MONTHLY, "tier1_official_vectors", notice_date="2026-06-14", **agreed(7), notice_ends_on="2026-06-22",
+            last_day="2026-06-18")
+    assert "extend the notice to 2026-06-22" in r["verification_scope_note"]
+    assert "the notice given is too short" not in r["verification_scope_note"]
     # Months are not extended, and neither is a notice of 0 days.
     assert "last_day_if_extended" not in run(MONTHLY, notice_date="2026-05-15")  # Ends on Sunday 14 June.
     r = run(MONTHLY, notice_date="2026-06-14", has_continuous_contract=False, **agreed(0))
@@ -420,17 +436,25 @@ def test_notes_follow_the_law() -> None:
         # Kao, Lee & Yip v Lau Wing, FACV 7/2008: s. 6(2A) only protects the employee.
         assert "given by the employer (s. 6(2A)), but an employee who resigns may take statutory annual leave" in r["notice_note"]
         assert "Maternity leave does not count either (s. 6(2B))" in r["notice_note"] and "FACV 7/2008" in r["notice_note"]
-        for text in ("summary dismissal (s. 9)", "leaves under s. 10 or while suspended (s. 11(2))", "waive", "s. 8(a)", "s. 10A"):
+        assert "on a paid sickness day" in r["protection_note"]
+        for text in ("Either side may waive notice or payment", "summary dismissal (s. 9)", "leaves under s. 10 or while suspended (s. 11(2))", "waive", "s. 8(a)", "s. 10A"):
             assert text in r["no_notice_note"]
         assert "first 12 weeks of probation" in r["protection_note"] and "s. 33(4B)" in r["protection_note"]
         assert r["protection_note"].startswith("Except under s. 9,") and "payment_due" not in r
     assert "includes the day notice is given (s. 6(4))" in run(MONTHLY)["notice_note"]
-    assert "is not counted (Cap. 1 s. 71(1)(a))" in run(MONTHLY, **agreed(7))["notice_note"]
+    note = run(MONTHLY, **agreed(7))["notice_note"]
+    assert "is not counted (Cap. 1 s. 71(1)(a))" in note and "gale or black rainstorm warning" in note
     r = run(PROBATION)  # None of that matters if no notice is needed, but the bans on dismissal still do.
     assert "notice_note" not in r and "no_notice_note" not in r and "protection_note" in r
-    assert "side that ends the contract to the other" in run(MONTHLY, average_monthly_wages_cents=5)["payment_note"]
+    wages = dict(average_monthly_wages_cents=5_000)
+    note = "Paid by the side that ends the contract to the other."
+    assert run(MONTHLY, **wages)["payment_note"].startswith(f"This is the payment if no notice is given. {note}")
+    assert run(MONTHLY, **wages, notice_ends_on="2026-07-14", last_day="2026-07-01")["payment_note"].startswith(note)
+    r = run(MONTHLY, "tier1_official_vectors", **wages, notice_ends_on="2026-09-14", last_day="2026-07-01")
+    assert (r["payment_note"], r["payment_section"]) == (note, "7(2) and 8A(2)")
     r = run(LAY_OFF, weeks=weeks(*[(5, 5)] * 4))
-    for text in ("at least 24 months", "s. 31B(1)", "within 3 months beginning with that date (s. 31N)", "s. 31F"):
+    for text in ("at least 24 months", "s. 31B(1)", "within 3 months beginning with that date (s. 31N)",
+                 "Some relatives of the employer and outworkers are left out (s. 31F)"):
         assert text in r["severance_note"]
     r = run(LAY_OFF, pay_depends_on_work=False, weeks=weeks(*[(5, 5)] * 4))
     assert "wages are normally still due" in r["reason"] and "s. 11(3) and (4)" in r["reason"]
@@ -491,10 +515,13 @@ def test_days_without_work_that_were_paid() -> None:
     # s. 31E(1): not laid off if the pay equals the wages for all the days without work.
     r = run(LAY_OFF, weeks=weeks(*[(5, 5, 5)] * 4))
     assert r["result"] == under and r["tests"][0]["days_without_work"] == 20
+    assert "paid in full" in r["tests"][0]["paid_note"] and "result_in_concise_guide" not in r
+    assert "paid_note" not in run(LAY_OFF, weeks=weeks(*[(5, 2)] * 4))["tests"][0]
     # Half pay is not an equal sum, so all the days count. The Concise Guide counts days with no wages at all.
     for paid in ((0, 3), (3, 0), (1, 2)):
         r = run(LAY_OFF, doubt, weeks=weeks((5, 3, *paid), (5, 3), (5, 3), (5, 2)))
         assert (r["result"], r["first_relevant_date"]) == ("laid_off", "2026-07-04")
+        assert r["result_in_concise_guide"] == under and "paid_note" not in r["tests"][0]
         assert "words of s. 31E(1)" in r["verification_scope_note"] and "Chapter 11" in r["verification_scope_note"]
     r = run(LAY_OFF, doubt, weeks=weeks(*[(5, 5, 0, 5)] * 4))
     assert r["result"] == "laid_off"
@@ -505,6 +532,7 @@ def test_days_without_work_that_were_paid() -> None:
     # Laid off either way, but from a different date.
     r = run(LAY_OFF, doubt, weeks=weeks((5, 3, 0, 2), *[(5, 3)] * 4))
     assert (r["result"], r["first_relevant_date"]) == ("laid_off", "2026-07-04")
+    assert r["result_in_concise_guide"] == "laid_off"
 
 
 def test_lay_off_against_a_direct_count() -> None:
@@ -534,6 +562,8 @@ def test_lay_off_against_a_direct_count() -> None:
         expected = "laid_off" if words else "limits_not_exceeded" if enough else "four_week_limit_not_exceeded"
         assert r["result"] == expected, rows
         assert (r["verification_tier"] == "tier1_official_vectors") is (guide != words), rows
+        in_guide = ("laid_off" if guide else "limits_not_exceeded" if enough else "four_week_limit_not_exceeded")
+        assert r.get("result_in_concise_guide") == (in_guide if guide != words else None), rows
         dates = sorted(day.isoformat() for _, day in words) or [None]
         assert (r["first_relevant_date"], r["last_relevant_date"]) == (dates[0], dates[-1])
         assert ("weeks_note" in r) is (not enough and not words)
