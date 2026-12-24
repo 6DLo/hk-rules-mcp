@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap486_pdpo_compliance.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap486",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-24",
+  "sha256": "87d86e29327ebe5f56d0b94caace8fd6f15dcfaa7dfbedc5811ee0e6ac1dc813",
+  "bytes": 2022
+}
