@@ -1329,7 +1329,7 @@
       "cap": "Cap. 57 Pt. IIA & s. 32",
       "effective": "1997-06-27",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 57 Part IIA End-of-Year Payment (ss.11A–11F Probation/Pro-Rata Split) & s.32 Wage-Deduction Dual/50% Ceilings",
       "title_zh": "《僱傭條例》第 IIA 部年終酬金（試用期資格與按比例計算分拆）及第 32 條扣薪雙重與 50% 上限",
       "summary_en": "Evaluates Part IIA EOYP >=3-month post-probation qualification (counting full service including probation once qualified), lunar-year defaults, s.32 HK$300/25% damage & 50% aggregate deduction caps, and s.25A 7-day interest gates.",
@@ -1338,11 +1338,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs strip probation from both the 3-month EOYP gate and the pro-rata payout numerator, omit the HK$300-per-incident sub-cap on s.32 damage deductions, or include absence/maintenance orders inside the 50% wage-deduction cap.",
       "trap_zh": "大模型常在達標後仍從按比例年終酬金分子扣走試用期、漏套第 32 條每宗損壞 HK$300 上限，或誤將缺勤扣薪及贍養費扣押令計入 50% 總扣薪上限。",
       "source_hint": "https://www.labour.gov.hk/eng/public/wcp/ConciseGuide/08.pdf",

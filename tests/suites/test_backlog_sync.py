@@ -1024,9 +1024,9 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         rendered_html,
         "Cap. 57 Part IIA End-of-Year Payment (ss.11A–11F Probation/Pro-Rata Split) & s.32 Wage-Deduction Dual/50% Ceilings",
     )
-    assert "Live · Tier 2" in eoy_card
+    assert "Live · Tier 3" in eoy_card
     assert "MCP · hk_cap57_eoy_deductions_eval" in eoy_card
-    assert "Prove in Lean 4 ↗" in eoy_card or "Lean 4 #" in eoy_card
+    assert "Prove in Lean 4 ↗" not in eoy_card and "Lean 4 #" not in eoy_card
     assert "Open · #171" not in rendered_html
 
     safety_card = _extract_card_by_title(

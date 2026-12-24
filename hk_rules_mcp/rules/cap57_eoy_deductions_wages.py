@@ -12,6 +12,42 @@ PACK = "statutes"
 TOOL = "hk_cap57_eoy_deductions_eval"
 FACT_FILE = "facts/cap57_eoy_deductions_wages.json"
 HOLIDAY_FILE = "facts/hk_public_holidays.json"
+EOY_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap57.EoyDeductionsWages.eoy_probation_exclusion_capped_at_3_months",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.eoy_pro_rata_bounded_by_full_month",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.eoy_pro_rata_full_service_equals_full_month",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.eoy_pro_rata_monotone_in_service",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.eoy_pro_rata_monotone_in_wages",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.eoy_full_month_wages_monotone_in_reference_wages",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.eoy_due_date_after_period_accelerates",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.eoy_termination_bar_exact",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.payByDate_unblocked_eq_seventh_day",
+)
+DEDUCTIONS_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap57.EoyDeductionsWages.damage_case_limit_le_300_and_loss",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.damage_case_limit_monotone_and_antitone",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.damage_case_permitted_bounds",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.aggregate_damage_le_claimed",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.deductions_quarter_caps_and_available",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.permitted_deductions_le_half_unless_approved",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.permitted_deductions_le_asked",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.deductions_conservation_law",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.approval_never_lowers_permitted_deductions",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.deductions_limits_monotone_in_base",
+)
+LATE_WAGES_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap57.EoyDeductionsWages.late_wages_pay_by_ge_seventh_day",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.late_wages_interest_iff_strictly_after_pay_by",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.late_wages_interest_days_at_least_8_when_late",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.late_wages_interest_days_monotone",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.late_wages_one_month_extended_ge_month_end",
+    "HKRules.Rules.Cap57.EoyDeductionsWages.late_wages_unpaid_after_one_month_iff_strictly_after",
+)
+_LEAN_THEOREMS = {
+    "end_of_year_payment": EOY_LEAN_THEOREMS,
+    "wage_deductions": DEDUCTIONS_LEAN_THEOREMS,
+    "late_wages": LATE_WAGES_LEAN_THEOREMS,
+}
 STATUTORY_CUTOFFS = {
     "cap57_eoy_presumption_and_late_wage_interest": "1997-06-27",
     "cap57_eoy_12_month_average_wages": "2007-07-13",
@@ -612,7 +648,8 @@ def handle_hk_cap57_eoy_deductions_eval(arguments: dict[str, Any]) -> dict[str, 
         pins.append(fact_pin_for(HOLIDAY_FILE))
     receipt = {
         "ok": True, "mode": mode,
-        "verification_tier": "tier1_official_vectors" if notes else "tier2_boundary_swept",
+        "verification_tier": "tier1_official_vectors" if notes else "tier3_lean4_proved",
+        **({"lean_theorems": list(_LEAN_THEOREMS[mode])} if not notes else {}),
         **({"verification_scope_note": " ".join(notes)} if notes else {}),
         **result, "fact_provenance": pins,
     }
@@ -620,6 +657,8 @@ def handle_hk_cap57_eoy_deductions_eval(arguments: dict[str, Any]) -> dict[str, 
         last_days = ("seventh_day", "pay_by_date", "last_day_within_one_month", "last_day_if_month_is_extended")
         years = tuple(int(result[key][:4]) for key in last_days if key in result)
         mcp_server._apply_holiday_coverage_guard(receipt, years, mcp_server.load_holiday_coverage_years())
+        if receipt["verification_tier"] != "tier3_lean4_proved":
+            receipt.pop("lean_theorems", None)
     return receipt
 
 
