@@ -1,0 +1,21 @@
+{
+  "HKRules.Rules.Statutes.OalaWfaCliff.cliff_detected_iff_loss_gt_delta": "general_property",
+  "HKRules.Rules.Statutes.OalaWfaCliff.cliff_detected_iff_net_cash_negative": "general_property",
+  "HKRules.Rules.Statutes.OalaWfaCliff.cliff_detected_implies_loss_bps_ge_10000": "general_property",
+  "HKRules.Rules.Statutes.OalaWfaCliff.cliff_gate_breach_soundness": "general_property",
+  "HKRules.Rules.Statutes.OalaWfaCliff.cliff_zero_delta_never_triggers": "general_property",
+  "HKRules.Rules.Statutes.OalaWfaCliff.oala_annuity_premium_disregarded_and_surrender_counted": "general_property",
+  "HKRules.Rules.Statutes.OalaWfaCliff.oala_co_residing_children_irrelevant": "general_property",
+  "HKRules.Rules.Statutes.OalaWfaCliff.oala_income_asset_limit_order": "general_property",
+  "HKRules.Rules.Statutes.OalaWfaCliff.oala_regime_cutoff_routing": "general_property",
+  "HKRules.Rules.Statutes.OalaWfaCliff.oala_spouse_under65_mpf_disregards_only_help": "general_property",
+  "HKRules.Rules.Statutes.OalaWfaCliff.wfa_2026_asset_limits_match_prh_ordinary": "general_property",
+  "HKRules.Rules.Statutes.OalaWfaCliff.wfa_allowance_monotone_in_hours_and_antitone_in_income": "general_property",
+  "HKRules.Rules.Statutes.OalaWfaCliff.wfa_asset_limits_strictly_climb_1_to_10": "general_property",
+  "HKRules.Rules.Statutes.OalaWfaCliff.wfa_cssa_blocks_allowance": "general_property",
+  "HKRules.Rules.Statutes.OalaWfaCliff.wfa_income_plateau_4p_eq_5p_and_6p_plus": "general_property",
+  "HKRules.Rules.Statutes.OalaWfaCliff.wfa_regime_cutoff_routing": "general_property",
+  "HKRules.Rules.Statutes.OalaWfaCliff.wfa_single_parent_hour_dominance": "general_property",
+  "HKRules.Rules.Statutes.OalaWfaCliff.wfa_six_month_total_is_six_times_monthly": "general_property",
+  "HKRules.Rules.Statutes.OalaWfaCliff.wfa_total_equals_household_plus_children": "general_property"
+}

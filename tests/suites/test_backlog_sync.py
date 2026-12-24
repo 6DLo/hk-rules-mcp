@@ -988,12 +988,15 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         assert "Prove in Lean 4 ↗" not in card
         assert "Lean 4 #" not in card
 
-    for wave5_open_title, expected_w5_num in (
-        ('SWD Old Age Living Allowance (1 Feb 2026 HK$4,345) & WFSFAA Working Family Allowance (2026/27) Benefit-Cliff Compositor', 170),
-    ):
-        w5_card = _extract_card_by_title(rendered_html, wave5_open_title)
-        assert f"Open · #{expected_w5_num}" in w5_card
-        assert f">Issue #{expected_w5_num} ↗</a>" in w5_card
+    oala_wfa_card = _extract_card_by_title(
+        rendered_html,
+        "SWD Old Age Living Allowance (1 Feb 2026 HK$4,345) & WFSFAA Working Family Allowance (2026/27) "
+        "Benefit-Cliff Compositor",
+    )
+    assert "Live · Tier 3" in oala_wfa_card
+    assert "MCP · hk_oala_wfa_eval" in oala_wfa_card
+    assert "Prove in Lean 4 ↗" not in oala_wfa_card and "Lean 4 #" not in oala_wfa_card
+    assert "Open · #170" not in rendered_html
 
     money_lenders_card = _extract_card_by_title(
         rendered_html,

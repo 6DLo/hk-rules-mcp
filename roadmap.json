@@ -1297,31 +1297,49 @@
       "pillar": "public_gates",
       "cap": "SWD OALA / WFSFAA WFA",
       "effective": "2026-02-01",
-      "status": "unclaimed",
-      "tier": "Tier 2 · Boundary Swept",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "SWD Old Age Living Allowance (1 Feb 2026 HK$4,345) & WFSFAA Working Family Allowance (2026/27) Benefit-Cliff Compositor",
       "title_zh": "社署長者生活津貼（2026 年 2 月 HK$4,345）及在職家庭津貼（2026/27）跨計劃福利懸崖合成審查",
       "summary_en": "Evaluates 1 Feb 2026 OALA individual/couple limits (HK$10,900/HK$415k single; HK$16,680/HK$630k couple; HKMC Annuity & <65 MPF disregards), 2026/27 WFA 144h/168h/192h & single-parent 36h/54h/72h tiers, and >100% marginal benefit-loss cliffs.",
       "summary_zh": "按 2026-02-01 限額評估長生津個人／夫婦審查（豁除香港年金本金及未滿 65 歲配偶強積金）、2026/27 職津工時級距（144／168／192 小時及單親 36／54／72 小時）及逾 100% 邊際福利流失懸崖。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
-        "lean4": "open"
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs count co-residing adult children's income toward OALA, linearly extrapolate 2026/27 WFA income caps instead of the 4p==5p and 6p+ plateaus, or miss >100% marginal benefit cliffs across household and child tiers.",
       "trap_zh": "大模型常誤將同住成年子女入息計入長生津、線性外推職津 4 人與 5 人及 6 人以上入息上限平台，或忽略加薪 HK$1 同時跌級導致逾 100% 邊際福利流失。",
       "source_hint": "https://www.swd.gov.hk/oala/index_e.html",
+      "mcp_tool": "hk_oala_wfa_eval",
       "candidate_slugs": [
-        "hk_oala_wfa_eval",
-        "hk_benefit_cliff_eval",
         "hk_working_family_allowance_eval"
       ]
+    },
+    {
+      "id": "welfare_benefit_cliff_compositor",
+      "pillar": "public_gates",
+      "cap": "SWD OALA / WFSFAA WFA / PRH / Cap. 91",
+      "effective": "2026-04-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
+      "title_en": "Multi-Scheme Welfare Benefit-Cliff Compositor (WFA, OALA, PRH & Cap. 91 OLAS)",
+      "title_zh": "跨計劃福利懸崖合成審查（職津、長生津、公屋及第 91 章法援）",
+      "summary_en": "Compares base vs new monthly income across WFA, optional OALA, 2026/27 PRH ordinary-family gates, and Cap. 91 OLAS legal aid gates, flagging >100% effective marginal benefit-loss cliffs in exact integer basis points.",
+      "summary_zh": "比較加薪前後在職津、可選長生津、2026/27 公屋普通家庭入息資產上限及第 91 章法援限額的變化，以整數基點標記逾 100% 邊際福利流失懸崖。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs miss >100% effective marginal benefit-loss cliffs when +HK$1 of income simultaneously drops Household + all Child Allowances or crosses PRH / Cap. 91 OLAS limits.",
+      "trap_zh": "大模型常忽略加薪 HK$1 同時導致職津家庭及全部兒童津貼跌級，或跨越公屋／第 91 章法援審查門檻。",
+      "source_hint": "https://www.wfsfaa.gov.hk/wfao/pdf/WFA_Leaflet_English.pdf",
+      "mcp_tool": "hk_benefit_cliff_eval"
     },
     {
       "id": "cap57_eoy_deductions_wages",
