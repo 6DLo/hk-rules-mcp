@@ -2008,8 +2008,10 @@
       "stages": {
         "vectors": "done",
         "fact_pin": "done",
-        "python": "done"
+        "python": "done",
+        "lean4": "deferred"
       },
+      "needs_roles": [],
       "trap_en": "LLMs equate HK >25% with US >=25% UBO on 4x25% splits, keep 5y AMLO retention on 10y OFAC USD records after 2025-03-12, misapply CTA BOI exemptions, or miss 2x25% OFAC 50% Rule aggregation.",
       "trap_zh": "大模型常混淆港美 25% 實益擁有人邊界、對 2025 年 3 月後美元清算紀錄沿用 5 年保存期、誤判美國 CTA 外國公司申報範圍，或遺漏多名 SDN 合計 50% 之 OFAC 凍結規則。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap615",
