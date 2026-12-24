@@ -1504,33 +1504,31 @@
     {
       "id": "cap123_mbis_mwis_cap572",
       "pillar": "property",
-      "cap": "Cap. 123 Pt. IIA & Cap. 572",
+      "cap": "Cap. 123 Pt. 2A & Cap. 572",
       "effective": "2024-12-13",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "title_en": "Cap. 123 MBIS (30-Year) & MWIS (10-Year) Inspection Gates, <=3-Storey Domestic Exemption & Cap. 572 Pre-1987 Fire Safety Cutoff",
       "title_zh": "第 123 章強制驗樓（30 年）／強制驗窗（10 年）門檻、3 層或以下住用豁免及第 572 章 1987 年前消防安全指示分界",
-      "summary_en": "Evaluates Cap. 123 MBIS (>=30y age, 10y cycle, 5m RI appointment) and MWIS (>=10y age, 5y cycle), <=3-storey domestic and Cap. 121 NT village-house exemptions, and Cap. 572 pre-1 Mar 1987 composite / >3-storey domestic fire-safety scope.",
-      "summary_zh": "評估樓齡滿 30 年強制驗樓（10 年週期）及滿 10 年強制驗窗（5 年週期）、不高於 3 層純住用樓宇及新界豁免屋宇豁免，以及第 572 章 1987 年 3 月 1 日前落成或入則之綜合及逾 3 層住用樓宇消防安全指示範圍。",
+      "summary_en": "Evaluates Cap. 123 MBIS (>=30y age, 10y between notices, usual 5/9/24-month limits) and MWIS (>=10y age, 5y between notices, HK$1,500 fixed penalty), <=3-storey domestic and Cap. 121 NT village-house exemptions, and Cap. 572 scope for composite / >3-storey domestic buildings with plans submitted, or built, on or before 1 Mar 1987, with fines before and after 13 Dec 2024.",
+      "summary_zh": "評估樓齡滿 30 年強制驗樓（10 年週期）及滿 10 年強制驗窗（5 年週期）、不高於 3 層純住用樓宇及新界豁免屋宇豁免，以及第 572 章 1987 年 3 月 1 日或之前入則或落成之綜合及逾 3 層住用樓宇消防安全指示範圍，以及 2024 年 12 月 13 日前後之罰則。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "trap_en": "LLMs apply MBIS/MWIS or Cap. 572 directions to <=3-storey domestic buildings or Cap. 121 NT exempted houses, swap MBIS (30y/10y) and MWIS (10y/5y) cycles, or miss the 1 Mar 1987 plan-submission cutoff under Cap. 572.",
       "trap_zh": "大模型常誤將強制驗樓／驗窗或第 572 章消防指示套用於不高於 3 層住用樓宇或新界村屋、混淆驗樓（30 年／10 年週期）與驗窗（10 年／5 年週期），或遺漏 1987 年 3 月 1 日分界線。",
       "source_hint": "https://www.bd.gov.hk/en/safety-inspection/mbis/learn-more-about-MBIS/index_mbis_overview_time.html",
       "candidate_slugs": [
-        "hk_building_safety_eval",
         "hk_mbis_mwis_inspection_eval",
         "hk_cap572_fire_safety_eval"
-      ]
+      ],
+      "mcp_tool": "hk_building_safety_eval"
     },
     {
       "id": "cap545_compulsory_sale",

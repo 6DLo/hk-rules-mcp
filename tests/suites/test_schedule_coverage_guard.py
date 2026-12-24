@@ -36,6 +36,7 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "cap112_rd_patent_box.json": ("2027-03-31", "annual_review"),
     "cap310_br.json": ("2027-03-31", "finite_published_table"),
     "cap116_rates.json": ("2027-03-31", "finite_published_table"),
+    "cap123_mbis_mwis_cap572.json": ("2027-03-31", "annual_review"),
     "cap192_maintenance_enforcement.json": ("2027-03-31", "finite_published_table"),
     "cap330_frt_ev.json": ("2028-03-31", "finite_published_table"),
     "cap344_bmo_procurement.json": ("2027-03-31", "annual_review"),
@@ -247,6 +248,13 @@ def _maintenance(last_day_of_interest: str) -> dict[str, Any]:
 BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
     ("hk_customs_duty_eval", _customs_duty, "2027-01-31", "2027-02-01", ("duty_cents", "duty_by_goods_cents")),
     (
+        "hk_building_safety_eval",
+        lambda notice_date: {"mode": "notice", "notice_kind": "building_common_parts", "notice_date": notice_date},
+        "2027-03-31",
+        "2027-04-01",
+        ("max_fine_cents", "max_daily_fine_cents", "max_imprisonment_months"),
+    ),
+    (
         "hk_compulsory_sale_eval",
         _compulsory_sale,
         "2027-03-31",
@@ -387,6 +395,7 @@ HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
     {
         "cap109_dutiable_commodities.json",
         "cap112_rd_patent_box.json",
+        "cap123_mbis_mwis_cap572.json",
         "cap192_maintenance_enforcement.json",
         "cap330_frt_ev.json",
         "cap344_bmo_procurement.json",

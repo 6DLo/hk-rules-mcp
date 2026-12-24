@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap123_mbis_mwis_cap572.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap123",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-23",
+  "sha256": "f569180449c7cac1c9200a57b30a052c30cf09262566de9425f50ef0b5bad6be",
+  "bytes": 2578
+}

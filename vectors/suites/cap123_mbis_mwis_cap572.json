@@ -1,0 +1,343 @@
+{
+  "vectors": [
+    {
+      "id": "cap123_synth_01_turns_30_today",
+      "source_type": "clean_room_synthetic",
+      "summary": "A 20-storey block with an occupation permit of 23 December 1996 turns 30 on 23 December 2026: both notices are possible.",
+      "tool": "hk_building_safety_eval",
+      "input": {
+        "mode": "inspection",
+        "assessment_date": "2026-12-23",
+        "building_use": "domestic",
+        "storeys": 20,
+        "completed_date": "1996-12-23",
+        "has_occupation_permit": true
+      },
+      "expect": {
+        "exempt": false,
+        "verification_tier": "tier2_boundary_swept",
+        "building_inspection": {
+          "scheme": "MBIS",
+          "section": "30B(1)",
+          "minimum_age_years": 30,
+          "reaches_minimum_age_on": "2026-12-23",
+          "old_enough": true,
+          "previous_notice": "none",
+          "notice_possible": true,
+          "notice_possible_from": "2026-12-23"
+        },
+        "window_inspection": {
+          "scheme": "MWIS",
+          "section": "30C(1)",
+          "minimum_age_years": 10,
+          "reaches_minimum_age_on": "2006-12-23",
+          "old_enough": true,
+          "previous_notice": "none",
+          "notice_possible": true,
+          "notice_possible_from": "2012-06-30"
+        }
+      }
+    },
+    {
+      "id": "cap123_synth_02_one_day_short_of_30",
+      "source_type": "clean_room_synthetic",
+      "summary": "The day before, only a window notice is possible.",
+      "tool": "hk_building_safety_eval",
+      "input": {
+        "mode": "inspection",
+        "assessment_date": "2026-12-22",
+        "building_use": "domestic",
+        "storeys": 20,
+        "completed_date": "1996-12-23",
+        "has_occupation_permit": true
+      },
+      "expect": {
+        "building_inspection": {
+          "scheme": "MBIS",
+          "section": "30B(1)",
+          "minimum_age_years": 30,
+          "reaches_minimum_age_on": "2026-12-23",
+          "old_enough": false,
+          "previous_notice": "none",
+          "notice_possible": false,
+          "notice_possible_from": "2026-12-23"
+        },
+        "window_inspection": {
+          "scheme": "MWIS",
+          "section": "30C(1)",
+          "minimum_age_years": 10,
+          "reaches_minimum_age_on": "2006-12-23",
+          "old_enough": true,
+          "previous_notice": "none",
+          "notice_possible": true,
+          "notice_possible_from": "2012-06-30"
+        }
+      }
+    },
+    {
+      "id": "cap123_synth_03_three_storey_house",
+      "source_type": "clean_room_synthetic",
+      "summary": "A purely domestic building of 3 storeys is outside both schemes.",
+      "tool": "hk_building_safety_eval",
+      "input": {
+        "mode": "inspection",
+        "assessment_date": "2026-12-23",
+        "building_use": "domestic",
+        "storeys": 3,
+        "completed_date": "1970-01-01",
+        "has_occupation_permit": true
+      },
+      "expect": {
+        "exempt": true,
+        "exempt_reason": "Cap. 123 s. 30A: a domestic building not exceeding 3 storeys."
+      }
+    },
+    {
+      "id": "cap123_synth_04_three_storey_shophouse",
+      "source_type": "clean_room_synthetic",
+      "summary": "A 3-storey building with a shop is a composite building, and only a domestic building of that height is exempt.",
+      "tool": "hk_building_safety_eval",
+      "input": {
+        "mode": "inspection",
+        "assessment_date": "2026-12-23",
+        "building_use": "composite",
+        "storeys": 3,
+        "completed_date": "1970-01-01",
+        "has_occupation_permit": true
+      },
+      "expect": {
+        "exempt": false,
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "cap123_synth_05_village_house_certificate",
+      "source_type": "clean_room_synthetic",
+      "summary": "A certificate of exemption under Cap. 121 takes a 3-storey village house with a shop out of Part 2A.",
+      "tool": "hk_building_safety_eval",
+      "input": {
+        "mode": "inspection",
+        "assessment_date": "2026-12-23",
+        "building_use": "composite",
+        "storeys": 3,
+        "completed_date": "1996-12-23",
+        "has_occupation_permit": true,
+        "exemption": "nt_certificate_of_exemption"
+      },
+      "expect": {
+        "exempt": true
+      }
+    },
+    {
+      "id": "cap123_synth_06_cycles_from_notice_date",
+      "source_type": "clean_room_synthetic",
+      "summary": "Notices of 15 March 2020 that were complied with: 10 years for the building, 5 for the window, from the notice date.",
+      "tool": "hk_building_safety_eval",
+      "input": {
+        "mode": "inspection",
+        "assessment_date": "2026-12-23",
+        "building_use": "domestic",
+        "storeys": 20,
+        "completed_date": "1980-05-01",
+        "has_occupation_permit": true,
+        "last_building_notice_date": "2020-03-15",
+        "last_building_notice_complied": true,
+        "last_window_notice_date": "2020-03-15",
+        "last_window_notice_complied": true
+      },
+      "expect": {
+        "building_inspection": {
+          "scheme": "MBIS",
+          "section": "30B(12)",
+          "minimum_age_years": 30,
+          "reaches_minimum_age_on": "2010-05-01",
+          "old_enough": true,
+          "previous_notice": "complied",
+          "notice_possible": false,
+          "notice_possible_from": "2030-03-16"
+        },
+        "window_inspection": {
+          "scheme": "MWIS",
+          "section": "30C(10)",
+          "minimum_age_years": 10,
+          "reaches_minimum_age_on": "1990-05-01",
+          "old_enough": true,
+          "previous_notice": "complied",
+          "notice_possible": true,
+          "notice_possible_from": "2025-03-16"
+        }
+      }
+    },
+    {
+      "id": "cap123_synth_07_common_parts_time_limits",
+      "source_type": "clean_room_synthetic",
+      "summary": "MBIS notice for common parts dated 30 September 2026: 5, 9 and 24 months.",
+      "tool": "hk_building_safety_eval",
+      "input": {
+        "mode": "notice",
+        "notice_kind": "building_common_parts",
+        "notice_date": "2026-09-30"
+      },
+      "expect": {
+        "usual_time_limits": {
+          "appoint_inspector": {
+            "months": 5,
+            "last_date": "2027-02-28"
+          },
+          "finish_inspection": {
+            "months": 9,
+            "last_date": "2027-06-30"
+          },
+          "finish_repair": {
+            "months": 24,
+            "last_date": "2028-09-30"
+          }
+        },
+        "max_fine_cents": 5000000,
+        "max_daily_fine_cents": 500000,
+        "max_imprisonment_months": 12,
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "cap123_synth_08_window_penalty_notice",
+      "source_type": "clean_room_synthetic",
+      "summary": "Window notice, then a HK$1,500 penalty notice dated 1 December 2026: pay or dispute within 21 days.",
+      "tool": "hk_building_safety_eval",
+      "input": {
+        "mode": "notice",
+        "notice_kind": "window_individual_premises",
+        "notice_date": "2026-02-10",
+        "penalty_notice_date": "2026-12-01",
+        "offence_days": 10,
+        "offence_start_date": "2026-08-11"
+      },
+      "expect": {
+        "usual_time_limits": {
+          "finish_inspection_and_repair": {
+            "months": 6,
+            "last_date": "2026-08-10"
+          }
+        },
+        "fixed_penalty_cents": 150000,
+        "fixed_penalty_pay_or_dispute_by": "2026-12-22",
+        "max_total_fine_cents": 4500000
+      }
+    },
+    {
+      "id": "cap123_synth_09_plans_on_1_march_1987",
+      "source_type": "clean_room_synthetic",
+      "summary": "Plans first submitted on 1 March 1987 bring a building in, although it was built in 1989.",
+      "tool": "hk_building_safety_eval",
+      "input": {
+        "mode": "fire_safety",
+        "building_use": "composite",
+        "non_domestic_part_all_industrial": false,
+        "built_under_cap121": false,
+        "plans_first_submitted_date": "1987-03-01",
+        "constructed_date": "1989-06-01"
+      },
+      "expect": {
+        "status": "in_scope",
+        "directions_possible": true,
+        "requirements": [
+          {
+            "part": "non_domestic",
+            "who": "owner",
+            "schedule": "1"
+          },
+          {
+            "part": "non_domestic",
+            "who": "occupier",
+            "schedule": "3"
+          },
+          {
+            "part": "domestic",
+            "who": "owner",
+            "schedule": "2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap123_synth_10_plans_on_2_march_1987",
+      "source_type": "clean_room_synthetic",
+      "summary": "Plans first submitted a day later do not.",
+      "tool": "hk_building_safety_eval",
+      "input": {
+        "mode": "fire_safety",
+        "building_use": "composite",
+        "non_domestic_part_all_industrial": false,
+        "built_under_cap121": false,
+        "plans_first_submitted_date": "1987-03-02",
+        "constructed_date": "1989-06-01"
+      },
+      "expect": {
+        "status": "out_of_scope",
+        "directions_possible": false,
+        "requirements": []
+      }
+    },
+    {
+      "id": "cap123_synth_11_three_domestic_storeys",
+      "source_type": "clean_room_synthetic",
+      "summary": "A domestic building needs more than 3 domestic storeys to be covered by Cap. 572.",
+      "tool": "hk_building_safety_eval",
+      "input": {
+        "mode": "fire_safety",
+        "building_use": "domestic",
+        "domestic_storeys": 3,
+        "built_under_cap121": false,
+        "constructed_date": "1970-01-01"
+      },
+      "expect": {
+        "status": "out_of_scope"
+      }
+    },
+    {
+      "id": "cap123_synth_12_direction_ignored_in_2026",
+      "source_type": "clean_room_synthetic",
+      "summary": "30 days of failure to comply with a direction in 2026: HK$100,000 and HK$10,000 a day. The pamphlet of the Buildings Department still shows the old figures.",
+      "tool": "hk_building_safety_eval",
+      "input": {
+        "mode": "fire_safety",
+        "building_use": "composite",
+        "non_domestic_part_all_industrial": false,
+        "built_under_cap121": false,
+        "constructed_date": "1970-01-01",
+        "breach": "direction",
+        "failure_start_date": "2026-06-01",
+        "failure_days": 30
+      },
+      "expect": {
+        "last_day_of_failure": "2026-06-30",
+        "max_fine_cents": 10000000,
+        "max_daily_fine_cents": 1000000,
+        "max_total_fine_cents": 40000000,
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "cap123_synth_13_direction_ignored_before_the_amendment",
+      "source_type": "clean_room_synthetic",
+      "summary": "The same failure ending on 12 December 2024: HK$25,000 and HK$2,500 a day.",
+      "tool": "hk_building_safety_eval",
+      "input": {
+        "mode": "fire_safety",
+        "building_use": "composite",
+        "non_domestic_part_all_industrial": false,
+        "built_under_cap121": false,
+        "constructed_date": "1970-01-01",
+        "breach": "direction",
+        "failure_start_date": "2024-11-13",
+        "failure_days": 30
+      },
+      "expect": {
+        "last_day_of_failure": "2024-12-12",
+        "max_fine_cents": 2500000,
+        "max_total_fine_cents": 10000000,
+        "verification_tier": "tier2_boundary_swept"
+      }
+    }
+  ]
+}
