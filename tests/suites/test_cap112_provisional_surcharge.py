@@ -456,11 +456,11 @@ def test_a_breach_before_the_provision_is_explained() -> None:
     for breach, starts in STARTS.items():
         first = min(starts.values())
         match = {
-            "transfer_pricing_adjustment": f"cover a transaction before {first}. An earlier agreement does not settle this",
-            "mutual_agreement_information": f"cover a breach before {first}. Another breach",
+            "transfer_pricing_adjustment": f"for a transaction before {first}. An earlier agreement does not settle this",
+            "mutual_agreement_information": f"for a breach before {first}. Another breach",
             # Advance pricing applications were already possible by practice, under the DIPN 48 of March 2012.
-            "corresponding_relief_or_advance_pricing": f"cover a breach before {first}. Another breach",
-        }.get(breach, f"cover a breach before {first}. The duty itself did not exist")
+            "corresponding_relief_or_advance_pricing": f"for a breach before {first}. Another breach",
+        }.get(breach, f"for a breach before {first}. The duty itself did not exist")
         if first == "2010-03-12":
             match = f"on or after {first}, the earliest version"
         refuse(EXTRA, match, breach=breach, breach_date=shift(first, -1))

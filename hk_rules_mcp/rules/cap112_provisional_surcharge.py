@@ -479,7 +479,7 @@ def _breach_date(args: dict[str, Any], breach: str, rule: dict[str, Any]) -> dic
             "corresponding_relief_or_advance_pricing": other,
         }.get(breach, "The duty itself did not exist before then, so check the date.")
         what = "a transaction" if breach == "transfer_pricing_adjustment" else "a breach"
-        raise ValueError(f"Section {rule['section']} does not cover {what} before {first}. {reason}")
+        raise ValueError(f"There is no liability under s. {rule['section']} for {what} before {first}. {reason}")
     covered = [part for part, start in starts.items() if start <= day]
     later = [part for part in starts if part not in covered]
     return {
