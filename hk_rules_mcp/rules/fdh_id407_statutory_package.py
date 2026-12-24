@@ -77,7 +77,8 @@ _FIELDS: dict[str, dict[str, Any]] = {
         "redundancy": {
             "type": "boolean",
             "description": f"Required for {', '.join(ASK_REDUNDANCY)}, and only for them. The only or main reason the "
-                           "employment ended is that the household no longer needs, or needs fewer, helpers (s. 31B(2) and (3)).",
+                           "employment ended is that the household no longer needs, or needs fewer, helpers, or that it breaks up or "
+                           "leaves Hong Kong, even if it will employ a helper elsewhere (s. 31B(2) and (3)).",
         },
         "aged_65_or_certified_unfit": {
             "type": "boolean",

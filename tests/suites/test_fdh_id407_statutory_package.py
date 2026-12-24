@@ -388,6 +388,8 @@ def test_schema_and_transports(client) -> None:
         assert part in reasons
     asked = schema["properties"]["redundancy"]["description"]
     assert "helper_left_over_employer_conduct" in asked and "only or main reason" in asked
+    # s. 31B(2)(a) with (3): the household itself ends, or ends in the place where the helper works.
+    assert "breaks up or leaves Hong Kong, even if it will employ a helper elsewhere" in asked
     for case in (CONTRACT, END, FEE):
         rpc = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": TOOL, "arguments": case}}
         r = client.post("/mcp?packs=statutes", json=rpc).json()["result"]["structuredContent"]
