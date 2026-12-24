@@ -1,0 +1,317 @@
+{
+  "vectors": [
+    {
+      "id": "cap486_synth_01_40_calendar_days",
+      "source_type": "clean_room_synthetic",
+      "summary": "Received on Monday 1 June 2026. Day 40 is Saturday 11 July, which is not a holiday, so the time does not move on.",
+      "tool": "hk_pdpo_compliance_eval",
+      "input": {
+        "mode": "access_request",
+        "received_date": "2026-06-01"
+      },
+      "expect": {
+        "day_40": "2026-07-11",
+        "last_date": "2026-07-11",
+        "status": "awaiting_response",
+        "breach_max_fine_cents": 1000000,
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "cap486_synth_02_day_40_is_a_sunday",
+      "source_type": "clean_room_synthetic",
+      "summary": "Received on 12 May 2026. Day 40 is Sunday 21 June, so the last day is Monday 22 June (Cap. 1 s. 71).",
+      "tool": "hk_pdpo_compliance_eval",
+      "input": {
+        "mode": "access_request",
+        "received_date": "2026-05-12",
+        "response": "complied",
+        "response_date": "2026-06-22"
+      },
+      "expect": {
+        "day_40": "2026-06-21",
+        "last_date": "2026-06-22",
+        "on_time": true,
+        "days_late": 0
+      }
+    },
+    {
+      "id": "cap486_synth_03_day_40_in_a_row_of_holidays",
+      "source_type": "clean_room_synthetic",
+      "summary": "Received on 16 November 2026. Day 40 is Saturday 26 December, a public holiday, and the next day is a Sunday.",
+      "tool": "hk_pdpo_compliance_eval",
+      "input": {
+        "mode": "access_request",
+        "received_date": "2026-11-16",
+        "response": "complied",
+        "response_date": "2026-12-29"
+      },
+      "expect": {
+        "day_40": "2026-12-26",
+        "last_date": "2026-12-28",
+        "on_time": false,
+        "days_late": 1
+      }
+    },
+    {
+      "id": "cap486_synth_04_told_that_more_time_is_needed",
+      "source_type": "clean_room_synthetic",
+      "summary": "Written notice with reasons within the 40 days: the data user must still comply as soon as practicable.",
+      "tool": "hk_pdpo_compliance_eval",
+      "input": {
+        "mode": "access_request",
+        "received_date": "2026-06-01",
+        "response": "told_unable",
+        "response_date": "2026-07-10"
+      },
+      "expect": {
+        "on_time": true,
+        "status": "must_still_comply"
+      }
+    },
+    {
+      "id": "cap486_synth_05_refusal_that_is_a_choice",
+      "source_type": "clean_room_synthetic",
+      "summary": "Refusing because the request is not on the specified form is allowed, not required.",
+      "tool": "hk_pdpo_compliance_eval",
+      "input": {
+        "mode": "access_request",
+        "received_date": "2026-06-01",
+        "response": "refused",
+        "response_date": "2026-07-10",
+        "refusal_ground": "not_on_specified_form"
+      },
+      "expect": {
+        "on_time": true,
+        "refusal": {
+          "section": "20(3)(e)",
+          "data_user": "may_refuse"
+        }
+      }
+    },
+    {
+      "id": "cap486_synth_06_fee_above_direct_cost",
+      "source_type": "clean_room_synthetic",
+      "summary": "A fee of HK$500 for data that costs HK$120 to find and copy: HK$380 too much.",
+      "tool": "hk_pdpo_compliance_eval",
+      "input": {
+        "mode": "access_fee",
+        "fee_for": "access_copy",
+        "fee_cents": 50000,
+        "cost_cents": 12000
+      },
+      "expect": {
+        "fee_can_be_charged": true,
+        "max_fee_cents": 12000,
+        "within_limit": false,
+        "excess_cents": 38000
+      }
+    },
+    {
+      "id": "cap486_synth_07_no_fee_for_a_correction",
+      "source_type": "clean_room_synthetic",
+      "summary": "No fee can be charged for a data correction request.",
+      "tool": "hk_pdpo_compliance_eval",
+      "input": {
+        "mode": "access_fee",
+        "fee_for": "correction_request",
+        "fee_cents": 100
+      },
+      "expect": {
+        "fee_can_be_charged": false,
+        "max_fee_cents": 0,
+        "excess_cents": 100
+      }
+    },
+    {
+      "id": "cap486_synth_08_marketing_without_a_reply",
+      "source_type": "clean_room_synthetic",
+      "summary": "The person was informed but never replied. Silence is not consent.",
+      "tool": "hk_pdpo_compliance_eval",
+      "input": {
+        "mode": "direct_marketing",
+        "activity": "own_use",
+        "informed": true,
+        "consent": "none",
+        "told_of_right_to_stop": true,
+        "stop_request": "none"
+      },
+      "expect": {
+        "allowed": false,
+        "breaches": [
+          {
+            "section": "35E(4)",
+            "reason": "Consent: no consent.",
+            "max_fine_cents": 50000000,
+            "max_imprisonment_years": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap486_synth_09_oral_consent_not_yet_confirmed",
+      "source_type": "clean_room_synthetic",
+      "summary": "Oral consent on 5 June 2026, data used on 10 June, written confirmation sent on 12 June.",
+      "tool": "hk_pdpo_compliance_eval",
+      "input": {
+        "mode": "direct_marketing",
+        "activity": "own_use",
+        "informed": true,
+        "consent": "oral",
+        "within_consent": true,
+        "told_of_right_to_stop": true,
+        "stop_request": "none",
+        "consent_date": "2026-06-05",
+        "use_date": "2026-06-10",
+        "confirmation_sent_date": "2026-06-12"
+      },
+      "expect": {
+        "allowed": false,
+        "confirm_consent_by": "2026-06-20",
+        "breaches": [
+          {
+            "section": "35E(4)",
+            "reason": "Consent: the data was used before the oral consent was confirmed in writing.",
+            "max_fine_cents": 50000000,
+            "max_imprisonment_years": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap486_synth_10_data_sold_on_oral_consent",
+      "source_type": "clean_room_synthetic",
+      "summary": "Selling data for direct marketing needs written consent: up to HK$1,000,000 and 5 years.",
+      "tool": "hk_pdpo_compliance_eval",
+      "input": {
+        "mode": "direct_marketing",
+        "activity": "provide_to_others",
+        "for_gain": true,
+        "informed": true,
+        "consent": "oral",
+        "within_consent": true,
+        "stop_request": "none"
+      },
+      "expect": {
+        "allowed": false,
+        "breaches": [
+          {
+            "section": "35K(4)",
+            "reason": "Consent: the consent must be in writing.",
+            "max_fine_cents": 100000000,
+            "max_imprisonment_years": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap486_synth_11_doxxing_without_harm",
+      "source_type": "clean_room_synthetic",
+      "summary": "Disclosure meant to cause harm, but none was caused: s. 64(3A).",
+      "tool": "hk_pdpo_compliance_eval",
+      "input": {
+        "mode": "doxxing",
+        "disclosure_date": "2026-03-01",
+        "relevant_consent": false,
+        "state_of_mind": "intent",
+        "harm_caused": false
+      },
+      "expect": {
+        "offences": [
+          {
+            "section": "64(3A)",
+            "max_fine_cents": 10000000,
+            "max_imprisonment_years": 2,
+            "trial": "summary"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap486_synth_12_doxxing_with_harm",
+      "source_type": "clean_room_synthetic",
+      "summary": "The same disclosure caused harm: s. 64(3C).",
+      "tool": "hk_pdpo_compliance_eval",
+      "input": {
+        "mode": "doxxing",
+        "disclosure_date": "2026-03-01",
+        "relevant_consent": false,
+        "state_of_mind": "intent",
+        "harm_caused": true
+      },
+      "expect": {
+        "offences": [
+          {
+            "section": "64(3C)",
+            "max_fine_cents": 100000000,
+            "max_imprisonment_years": 5,
+            "trial": "on indictment"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap486_synth_13_cessation_notice_is_not_suspended",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cessation notice served on 1 June 2026, appeal on 15 June: in time, but the notice still has to be complied with.",
+      "tool": "hk_pdpo_compliance_eval",
+      "input": {
+        "mode": "notice",
+        "notice_kind": "cessation_notice",
+        "served_date": "2026-06-01",
+        "appeal_date": "2026-06-15",
+        "offence_days": 10
+      },
+      "expect": {
+        "appeal_by": "2026-06-15",
+        "appeal_in_time": true,
+        "appeal_suspends_notice": false,
+        "must_comply_by_date_in_notice": true,
+        "penalties": {
+          "first_conviction": {
+            "max_fine_cents": 5000000,
+            "max_imprisonment_years": 2,
+            "daily_fine_cents": 100000,
+            "max_total_fine_cents": 6000000
+          },
+          "later_conviction": {
+            "max_fine_cents": 10000000,
+            "max_imprisonment_years": 2,
+            "daily_fine_cents": 200000,
+            "max_total_fine_cents": 12000000
+          }
+        }
+      }
+    },
+    {
+      "id": "cap486_synth_14_enforcement_notice_is_suspended",
+      "source_type": "clean_room_synthetic",
+      "summary": "An appeal in time suspends an enforcement notice that is not marked urgent.",
+      "tool": "hk_pdpo_compliance_eval",
+      "input": {
+        "mode": "notice",
+        "notice_kind": "enforcement_notice",
+        "served_date": "2026-06-01",
+        "urgent": false,
+        "appeal_date": "2026-06-15"
+      },
+      "expect": {
+        "appeal_in_time": true,
+        "appeal_suspends_notice": true,
+        "must_comply_by_date_in_notice": false,
+        "penalties": {
+          "first_conviction": {
+            "max_fine_cents": 5000000,
+            "max_imprisonment_years": 2,
+            "daily_fine_cents": 100000
+          },
+          "later_conviction": {
+            "max_fine_cents": 10000000,
+            "max_imprisonment_years": 2,
+            "daily_fine_cents": 200000
+          }
+        }
+      }
+    }
+  ]
+}
