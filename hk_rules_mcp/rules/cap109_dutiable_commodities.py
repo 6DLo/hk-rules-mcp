@@ -463,7 +463,7 @@ def _passenger(args: dict[str, Any], facts: dict[str, Any], day: str, notes: lis
                          "(s. 47A and Sch. 3). If the goods were seized, they are then released and the duty counts as "
                          "paid, so do not add the duty to the penalty. Customs may refuse, for example after earlier penalties.")
         if total_high > limit:
-            notes.append("No penalty is shown where the duty is over HK$10,000, because Customs then has to prosecute.")
+            notes.append("No penalty is shown where the duty is over HK$10,000, because Customs does not accept one then.")
         notes.append("The HK$10,000 limit is on the goods' duty value (Sch. 3), which the Ordinance does not define. Customs' "
                      "guidelines, quoted in the Director of Audit's Report No. 65 (2015), use the duty payable.")
     assumed = [text for key, text in (

@@ -660,6 +660,9 @@ def test_owner_occupiers() -> None:
     short = stay("2025-12-10", "2026-03-09")
     assert short["can_stay"] is False and "3 months" in short["reasons"][0] and len(short["reasons"]) == 1
     assert len(stay("2026-02-01", "2026-03-11")["reasons"]) == 2
+    assert stay("2026-03-01", "2026-03-01")["can_stay"] is False
+    refuse({"mode": "after_order", "order_date": "2026-03-10", "lots_in_order": 1, "occupied_since": "2026-03-02",
+            "occupation_notice_date": "2026-03-01"}, "occupied_since is after")
     # The 3 months end on the day before the notice. Before 30 April they start on 30 January, and before 28 February on 28 November.
     for since, filed, ordered, enough in (
         ("2026-01-30", "2026-04-30", "2026-05-01", True), ("2026-01-31", "2026-04-30", "2026-05-01", False),

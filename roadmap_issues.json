@@ -102,7 +102,8 @@
       "lean_issue": 294
     },
     "cap545_compulsory_sale": {
-      "issue": 182
+      "issue": 182,
+      "lean_issue": 300
     },
     "cap571_part_xv_doi": {
       "issue": 149,
@@ -169,7 +170,8 @@
       "issue": 188
     },
     "cap73_intestacy_probate_gates": {
-      "issue": 173
+      "issue": 173,
+      "lean_issue": 298
     },
     "cap7_tenancy": {
       "lean_issue": 80
@@ -185,10 +187,12 @@
       "lean_issue": 88
     },
     "employment_tribunal_router": {
-      "issue": 175
+      "issue": 175,
+      "lean_issue": 299
     },
     "fdh_id407_statutory_package": {
-      "issue": 172
+      "issue": 172,
+      "lean_issue": 295
     },
     "ha_housing": {
       "lean_issue": 81
