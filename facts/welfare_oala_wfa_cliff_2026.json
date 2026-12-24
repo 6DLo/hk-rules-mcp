@@ -1,0 +1,104 @@
+{
+  "dataset_id": "welfare_oala_wfa_cliff_2026",
+  "source_provider": "Social Welfare Department and WFSFAA, HKSAR Government",
+  "upstream_url": "https://www.swd.gov.hk/oala/index_e.html",
+  "secondary_urls": [
+    "https://www.wfsfaa.gov.hk/wfao/pdf/WFA_Leaflet_English.pdf",
+    "https://www.info.gov.hk/gia/general/202603/13/P2026031300253.htm"
+  ],
+  "retrieved_date": "2026-12-25",
+  "coverage_kind": "annual_review",
+  "covered_from": "2025-04-01",
+  "covered_until": "2027-03-31",
+  "oala_min_age": 65,
+  "oala_cutoff_2026": "2026-02-01",
+  "oala_schedules": {
+    "2025_26": {
+      "effective_from": "2025-02-01",
+      "effective_to": "2026-01-31",
+      "monthly_allowance_cents": 425000,
+      "single_income_limit_cents": 1077000,
+      "single_asset_limit_cents": 40600000,
+      "couple_income_limit_cents": 1644000,
+      "couple_asset_limit_cents": 61600000
+    },
+    "2026_27": {
+      "effective_from": "2026-02-01",
+      "monthly_allowance_cents": 434500,
+      "single_income_limit_cents": 1090000,
+      "single_asset_limit_cents": 41500000,
+      "couple_income_limit_cents": 1668000,
+      "couple_asset_limit_cents": 63000000
+    }
+  },
+  "wfa_cutoff_2026": "2026-04-01",
+  "wfa_claim_period_months": 6,
+  "wfa_working_hours_tenths": {
+    "standard": {
+      "basic": 1440,
+      "medium": 1680,
+      "higher": 1920
+    },
+    "single_parent": {
+      "basic": 360,
+      "medium": 540,
+      "higher": 720
+    }
+  },
+  "wfa_monthly_rates_cents": {
+    "basic": {
+      "full": 115000,
+      "three_quarter": 86300,
+      "half": 57500
+    },
+    "medium": {
+      "full": 138000,
+      "three_quarter": 103500,
+      "half": 69000
+    },
+    "higher": {
+      "full": 161000,
+      "three_quarter": 120800,
+      "half": 80500
+    },
+    "child": {
+      "full": 161000,
+      "three_quarter": 120800,
+      "half": 80500
+    }
+  },
+  "wfa_schedules": {
+    "2025_26": {
+      "effective_from": "2025-04-01",
+      "effective_to": "2026-03-31",
+      "limits": [
+        {"household_size": 1, "label": "1", "full_income_limit_cents": 1200000, "three_quarter_income_limit_cents": 1440000, "half_income_limit_cents": 1680000, "asset_limit_cents": 29100000},
+        {"household_size": 2, "label": "2", "full_income_limit_cents": 1620000, "three_quarter_income_limit_cents": 1940000, "half_income_limit_cents": 2260000, "asset_limit_cents": 39400000},
+        {"household_size": 3, "label": "3", "full_income_limit_cents": 2050000, "three_quarter_income_limit_cents": 2460000, "half_income_limit_cents": 2870000, "asset_limit_cents": 51400000},
+        {"household_size": 4, "label": "4", "full_income_limit_cents": 2580000, "three_quarter_income_limit_cents": 3100000, "half_income_limit_cents": 3610000, "asset_limit_cents": 60000000},
+        {"household_size": 5, "label": "5", "full_income_limit_cents": 2580000, "three_quarter_income_limit_cents": 3100000, "half_income_limit_cents": 3610000, "asset_limit_cents": 66600000},
+        {"household_size": 6, "label": "6", "full_income_limit_cents": 2760000, "three_quarter_income_limit_cents": 3310000, "half_income_limit_cents": 3860000, "asset_limit_cents": 72100000},
+        {"household_size": 7, "label": "7", "full_income_limit_cents": 2760000, "three_quarter_income_limit_cents": 3310000, "half_income_limit_cents": 3860000, "asset_limit_cents": 77000000},
+        {"household_size": 8, "label": "8", "full_income_limit_cents": 2760000, "three_quarter_income_limit_cents": 3310000, "half_income_limit_cents": 3860000, "asset_limit_cents": 80500000},
+        {"household_size": 9, "label": "9", "full_income_limit_cents": 2760000, "three_quarter_income_limit_cents": 3310000, "half_income_limit_cents": 3860000, "asset_limit_cents": 89200000},
+        {"household_size": 10, "label": "10+", "full_income_limit_cents": 2760000, "three_quarter_income_limit_cents": 3310000, "half_income_limit_cents": 3860000, "asset_limit_cents": 96100000}
+      ]
+    },
+    "2026_27": {
+      "effective_from": "2026-04-01",
+      "effective_to": "2027-03-31",
+      "limits": [
+        {"household_size": 1, "label": "1", "full_income_limit_cents": 1250000, "three_quarter_income_limit_cents": 1500000, "half_income_limit_cents": 1750000, "asset_limit_cents": 29500000},
+        {"household_size": 2, "label": "2", "full_income_limit_cents": 1680000, "three_quarter_income_limit_cents": 2010000, "half_income_limit_cents": 2350000, "asset_limit_cents": 40000000},
+        {"household_size": 3, "label": "3", "full_income_limit_cents": 2100000, "three_quarter_income_limit_cents": 2520000, "half_income_limit_cents": 2940000, "asset_limit_cents": 52100000},
+        {"household_size": 4, "label": "4", "full_income_limit_cents": 2650000, "three_quarter_income_limit_cents": 3170000, "half_income_limit_cents": 3700000, "asset_limit_cents": 60800000},
+        {"household_size": 5, "label": "5", "full_income_limit_cents": 2650000, "three_quarter_income_limit_cents": 3170000, "half_income_limit_cents": 3700000, "asset_limit_cents": 67500000},
+        {"household_size": 6, "label": "6", "full_income_limit_cents": 2760000, "three_quarter_income_limit_cents": 3310000, "half_income_limit_cents": 3860000, "asset_limit_cents": 73100000},
+        {"household_size": 7, "label": "7", "full_income_limit_cents": 2760000, "three_quarter_income_limit_cents": 3310000, "half_income_limit_cents": 3860000, "asset_limit_cents": 78100000},
+        {"household_size": 8, "label": "8", "full_income_limit_cents": 2760000, "three_quarter_income_limit_cents": 3310000, "half_income_limit_cents": 3860000, "asset_limit_cents": 81600000},
+        {"household_size": 9, "label": "9", "full_income_limit_cents": 2760000, "three_quarter_income_limit_cents": 3310000, "half_income_limit_cents": 3860000, "asset_limit_cents": 90400000},
+        {"household_size": 10, "label": "10+", "full_income_limit_cents": 2760000, "three_quarter_income_limit_cents": 3310000, "half_income_limit_cents": 3860000, "asset_limit_cents": 97400000}
+      ]
+    }
+  }
+}

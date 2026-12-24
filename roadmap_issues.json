@@ -27,7 +27,8 @@
       "lean_issue": 90
     },
     "cap112_provisional_surcharge": {
-      "issue": 276
+      "issue": 276,
+      "lean_issue": 324
     },
     "cap112_rd_patent_box": {
       "issue": 150,
@@ -125,7 +126,8 @@
       "lean_issue": 87
     },
     "cap57_notice_layoff_gates": {
-      "issue": 278
+      "issue": 278,
+      "lean_issue": 318
     },
     "cap57_severance": {
       "lean_issue": 83
@@ -142,7 +144,8 @@
       "lean_issue": 180
     },
     "cap621_first_hand_sales": {
-      "issue": 281
+      "issue": 281,
+      "lean_issue": 320
     },
     "cap622_agm": {
       "lean_issue": 76

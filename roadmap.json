@@ -1297,31 +1297,49 @@
       "pillar": "public_gates",
       "cap": "SWD OALA / WFSFAA WFA",
       "effective": "2026-02-01",
-      "status": "unclaimed",
-      "tier": "Tier 2 · Boundary Swept",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "SWD Old Age Living Allowance (1 Feb 2026 HK$4,345) & WFSFAA Working Family Allowance (2026/27) Benefit-Cliff Compositor",
       "title_zh": "社署長者生活津貼（2026 年 2 月 HK$4,345）及在職家庭津貼（2026/27）跨計劃福利懸崖合成審查",
       "summary_en": "Evaluates 1 Feb 2026 OALA individual/couple limits (HK$10,900/HK$415k single; HK$16,680/HK$630k couple; HKMC Annuity & <65 MPF disregards), 2026/27 WFA 144h/168h/192h & single-parent 36h/54h/72h tiers, and >100% marginal benefit-loss cliffs.",
       "summary_zh": "按 2026-02-01 限額評估長生津個人／夫婦審查（豁除香港年金本金及未滿 65 歲配偶強積金）、2026/27 職津工時級距（144／168／192 小時及單親 36／54／72 小時）及逾 100% 邊際福利流失懸崖。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
-        "lean4": "open"
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
       },
-      "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs count co-residing adult children's income toward OALA, linearly extrapolate 2026/27 WFA income caps instead of the 4p==5p and 6p+ plateaus, or miss >100% marginal benefit cliffs across household and child tiers.",
       "trap_zh": "大模型常誤將同住成年子女入息計入長生津、線性外推職津 4 人與 5 人及 6 人以上入息上限平台，或忽略加薪 HK$1 同時跌級導致逾 100% 邊際福利流失。",
       "source_hint": "https://www.swd.gov.hk/oala/index_e.html",
+      "mcp_tool": "hk_oala_wfa_eval",
       "candidate_slugs": [
-        "hk_oala_wfa_eval",
-        "hk_benefit_cliff_eval",
         "hk_working_family_allowance_eval"
       ]
+    },
+    {
+      "id": "welfare_benefit_cliff_compositor",
+      "pillar": "public_gates",
+      "cap": "SWD OALA / WFSFAA WFA / PRH / Cap. 91",
+      "effective": "2026-04-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4 Proved",
+      "title_en": "Multi-Scheme Welfare Benefit-Cliff Compositor (WFA, OALA, PRH & Cap. 91 OLAS)",
+      "title_zh": "跨計劃福利懸崖合成審查（職津、長生津、公屋及第 91 章法援）",
+      "summary_en": "Compares base vs new monthly income across WFA, optional OALA, 2026/27 PRH ordinary-family gates, and Cap. 91 OLAS legal aid gates, flagging >100% effective marginal benefit-loss cliffs in exact integer basis points.",
+      "summary_zh": "比較加薪前後在職津、可選長生津、2026/27 公屋普通家庭入息資產上限及第 91 章法援限額的變化，以整數基點標記逾 100% 邊際福利流失懸崖。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs miss >100% effective marginal benefit-loss cliffs when +HK$1 of income simultaneously drops Household + all Child Allowances or crosses PRH / Cap. 91 OLAS limits.",
+      "trap_zh": "大模型常忽略加薪 HK$1 同時導致職津家庭及全部兒童津貼跌級，或跨越公屋／第 91 章法援審查門檻。",
+      "source_hint": "https://www.wfsfaa.gov.hk/wfao/pdf/WFA_Leaflet_English.pdf",
+      "mcp_tool": "hk_benefit_cliff_eval"
     },
     {
       "id": "cap57_eoy_deductions_wages",
@@ -2044,31 +2062,29 @@
       "pillar": "tax",
       "cap": "Cap. 112 ss. 63E, 63J, 63O, 71 & 82A",
       "effective": "2026/27",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "title_en": "Cap. 112 Provisional Tax Holdover (90% Test, 28d/14d Cutoffs), s. 71(5)/(5A) 5%/10% Surcharges & s. 82A 3x Ceiling",
       "title_zh": "第 112 章暫繳稅緩繳（90% 測試、28／14 日期限）、第 71(5)/(5A) 條 5%／10% 附加費及第 82A 條三倍罰款上限",
-      "summary_en": "Computes provisional salaries/profits/property tax holdover eligibility (net chargeable income under s. 63E(2)(b), assessable profits under s. 63J(2)(a), or assessable value under s. 63O(2)(a) below 90% of prior year), the later-of 28-day-before-due / 14-day-after-notice filing cliff, 5% immediate and 10% 6-month overdue surcharges, and the s. 82A 3x additional tax statutory ceiling.",
-      "summary_zh": "計算暫繳薪俸稅／利得稅／物業稅緩繳資格（第 63E(2)(b) 條應課稅入息實額、第 63J(2)(a) 條應評稅利潤或第 63O(2)(a) 條應評稅值低於上年度 90%）、到期前 28 日或發單後 14 日較後者限期、5% 即時及逾期 6 個月 10% 附加費及第 82A 條三倍補加稅上限。",
+      "summary_en": "Computes provisional salaries/profits/property tax holdover eligibility (net chargeable income under s. 63E(2)(b), assessable profits under s. 63J(2)(a), or assessable value under s. 63O(2)(a) below 90% of prior year), the later-of 28-day-before-due / 14-day-after-notice filing cliff, the maximum 5% surcharge and further 10% after 6 months on everything unpaid (a missed first instalment brings the second forward), and the s. 82A additional tax ceiling (3x the tax undercharged, 1x for transfer pricing adjustments and s. 82A(1A) and (1H)).",
+      "summary_zh": "計算暫繳薪俸稅／利得稅／物業稅緩繳資格（第 63E(2)(b) 條應課稅入息實額、第 63J(2)(a) 條應評稅利潤或第 63O(2)(a) 條應評稅值低於上年度 90%）、到期前 28 日或發單後 14 日較後者限期、最高 5% 附加費及逾期 6 個月後按全部欠款再加最高 10%（首期欠繳則第二期即時到期），以及第 82A 條補加稅上限（少徵稅款三倍；轉讓定價調整及第 82A(1A)、(1H) 條為一倍）。",
       "trap_en": "LLMs apply the 10% surcharge only to the unpaid tax instead of the combined tax plus prior 5% surcharge (s. 71(5A)), or miss the later-of 28-day / 14-day holdover filing deadline.",
       "trap_zh": "大模型常只對欠稅本金而非連同首筆 5% 附加費的總欠款計算第 71(5A) 條 10% 附加費，或漏算到期前 28 日與發單後 14 日取較後者的緩繳期限。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap112",
       "candidate_slugs": [
-        "hk_provisional_tax_holdover_eval",
         "hk_ird_surcharge_eval",
         "hk_cap112_s82a_penalty_eval"
-      ]
+      ],
+      "mcp_tool": "hk_provisional_tax_holdover_eval"
     },
     {
       "id": "cap348_cap140_hat_apdt",

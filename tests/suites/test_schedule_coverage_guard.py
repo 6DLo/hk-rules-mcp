@@ -51,9 +51,22 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "cap91_legal_aid_means.json": ("2027-12-03", "annual_review"),
     "immd_eligible_universities.json": ("2026-12-31", "annual_review"),
     "sfc_takeovers_r26.json": ("2027-03-31", "annual_review"),
+    "welfare_oala_wfa_cliff_2026.json": ("2027-03-31", "annual_review"),
 }
 
 TIER1 = "tier1_official_vectors"
+
+
+def _oala_wfa(date_iso: str) -> dict[str, Any]:
+    return {
+        "scheme": "wfa",
+        "assessment_date": date_iso,
+        "household_size": 4,
+        "eligible_children": 2,
+        "working_hours_tenths": 1920,
+        "monthly_income_cents": 2100000,
+        "household_assets_cents": 30000000,
+    }
 
 
 def _br(date_iso: str) -> dict[str, Any]:
@@ -363,6 +376,13 @@ BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
         "2027-04-01",
         ("eligible", "matching_ratio_bps", "initial_payment_pct", "approved_grant_cents"),
     ),
+    (
+        "hk_oala_wfa_eval",
+        _oala_wfa,
+        "2027-03-31",
+        "2027-04-01",
+        ("eligible", "total_monthly_allowance_cents", "six_month_claim_total_cents"),
+    ),
 ]
 
 
@@ -406,6 +426,7 @@ HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
         "fdh_id407_statutory_package.json",
         "hkpc_bud_grant_sunset_gates.json",
         "sfc_takeovers_r26.json",
+        "welfare_oala_wfa_cliff_2026.json",
     }
 )
 
@@ -955,3 +976,34 @@ def test_cap57_sickness_coverage_guard_ignores_unused_confinement_date() -> None
     assert past_horizon["schedule_covered_until"] == "2027-03-31"
     assert past_horizon["verification_tier"] == TIER1
     assert past_horizon["schedule_coverage_warning"].startswith("2027-04-01 is after 2027-03-31")
+
+
+def test_welfare_oala_wfa_coverage_guard_clears_lean_theorems() -> None:
+    before = execute_tool(
+        "hk_oala_wfa_eval",
+        {
+            "scheme": "oala",
+            "assessment_date": "2025-03-31",
+            "applicant_age": 65,
+            "marital_status": "single",
+            "base_monthly_income_cents": 100000,
+            "gross_assets_cents": 10000000,
+        },
+    )
+    assert before["schedule_coverage_complete"] is False
+    assert before["schedule_covered_from"] == "2025-04-01"
+    assert before["schedule_covered_until"] == "2027-03-31"
+    assert before["verification_tier"] == TIER1
+    assert before["lean_theorems"] == []
+
+    within = execute_tool("hk_oala_wfa_eval", _oala_wfa("2026-05-01"))
+    assert within["schedule_coverage_complete"] is True
+    assert within["verification_tier"] == "tier3_lean4_proved"
+    assert len(within["lean_theorems"]) > 0
+
+    after = execute_tool("hk_oala_wfa_eval", _oala_wfa("2027-04-01"))
+    assert after["schedule_coverage_complete"] is False
+    assert after["schedule_covered_until"] == "2027-03-31"
+    assert after["verification_tier"] == TIER1
+    assert after["lean_theorems"] == []
+
