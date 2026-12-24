@@ -211,7 +211,8 @@ def end(base: dict, reason: str, redundancy: bool | None = None, **changes) -> d
     ("ended_by_employer", False, "long_service_payment"), ("ended_by_employer", True, "severance_payment"),
     ("renewal_offer_unreasonably_refused", None, "none"), ("dismissed_for_serious_misconduct", None, "none"),
     ("ended_by_helper", None, "none"), ("ended_by_helper_aged_65", None, "long_service_payment"),
-    ("helper_left_over_employer_conduct", None, "long_service_payment"),
+    ("helper_left_over_employer_conduct", False, "long_service_payment"),
+    ("helper_left_over_employer_conduct", True, "severance_payment"),
     ("helper_certified_permanently_unfit", None, "long_service_payment"), ("helper_died", None, "long_service_payment"),
 ])
 def test_five_years_of_service(reason, redundancy, payment) -> None:
@@ -238,6 +239,17 @@ def test_severance_needs_24_months() -> None:
     assert (r["cap57_payment"], r["cap57_payment_cents"]) == ("severance_payment", 2 * 348_000)
     assert run(base, last_day="2027-05-30")["cap57_payment"] == "none"
     assert run(base, last_day="2027-05-31", redundancy=False)["cap57_payment"] == "none"
+
+
+def test_leaving_over_the_employers_conduct_counts_as_dismissal() -> None:
+    # s. 31D(1)(c) with s. 31B(1)(a) and (2): severance pay from 24 months if redundancy is the main reason.
+    base = dict(END, reason="helper_left_over_employer_conduct", redundancy=True, last_month_wages_cents=600_000)
+    three = run(base, employed_since="2023-07-01")
+    assert (three["cap57_payment"], three["cap57_payment_cents"], three["employer_pays_cents"]) == (
+        "severance_payment", 1_200_000, 1_210_000)
+    assert run(base, employed_since="2023-07-01", redundancy=False)["cap57_payment"] == "none"
+    assert run(base, employed_since="2024-07-01")["cap57_payment_cents"] == 800_000
+    assert run(base, employed_since="2024-07-02")["cap57_payment"] == "none"
 
 
 def test_refusing_a_renewal_at_65_or_when_unfit() -> None:
@@ -298,7 +310,8 @@ def test_payment_against_a_separate_calculation() -> None:
 def test_which_fields_go_with_which_reason() -> None:
     for reason in NO_NOTICE:
         base = dict(FIVE, reason=reason)
-        drop = ("" if reason == "expired_not_renewed" else "redundancy ") + ("travel_days" if reason == "helper_died" else "")
+        asks = reason in ("expired_not_renewed", "helper_left_over_employer_conduct")
+        drop = ("" if asks else "redundancy ") + ("travel_days" if reason == "helper_died" else "")
         if reason == REFUSED:
             refuse(base, "Supply aged_65_or_certified_unfit exactly", drop=drop)
             base["aged_65_or_certified_unfit"] = False
@@ -307,7 +320,9 @@ def test_which_fields_go_with_which_reason() -> None:
         r = run(base, drop=drop)
         assert (r["notice_required_from"], r["pay_instead_of_notice_cents"]) == (None, 0)
         refuse(base, "does not apply", drop=drop, notice_given_date="2026-05-01")
-        if reason != "expired_not_renewed":
+        if asks:
+            refuse(base, "Supply redundancy exactly", drop="redundancy")
+        else:
             refuse(base, "Supply redundancy exactly", drop="travel_days" if reason == "helper_died" else "")
     refuse(END, "Supply redundancy exactly", drop="redundancy")
     refuse(END, "Supply travel_days exactly", drop="travel_days")
@@ -366,6 +381,13 @@ def test_schema_and_transports(client) -> None:
     # The caller adds up the wages, so the description has to say what they include (Cap. 57 s. 2).
     assert "Add a food allowance paid in cash" in schema["properties"]["last_month_wages_cents"]["description"]
     assert "without any food allowance" in schema["properties"]["contract_wages_cents"]["description"]
+    # The caller also picks the reason, so its conditions have to be there: ss. 10A, 31C(2) and (3), and 31S(3) and (4).
+    reasons = schema["properties"]["reason"]["description"]
+    for part in ("in writing, for suitable work, and no less favourable than before", "at least 7 days before the end",
+                 "If these conditions are not met, use expired_not_renewed", "wages were over a month late, use ended_by_employer"):
+        assert part in reasons
+    asked = schema["properties"]["redundancy"]["description"]
+    assert "helper_left_over_employer_conduct" in asked and "only or main reason" in asked
     for case in (CONTRACT, END, FEE):
         rpc = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": TOOL, "arguments": case}}
         r = client.post("/mcp?packs=statutes", json=rpc).json()["result"]["structuredContent"]

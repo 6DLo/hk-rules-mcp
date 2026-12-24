@@ -1,0 +1,387 @@
+{
+  "vectors": [
+    {
+      "id": "cap57_eoy_synth_01_full_lunar_year",
+      "source_type": "clean_room_synthetic",
+      "summary": "No period or amount in the contract: lunar year 2026 and one month's average wages of HK$20,000.",
+      "tool": "hk_cap57_eoy_deductions_eval",
+      "input": {
+        "mode": "end_of_year_payment",
+        "lunar_year": 2026,
+        "employment_start_date": "2024-01-01",
+        "has_continuous_contract": true,
+        "annual_payment_agreed": true,
+        "discretion_term": "none",
+        "reference_wages_cents": 24000000,
+        "reference_period_start": "2026-02-01",
+        "reference_period_end": "2027-01-31"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "full",
+        "payment_period_start": "2026-02-17",
+        "payment_period_end": "2027-02-05",
+        "end_of_year_payment_cents": 2000000,
+        "due_date": "2027-02-05",
+        "pay_by_date": "2027-02-12"
+      }
+    },
+    {
+      "id": "cap57_eoy_synth_02_probation_gate_met",
+      "source_type": "clean_room_synthetic",
+      "summary": "Hired 1 March, 3 months of probation, dismissed on 31 August: exactly 3 months remain, and all 184 days count.",
+      "tool": "hk_cap57_eoy_deductions_eval",
+      "input": {
+        "mode": "end_of_year_payment",
+        "payment_period_start": "2026-01-01",
+        "payment_period_end": "2026-12-31",
+        "has_continuous_contract": true,
+        "annual_payment_agreed": true,
+        "discretion_term": "none",
+        "employment_start_date": "2026-03-01",
+        "probation_end_date": "2026-05-31",
+        "employment_end_date": "2026-08-31",
+        "termination": "employer",
+        "full_month_wages_cents": 3650000
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "pro_rata",
+        "three_month_gate_met": true,
+        "service_days": 184,
+        "end_of_year_payment_cents": 1840000,
+        "due_date": "2026-08-31"
+      }
+    },
+    {
+      "id": "cap57_eoy_synth_03_probation_gate_missed",
+      "source_type": "clean_room_synthetic",
+      "summary": "The same employee dismissed one day earlier gets nothing.",
+      "tool": "hk_cap57_eoy_deductions_eval",
+      "input": {
+        "mode": "end_of_year_payment",
+        "payment_period_start": "2026-01-01",
+        "payment_period_end": "2026-12-31",
+        "has_continuous_contract": true,
+        "annual_payment_agreed": true,
+        "discretion_term": "none",
+        "employment_start_date": "2026-03-01",
+        "probation_end_date": "2026-05-31",
+        "employment_end_date": "2026-08-30",
+        "termination": "employer",
+        "full_month_wages_cents": 3650000
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "not_payable",
+        "three_month_gate_met": false,
+        "section": "11F(1) and (1A)"
+      }
+    },
+    {
+      "id": "cap57_eoy_synth_04_long_probation_capped",
+      "source_type": "clean_room_synthetic",
+      "summary": "Six months of probation count as three, and the employee stays on after the period.",
+      "tool": "hk_cap57_eoy_deductions_eval",
+      "input": {
+        "mode": "end_of_year_payment",
+        "payment_period_start": "2026-01-01",
+        "payment_period_end": "2026-12-31",
+        "has_continuous_contract": true,
+        "annual_payment_agreed": true,
+        "discretion_term": "none",
+        "employment_start_date": "2026-07-01",
+        "probation_end_date": "2026-12-31",
+        "full_month_wages_cents": 3650000
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "pro_rata",
+        "qualifying_service_from": "2026-10-01",
+        "qualifying_service_met_on": "2026-12-31",
+        "end_of_year_payment_cents": 1840000
+      }
+    },
+    {
+      "id": "cap57_eoy_synth_05_resignation",
+      "source_type": "clean_room_synthetic",
+      "summary": "Resignation during the period loses the proportion.",
+      "tool": "hk_cap57_eoy_deductions_eval",
+      "input": {
+        "mode": "end_of_year_payment",
+        "payment_period_start": "2026-01-01",
+        "payment_period_end": "2026-12-31",
+        "has_continuous_contract": true,
+        "annual_payment_agreed": true,
+        "discretion_term": "none",
+        "employment_start_date": "2026-03-01",
+        "employment_end_date": "2026-10-31",
+        "termination": "employee",
+        "full_month_wages_cents": 3650000
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "not_payable",
+        "section": "11F(1B)"
+      }
+    },
+    {
+      "id": "cap57_eoy_synth_06_resignation_after_period",
+      "source_type": "clean_room_synthetic",
+      "summary": "Resignation after the period does not, and brings the due date forward.",
+      "tool": "hk_cap57_eoy_deductions_eval",
+      "input": {
+        "mode": "end_of_year_payment",
+        "payment_period_start": "2026-01-01",
+        "payment_period_end": "2026-12-31",
+        "has_continuous_contract": true,
+        "annual_payment_agreed": true,
+        "discretion_term": "none",
+        "employment_start_date": "2026-03-01",
+        "employment_end_date": "2027-01-15",
+        "termination": "employee",
+        "contract_due_date": "2027-01-31",
+        "full_month_wages_cents": 3650000
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "pro_rata",
+        "end_of_year_payment_cents": 3060000,
+        "due_date": "2027-01-15",
+        "due_section": "11F(4)"
+      }
+    },
+    {
+      "id": "cap57_eoy_synth_07_written_discretion",
+      "source_type": "clean_room_synthetic",
+      "summary": "A written discretionary bonus is outside Part IIA.",
+      "tool": "hk_cap57_eoy_deductions_eval",
+      "input": {
+        "mode": "end_of_year_payment",
+        "payment_period_start": "2026-01-01",
+        "payment_period_end": "2026-12-31",
+        "has_continuous_contract": true,
+        "annual_payment_agreed": true,
+        "discretion_term": "written",
+        "employment_start_date": "2020-01-01"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "not_covered",
+        "section": "11A(1) and 11AA(1)"
+      }
+    },
+    {
+      "id": "cap57_eoy_synth_08_damage_three_limits",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$5,000 and HK$200 of damage, a HK$4,000 advance and a HK$3,500 loan on wages of HK$10,000.",
+      "tool": "hk_cap57_eoy_deductions_eval",
+      "input": {
+        "mode": "wage_deductions",
+        "wages_payable_cents": 1000000,
+        "damage_cases": [
+          {
+            "loss_cents": 500000
+          },
+          {
+            "loss_cents": 20000
+          }
+        ],
+        "advance_recovery_cents": 400000,
+        "loan_cents": 350000
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "damage_per_case_limits_cents": [
+          30000,
+          20000
+        ],
+        "damage_permitted_cents": 50000,
+        "advance_recovery_permitted_cents": 250000,
+        "permitted_deductions_cents": 500000,
+        "excess_deductions_cents": 770000,
+        "within_limits": false
+      }
+    },
+    {
+      "id": "cap57_eoy_synth_09_maintenance_last",
+      "source_type": "clean_room_synthetic",
+      "summary": "A HK$6,000 maintenance order is outside the half limit but comes after the other deductions.",
+      "tool": "hk_cap57_eoy_deductions_eval",
+      "input": {
+        "mode": "wage_deductions",
+        "wages_payable_cents": 1000000,
+        "loan_cents": 500000,
+        "maintenance_order_cents": 600000
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "within_limits": true,
+        "permitted_deductions_cents": 500000,
+        "maintenance_order_payable_cents": 500000,
+        "maintenance_order_shortfall_cents": 100000,
+        "wages_after_deductions_cents": 0
+      }
+    },
+    {
+      "id": "cap57_eoy_synth_10_wages_on_seventh_day",
+      "source_type": "clean_room_synthetic",
+      "summary": "Wages paid on the 7th day carry no interest.",
+      "tool": "hk_cap57_eoy_deductions_eval",
+      "input": {
+        "mode": "late_wages",
+        "wages_basis": "wage_period_end",
+        "due_date": "2026-01-31",
+        "paid_date": "2026-02-07"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "interest_payable": false,
+        "interest_days_so_far": 0
+      }
+    },
+    {
+      "id": "cap57_eoy_synth_11_wages_one_month_late",
+      "source_type": "clean_room_synthetic",
+      "summary": "Unpaid on 1 March: interest from 31 January, and s. 10A is open.",
+      "tool": "hk_cap57_eoy_deductions_eval",
+      "input": {
+        "mode": "late_wages",
+        "wages_basis": "wage_period_end",
+        "due_date": "2026-01-31",
+        "as_of_date": "2026-03-01"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "interest_payable": true,
+        "interest_from": "2026-01-31",
+        "interest_days_so_far": 29,
+        "last_day_within_one_month": "2026-02-28",
+        "unpaid_after_one_month": true
+      }
+    },
+    {
+      "id": "cap57_eoy_synth_12_six_month_average",
+      "source_type": "clean_room_synthetic",
+      "summary": "Hired 1 July and due on 1 January: HK$120,000 over 6 months is HK$20,000 a month, for 184 of 365 days.",
+      "tool": "hk_cap57_eoy_deductions_eval",
+      "input": {
+        "mode": "end_of_year_payment",
+        "payment_period_start": "2026-01-01",
+        "payment_period_end": "2026-12-31",
+        "has_continuous_contract": true,
+        "annual_payment_agreed": true,
+        "discretion_term": "none",
+        "employment_start_date": "2026-07-01",
+        "contract_due_date": "2027-01-01",
+        "reference_wages_cents": 12000000,
+        "reference_period_start": "2026-07-01",
+        "reference_period_end": "2026-12-31"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "pro_rata",
+        "full_month_wages_cents": 2000000,
+        "end_of_year_payment_cents": 1008219,
+        "due_date": "2027-01-01",
+        "pay_by_date": "2027-01-08"
+      }
+    },
+    {
+      "id": "cap57_eoy_synth_13_ends_on_expiry",
+      "source_type": "clean_room_synthetic",
+      "summary": "Employed for the whole period and dismissed on its last day: the contract's due date stands.",
+      "tool": "hk_cap57_eoy_deductions_eval",
+      "input": {
+        "mode": "end_of_year_payment",
+        "payment_period_start": "2026-01-01",
+        "payment_period_end": "2026-12-31",
+        "has_continuous_contract": true,
+        "annual_payment_agreed": true,
+        "discretion_term": "none",
+        "employment_start_date": "2025-01-01",
+        "employment_end_date": "2026-12-31",
+        "termination": "employer",
+        "contract_due_date": "2027-01-15",
+        "contract_amount_cents": 3000000
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "result": "full",
+        "end_of_year_payment_cents": 3000000,
+        "due_date": "2027-01-15",
+        "due_section": "11E(1)",
+        "pay_by_date": "2027-01-22"
+      }
+    },
+    {
+      "id": "cap57_eoy_synth_14_seventh_day_good_friday",
+      "source_type": "clean_room_synthetic",
+      "summary": "The 7th day is Good Friday 2026, so wages paid on 8 April, after the Easter and Ching Ming holidays, are in time.",
+      "tool": "hk_cap57_eoy_deductions_eval",
+      "input": {
+        "mode": "late_wages",
+        "wages_basis": "wage_period_end",
+        "due_date": "2026-03-27",
+        "paid_date": "2026-04-08"
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "seventh_day": "2026-04-03",
+        "pay_by_date": "2026-04-08",
+        "interest_payable": false,
+        "interest_days_so_far": 0
+      }
+    },
+    {
+      "id": "cap57_eoy_synth_15_absence_two_readings",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$2,000 of absence, a HK$4,500 loan and a HK$3,800 attachment order on wages of HK$10,000, on both readings.",
+      "tool": "hk_cap57_eoy_deductions_eval",
+      "input": {
+        "mode": "wage_deductions",
+        "wages_payable_cents": 1000000,
+        "absence_cents": 200000,
+        "loan_cents": 450000,
+        "maintenance_order_cents": 380000
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "permitted_deductions_cents": 450000,
+        "maintenance_order_payable_cents": 350000,
+        "maintenance_order_shortfall_cents": 30000,
+        "wages_after_deductions_cents": 0,
+        "limits_after_absence": {
+          "damage_permitted_cents": 0,
+          "advance_recovery_permitted_cents": 0,
+          "permitted_deductions_cents": 400000,
+          "excess_deductions_cents": 50000,
+          "within_limits": false,
+          "maintenance_order_payable_cents": 380000,
+          "maintenance_order_shortfall_cents": 0,
+          "wages_after_deductions_cents": 20000
+        }
+      }
+    },
+    {
+      "id": "cap57_eoy_synth_16_one_month_ends_on_sunday",
+      "source_type": "clean_room_synthetic",
+      "summary": "The month in s. 10A ends on Sunday 31 January 2027. It is not extended, but the tier steps down.",
+      "tool": "hk_cap57_eoy_deductions_eval",
+      "input": {
+        "mode": "late_wages",
+        "wages_basis": "wage_period_end",
+        "due_date": "2026-12-31",
+        "paid_date": "2027-02-01"
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "interest_payable": true,
+        "interest_days_so_far": 32,
+        "last_day_within_one_month": "2027-01-31",
+        "last_day_if_month_is_extended": "2027-02-01",
+        "unpaid_after_one_month": true
+      }
+    }
+  ]
+}

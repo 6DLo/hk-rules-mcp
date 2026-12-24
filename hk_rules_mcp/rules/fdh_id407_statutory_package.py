@@ -40,7 +40,7 @@ REASONS: dict[str, dict[str, Any]] = {
     "ended_by_helper_aged_65": {"payment": "own_right", "notice": "helper", "early": True},
     "helper_died": {"payment": "own_right", "notice": None, "early": True},
 }
-ASK_REDUNDANCY = ("expired_not_renewed", "ended_by_employer")
+ASK_REDUNDANCY = ("expired_not_renewed", "ended_by_employer", "helper_left_over_employer_conduct")
 
 _CENTS = {"type": "integer", "minimum": 0, "maximum": MAX_CENTS}
 _DAY = {"type": "string", "format": "date"}
@@ -67,13 +67,17 @@ _FIELDS: dict[str, dict[str, Any]] = {
             "description": "How the employment ended. ended_by_employer: with notice, or with pay instead. "
                            "dismissed_for_serious_misconduct: without notice under Cap. 57 s. 9. "
                            "helper_left_over_employer_conduct: without notice because of, for example, ill-treatment (s. 10). "
-                           "helper_certified_permanently_unfit: s. 10(aa). renewal_offer_unreasonably_refused: the employer "
-                           "offered to renew at least 7 days before the end (ss. 31C and 31S).",
+                           "If the helper left because wages were over a month late, use ended_by_employer without "
+                           "notice_given_date (s. 10A). helper_certified_permanently_unfit: s. 10(aa). "
+                           "renewal_offer_unreasonably_refused: at least 7 days before the end, the employer offered to renew "
+                           "from the end of the contract, and the helper unreasonably refused. If any term would "
+                           "change, the offer must also be in writing, for suitable work, and no less favourable than before "
+                           "(ss. 31C(2), (3) and 31S(3), (4)). If these conditions are not met, use expired_not_renewed.",
         },
         "redundancy": {
             "type": "boolean",
-            "description": f"Required for {' and '.join(ASK_REDUNDANCY)}, and only for them. The household no longer "
-                           "needs, or needs fewer, helpers (s. 31B(2) and (3)).",
+            "description": f"Required for {', '.join(ASK_REDUNDANCY)}, and only for them. The only or main reason the "
+                           "employment ended is that the household no longer needs, or needs fewer, helpers (s. 31B(2) and (3)).",
         },
         "aged_65_or_certified_unfit": {
             "type": "boolean",
@@ -245,7 +249,7 @@ def _end_of_contract(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[
         raise ValueError("employed_since is after last_day.")
     if since < date(1970, 1, 1):
         raise ValueError("employed_since must be on or after 1970-01-01.")
-    _exactly_if(args, "redundancy", reason in ASK_REDUNDANCY, f"reason is {' or '.join(ASK_REDUNDANCY)}")
+    _exactly_if(args, "redundancy", reason in ASK_REDUNDANCY, f"reason is one of {', '.join(ASK_REDUNDANCY)}")
     redundancy = req_bool(args, "redundancy", default=False)
     _exactly_if(args, "aged_65_or_certified_unfit", reason == "renewal_offer_unreasonably_refused",
                 "reason is renewal_offer_unreasonably_refused")
@@ -274,10 +278,13 @@ def _end_of_contract(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[
     # split at 1 May 2025 is not for helpers: Sch. 11 needs MPF or occupational retirement contributions (s. 31ZEA(2)(c)).
     payment, amount = "none", 0
     if rule["payment"] or own_right:
-        years, more_days, year_length = engine._split_service_years_days(since, last_day + timedelta(days=1))
-        if years >= (2 if redundancy else 5):
+        due = engine.eval_severance_lsp(
+            commencement_date=since.isoformat(), termination_date=last_day.isoformat(), termination_monthly_wage_cents=wages,
+            payment_type="sp" if redundancy else "lsp", scheme_contributions_payable=False,
+        )
+        if due["qualifying_service_met"]:
             payment = "severance_payment" if redundancy else "long_service_payment"
-            amount = min(engine._tranche_sp_lsp_cents(wages, years, more_days, year_length), engine.SP_LSP_MAX_TOTAL_CENTS)
+            amount = due["total_sp_lsp_cents"]
         elif reason == "helper_certified_permanently_unfit":
             raise ValueError("s. 10(aa) needs 5 years of service. Use ended_by_helper.")
 

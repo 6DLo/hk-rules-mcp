@@ -289,6 +289,27 @@
         "cap57_payment_cents": 3480000,
         "pay_instead_of_notice_cents": 0
       }
+    },
+    {
+      "id": "fdh_synth_16_left_over_conduct_and_redundant",
+      "source_type": "clean_room_synthetic",
+      "summary": "Left over the employer's conduct after three years, mainly because no helper was needed: two thirds of HK$6,000 for each year.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "end_of_contract",
+        "reason": "helper_left_over_employer_conduct",
+        "redundancy": true,
+        "employed_since": "2023-07-01",
+        "last_day": "2026-06-30",
+        "last_month_wages_cents": 600000,
+        "travel_days": 1
+      },
+      "expect": {
+        "cap57_payment": "severance_payment",
+        "cap57_payment_cents": 1200000,
+        "pay_instead_of_notice_cents": 0,
+        "employer_pays_cents": 1210000
+      }
     }
   ]
 }
