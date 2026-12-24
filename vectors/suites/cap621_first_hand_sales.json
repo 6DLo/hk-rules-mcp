@@ -1,0 +1,329 @@
+{
+  "vectors": [
+    {
+      "id": "cap621_synth_01_buyer_walks_away",
+      "source_type": "clean_room_synthetic",
+      "summary": "Preliminary agreement on Thursday 24 September 2026 for HK$8,000,000. The buyer has not signed by Saturday 3 October: HK$400,000 is lost and nothing more can be claimed.",
+      "tool": "hk_first_hand_sales_eval",
+      "input": {
+        "mode": "agreement",
+        "sale_type": "ordinary",
+        "preliminary_agreement_date": "2026-09-24",
+        "price_cents": 800000000,
+        "assessment_date": "2026-10-03"
+      },
+      "expect": {
+        "status": "terminated",
+        "buyer_last_day_to_sign": "2026-10-02",
+        "owner_last_day_to_sign": "2026-10-07",
+        "preliminary_deposit_cents": 40000000,
+        "deposit_forfeited_cents": 40000000,
+        "owner_further_claim_barred": true,
+        "buyer_in_time": false,
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "cap621_synth_02_fifth_working_day",
+      "source_type": "clean_room_synthetic",
+      "summary": "On the 5th working day, Friday 2 October, the buyer can still sign.",
+      "tool": "hk_first_hand_sales_eval",
+      "input": {
+        "mode": "agreement",
+        "sale_type": "ordinary",
+        "preliminary_agreement_date": "2026-09-24",
+        "price_cents": 800000000,
+        "assessment_date": "2026-10-02"
+      },
+      "expect": {
+        "status": "awaiting_buyer",
+        "buyer_in_time": null,
+        "deposit_forfeited_cents": null,
+        "owner_further_claim_barred": null
+      }
+    },
+    {
+      "id": "cap621_synth_03_ten_percent_term",
+      "source_type": "clean_room_synthetic",
+      "summary": "A preliminary agreement that asks for 10% is overridden: the deposit is 5%.",
+      "tool": "hk_first_hand_sales_eval",
+      "input": {
+        "mode": "agreement",
+        "sale_type": "ordinary",
+        "preliminary_agreement_date": "2026-09-24",
+        "price_cents": 800000000,
+        "stated_deposit_cents": 80000000
+      },
+      "expect": {
+        "preliminary_deposit_cents": 40000000,
+        "stated_deposit_is_5_percent": false,
+        "status": "awaiting_buyer"
+      }
+    },
+    {
+      "id": "cap621_synth_04_lunar_new_year",
+      "source_type": "clean_room_synthetic",
+      "summary": "Signed on Friday 13 February 2026: the three Lunar New Year holidays do not count.",
+      "tool": "hk_first_hand_sales_eval",
+      "input": {
+        "mode": "agreement",
+        "sale_type": "ordinary",
+        "preliminary_agreement_date": "2026-02-13",
+        "price_cents": 800000000
+      },
+      "expect": {
+        "buyer_last_day_to_sign": "2026-02-25",
+        "owner_last_day_to_sign": "2026-03-02",
+        "weekdays_not_counted": [
+          {
+            "date": "2026-02-17",
+            "reason": "public_holiday"
+          },
+          {
+            "date": "2026-02-18",
+            "reason": "public_holiday"
+          },
+          {
+            "date": "2026-02-19",
+            "reason": "public_holiday"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap621_synth_05_gale_warning_days",
+      "source_type": "clean_room_synthetic",
+      "summary": "Signed on Friday 19 September 2025, with gale warnings on 23 and 24 September: two more days.",
+      "tool": "hk_first_hand_sales_eval",
+      "input": {
+        "mode": "agreement",
+        "sale_type": "ordinary",
+        "preliminary_agreement_date": "2025-09-19",
+        "price_cents": 800000000,
+        "severe_weather_dates": [
+          "2025-09-23",
+          "2025-09-24"
+        ]
+      },
+      "expect": {
+        "buyer_last_day_to_sign": "2025-09-30",
+        "owner_last_day_to_sign": "2025-10-06",
+        "weekdays_not_counted": [
+          {
+            "date": "2025-09-23",
+            "reason": "severe_weather_warning"
+          },
+          {
+            "date": "2025-09-24",
+            "reason": "severe_weather_warning"
+          },
+          {
+            "date": "2025-10-01",
+            "reason": "public_holiday"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap621_synth_06_owner_late",
+      "source_type": "clean_room_synthetic",
+      "summary": "The buyer signs on the 5th working day and the owner on the 9th.",
+      "tool": "hk_first_hand_sales_eval",
+      "input": {
+        "mode": "agreement",
+        "sale_type": "ordinary",
+        "preliminary_agreement_date": "2026-09-24",
+        "price_cents": 800000000,
+        "buyer_signed_date": "2026-10-02",
+        "owner_signed_date": "2026-10-08"
+      },
+      "expect": {
+        "status": "owner_late",
+        "buyer_in_time": true,
+        "owner_in_time": false,
+        "deposit_forfeited_cents": 0,
+        "owner_late_max_fine_cents": 100000000
+      }
+    },
+    {
+      "id": "cap621_synth_07_sale_to_family",
+      "source_type": "clean_room_synthetic",
+      "summary": "A sale to the owner's child is outside the deposit and signing rules.",
+      "tool": "hk_first_hand_sales_eval",
+      "input": {
+        "mode": "agreement",
+        "sale_type": "associate_or_family",
+        "preliminary_agreement_date": "2026-09-24",
+        "price_cents": 800000000
+      },
+      "expect": {
+        "applies": false,
+        "status": "not_covered",
+        "preliminary_deposit_cents": null,
+        "buyer_last_day_to_sign": null
+      }
+    },
+    {
+      "id": "cap621_synth_08_documents_just_in_time",
+      "source_type": "clean_room_synthetic",
+      "summary": "Sale on Saturday 10 April 2027: brochure from 3 April, price list and sales arrangements from 7 April.",
+      "tool": "hk_first_hand_sales_eval",
+      "input": {
+        "mode": "documents",
+        "sale_type": "ordinary",
+        "sale_date": "2027-04-10",
+        "brochure_first_full_day": "2027-04-03",
+        "brochure_checked_date": "2027-01-10",
+        "price_list_first_full_day": "2027-04-07",
+        "sales_arrangements_first_full_day": "2027-04-07"
+      },
+      "expect": {
+        "ready_for_sale_date": true,
+        "earliest_sale_date": "2027-04-10",
+        "brochure_oldest_allowed_date": "2027-01-10",
+        "brochure_in_date": true,
+        "brochure_usable_until": "2027-04-10"
+      }
+    },
+    {
+      "id": "cap621_synth_09_price_list_a_day_late",
+      "source_type": "clean_room_synthetic",
+      "summary": "The price list came out during 7 April, so its first full day is 8 April and the sale must wait until 11 April.",
+      "tool": "hk_first_hand_sales_eval",
+      "input": {
+        "mode": "documents",
+        "sale_type": "ordinary",
+        "sale_date": "2027-04-10",
+        "brochure_first_full_day": "2027-04-03",
+        "brochure_checked_date": "2027-03-01",
+        "price_list_first_full_day": "2027-04-08",
+        "sales_arrangements_first_full_day": "2027-04-07"
+      },
+      "expect": {
+        "ready_for_sale_date": false,
+        "earliest_sale_date": "2027-04-11",
+        "brochure_in_date": true
+      }
+    },
+    {
+      "id": "cap621_synth_10_old_brochure",
+      "source_type": "clean_room_synthetic",
+      "summary": "A brochure printed on 30 January 2026 cannot be used on 1 May 2026.",
+      "tool": "hk_first_hand_sales_eval",
+      "input": {
+        "mode": "documents",
+        "sale_type": "ordinary",
+        "sale_date": "2026-05-01",
+        "brochure_checked_date": "2026-01-30"
+      },
+      "expect": {
+        "brochure_oldest_allowed_date": "2026-01-31",
+        "brochure_in_date": false,
+        "brochure_usable_until": "2026-04-30",
+        "ready_for_sale_date": false,
+        "earliest_sale_date": null
+      }
+    },
+    {
+      "id": "cap621_synth_11_tender",
+      "source_type": "clean_room_synthetic",
+      "summary": "A tender needs no price list, but still needs the brochure and the sales arrangements.",
+      "tool": "hk_first_hand_sales_eval",
+      "input": {
+        "mode": "documents",
+        "sale_type": "tender_or_auction",
+        "sale_date": "2027-04-10",
+        "brochure_first_full_day": "2027-04-01",
+        "brochure_checked_date": "2027-03-01",
+        "sales_arrangements_first_full_day": "2027-04-02"
+      },
+      "expect": {
+        "ready_for_sale_date": true,
+        "earliest_sale_date": "2027-04-08",
+        "exception": "s. 67: no price list is needed for a sale by tender or auction."
+      }
+    },
+    {
+      "id": "cap621_synth_12_register_after_preliminary",
+      "source_type": "clean_room_synthetic",
+      "summary": "Signed at 9:30 p.m. on Thursday 24 September 2026: entered by 9:30 p.m. on Friday. If no formal agreement follows, that is shown on Monday 5 October.",
+      "tool": "hk_first_hand_sales_eval",
+      "input": {
+        "mode": "register",
+        "sale_type": "ordinary",
+        "event": "preliminary_agreement_signed",
+        "event_date": "2026-09-24",
+        "event_time": "21:30"
+      },
+      "expect": {
+        "max_fine_cents": 50000000,
+        "entries": [
+          {
+            "section": "59(2)(a)",
+            "what": "The property, any parking space sold with it, date, price, payment terms and whether the buyer is a related party.",
+            "when": "within_24_hours",
+            "date": "2026-09-25",
+            "time": "21:30",
+            "only_if": null
+          },
+          {
+            "section": "59(2)(c)",
+            "what": "That no formal agreement was entered into.",
+            "when": "on_this_day",
+            "date": "2026-10-05",
+            "time": null,
+            "only_if": "The buyer has not entered into the formal agreement with the owner by 2026-10-02, the 5th working day. The section speaks of entering into the agreement, not of the buyer's signature alone."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap621_synth_13_register_termination_at_christmas",
+      "source_type": "clean_room_synthetic",
+      "summary": "A formal agreement terminated on Thursday 24 December 2026 is entered by Monday 28 December.",
+      "tool": "hk_first_hand_sales_eval",
+      "input": {
+        "mode": "register",
+        "sale_type": "ordinary",
+        "event": "agreement_terminated",
+        "event_date": "2026-12-24"
+      },
+      "expect": {
+        "entries": [
+          {
+            "section": "59(5)",
+            "what": "The date of termination.",
+            "when": "within_1_working_day",
+            "date": "2026-12-28",
+            "time": null,
+            "only_if": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap621_synth_14_register_no_preliminary",
+      "source_type": "clean_room_synthetic",
+      "summary": "A formal agreement with no preliminary agreement before it, signed on Friday 2 October 2026.",
+      "tool": "hk_first_hand_sales_eval",
+      "input": {
+        "mode": "register",
+        "sale_type": "ordinary",
+        "event": "agreement_signed_without_preliminary",
+        "event_date": "2026-10-02"
+      },
+      "expect": {
+        "entries": [
+          {
+            "section": "59(3)",
+            "what": "The property, any parking space sold with it, date, price, payment terms and whether the buyer is a related party.",
+            "when": "within_1_working_day",
+            "date": "2026-10-05",
+            "time": null,
+            "only_if": null
+          }
+        ]
+      }
+    }
+  ]
+}

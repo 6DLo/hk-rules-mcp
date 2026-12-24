@@ -1,0 +1,37 @@
+{
+  "dataset_id": "cap621_first_hand_sales",
+  "source_provider": "Hong Kong e-Legislation and Sales of First-hand Residential Properties Authority",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap621",
+  "secondary_urls": [
+    "https://www.elegislation.gov.hk/hk/cap1",
+    "https://www.elegislation.gov.hk/hk/cap221",
+    "https://www.srpa.gov.hk/files/pdf/practice-notes/Practice_Notes_on_Sales_Brochure_Eng_Dec_2024.pdf",
+    "https://www.srpa.gov.hk/files/pdf/practice-notes/Practice_Notes_on_Price_List_Eng.pdf",
+    "https://www.srpa.gov.hk/files/pdf/practice-notes/Practice_Notes_on_Sales_Arrangements_and_Other_Information_Eng_01-19.pdf",
+    "https://www.srpa.gov.hk/files/pdf/practice-notes/Practice_Notes_on_Register_of_Transactions_Eng.pdf",
+    "https://www.srpa.gov.hk/files/pdf/faq/150429/FAQs_on_PASP_and_ASP_Eng.pdf",
+    "https://www.srpa.gov.hk/files/pdf/faq/150429/FAQs_on_making_available_for_various_documents_Eng.pdf"
+  ],
+  "references": [
+    "Cap. 621 ss. 2(1)-(2), 10, 11(5), 25, 32, 35, 47, 52, 53, 59, 63-67 and Sch. 4", "Cap. 1 s. 71(1)-(2)", "Cap. 221 Sch. 8 (level 6 fine)",
+    "SRPA Practice Notes PN01/13, PN02/13, PN01/19 and PN04/13"
+  ],
+  "retrieved_date": "2026-12-24",
+  "law_from": "2013-04-29",
+  "preliminary_deposit_percent": 5,
+  "buyer_signs_within_working_days": 5,
+  "owner_signs_within_working_days": 8,
+  "owner_late_max_fine_cents": 100000000,
+  "documents": {
+    "sales_brochure": {"section": "25", "min_days": 7, "max_fine_hard_copy_cents": 100000000, "max_fine_website_cents": 10000000},
+    "price_list": {"section": "32", "min_days": 3, "max_fine_hard_copy_cents": 100000000, "max_fine_website_cents": 10000000},
+    "sales_arrangements": {"section": "47", "min_days": 3, "max_fine_hard_copy_cents": 50000000, "max_fine_website_cents": 50000000}
+  },
+  "brochure_max_age_months": 3,
+  "register": {
+    "preliminary_agreement_hours": 24,
+    "no_agreement_entry_on_working_day": 6,
+    "other_entries_within_working_days": 1,
+    "max_fine_cents": 50000000
+  }
+}

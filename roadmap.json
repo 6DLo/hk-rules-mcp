@@ -2211,31 +2211,29 @@
       "pillar": "property",
       "cap": "Cap. 621",
       "effective": "2013-04-29",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "title_en": "Cap. 621 First-Hand Residential Sales: 5% Preliminary Deposit Forfeiture, 5-Working-Day ASP & 3d/7d Disclosure Clocks",
       "title_zh": "第 621 章一手住宅物業銷售：5% 臨時訂金沒收、5 個工作日正式買賣合約及 3 日價單／7 日售樓書期限",
-      "summary_en": "Evaluates Cap. 621 statutory timelines and cooling-off forfeiture mechanics: mandatory fixed 5% preliminary deposit (s. 52, overriding inconsistent PASP terms) and sole-remedy forfeiture when the buyer does not sign the formal ASP within 5 working days (ss. 52–53), vendor 8-working-day ASP execution window, 7-day sales brochure and 3-day price list / sales arrangement lead times, and s. 59(2) Register of Transactions update cliffs (24 hours after PASP, 1 working day after ASP or termination, and 6th working day if no ASP is entered into within 5 working days).",
-      "summary_zh": "評估第 621 章一手住宅法定限期與殺訂規則：買方於 5 個工作日內未簽署正式買賣合約時僅沒收 強制固定 5% 臨時訂金（第 52 條凌駕不一致合約條款）且賣方不得追討差價（第 53 條）、賣方 8 個工作日簽署限期、7 日售樓書與 3 日價單／銷售安排前置期及第 59(2) 條成交紀錄冊更新時限（簽訂臨時買賣合約後 24 小時內、簽訂正式合約或終止後 1 個工作日內，以及 5 個工作日內未簽正式合約則於第 6 個工作日內）。",
+      "summary_en": "Evaluates Cap. 621 time limits for first-hand homes: the fixed 5% preliminary deposit (s. 52, overriding other terms), its forfeiture as the only remedy if the buyer does not sign the formal ASP within 5 working days (s. 53, working days exclude Saturdays and black rainstorm / gale warning days), the owner's 8 working days, the 7-day sales brochure and 3-day price list / sales arrangements periods in calendar days with the 3-month brochure age limit, and the s. 59 Register of Transactions entries (24 hours after PASP, 6th working day if no ASP, 1 working day after ASP, price revision or termination).",
+      "summary_zh": "評估第 621 章一手住宅法定限期：固定 5% 臨時訂金（第 52 條凌駕不一致合約條款）、買方 5 個工作日內未簽正式買賣合約時只沒收該訂金且賣方不得再追討（第 53 條；星期六、黑雨及烈風警告日不算工作日）、擁有人 8 個工作日簽署限期、7 日售樓書與 3 日價單／銷售安排前置期（按曆日計）及售樓書 3 個月時效，以及第 59 條成交紀錄冊記項時限（簽臨時合約後 24 小時內；未簽正式合約則於第 6 個工作日；簽正式合約、修改售價或終止後 1 個工作日內）。",
       "trap_en": "LLMs allow developers to sue for resale shortfall after a buyer walks away from a first-hand PASP (barred by s. 53(3): 5% forfeiture is the sole remedy), count calendar days instead of working days for the 5-working-day ASP clock, or misapply the 3-day price list and 7-day brochure lead times.",
       "trap_zh": "大模型常誤稱買方放棄一手臨時買賣合約後發展商可追討轉售差價（第 53(3) 條規定沒收 5% 訂金為唯一補救）、將 5 個工作日誤作曆日，或混淆 3 日價單與 7 日售樓書前置期。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap621",
       "candidate_slugs": [
-        "hk_first_hand_sales_eval",
         "hk_cap621_pasp_forfeiture_eval",
         "hk_srpa_disclosure_clocks_eval"
-      ]
+      ],
+      "mcp_tool": "hk_first_hand_sales_eval"
     },
     {
       "id": "cap128_land_registration",

@@ -1106,7 +1106,6 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         ('Cap. 57 Termination Notice & Wages in Lieu (ss. 6–7 Probation 0d/7d/1m) & s. 31E Statutory Lay-Off Triggers', 278),
         ('Cap. 622 Inward Company Re-domiciliation (23 May 2025: 12m Solvency, 75% Vote, 120d Exit) & s. 750 Deregistration Gates', 279),
         ('Cap. 347 Statutory Limitation Clocks (2y/3y/6y/12y) & Cap. 336 District Court (HK$3M / HK$320k RV) vs. CFI Civil Forum Router', 280),
-        ('Cap. 621 First-Hand Residential Sales: 5% Preliminary Deposit Forfeiture, 5-Working-Day ASP & 3d/7d Disclosure Clocks', 281),
         ('Cap. 128 Land Registration 1-Month Priority Relation-Back (s. 5) & Cap. 128B 2025–2027 Phased Fee Schedule (HK$750k Cliff)', 282),
         ('HKEX Listing Eligibility: Main Board LR 8.05 Tests, GEM 2024 R&D Route & Ch. 18C Specialist Tech (HK$4B / HK$8B)', 283),
         ('Cap. 584 Stored Value Facilities (SVF) Licensing (HK$25M Capital, 100% Float) & HK$3k / HK$8k / HK$25k KYC Caps', 284),
@@ -1114,6 +1113,15 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         w8_card = _extract_card_by_title(rendered_html, wave8_open_title)
         assert f"Open · #{expected_w8_num}" in w8_card
         assert f">Issue #{expected_w8_num} ↗</a>" in w8_card
+
+    first_hand_card = _extract_card_by_title(
+        rendered_html,
+        "Cap. 621 First-Hand Residential Sales: 5% Preliminary Deposit Forfeiture, 5-Working-Day ASP & 3d/7d Disclosure Clocks",
+    )
+    assert "Live · Tier 2" in first_hand_card
+    assert "MCP · hk_first_hand_sales_eval" in first_hand_card
+    assert "Prove in Lean 4 ↗" in first_hand_card or "Lean 4 #" in first_hand_card
+    assert "Open · #281" not in rendered_html
 
     hotel_departure_card = _extract_card_by_title(
         rendered_html,

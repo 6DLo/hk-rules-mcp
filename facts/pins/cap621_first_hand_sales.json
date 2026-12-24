@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap621_first_hand_sales.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap621",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-24",
+  "sha256": "460ca63944a06afeb8478b2b4cb8d5f29a12e04f5606a2dae362ca8c8e8cbfc9",
+  "bytes": 2033
+}
