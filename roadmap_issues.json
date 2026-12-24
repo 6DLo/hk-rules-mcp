@@ -54,10 +54,12 @@
       "issue": 174
     },
     "cap192_maintenance_enforcement": {
-      "issue": 185
+      "issue": 185,
+      "lean_issue": 291
     },
     "cap237_240_375_traffic_penalties": {
-      "issue": 183
+      "issue": 183,
+      "lean_issue": 293
     },
     "cap282_ec_caps": {
       "issue": 97
@@ -79,7 +81,8 @@
       "issue": 280
     },
     "cap348_cap140_hat_apdt": {
-      "issue": 277
+      "issue": 277,
+      "lean_issue": 292
     },
     "cap380_pwif_exgratia": {
       "issue": 100
@@ -95,7 +98,8 @@
       "issue": 191
     },
     "cap486_pdpo_compliance": {
-      "issue": 184
+      "issue": 184,
+      "lean_issue": 294
     },
     "cap545_compulsory_sale": {
       "issue": 182
@@ -111,7 +115,8 @@
       "issue": 96
     },
     "cap57_eoy_deductions_wages": {
-      "issue": 171
+      "issue": 171,
+      "lean_issue": 289
     },
     "cap57_leave_smw": {
       "lean_issue": 87
