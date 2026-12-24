@@ -94,7 +94,8 @@ _FIELDS: dict[str, dict[str, Any]] = {
             "description": "transfer_mortgage_or_release: an assignment, mortgage, charge, reassignment, release, assent or deed of gift. "
                            "agreement_for_sale_or_mortgage: including a preliminary agreement. lease: also an agreement for a lease, a "
                            "renewal or a surrender. deed_of_mutual_covenant: also a sub-deed or supplemental deed. court_probate_or_other: "
-                           "a judgment, charging order, lis pendens, probate, letters of administration or any document not listed here. "
+                           "a judgment, charging order, lis pendens, probate, letters of administration or any document not listed here. An order "
+                           "nisi and an order absolute are two documents. "
                            "transfer_of_mortgages: a lender transfers its existing mortgages to another lender. An owner who refinances does not "
                            "use this: the release of the old mortgage and the new mortgage are two transfer_mortgage_or_release "
                            "documents. withheld_document_returned: the "
@@ -225,7 +226,7 @@ class _Ranking:
         self.keys = keys
         self.ahead: set[tuple[int, int]] = set()
         self.lost_place: list[tuple[int, int]] = []  # The first document has the earlier date, but comes second.
-        self.unclear: list[tuple[int, int]] = []
+        self.unclear: list[tuple[int, int]] = []  # The first document comes first.
         by_position = {doc["position"]: doc for doc in documents}
         for first in keys:
             for second in keys:
@@ -233,10 +234,10 @@ class _Ranking:
                     continue
                 held, clear = _holds(by_position[first], keys[first][0], by_position[second], keys[second][0])
                 self.ahead.add((first, second) if held else (second, first))
+                if not clear:
+                    self.unclear.append((first, second) if held else (second, first))
                 if not held:
                     self.lost_place.append((first, second))
-                if not clear:
-                    self.unclear.append((first, second))
         self.order = self._single_order()
 
     def _single_order(self) -> list[list[int]] | None:
@@ -256,18 +257,24 @@ class _Ranking:
                 for p in sorted(self.keys) for q in sorted(self.keys) if p < q]
 
 
-def _in_force(doc: dict[str, Any], day: date) -> bool:
-    return any(start <= day <= end for start, end in doc["periods"])
+def _in_force(doc: dict[str, Any], day: date, at_registry: bool = False) -> bool:
+    """Whether a registration of `doc` covers `day`. A charging order or lis pendens takes effect the day after it is registered, but
+    `at_registry` asks what the land register showed on the day itself."""
+    wait = timedelta(days=0 if at_registry else doc["wait"])
+    return any(start + wait <= day <= end for start, end in doc["periods"])
 
 
 def _holds(first: dict[str, Any], first_day: date, second: dict[str, Any], second_day: date) -> tuple[bool, bool]:
     """Whether `first` keeps its earlier place against `second`, and whether that is clear."""
     if first["type"] == INSTRUMENT:
         return True, True
-    held = _in_force(first, second_day)
-    # If `second` was made on one side of a gap in the registration and registered on the other, the judgment does not say which counts.
-    made = second["made"] if second["type"] not in NEXT_DAY else None
-    return held, not made or held == (made < first_day or _in_force(first, made))
+    if second["type"] in NEXT_DAY:
+        return _in_force(first, second["registered"], at_registry=True), True
+    # The English cases ask when someone became a buyer, lender or creditor. For a deed that is when it was made, even if it was
+    # registered on the other side of a gap. For a judgment the cases do not say, so its priority date is used.
+    on_making = second["made"] < first_day or _in_force(first, second["made"])
+    on_priority_date = _in_force(first, second_day)
+    return on_making if second["type"] == INSTRUMENT else on_priority_date, on_making == on_priority_date
 
 
 def _listed(positions: list[int]) -> str:
@@ -330,11 +337,11 @@ def _priority(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, An
                 elif {last.year, moved.year} - covered and (registered - last).days <= 7:
                     unchecked.append(position)
             if doc["type"] != INSTRUMENT:
-                wait = timedelta(days=rule["court_document_days_after_registration"] if next_day else 0)
-                doc["periods"] = [(day + wait, _add_months(day, 12 * rule["registration_lasts_years"])) for day in (registered, *doc["later"])]
-                doc["periods"][0] = (starts if next_day else made, doc["periods"][0][1])
+                doc["wait"] = rule["court_document_days_after_registration"] if next_day else 0
+                doc["periods"] = [(day, _add_months(day, 12 * rule["registration_lasts_years"])) for day in (registered, *doc["later"])]
+                doc["periods"][0] = (registered if next_day else made, doc["periods"][0][1])
                 lapses = doc["periods"][-1][1]
-                if doc["periods"][0][1] < latest:
+                if doc["periods"][0][1] <= latest:
                     aged.append(position)
                 if lapses < latest:
                     ended.append(position)
@@ -357,6 +364,7 @@ def _priority(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, An
         })
     ranking = _Ranking(documents, keys)
     order, ahead = ranking.order, ranking.ahead
+    extended = _Ranking(documents, other_keys).order if doubtful else None
     for rank, group in enumerate(order or [], start=1):
         for position in group:
             rows[position - 1].update(rank=rank, tied_with=[p for p in group if p != position])
@@ -369,7 +377,8 @@ def _priority(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, An
     ]
     # A document registered late, behind a deed that was made after it.
     beaten = [row["position"] for row in rows if row["registered_within_one_month"] is False and any(
-        other["type"] == INSTRUMENT and (other["position"], row["position"]) in ahead and other["document_date"] > row["document_date"]
+        other["type"] == INSTRUMENT and other["document_date"] > row["document_date"]
+        and other["position"] in keys and keys[other["position"]] < keys[row["position"]]
         for other in rows)]
     notes = [
         "This ranks by date only. It assumes that each document is valid and affects the same land. An interest that is not in writing "
@@ -411,16 +420,20 @@ def _priority(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, An
             + ("" if as_of else " No assessment_date was given, so check whether registration_lapses_after has already passed."))
     if aged:
         notes.append(
-            f"The first registration has run its 5 years for document {_listed(aged)}. It keeps its place against documents dated while a "
-            "registration was in force, even if it was later registered again late or not at all. It gives way to documents dated during a "
-            "gap. This follows HCMP 166/2011 (paras. 42-76), which was about two charging orders. For buyers and lenders it rests on the "
-            "English cases adopted there. An order absolute is taken to have its own 5 years from its own registration.")
-    if ranking.lost_place:
-        notes.append(f"{_pair_list(ranking.lost_place)}: the later document is dated after a registration of the earlier one had ended, and "
-                     "before any new one.")
+            f"The first registration has reached the end of its 5 years for document {_listed(aged)}. It keeps its place against documents "
+            "dated while a registration was in force, even if it was later registered again late or not at all. It gives way to buyers, "
+            "lenders and creditors who come in during a gap, but perhaps not to someone who gave no value, such as under a gift. This "
+            "follows HCMP 166/2011 (paras. 42-76), which was about two charging orders. For buyers and lenders it rests on the English "
+            "cases adopted there. An order absolute is taken to have its own 5 years from its own registration.")
+    settled = [pair for pair in ranking.lost_place if pair[::-1] not in ranking.unclear]
+    if settled:
+        notes.append(f"{_pair_list(settled)}: the later document came in after a registration of the earlier one had ended, and before any "
+                     "new one.")
     if ranking.unclear:
-        notes.append(f"{_pair_list(ranking.unclear, 'and')}: the later document was made and registered on different sides of a gap in the "
-                     "registration of the earlier one. The order goes by the later document's priority date, but the point is not settled.")
+        notes.append(
+            f"{_pair_list(ranking.unclear, 'is put before')}, but this is not settled: one was made and registered on different sides of a gap "
+            "in the registration of the other. A deed is judged here by the date it was made, as in the English cases quoted in HCMP "
+            "166/2011 (paras. 52-57), and a judgment by its priority date. No Hong Kong decision on the point was found.")
     if ended:
         notes.append(
             f"The registration of document {_listed(ended)} had ended by {_iso(latest)}. Until it is registered again, it does not affect "
@@ -428,8 +441,11 @@ def _priority(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, An
     if doubtful:
         notes.append(
             f"Document {_listed(doubtful)} was registered late, but the last day of its month was a Sunday or public holiday. "
-            "The ranking does not extend the month, because the Court of Appeal has said that Cap. 1 s. 71(1)(b) extends periods of days, "
-            "not months (CACV 220/2000, not needed for its decision). If the month were extended, priority_order_if_extended would apply.")
+            "The ranking does not extend the month. The Land Registry says that no extension is given (Circular Memorandum 4/07, para. 7), "
+            "and the Court of Appeal has said that Cap. 1 s. 71(1)(b) extends periods of days, not months (CACV 220/2000, not needed for "
+            "its decision). " + (
+                "If the month were extended, priority_order_if_extended would apply." if extended
+                else "If the month were extended, there would be no single order."))
     if unchecked:
         notes.append(f"Document {_listed(unchecked)} was registered up to 7 days late, in a year whose public holidays are not "
                      "on file. Check whether the last day of its month was a public holiday.")
@@ -439,11 +455,13 @@ def _priority(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, An
         "documents": rows,
         "priority_order": order,
         "order_between_pairs": ranking.pairs() if order is None else None,
-        "priority_order_if_extended": _Ranking(documents, other_keys).order if doubtful else None,
+        "priority_order_if_extended": extended,
         "month_note": "last_day_to_relate_back is the same day of the next month, or the last day of that month if it is shorter. "
                       "last_open_day_to_relate_back is the last weekday in it that is not a public holiday, and is null if those holidays "
                       "are not on file. A paper document must reach the Land Registry by 1.30 p.m. to count for that day (3 p.m. from "
-                      "4 October 2027 under L.N. 135 of 2026)."
+                      "4 October 2027 under L.N. 135 of 2026). Gale and black rainstorm warnings on the last day are not checked: the Land "
+                      "Registry said in 1996 that the month is then extended (Circular Memorandum 8/96), but in 2007 that no extension is "
+                      "given (4/07)."
                       if any(row["last_day_to_relate_back"] for row in rows) else None,
         "notes": notes,
         "verification_tier": TIER1 if doubtful or unchecked or aged or overtaken else TIER2,
@@ -488,10 +506,10 @@ def _fee(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any], b
     if received.isoformat() >= online["from"]:
         notes.append(
             "This is the fee on paper. From 4 October 2027, registered users such as law firms can submit documents electronically"
-            + (", and sending a withheld one back that way costs HK$100 for each period, counted from the notice" if returned
-               else " for e_lodgement_fee_cents")
-            + ". The cut-off for paper becomes 3 p.m. (L.N. 130 and 135 of 2026). Those rules were gazetted in October 2026. Whether the "
-              "Legislative Council changed them was not confirmed, so check.")
+            + (". Only a document first submitted that way can be sent back that way, for HK$100 for each period, counted from the notice"
+               if returned else " for e_lodgement_fee_cents")
+            + ". The cut-off for paper becomes 3 p.m. (L.N. 130 and 135 of 2026). The Legislative Council's subcommittee reported in November "
+              "2026 that no amendments were proposed.")
 
     if returned:
         if "collected_date" not in args:
@@ -504,11 +522,15 @@ def _fee(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any], b
         notes.append("This is on top of the fee already paid. It is HK$200 for each period of 28 days, or part of one, and the day of "
                      "collection is the first day. If the document is then accepted, its registration date is the day it was first "
                      "delivered.")
+        unsure = periods > 1 and (received - collected).days % rule["item_7"]["period_days"] == 0
+        if unsure:
+            notes.append("It came back on the first day of a new period. That day is counted here, but no official example was found. If it is "
+                         "not counted, the fee is HK$200 less.")
         return {
             "rule_id": "cap128b.fee", "registration_type": kind, "schedule_item": "7", "received_date": received.isoformat(),
             "periods_of_28_days": periods, "fee_cents": periods * rule["item_7"]["cents_per_period"],
             "last_day_at_this_fee": (collected + timedelta(days=periods * rule["item_7"]["period_days"] - 1)).isoformat(),
-            "notes": notes, "verification_tier": TIER2,
+            "notes": notes, "verification_tier": TIER1 if unsure else TIER2,
         }, False
 
     nominal, consideration = False, 0

@@ -42,9 +42,9 @@ def rank(*documents: dict, tier: str = TIER2, **changes) -> dict:
     return r
 
 
-def fee(kind: str, day: str, **changes) -> dict:
+def fee(kind: str, day: str, tier: str = TIER2, **changes) -> dict:
     r = execute_tool(TOOL, {"mode": "fee", "registration_type": kind, "received_date": day, **changes})
-    assert r["verification_tier"] == TIER2
+    assert r["verification_tier"] == tier
     return r
 
 
@@ -287,24 +287,62 @@ def test_no_single_order() -> None:
 
 
 def test_made_on_one_side_of_a_gap_and_registered_on_the_other() -> None:
+    """HCMP 166/2011, paras. 52-57: what matters is when someone became a buyer, so a deed goes by the date it was made."""
     order = doc(CHARGE, None, "2018-03-09", "2023-06-01")
-    for made, registered, first, unclear in (
-        ("2023-03-01", "2023-05-02", 2, True), ("2023-04-03", "2023-07-03", 1, True), ("2023-04-03", "2023-05-04", 2, False),
-        ("2023-03-01", "2023-03-20", 1, False), ("2017-01-05", "2023-05-02", 2, True), ("2017-01-05", "2022-05-03", 1, False),
+    for made, registered, deed_first, judgment_first, unclear in (
+        ("2023-03-01", "2023-05-02", False, True, True), ("2023-04-03", "2023-07-03", True, False, True),
+        ("2023-04-03", "2023-05-04", True, True, False), ("2023-03-01", "2023-03-20", False, False, False),
+        ("2017-01-05", "2023-05-02", False, True, True), ("2017-01-05", "2022-05-03", False, False, False),
     ):
-        r = rank(order, doc(DEED, made, registered), tier=TIER1 if registered > "2023-03-09" or made < "2018" else TIER2)
-        assert r["priority_order"] == [[first], [3 - first]], made
-        assert noted(r, "not settled") is unclear
+        for kind, first in ((DEED, deed_first), (JUDGMENT, judgment_first)):
+            r = rank(order, doc(kind, made, registered), tier=TIER1)
+            assert r["priority_order"] == ([[2], [1]] if first else [[1], [2]]), (kind, made)
+            assert noted(r, f"Document {2 if first else 1} is put before document {1 if first else 2}, but this is not settled") is unclear
+            assert noted(r, "came in after a registration") is (first and not unclear)
     # The date of a second charging order does not matter, only its registration.
     r = rank(order, doc(CHARGE, "2023-03-01", "2023-05-02"), tier=TIER1)
     assert r["priority_order"] == [[2], [1]] and not noted(r, "not settled")
+
+
+def test_a_late_document_and_a_later_deed_that_is_not_registered() -> None:
+    r = rank(doc(DEED, "2026-01-05", "2026-02-20"), doc(DEED, "2026-02-02"))
+    assert r["priority_order"] == [[1]] and not noted(r, "was registered late")
+
+
+def test_a_second_order_registered_on_the_last_day() -> None:
+    for kind in (CHARGE, LIS):
+        for later, order in (("2023-03-09", [[1], [2]]), ("2023-03-10", [[1], [2]]), ("2023-03-11", [[2], [1]])):
+            r = rank(doc(kind, None, "2018-03-10"), doc(kind, None, later), tier=TIER2 if later == "2023-03-09" else TIER1)
+            assert r["priority_order"] == order and noted(r, "HCMP 166/2011") is (later != "2023-03-09")
+    # Registered again on the same day as the second order.
+    r = rank(doc(CHARGE, None, "2018-03-10", "2023-06-01"), doc(CHARGE, None, "2023-06-01"), tier=TIER1)
+    assert r["priority_order"] == [[1], [2]]
+
+
+def test_losing_to_a_gap_is_not_late_registration() -> None:
+    # Registered nearly 5 years before the deed was made, though not within a month of the judgment.
+    r = rank(doc(JUDGMENT, "2018-01-02", "2018-06-01"), doc(DEED, "2023-08-01", "2023-08-10"), tier=TIER1)
+    assert r["priority_order"] == [[2], [1]] and noted(r, "came in after a registration") and not noted(r, "was registered late")
+
+
+def test_no_single_order_if_the_month_were_extended() -> None:
+    # 1 was registered on Wednesday 8 April 2026, when its month had ended on Easter Monday. Extending the month closes a circle.
+    r = rank(doc(JUDGMENT, "2026-03-06", "2026-04-08"), doc(JUDGMENT, "2021-03-10", "2021-03-10"), doc(DEED, "2026-04-04", "2026-04-09"),
+             tier=TIER1)
+    assert r["priority_order"] == [[3], [1], [2]] and r["priority_order_if_extended"] is None
+    assert noted(r, "there would be no single order") and not noted(r, "priority_order_if_extended would apply")
+    # The other way round: here the extension opens the circle.
+    r = rank(doc(JUDGMENT, "2026-03-06", "2026-04-08"), doc(CHARGE, None, "2026-03-16"), doc(CHARGE, None, "2021-04-05"), tier=TIER1)
+    assert r["priority_order"] is None and r["priority_order_if_extended"] == [[3], [1], [2]]
+    assert noted(r, "priority_order_if_extended would apply") and not noted(r, "there would be no single order")
 
 
 def test_whether_a_registration_is_in_force() -> None:
     for kind in (JUDGMENT, CHARGE, LIS):
         order = doc(kind, "2020-03-02", "2020-03-02")
         assert rank(order)["documents"][0]["registration_in_force"] is None
-        r = rank(order, assessment_date="2025-03-02")
+        assert noted(rank(order, assessment_date="2025-03-01"), "HCMP 166/2011") is False
+        r = rank(order, tier=TIER1, assessment_date="2025-03-02")
         assert r["documents"][0]["registration_in_force"] is True and r["documents"][0]["registration_lapses_after"] == "2025-03-02"
         assert not noted(r, "had ended by")
         r = rank(order, tier=TIER1, assessment_date="2025-03-03")
@@ -350,18 +388,20 @@ def test_random_registrations_against_the_rule_in_shaw_v_neale() -> None:
             days = [start] if kind == DEED else sorted({start, *(start + rng.randint(1, 4500) for _ in range(rng.randint(0, 2)))})
             iso = [date.fromordinal(d).isoformat() for d in days]
             documents.append(doc(kind, iso[0], *iso))
-            wait, safe = (1 if kind in (CHARGE, LIS) else 0), set()
+            wait, safe, shown = (1 if kind in (CHARGE, LIS) else 0), set(), set()
             for d in days:
                 end = date.fromordinal(d)
                 end = date(end.year + 5, end.month, 28 if (end.month, end.day) == (2, 29) else end.day).toordinal()
                 safe.update(range(d + wait, end + 1))
-            facts.append((days[0] + wait, 1 - wait, None if kind == DEED else safe))
+                shown.update(range(d, end + 1))
+            facts.append((days[0] + wait, 1 - wait, None if kind == DEED else safe, shown, wait))
         r = execute_tool(TOOL, {"mode": "priority", "documents": documents})
         wins = {}
         for i, a in enumerate(facts, start=1):
             for j, b in enumerate(facts, start=1):
                 if a[:2] < b[:2]:
-                    wins[min(i, j), max(i, j)] = i if a[2] is None or b[0] in a[2] else j
+                    held = a[2] is None or (b[0] - 1 in a[3] if b[4] else b[0] in a[2])
+                    wins[min(i, j), max(i, j)] = i if held else j
                 elif i < j and a[:2] == b[:2]:
                     wins[i, j] = None
         if r["priority_order"] is None:
@@ -444,7 +484,7 @@ def test_electronic_fees_from_october_2027() -> None:
             assert (r["fee_cents"], r["e_lodgement_fee_cents"]) == (paper * 100, online * 100 if given else None)
             assert noted(r, "for e_lodgement_fee_cents") is given
         r = fee(RETURNED, day, collected_date=day)
-        assert r["fee_cents"] == 20_000 and noted(r, "costs HK$100 for each period") is given
+        assert r["fee_cents"] == 20_000 and noted(r, "Only a document first submitted that way") is given
 
 
 def test_no_or_nominal_consideration() -> None:
@@ -461,7 +501,9 @@ def test_no_or_nominal_consideration() -> None:
 
 def test_every_day_a_withheld_document_is_out() -> None:
     for days in range(120):
-        r = fee(RETURNED, shift("2025-06-20", days), collected_date="2025-06-20")
+        first_day = days > 0 and days % 28 == 0
+        r = fee(RETURNED, shift("2025-06-20", days), tier=TIER1 if first_day else TIER2, collected_date="2025-06-20")
+        assert noted(r, "the fee is HK$200 less") is first_day
         started = len([d for d in range(0, days + 1) if d % 28 == 0])  # A new period starts on days 1, 29, 57 and so on.
         assert (r["periods_of_28_days"], r["fee_cents"]) == (started, started * 20_000)
         assert r["last_day_at_this_fee"] == shift("2025-06-20", started * 28 - 1)
