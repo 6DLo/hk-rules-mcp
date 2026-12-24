@@ -990,9 +990,7 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
 
     for wave5_open_title, expected_w5_num in (
         ('SWD Old Age Living Allowance (1 Feb 2026 HK$4,345) & WFSFAA Working Family Allowance (2026/27) Benefit-Cliff Compositor', 170),
-        ("Cap. 73 Intestates' Estates Distribution Waterfall (HK$500k / HK$1M Spouse Legacy) & Cap. 10 Small-Estate Gates (HK$50k / HK$150k)", 173),
         ('Cap. 163 Money Lenders Effective Interest Caps (30 Dec 2022 48% / 36% Reform), s.22 No-Compound Gate & 1 Aug 2026 Low-Income DSR Caps', 174),
-        ('Employment Dispute Forum Router: Cap. 453 MECAB (<=10 Claimants / <=HK$15k / 12m Bar) vs Cap. 25 Labour Tribunal (6y Limit & ss.32I/32J Bars)', 175),
         ('Cap. 7 Part IV Domestic Tenancy Form CR109 (s.119L 1-Month Free vs HK$310 Late Fee & Rent-Action Bar) & s.117(3) 15-Day Forfeiture Gate', 176),
         ('Cap. 123 MBIS (30-Year) & MWIS (10-Year) Inspection Gates, <=3-Storey Domestic Exemption & Cap. 572 Pre-1987 Fire Safety Cutoff', 177),
     ):
@@ -1031,6 +1029,26 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
     assert "MCP · hk_cap57_eoy_deductions_eval" in eoy_card
     assert "Prove in Lean 4 ↗" in eoy_card or "Lean 4 #" in eoy_card
     assert "Open · #171" not in rendered_html
+
+    forum_card = _extract_card_by_title(
+        rendered_html,
+        "Employment Dispute Forum Router: Cap. 453 MECAB (<=10 Claimants / <=HK$15k / 12m Bar) vs Cap. 25 Labour Tribunal "
+        "(6y Limit & ss.32I/32J Bars)",
+    )
+    assert "Live · Tier 2" in forum_card
+    assert "MCP · hk_employment_tribunal_eval" in forum_card
+    assert "Prove in Lean 4 ↗" in forum_card or "Lean 4 #" in forum_card
+    assert "Open · #175" not in rendered_html
+
+    intestacy_card = _extract_card_by_title(
+        rendered_html,
+        "Cap. 73 Intestates' Estates Distribution Waterfall (HK$500k / HK$1M Spouse Legacy) & Cap. 10 Small-Estate Gates "
+        "(HK$50k / HK$150k)",
+    )
+    assert "Live · Tier 2" in intestacy_card
+    assert "MCP · hk_intestacy_probate_eval" in intestacy_card
+    assert "Prove in Lean 4 ↗" in intestacy_card or "Lean 4 #" in intestacy_card
+    assert "Open · #173" not in rendered_html
 
     helper_card = _extract_card_by_title(
         rendered_html,

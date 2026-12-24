@@ -1386,31 +1386,29 @@
       "pillar": "public_gates",
       "cap": "Cap. 73 & Cap. 10",
       "effective": "2006-02-11",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "title_en": "Cap. 73 Intestates' Estates Distribution Waterfall (HK$500k / HK$1M Spouse Legacy) & Cap. 10 Small-Estate Gates (HK$50k / HK$150k)",
       "title_zh": "第 73 章無遺囑者遺產分派次序（配偶 HK$50 萬／100 萬法定遺產）及第 10 章小額遺產簡易門檻（HK$5 萬／15 萬）",
-      "summary_en": "Computes cent-conserving Cap. 73 s.4 intestate distributions across spouse HK$500k (with issue) vs HK$1M (parents/whole-blood siblings, no issue) legacies, per-stirpes shares, and Cap. 10 s.60K (HK$50k HAD) / s.15 (HK$150k OA) fast-tracks.",
-      "summary_zh": "精算第 73 章第 4 條無遺囑遺產分派（有後嗣配偶先取 50 萬加餘額一半；無後嗣但有父母或全血親兄弟姊妹先取 100 萬加餘額一半；均無則全歸配偶）及第 10 章民政署 HK$5 萬確認書與遺產管理官 HK$15 萬簡易管理門檻。",
+      "summary_en": "Computes cent-conserving Cap. 73 s.4 intestate distributions across spouse HK$500k (with issue) vs HK$1M (parents/whole-blood siblings or their issue, no issue) legacies, per-stirpes shares, and Cap. 10 s.60K (HK$50k HAD) / s.15 (HK$150k OA) fast-tracks.",
+      "summary_zh": "精算第 73 章第 4 條無遺囑遺產分派（有後嗣配偶先取 50 萬加餘額一半；無後嗣但有父母、全血親兄弟姊妹或其後嗣先取 100 萬加餘額一半；均無則全歸配偶）及第 10 章民政署 HK$5 萬確認書與遺產管理官 HK$15 萬簡易管理門檻。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "trap_en": "LLMs swap the HK$500,000 (with issue) and HK$1,000,000 (no issue, surviving parents/whole-blood siblings) spouse legacies, treat unadopted stepchildren as issue, or conflate Cap. 10 s.60K (HK$50k) with s.15 (HK$150k).",
       "trap_zh": "大模型常混淆配偶有後嗣（50 萬）與無後嗣（100 萬）法定遺產額、誤將未正式領養繼子女視作後嗣，或混淆民政署 5 萬確認書（第 60K 條）與遺產管理官 15 萬簡易管理（第 15 條）。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap73",
       "candidate_slugs": [
-        "hk_intestacy_probate_eval",
         "hk_cap73_intestate_estate_eval",
         "hk_small_estate_probate_eval"
-      ]
+      ],
+      "mcp_tool": "hk_intestacy_probate_eval"
     },
     {
       "id": "cap163_money_lenders_caps",
@@ -1448,31 +1446,29 @@
       "pillar": "employment",
       "cap": "Cap. 453, Cap. 25 & Cap. 347",
       "effective": "2021-09-17",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "title_en": "Employment Dispute Forum Router: Cap. 453 MECAB (<=10 Claimants / <=HK$15k / 12m Bar) vs Cap. 25 Labour Tribunal (6y Limit & ss.32I/32J Bars)",
       "title_zh": "勞資糾紛審裁分流器：第 453 章小額薪酬索償仲裁處（10 人及 HK$1.5 萬／12 個月時效）與第 25 章勞資審裁處（6 年時效）",
-      "summary_en": "Routes employment claims across Cap. 453 MECAB (<=10 claimants, <=HK$15,000/claimant, 12-month bar), Cap. 25 Labour Tribunal (>HK$15,000, 6-year contract limit, no lawyers, HK$20–$50 fees), Cap. 57 ss.32I/32J 3m/9m bars, and tort exclusions.",
-      "summary_zh": "分流小額薪酬索償仲裁處（不逾 10 人及每人不逾 HK$15,000、嚴格 12 個月時效）、勞資審裁處（逾 HK$15,000、6 年合約時效、禁律師代表及 HK$20–$50 入稟費）、不合理更改或解僱 3／9 個月期限及侵權豁除案件。",
+      "summary_en": "Routes employment claims across Cap. 453 MECAB (<=10 claimants, <=HK$15,000/claimant, 12 months unless the parties sign a memorandum), Cap. 25 Labour Tribunal (>HK$15,000, 6-year contract limit, no lawyers, HK$20–$50 fees), Cap. 57 ss.31N/32I/32J 3m/9m limits, and tort exclusions.",
+      "summary_zh": "分流小額薪酬索償仲裁處（不逾 10 人及每人不逾 HK$15,000、12 個月時效，雙方簽署備忘錄同意則除外）、勞資審裁處（逾 HK$15,000、6 年合約時效、禁律師代表及 HK$20–$50 入稟費）、不合理更改或解僱 3／9 個月期限及侵權豁除案件。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "trap_en": "LLMs miss the inverse limitation cliff (HK$15,000 in MECAB has a 12-month bar vs HK$15,001 in Labour Tribunal with a 6-year limit), route tort/work-injury claims to Labour Tribunal, or mis-cite Cap. 57 s.32N for s.32I/32J.",
       "trap_zh": "大模型常忽略 HK$15,000（仲裁處 12 個月時效）與 HK$15,001（勞審處 6 年時效）的逆向時效懸崖、誤將侵權或工傷申索分流至勞審處，或將第 32I／32J 條通知期誤引為第 32N 條。",
       "source_hint": "https://www.judiciary.hk/en/court_services_facilities/labour.html",
       "candidate_slugs": [
-        "hk_employment_tribunal_eval",
         "hk_labour_tribunal_mecab_eval",
         "hk_cap25_cap453_router_eval"
-      ]
+      ],
+      "mcp_tool": "hk_employment_tribunal_eval"
     },
     {
       "id": "cap7_tenancy_cr109_forfeiture",
