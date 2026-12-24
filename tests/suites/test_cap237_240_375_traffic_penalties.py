@@ -408,3 +408,14 @@ def test_http_422(client) -> None:
     for base, key in ((POINTS, "previously_disqualified_under_cap375"), (LICENCE, "full_licence_issued")):
         for bad in (0, 1, "true"):
             reject({**base, key: bad})
+
+
+def test_no_deduction_once_the_driver_had_15_points() -> None:
+    # Cap. 375 s. 6A(2)(a)(ii): no deduction for a course completed with 15 or more points incurred.
+    case = {"mode": "driving_points", "previously_disqualified_under_cap375": False, "points_deducted_on": "2026-06-01"}
+    for last, warned in (("2026-05-31", True), ("2026-06-01", True), ("2026-06-02", False)):
+        offences = [{"date": day, "points": 5} for day in ("2026-01-05", "2026-02-05", last)]
+        r = execute_tool("hk_traffic_penalty_eval", {**case, "offences": offences})
+        assert r["most_points_within_2_years"] == 12 and r["liable_to_disqualification"] is False
+        assert r["verification_tier"] == "tier1_official_vectors"
+        assert ("s. 6A(2)(a)(ii)" in r["verification_scope_note"]) is warned

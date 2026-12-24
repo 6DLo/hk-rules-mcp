@@ -94,7 +94,8 @@ _POINTS = {
     },
     "points_deducted_on": {
         **_DAY,
-        "description": "Completion date of a driving improvement course for which 3 points were deducted (s. 6A). Omit if none.",
+        "description": "Completion date of a driving improvement course for which 3 points were deducted (s. 6A). Omit if none. "
+                       "No points are deducted if the driver had 15 or more that day, or had a deduction in the 2 years before.",
     },
     "course_completed_on": {
         **_DAY,
@@ -153,6 +154,11 @@ _NOTE_DEDUCTION = (
     "The result depends on the 3 points deducted after a driving improvement course. Cap. 375 deducts them from the total and "
     "does not say from which offence. This takes them off the period with the most points if an offence in it was committed on or "
     "before the day the course was completed."
+)
+_NOTE_NO_DEDUCTION = (
+    "The offences up to the day the course was completed already come to 15 or more points within 2 years. If those points had all "
+    "been incurred by then, on conviction or payment, no points could be deducted (s. 6A(2)(a)(ii)) and the driver is liable. "
+    "Check that the Transport Department did deduct them."
 )
 _NOTE_COURSE = (
     "Points incurred before the day a course was completed no longer count towards a compulsory one (s. 8A(4)). This goes by the "
@@ -326,6 +332,8 @@ def _driving_points(args: dict[str, Any], facts: dict[str, Any], notes: list[str
     liable = total >= limit
     if (_most_points(counted, months)[0] >= limit) != liable:
         notes.append(_NOTE_DEDUCTION)
+        if _most_points([row for row in counted if row[0] <= course], months)[0] >= limit:
+            notes.append(_NOTE_NO_DEDUCTION)
 
     def course_needed(offences: list[tuple[date, int]]) -> bool:
         return bool(offences) and _most_points(offences, months)[0] >= facts["compulsory_course_points"]
