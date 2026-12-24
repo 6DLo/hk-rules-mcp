@@ -380,6 +380,10 @@ def _priority(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, An
         other["type"] == INSTRUMENT and other["document_date"] > row["document_date"]
         and other["position"] in keys and keys[other["position"]] < keys[row["position"]]
         for other in rows)]
+    # A deed made before a late document was registered, but not put ahead of it because it was itself late or is not registered.
+    exposed = [(row["position"], other["position"]) for row in rows if row["registered_within_one_month"] is False for other in rows
+               if other["type"] == INSTRUMENT and row["document_date"] < other["document_date"] < row["registration_date"]
+               and (other["position"], row["position"]) not in ahead]
     notes = [
         "This ranks by date only. It assumes that each document is valid and affects the same land. An interest that is not in writing "
         "cannot be registered and is not ranked here.",
@@ -398,6 +402,12 @@ def _priority(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, An
             f"Document {_listed(beaten)} was registered late, behind a deed made after it. It is void against a buyer or lender "
             "who gave value in good faith under that deed (s. 3(2)), but it still counts against anyone who buys later ([2026] HKCFI 5926, "
             "paras. 29-35, a first-instance decision of October 2026).")
+    if exposed:
+        notes.append(
+            f"{_pair_list(exposed, 'was not yet registered at the date of')}. The earlier document may be void against a buyer or lender who "
+            "gave value in good faith under the later one (s. 3(2)), whatever the order here. The section does not require the later document "
+            "to be registered ([2026] HKCFA 17, para. 20). No Hong Kong decision was found on a later document that was itself registered "
+            "late.")
     if overtaken:
         notes.append(
             f"Document {_listed(overtaken)} was made before a court document that comes ahead of it by date, or it is not "
@@ -464,7 +474,7 @@ def _priority(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, An
                       "given (4/07)."
                       if any(row["last_day_to_relate_back"] for row in rows) else None,
         "notes": notes,
-        "verification_tier": TIER1 if doubtful or unchecked or aged or overtaken else TIER2,
+        "verification_tier": TIER1 if doubtful or unchecked or aged or overtaken or exposed else TIER2,
     }, any(row["last_day_to_relate_back"] or row["registration_lapses_after"] for row in rows)
 
 

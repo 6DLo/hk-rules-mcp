@@ -449,7 +449,39 @@
       }
     },
     {
-      "id": "cap128_synth_15_no_single_order",
+      "id": "cap128_synth_15_two_late_documents",
+      "source_type": "clean_room_synthetic",
+      "summary": "A mortgage registered late comes before an agreement registered even later, but it was not registered when the buyer signed, so s. 3(2) may protect the buyer.",
+      "tool": "hk_land_registration_eval",
+      "input": {
+        "mode": "priority",
+        "documents": [
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2026-01-05",
+            "registration_date": "2026-02-20"
+          },
+          {
+            "type": "deed_or_other_instrument",
+            "document_date": "2026-02-02",
+            "registration_date": "2026-03-20"
+          }
+        ]
+      },
+      "expect": {
+        "priority_order": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ],
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap128_synth_16_no_single_order",
       "source_type": "clean_room_synthetic",
       "summary": "The first order comes before the second, the second before a deed, and the deed before the first, whose registration had ended.",
       "tool": "hk_land_registration_eval",
@@ -505,7 +537,7 @@
       }
     },
     {
-      "id": "cap128_synth_16_late_charge_2026_hkcfi_5926",
+      "id": "cap128_synth_17_late_charge_2026_hkcfi_5926",
       "source_type": "clean_room_synthetic",
       "summary": "The dates in [2026] HKCFI 5926: legal charges of 5 November 2024, registered 13 months later, come after agreements of 4 December 2025.",
       "tool": "hk_land_registration_eval",
@@ -537,7 +569,7 @@
       }
     },
     {
-      "id": "cap128_synth_17_fee_at_750k",
+      "id": "cap128_synth_18_fee_at_750k",
       "source_type": "clean_room_synthetic",
       "summary": "HK$750,000 exactly pays the lower fee from 1 July 2026.",
       "tool": "hk_land_registration_eval",
@@ -555,7 +587,7 @@
       }
     },
     {
-      "id": "cap128_synth_18_fee_above_750k",
+      "id": "cap128_synth_19_fee_above_750k",
       "source_type": "clean_room_synthetic",
       "summary": "One dollar more pays HK$605.",
       "tool": "hk_land_registration_eval",
@@ -571,7 +603,7 @@
       }
     },
     {
-      "id": "cap128_synth_19_fee_before_first_rise",
+      "id": "cap128_synth_20_fee_before_first_rise",
       "source_type": "clean_room_synthetic",
       "summary": "At noon on 15 July 2025 the old HK$450 still applies.",
       "tool": "hk_land_registration_eval",
@@ -587,7 +619,7 @@
       }
     },
     {
-      "id": "cap128_synth_20_fee_after_1_30_pm",
+      "id": "cap128_synth_21_fee_after_1_30_pm",
       "source_type": "clean_room_synthetic",
       "summary": "After 1.30 p.m. on 15 July 2025 the fee is HK$520.",
       "tool": "hk_land_registration_eval",
@@ -604,7 +636,7 @@
       }
     },
     {
-      "id": "cap128_synth_21_fee_gift",
+      "id": "cap128_synth_22_fee_gift",
       "source_type": "clean_room_synthetic",
       "summary": "A gift of a HK$600,000 share pays the higher fee first, with HK$300 that may be refunded.",
       "tool": "hk_land_registration_eval",
@@ -621,7 +653,7 @@
       }
     },
     {
-      "id": "cap128_synth_22_fee_agreement_2027",
+      "id": "cap128_synth_23_fee_agreement_2027",
       "source_type": "clean_room_synthetic",
       "summary": "An agreement for sale and purchase costs HK$510 from 1 July 2027.",
       "tool": "hk_land_registration_eval",
@@ -636,7 +668,7 @@
       }
     },
     {
-      "id": "cap128_synth_23_fee_101_mortgages",
+      "id": "cap128_synth_24_fee_101_mortgages",
       "source_type": "clean_room_synthetic",
       "summary": "101 mortgages transferred count as two lots of 100.",
       "tool": "hk_land_registration_eval",
@@ -651,7 +683,7 @@
       }
     },
     {
-      "id": "cap128_synth_24_fee_covenant",
+      "id": "cap128_synth_25_fee_covenant",
       "source_type": "clean_room_synthetic",
       "summary": "A deed of mutual covenant for 11 units costs HK$2,000 and did not rise.",
       "tool": "hk_land_registration_eval",
@@ -667,7 +699,7 @@
       }
     },
     {
-      "id": "cap128_synth_25_fee_electronic_2027",
+      "id": "cap128_synth_26_fee_electronic_2027",
       "source_type": "clean_room_synthetic",
       "summary": "A HK$3,000,000 assignment on 5 October 2027 costs HK$700 on paper and HK$595 electronically.",
       "tool": "hk_land_registration_eval",
@@ -683,7 +715,7 @@
       }
     },
     {
-      "id": "cap128_synth_26_fee_withheld_29th_day",
+      "id": "cap128_synth_27_fee_withheld_29th_day",
       "source_type": "clean_room_synthetic",
       "summary": "A withheld document collected on 2 March 2026 and returned on 30 March is in its second period of 28 days.",
       "tool": "hk_land_registration_eval",

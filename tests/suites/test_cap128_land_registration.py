@@ -304,9 +304,25 @@ def test_made_on_one_side_of_a_gap_and_registered_on_the_other() -> None:
     assert r["priority_order"] == [[2], [1]] and not noted(r, "not settled")
 
 
-def test_a_late_document_and_a_later_deed_that_is_not_registered() -> None:
-    r = rank(doc(DEED, "2026-01-05", "2026-02-20"), doc(DEED, "2026-02-02"))
-    assert r["priority_order"] == [[1]] and not noted(r, "was registered late")
+def test_a_late_document_that_was_not_registered_when_a_buyer_came_in() -> None:
+    """Section 3(2) looks at the date of the purchase ([2026] HKCFI 5926, para. 29.2), so the date order is not the whole answer."""
+    for kind in (DEED, JUDGMENT):
+        late = doc(kind, "2026-01-05", "2026-02-20")
+        for buyer, order, flagged in (
+            (doc(DEED, "2026-02-02", "2026-03-20"), [[1], [2]], True), (doc(DEED, "2026-02-02"), [[1]], True),  # Late, or not registered.
+            (doc(DEED, "2026-02-02", "2026-02-27"), [[2], [1]], False),  # In time, so already first.
+            (doc(DEED, "2026-02-19", "2026-04-01"), [[1], [2]], True), (doc(DEED, "2026-02-20", "2026-04-01"), [[1], [2]], False),
+            (doc(DEED, "2026-01-06", "2026-03-20"), [[1], [2]], True), (doc(DEED, "2026-01-05", "2026-03-20"), [[1], [2]], False),
+            (doc(CHARGE, "2026-02-02", "2026-03-20"), [[1], [2]], False),  # A creditor is not a buyer.
+        ):
+            tier = TIER1 if flagged or (kind == JUDGMENT and buyer["type"] == DEED and order != [[2], [1]]
+                                        and buyer["document_date"] < "2026-02-20") else TIER2
+            r = rank(late, buyer, tier=tier)
+            assert r["priority_order"] == order, (kind, buyer)
+            assert noted(r, "Document 1 was not yet registered at the date of document 2") is flagged, (kind, buyer)
+            assert noted(r, "was registered late, behind a deed") is (order == [[2], [1]])
+    # The earlier document was registered in time, so it goes back to its own date.
+    assert not noted(rank(doc(DEED, "2026-01-05", "2026-02-04"), doc(DEED, "2026-02-02", "2026-03-20")), "not yet registered")
 
 
 def test_a_second_order_registered_on_the_last_day() -> None:
