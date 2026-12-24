@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap348_cap140_hat_apdt.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap348",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-24",
+  "sha256": "47cf7edb660c0e3263df2047f425baa861aa634d08b6c12f56cb90fcf68e6824",
+  "bytes": 950
+}
