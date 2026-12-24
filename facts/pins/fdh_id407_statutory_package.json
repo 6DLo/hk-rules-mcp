@@ -1,0 +1,9 @@
+{
+  "file": "facts/fdh_id407_statutory_package.json",
+  "upstream_url": "https://www.info.gov.hk/gia/general/202610/02/P2026100200396.htm",
+  "authority_class": "hk_regulator_nonstatutory",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-23",
+  "sha256": "ccc801a2e078edbaef80e5956af929558610301aba2bc85c4ea411fafccd89a1",
+  "bytes": 2547
+}
