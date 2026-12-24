@@ -1,0 +1,165 @@
+{
+  "vectors": [
+    {
+      "id": "cap7_cr109_01_part_iv_month_end_on_time",
+      "source_type": "clean_room_synthetic",
+      "summary": "Part IV lease signed 2025-01-31 clamps 1 calendar month to 2025-02-28; lodged on 2025-02-28 and endorsed is free and allows rent action.",
+      "tool": "hk_tenancy_cr109_eval",
+      "input": {
+        "tenancy_regime": "part_iv_domestic",
+        "agreement_date": "2025-01-31",
+        "term_commencement_date": "2025-03-01",
+        "claim_amount_cents": 2500000,
+        "notice_lodgement_date": "2025-02-28",
+        "notice_endorsed": true,
+        "rent_overdue_days": 0
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "required_form": "CR109",
+        "deadline_anchor": "agreement_date",
+        "free_deadline_date": "2025-02-28",
+        "notice_status": "on_time",
+        "notice_overdue_days": 0,
+        "notice_fee_cents": 0,
+        "can_maintain_rent_action": true,
+        "lease_void_for_unendorsed_notice": false,
+        "forum": "small_claims_tribunal"
+      }
+    },
+    {
+      "id": "cap7_cr109_02_part_iv_late_unendorsed_bars_rent_action",
+      "source_type": "clean_room_synthetic",
+      "summary": "Part IV CR109 lodged 1 day after month-end deadline triggers HK$310 late fee; unendorsed bars rent action without voiding the lease.",
+      "tool": "hk_tenancy_cr109_eval",
+      "input": {
+        "tenancy_regime": "part_iv_domestic",
+        "agreement_date": "2025-01-31",
+        "term_commencement_date": "2025-03-01",
+        "claim_amount_cents": 7500000,
+        "notice_lodgement_date": "2025-03-01",
+        "notice_endorsed": false,
+        "rent_overdue_days": 14
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "required_form": "CR109",
+        "free_deadline_date": "2025-02-28",
+        "notice_status": "late",
+        "notice_overdue_days": 1,
+        "notice_fee_cents": 31000,
+        "criminal_offence_risk": false,
+        "can_maintain_rent_action": false,
+        "rent_action_bar_applies": true,
+        "lease_void_for_unendorsed_notice": false,
+        "implied_forfeiture_applies": true,
+        "forfeiture_right_triggered": false,
+        "relief_min_period_days": 7,
+        "forum": "small_claims_tribunal"
+      }
+    },
+    {
+      "id": "cap7_cr109_03_part_iv_leap_year_forfeiture_15d",
+      "source_type": "clean_room_synthetic",
+      "summary": "Leap-year CR109 signed 2024-01-31 has deadline 2024-02-29; late cured endorsement allows rent action; 15 days arrears triggers s. 117(3) forfeiture and routes possession to Lands Tribunal.",
+      "tool": "hk_tenancy_cr109_eval",
+      "input": {
+        "tenancy_regime": "part_iv_domestic",
+        "agreement_date": "2024-01-31",
+        "term_commencement_date": "2024-02-01",
+        "claim_amount_cents": 4000000,
+        "notice_lodgement_date": "2024-03-10",
+        "notice_endorsed": true,
+        "rent_overdue_days": 15,
+        "seeks_possession_or_forfeiture": true
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "free_deadline_date": "2024-02-29",
+        "notice_status": "late",
+        "notice_overdue_days": 10,
+        "notice_fee_cents": 31000,
+        "can_maintain_rent_action": true,
+        "forfeiture_right_triggered": true,
+        "relief_min_period_days": 7,
+        "forum": "lands_tribunal"
+      }
+    },
+    {
+      "id": "cap7_cr109_04_part_iva_ar2_60d_from_commencement",
+      "source_type": "clean_room_synthetic",
+      "summary": "Part IVA regulated SDU tenancy routes to Form AR2 anchored at term commencement (60 days) even when signed 40 days earlier.",
+      "tool": "hk_tenancy_cr109_eval",
+      "input": {
+        "tenancy_regime": "part_iva_sdu",
+        "agreement_date": "2026-01-01",
+        "term_commencement_date": "2026-02-10",
+        "claim_amount_cents": 7500001,
+        "notice_lodgement_date": "2026-04-11",
+        "notice_endorsed": true
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "required_form": "AR2",
+        "deadline_anchor": "term_commencement_date",
+        "free_deadline_date": "2026-04-11",
+        "notice_status": "on_time",
+        "notice_fee_cents": 0,
+        "criminal_offence_risk": false,
+        "forum": "district_court"
+      }
+    },
+    {
+      "id": "cap7_cr109_05_part_iva_ar2_overdue_criminal_risk",
+      "source_type": "clean_room_synthetic",
+      "summary": "Unlodged Part IVA AR2 on day 61 carries zero filing fee but Level 3 criminal offence risk (HK$10,000 + HK$200/day).",
+      "tool": "hk_tenancy_cr109_eval",
+      "input": {
+        "tenancy_regime": "part_iva_sdu",
+        "agreement_date": "2026-02-01",
+        "term_commencement_date": "2026-02-10",
+        "claim_amount_cents": 300000000,
+        "evaluation_date": "2026-04-12",
+        "notice_endorsed": false
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "required_form": "AR2",
+        "free_deadline_date": "2026-04-11",
+        "notice_status": "overdue_unlodged",
+        "notice_overdue_days": 1,
+        "notice_fee_cents": 0,
+        "criminal_offence_risk": true,
+        "max_criminal_fine_cents": 1000000,
+        "continuing_daily_fine_cents": 20000,
+        "can_maintain_rent_action": false,
+        "lease_void_for_unendorsed_notice": false,
+        "forum": "district_court"
+      }
+    },
+    {
+      "id": "cap7_cr109_06_pre_2002_relief_28_days_and_cfi",
+      "source_type": "clean_room_synthetic",
+      "summary": "Pre-2002-12-27 domestic tenancy has no s. 117(3) implied forfeiture and retains the 28-day minimum relief period; monetary claim above HK$3M routes to CFI.",
+      "tool": "hk_tenancy_cr109_eval",
+      "input": {
+        "tenancy_regime": "part_iv_domestic",
+        "agreement_date": "2002-12-26",
+        "term_commencement_date": "2003-01-01",
+        "claim_amount_cents": 300000001,
+        "notice_endorsed": false,
+        "rent_overdue_days": 30,
+        "has_express_forfeiture_clause": false
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "s117_3_regime": "pre_2002_12_27",
+        "implied_forfeiture_applies": false,
+        "forfeiture_covenant_active": false,
+        "forfeiture_right_triggered": false,
+        "relief_min_period_days": 28,
+        "forum": "court_of_first_instance"
+      }
+    }
+  ]
+}
