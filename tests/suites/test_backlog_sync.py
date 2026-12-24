@@ -1036,12 +1036,19 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
 
     for wave6_open_title, expected_w6_num in (
         ('Cap. 545 Compulsory Sale for Redevelopment (6 Dec 2024 65%–90% Thresholds & 7 Designated Areas)', 182),
-        ('Cap. 109 Dutiable Commodities: 16 Oct 2024 Two-Tier >30% Liquor Duty (>1L Normalization), Tobacco & Passenger Gates', 187),
         ('Cap. 6 Bankruptcy & Cap. 32 Winding-Up: HK$10k 21-Day Statutory Demand, 4y/5y/8y Discharge & Clawback Windows', 188),
     ):
         w6_card = _extract_card_by_title(rendered_html, wave6_open_title)
         assert f"Open · #{expected_w6_num}" in w6_card
         assert f">Issue #{expected_w6_num} ↗</a>" in w6_card
+
+    customs_card = _extract_card_by_title(
+        rendered_html,
+        "Cap. 109 Dutiable Commodities: 16 Oct 2024 Two-Tier >30% Liquor Duty (>1L Normalization), Tobacco & Passenger Gates",
+    )
+    assert "Live · Tier 2" in customs_card
+    assert "MCP · hk_customs_duty_eval" in customs_card
+    assert "Open · #187" not in rendered_html
 
     traffic_card = _extract_card_by_title(
         rendered_html,

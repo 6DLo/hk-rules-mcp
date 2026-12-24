@@ -1,0 +1,310 @@
+{
+  "vectors": [
+    {
+      "id": "customs_duty_bottle_700ml",
+      "tool": "hk_customs_duty_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "liquor",
+        "duty_date": "2026-06-01",
+        "liquor_items": [
+          {
+            "volume_ml": 700,
+            "strength_bps": 4000,
+            "value_cents": 30600
+          }
+        ]
+      },
+      "expect": {
+        "duty_cents": 21060
+      }
+    },
+    {
+      "id": "customs_duty_bottle_1500ml",
+      "tool": "hk_customs_duty_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "liquor",
+        "duty_date": "2026-06-01",
+        "liquor_items": [
+          {
+            "volume_ml": 1500,
+            "strength_bps": 4000,
+            "value_cents": 225000
+          }
+        ]
+      },
+      "expect": {
+        "duty_cents": 49500
+      }
+    },
+    {
+      "id": "customs_duty_barrel_50l",
+      "tool": "hk_customs_duty_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "liquor",
+        "duty_date": "2026-06-01",
+        "liquor_items": [
+          {
+            "volume_ml": 50000,
+            "strength_bps": 4000,
+            "value_cents": 500000
+          }
+        ]
+      },
+      "expect": {
+        "duty_cents": 500000
+      }
+    },
+    {
+      "id": "customs_duty_before_two_tier",
+      "tool": "hk_customs_duty_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "liquor",
+        "duty_date": "2024-10-16",
+        "before_11am": true,
+        "liquor_items": [
+          {
+            "volume_ml": 1500,
+            "strength_bps": 4000,
+            "value_cents": 225000
+          }
+        ]
+      },
+      "expect": {
+        "duty_cents": 225000
+      }
+    },
+    {
+      "id": "customs_duty_strength_30_percent",
+      "tool": "hk_customs_duty_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "liquor",
+        "duty_date": "2026-06-01",
+        "liquor_items": [
+          {
+            "volume_ml": 700,
+            "strength_bps": 3000,
+            "value_cents": 50000
+          }
+        ]
+      },
+      "expect": {
+        "duty_cents": 0
+      }
+    },
+    {
+      "id": "customs_duty_no_value",
+      "tool": "hk_customs_duty_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "liquor",
+        "duty_date": "2026-06-01",
+        "liquor_items": [
+          {
+            "volume_ml": 700,
+            "strength_bps": 4000
+          }
+        ]
+      },
+      "expect": {
+        "duty_cents": 11200,
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "customs_duty_cigarettes_1000",
+      "tool": "hk_customs_duty_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "tobacco",
+        "duty_date": "2026-06-01",
+        "cigarettes": 1000
+      },
+      "expect": {
+        "duty_cents": 330600
+      }
+    },
+    {
+      "id": "customs_duty_cigarettes_2023_rate",
+      "tool": "hk_customs_duty_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "tobacco",
+        "duty_date": "2023-06-01",
+        "cigarettes": 1000
+      },
+      "expect": {
+        "duty_cents": 250600
+      }
+    },
+    {
+      "id": "customs_duty_long_cigarettes",
+      "tool": "hk_customs_duty_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "tobacco",
+        "duty_date": "2026-06-01",
+        "cigarettes": 1000,
+        "cigarette_length_tenths_mm": 901
+      },
+      "expect": {
+        "sticks_charged_per_cigarette": 2,
+        "duty_cents": 661200
+      }
+    },
+    {
+      "id": "customs_duty_tobacco_by_weight",
+      "tool": "hk_customs_duty_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "tobacco",
+        "duty_date": "2026-06-01",
+        "cigars_mg": 1000000,
+        "chinese_prepared_tobacco_mg": 1000000,
+        "other_tobacco_mg": 1000000
+      },
+      "expect": {
+        "duty_cents": 907400
+      }
+    },
+    {
+      "id": "customs_duty_petrol_40l",
+      "tool": "hk_customs_duty_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "oil",
+        "duty_date": "2026-06-01",
+        "oil_type": "unleaded_petrol",
+        "volume_ml": 40000
+      },
+      "expect": {
+        "duty_cents": 24240
+      }
+    },
+    {
+      "id": "customs_duty_pure_methyl_alcohol_hectolitre",
+      "tool": "hk_customs_duty_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "methyl_alcohol",
+        "duty_date": "2026-06-01",
+        "volume_ml": 100000,
+        "strength_bps": 10000
+      },
+      "expect": {
+        "duty_cents": 280700
+      }
+    },
+    {
+      "id": "customs_duty_passenger_pack_of_20",
+      "tool": "hk_customs_duty_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "duty_date": "2026-06-01",
+        "cigarettes": 20,
+        "mode": "passenger",
+        "age_years": 30,
+        "holds_hkid": false
+      },
+      "expect": {
+        "tobacco_excess": {
+          "cigarettes": 1
+        },
+        "must_declare": true,
+        "duty_lowest_cents": 331
+      }
+    },
+    {
+      "id": "customs_duty_passenger_extra_200_undeclared_2024",
+      "tool": "hk_customs_duty_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "duty_date": "2024-03-01",
+        "cigarettes": 219,
+        "mode": "passenger",
+        "age_years": 30,
+        "holds_hkid": false
+      },
+      "expect": {
+        "undeclared_penalty_lowest_cents": 530600
+      }
+    },
+    {
+      "id": "customs_duty_resident_back_within_24_hours",
+      "tool": "hk_customs_duty_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "passenger",
+        "duty_date": "2026-06-01",
+        "age_years": 30,
+        "holds_hkid": true,
+        "hours_outside_hong_kong": 23,
+        "cigarettes": 19,
+        "liquor_items": [
+          {
+            "volume_ml": 1000,
+            "strength_bps": 4000,
+            "value_cents": 50000
+          }
+        ]
+      },
+      "expect": {
+        "liquor_allowance_ml": 0,
+        "tobacco_duty_cents": 0,
+        "duty_lowest_cents": 23000,
+        "undeclared_penalty_lowest_cents": 615000
+      }
+    },
+    {
+      "id": "customs_duty_passenger_two_bottles",
+      "tool": "hk_customs_duty_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "duty_date": "2026-06-01",
+        "liquor_items": [
+          {
+            "volume_ml": 700,
+            "strength_bps": 4000,
+            "value_cents": 30000
+          },
+          {
+            "volume_ml": 700,
+            "strength_bps": 4000,
+            "value_cents": 100000
+          }
+        ],
+        "mode": "passenger",
+        "age_years": 30,
+        "holds_hkid": false
+      },
+      "expect": {
+        "liquor_excess_ml": 400,
+        "duty_lowest_cents": 12000,
+        "duty_highest_cents": 16000
+      }
+    },
+    {
+      "id": "customs_duty_cross_boundary_driver",
+      "tool": "hk_customs_duty_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "duty_date": "2026-06-01",
+        "cigarettes": 19,
+        "cross_boundary_driver": true,
+        "mode": "passenger",
+        "age_years": 30,
+        "holds_hkid": false
+      },
+      "expect": {
+        "no_allowance_reasons": [
+          "cross_boundary_driver"
+        ],
+        "tobacco_duty_cents": 6281
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap109_dutiable_commodities.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap109",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-24",
+  "sha256": "8b76325e1bfd05c500fc9cc52d7519c14ad93466683994470bc44f41a5acef80",
+  "bytes": 2865
+}
