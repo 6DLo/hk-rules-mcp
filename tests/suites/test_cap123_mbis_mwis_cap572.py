@@ -99,9 +99,15 @@ def test_three_storey_exemption() -> None:
             assert (r[key]["notice_possible_from"] is None) is exempt
         assert ("s. 30A" in (r["exempt_reason"] or "")) is exempt
         # Only a domestic building is exempt by its height.
-        assert run(BLOCK, building_use="non_domestic", storeys=storeys)["exempt"] is False
-        mixed = run(BLOCK, TIER1 if exempt else TIER2, building_use="composite", storeys=storeys)
-        assert mixed["exempt"] is False and mixed["building_inspection"]["notice_possible"] is True
+        offices = run(BLOCK, building_use="non_domestic", storeys=storeys)
+        assert offices["exempt"] is False and "no_exemption_note" not in offices
+        # s. 2(1) defines a composite building separately, so flats above a shop are never "a domestic building".
+        mixed = run(BLOCK, building_use="composite", storeys=storeys)
+        assert mixed["exempt"] is False and mixed["exempt_reason"] is None
+        assert mixed["building_inspection"]["notice_possible"] is mixed["window_inspection"]["notice_possible"] is True
+        assert ("composite building (s. 2(1))" in mixed.get("no_exemption_note", "")) is exempt
+        assert "no_exemption_note" not in r
+        assert "no_exemption_note" not in run(BLOCK, building_use="composite", storeys=storeys, exemption="government")
 
 
 @pytest.mark.parametrize(("exemption", "law"), [

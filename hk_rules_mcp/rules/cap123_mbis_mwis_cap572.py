@@ -39,9 +39,9 @@ SCHEMES = {"building": ("MBIS", "30B", "12"), "window": ("MWIS", "30C", "10")}
 _DAY = {"type": "string", "format": "date"}
 _USE = {
     "type": "string", "enum": list(USES),
-    "description": "What the building was constructed or is intended to be used for. composite: partly domestic. In fire_safety "
-                   "mode, count a hotel, guesthouse, home for elderly persons or persons with disabilities, child care centre or "
-                   "nursery as non-domestic.",
+    "description": "What the building was constructed or is intended to be used for. composite: partly domestic and "
+                   "partly not, such as flats above a shop. In fire_safety mode, count a hotel, guesthouse, home for elderly "
+                   "persons or persons with disabilities, child care centre or nursery as non-domestic.",
 }
 
 _FIELDS: dict[str, dict[str, Any]] = {
@@ -225,9 +225,6 @@ def _inspection(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
         exempt = "Cap. 123 s. 30A: a domestic building not exceeding 3 storeys."
     notes = []
     if not exempt:
-        if use == "composite" and low:
-            notes.append("A building of up to 3 storeys that is only partly domestic is not treated as a domestic building under "
-                         "s. 30A. The definition in s. 2 does not deal with mixed use, so confirm with the Buildings Department.")
         if not permit:
             notes.append("Without an occupation permit, the Building Authority decides the age on the evidence it has "
                          "(ss. 30B(2)(b) and 30C(2)(b)). The dates here rest on completed_date.")
@@ -240,6 +237,9 @@ def _inspection(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
         "assessment_date": today.isoformat(),
         "exempt": exempt is not None,
         "exempt_reason": exempt,
+        **({"no_exemption_note": "s. 30A leaves out only a domestic building of up to 3 storeys. One that is partly domestic and "
+                                 "partly non-domestic is a composite building (s. 2(1)), so its height does not exempt it."}
+           if use == "composite" and low and not exempt else {}),
         "building_inspection": _scheme(args, facts, "building", today, exempt),
         "window_inspection": _scheme(args, facts, "window", today, exempt),
         "duty_note": "Age alone creates no duty. An owner must arrange an inspection only after the Building Authority serves a "

@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap192_maintenance_enforcement.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap192",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-23",
+  "sha256": "bb62e8b4718f8690c350c9bbf3ed943fab699e167c5578eb9e0c8c55eaa91f10",
+  "bytes": 2421
+}

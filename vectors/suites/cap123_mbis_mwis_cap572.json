@@ -95,7 +95,7 @@
     {
       "id": "cap123_synth_04_three_storey_shophouse",
       "source_type": "clean_room_synthetic",
-      "summary": "A 3-storey building with a shop is not a wholly domestic building, so it is not treated as exempt.",
+      "summary": "A 3-storey building with a shop is a composite building, and only a domestic building of that height is exempt.",
       "tool": "hk_building_safety_eval",
       "input": {
         "mode": "inspection",
@@ -107,7 +107,7 @@
       },
       "expect": {
         "exempt": false,
-        "verification_tier": "tier1_official_vectors"
+        "verification_tier": "tier2_boundary_swept"
       }
     },
     {
