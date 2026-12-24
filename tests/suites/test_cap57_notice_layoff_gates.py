@@ -144,9 +144,10 @@ def test_no_length_set_by_the_ordinance() -> None:
         assert length_of(r) == (None, None, "6(2)(c)") and why in r["verification_scope_note"]
         assert "payment_instead_of_notice_cents" not in r and "earliest_last_day_with_notice" not in r
     # No 7-day minimum without a continuous contract.
-    for days in (0, 1, 6, 7, 8):  # None of them ends on a public holiday.
+    for days in (0, 1, 6, 7, 8):  # No public holiday matters to any of them.
         for term in (None, "open_ended", "fixed_term"):
-            r = run(MONTHLY, **part_time, **agreed(days), contract_term=term, notice_date="2026-06-16")
+            r = run(MONTHLY, **part_time, **agreed(days), contract_term=term,
+                        notice_date="2026-06-07" if days <= 6 else "2026-06-16")
             assert length_of(r) == (days, "days", "6(2)(c)") and ("term_note" in r) is (term is None and days < 7)
 
 
@@ -248,6 +249,45 @@ def test_notice_that_ends_on_a_public_holiday() -> None:
         r = run(MONTHLY, tier, notice_date=day, **agreed(7))
         assert ("stale_weight_warning" in r) is (tier == "tier1_official_vectors") and len(r["fact_provenance"]) == 2
     assert len(run(MONTHLY)["fact_provenance"]) == 1
+
+
+def test_short_notice_leaves_out_every_public_holiday() -> None:
+    # Cap. 1 s. 71(1)(d) covers up to 6 days. Contracts that are not continuous can have such a short notice.
+    base = dict(MONTHLY, has_continuous_contract=False)
+    changed = 0
+    for n in range(340):
+        given = date(2026, 1, 1) + n * DAY
+        after = [given + k * DAY for k in range(1, 25)]
+        working = [d for d in after if d.isoweekday() != 7 and d.isoformat()[5:] not in HOLIDAYS_2026]
+        for length in range(1, 8):
+            ends = given + length * DAY
+            later = working[length - 1] if length <= 6 else next(d for d in working if d >= ends)
+            for stated in (None, ends - DAY, ends, later - DAY, later):
+                case = {**base, **agreed(length), "notice_date": given.isoformat()}
+                if stated and stated < given:
+                    continue
+                r = execute_tool(TOOL, {**case, "notice_ends_on": stated.isoformat()} if stated else case)
+                assert r["earliest_last_day_with_notice"] == ends.isoformat()
+                assert r.get("last_day_if_extended") == (later.isoformat() if later != ends else None), (given, length)
+                doubt = later != ends and (stated is None or stated < later)
+                assert r["verification_tier"] == ("tier1_official_vectors" if doubt else "tier2_boundary_swept")
+                note = r.get("verification_scope_note", "")
+                assert ("s. 71(1)(d) leaves these days out" in note) is (doubt and length <= 6)
+                assert ("the notice given is too short" in note) is bool(doubt and stated and stated >= ends)
+                if stated:
+                    assert r["notice_is_long_enough"] is (stated >= ends)
+            changed += length <= 6 and later != ends and ends in working
+    assert changed > 100  # The last day itself is a working day, so s. 71(1)(b) alone would not extend these.
+    # Easter 2026: Good Friday to Easter Monday, with Ching Ming observed on Tuesday 7 April.
+    r = run(base, "tier1_official_vectors", notice_date="2026-04-02", **agreed(6))
+    assert (r["earliest_last_day_with_notice"], r["last_day_if_extended"]) == ("2026-04-08", "2026-04-14")
+    for term, text in ((agreed(6), "any day of the notice"), (agreed(7), "the last day"), (agreed(1, "weeks"), "the last day")):
+        assert f"black rainstorm warning on {text} may also extend" in execute_tool(TOOL, {**base, **term})["notice_note"]
+    # The days in between need holiday coverage too, not only the last day.
+    r = run(base, "tier1_official_vectors", notice_date="2024-12-30", **agreed(3))
+    assert "Year(s) 2024 fall outside" in r["stale_weight_warning"]
+    r = execute_tool(TOOL, dict(base, notice_date="2024-12-31", **agreed(3)))
+    assert r["holiday_coverage_complete"] is True
 
 
 # --- Payment ---------------------------------------------------------------------------------------
