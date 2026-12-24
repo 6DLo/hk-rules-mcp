@@ -508,8 +508,8 @@ def _additional_tax(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
                             if breach in ("return_not_filed_in_time", "chargeability_not_notified") else ""),
         "several_breaches_note": "Do not add up the ceilings for several breaches in the same year. The IRD's policy is normally to penalise "
                                  "only the most serious.",
-        "law_note": "Uses s. 82A as it stood in December 2026. Subsections (1A) to (1H) were added in 2018, (1I) and (1J) in 2022, (1K) in "
-                    "2024 and (1L) in 2025, so they may not cover earlier conduct." + (
+        "law_note": "Uses s. 82A as it stood in December 2026. Paragraphs (1)(ca) to (cd) and subsections (1A) to (1L) took effect at "
+                    "different times between 2018 and 2025, so they may not cover earlier conduct. breach_date checks this." + (
                         " Those added in 2018 apply from the year of assessment 2018/19 (2019/20 for s. 50AAK), and the transfer pricing "
                         "rules do not cover earlier transactions (Sch. 44 s. 4)." if breach in FROM_2018 else ""),
         "assumption_note": {

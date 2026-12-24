@@ -370,6 +370,7 @@ def test_holiday_coverage() -> None:
     late = dict(notice_date="2027-12-17", due_date="2028-01-05")
     assert run(HOLD, TIER1, **late)["holiday_coverage_complete"] is False
     assert run(HOLD, **late, severe_weather_dates=[])["holiday_coverage_complete"] is True
+    assert run(HOLD, notice_date="2027-12-16", due_date="2028-01-05")["holiday_coverage_complete"] is True
     # The 14th day is in 2027, but a warning moves the last day into 2028.
     r = run(HOLD, TIER1, notice_date="2027-12-17", due_date="2028-01-05", severe_weather_dates=["2027-12-31"])
     assert r["limit_from_notice_date"][:4] == "2028" and r["holiday_coverage_complete"] is False
@@ -432,6 +433,19 @@ def test_breach_date_selects_the_provisions_in_force() -> None:
     r = run(EXTRA, breach="refund_not_notified", breach_date="2024-05-31")
     assert r["provisions_in_force"][-1] == "82A(1)(cc) rent" and "82A(1)(cd)" in r["breach_date_note"]
     refuse(HOLD, "inapplicable", breach_date="2026-01-01")
+
+
+def test_a_breach_before_the_provision_is_explained() -> None:
+    for breach, starts in STARTS.items():
+        match = {"transfer_pricing_adjustment": "does not cover a transaction before"}.get(breach, "does not cover a breach before")
+        if min(starts) == "2010-03-12":
+            match = "must be on or after"
+        refuse(EXTRA, match, breach=breach, breach_date=shift(min(starts), -1))
+
+
+def test_the_note_on_a_day_counted_back_cites_the_case() -> None:
+    r = run(FACTS_ONLY, ground="new_allowance", due_date="2027-01-29")  # 28 days before is New Year's Day.
+    assert r["instalments"][0]["last_day_to_apply"] == "2027-01-01" and said(r, "CACV 26/2004")
 
 
 def test_cutoffs_match_the_pinned_dates() -> None:
