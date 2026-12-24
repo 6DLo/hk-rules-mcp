@@ -1632,33 +1632,31 @@
     {
       "id": "cap192_maintenance_enforcement",
       "pillar": "public_gates",
-      "cap": "Cap. 192 ss. 28AA–28AB & Cap. 192A",
+      "cap": "Cap. 192 ss. 10, 12, 28–28AB & Cap. 13A",
       "effective": "2026-04-01",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "title_en": "Cap. 192 Maintenance Arrears Piecewise Judgment Interest (s.28AA), 100% Surcharge Cap & AIO Wage Priority",
       "title_zh": "第 192 章贍養費欠款分段判定利率單息（第 28AA 條）、100% 附加費上限及入息扣押令工資優先次序",
-      "summary_en": "Computes piecewise non-compounded Judiciary judgment simple interest across 2024–2026 rate resets, s.28AB 100% arrears surcharge ceilings, Cap. 192A AIO 14-day employer gates, and Cap. 57 s.32 deduction priority.",
-      "summary_zh": "按司法機構 2024–2026 分段判定債項利率計算贍養費欠款自動單息、第 28AB 條 100% 附加費上限、入息扣押令 14 日僱主限期及第 57 章第 32 條法定扣薪優先次序。",
+      "summary_en": "Computes piecewise non-compounded Judiciary judgment simple interest across every rate reset from 2005 to 2027 (actual days over 365 or 366), s.28AA(6) payment order, s.12 leave, s.28AB 100% arrears surcharge ceilings, Cap. 13A AIO 7/14/21-day limits, and Cap. 57 s.32 deduction priority.",
+      "summary_zh": "按司法機構 2005–2027 分段判定債項利率（以該曆年實際日數計）計算贍養費欠款自動單息、第 28AA(6) 條還款抵銷次序、第 12 條法庭許可、第 28AB 條 100% 附加費上限、第 13A 章入息扣押令 7／14／21 日限期及第 57 章第 32 條法定扣薪優先次序。",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "trap_en": "LLMs compound s.28AA arrears interest or apply a flat rate across quarterly Judiciary resets, exceed the 100% s.28AB surcharge cap, or attach AIO sums ahead of prior Cap. 57 s.32 statutory wage deductions.",
       "trap_zh": "大模型常將第 28AA 條欠款利息按複息或單一固定利率計算、超出第 28AB 條 100% 附加費上限，或將入息扣押令排於第 57 章第 32 條法定扣薪項目之前。",
       "source_hint": "https://www.hyab.gov.hk/en/policy_responsibilities/Social_Harmony_and_Civic_Education/maintenance.htm",
       "candidate_slugs": [
-        "hk_maintenance_arrears_eval",
         "hk_cap192_maintenance_eval",
         "hk_attachment_of_income_eval"
-      ]
+      ],
+      "mcp_tool": "hk_maintenance_arrears_eval"
     },
     {
       "id": "cap330_frt_ev",
@@ -2105,18 +2103,16 @@
       "pillar": "tax",
       "cap": "Cap. 348 & Cap. 140",
       "effective": "2025-10-01",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "title_en": "Cap. 348 Hotel Accommodation Tax (1 Jan 2025 3% Re-Imposition) & Cap. 140 Air Passenger Departure Tax (1 Oct 2025 HK$200)",
       "title_zh": "第 348 章酒店房租稅（2025 年 1 月恢復 3%）及第 140 章飛機乘客離境稅（2025 年 10 月加至 HK$200）",
@@ -2126,10 +2122,10 @@
       "trap_zh": "大模型常仍沿用 2008–2024 年 0% 酒店房租稅寬免或 2025 年 10 月後的舊 HK$120 離境稅，或誤以起飛日而非購票日判斷 HK$200 新稅率分界。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap348",
       "candidate_slugs": [
-        "hk_hat_apdt_eval",
         "hk_hotel_accommodation_tax_eval",
         "hk_air_departure_tax_eval"
-      ]
+      ],
+      "mcp_tool": "hk_hat_apdt_eval"
     },
     {
       "id": "cap57_notice_layoff_gates",
