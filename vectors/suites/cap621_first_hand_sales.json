@@ -352,7 +352,7 @@
     {
       "id": "cap621_synth_16_replaced_brochure_not_described",
       "source_type": "clean_room_synthetic",
-      "summary": "The same update, without saying what was replaced: the tool cannot confirm that the sale is allowed.",
+      "summary": "The same update, without saying what was replaced: the tool cannot confirm the sale, or give an earliest date.",
       "tool": "hk_first_hand_sales_eval",
       "input": {
         "mode": "documents",
@@ -367,7 +367,7 @@
         "brochure_in_date": true,
         "brochure_in_date_for_7_days_before": null,
         "ready_for_sale_date": null,
-        "earliest_sale_date": "2026-04-16"
+        "earliest_sale_date": null
       }
     }
   ]

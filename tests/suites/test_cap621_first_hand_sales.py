@@ -206,8 +206,9 @@ def day_by_day(sale: str, checked: str, earlier: str | None = None, updated: str
 # Sale on 10 April 2026, so the 7 days are 3 to 9 April. A brochure printed on 1 January can be used until 1 April.
 @pytest.mark.parametrize(("checked", "earlier", "updated", "before", "ready", "earliest"), [
     # Examined the day before the sale. The tool cannot know what was offered until then.
-    ("2026-04-09", None, None, None, None, "2026-04-16"),
-    ("2026-04-04", None, None, None, None, "2026-04-11"),
+    # So it cannot give an earliest date either: the new version may have come out later than the day it was examined.
+    ("2026-04-09", None, None, None, None, None),
+    ("2026-04-04", None, None, None, None, None),
     ("2026-04-03", None, None, True, True, "2026-04-10"),
     # The version replaced had run out on 1 April.
     ("2026-04-09", "2026-01-01", "2026-04-09", False, False, "2026-04-16"),
@@ -220,8 +221,9 @@ def day_by_day(sale: str, checked: str, earlier: str | None = None, updated: str
     ("2026-04-08", "2026-01-07", "2026-04-09", False, False, "2026-04-16"),
     ("2026-04-10", "2026-01-09", "2026-04-10", True, True, None),
     ("2026-04-10", "2026-01-08", "2026-04-10", False, False, "2026-04-17"),
-    # A third version must have been offered on 3 April.
-    ("2026-04-09", "2026-04-04", "2026-04-09", None, None, "2026-04-11"),
+    # A third version must have been offered on 3 April. Only the day the last one came out is known.
+    ("2026-04-09", "2026-04-04", "2026-04-09", None, None, "2026-04-16"),
+    ("2026-04-08", "2026-04-04", "2026-04-10", None, None, "2026-04-17"),
     # The version used on the sale date is itself too old.
     ("2026-01-09", None, None, True, False, None),
     ("2026-01-08", None, None, False, False, None),
@@ -237,6 +239,41 @@ def test_a_brochure_replaced_before_the_sale(checked, earlier, updated, before, 
     assert r["earliest_sale_date"] == (earliest or ("2026-04-10" if ready else None))
     assert ("cannot be confirmed" in r["brochure_age_note"]) is (before is None)
     assert (r["earlier_brochure_usable_until"] is None) is (earlier is None)
+
+
+def test_what_is_said_about_a_replaced_brochure() -> None:
+    given = {**READY, "sale_date": "2026-04-10", "brochure_first_full_day": "2026-01-02", "price_list_first_full_day": "2026-04-07",
+             "sales_arrangements_first_full_day": "2026-04-07"}
+    r = run(SALE, **{**given, "brochure_checked_date": "2026-04-09"})
+    assert r["earliest_sale_date"] is None and "is not given, because" in r["earliest_date_note"]
+    assert "Give the version replaced in earlier_brochure_checked_date" in r["brochure_age_note"]
+    # Out later than the day it was examined, and the version replaced had run out: 11 April and 7 days.
+    late = {**given, "brochure_checked_date": "2026-04-09", "earlier_brochure_checked_date": "2026-01-01",
+            "updated_brochure_first_full_day": "2026-04-11"}
+    r = run(SALE, **{**late, "sale_date": "2026-04-12"})
+    assert (r["ready_for_sale_date"], r["earliest_sale_date"]) == (False, "2026-04-18")
+    assert "first later day that can be confirmed" in r["earliest_date_note"]
+    # Examined by the first of the 7 days: assumed to have been out by then, and the receipt says so.
+    r = run(SALE, **{**given, "brochure_checked_date": "2026-04-02"})
+    assert r["ready_for_sale_date"] is True
+    assert "before the version of 2026-04-02, so an earlier version was replaced" in r["brochure_age_note"]
+    assert "This assumes that it was replaced by 2026-04-03" in r["brochure_age_note"]
+    assert r["earliest_sale_date"] == "2026-04-10" and "is not given" not in r["earliest_date_note"]
+    r = run(SALE, **{**given, "brochure_checked_date": "2026-01-10", "brochure_first_full_day": "2026-01-10"})
+    assert "no version was offered in the 7 days other than those given" in r["brochure_age_note"]
+    # A new brochure with nothing before it: its first full day is known, so the earliest date is too.
+    r = run(SALE, **{**given, "brochure_checked_date": "2026-04-07", "brochure_first_full_day": "2026-04-08"})
+    assert (r["ready_for_sale_date"], r["earliest_sale_date"]) == (False, "2026-04-15")
+    assert "is not given" not in r["earliest_date_note"]
+    # Updated during the day of the sale: the error says how to enter it, and that way works.
+    swap = {**given, "earlier_brochure_checked_date": "2026-02-01", "updated_brochure_first_full_day": "2026-04-11"}
+    refuse(SALE, "came out during sale_date itself, leave out the first and third", **{**swap, "brochure_checked_date": "2026-04-10"})
+    assert run(SALE, **{**given, "brochure_checked_date": "2026-02-01", "brochure_first_full_day": "2026-02-02"})["ready_for_sale_date"]
+    fields = TOOLS[0]["inputSchema"]["properties"]
+    assert "came out during sale_date itself, leave both out" in fields["earlier_brochure_checked_date"]["description"]
+    assert "in place of the earlier version" in fields["updated_brochure_first_full_day"]["description"]
+    assert "it may still be sold at the price in the earlier list" in fields["price_list_first_full_day"]["description"]
+    assert "the home may still be sold at the price in the earlier list" in r["revised_price_note"]
 
 
 def test_every_way_of_replacing_a_brochure() -> None:
@@ -257,6 +294,9 @@ def test_every_way_of_replacing_a_brochure() -> None:
                     versions = (checked,)
                 r = run(SALE, **given)
                 assert r["ready_for_sale_date"] is day_by_day(sale, *versions), given
+                if r["ready_for_sale_date"] is None:
+                    assert r["earliest_sale_date"] == (shift(updated, 7) if len(versions) == 3 else None), given
+                    continue
                 first = "2026-04-08" if r["ready_for_sale_date"] else sale
                 days = [shift(first, i) for i in range(20)]
                 assert r["earliest_sale_date"] == next((d for d in days if day_by_day(d, *versions)), None), given
@@ -317,7 +357,8 @@ def test_what_the_notes_say() -> None:
     for sale_type in ("ordinary", "tender_or_auction", "whole_building", "group_company_or_family", "housing_authority"):
         r = run(SALE, sale_type=sale_type)
         # ss. 66(4) and 68 are in Division 9, which none of ss. 63 to 67 leaves out.
-        assert "s. 66(4)" in r["information_form_note"] and "s. 68" in r["information_form_note"]
+        for words in ("s. 66(4)", "s. 68", "within the previous 3 months", "HK$500,000", "Nothing in ss. 63 to 67 leaves s. 68 out"):
+            assert words in r["information_form_note"]
         assert "at least 95%" in r["scope_note"] and "36 months" in r["scope_note"] and "s. 10" in r["scope_note"]
         for note in ("counting_note", "on_the_day_note", "earliest_date_note", "brochure_age_note"):
             assert (note in r) is r["applies"]

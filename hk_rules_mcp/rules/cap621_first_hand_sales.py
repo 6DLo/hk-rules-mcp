@@ -102,7 +102,9 @@ _FIELDS: dict[str, dict[str, Any]] = {
         "earlier_brochure_checked_date": {
             **_DAY,
             "description": "Only if that brochure replaced an earlier version during the 7 days before sale_date or on it: the date the "
-                           "earlier version was printed or, if later, last examined. Needs updated_brochure_first_full_day.",
+                           "earlier version was printed or, if later, last examined. Needs updated_brochure_first_full_day. If the "
+                           "update came out during sale_date itself, leave both out and give brochure_checked_date for the version "
+                           "offered at the start of that day.",
         },
         "updated_brochure_first_full_day": {
             **_DAY,
@@ -365,7 +367,9 @@ def _documents(args: dict[str, Any], facts: dict[str, Any], excluded: frozenset[
     if earlier and updated and checked:
         if not earlier < checked <= updated <= sale:
             raise ValueError("These dates must run in order: earlier_brochure_checked_date, brochure_checked_date, "
-                             "updated_brochure_first_full_day, sale_date. Only the first two must differ.")
+                             "updated_brochure_first_full_day, sale_date. Only the first two must differ. If the update came out during "
+                             "sale_date itself, leave out the first and third, and give brochure_checked_date for the version offered "
+                             "at the start of that day.")
         if first_days["sales_brochure"] and first_days["sales_brochure"] >= updated:
             raise ValueError("brochure_first_full_day must be before updated_brochure_first_full_day: count the earlier version too.")
     for name in DOCUMENTS:
@@ -410,10 +414,14 @@ def _documents(args: dict[str, Any], facts: dict[str, Any], excluded: frozenset[
     # The first day that the notice given allows. If sale_date does not work, only later days are of use.
     known = [day for day in earliest if day]
     first_sale = max(known) if known and len(known) == len(earliest) else None
+    brochure_from = first_days["sales_brochure"]
+    replaced = checked is not None and updated is None and brochure_from is not None and brochure_from < checked
     if first_sale and checked:
         floor = first_sale if ready else max(first_sale, sale)
         # Only two days can be first: once the earliest version described has been out for 7 days, or once its replacement has.
-        starts = [max(floor, start + timedelta(days=notice_days)) for start in (earlier, updated or checked) if start]
+        # If the versions offered before sale_date are not all described, count only from a day known to be a version's first.
+        versions = (earlier, updated or checked) if before_sale is not None else (updated or brochure_from,)
+        starts = [max(floor, start + timedelta(days=notice_days)) for start in versions if start]
         first_sale = next(
             (day for day in starts if notice_in_date(day) and (version_on(day) or day) >= _oldest_brochure(day, months)), None)
     result = {
@@ -442,8 +450,10 @@ def _documents(args: dict[str, Any], facts: dict[str, Any], excluded: frozenset[
             "on_the_day_note": "On each day of sale, the documents needed must also be on the website and available as free hard copies, "
                                "the brochure and price list at the place of sale.",
             "earliest_date_note": (
+                "earliest_sale_date is not given, because it turns on when the brochure used on sale_date was first offered. Supply "
+                "earlier_brochure_checked_date and updated_brochure_first_full_day." if replaced and before_sale is None else
                 "earliest_sale_date is the first day that the dates given allow, taking the age of the brochure into account. If sale_date "
-                "is not ready, it is the first later day that is." if checked else
+                "is not ready, it is the first later day that can be confirmed." if checked else
                 "earliest_sale_date looks only at the days of notice. If a brochure is needed, give brochure_checked_date to take its age "
                 "into account."),
         })
@@ -455,6 +465,9 @@ def _documents(args: dict[str, Any], facts: dict[str, Any], excluded: frozenset[
                 "version replaced in earlier_brochure_checked_date and updated_brochure_first_full_day. If more than one was replaced in "
                 "that time, check each of them."
                 if checked and before_sale is None else
+                f"The brochure was out before the version of {_iso(checked)}, so an earlier version was replaced. This assumes that it was "
+                f"replaced by {(sale - timedelta(days=notice_days)).isoformat()}. If not, supply earlier_brochure_checked_date and "
+                "updated_brochure_first_full_day." if replaced else
                 "This assumes that no version was offered in the 7 days other than those given."))
     if "price_list" not in excluded:
         result["revised_price_note"] = (
