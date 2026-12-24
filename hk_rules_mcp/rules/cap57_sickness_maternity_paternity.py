@@ -277,15 +277,15 @@ MATERNITY_TOO_LATE_ERROR = (
 )
 MATERNITY_TOO_EARLY_ERROR = (
     "Basic maternity leave starts at most 4 weeks before expected_date_of_confinement (s.12AA). If the confinement came "
-    "first, give it as confinement_or_birth_date and start on that day (s.12(2)(a)(ii))."
+    "before that, give it as confinement_or_birth_date and start then (s.12(2)(a)(ii))."
 )
 BEFORE_24_WEEKS_NOTE = (
     "By a 40-week count, this is before 24 weeks of pregnancy (28 until 10 December 2020). Unless the child was born "
     "alive, it is a miscarriage: sickness days, not maternity leave (ss.2, 33(3B))."
 )
 LATE_CONFINEMENT_NOTE = (
-    "This confinement is more than 6 weeks after the expected date. The Ordinance sets no limit, so every extra day "
-    "is counted, but check both dates."
+    "This confinement is more than 6 weeks after the expected date. The Ordinance sets no limit, but check both "
+    "dates."
 )
 MATERNITY_SERVICE_NOTE = (
     "If this leave began with an early confinement, count the 40 weeks to the start date set under s.12AA "
