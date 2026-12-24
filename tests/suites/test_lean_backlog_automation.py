@@ -384,3 +384,73 @@ def test_sync_lean_backlog_workflow_contract() -> None:
     assert push_lines
     for ln in push_lines:
         assert re.fullmatch(r"git push --force origin chore/sync-lean-backlog", ln), f"Unexpected git push: {ln}"
+
+
+def test_lean4_fallback_excludes_paired_python_and_dual_track_issues() -> None:
+    rm = {
+        "version": "0.1.0",
+        "repository": "https://github.com/DUCKJAIII/hk-rules-mcp",
+        "pillars": [{"id": "employment", "name_en": "Employment & Payroll", "name_zh": "僱傭與薪酬"}],
+        "modules": [
+            {
+                "id": "cap57_eoy_deductions_wages",
+                "pillar": "employment",
+                "cap": "Cap. 57 Pt. IIA & s. 32",
+                "effective": "2026-01-18",
+                "status": "live",
+                "tier": "Tier 2 · Boundary Swept",
+                "title_en": "Cap. 57 End-of-Year Payment & Deductions",
+                "title_zh": "《僱傭條例》年終酬金及扣薪",
+                "summary_en": "Evaluates end-of-year payment, wage deduction ceilings, and late wages.",
+                "summary_zh": "評估年終酬金、扣薪上限及欠薪。",
+                "stages": {"vectors": "done", "fact_pin": "done", "python": "done", "lean4": "open"},
+                "needs_roles": ["lean4"],
+                "mcp_tool": "hk_cap57_eoy_deductions_eval",
+            }
+        ],
+    }
+    overlay = {"schema_version": "1.0.0", "issues": {"cap57_eoy_deductions_wages": {"issue": 171}}}
+    specs = sync_backlog.collect_backlog_specs(rm, overlay)
+    assert len(specs) == 1
+    assert specs[0]["paired_python_issue"] == 171
+
+    remote_issues = [
+        {
+            "number": 171,
+            "state": "closed",
+            "title": (
+                "[Help Wanted] Cap. 57 Part IIA End-of-Year Payment & s. 32 "
+                "Wage-Deduction Dual/50% Ceilings Evaluator (Python + Lean 4)"
+            ),
+            "body": "Chapter ID: `cap57_eoy_deductions_wages`, tool `hk_cap57_eoy_deductions_eval`.",
+        }
+    ]
+    matched, to_create = sync_backlog.match_existing_issues(specs, remote_issues)
+    assert matched == {}
+    assert [(sp["module_id"], sp["track"]) for sp in to_create] == [("cap57_eoy_deductions_wages", "lean4")]
+
+
+def test_lean4_fallback_rejects_dual_track_without_pairing_but_keeps_lean_only_issue() -> None:
+    specs = sync_backlog.collect_backlog_specs(_sample_lean_roadmap(), {})
+    specs = [sp for sp in specs if sp["module_id"] in {"hkex_ch14a_connected", "cap112_rd_patent_box"}]
+    assert all("paired_python_issue" not in sp for sp in specs)
+
+    remote_issues = [
+        # Dual-track issue with no paired_python_issue recorded -> must NOT match hkex_ch14a_connected
+        {
+            "number": 199,
+            "state": "open",
+            "title": "[Help Wanted] HKEX Ch. 14A Connected Transactions (Python + Lean 4)",
+            "body": "Targets `hkex_ch14a_connected` and `hk_hkex_ch14a_connected_eval`.",
+        },
+        # Legacy markerless Lean-only issue (like #72) -> must STILL match cap112_rd_patent_box
+        {
+            "number": 72,
+            "state": "open",
+            "title": "[Help Wanted] Lean 4.36.0 Formal Reconciliation Proofs for cap112_rd_patent_box",
+            "body": "Formalize `hk_rd_patent_box_eval` in pure Lean 4.36.0.",
+        },
+    ]
+    matched, to_create = sync_backlog.match_existing_issues(specs, remote_issues)
+    assert matched == {("cap112_rd_patent_box", "lean4"): 72}
+    assert [(sp["module_id"], sp["track"]) for sp in to_create] == [("hkex_ch14a_connected", "lean4")]

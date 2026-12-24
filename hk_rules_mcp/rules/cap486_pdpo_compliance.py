@@ -155,8 +155,8 @@ _FIELDS: dict[str, dict[str, Any]] = {
         },
         "stop_request": {
             "type": "string", "enum": list(STOPS),
-            "description": "Who asked the data user, or its marketing agent, to stop before this use or provision. supplier: only for own_use, a written notice "
-                           "under s. 35L(4) from the data user that supplied the data.",
+            "description": "Who asked the data user, or its marketing agent, to stop before this use or provision. "
+                           "supplier: only for own_use, a written notice under s. 35L(4) from the data user that supplied the data.",
         },
         "severe_weather_dates": {**_WEATHER, "description": "Only for own_use with oral consent. " + _WEATHER["description"]},
     },
