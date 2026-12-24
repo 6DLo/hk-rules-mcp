@@ -41,6 +41,7 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "cap57_sickness_maternity_paternity.json": ("2027-03-31", "annual_review"),
     "cap619_competition_sme_gates.json": ("2027-03-31", "annual_review"),
     "corridor_dta_wht_bo.json": ("2027-03-31", "annual_review"),
+    "fdh_id407_statutory_package.json": ("2027-09-27", "annual_review"),
     "ha_income_asset_limits.json": ("2027-03-31", "annual_review"),
     "hkpc_bud_grant_sunset_gates.json": ("2027-03-31", "annual_review"),
     "cap57_leave_smw.json": ("2027-04-30", "annual_review"),
@@ -204,6 +205,16 @@ def _hkpc_bud(date_iso: str) -> dict[str, Any]:
 
 
 # (tool, argument builder, last covered date, first uncovered date, fields that must not change across the edge)
+def _helper_contract(signed_date: str) -> dict[str, Any]:
+    return {
+        "mode": "contract_check",
+        "signed_date": signed_date,
+        "contract_wages_cents": 522_000,
+        "food_provided": True,
+        "lives_in_free_of_charge": True,
+    }
+
+
 def _maintenance(last_day_of_interest: str) -> dict[str, Any]:
     return {
         "mode": "arrears",
@@ -214,6 +225,13 @@ def _maintenance(last_day_of_interest: str) -> dict[str, Any]:
 
 
 BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
+    (
+        "hk_fdh_contract_eval",
+        _helper_contract,
+        "2027-09-27",
+        "2027-09-28",
+        ("minimum_wage_cents", "wage_shortfall_cents", "meets_minimums"),
+    ),
     (
         "hk_maintenance_arrears_eval",
         _maintenance,
@@ -346,6 +364,7 @@ HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
         "cap57_sickness_maternity_paternity.json",
         "cap619_competition_sme_gates.json",
         "corridor_dta_wht_bo.json",
+        "fdh_id407_statutory_package.json",
         "hkpc_bud_grant_sunset_gates.json",
         "sfc_takeovers_r26.json",
     }
