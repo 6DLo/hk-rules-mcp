@@ -2105,18 +2105,16 @@
       "pillar": "tax",
       "cap": "Cap. 348 & Cap. 140",
       "effective": "2025-10-01",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "title_en": "Cap. 348 Hotel Accommodation Tax (1 Jan 2025 3% Re-Imposition) & Cap. 140 Air Passenger Departure Tax (1 Oct 2025 HK$200)",
       "title_zh": "第 348 章酒店房租稅（2025 年 1 月恢復 3%）及第 140 章飛機乘客離境稅（2025 年 10 月加至 HK$200）",
@@ -2126,10 +2124,10 @@
       "trap_zh": "大模型常仍沿用 2008–2024 年 0% 酒店房租稅寬免或 2025 年 10 月後的舊 HK$120 離境稅，或誤以起飛日而非購票日判斷 HK$200 新稅率分界。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap348",
       "candidate_slugs": [
-        "hk_hat_apdt_eval",
         "hk_hotel_accommodation_tax_eval",
         "hk_air_departure_tax_eval"
-      ]
+      ],
+      "mcp_tool": "hk_hat_apdt_eval"
     },
     {
       "id": "cap57_notice_layoff_gates",
