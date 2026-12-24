@@ -63,7 +63,7 @@ CANDIDATE_SLUGS_BY_CHAPTER: dict[str, tuple[str, ...]] = {
     "cap545_compulsory_sale": ("hk_compulsory_sale_eval", "hk_cap545_compulsory_sale_eval", "hk_redevelopment_threshold_eval"),
     "cap237_240_375_traffic_penalties": ("hk_traffic_penalty_eval", "hk_fixed_penalty_dop_eval", "hk_pplate_disqualification_eval"),
     "cap486_pdpo_compliance": ("hk_pdpo_compliance_eval", "hk_cap486_dar_doxxing_eval", "hk_privacy_direct_marketing_eval"),
-    "cap192_maintenance_enforcement": ("hk_maintenance_arrears_eval", "hk_cap192_maintenance_eval", "hk_attachment_of_income_eval"),
+    "cap192_maintenance_enforcement": ("hk_cap192_maintenance_eval", "hk_attachment_of_income_eval"),
     "cap330_frt_ev": ("hk_ev_one_for_one_frt_eval", "hk_cap330_first_registration_tax_eval"),
     "cap109_dutiable_commodities": ("hk_customs_duty_eval", "hk_cap109_liquor_tobacco_duty_eval", "hk_duty_free_allowance_eval"),
     "cap6_cap32_insolvency": ("hk_insolvency_gates_eval", "hk_bankruptcy_winding_up_eval", "hk_statutory_demand_eval"),

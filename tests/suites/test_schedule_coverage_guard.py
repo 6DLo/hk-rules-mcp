@@ -35,6 +35,7 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "cap112_rd_patent_box.json": ("2027-03-31", "annual_review"),
     "cap310_br.json": ("2027-03-31", "finite_published_table"),
     "cap116_rates.json": ("2027-03-31", "finite_published_table"),
+    "cap192_maintenance_enforcement.json": ("2027-03-31", "finite_published_table"),
     "cap330_frt_ev.json": ("2028-03-31", "finite_published_table"),
     "cap344_bmo_procurement.json": ("2027-03-31", "annual_review"),
     "cap57_sickness_maternity_paternity.json": ("2027-03-31", "annual_review"),
@@ -203,7 +204,23 @@ def _hkpc_bud(date_iso: str) -> dict[str, Any]:
 
 
 # (tool, argument builder, last covered date, first uncovered date, fields that must not change across the edge)
+def _maintenance(last_day_of_interest: str) -> dict[str, Any]:
+    return {
+        "mode": "arrears",
+        "calculation_date": (dt.date.fromisoformat(last_day_of_interest) + dt.timedelta(days=1)).isoformat(),
+        "instalments": [{"due_date": "2027-01-01", "amount_cents": 1_000_000}],
+        "payments": [],
+    }
+
+
 BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
+    (
+        "hk_maintenance_arrears_eval",
+        _maintenance,
+        "2027-03-31",
+        "2027-04-01",
+        ("maintenance_unpaid_cents", "surcharge_ceiling_cents", "leave"),
+    ),
     (
         "hk_business_reg_eval",
         _br,
@@ -323,6 +340,7 @@ LAST_SCHEDULE_ROW: dict[str, tuple[str | None, str]] = {
 HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
     {
         "cap112_rd_patent_box.json",
+        "cap192_maintenance_enforcement.json",
         "cap330_frt_ev.json",
         "cap344_bmo_procurement.json",
         "cap57_sickness_maternity_paternity.json",
