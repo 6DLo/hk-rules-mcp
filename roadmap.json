@@ -2062,31 +2062,29 @@
       "pillar": "tax",
       "cap": "Cap. 112 ss. 63E, 63J, 63O, 71 & 82A",
       "effective": "2026/27",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "title_en": "Cap. 112 Provisional Tax Holdover (90% Test, 28d/14d Cutoffs), s. 71(5)/(5A) 5%/10% Surcharges & s. 82A 3x Ceiling",
       "title_zh": "第 112 章暫繳稅緩繳（90% 測試、28／14 日期限）、第 71(5)/(5A) 條 5%／10% 附加費及第 82A 條三倍罰款上限",
-      "summary_en": "Computes provisional salaries/profits/property tax holdover eligibility (net chargeable income under s. 63E(2)(b), assessable profits under s. 63J(2)(a), or assessable value under s. 63O(2)(a) below 90% of prior year), the later-of 28-day-before-due / 14-day-after-notice filing cliff, 5% immediate and 10% 6-month overdue surcharges, and the s. 82A 3x additional tax statutory ceiling.",
-      "summary_zh": "計算暫繳薪俸稅／利得稅／物業稅緩繳資格（第 63E(2)(b) 條應課稅入息實額、第 63J(2)(a) 條應評稅利潤或第 63O(2)(a) 條應評稅值低於上年度 90%）、到期前 28 日或發單後 14 日較後者限期、5% 即時及逾期 6 個月 10% 附加費及第 82A 條三倍補加稅上限。",
+      "summary_en": "Computes provisional salaries/profits/property tax holdover eligibility (net chargeable income under s. 63E(2)(b), assessable profits under s. 63J(2)(a), or assessable value under s. 63O(2)(a) below 90% of prior year), the later-of 28-day-before-due / 14-day-after-notice filing cliff, the maximum 5% surcharge and further 10% after 6 months on everything unpaid (a missed first instalment brings the second forward), and the s. 82A additional tax ceiling (3x the tax undercharged, 1x for transfer pricing adjustments and s. 82A(1A) and (1H)).",
+      "summary_zh": "計算暫繳薪俸稅／利得稅／物業稅緩繳資格（第 63E(2)(b) 條應課稅入息實額、第 63J(2)(a) 條應評稅利潤或第 63O(2)(a) 條應評稅值低於上年度 90%）、到期前 28 日或發單後 14 日較後者限期、最高 5% 附加費及逾期 6 個月後按全部欠款再加最高 10%（首期欠繳則第二期即時到期），以及第 82A 條補加稅上限（少徵稅款三倍；轉讓定價調整及第 82A(1A)、(1H) 條為一倍）。",
       "trap_en": "LLMs apply the 10% surcharge only to the unpaid tax instead of the combined tax plus prior 5% surcharge (s. 71(5A)), or miss the later-of 28-day / 14-day holdover filing deadline.",
       "trap_zh": "大模型常只對欠稅本金而非連同首筆 5% 附加費的總欠款計算第 71(5A) 條 10% 附加費，或漏算到期前 28 日與發單後 14 日取較後者的緩繳期限。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap112",
       "candidate_slugs": [
-        "hk_provisional_tax_holdover_eval",
         "hk_ird_surcharge_eval",
         "hk_cap112_s82a_penalty_eval"
-      ]
+      ],
+      "mcp_tool": "hk_provisional_tax_holdover_eval"
     },
     {
       "id": "cap348_cap140_hat_apdt",
