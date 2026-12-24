@@ -12,12 +12,23 @@ PACK = "accounting"
 TOOL = "hk_provisional_tax_holdover_eval"
 FACT_FILE = "facts/cap112_provisional_surcharge.json"
 HOLIDAY_FILE = "facts/hk_public_holidays.json"
+STATUTORY_CUTOFFS = {
+    "cap112_late_tax_surcharge": "2012-02-09",
+    "cap112_s82a_2018_subsections": "2018-07-13",
+    "cap112_s82a_foreign_sourced_income": "2023-01-01",
+    "cap112_s82a_patent_box": "2024-07-05",
+    "cap112_provisional_tax_holdover": "2025-02-28",
+    "cap112_s82a_top_up_tax": "2025-06-06",
+}
 
 LAST_DATE = "2099-12-31"
 MAX_CENTS = 10**15
 MAX_WEATHER_DATES = 60
 MAX_PAYMENTS = 60
 SUNDAY = 6
+# Subsections (1A) to (1H) also depend on the year of assessment (Sch. 44 s. 4).
+FROM_2018 = ("foreign_tax_change_not_notified", "mutual_agreement_information", "transfer_pricing_adjustment",
+             "corresponding_relief_or_advance_pricing")
 MODES = ("holdover", "surcharge", "additional_tax")
 TAX_TYPES = ("salaries", "profits", "property")
 
@@ -118,13 +129,19 @@ _FIELDS: dict[str, dict[str, Any]] = {
                      "foreign_tax_change_not_notified", "mutual_agreement_information", "transfer_pricing_adjustment",
                      "corresponding_relief_or_advance_pricing", "section_15j_or_schedules_17fc_17fd", "top_up_tax_return"],
             "description": "incorrect_return_or_information: a wrong return, claim or information. refund_not_notified: did not report a "
-                           "refund of VHIS premiums, annuity premiums or another deducted cost. return_not_filed_in_time: did not file "
+                           "refund of VHIS premiums, annuity premiums, rent or assisted reproduction costs. return_not_filed_in_time: did not file "
                            "the return that a notice required in time. chargeability_not_notified: did not tell the Commissioner of "
                            "being chargeable (s. 51(2)). foreign_tax_change_not_notified: s. 50AA(5). mutual_agreement_information: "
                            "wrong information in a mutual agreement procedure or arbitration. transfer_pricing_adjustment: income "
                            "raised or a loss reduced under s. 50AAF(5) or 50AAK(9). corresponding_relief_or_advance_pricing: ss. 50AAM "
                            "to 50AAS. section_15j_or_schedules_17fc_17fd: s. 15J, Sch. 17FC s. 8(2) or Sch. 17FD s. 21. "
                            "top_up_tax_return: a global or Hong Kong minimum top-up tax return or notice (Sch. 63).",
+        },
+        "breach_date": {
+            **_DAY,
+            "description": "Optional. Checks that s. 82A covered the breach on that date. The date the wrong return, claim or information "
+                           "was given, or the day after the last day for doing what was not done. For transfer_pricing_adjustment, the "
+                           "date of the transaction. From 2010-03-12.",
         },
         "undercharged_tax_cents": {
             **_CENTS,
@@ -303,13 +320,19 @@ def _holdover(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
     if on_closed_day:
         notes.append("A last day counted back from the due date falls on a Sunday, public holiday or severe weather day. It is not "
                      "moved: Cap. 1 s. 71(1)(b) extends a period that runs forward from an event, and applying later would leave fewer than "
-                     "28 days. No decision on provisional tax was found.")
+                     "28 days. In CACV 26/2004, s. 71(1)(a) was held not to apply to a period counted back from a date. No decision on provisional tax was found.")
     if second:
         notes.append("Each instalment has its own last day. For the second alone, the IRD expects the first to have been paid on time.")
     if extendable:
         notes.append(f"For this ground only, the Commissioner may extend the time (s. {section}(2B)).")
     elif applied and not all(row["in_time"] for row in instalments):
         notes.append(f"Section {section} gives no power to extend the time for this ground.")
+    # A warning moves only the 14th day, which matters unless the other limit is well after it.
+    assumes_no_warning = ("severe_weather_dates" not in args
+                          and due - timedelta(days=rule["days_before_due_date"]) <= after_notice + timedelta(days=7))
+    years = {fourteenth.year, after_notice.year, *(int(row["last_day_to_apply"][:4]) for row in instalments)}
+    if assumes_no_warning:
+        years.add((after_notice + timedelta(days=1)).year)  # A warning could move the last day into the next year.
     return {
         "rule_id": "cap112.holdover",
         "section": f"{section}(1) and (2){GROUNDS[ground][tax]}",
@@ -329,12 +352,10 @@ def _holdover(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
                        "over all or part of it, and must give the decision in writing. Until then it stays payable. It is held over until the final tax for the year is payable"
                        + (", or until the objection is decided or settled if sooner. Holding over the final tax "
                           "objected to needs a separate order (s. 71(2))." if ground == "objection" else "."),
-        # A warning moves only the 14th day, which matters unless the other limit is well after it.
         **({"severe_weather_note": f"Assumes no gale (No. 8 or above) or black rainstorm warning on {after_notice.isoformat()}, the 14th day "
                                    "after the notice or the day it moves to. List any in severe_weather_dates."}
-           if "severe_weather_dates" not in args and due - timedelta(days=rule["days_before_due_date"]) <= after_notice + timedelta(days=7)
-           else {}),
-    }, {fourteenth.year, after_notice.year, *(int(row["last_day_to_apply"][:4]) for row in instalments)}
+           if assumes_no_warning else {}),
+    }, years
 
 
 def _payments(args: dict[str, Any], as_of: date) -> list[tuple[date, int]]:
@@ -432,6 +453,30 @@ def _surcharge(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
     return result, set()
 
 
+def _breach_date(args: dict[str, Any], breach: str, rule: dict[str, Any]) -> dict[str, Any]:
+    """The parts of s. 82A for this breach that were in force on breach_date, if it is given."""
+    if "breach_date" not in args:
+        return {}
+    starts = rule["in_force_from"]
+    first = min(starts.values())
+    day = _date(args["breach_date"], "breach_date").isoformat()
+    if day < first:
+        what = "a transaction" if breach == "transfer_pricing_adjustment" else "a breach"
+        raise ValueError(
+            f"Section {rule['section']} does not cover {what} before {first}. Another breach, such as incorrect_return_or_information, may "
+            "still apply." if rule["section"][:7] != "82A(1)(" or breach == "refund_not_notified"
+            else f"breach_date must be on or after {first}, the start of the version of the law used here."
+        )
+    covered = [part for part, start in starts.items() if start <= day]
+    later = [part for part in starts if part not in covered]
+    return {
+        "breach_date": day,
+        "provisions_in_force": covered,
+        "breach_date_note": f"On {day}, these did not apply yet: {', '.join(later)}. The ceiling holds only for a breach of a provision "
+                            "in provisions_in_force." if later else None,
+    }
+
+
 def _additional_tax(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
     rule = facts["additional_tax"]
     breach = req_enum(args, "breach", tuple(rule["breaches"]))
@@ -448,6 +493,7 @@ def _additional_tax(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
         "rule_id": "cap112.additional_tax",
         "section": rule["breaches"][breach]["section"],
         "breach": breach,
+        **_breach_date(args, breach, rule["breaches"][breach]),
         "liable": not barred,
         "not_liable_because": barred,
         "undercharged_tax_cents": tax,
@@ -463,7 +509,9 @@ def _additional_tax(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
         "several_breaches_note": "Do not add up the ceilings for several breaches in the same year. The IRD's policy is normally to penalise "
                                  "only the most serious.",
         "law_note": "Uses s. 82A as it stood in December 2026. Subsections (1A) to (1H) were added in 2018, (1I) and (1J) in 2022, (1K) in "
-                    "2024 and (1L) in 2025, so they may not cover earlier conduct.",
+                    "2024 and (1L) in 2025, so they may not cover earlier conduct." + (
+                        " Those added in 2018 apply from the year of assessment 2018/19 (2019/20 for s. 50AAK), and the transfer pricing "
+                        "rules do not cover earlier transactions (Sch. 44 s. 4)." if breach in FROM_2018 else ""),
         "assumption_note": {
             None: "This assumes that the assessment is final and conclusive (s. 82A(1C) and (1E)) and that the person cannot prove "
                   "reasonable efforts to find the arm's length amount (s. 82A(1G))." if pricing

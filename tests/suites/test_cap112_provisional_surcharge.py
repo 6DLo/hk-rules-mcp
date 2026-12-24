@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from hk_rules_mcp.rules.cap112_provisional_surcharge import GROUNDS, TOOLS
+from hk_rules_mcp.rules.cap112_provisional_surcharge import GROUNDS, STATUTORY_CUTOFFS, TOOLS
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_provisional_tax_holdover_eval"
@@ -263,7 +263,9 @@ def ledger(case: dict) -> tuple[int, int, int]:
                 owed += five
                 year, month, dom = (int(x) for x in checks[yesterday].split("-"))
                 month += 6
-                ends = f"{year + (month > 12)}-{(month - 1) % 12 + 1:02d}-{dom:02d}"
+                year, month = year + (month > 12), (month - 1) % 12 + 1
+                last = (31, 29 if year % 4 == 0 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[month - 1]
+                ends = f"{year}-{month:02d}-{min(dom, last):02d}"
         day = shift(day, 1)
     return five, ten, max(0, owed)
 
@@ -286,6 +288,13 @@ def test_against_a_day_by_day_ledger() -> None:
                 assert r["total_tax_cents"] == 10_000_000
                 checked += 1
     assert checked == 240
+
+
+def test_ledger_at_month_end() -> None:
+    for as_of in ("2026-08-31", "2026-09-01", "2027-02-28", "2027-03-01"):
+        case = {**LATE, "due_date": "2026-08-31", "as_of_date": as_of}
+        r = run(case)
+        assert (r["first_surcharge_max_cents"], r["further_surcharge_max_cents"], r["balance_max_cents"]) == ledger(case), case
 
 
 def test_ten_percent_covers_the_first_surcharge() -> None:
@@ -357,6 +366,10 @@ def test_holiday_coverage() -> None:
     assert run(HOLD, notice_date="2027-11-30", due_date="2028-01-04")["holiday_coverage_complete"] is True
     # A last day counted back from the due date can also fall in a year without pinned holidays.
     assert run(HOLD, TIER1, notice_date="2027-09-01", due_date="2028-02-23")["holiday_coverage_complete"] is False
+    # An unlisted warning on Friday 31 December 2027 could move the last day into 2028, so say that 2028 is not covered.
+    late = dict(notice_date="2027-12-17", due_date="2028-01-05")
+    assert run(HOLD, TIER1, **late)["holiday_coverage_complete"] is False
+    assert run(HOLD, **late, severe_weather_dates=[])["holiday_coverage_complete"] is True
     # The 14th day is in 2027, but a warning moves the last day into 2028.
     r = run(HOLD, TIER1, notice_date="2027-12-17", due_date="2028-01-05", severe_weather_dates=["2027-12-31"])
     assert r["limit_from_notice_date"][:4] == "2028" and r["holiday_coverage_complete"] is False
@@ -389,6 +402,45 @@ def test_ceiling_for_each_breach(breach: str, section: str, multiple: int) -> No
         assert (r["liable"], r["not_liable_because"], r["additional_tax_max_cents"]) == (False, key, 0)
         assert r["tax_and_additional_tax_max_cents"] == 5_000_000
         assert run(EXTRA, breach=breach, **{key: False})["liable"] is True
+
+
+# The first day of each part of s. 82A, read from the past versions of the section on e-Legislation and Sch. 44 s. 4.
+STARTS = {
+    "incorrect_return_or_information": ["2010-03-12"], "return_not_filed_in_time": ["2010-03-12"],
+    "chargeability_not_notified": ["2010-03-12"], "refund_not_notified": ["2019-04-01", "2019-04-01", "2024-05-31", "2025-02-28"],
+    "foreign_tax_change_not_notified": ["2018-07-13"], "mutual_agreement_information": ["2018-07-13"],
+    "transfer_pricing_adjustment": ["2018-07-13", "2019-04-01"], "corresponding_relief_or_advance_pricing": ["2018-07-13"],
+    "section_15j_or_schedules_17fc_17fd": ["2023-01-01", "2023-01-01", "2024-07-05"], "top_up_tax_return": ["2025-06-06"],
+}
+
+
+def test_breach_date_selects_the_provisions_in_force() -> None:
+    assert set(STARTS) == set(TOOLS[0]["inputSchema"]["properties"]["breach"]["enum"])
+    for breach, starts in STARTS.items():
+        plain = run(EXTRA, breach=breach)
+        assert "breach_date" not in plain and "provisions_in_force" not in plain
+        refuse(EXTRA, min(starts), breach=breach, breach_date=shift(min(starts), -1))
+        for start in starts:
+            for day in (start, shift(start, -1), shift(start, 1)):
+                if day < min(starts):
+                    continue
+                r = run(EXTRA, breach=breach, breach_date=day)
+                assert len(r["provisions_in_force"]) == sum(s <= day for s in starts), (breach, day)
+                assert (r["breach_date_note"] is None) == (day >= max(starts))
+                assert {k: v for k, v in r.items() if k in plain} == plain
+        assert ("2018/19" in plain["law_note"]) == (min(starts) == "2018-07-13")
+    r = run(EXTRA, breach="refund_not_notified", breach_date="2024-05-31")
+    assert r["provisions_in_force"][-1] == "82A(1)(cc) rent" and "82A(1)(cd)" in r["breach_date_note"]
+    refuse(HOLD, "inapplicable", breach_date="2026-01-01")
+
+
+def test_cutoffs_match_the_pinned_dates() -> None:
+    facts = json.loads((ROOT / "facts" / NAME).read_text())
+    dates = {day for item in facts["additional_tax"]["breaches"].values() for day in item["in_force_from"].values()}
+    dates |= {facts["holdover"]["text_in_force_from"], facts["surcharge"]["text_in_force_from"]}
+    assert set(STATUTORY_CUTOFFS.values()) <= dates
+    manifest = execute_tool("hk_rules_manifest", {})["active_statutory_cutoffs"]
+    assert STATUTORY_CUTOFFS.items() <= manifest.items()
 
 
 def test_notes_that_depend_on_the_breach() -> None:
