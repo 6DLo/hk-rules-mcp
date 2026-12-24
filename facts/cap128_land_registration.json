@@ -6,6 +6,9 @@
     "https://www.elegislation.gov.hk/hk/cap128A",
     "https://www.elegislation.gov.hk/hk/cap128B",
     "https://www.legco.gov.hk/yr2025/english/subleg/negative/2025ln079-e.pdf",
+    "https://www.legco.gov.hk/yr2026/english/subleg/negative/2026ln130-e.pdf",
+    "https://www.legco.gov.hk/yr2026/english/subleg/negative/2026ln135-e.pdf",
+    "https://legalref.judiciary.hk/lrs/common/ju/ju_frame.jsp?DIS=77051",
     "https://www.landreg.gov.hk/en/notices/lrcm0225.htm",
     "https://www.landreg.gov.hk/en/notices/lrcm0226.htm",
     "https://www.landreg.gov.hk/en/form/regfee.htm",
@@ -16,10 +19,10 @@
   "references": [
     "Cap. 128 ss. 2A(3), 3, 4, 5, 5A, 17 and 27(3)",
     "Cap. 128A regs. 5(5), 10, 15 and 16",
-    "Cap. 128B Sch. items 1 to 7; L.N. 79 of 2025",
+    "Cap. 128B Sch. items 1 to 7; L.N. 79 of 2025; L.N. 130 and 135 of 2026",
     "Cap. 1 ss. 3 and 71(1); CACV 220/2000 paras. 28-30",
     "[2022] HKCA 1146 paras. 18-21; [2025] HKCA 675 paras. 81-85, on appeal [2026] HKCFA 17 paras. 11-15",
-    "[2018] HKCFI 2722 paras. 12-20 (s. 17); [2026] HKCFI 5926 paras. 9 and 29-35 (late registration)"
+    "HCMP 166/2011 paras. 42-76 and [2018] HKCFI 2722 paras. 14-18 (s. 17); [2026] HKCFI 5926 paras. 9 and 29-35 (late registration)"
   ],
   "retrieved_date": "2026-12-24",
   "title_registration_expected_from": "2027-01-01",
@@ -40,6 +43,10 @@
     ],
     "item_4": {"unit_limit": 10, "up_to_limit_cents": 100000, "above_limit_cents": 200000},
     "item_6_mortgages_per_unit": 100,
+    "e_lodgement": {
+      "from": "2027-10-04", "item_1a_cents": 30000, "item_1b_cents": 59500, "items_2_3_5_cents": 43500, "item_6_cents": 404000,
+      "item_4": {"up_to_limit_cents": 85000, "above_limit_cents": 170000}
+    },
     "item_7": {"law_from": "2005-02-12", "period_days": 28, "cents_per_period": 20000}
   }
 }
