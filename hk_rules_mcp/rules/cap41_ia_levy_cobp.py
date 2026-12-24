@@ -11,6 +11,24 @@ PACK = "statutes"
 TOOL = "hk_ia_levy_card_cap_eval"
 LEVY_FILE = "facts/cap41_ia_levy_cobp.json"
 CARD_FILE = "facts/cap41_ia_levy_cobp_card.json"
+LEVY_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap41.IaLevyCobp.levy_is_payable_exactly_under_section_4",
+    "HKRules.Rules.Cap41.IaLevyCobp.rate_and_maximum_follow_the_schedule",
+    "HKRules.Rules.Cap41.IaLevyCobp.levy_is_the_sum_of_the_charges_up_to_the_section_6_maximum",
+    "HKRules.Rules.Cap41.IaLevyCobp.nearest_cent_is_the_only_one_within_half_a_cent",
+    "HKRules.Rules.Cap41.IaLevyCobp.rounding_the_maximum_first_changes_nothing",
+    "HKRules.Rules.Cap41.IaLevyCobp.class_I_and_2_business_is_treated_as_class_2",
+    "HKRules.Rules.Cap41.IaLevyCobp.nonremittance_ceiling_is_the_greater_of_10000_and_20_times",
+)
+CARD_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap41.IaLevyCobp.cardholder_bears_the_whole_loss_exactly_for_fraud",
+    "HKRules.Rules.Cap41.IaLevyCobp.issuer_bears_the_loss_exactly_in_the_section_39_1_cases",
+    "HKRules.Rules.Cap41.IaLevyCobp.limit_applies_exactly_to_the_section_39_3_losses",
+    "HKRules.Rules.Cap41.IaLevyCobp.no_figure_is_given_for_a_cash_advance_before_notice",
+    "HKRules.Rules.Cap41.IaLevyCobp.result_is_left_open_exactly_for_conduct_visible_faults_and_late_reports",
+    "HKRules.Rules.Cap41.IaLevyCobp.deadlines_are_60_and_90_days_later",
+    "HKRules.Rules.Cap41.IaLevyCobp.in_time_flag_agrees_with_the_deadline_shown",
+)
 STATUTORY_CUTOFFS = {
     "ia_levy_phase_1": "2018-01-01",
     "ia_levy_phase_2": "2019-04-01",
@@ -89,9 +107,9 @@ _CARD = {
     "prompt_notice": {
         "type": "boolean",
         "description": "Reported as soon as reasonably practicable on finding the card lost, stolen or compromised, "
-                       "independent of statement deadlines. Use true if the issuer's reporting channels were down and "
-                       "notice followed within a reasonable time (s. 38.3). Does not affect undelivered or "
-                       "counterfeit cards or system faults.",
+                       "independent of statement deadlines. Does not affect undelivered or counterfeit cards or system "
+                       "faults. A loss that arose because the issuer's reporting channels were down is outside this "
+                       "tool, whatever is entered here (s. 38.3).",
     },
     "never_received": {**_FLAG, "description": "Misuse before the card arrived. Not for system_fault."},
     "after_adequate_notice": {
@@ -311,6 +329,9 @@ def _card(args: dict[str, Any]) -> dict[str, Any]:
         "card_type": card,
         "event": event,
         "dispute": dispute,
+        "reporting_outage_note": "Not tested here. If the issuer's reporting channels were down, the issuer is liable for "
+                                 "any loss due to non-notification, provided the cardholder gives notice within a "
+                                 "reasonable time after they are back (s. 38.3).",
         "fact_provenance": [fact_pin_for(CARD_FILE)],
     }
     if loss_date.isoformat() < facts["transition_ends"]:
@@ -373,8 +394,12 @@ def handle_hk_ia_levy_card_cap_eval(arguments: dict[str, Any]) -> dict[str, Any]
     missing = [key for key in required if key not in arguments]
     if missing:
         raise ValueError(f"Missing for {mode} mode: {', '.join(missing)}.")
-    result = _levy(arguments) if mode == "levy" else _card(arguments)
-    return {"ok": True, "mode": mode, "verification_tier": "tier2_boundary_swept", **result}
+    result, theorems = (
+        (_levy(arguments), LEVY_LEAN_THEOREMS) if mode == "levy" else (_card(arguments), CARD_LEAN_THEOREMS)
+    )
+    return {
+        "ok": True, "mode": mode, "verification_tier": "tier3_lean4_proved", "lean_theorems": list(theorems), **result,
+    }
 
 
 HANDLERS = {TOOL: handle_hk_ia_levy_card_cap_eval}
