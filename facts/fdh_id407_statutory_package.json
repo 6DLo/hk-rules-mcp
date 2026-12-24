@@ -1,0 +1,54 @@
+{
+  "dataset_id": "fdh_id407_statutory_package",
+  "source_provider": "HKSAR Government press releases, Labour Department, Immigration Department and Hong Kong e-Legislation",
+  "upstream_url": "https://www.info.gov.hk/gia/general/202610/02/P2026100200396.htm",
+  "secondary_urls": [
+    "https://www.info.gov.hk/gia/general/202509/29/P2025092900318.htm",
+    "https://www.info.gov.hk/gia/general/202409/27/P2024092700236.htm",
+    "https://www.info.gov.hk/gia/general/202309/29/P2023092900298.htm",
+    "https://www.info.gov.hk/gia/general/202209/30/P2022093000326.htm",
+    "https://www.fdh.labour.gov.hk/res/pdf/FDHguideEnglish.pdf",
+    "https://www.immd.gov.hk/eng/faq/foreign-domestic-helpers.html",
+    "https://www.immd.gov.hk/eng/forms/forms/fdhcontractterms.html",
+    "https://www.labour.gov.hk/eng/public/wcp/Wage_and_Employment_Records_Eng.pdf",
+    "https://www.op.labour.gov.hk/en/faq.html",
+    "https://www.elegislation.gov.hk/hk/cap57",
+    "https://www.elegislation.gov.hk/hk/cap57A",
+    "https://www.elegislation.gov.hk/hk/cap485",
+    "https://www.elegislation.gov.hk/hk/cap608"
+  ],
+  "references": [
+    "ID 407 (05/2026) clauses 3, 5, 7, 10 to 12 and 14", "ImmD FAQ on foreign domestic helpers, Q12, Q31, Q44 and Q45",
+    "Cap. 57 ss. 2, 6, 7, 9 to 10A, 31B to 31D, 31G, 31I, 31R to 31T, 31V, 31Y, 31ZEA and 57", "Cap. 57A Sch. 2 Part II", "Cap. 485 Sch. 1 Part 2 item 1",
+    "Cap. 608 s. 7(3)"
+  ],
+  "retrieved_date": "2026-12-23",
+  "covered_until": "2027-09-27",
+  "coverage_kind": "annual_review",
+  "daily_travel_allowance_cents": 10000,
+  "immigration_notice_days": 7,
+  "stay_after_termination_days": 14,
+  "agency_commission_percent": 10,
+  "schedules": [
+    {
+      "signed_from": "2022-10-01", "monthly_wage_cents": 473000, "monthly_food_allowance_cents": 119600,
+      "earlier_contracts_received_by": "2022-10-28"
+    },
+    {
+      "signed_from": "2023-09-30", "monthly_wage_cents": 487000, "monthly_food_allowance_cents": 123600,
+      "earlier_contracts_received_by": "2023-10-27"
+    },
+    {
+      "signed_from": "2024-09-28", "monthly_wage_cents": 499000, "monthly_food_allowance_cents": 123600,
+      "earlier_contracts_received_by": "2024-10-25"
+    },
+    {
+      "signed_from": "2025-09-30", "monthly_wage_cents": 510000, "monthly_food_allowance_cents": 123600,
+      "earlier_contracts_received_by": "2025-10-27"
+    },
+    {
+      "signed_from": "2026-10-03", "monthly_wage_cents": 522000, "monthly_food_allowance_cents": 123600,
+      "earlier_contracts_received_by": "2026-10-30"
+    }
+  ]
+}

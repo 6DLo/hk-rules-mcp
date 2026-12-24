@@ -1,0 +1,315 @@
+{
+  "vectors": [
+    {
+      "id": "fdh_synth_01_new_wage_from_3_october",
+      "source_type": "clean_room_synthetic",
+      "summary": "A contract signed on 3 October 2026 at HK$5,100 is HK$120 short of the new minimum.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "contract_check",
+        "signed_date": "2026-10-03",
+        "contract_wages_cents": 510000,
+        "food_provided": true,
+        "lives_in_free_of_charge": true
+      },
+      "expect": {
+        "minimum_wage_cents": 522000,
+        "wage_shortfall_cents": 12000,
+        "meets_minimums": false,
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "fdh_synth_02_old_wage_in_time",
+      "source_type": "clean_room_synthetic",
+      "summary": "Signed on 2 October 2026 at HK$5,100 and received by Immigration on 30 October.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "contract_check",
+        "signed_date": "2026-10-02",
+        "contract_wages_cents": 510000,
+        "food_provided": true,
+        "lives_in_free_of_charge": true,
+        "immigration_received_date": "2026-10-30"
+      },
+      "expect": {
+        "meets_minimums": true,
+        "submission_status": "in_time",
+        "submission_deadline": "2026-10-30",
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "fdh_synth_03_old_wage_late",
+      "source_type": "clean_room_synthetic",
+      "summary": "The same contract received a day later is outside the announced arrangement.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "contract_check",
+        "signed_date": "2026-10-02",
+        "contract_wages_cents": 510000,
+        "food_provided": true,
+        "lives_in_free_of_charge": true,
+        "immigration_received_date": "2026-10-31"
+      },
+      "expect": {
+        "meets_minimums": true,
+        "submission_status": "late",
+        "current_minimum_wage_cents": 522000,
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "fdh_synth_04_late_at_the_new_wage",
+      "source_type": "clean_room_synthetic",
+      "summary": "A contract signed before the increase that already pays HK$5,220 loses nothing by arriving late.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "contract_check",
+        "signed_date": "2026-10-02",
+        "contract_wages_cents": 522000,
+        "food_provided": true,
+        "lives_in_free_of_charge": true,
+        "immigration_received_date": "2026-11-15"
+      },
+      "expect": {
+        "submission_status": "late_but_meets_current_minimums",
+        "meets_minimums": true
+      }
+    },
+    {
+      "id": "fdh_synth_05_food_allowance_short",
+      "source_type": "clean_room_synthetic",
+      "summary": "No food and an allowance of HK$1,200: HK$36 short.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "contract_check",
+        "signed_date": "2026-10-03",
+        "contract_wages_cents": 522000,
+        "food_provided": false,
+        "lives_in_free_of_charge": true,
+        "food_allowance_cents": 120000
+      },
+      "expect": {
+        "minimum_food_allowance_cents": 123600,
+        "food_allowance_shortfall_cents": 3600,
+        "meets_minimums": false
+      }
+    },
+    {
+      "id": "fdh_synth_06_living_out",
+      "source_type": "clean_room_synthetic",
+      "summary": "The minimum wage exemption is for helpers who live in free of charge. The MPF exemption is not.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "contract_check",
+        "signed_date": "2026-10-03",
+        "contract_wages_cents": 522000,
+        "food_provided": true,
+        "lives_in_free_of_charge": false
+      },
+      "expect": {
+        "statutory_minimum_wage_applies": true,
+        "mpf_contributions_required": false
+      }
+    },
+    {
+      "id": "fdh_synth_07_dismissed_without_notice",
+      "source_type": "clean_room_synthetic",
+      "summary": "Dismissed after 13 months without notice: a month of wages, and HK$100 for one day of travel.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "end_of_contract",
+        "reason": "ended_by_employer",
+        "redundancy": false,
+        "employed_since": "2025-06-01",
+        "last_day": "2026-06-30",
+        "last_month_wages_cents": 522000,
+        "travel_days": 1
+      },
+      "expect": {
+        "pay_instead_of_notice_cents": 522000,
+        "cap57_payment": "none",
+        "travel_allowance_cents": 10000,
+        "employer_pays_cents": 532000,
+        "notify_immigration_by": "2026-07-07"
+      }
+    },
+    {
+      "id": "fdh_synth_08_part_of_the_notice",
+      "source_type": "clean_room_synthetic",
+      "summary": "Notice on 1 June runs to 30 June. Ending on 20 June leaves 10 of 30 days to pay for.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "end_of_contract",
+        "reason": "ended_by_employer",
+        "redundancy": false,
+        "employed_since": "2025-06-01",
+        "last_day": "2026-06-20",
+        "last_month_wages_cents": 522000,
+        "travel_days": 1,
+        "notice_given_date": "2026-06-01"
+      },
+      "expect": {
+        "notice_ends": "2026-06-30",
+        "pay_instead_of_notice_cents": 174000
+      }
+    },
+    {
+      "id": "fdh_synth_09_notice_on_the_last_day_of_february",
+      "source_type": "clean_room_synthetic",
+      "summary": "Notice given on 28 February 2027 runs to 31 March.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "end_of_contract",
+        "reason": "ended_by_employer",
+        "redundancy": false,
+        "employed_since": "2025-06-01",
+        "last_day": "2027-03-31",
+        "last_month_wages_cents": 522000,
+        "travel_days": 1,
+        "notice_given_date": "2027-02-28"
+      },
+      "expect": {
+        "notice_ends": "2027-03-31",
+        "pay_instead_of_notice_cents": 0
+      }
+    },
+    {
+      "id": "fdh_synth_10_five_years_not_renewed",
+      "source_type": "clean_room_synthetic",
+      "summary": "Not renewed after exactly 5 years: two thirds of HK$4,990 for each year, before and after May 2025.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "end_of_contract",
+        "reason": "expired_not_renewed",
+        "redundancy": false,
+        "employed_since": "2021-06-01",
+        "last_day": "2026-05-31",
+        "last_month_wages_cents": 499000,
+        "travel_days": 1
+      },
+      "expect": {
+        "cap57_payment": "long_service_payment",
+        "cap57_payment_cents": 1663333,
+        "mpf_offset_cents": 0,
+        "notify_immigration_by": null
+      }
+    },
+    {
+      "id": "fdh_synth_11_redundant_after_two_years",
+      "source_type": "clean_room_synthetic",
+      "summary": "Two years of service and no more need for a helper: two thirds of HK$5,220 for each year.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "end_of_contract",
+        "reason": "ended_by_employer",
+        "redundancy": true,
+        "employed_since": "2025-06-01",
+        "last_day": "2027-05-31",
+        "last_month_wages_cents": 522000,
+        "travel_days": 1
+      },
+      "expect": {
+        "cap57_payment": "severance_payment",
+        "cap57_payment_cents": 696000
+      }
+    },
+    {
+      "id": "fdh_synth_12_resigned",
+      "source_type": "clean_room_synthetic",
+      "summary": "A helper who leaves without notice owes a month of wages but still gets the journey home.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "end_of_contract",
+        "reason": "ended_by_helper",
+        "employed_since": "2025-06-01",
+        "last_day": "2026-06-30",
+        "last_month_wages_cents": 522000,
+        "travel_days": 1
+      },
+      "expect": {
+        "pay_instead_of_notice_cents": 522000,
+        "pay_instead_of_notice_from": "helper",
+        "employer_pays_cents": 10000,
+        "return_passage_due": true
+      }
+    },
+    {
+      "id": "fdh_synth_13_agency_over_limit",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$600 taken from a helper who received HK$5,220: HK$78 over the limit.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "agency_fee",
+        "first_month_wages_cents": 522000,
+        "charged_to_helper_cents": 60000
+      },
+      "expect": {
+        "maximum_commission_cents": 52200,
+        "excess_cents": 7800,
+        "within_limit": false
+      }
+    },
+    {
+      "id": "fdh_synth_14_ten_years_across_may_2025",
+      "source_type": "clean_room_synthetic",
+      "summary": "Ten years up to September 2026: two thirds of the last HK$5,220 for all ten, as helpers have no MPF contributions.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "end_of_contract",
+        "reason": "expired_not_renewed",
+        "redundancy": false,
+        "employed_since": "2016-10-01",
+        "last_day": "2026-09-30",
+        "last_month_wages_cents": 522000,
+        "travel_days": 1
+      },
+      "expect": {
+        "cap57_payment": "long_service_payment",
+        "cap57_payment_cents": 3480000
+      }
+    },
+    {
+      "id": "fdh_synth_15_refused_renewal_at_65",
+      "source_type": "clean_room_synthetic",
+      "summary": "A helper aged 65 refuses a renewal after ten years and still gets long service payment.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "end_of_contract",
+        "reason": "renewal_offer_unreasonably_refused",
+        "employed_since": "2016-10-01",
+        "last_day": "2026-09-30",
+        "last_month_wages_cents": 522000,
+        "travel_days": 1,
+        "aged_65_or_certified_unfit": true
+      },
+      "expect": {
+        "cap57_payment": "long_service_payment",
+        "cap57_payment_cents": 3480000,
+        "pay_instead_of_notice_cents": 0
+      }
+    },
+    {
+      "id": "fdh_synth_16_left_over_conduct_and_redundant",
+      "source_type": "clean_room_synthetic",
+      "summary": "Left over the employer's conduct after three years, mainly because no helper was needed: two thirds of HK$6,000 for each year.",
+      "tool": "hk_fdh_contract_eval",
+      "input": {
+        "mode": "end_of_contract",
+        "reason": "helper_left_over_employer_conduct",
+        "redundancy": true,
+        "employed_since": "2023-07-01",
+        "last_day": "2026-06-30",
+        "last_month_wages_cents": 600000,
+        "travel_days": 1
+      },
+      "expect": {
+        "cap57_payment": "severance_payment",
+        "cap57_payment_cents": 1200000,
+        "pay_instead_of_notice_cents": 0,
+        "employer_pays_cents": 1210000
+      }
+    }
+  ]
+}
