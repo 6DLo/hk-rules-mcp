@@ -19,7 +19,7 @@ from hk_rules_mcp.rules.cap73_intestacy_probate_gates import TOOLS
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_intestacy_probate_eval"
 NAME = "cap73_intestacy_probate_gates.json"
-TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
+TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
 SPOUSE = dict(mode="distribution", death_date="2026-06-01", residuary_estate_cents=300_000_000,
               inherits_under_law_outside_hong_kong=False, spouse_or_issue_takes_under_will=False, surviving_spouse=True,
               personal_chattels_cents=0, surviving_parents=0, relatives=[])
@@ -34,7 +34,7 @@ def person(key: int, relation: str | int, survived: bool = True, adult: bool = T
     return {"id": key, **link, "survived": survived, **({"adult_or_married": adult} if survived else {}), **more}
 
 
-def run(base: dict, tier: str = TIER2, **changes) -> dict:
+def run(base: dict, tier: str = TIER3, **changes) -> dict:
     case = {**base, **changes}
     r = execute_tool(TOOL, case)
     assert r["verification_tier"] == tier and ("verification_scope_note" in r) is (tier == TIER1), (case, r)
@@ -181,18 +181,18 @@ def test_lifetime_gifts() -> None:
         children = [person(k, "child", **({"advancement_cents": g} if g else {})) for k, g in enumerate(gifts, 1)]
         return list(amounts(run(base, tier, residuary_estate_cents=estate, relatives=children)).values())
 
-    assert shares(TIER2, 0, 0, 0) == [30_000_000] * 3
-    assert shares(TIER2, 30_000_000, 0, 0) == [10_000_000, 40_000_000, 40_000_000]
-    assert shares(TIER2, 45_000_000, 0, 0) == [0, 45_000_000, 45_000_000]  # Exactly an equal share.
+    assert shares(TIER3, 0, 0, 0) == [30_000_000] * 3
+    assert shares(TIER3, 30_000_000, 0, 0) == [10_000_000, 40_000_000, 40_000_000]
+    assert shares(TIER3, 45_000_000, 0, 0) == [0, 45_000_000, 45_000_000]  # Exactly an equal share.
     assert shares(TIER1, 45_000_002, 0, 0) == [0, 45_000_000, 45_000_000]  # More: nothing is paid back.
     # In turn: (90 + 200 + 100) / 3 = 130 leaves out the first child, and then (90 + 100) / 2 = 95 the second.
     assert shares(TIER1, 200_000_000, 100_000_000, 0) == [0, 0, 90_000_000]
     assert shares(TIER1, 120_000_000, 80_000_000, 0) == [0, 5_000_000, 85_000_000]
-    assert shares(TIER2, 45_000_002) == [90_000_000]  # One child: there is nothing to divide.
-    # Only the half held for the issue is affected: (125,000,000 + 25,000,000) / 2 each.
-    assert shares(TIER2, 25_000_000, 0, estate=300_000_000, base=SPOUSE) == [[175_000_000], 50_000_000, 75_000_000]
+    assert shares(TIER3, 45_000_002) == [90_000_000]  # One child: there is nothing to divide.
+    # Only the half held for the issue is affected: (125,000,000 + 25,000_000) / 2 each.
+    assert shares(TIER3, 25_000_000, 0, estate=300_000_000, base=SPOUSE) == [[175_000_000], 50_000_000, 75_000_000]
     # The net sum uses up the estate, so the gift makes no difference and there is nothing to warn about.
-    assert shares(TIER2, 25_000_000, 0, estate=50_000_000, base=SPOUSE) == [[50_000_000], 0, 0]
+    assert shares(TIER3, 25_000_000, 0, estate=50_000_000, base=SPOUSE) == [[50_000_000], 0, 0]
     # A gift to a child who died first counts against that child's issue, and not at all if there are none.
     dead = person(1, "child", False, advancement_cents=30_000_000)
     r = run(SINGLE, residuary_estate_cents=90_000_000, relatives=[dead, person(2, 1), person(3, 1), person(4, "child")])

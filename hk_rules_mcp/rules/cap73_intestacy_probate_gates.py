@@ -11,6 +11,27 @@ PACK = "statutes"
 TOOL = "hk_intestacy_probate_eval"
 FACT_FILE = "facts/cap73_intestacy_probate_gates.json"
 STATUTORY_CUTOFFS = {"cap10_s60k_confirmation_notice": "2006-02-11"}
+DISTRIBUTION_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap73.IntestacyProbateGates.spouse_only_takes_whole_estate",
+    "HKRules.Rules.Cap73.IntestacyProbateGates.spouse_legacy_priority_values",
+    "HKRules.Rules.Cap73.IntestacyProbateGates.spouse_total_exact_formula",
+    "HKRules.Rules.Cap73.IntestacyProbateGates.spouse_takes_all_within_chattels_and_legacy",
+    "HKRules.Rules.Cap73.IntestacyProbateGates.spouse_total_monotone_in_estate",
+    "HKRules.Rules.Cap73.IntestacyProbateGates.spouse_total_monotone_in_chattels",
+    "HKRules.Rules.Cap73.IntestacyProbateGates.spouse_without_issue_ge_with_issue",
+    "HKRules.Rules.Cap73.IntestacyProbateGates.roundShares_sum_eq_total",
+    "HKRules.Rules.Cap73.IntestacyProbateGates.hotchpot_exact_fund_conservation",
+    "HKRules.Rules.Cap73.IntestacyProbateGates.divide_exact_share_conservation",
+    "HKRules.Rules.Cap73.IntestacyProbateGates.beneficiary_group_priority_order",
+    "HKRules.Rules.Cap73.IntestacyProbateGates.distribution_tier_honesty_iff_no_notes",
+)
+SMALL_ESTATE_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap73.IntestacyProbateGates.small_estate_confirmation_notice_iff",
+    "HKRules.Rules.Cap73.IntestacyProbateGates.small_estate_barred_by_empty_iff",
+    "HKRules.Rules.Cap73.IntestacyProbateGates.small_estate_summary_admin_iff",
+    "HKRules.Rules.Cap73.IntestacyProbateGates.small_estate_confirmation_implies_summary",
+    "HKRules.Rules.Cap73.IntestacyProbateGates.small_estate_gates_antitone_in_value",
+)
 
 MAX_CENTS = 10**15
 MAX_RELATIVES = 200
@@ -399,9 +420,12 @@ def handle_hk_intestacy_probate_eval(arguments: dict[str, Any]) -> dict[str, Any
     if missing:
         raise ValueError(f"Missing for {mode}: {', '.join(missing)}.")
     result, notes = _EVALUATORS[mode](arguments)
+    tier = "tier1_official_vectors" if notes else "tier3_lean4_proved"
+    theorems = [] if notes else list(DISTRIBUTION_LEAN_THEOREMS if mode == "distribution" else SMALL_ESTATE_LEAN_THEOREMS)
     return {
         "ok": True, "mode": mode,
-        "verification_tier": "tier1_official_vectors" if notes else "tier2_boundary_swept",
+        "verification_tier": tier,
+        **({"lean_theorems": theorems} if theorems else {}),
         **({"verification_scope_note": " ".join(notes)} if notes else {}),
         **result, "fact_provenance": [fact_pin_for(FACT_FILE)],
     }

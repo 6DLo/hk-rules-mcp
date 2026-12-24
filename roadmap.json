@@ -1329,7 +1329,7 @@
       "cap": "Cap. 57 Pt. IIA & s. 32",
       "effective": "1997-06-27",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 57 Part IIA End-of-Year Payment (ss.11A–11F Probation/Pro-Rata Split) & s.32 Wage-Deduction Dual/50% Ceilings",
       "title_zh": "《僱傭條例》第 IIA 部年終酬金（試用期資格與按比例計算分拆）及第 32 條扣薪雙重與 50% 上限",
       "summary_en": "Evaluates Part IIA EOYP >=3-month post-probation qualification (counting full service including probation once qualified), lunar-year defaults, s.32 HK$300/25% damage & 50% aggregate deduction caps, and s.25A 7-day interest gates.",
@@ -1338,11 +1338,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs strip probation from both the 3-month EOYP gate and the pro-rata payout numerator, omit the HK$300-per-incident sub-cap on s.32 damage deductions, or include absence/maintenance orders inside the 50% wage-deduction cap.",
       "trap_zh": "大模型常在達標後仍從按比例年終酬金分子扣走試用期、漏套第 32 條每宗損壞 HK$300 上限，或誤將缺勤扣薪及贍養費扣押令計入 50% 總扣薪上限。",
       "source_hint": "https://www.labour.gov.hk/eng/public/wcp/ConciseGuide/08.pdf",
@@ -1387,7 +1385,7 @@
       "cap": "Cap. 73 & Cap. 10",
       "effective": "2006-02-11",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 73 Intestates' Estates Distribution Waterfall (HK$500k / HK$1M Spouse Legacy) & Cap. 10 Small-Estate Gates (HK$50k / HK$150k)",
       "title_zh": "第 73 章無遺囑者遺產分派次序（配偶 HK$50 萬／100 萬法定遺產）及第 10 章小額遺產簡易門檻（HK$5 萬／15 萬）",
       "summary_en": "Computes cent-conserving Cap. 73 s.4 intestate distributions across spouse HK$500k (with issue) vs HK$1M (parents/whole-blood siblings or their issue, no issue) legacies, per-stirpes shares, and Cap. 10 s.60K (HK$50k HAD) / s.15 (HK$150k OA) fast-tracks.",
@@ -1396,11 +1394,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs swap the HK$500,000 (with issue) and HK$1,000,000 (no issue, surviving parents/whole-blood siblings) spouse legacies, treat unadopted stepchildren as issue, or conflate Cap. 10 s.60K (HK$50k) with s.15 (HK$150k).",
       "trap_zh": "大模型常混淆配偶有後嗣（50 萬）與無後嗣（100 萬）法定遺產額、誤將未正式領養繼子女視作後嗣，或混淆民政署 5 萬確認書（第 60K 條）與遺產管理官 15 萬簡易管理（第 15 條）。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap73",
@@ -2090,16 +2086,14 @@
       "cap": "Cap. 348 & Cap. 140",
       "effective": "2025-10-01",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "stages": {
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "title_en": "Cap. 348 Hotel Accommodation Tax (1 Jan 2025 3% Re-Imposition) & Cap. 140 Air Passenger Departure Tax (1 Oct 2025 HK$200)",
       "title_zh": "第 348 章酒店房租稅（2025 年 1 月恢復 3%）及第 140 章飛機乘客離境稅（2025 年 10 月加至 HK$200）",
       "summary_en": "Evaluates Cap. 348 Hotel Accommodation Tax (0% waived through 2024-12-31 vs. 3% from 2025-01-01, <10-room and HK$15/night statutory exemptions, 14-day quarterly filing) and Cap. 140 Air Passenger Departure Tax (HK$120 vs. HK$200 ticket-purchase cutoff on 2025-10-01, under-12 and same-day or next-day arrival/departure transit exemptions (Cap. 140 Sch. 2)).",

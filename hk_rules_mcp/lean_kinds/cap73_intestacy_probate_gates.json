@@ -1,0 +1,23 @@
+{
+  "HKRules.Rules.Cap73.IntestacyProbateGates.beneficiary_group_priority_order": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.distributeLeftover_sum": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.distribution_tier_honesty_iff_no_notes": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.divide_exact_share_conservation": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.hotchpot_exact_fund_conservation": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.roundShares_length": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.roundShares_sum_eq_total": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.shareAdd_eq_scale": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.shareSum_same_den_num": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.small_estate_barred_by_empty_iff": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.small_estate_confirmation_implies_summary": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.small_estate_confirmation_notice_iff": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.small_estate_gates_antitone_in_value": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.small_estate_summary_admin_iff": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.spouse_legacy_priority_values": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.spouse_only_takes_whole_estate": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.spouse_takes_all_within_chattels_and_legacy": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.spouse_total_exact_formula": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.spouse_total_monotone_in_chattels": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.spouse_total_monotone_in_estate": "general_property",
+  "HKRules.Rules.Cap73.IntestacyProbateGates.spouse_without_issue_ge_with_issue": "general_property"
+}

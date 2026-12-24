@@ -1024,9 +1024,9 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         rendered_html,
         "Cap. 57 Part IIA End-of-Year Payment (ss.11A–11F Probation/Pro-Rata Split) & s.32 Wage-Deduction Dual/50% Ceilings",
     )
-    assert "Live · Tier 2" in eoy_card
+    assert "Live · Tier 3" in eoy_card
     assert "MCP · hk_cap57_eoy_deductions_eval" in eoy_card
-    assert "Prove in Lean 4 ↗" in eoy_card or "Lean 4 #" in eoy_card
+    assert "Prove in Lean 4 ↗" not in eoy_card and "Lean 4 #" not in eoy_card
     assert "Open · #171" not in rendered_html
 
     safety_card = _extract_card_by_title(
@@ -1053,9 +1053,9 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         "Cap. 73 Intestates' Estates Distribution Waterfall (HK$500k / HK$1M Spouse Legacy) & Cap. 10 Small-Estate Gates "
         "(HK$50k / HK$150k)",
     )
-    assert "Live · Tier 2" in intestacy_card
+    assert "Live · Tier 3" in intestacy_card
     assert "MCP · hk_intestacy_probate_eval" in intestacy_card
-    assert "Prove in Lean 4 ↗" in intestacy_card or "Lean 4 #" in intestacy_card
+    assert "Prove in Lean 4 ↗" not in intestacy_card and "Lean 4 #" not in intestacy_card
     assert "Open · #173" not in rendered_html
 
     helper_card = _extract_card_by_title(
@@ -1118,7 +1118,7 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         rendered_html,
         "Cap. 348 Hotel Accommodation Tax (1 Jan 2025 3% Re-Imposition) & Cap. 140 Air Passenger Departure Tax (1 Oct 2025 HK$200)",
     )
-    assert "Live · Tier 2" in hotel_departure_card
+    assert "Live · Tier 3" in hotel_departure_card
     assert "MCP · hk_hat_apdt_eval" in hotel_departure_card
     assert "Open · #277" not in rendered_html
 

@@ -33,11 +33,12 @@ HOLIDAYS_2026 = {"01-01", "02-17", "02-18", "02-19", "04-03", "04-04", "04-06", 
                  "09-26", "10-01", "10-19", "12-25", "12-26"}
 
 
-def run(base: dict, tier: str = "tier2_boundary_swept", **changes) -> dict:
+def run(base: dict, tier: str = "tier3_lean4_proved", **changes) -> dict:
     case = {k: v for k, v in {**base, **changes}.items() if v is not None}
     r = execute_tool(TOOL, case)
     assert r["verification_tier"] == tier, (case, r)
     assert ("verification_scope_note" in r or "stale_weight_warning" in r) is (tier == "tier1_official_vectors")
+    assert ("lean_theorems" in r) is (tier == "tier3_lean4_proved")
     return r
 
 
@@ -100,7 +101,7 @@ def test_probation_before_the_payment_period_takes_nothing_from_it() -> None:
     assert r["result"] == "full" and "three_month_gate_met" not in r
     for end, met in (("2026-07-13", False), ("2026-07-14", True)):
         # Tier 1 once met: leaving out April to June instead would need service to 30 September.
-        r = run(EOY, "tier1_official_vectors" if met else "tier2_boundary_swept", **period, employment_start_date="2026-01-15",
+        r = run(EOY, "tier1_official_vectors" if met else "tier3_lean4_proved", **period, employment_start_date="2026-01-15",
                 probation_end_date="2026-06-30", employment_end_date=end, termination="employer")
         assert r["qualifying_service_from"] == "2026-04-15" and r["three_month_gate_met"] is met
 
@@ -549,7 +550,7 @@ def test_deductions_against_a_search_for_the_largest_lawful_total() -> None:
 def test_late_wage_days(due, within, extended) -> None:
     start = date.fromisoformat(due)  # The 7th day after each of these is a working day.
     # The pinned holidays start in 2025.
-    tier = "tier1_official_vectors" if due < "2025" or extended else "tier2_boundary_swept"
+    tier = "tier1_official_vectors" if due < "2025" or extended else "tier3_lean4_proved"
     for days in range(0, 45):
         day = start + timedelta(days=days)
         for key in ("as_of_date", "paid_date"):
@@ -569,7 +570,7 @@ def test_seventh_day_on_a_holiday_or_severe_weather_day() -> None:
         moved += last != seventh
         month = one_month(date.fromisoformat(due))
         for basis in ("wage_period_end", "contract_end"):
-            tier = "tier1_official_vectors" if basis == "wage_period_end" and moved_on(month) != month else "tier2_boundary_swept"
+            tier = "tier1_official_vectors" if basis == "wage_period_end" and moved_on(month) != month else "tier3_lean4_proved"
             for days in (0, 1):  # In time on the last day, late on the next.
                 paid = last + timedelta(days=days)
                 r = run(LATE, tier, wages_basis=basis, due_date=due, as_of_date=None, paid_date=paid.isoformat())
@@ -599,7 +600,7 @@ def test_one_month_that_ends_on_a_holiday_or_severe_weather_day() -> None:
         extended = moved_on(month)
         moved += extended != month
         for days in (0, 1):
-            r = run(LATE, "tier1_official_vectors" if extended != month else "tier2_boundary_swept", due_date=due.isoformat(),
+            r = run(LATE, "tier1_official_vectors" if extended != month else "tier3_lean4_proved", due_date=due.isoformat(),
                     as_of_date=(month + timedelta(days=days)).isoformat())
             assert r["last_day_within_one_month"] == month.isoformat() and r["unpaid_after_one_month"] is bool(days)
             assert r.get("last_day_if_month_is_extended") == (extended.isoformat() if extended != month else None)
@@ -608,21 +609,21 @@ def test_one_month_that_ends_on_a_holiday_or_severe_weather_day() -> None:
     for due, closed, extended in (("2026-01-31", [], None), ("2026-01-31", ["2026-02-27"], None),
                                   ("2026-01-31", ["2026-02-28"], "2026-03-02"), ("2026-12-31", [], "2027-02-01"),
                                   ("2026-12-31", ["2027-02-01"], "2027-02-02")):
-        r = run(LATE, "tier1_official_vectors" if extended else "tier2_boundary_swept", due_date=due, as_of_date="2027-02-01",
+        r = run(LATE, "tier1_official_vectors" if extended else "tier3_lean4_proved", due_date=due, as_of_date="2027-02-01",
                 severe_weather_dates=closed)
         assert r.get("last_day_if_month_is_extended") == extended and r["unpaid_after_one_month"]
 
 
 def test_dates_outside_the_pinned_holidays_step_down() -> None:
     for basis, due, tier in (
-        ("contract_end", "2024-12-24", "tier1_official_vectors"), ("contract_end", "2024-12-25", "tier2_boundary_swept"),
-        ("contract_end", "2027-12-24", "tier2_boundary_swept"), ("contract_end", "2027-12-25", "tier1_official_vectors"),
+        ("contract_end", "2024-12-24", "tier1_official_vectors"), ("contract_end", "2024-12-25", "tier3_lean4_proved"),
+        ("contract_end", "2027-12-24", "tier3_lean4_proved"), ("contract_end", "2027-12-25", "tier1_official_vectors"),
         # The month in s. 10A ends later than the 7 days.
-        ("wage_period_end", "2024-12-24", "tier1_official_vectors"), ("wage_period_end", "2024-12-25", "tier2_boundary_swept"),
-        ("wage_period_end", "2027-11-30", "tier2_boundary_swept"), ("wage_period_end", "2027-12-01", "tier1_official_vectors"),
+        ("wage_period_end", "2024-12-24", "tier1_official_vectors"), ("wage_period_end", "2024-12-25", "tier3_lean4_proved"),
+        ("wage_period_end", "2027-11-30", "tier3_lean4_proved"), ("wage_period_end", "2027-12-01", "tier1_official_vectors"),
     ):
         r = run(LATE, tier, wages_basis=basis, due_date=due, as_of_date=due)
-        assert r["holiday_coverage_complete"] is (tier == "tier2_boundary_swept")
+        assert r["holiday_coverage_complete"] is (tier == "tier3_lean4_proved")
     # The month ends on Thursday 30 December 2027. With warnings that day and the next, the later date would be in 2028.
     for closed, extended, covered in ((["2027-12-30"], "2027-12-31", True),
                                       (["2027-12-30", "2027-12-31"], "2028-01-01", False)):
