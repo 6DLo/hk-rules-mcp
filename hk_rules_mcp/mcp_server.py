@@ -783,7 +783,7 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "boolean",
                     "description": (
                         "Whether the employer had to contribute to an MPF or occupational retirement scheme at any time in this "
-                        "employment (Cap. 57 s.31ZEA). Matters only if service straddles 2025-05-01. true for someone who turned 65 "
+                        "employment (Cap. 57 s.31ZEA). Changes the amount only if service straddles 2025-05-01. true for someone who turned 65 "
                         "or 18 during it. false only if never: for example a domestic helper, or someone already 65 when it began "
                         "or still under 18 when it ended, without such a scheme. The last wages then apply to the whole service: "
                         "omit pre_transition_monthly_wage_cents and employer_mandatory_mpf_cents. If omitted, true is assumed."

@@ -55,7 +55,7 @@ def expected(wages: int, years: int, days: int, length: int) -> int:
 
 def test_vectors() -> None:
     vectors = json.loads((ROOT / "vectors/suites/cap57_sp_lsp_no_scheme.json").read_text())["vectors"]
-    assert len(vectors) == 4
+    assert len(vectors) == 6
     for v in vectors:
         r = execute_tool(v["tool"], v["input"])
         assert {k: r[k] for k in v["expect"]} == v["expect"], v["id"]
@@ -65,7 +65,7 @@ def test_the_last_wages_apply_to_the_whole_service() -> None:
     r = run()
     assert (r["total_sp_lsp_cents"], r["service_years"], r["service_days"]) == (3_480_000, 10, 0)
     assert r["verification_tier"] == "tier2_boundary_swept" and r["lean_theorems"] == []
-    assert "two-part" in r["verification_scope_note"] and "31ZEA" in r["regime_applied"]
+    assert "two-part" in r["verification_scope_note"] and "never had MPF" in r["regime_applied"]
     assert not SPLIT_KEYS & r.keys()
     # The two-part result for the same person was too low.
     split = run(scheme_contributions_payable=True, pre_transition_monthly_wage_cents=499_000)
@@ -101,6 +101,19 @@ def test_service_from_a_leap_day_or_given_twice() -> None:
     # Years and days take priority over the dates, as in the two-part calculation.
     r = run(pre_transition_years=5, post_transition_years=1)
     assert (r["service_years"], r["service_days"], r["total_sp_lsp_cents"]) == (6, 0, 2_088_000)
+
+
+def test_one_cent_either_side_of_the_ceiling() -> None:
+    for start, last, wages, exact in (
+        ("1999-04-10", "2025-04-30", 2_245_032, 38_999_999), ("1999-05-01", "2025-04-30", 2_250_000, 39_000_000),
+        ("1999-04-03", "2025-04-30", 2_243_381, 39_000_001),
+        ("2000-04-09", "2026-04-30", 2_244_796, 38_999_999), ("1999-03-21", "2026-04-30", 2_157_690, 39_000_000),
+        ("2000-04-30", "2026-04-30", 2_249_763, 39_000_001),
+    ):
+        years, days, length = service(dt.date.fromisoformat(start), dt.date.fromisoformat(last))
+        assert int(wages * Fraction(2, 3) * (years + Fraction(days, length)) + Fraction(1, 2)) == exact
+        r = run(commencement_date=start, termination_date=last, termination_monthly_wage_cents=wages)
+        assert (r["total_sp_lsp_cents"], r["cap_390k_applied"]) == (min(exact, 39_000_000), exact > 39_000_000), start
 
 
 def test_ceiling_and_offsets() -> None:
@@ -145,16 +158,67 @@ def test_the_option_changes_nothing_else() -> None:
     assert "never so in this employment" in assumed.pop("scheme_contributions_note") and assumed == stated
     assert assumed["verification_tier"] == "tier3_lean4_proved"
     assert run(scheme_contributions_payable=None, **wages)["scheme_contributions_note"]
-    # Service that does not straddle 1 May 2025 has only one part anyway.
-    for start, last in (("2015-01-01", "2025-04-30"), ("2025-05-01", "2031-06-15")):
+    for start, last in OUTSIDE:
         case = dict(commencement_date=start, termination_date=last, employer_mandatory_mpf_cents=700_000)
-        results = [run(**case, scheme_contributions_payable=value) for value in (..., True, False)]
-        assert results[0] == results[1] == results[2] and "scheme_contributions_note" not in results[0]
-        assert results[0]["verification_tier"] == "tier3_lean4_proved"
-    for last, straddles in (("2025-04-30", False), ("2025-05-01", True)):
-        assert ("service_years" in run(termination_date=last)) is straddles
-    for start, straddles in (("2025-04-30", True), ("2025-05-01", False)):
-        assert ("service_years" in run(commencement_date=start)) is straddles
+        assumed, stated = (run(**case, scheme_contributions_payable=value) for value in (..., True))
+        assert assumed == stated and "scheme_contributions_note" not in assumed
+        assert assumed["verification_tier"] == "tier3_lean4_proved" and SPLIT_KEYS <= assumed.keys()
+
+
+# All of the service before 1 May 2025, or all of it from that day.
+OUTSIDE = (("2015-01-01", "2025-04-30"), ("2025-05-01", "2031-06-15"))
+
+
+def test_false_means_the_same_on_every_date() -> None:
+    dates = (*OUTSIDE, ("2015-01-01", "2025-05-01"), ("2025-04-30", "2031-06-15"), ("2016-10-01", "2026-09-30"))
+    formats = set()
+    for start, last in dates:
+        years, days, length = service(dt.date.fromisoformat(start), dt.date.fromisoformat(last))
+        case = dict(commencement_date=start, termination_date=last)
+        r = run(**case)
+        assert (r["service_years"], r["service_days"]) == (years, days)
+        assert r["net_employer_cash_payable_cents"] == expected(522_000, years, days, length)
+        assert r["verification_tier"] == "tier2_boundary_swept" and r["ermc_retained_by_employee_cents"] == 0
+        assert not SPLIT_KEYS & r.keys() and "stale_weight_warning" not in r
+        formats.add((*r, r["regime_applied"], r["verification_scope_note"], r["scheme_contributions_note"]))
+        # Contradictory inputs are refused, by dates and by years and days.
+        split = dict(commencement_date=...)
+        split |= {"pre_transition_years": 6} if last < "2025-05-01" else {"post_transition_years": 6}
+        for entry in (case, dict(termination_date=last, **split)):
+            for kind in ("sp", "lsp"):
+                assert run(**entry, payment_type=kind, employer_mandatory_mpf_cents=0,
+                           pre_transition_monthly_wage_cents=522_000) == run(**entry, payment_type=kind)
+                for cents in (1, 700_000):
+                    with pytest.raises(ValueError, match="employer_mandatory_mpf_cents must be 0"):
+                        run(**entry, payment_type=kind, employer_mandatory_mpf_cents=cents)
+                for wages in (0, 521_999, 522_001):
+                    with pytest.raises(ValueError, match="Omit pre_transition_monthly_wage_cents"):
+                        run(**entry, payment_type=kind, pre_transition_monthly_wage_cents=wages)
+    assert len(formats) == 1
+
+
+def test_false_changes_no_amount_outside_the_straddle() -> None:
+    rng = random.Random(273)
+    for _ in range(2000):
+        length, gratuity = rng.randint(1, 12_000), rng.choice((0, rng.randint(0, 5_000_000)))
+        if rng.random() < 0.5:
+            last = TRANSITION - dt.timedelta(days=rng.choice((1, 2, rng.randint(1, 3_000))))
+            start = last - dt.timedelta(days=length)
+        else:
+            start = TRANSITION + dt.timedelta(days=rng.choice((0, 1, rng.randint(0, 3_000))))
+            last = start + dt.timedelta(days=length)
+        case = dict(payment_type=rng.choice(("sp", "lsp")), commencement_date=str(start), termination_date=str(last),
+                    termination_monthly_wage_cents=rng.randint(0, 4_000_000), employer_voluntary_mpf_or_gratuity_cents=gratuity)
+        one, proved = run(**case), run(**case, scheme_contributions_payable=True)
+        same = one.keys() & proved.keys() - {"regime_applied", "verification_tier", "lean_theorems"}
+        assert {"total_sp_lsp_cents", "net_employer_cash_payable_cents", "cap_390k_applied", "qualifying_service_met"} <= same
+        assert {k: one[k] for k in same} == {k: proved[k] for k in same}, case
+        assert one["total_sp_lsp_cents"] == expected(case["termination_monthly_wage_cents"], *service(start, last)), case
+        by = [f"{part}_transition_{unit}" for part in ("pre", "post") for unit in ("years", "days")]
+        split = {k: proved[k] for k in by}
+        assert (one["service_years"], one["service_days"]) == (sum(proved[k] for k in by[::2]), sum(proved[k] for k in by[1::2]))
+        a, b = (run(**{**case, "commencement_date": ...}, **split, scheme_contributions_payable=v) for v in (False, True))
+        assert a["total_sp_lsp_cents"] == b["total_sp_lsp_cents"] and a["qualifying_service_met"] is b["qualifying_service_met"]
 
 
 def test_http() -> None:
@@ -166,7 +230,11 @@ def test_http() -> None:
             for bad in (0, 1, "false", "no", [], {}):
                 r = client.post(f"/v1/eval/{TOOL}", json={**HELPER, "scheme_contributions_payable": bad})
                 assert r.status_code == 422, (bad, r.text)
-            assert client.post(f"/v1/eval/{TOOL}", json={**HELPER, "employer_mandatory_mpf_cents": 1}).status_code == 422
+            for start, last in (*OUTSIDE, (HELPER["commencement_date"], HELPER["termination_date"])):
+                case = {**HELPER, "commencement_date": start, "termination_date": last}
+                assert client.post(f"/v1/eval/{TOOL}", json=case).status_code == 200
+                for bad in (dict(employer_mandatory_mpf_cents=1), dict(pre_transition_monthly_wage_cents=1)):
+                    assert client.post(f"/v1/eval/{TOOL}", json={**case, **bad}).status_code == 422
     finally:
         RATE_LIMITER.configure(limit_rpm=None)
         TELEMETRY.reset()

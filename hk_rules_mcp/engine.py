@@ -1018,7 +1018,10 @@ def eval_severance_lsp(
     payment_type: str = "sp",
     scheme_contributions_payable: bool | None = None,
 ) -> dict[str, Any]:
-    """`scheme_contributions_payable` is s.31ZEA(2)(c), at any time in the employment. None is taken as True, with a note."""
+    """`scheme_contributions_payable` is s.31ZEA(2)(c), at any time in the employment. None is taken as True, with a note.
+
+    False gives one calculation, one set of input checks and one receipt format, whatever the dates.
+    """
     if payment_type not in ("sp", "lsp"):
         raise ValueError(f"Unsupported payment_type: {payment_type!r}")
     term_key, term_iso = parse_ymd_key(termination_date)
@@ -1104,9 +1107,38 @@ def eval_severance_lsp(
 
     # Schedule 11 splits the calculation only if the service straddles the transition date (s.31ZEA(2)(a) and (b)).
     straddles = term_key >= SP_LSP_TRANSITION_DATE_KEY and (pre_y > 0 or pre_d > 0)
-    one_formula = straddles and scheme_contributions_payable is False
+    one_formula = scheme_contributions_payable is False
     service_y = service_d = 0
-    if term_key < SP_LSP_TRANSITION_DATE_KEY:
+    if one_formula:
+        if pre_transition_monthly_wage_cents not in (None, termination_monthly_wage_cents):
+            raise ValueError(
+                "Omit pre_transition_monthly_wage_cents when scheme_contributions_payable is false: "
+                "the last wages apply to the whole service (Cap. 57 ss.31G and 31V)."
+            )
+        if employer_mandatory_mpf_cents > 0:
+            raise ValueError(
+                "employer_mandatory_mpf_cents must be 0 when scheme_contributions_payable is false. If mandatory contributions "
+                "were payable for part of the employment, for example until the employee turned 65, set it to true."
+            )
+        if term_key < SP_LSP_TRANSITION_DATE_KEY:
+            service_y, service_d, service_denom = pre_y, pre_d, pre_denom
+        elif not straddles:
+            service_y, service_d, service_denom = post_y, post_d, post_denom
+        elif service_from_dates and comm_dt is not None:
+            service_y, service_d, service_denom = _split_service_years_days(comm_dt, term_end_excl)
+        else:
+            transition_dt = dt.date(2025, 5, 1)
+            service_start = _anniversary_date(transition_dt - dt.timedelta(days=pre_d), -pre_y)
+            service_end_excl = _anniversary_date(transition_dt, post_y) + dt.timedelta(days=post_d)
+            service_y, service_d, service_denom = _split_service_years_days(service_start, service_end_excl)
+        # One payment, not a tranche. Only gratuities and voluntary benefits can reduce it below.
+        raw_pre_cents = 0
+        raw_post_cents = _tranche_sp_lsp_cents(termination_monthly_wage_cents, service_y, service_d, service_denom)
+        regime = (
+            "Cap. 57 SP/LSP for an employee who never had MPF or ORSO contributions "
+            "(ss.31G and 31V; last wages for the whole service; monthly-rated 2/3 formula)"
+        )
+    elif term_key < SP_LSP_TRANSITION_DATE_KEY:
         if (
             pre_transition_monthly_wage_cents is not None
             and pre_transition_monthly_wage_cents != termination_monthly_wage_cents
@@ -1127,31 +1159,6 @@ def eval_severance_lsp(
         regime = (
             "Cap. 57 SP/LSP Post-1 May 2025 MPF-Offset Abolition "
             "(post-transition tranche only; 0 ERMC offset; monthly-rated 2/3 formula)"
-        )
-    elif one_formula:
-        if pre_transition_monthly_wage_cents not in (None, termination_monthly_wage_cents):
-            raise ValueError(
-                "Omit pre_transition_monthly_wage_cents when scheme_contributions_payable is false: "
-                "the last wages apply to the whole service (Cap. 57 ss.31G, 31V and 31ZEA)."
-            )
-        if employer_mandatory_mpf_cents > 0:
-            raise ValueError(
-                "employer_mandatory_mpf_cents must be 0 when scheme_contributions_payable is false. If mandatory contributions "
-                "were payable for part of the employment, for example until the employee turned 65, set it to true."
-            )
-        if service_from_dates and comm_dt is not None:
-            service_y, service_d, service_denom = _split_service_years_days(comm_dt, term_end_excl)
-        else:
-            transition_dt = dt.date(2025, 5, 1)
-            service_start = _anniversary_date(transition_dt - dt.timedelta(days=pre_d), -pre_y)
-            service_end_excl = _anniversary_date(transition_dt, post_y) + dt.timedelta(days=post_d)
-            service_y, service_d, service_denom = _split_service_years_days(service_start, service_end_excl)
-        # One payment, not a tranche. As the later portion, it can be reduced only by gratuities and voluntary benefits below.
-        raw_pre_cents = 0
-        raw_post_cents = _tranche_sp_lsp_cents(termination_monthly_wage_cents, service_y, service_d, service_denom)
-        regime = (
-            "Cap. 57 SP/LSP for an employee who never had MPF or ORSO contributions "
-            "(s.31ZEA; last wages for the whole service; monthly-rated 2/3 formula)"
         )
     else:
         if pre_transition_monthly_wage_cents is None:

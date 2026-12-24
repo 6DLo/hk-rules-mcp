@@ -85,6 +85,50 @@
         "total_sp_lsp_cents": 9600000,
         "net_employer_cash_payable_cents": 9600000
       }
+    },
+    {
+      "id": "cap57_sp_lsp_no_scheme_05_ended_before_may_2025",
+      "source_type": "clean_room_synthetic",
+      "summary": "Domestic helper, 10 years to 30 April 2025: the same calculation and receipt format as for later dates, 10 x 2/3 x HK$5,220.",
+      "tool": "hk_severance_lsp_eval",
+      "input": {
+        "payment_type": "lsp",
+        "commencement_date": "2015-05-01",
+        "termination_date": "2025-04-30",
+        "termination_monthly_wage_cents": 522000,
+        "scheme_contributions_payable": false
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "service_years": 10,
+        "service_days": 0,
+        "total_sp_lsp_cents": 3480000,
+        "qualifying_service_met": true,
+        "ermc_retained_by_employee_cents": 0,
+        "net_employer_cash_payable_cents": 3480000
+      }
+    },
+    {
+      "id": "cap57_sp_lsp_no_scheme_06_hired_from_may_2025",
+      "source_type": "clean_room_synthetic",
+      "summary": "Domestic helper hired on 1 May 2025, 6 years: 6 x 2/3 x HK$5,220, in the same receipt format.",
+      "tool": "hk_severance_lsp_eval",
+      "input": {
+        "payment_type": "lsp",
+        "commencement_date": "2025-05-01",
+        "termination_date": "2031-04-30",
+        "termination_monthly_wage_cents": 522000,
+        "scheme_contributions_payable": false
+      },
+      "expect": {
+        "verification_tier": "tier2_boundary_swept",
+        "service_years": 6,
+        "service_days": 0,
+        "total_sp_lsp_cents": 2088000,
+        "qualifying_service_met": true,
+        "ermc_retained_by_employee_cents": 0,
+        "net_employer_cash_payable_cents": 2088000
+      }
     }
   ]
 }
