@@ -279,6 +279,7 @@ def _agreement(args: dict[str, Any], facts: dict[str, Any], excluded: frozenset[
         "owner_last_day_to_sign": None,
         "status": "not_covered",
         "status_note": None,
+        "signing_order_note": None,
         "buyer_in_time": None,
         "owner_in_time": None,
         "deposit_forfeited_cents": None,
@@ -304,6 +305,10 @@ def _agreement(args: dict[str, Any], facts: dict[str, Any], excluded: frozenset[
         "status": status,
         "status_note": "No assessment_date was given, so a missing signature is treated as not yet late."
                        if today is None and status.startswith("awaiting") else None,
+        # s. 53 does not say who signs first, so this is not an error.
+        "signing_order_note": "The owner's signature is dated before the buyer's. Section 53 sets no order, so each date is tested as "
+                              "given. Check that the two dates are not swapped."
+                              if buyer and owner and owner < buyer else None,
         "buyer_in_time": buyer_in_time,
         "owner_in_time": owner_in_time,
         "deposit_forfeited_cents": deposit if ended else None if status == "awaiting_buyer" else 0,
@@ -415,13 +420,17 @@ def _documents(args: dict[str, Any], facts: dict[str, Any], excluded: frozenset[
     known = [day for day in earliest if day]
     first_sale = max(known) if known and len(known) == len(earliest) else None
     brochure_from = first_days["sales_brochure"]
-    replaced = checked is not None and updated is None and brochure_from is not None and brochure_from < checked
+    described = earlier or checked  # The first version that the caller describes.
+    # The brochure was out before that version, so it replaced one that is not described, on a day that is not given.
+    undescribed = described is not None and brochure_from is not None and brochure_from < described
+    replaced = undescribed and updated is None
     if first_sale and checked:
-        floor = first_sale if ready else max(first_sale, sale)
-        # Only two days can be first: once the earliest version described has been out for 7 days, or once its replacement has.
-        # If the versions offered before sale_date are not all described, count only from a day known to be a version's first.
-        versions = (earlier, updated or checked) if before_sale is not None else (updated or brochure_from,)
-        starts = [max(floor, start + timedelta(days=notice_days)) for start in versions if start]
+        # An undescribed version is taken to have been replaced by the first of the 7 days before sale_date, perhaps on that very day.
+        # So no earlier sale can be confirmed.
+        floor = first_sale if ready and not undescribed else max(first_sale, sale)
+        # Only two days can be first: once the first version described has been out for 7 days, or once its replacement has.
+        described_from = None if undescribed and before_sale is None else described
+        starts = [max(floor, start + timedelta(days=notice_days)) for start in (described_from, updated) if start]
         first_sale = next(
             (day for day in starts if notice_in_date(day) and (version_on(day) or day) >= _oldest_brochure(day, months)), None)
     result = {
@@ -452,6 +461,9 @@ def _documents(args: dict[str, Any], facts: dict[str, Any], excluded: frozenset[
             "earliest_date_note": (
                 "earliest_sale_date is not given, because it turns on when the brochure used on sale_date was first offered. Supply "
                 "earlier_brochure_checked_date and updated_brochure_first_full_day." if replaced and before_sale is None else
+                "No day before sale_date was looked at, because the brochure was out before the first version described and the day of "
+                "that change is unknown. If sale_date is not ready, earliest_sale_date is the first later day that can be confirmed."
+                if undescribed else
                 "earliest_sale_date is the first day that the dates given allow, taking the age of the brochure into account. If sale_date "
                 "is not ready, it is the first later day that can be confirmed." if checked else
                 "earliest_sale_date looks only at the days of notice. If a brochure is needed, give brochure_checked_date to take its age "

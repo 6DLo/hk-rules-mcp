@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import date, timedelta
+from functools import lru_cache
 from pathlib import Path
 
 import pytest
@@ -136,6 +137,20 @@ def test_status(given, status, buyer, owner) -> None:
     assert "cannot claim anything more" in r["buyer_not_signing_note"] and "later default" in r["after_signing_note"]
 
 
+def test_an_owner_who_signs_first() -> None:
+    """s. 53(2) gives the owner a last day, not a first one, so an earlier signature is in time. The receipt says to check the dates."""
+    for buyer, owner, status, noted in (
+        ("2026-09-29", "2026-09-28", "signed_in_time", True), ("2026-09-29", "2026-09-29", "signed_in_time", False),
+        ("2026-09-29", "2026-09-30", "signed_in_time", False), ("2026-10-05", "2026-09-28", "terminated", True),
+    ):
+        r = run(SIGN, buyer_signed_date=buyer, owner_signed_date=owner)
+        assert r["status"] == status and (r["signing_order_note"] is not None) is noted
+        assert not noted or "sets no order" in r["signing_order_note"] and "not swapped" in r["signing_order_note"]
+    assert run(SIGN)["signing_order_note"] is run(SIGN, buyer_signed_date="2026-09-29")["signing_order_note"] is None
+    exempt = run(SIGN, sale_type="whole_building", buyer_signed_date="2026-09-29", owner_signed_date="2026-09-28")
+    assert exempt["signing_order_note"] is None
+
+
 def test_deposit() -> None:
     for dollars in (1, 19, 20, 4_999_999, 5_000_000, 12_345_678):
         r = run(SIGN, price_cents=dollars * 100)
@@ -190,6 +205,11 @@ def test_brochure_age(sale, oldest) -> None:
     assert run(SALE, sale_date=sale)["brochure_in_date"] is None
 
 
+@lru_cache(maxsize=None)
+def usable_until(checked: str) -> str:
+    return run(SALE, sale_date=checked, brochure_checked_date=checked)["brochure_usable_until"]
+
+
 def day_by_day(sale: str, checked: str, earlier: str | None = None, updated: str | None = None) -> bool | None:
     """Go through the 7 days and the sale date, and ask of each whether the version offered then was in date."""
     answers = []
@@ -199,7 +219,7 @@ def day_by_day(sale: str, checked: str, earlier: str | None = None, updated: str
         if version > day:
             answers.append(None)
         else:
-            answers.append(day <= run(SALE, sale_date=version, brochure_checked_date=version)["brochure_usable_until"])
+            answers.append(day <= usable_until(version))
     return False if False in answers else None if None in answers else True
 
 
@@ -276,8 +296,43 @@ def test_what_is_said_about_a_replaced_brochure() -> None:
     assert "the home may still be sold at the price in the earlier list" in r["revised_price_note"]
 
 
-def test_every_way_of_replacing_a_brochure() -> None:
-    """Compare with the day-by-day search for many replacements, and look for the earliest sale date one day at a time."""
+@pytest.mark.parametrize("change", [
+    {"brochure_checked_date": "2026-04-01"},
+    {"brochure_checked_date": "2026-03-20"},
+    # The version described as the earlier one had itself replaced another.
+    {"brochure_checked_date": "2026-04-08", "earlier_brochure_checked_date": "2026-03-15", "updated_brochure_first_full_day": "2026-04-08"},
+])
+def test_no_day_before_the_sale_if_a_replaced_version_is_not_described(change) -> None:
+    """The receipt takes the first version described to have been out by 3 April. If that was the day, and the version before it had run
+    out, a sale on 9 April or earlier would break s. 25(1). So no day before sale_date can be given as the earliest."""
+    given = {"sale_date": "2026-04-10", "price_list_first_full_day": "2026-01-02", "sales_arrangements_first_full_day": "2026-01-02",
+             **change}
+    r = run(SALE, **given, brochure_first_full_day="2026-01-02")
+    assert (r["ready_for_sale_date"], r["earliest_sale_date"]) == (True, "2026-04-10")
+    assert "No day before sale_date was looked at" in r["earliest_date_note"]
+    assert ("so an earlier version was replaced" in r["brochure_age_note"]) is ("earlier_brochure_checked_date" not in change)
+    # The same dates with nothing before the first version described: its first full day is known, and 7 days from it are enough.
+    start = change.get("earlier_brochure_checked_date", change["brochure_checked_date"])
+    r = run(SALE, **given, brochure_first_full_day=start)
+    assert (r["ready_for_sale_date"], r["earliest_sale_date"]) == (True, shift(start, 7))
+    assert "is the first day that the dates given allow" in r["earliest_date_note"]
+    # A price list that is late moves the date on from sale_date as before.
+    late = {**given, "price_list_first_full_day": "2026-04-09"}
+    r = run(SALE, **late, brochure_first_full_day="2026-01-02")
+    assert r["earliest_sale_date"] == "2026-04-12" and "first later day that can be confirmed" in r["earliest_date_note"]
+
+
+def test_a_note_that_no_date_is_given_comes_without_a_date() -> None:
+    """The day the version of 4 April came out is not known, so a late price list does not make 12 April certain."""
+    r = run(SALE, sale_date="2026-04-10", brochure_first_full_day="2026-01-02", brochure_checked_date="2026-04-04",
+            price_list_first_full_day="2026-04-09", sales_arrangements_first_full_day="2026-01-02")
+    assert (r["ready_for_sale_date"], r["earliest_sale_date"]) == (False, None) and "is not given, because" in r["earliest_date_note"]
+
+
+@pytest.mark.parametrize("described", [False, True])
+def test_every_way_of_replacing_a_brochure(described) -> None:
+    """Compare with the day-by-day search for many replacements, and look for the earliest sale date one day at a time. `described`: the
+    brochure first came out with the first version given. If not, that version replaced one that nobody has described."""
     for age in (0, 3, 50, 84, 88, 89, 90, 91, 92, 95):
         for examined in range(-10, 1):
             for wait in (0, 1, 4):
@@ -292,12 +347,19 @@ def test_every_way_of_replacing_a_brochure() -> None:
                     continue
                 else:
                     versions = (checked,)
+                if described:
+                    given["brochure_first_full_day"] = versions[1] if len(versions) == 3 else checked
                 r = run(SALE, **given)
+                if described and given["brochure_first_full_day"] > "2026-04-03":  # Not out for 7 days before the sale.
+                    assert r["ready_for_sale_date"] is False, given
+                    days = [shift(sale, i) for i in range(20) if shift(sale, i - 7) >= given["brochure_first_full_day"]]
+                    assert r["earliest_sale_date"] == next((d for d in days if day_by_day(d, *versions)), None), given
+                    continue
                 assert r["ready_for_sale_date"] is day_by_day(sale, *versions), given
                 if r["ready_for_sale_date"] is None:
                     assert r["earliest_sale_date"] == (shift(updated, 7) if len(versions) == 3 else None), given
                     continue
-                first = "2026-04-08" if r["ready_for_sale_date"] else sale
+                first = max("2026-04-08", shift(given["brochure_first_full_day"], 7)) if described and r["ready_for_sale_date"] else sale
                 days = [shift(first, i) for i in range(20)]
                 assert r["earliest_sale_date"] == next((d for d in days if day_by_day(d, *versions)), None), given
 
