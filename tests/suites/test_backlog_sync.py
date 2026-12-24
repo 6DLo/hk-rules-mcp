@@ -1119,7 +1119,7 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         rendered_html,
         "Cap. 348 Hotel Accommodation Tax (1 Jan 2025 3% Re-Imposition) & Cap. 140 Air Passenger Departure Tax (1 Oct 2025 HK$200)",
     )
-    assert "Live · Tier 2" in hotel_departure_card
+    assert "Live · Tier 3" in hotel_departure_card
     assert "MCP · hk_hat_apdt_eval" in hotel_departure_card
     assert "Open · #277" not in rendered_html
 

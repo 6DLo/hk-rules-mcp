@@ -16,6 +16,36 @@ STATUTORY_CUTOFFS = {
     "hotel_accommodation_tax_3_percent": "2025-01-01",
     "air_passenger_departure_tax_200": "2025-10-01",
 }
+HOTEL_STAY_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.IRD.HatApdt.nearestCent_within_half",
+    "HKRules.Rules.IRD.HatApdt.nearestCent_monotone",
+    "HKRules.Rules.IRD.HatApdt.hotelRateBps_cutoff_routing",
+    "HKRules.Rules.IRD.HatApdt.hotelStay_exempt_tax_zero",
+    "HKRules.Rules.IRD.HatApdt.nightTaxCents_below_min_is_zero",
+    "HKRules.Rules.IRD.HatApdt.nightTaxCents_monotone_in_charge",
+    "HKRules.Rules.IRD.HatApdt.nightTaxCents_linear_in_rooms",
+    "HKRules.Rules.IRD.HatApdt.hotelStay_quarter_totals_conservation",
+)
+HOTEL_RETURN_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.IRD.HatApdt.nearestCent_within_half",
+    "HKRules.Rules.IRD.HatApdt.nearestCent_monotone",
+    "HKRules.Rules.IRD.HatApdt.hotelRateBps_cutoff_routing",
+    "HKRules.Rules.IRD.HatApdt.hotelReturn_zero_when_exempt_or_zero_rate",
+    "HKRules.Rules.IRD.HatApdt.hotelReturn_tax_monotone",
+    "HKRules.Rules.IRD.HatApdt.hotelReturn_due_date_ge_day14_and_unblocked",
+    "HKRules.Rules.IRD.HatApdt.hotelReturn_late_flag_agrees_with_due_date",
+)
+DEPARTURE_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.IRD.HatApdt.departureRateCents_cutoff_routing",
+    "HKRules.Rules.IRD.HatApdt.departure_under_12_always_exempt",
+    "HKRules.Rules.IRD.HatApdt.departure_by_air_transfer_equivalence",
+    "HKRules.Rules.IRD.HatApdt.departure_by_land_or_sea_transfer_equivalence",
+    "HKRules.Rules.IRD.HatApdt.departure_did_not_depart_refund",
+    "HKRules.Rules.IRD.HatApdt.departure_tax_plus_refund_equals_rate",
+    "HKRules.Rules.IRD.HatApdt.departure_tax_zero_iff_exempt_or_stayed",
+    "HKRules.Rules.IRD.HatApdt.departure_refund_platform_routing",
+    "HKRules.Rules.IRD.HatApdt.departure_schedule_1_mismatch_iff_straddles_cutoff",
+)
 
 MODES = ("hotel_stay", "hotel_return", "departure")
 ROUTES = ("none", "airside_transit", "by_air", "by_land_or_sea", "restricted_area_transfer", "other_listed_class")
@@ -232,6 +262,7 @@ def _hotel_stay(args: dict[str, Any]) -> dict[str, Any]:
         "rounding": "Each room night to the nearest cent, half a cent up, because the IRD return ends with the tax per room "
                     "per night. The Ordinance gives no rounding rule.",
         "notes": notes,
+        "lean_theorems": list(HOTEL_STAY_LEAN_THEOREMS),
         "fact_provenance": [fact_pin_for(HOTEL_FILE)],
     }
 
@@ -270,6 +301,7 @@ def _hotel_return(args: dict[str, Any]) -> dict[str, Any]:
     if not required:
         if not rate:
             notes.append("No payment or return is due for a period with a 0% rate (s. 5(4)).")
+        receipt["lean_theorems"] = list(HOTEL_RETURN_LEAN_THEOREMS)
         return receipt
 
     # s. 5(1): within 14 days after the quarter ends. Cap. 1 s. 71(1)(a) leaves out the quarter's last day.
@@ -294,8 +326,11 @@ def _hotel_return(args: dict[str, Any]) -> dict[str, Any]:
                      "up to level 4 (s. 5(2) and (3)). A severe weather warning on the last day moves it on, and the "
                      "Collector may agree to defer payment (s. 8(6)).")
     receipt["fact_provenance"].append(fact_pin_for(HOLIDAY_FILE))
-    receipt.setdefault("verification_tier", "tier2_boundary_swept")
+    receipt.setdefault("verification_tier", "tier3_lean4_proved")
     mcp_server._apply_holiday_coverage_guard(receipt, (nominal.year, due.year), mcp_server.load_holiday_coverage_years())
+    receipt["lean_theorems"] = (
+        list(HOTEL_RETURN_LEAN_THEOREMS) if receipt["verification_tier"] == "tier3_lean4_proved" else []
+    )
     return receipt
 
 
@@ -400,10 +435,13 @@ def _departure(args: dict[str, Any]) -> dict[str, Any]:
     if amount != on_departure:
         receipt["schedule_1_amount_on_departure_cents"] = on_departure
         receipt["verification_tier"] = "tier1_official_vectors"
+        receipt["lean_theorems"] = []
         notes.append("The Government applies HK$120 to tickets bought before 2025-10-01 whatever the flight date. "
                      "Neither Cap. 140 nor Ord. No. 22 of 2025 says which date fixes the rate, and Schedule 1 has said "
                      "HK$200 since 2025-10-01. No published rule was found on the rate for tickets changed after "
                      "2025-09-30.")
+    else:
+        receipt["lean_theorems"] = list(DEPARTURE_LEAN_THEOREMS)
     return receipt
 
 
@@ -418,7 +456,7 @@ def handle_hk_hat_apdt_eval(arguments: dict[str, Any]) -> dict[str, Any]:
     if missing:
         raise ValueError(f"Missing for {mode} mode: {', '.join(missing)}.")
     evaluate = {"hotel_stay": _hotel_stay, "hotel_return": _hotel_return, "departure": _departure}[mode]
-    return {"ok": True, "mode": mode, "verification_tier": "tier2_boundary_swept", **evaluate(arguments)}
+    return {"ok": True, "mode": mode, "verification_tier": "tier3_lean4_proved", **evaluate(arguments)}
 
 
 HANDLERS = {TOOL: handle_hk_hat_apdt_eval}
