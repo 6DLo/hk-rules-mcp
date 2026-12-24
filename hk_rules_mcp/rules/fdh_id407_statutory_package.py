@@ -317,9 +317,11 @@ def _end_of_contract(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[
                                                 "property (clause 14)." if died else ""),
         "immigration_note": "Both sides notify the Immigration Department in writing if the contract ends early (clause 12). The "
                             "helper may stay for two weeks at most, or until their permission to stay ends if that is earlier.",
-        "notice_note": "Annual leave and maternity leave do not count towards notice (s. 6(2A) and (2B)). An employer may not "
-                       "give notice during paid sick leave or after notice of pregnancy. A helper who leaves before the "
-                       "employer's notice ends, without consent or payment, loses the Cap. 57 payment (ss. 31C(5) and 31S(2)).",
+        "notice_note": "Annual leave does not count towards notice given by the employer (s. 6(2A)), but a helper who resigns "
+                       "may take statutory annual leave during it (Kao, Lee & Yip v Lau Wing, FACV 7/2008). Maternity leave does "
+                       "not count either (s. 6(2B)); that case did not deal with it. An employer may not give notice "
+                       "during paid sick leave or after notice of pregnancy. A helper who leaves before the employer's notice ends, "
+                       "without consent or payment, loses the Cap. 57 payment (ss. 31C(5) and 31S(2)).",
         "payment_note": "Severance pay needs redundancy and 24 months of service. Long service pay needs 5 years. Both use the last "
                         "month's wages for all the years, before and after 1 May 2025. (If the employer pays into an occupational "
                         "retirement scheme for the helper, use hk_severance_lsp_eval: s. 31ZEA(2).) The helper may choose the "
