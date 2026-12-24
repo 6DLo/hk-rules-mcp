@@ -96,7 +96,8 @@ TOOLS = [{
                 "description": "contract_or_ordinance: money due under an employment or apprenticeship contract or under Cap. 57, "
                                "608 or 47, such as wages, holiday pay or wages in lieu of notice. severance_payment: Cap. 57 "
                                "Part VA. part_via: remedies for unreasonable dismissal or change of terms. "
-                               "employees_compensation: Cap. 282. tort: such as negligence. If there are several kinds, check each for its "
+                               "employees_compensation: Cap. 282. tort: such as negligence. The Small Claims Tribunal cannot hear "
+                               "defamation, whatever the amount. If there are several kinds, check each for its "
                                "time limits, but enter the total of the first two each time. Not checked: the notice that a "
                                "subcontractor's employee must give the principal contractor within 60 days (Cap. 57 s. 43D). "
                                + " ".join(f"{t} requires {', '.join(_REQUIRED[t])}." for t in CLAIM_TYPES)
@@ -350,17 +351,19 @@ def _court(claim_type: str, args: dict[str, Any], facts: dict[str, Any]) -> dict
             "time_note": "Time limits are not checked here. The amount does not matter. Some claims are settled by agreement or by "
                          "a certificate instead. For the amounts, use hk_employees_comp_eval.",
         }
-    amounts = _amounts(args)
+    amounts, extra = _amounts(args), {}
     if len(amounts) != 1:
         raise ValueError("For tort, check one claimant at a time.")
     if amounts[0] <= facts["small_claims_max_cents"]:
         forum, section = "small_claims_tribunal", "Cap. 338 s. 5 and Sch. para. 1"
+        extra = {"defamation_note": "Not for defamation. The Small Claims Tribunal cannot hear it, whatever the amount (Cap. 338 Sch. "
+                                    "para. 1(a)(i)). A defamation claim of this amount belongs to the District Court (Cap. 336 s. 32)."}
     elif amounts[0] <= facts["district_court_max_cents"]:
         forum, section = "district_court", "Cap. 336 s. 32"
     else:
         forum, section = "court_of_first_instance", "Above the limit in Cap. 336 s. 32"
     return {
-        "forum": forum, "section": section,
+        "forum": forum, "section": section, **extra,
         "excluded_from": "MECAB (Cap. 453 s. 5(3)(a)) and the Labour Tribunal (Cap. 25 Sch. para. 3), even if the tort is also a "
                          "breach of contract.",
         "time_note": "Time limits are not checked here. In general 6 years (Cap. 347 s. 4(1)), but 3 years for personal injuries "
