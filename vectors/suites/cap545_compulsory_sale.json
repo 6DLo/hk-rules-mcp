@@ -1,0 +1,1155 @@
+{
+  "vectors": [
+    {
+      "id": "cap545_guide_01_two_majority_owned_lots",
+      "source_type": "devb_guide_example",
+      "summary": "Guide example 1: 70% and 92% of two lots that each need 70%.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "application",
+        "application_date": "2026-06-01",
+        "lots": [
+          {
+            "owned_shares": 70,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial"
+          },
+          {
+            "owned_shares": 92,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial"
+          }
+        ],
+        "adjoining_lots": [
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "expect": {
+        "threshold_met": true,
+        "route": "majority_owned_lots",
+        "must_redevelop_as_one_site": false,
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "cap545_guide_05_shared_staircases",
+      "source_type": "devb_guide_example",
+      "summary": "Guide example 5: 68%, 85% and 72% of three lots with shared staircases average 75%.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "application",
+        "application_date": "2026-06-01",
+        "lots": [
+          {
+            "owned_shares": 68,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "staircase_set": 1
+          },
+          {
+            "owned_shares": 85,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "staircase_set": 1
+          },
+          {
+            "owned_shares": 72,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "staircase_set": 1
+          }
+        ],
+        "adjoining_lots": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      },
+      "expect": {
+        "threshold_met": true,
+        "route": "staircase_connected_lots",
+        "averages": [
+          {
+            "lots": [
+              1,
+              2,
+              3
+            ],
+            "method": "simple",
+            "owned_bps": 7500,
+            "threshold_bps": 7000,
+            "met": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap545_guide_11_average_by_area",
+      "source_type": "devb_guide_example",
+      "summary": "Guide example 11: three adjoining lots with thresholds of 65%, 80% and 70%. By area, 76% is owned and 75% is needed.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "application",
+        "application_date": "2026-06-01",
+        "lots": [
+          {
+            "owned_shares": 85,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1954-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 20000
+          },
+          {
+            "owned_shares": 65,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1970-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 60000
+          },
+          {
+            "owned_shares": 100,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1965-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 20000
+          }
+        ],
+        "adjoining_lots": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      },
+      "expect": {
+        "threshold_met": true,
+        "route": "adjoining_lots",
+        "averages": [
+          {
+            "lots": [
+              1,
+              2,
+              3
+            ],
+            "method": "weighted_by_area",
+            "owned_bps": 7600,
+            "threshold_bps": 7500,
+            "met": true
+          }
+        ],
+        "must_redevelop_as_one_site": true
+      }
+    },
+    {
+      "id": "cap545_guide_12_below_the_floors",
+      "source_type": "devb_guide_example",
+      "summary": "Guide example 12: 60% of one lot is under the 65% floor, and 80% of a newer lot is under 90%.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "application",
+        "application_date": "2026-06-01",
+        "lots": [
+          {
+            "owned_shares": 60,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1971-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 20000
+          },
+          {
+            "owned_shares": 80,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1981-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 20000
+          },
+          {
+            "owned_shares": 80,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1966-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 70000
+          }
+        ],
+        "adjoining_lots": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      },
+      "expect": {
+        "threshold_met": false,
+        "route": null,
+        "problems": [
+          "Lot 1: at least 65% must be owned in this lot itself.",
+          "Lot 2: at least 90% must be owned in this lot itself."
+        ]
+      }
+    },
+    {
+      "id": "cap545_guide_13_newer_lot_left_out_of_average",
+      "source_type": "devb_guide_example",
+      "summary": "Guide example 13: 95% of a lot aged 45 joins the others but is not averaged. 76.7% is owned and 72.2% needed.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "application",
+        "application_date": "2026-06-01",
+        "lots": [
+          {
+            "owned_shares": 65,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1971-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 20000
+          },
+          {
+            "owned_shares": 95,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1981-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 20000
+          },
+          {
+            "owned_shares": 80,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1966-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 70000
+          }
+        ],
+        "adjoining_lots": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      },
+      "expect": {
+        "threshold_met": true,
+        "route": "adjoining_lots",
+        "averages": [
+          {
+            "lots": [
+              1,
+              3
+            ],
+            "method": "weighted_by_area",
+            "owned_bps": 7666,
+            "threshold_bps": 7222,
+            "met": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap545_guide_14_area_cannot_be_ascertained",
+      "source_type": "devb_guide_example",
+      "summary": "Guide example 14: lot 3 has no ascertainable area and reaches its own 70%. The other three average 72.9%.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "application",
+        "application_date": "2026-06-01",
+        "lots": [
+          {
+            "owned_shares": 65,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1962-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 10000
+          },
+          {
+            "owned_shares": 75,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 35000
+          },
+          {
+            "owned_shares": 70,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1960-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial"
+          },
+          {
+            "owned_shares": 73,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1964-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 70000
+          }
+        ],
+        "adjoining_lots": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      },
+      "expect": {
+        "threshold_met": true,
+        "route": "adjoining_lots",
+        "averages": [
+          {
+            "lots": [
+              1,
+              2,
+              4
+            ],
+            "method": "weighted_by_area",
+            "owned_bps": 7291,
+            "threshold_bps": 7000,
+            "met": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap545_guide_20_mixed_lots",
+      "source_type": "devb_guide_example",
+      "summary": "Guide example 20: one lot at 85%, two with a shared staircase and two adjoining lots.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "application",
+        "application_date": "2026-06-01",
+        "lots": [
+          {
+            "owned_shares": 85,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial"
+          },
+          {
+            "owned_shares": 80,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "staircase_set": 1
+          },
+          {
+            "owned_shares": 60,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "staircase_set": 1
+          },
+          {
+            "owned_shares": 65,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 30000
+          },
+          {
+            "owned_shares": 73,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 70000
+          }
+        ],
+        "adjoining_lots": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            5
+          ]
+        ]
+      },
+      "expect": {
+        "threshold_met": true,
+        "route": "mixed_lots",
+        "averages": [
+          {
+            "lots": [
+              2,
+              3
+            ],
+            "method": "simple",
+            "owned_bps": 7000,
+            "threshold_bps": 7000,
+            "met": true
+          },
+          {
+            "lots": [
+              4,
+              5
+            ],
+            "method": "weighted_by_area",
+            "owned_bps": 7060,
+            "threshold_bps": 7000,
+            "met": true
+          }
+        ],
+        "additional_lots": []
+      }
+    },
+    {
+      "id": "cap545_guide_23_additional_lots",
+      "source_type": "devb_guide_example",
+      "summary": "Guide example 23: lots 1 and 4 at 65% come in as additional lots. All lots without a shared staircase average 70.1%.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "application",
+        "application_date": "2026-06-01",
+        "lots": [
+          {
+            "owned_shares": 65,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 20000
+          },
+          {
+            "owned_shares": 60,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "staircase_set": 1
+          },
+          {
+            "owned_shares": 80,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "staircase_set": 1
+          },
+          {
+            "owned_shares": 65,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 20000
+          },
+          {
+            "owned_shares": 60,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "staircase_set": 2
+          },
+          {
+            "owned_shares": 80,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "staircase_set": 2
+          },
+          {
+            "owned_shares": 73,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 70000
+          }
+        ],
+        "adjoining_lots": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ]
+        ]
+      },
+      "expect": {
+        "threshold_met": true,
+        "route": "additional_lots",
+        "additional_lots": [
+          1,
+          4
+        ],
+        "averages": [
+          {
+            "lots": [
+              2,
+              3
+            ],
+            "method": "simple",
+            "owned_bps": 7000,
+            "threshold_bps": 7000,
+            "met": true
+          },
+          {
+            "lots": [
+              5,
+              6
+            ],
+            "method": "simple",
+            "owned_bps": 7000,
+            "threshold_bps": 7000,
+            "met": true
+          },
+          {
+            "lots": [
+              1,
+              4,
+              7
+            ],
+            "method": "weighted_by_area",
+            "owned_bps": 7009,
+            "threshold_bps": 7000,
+            "met": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap545_guide_28_shares_of_common_parts",
+      "source_type": "devb_guide_example",
+      "summary": "Guide example 28: 30 of 45 shares, 5 of them for common parts, is 75%. Every unit is over 10%, so a newer lot needs 80%.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "application",
+        "application_date": "2026-06-01",
+        "lots": [
+          {
+            "owned_shares": 30,
+            "total_shares": 45,
+            "common_part_shares": 5,
+            "smallest_unit_shares": 10,
+            "occupation_permit_dates": [
+              "1986-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial"
+          }
+        ]
+      },
+      "expect": {
+        "threshold_met": false,
+        "lots": [
+          {
+            "lot": 1,
+            "owned_bps": 7500,
+            "threshold_bps": 8000,
+            "enough_alone": false,
+            "more_shares_needed_alone": 2,
+            "classes": [
+              "every_unit_over_10_percent"
+            ],
+            "age_ground_can_be_waived": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap545_synth_10_turns_60_in_mong_kok",
+      "source_type": "clean_room_synthetic",
+      "summary": "A building in the Mong Kok plan area turns 60 on the day of the application: 65%.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "application",
+        "application_date": "2026-06-01",
+        "lots": [
+          {
+            "owned_shares": 65,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1966-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "S/K3/36",
+            "industrial_building": "not_industrial"
+          }
+        ]
+      },
+      "expect": {
+        "threshold_met": true,
+        "lots": [
+          {
+            "lot": 1,
+            "owned_bps": 6500,
+            "threshold_bps": 6500,
+            "enough_alone": true,
+            "more_shares_needed_alone": 0,
+            "classes": [
+              "age_60_to_69"
+            ],
+            "age_ground_can_be_waived": true
+          }
+        ],
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "cap545_synth_11_day_before_turning_60",
+      "source_type": "clean_room_synthetic",
+      "summary": "The day before, the same lot still needs 70%.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "application",
+        "application_date": "2026-05-31",
+        "lots": [
+          {
+            "owned_shares": 65,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1966-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "S/K3/36",
+            "industrial_building": "not_industrial"
+          }
+        ]
+      },
+      "expect": {
+        "threshold_met": false,
+        "lots": [
+          {
+            "lot": 1,
+            "owned_bps": 6500,
+            "threshold_bps": 7000,
+            "enough_alone": false,
+            "more_shares_needed_alone": 5,
+            "classes": [
+              "age_50_to_59"
+            ],
+            "age_ground_can_be_waived": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap545_synth_12_day_before_the_amendment",
+      "source_type": "clean_room_synthetic",
+      "summary": "A lot aged 63 in the Mong Kok plan area on 5 December 2024: still 80%.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "application",
+        "application_date": "2024-12-05",
+        "lots": [
+          {
+            "owned_shares": 70,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "S/K3/36",
+            "industrial_building": "not_industrial"
+          }
+        ]
+      },
+      "expect": {
+        "threshold_met": false,
+        "rules_from": "2010-04-01",
+        "lots": [
+          {
+            "lot": 1,
+            "owned_bps": 7000,
+            "threshold_bps": 8000,
+            "enough_alone": false,
+            "more_shares_needed_alone": 10,
+            "classes": [
+              "age_50_or_more"
+            ],
+            "age_ground_can_be_waived": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap545_synth_13_industrial_lot",
+      "source_type": "clean_room_synthetic",
+      "summary": "An industrial building aged 30 outside an industrial zone: 70%.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "application",
+        "application_date": "2026-06-01",
+        "lots": [
+          {
+            "owned_shares": 70,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1996-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "outside_industrial_zone"
+          }
+        ]
+      },
+      "expect": {
+        "threshold_met": true,
+        "lots": [
+          {
+            "lot": 1,
+            "owned_bps": 7000,
+            "threshold_bps": 7000,
+            "enough_alone": true,
+            "more_shares_needed_alone": 0,
+            "classes": [
+              "industrial_outside_industrial_zone"
+            ],
+            "age_ground_can_be_waived": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap545_synth_14_buildings_in_two_age_bands",
+      "source_type": "clean_room_synthetic",
+      "summary": "Buildings aged 55 and 65 on one lot fall in no age class if the Notice is read literally: 90%, with a warning.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "application",
+        "application_date": "2026-06-01",
+        "lots": [
+          {
+            "owned_shares": 80,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1971-06-01",
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial"
+          }
+        ]
+      },
+      "expect": {
+        "threshold_met": false,
+        "lots": [
+          {
+            "lot": 1,
+            "owned_bps": 8000,
+            "threshold_bps": 9000,
+            "enough_alone": false,
+            "more_shares_needed_alone": 10,
+            "classes": [],
+            "age_ground_can_be_waived": true
+          }
+        ],
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap545_synth_15_dates_after_an_order",
+      "source_type": "clean_room_synthetic",
+      "summary": "Order of 10 March 2026 for two lots, sale completed on 20 May 2026: redevelop within 7 years.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "after_order",
+        "order_date": "2026-03-10",
+        "lots_in_order": 2,
+        "owner_date": "2026-05-20"
+      },
+      "expect": {
+        "complete_sale_by": "2026-06-10",
+        "complete_sale_by_if_extended": "2026-09-10",
+        "sale_in_time": "yes",
+        "redevelopment_max_years": 7,
+        "redevelop_by_at_latest": "2033-05-20",
+        "tenants_must_leave_by": "2026-11-20",
+        "tell_tenants_by": "2026-06-03"
+      }
+    },
+    {
+      "id": "cap545_synth_16_order_before_the_amendment",
+      "source_type": "clean_room_synthetic",
+      "summary": "An order for two lots made on 5 December 2024 allows 6 years at most.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "after_order",
+        "order_date": "2024-12-05",
+        "lots_in_order": 2
+      },
+      "expect": {
+        "redevelopment_max_years": 6,
+        "complete_sale_by": "2025-03-05"
+      }
+    },
+    {
+      "id": "cap545_synth_17_staircase_lots_that_each_reach_their_own",
+      "source_type": "clean_room_synthetic",
+      "summary": "Lots 1 and 2 share a staircase and average 75%, below the higher of their percentages, but 70% and 80% are enough in each. Lots 3 and 4 average 72.5%.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "application",
+        "application_date": "2026-06-01",
+        "lots": [
+          {
+            "owned_shares": 70,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "staircase_set": 1
+          },
+          {
+            "owned_shares": 80,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1971-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "staircase_set": 1
+          },
+          {
+            "owned_shares": 65,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 10000
+          },
+          {
+            "owned_shares": 80,
+            "total_shares": 100,
+            "common_part_shares": 0,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial",
+            "area_sqm_x100": 10000
+          }
+        ],
+        "adjoining_lots": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      },
+      "expect": {
+        "threshold_met": true,
+        "route": "mixed_lots",
+        "averages": [
+          {
+            "lots": [
+              3,
+              4
+            ],
+            "method": "weighted_by_area",
+            "owned_bps": 7250,
+            "threshold_bps": 7000,
+            "met": true
+          }
+        ],
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "cap545_synth_18_common_part_shares_held_by_someone_else",
+      "source_type": "clean_room_synthetic",
+      "summary": "All 95 shares of the units are owned. Whoever holds the 5 shares for common parts is still a minority owner, so an application is possible.",
+      "tool": "hk_compulsory_sale_eval",
+      "input": {
+        "mode": "application",
+        "application_date": "2026-06-01",
+        "lots": [
+          {
+            "owned_shares": 95,
+            "total_shares": 100,
+            "common_part_shares": 5,
+            "smallest_unit_shares": 5,
+            "occupation_permit_dates": [
+              "1961-06-01"
+            ],
+            "every_building_has_permit": true,
+            "designated_area_plan": "none",
+            "industrial_building": "not_industrial"
+          }
+        ]
+      },
+      "expect": {
+        "threshold_met": true,
+        "route": "single_lot",
+        "lots": [
+          {
+            "lot": 1,
+            "owned_bps": 10000,
+            "threshold_bps": 7000,
+            "enough_alone": true,
+            "more_shares_needed_alone": 0,
+            "classes": [
+              "age_60_to_69"
+            ],
+            "age_ground_can_be_waived": true
+          }
+        ],
+        "verification_tier": "tier1_official_vectors"
+      }
+    }
+  ]
+}
