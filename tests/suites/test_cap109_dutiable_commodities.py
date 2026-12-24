@@ -222,6 +222,22 @@ def test_cigar_allowance() -> None:
     assert receipt(**VISITOR, cigars_mg=60_000, heaviest_cigar_mg=25_000)["tobacco_excess"] == {"cigars_mg": 35_000}
     with pytest.raises(ValueError, match="heaviest_cigar_mg is required"):
         receipt(**VISITOR, cigars_mg=25_001)
+    # The 24-hour rule does not affect tobacco, so the weight is still needed.
+    with pytest.raises(ValueError, match="heaviest_cigar_mg is required"):
+        receipt(**dict(RESIDENT, hours_outside_hong_kong=1), cigars_mg=25_001)
+
+
+def test_cigar_weight_is_not_needed_without_an_allowance() -> None:
+    for change in (dict(age_years=17), dict(cross_boundary_driver=True), dict(not_for_own_use=True)):
+        case = {**VISITOR, **change, "cigars_mg": 50_000}
+        r = receipt(**case)
+        assert r["tobacco_excess"] == {"cigars_mg": 50_000}
+        assert r["duty_lowest_cents"] == r["duty_highest_cents"] == 21_290
+        assert receipt(**case, heaviest_cigar_mg=40_000) == r
+        # A weight that is given is still checked.
+        for bad in (0, -1, 50_001, 1.5, True, "40000"):
+            with pytest.raises(ValueError):
+                receipt(**case, heaviest_cigar_mg=bad)
 
 
 def best_whole_cigars(weights: list[int]) -> int:
@@ -378,6 +394,8 @@ BAD = [
     {"mode": "methyl_alcohol", "duty_date": DAY, "volume_ml": 1},
     dict(VISITOR), {**VISITOR, "holds_hkid": True, "cigarettes": 1}, {**VISITOR, "holds_hkid": "yes", "cigarettes": 1},
     {**VISITOR, "cigarettes": 1, "heaviest_cigar_mg": 1}, {**VISITOR, "cigars_mg": 1, "heaviest_cigar_mg": 2},
+    {**VISITOR, "cigars_mg": 30_000, "heaviest_cigar_mg": 0},
+    {**VISITOR, "age_years": 17, "cigars_mg": 30_000, "heaviest_cigar_mg": 30_001},
     {k: v for k, v in VISITOR.items() if k != "age_years"} | {"cigarettes": 1},
 ]
 
