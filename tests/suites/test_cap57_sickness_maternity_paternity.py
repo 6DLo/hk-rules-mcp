@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import datetime as dt
 import hashlib
 import json
 from pathlib import Path
@@ -12,7 +13,11 @@ import pytest
 
 from hk_rules_mcp.lean_theorem_kinds import LEAN_THEOREM_KINDS
 from hk_rules_mcp.mcp_server import RATE_LIMITER, TELEMETRY, app, execute_tool
-from hk_rules_mcp.rules.cap57_sickness_maternity_paternity import LEAN_THEOREMS, eval_sickness_parental_leave
+from hk_rules_mcp.rules.cap57_sickness_maternity_paternity import (
+    EXPECTED_DATE_LEAN_THEOREMS,
+    LEAN_THEOREMS,
+    eval_sickness_parental_leave,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VECTORS_PATH = REPO_ROOT / "vectors" / "suites" / "cap57_sickness_maternity_paternity.json"
@@ -390,6 +395,70 @@ def test_cap57_tier3_receipt_and_honest_step_downs() -> None:
         assert "upply" in res["verification_scope_note"] or "Check that date" in res["verification_scope_note"]
 
 
+def test_cap57_maternity_start_and_late_confinement_with_an_expected_date() -> None:
+    # Expected on 1 June 2026: s.12AA allows a start from 4 May (4 weeks before) to 18 May (2 weeks before).
+    expected = dt.date(2026, 6, 1)
+    base = {"leave_type": "maternity", "total_wages_12m_cents": 36_500_000}
+
+    def evaluate(days_before: int, confined_after: int | None = None, **extra: object) -> dict[str, object]:
+        dates = {
+            "leave_commencement_date": (expected - dt.timedelta(days=days_before)).isoformat(),
+            "expected_date_of_confinement": expected.isoformat(),
+        }
+        if confined_after is not None:
+            dates["confinement_or_birth_date"] = (expected + dt.timedelta(days=confined_after)).isoformat()
+        return execute_tool("hk_sickness_parental_leave_eval", {**base, **dates, **extra})
+
+    # 1. The start, with the confinement not known yet or after it.
+    for days_before in (13, 14, 15, 27, 28, 29):
+        for confined_after in (None, 0):
+            if 14 <= days_before <= 28:
+                assert evaluate(days_before, confined_after)["paid_days"] == 98
+            else:
+                with pytest.raises(ValueError, match="at least 2 weeks" if days_before < 14 else "at most 4 weeks"):
+                    evaluate(days_before, confined_after)
+
+    # 2. s.12(2)(a)(ii): a confinement before the s.12AA date starts the leave, but only on that day. One in the last 2
+    # weeks does not move the start.
+    early = evaluate(42, -42)
+    assert early["paid_days"] == 98 and early["late_confinement_extra_unpaid_days"] == 0
+    for days_before, confined_after, reason in (
+        (42, None, "at most 4 weeks"),
+        (42, -41, "at most 4 weeks"),
+        (13, -13, "A confinement after that does not move the start"),
+        (0, 0, "A confinement after that does not move the start"),
+    ):
+        with pytest.raises(ValueError, match=reason):
+            evaluate(days_before, confined_after)
+    with pytest.raises(ValueError, match="no later than the confinement"):
+        evaluate(28, -29)
+
+    # 3. s.12(2)(b): one more day of leave for each day after the expected date, without pay.
+    for confined_after, extra_days in ((None, None), (-28, 0), (0, 0), (1, 1), (7, 7), (30, 30)):
+        res = evaluate(28, confined_after)
+        assert res["late_confinement_extra_unpaid_days"] == extra_days
+        assert (res["statutory_max_days"], res["paid_days"]) == (98, 98)
+        assert res["total_statutory_pay_cents"] == 7_840_000
+        assert res["verification_tier"] == "tier3_lean4_proved"
+        assert res["lean_theorems"] == [*LEAN_THEOREMS, *EXPECTED_DATE_LEAN_THEOREMS]
+    # Unpaid leave is extended too, but nothing is due without a continuous contract (s.12(1)).
+    unpaid = evaluate(28, 7, continuous_employment_weeks=39)
+    assert (unpaid["unpaid_leave_entitlement_days"], unpaid["late_confinement_extra_unpaid_days"]) == (98, 7)
+    for confined_after in (None, 7):
+        no_contract = evaluate(28, confined_after, has_continuous_contract=False)
+        assert no_contract["late_confinement_extra_unpaid_days"] == 0
+
+    # 4. s.2: before 24 weeks of pregnancy it may be a miscarriage, so the receipt steps down.
+    for days_before, tier in ((112, "tier3_lean4_proved"), (113, "tier1_official_vectors")):
+        res = evaluate(days_before, -days_before)
+        assert res["verification_tier"] == tier
+        assert ("miscarriage" in res.get("verification_scope_note", "")) is (days_before == 113)
+
+    # 5. Without the date there is no such field.
+    plain = execute_tool("hk_sickness_parental_leave_eval", {**base, "leave_commencement_date": "2026-05-04"})
+    assert not {"expected_date_of_confinement", "late_confinement_extra_unpaid_days"} & plain.keys()
+
+
 def test_cap57_zero_float_ast_and_pin_hygiene() -> None:
     src = RULE_PATH.read_text(encoding="utf-8")
     tree = ast.parse(src)
@@ -425,8 +494,13 @@ def test_cap57_rest_422_validation() -> None:
             "leave_commencement_date": "2026-12-18",
             "total_wages_12m_cents": 36_500_000,
         }
-        ok_resp = client.post("/v1/eval/hk_sickness_parental_leave_eval", json=valid_base)
-        assert ok_resp.status_code == 200
+        for ok_body in (
+            valid_base,
+            {**valid_base, "leave_type": "maternity", "expected_date_of_confinement": "2027-01-01"},
+            {**valid_base, "leave_type": "maternity", "expected_date_of_confinement": "2027-01-15"},
+        ):
+            ok_resp = client.post("/v1/eval/hk_sickness_parental_leave_eval", json=ok_body)
+            assert ok_resp.status_code == 200
 
         bad_bodies = (
             {"leave_commencement_date": "2026-12-18", "total_wages_12m_cents": 36_500_000},
@@ -453,6 +527,13 @@ def test_cap57_rest_422_validation() -> None:
             {**valid_base, "leave_days_requested": 121},
             {**valid_base, "leave_days_requested": -1},
             {**valid_base, "leave_type": "paternity", "leave_commencement_date": "2015-02-26"},
+            {**valid_base, "expected_date_of_confinement": "2027-01-08"},
+            {**valid_base, "leave_type": "paternity", "expected_date_of_confinement": "2027-01-08"},
+            {**valid_base, "leave_type": "maternity", "expected_date_of_confinement": "2026-12-31"},
+            {**valid_base, "leave_type": "maternity", "expected_date_of_confinement": "2027-01-16"},
+            {**valid_base, "leave_type": "maternity", "expected_date_of_confinement": "2027-02-30"},
+            {**valid_base, "leave_type": "maternity", "expected_date_of_confinement": None},
+            {**valid_base, "leave_type": "maternity", "expected_date_of_confinement": 20270108},
             {**valid_base, "unexpected_field": 123},
         )
         for bad_body in bad_bodies:
