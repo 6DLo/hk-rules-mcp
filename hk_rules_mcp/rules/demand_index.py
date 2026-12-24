@@ -53,7 +53,7 @@ CANDIDATE_SLUGS_BY_CHAPTER: dict[str, tuple[str, ...]] = {
     "new_cies_2026": ("hk_cies_30m_eval",),
     "cap91_legal_aid_means": ("hk_olas_slas_eval",),
     "welfare_oala_wfa_cliff_2026": ("hk_oala_wfa_eval", "hk_benefit_cliff_eval", "hk_working_family_allowance_eval"),
-    "cap57_eoy_deductions_wages": ("hk_cap57_eoy_deductions_eval", "hk_end_of_year_payment_eval", "hk_wage_deduction_s32_eval"),
+    "cap57_eoy_deductions_wages": ("hk_end_of_year_payment_eval", "hk_wage_deduction_s32_eval"),
     "fdh_id407_statutory_package": ("hk_fdh_contract_eval", "hk_foreign_domestic_helper_eval", "hk_id407_maw_eval"),
     "cap73_intestacy_probate_gates": ("hk_intestacy_probate_eval", "hk_cap73_intestate_estate_eval", "hk_small_estate_probate_eval"),
     "cap163_money_lenders_caps": ("hk_money_lenders_eval", "hk_cap163_effective_rate_eval", "hk_loan_usury_cap_eval"),
@@ -85,6 +85,16 @@ CANDIDATE_SLUGS_BY_CHAPTER: dict[str, tuple[str, ...]] = {
     ),
     "cap619_competition_sme_gates": ("hk_competition_sme_eval", "hk_cap619_conduct_eval"),
     "cap344_bmo_procurement": ("hk_bmo_procurement_eval", "hk_cap344_oc_eval"),
+    "cap112_fsie_participation": ("hk_fsie_exemption_eval", "hk_cap112_fsie_eval", "hk_participation_exemption_eval"),
+    "cap112_provisional_surcharge": ("hk_provisional_tax_holdover_eval", "hk_ird_surcharge_eval", "hk_cap112_s82a_penalty_eval"),
+    "cap348_cap140_hat_apdt": ("hk_hat_apdt_eval", "hk_hotel_accommodation_tax_eval", "hk_air_departure_tax_eval"),
+    "cap57_notice_layoff_gates": ("hk_cap57_notice_layoff_eval", "hk_wages_in_lieu_eval", "hk_statutory_layoff_eval"),
+    "cap622_redomiciliation_dereg": ("hk_cap622_redomiciliation_eval", "hk_company_redomiciliation_eval", "hk_cap622_deregistration_eval"),
+    "cap347_cap336_limitation_forum": ("hk_limitation_civil_forum_eval", "hk_cap347_limitation_eval", "hk_cap336_district_court_eval"),
+    "cap621_first_hand_sales": ("hk_first_hand_sales_eval", "hk_cap621_pasp_forfeiture_eval", "hk_srpa_disclosure_clocks_eval"),
+    "cap128_land_registration": ("hk_land_registration_eval", "hk_cap128_priority_eval", "hk_land_registry_fee_eval"),
+    "hkex_listing_eligibility_18c": ("hk_hkex_listing_eligibility_eval", "hk_hkex_lr805_eval", "hk_hkex_ch18c_eval"),
+    "cap584_svf_licensing_float": ("hk_svf_licensing_eval", "hk_cap584_svf_eval", "hk_svf_float_kyc_eval"),
 }
 
 _ROADMAP_CACHE_LOCK = threading.Lock()
