@@ -31,12 +31,13 @@ HOLIDAYS = {"2026-01-01", "2026-02-17", "2026-02-18", "2026-02-19", "2026-04-03"
             "2026-05-25", "2026-06-19", "2026-07-01", "2026-09-26", "2026-10-01", "2026-10-19", "2026-12-25", "2026-12-26"}
 
 
-def doc(kind: str, made: str | None = None, registered: str | None = None) -> dict:
-    return {k: v for k, v in (("type", kind), ("document_date", made), ("registration_date", registered)) if v}
+def doc(kind: str, made: str | None = None, registered: str | None = None, *again: str) -> dict:
+    fields = {"type": kind, "document_date": made, "registration_date": registered, "re_registration_dates": list(again)}
+    return {k: v for k, v in fields.items() if v}
 
 
-def rank(*documents: dict, tier: str = TIER2) -> dict:
-    r = execute_tool(TOOL, {"mode": "priority", "documents": list(documents)})
+def rank(*documents: dict, tier: str = TIER2, **changes) -> dict:
+    r = execute_tool(TOOL, {"mode": "priority", "documents": list(documents), **changes})
     assert r["verification_tier"] == tier, r
     return r
 
@@ -213,29 +214,96 @@ def test_an_earlier_deed_behind_a_court_document_is_flagged() -> None:
         (doc(DEED, "2026-02-11", "2026-02-20"), TIER2), (doc(DEED, "2026-01-05", "2026-02-05"), TIER2),
     ):
         r = rank(deed, order, tier=tier)
-        assert any("already parted with the property" in note for note in r["notes"]) is (tier == TIER1)
+        assert noted(r, "already parted with the property") is (tier == TIER1)
     assert rank(doc(DEED, "2026-01-05"), doc(CHARGE))["priority_order"] == []
     assert rank(doc(JUDGMENT, "2026-01-05", "2026-02-20"), order)["priority_order"] == [[2], [1]]  # A judgment is not a transfer.
 
 
-def test_five_years() -> None:
+def noted(r: dict, words: str) -> bool:
+    return any(words in note for note in r["notes"])
+
+
+def test_a_registration_ends_after_five_years() -> None:
     for kind in (JUDGMENT, CHARGE, LIS):
-        r = rank(doc(kind, "2020-03-02", "2020-03-02"), doc(DEED, "2025-03-02", "2025-03-02"))
-        assert r["documents"][0]["registration_lapses_after"] == "2025-03-02"
-        r = rank(doc(kind, "2020-03-02", "2020-03-02"), doc(DEED, "2025-03-03", "2025-03-03"), tier=TIER1)
-        assert any("The 5 years for document 1 ended" in note for note in r["notes"]) and r["priority_order"] == [[1], [2]]
+        order = doc(kind, "2020-03-02", "2020-03-02")
+        r = rank(order, doc(DEED, "2025-03-02", "2025-03-02"))
+        assert r["documents"][0]["registration_lapses_after"] == "2025-03-02" and r["priority_order"] == [[1], [2]]
+        r = rank(order, doc(DEED, "2025-03-03", "2025-03-03"), tier=TIER1)
+        row = r["documents"][0]
+        assert (row["rank"], row["priority_date"], row["priority_from"], row["section"]) == (None, None, "registration_ended", "17")
+        assert row["registration_date"] == "2020-03-02" and r["priority_order"] == [[2]]
+        assert noted(r, "document 1 had ended by 2025-03-03")
+        # The same with no later document, judged on a given date.
+        assert rank(order, assessment_date="2025-03-02")["priority_order"] == [[1]]
+        assert rank(order, tier=TIER1, assessment_date="2025-03-03")["priority_order"] == []
     # A deed made within the 5 years but registered after them.
     rank(doc(LIS, None, "2020-03-02"), doc(DEED, "2025-02-25", "2025-03-10"), tier=TIER1)
     assert rank(doc(CHARGE, None, "2024-02-29"))["documents"][0]["registration_lapses_after"] == "2029-02-28"
     assert rank(doc(DEED, "2020-03-02", "2020-03-02"))["documents"][0]["registration_lapses_after"] is None
+    rank(doc(CHARGE, None, "2026-01-05"), assessment_date="2026-01-05")  # The same day is allowed.
+    assert rank(doc(DEED, "2010-03-02", "2010-03-02"), assessment_date="2026-12-24")["priority_order"] == [[1]]  # A deed does not lapse.
+
+
+def test_no_assessment_date_warns_about_an_old_registration() -> None:
+    case = doc(JUDGMENT, "2010-03-10", "2010-03-15"), doc(DEED, "2012-01-05", "2012-01-10")
+    r = rank(*case)
+    assert r["priority_order"] == [[1], [2]] and r["assessment_date"] is None and noted(r, "No assessment_date was given")
+    r = rank(*case, tier=TIER1, assessment_date="2026-12-24")
+    assert r["priority_order"] == [[2]] and r["assessment_date"] == "2026-12-24" and not noted(r, "No assessment_date was given")
+
+
+def test_last_open_day_to_register_again() -> None:
+    # The 5 years end on Sunday 15 March 2026, Tuesday 7 April 2026 (the day after Easter Monday), and in a year with no holidays on file.
+    for registered, last in (("2021-03-15", "2026-03-13"), ("2021-04-07", "2026-04-02"), ("2021-03-18", "2026-03-17"), ("2025-03-18", None)):
+        r = rank(doc(CHARGE, None, registered))
+        assert r["documents"][0]["last_open_day_to_re_register"] == last
+        assert noted(r, "Do so well before registration_lapses_after")
+    ended = rank(doc(CHARGE, None, "2021-03-15"), tier=TIER1, assessment_date="2026-03-16")
+    assert ended["documents"][0]["last_open_day_to_re_register"] is None
+
+
+def test_registered_again() -> None:
+    deed = doc(DEED, "2020-01-06", "2020-01-10")
+    # In time, on the last day: the order keeps its place, but the receipt says that this is assumed.
+    r = rank(doc(CHARGE, None, "2018-03-10", "2023-03-10"), deed, tier=TIER1)
+    row = r["documents"][0]
+    assert (row["priority_date"], row["registration_date"], row["registration_lapses_after"]) == ("2018-03-11", "2018-03-10", "2028-03-10")
+    assert r["priority_order"] == [[1], [2]] and noted(r, "Document 1 was registered again in time") and not noted(r, "only after")
+    # One day late: it starts afresh, as in HCMP 1903/1998.
+    for kind, starts in ((CHARGE, "2023-03-12"), (LIS, "2023-03-12"), (JUDGMENT, "2023-03-11")):
+        r = rank(doc(kind, "2018-03-10", "2018-03-10", "2023-03-11"), deed, tier=TIER1)
+        assert r["documents"][0]["priority_date"] == starts and r["priority_order"] == [[2], [1]]
+        assert noted(r, "Document 1 was registered again only after") and not noted(r, "again in time")
+    # A gap and then a registration in time, and the 5 years running from the latest one.
+    r = rank(doc(CHARGE, None, "2010-01-04", "2016-01-04", "2020-12-30"), deed, tier=TIER1, assessment_date="2025-12-30")
+    assert (r["documents"][0]["priority_date"], r["documents"][0]["registration_lapses_after"]) == ("2016-01-05", "2025-12-30")
+    assert r["priority_order"] == [[1], [2]] and noted(r, "again in time") and noted(r, "only after")
+    assert r["documents"][0]["registration_date"] == "2010-01-04"  # As given, not the one it counts from.
+    r = rank(doc(CHARGE, None, "2010-01-04", "2016-01-04", "2020-12-30"), deed, tier=TIER1, assessment_date="2025-12-31")
+    assert r["priority_order"] == [[2]] and not noted(r, "again in time") and not noted(r, "only after")
+
+
+def test_notes_on_section_5_and_late_registration() -> None:
+    first, second = doc(DEED, "2026-03-02", "2026-03-30"), doc(DEED, "2026-03-10", "2026-03-11")
+    r = rank(first, second)
+    assert r["priority_order"] == [[1], [2]] and noted(r, "as if Cap. 128 had not been passed (s. 5)")
+    assert not noted(rank(first), "as if Cap. 128") and not noted(rank(first, doc(CHARGE, None, "2026-04-20")), "as if Cap. 128")
+    # [2026] HKCFI 5926: legal charges of 5 November 2024 registered on 23 December 2025, and agreements of 4 December 2025.
+    r = rank(doc(DEED, "2024-11-05", "2025-12-23"), doc(DEED, "2025-12-04", "2025-12-16"))
+    assert r["priority_order"] == [[2], [1]] and noted(r, "Document 1 was registered late, behind a deed made after it")
+    assert r["documents"][1]["priority_date"] == "2025-12-04"
+    for others in ((), (doc(DEED, "2024-10-01", "2024-10-02"),), (doc(CHARGE, None, "2025-12-01"),), (doc(DEED, "2026-01-05", "2026-01-06"),)):
+        r = execute_tool(TOOL, {"mode": "priority", "documents": [doc(DEED, "2024-11-05", "2025-12-23"), *others]})
+        assert not noted(r, "was registered late, behind")
 
 
 def test_title_registration_note() -> None:
-    def noted(r: dict) -> bool:
-        return any("Cap. 585" in note for note in r["notes"])
-    assert not noted(rank(doc(DEED, "2026-12-01", "2026-12-31"))) and noted(rank(doc(DEED, "2026-12-01", "2027-01-01")))
-    assert noted(rank(doc(DEED, "2027-01-01"))) and noted(rank(doc(CHARGE, None, "2027-01-01")))
-    assert not noted(fee(LEASE, "2026-12-31")) and noted(fee(LEASE, "2027-01-01"))
+    for r in (rank(doc(DEED, "2026-12-01", "2026-12-31")), fee(LEASE, "2026-12-31")):
+        assert not noted(r, "Cap. 585")
+    for r in (rank(doc(DEED, "2026-12-01", "2027-01-01")), rank(doc(DEED, "2027-01-01")), rank(doc(CHARGE, None, "2027-01-01")),
+              rank(doc(DEED, "2026-01-05"), assessment_date="2027-01-01"), fee(LEASE, "2027-01-01"),
+              rank(doc(CHARGE, None, "2022-06-01", "2027-01-01"), tier=TIER1)):
+        assert noted(r, "Cap. 585")
 
 
 # --- Fee -------------------------------------------------------------------------------------------
@@ -280,6 +348,8 @@ def test_no_or_nominal_consideration() -> None:
             assert (r["fee_cents"], r["schedule_item"]) == (high * 100, "1(b)")
             assert r["possible_refund_cents"] == (None if refund is None else refund * 100)
             assert "refund" in r["notes"][0]
+    for amount, warned in ((100_000, True), (75_000_000, True), (75_000_001, False)):
+        assert noted(fee(ITEM_1, "2026-12-24", consideration_cents=amount), "only nominal (s. 27(3))") is warned
     assert fee(ITEM_1, "2026-12-24", consideration_cents=10_000, no_or_nominal_consideration=False)["possible_refund_cents"] is None
 
 
@@ -312,6 +382,16 @@ def _rank_case(*documents) -> dict:
     (_rank_case(doc(DEED, "2026-02-02", "2026-02-01")), "before its document_date"),
     (_rank_case(doc(DEED, "1981-06-07")), "from 1981-06-08"), (_rank_case(doc(DEED, "2100-01-01")), "to 2099-12-31"),
     (_rank_case(doc(DEED, "20260101")), "YYYY-MM-DD"),
+    (_rank_case(doc(DEED, "2020-01-06", "2020-01-10", "2024-01-10")), "does not apply to deed_or_other_instrument"),
+    (_rank_case(doc(CHARGE, None, None, "2024-01-10")), "needs registration_date"),
+    (_rank_case(doc(CHARGE, None, "2020-01-10", "2020-01-10")), "in order"),
+    (_rank_case(doc(CHARGE, None, "2020-01-10", "2024-01-10", "2023-01-10")), "in order"),
+    (_rank_case({**doc(CHARGE, None, "2020-01-10"), "re_registration_dates": "2024-01-10"}), "list of at most 20"),
+    (_rank_case(doc(CHARGE, None, "2020-01-10", *["2024-01-10"] * 21)), "list of at most 20"),
+    ({**_rank_case(doc(CHARGE, None, "2026-01-05")), "assessment_date": "2026-01-04"}, "assessment_date is before"),
+    ({**_rank_case(doc(CHARGE, None, "2020-01-05", "2024-01-05")), "assessment_date": "2024-01-04"}, "assessment_date is before"),
+    ({**_rank_case(doc(CHARGE)), "assessment_date": "1981-06-07"}, "from 1981-06-08"),
+    (_fee_case(consideration_cents=10_000, assessment_date="2026-12-24"), "inapplicable"),
     (_fee_case(), "either consideration_cents"), (_fee_case(no_or_nominal_consideration=False), "either consideration_cents"),
     (_fee_case(consideration_cents=10_000, no_or_nominal_consideration=True), "either consideration_cents"),
     (_fee_case(consideration_cents=9_999), "below HK"), (_fee_case(consideration_cents=-1), "consideration_cents"),
@@ -337,6 +417,8 @@ def test_bad_input_is_refused_with_422(case: dict, match: str) -> None:
 def test_limits_and_schema() -> None:
     assert len(rank(*[doc(CHARGE, None, "2026-01-05")] * 20)["priority_order"][0]) == 20
     rank(doc(DEED, "1981-06-08"))
+    yearly = [f"{year}-01-05" for year in range(2001, 2021)]
+    assert rank(doc(CHARGE, None, "2000-01-05", *yearly), tier=TIER1)["documents"][0]["registration_lapses_after"] == "2025-01-05"
     rank(doc(DEED, "2099-12-31", "2099-12-31"))
     fee(TRANSFER, "2026-01-05", mortgages_transferred=1_000_000)
     assert '"default"' not in json.dumps(TOOLS[0]["inputSchema"])

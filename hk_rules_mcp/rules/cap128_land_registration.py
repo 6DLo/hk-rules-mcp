@@ -21,6 +21,7 @@ STATUTORY_CUTOFFS = {
 LAST_DATE = "2099-12-31"
 MAX_CENTS = 10**13
 MAX_DOCUMENTS = 20
+MAX_RE_REGISTRATIONS = 20
 SATURDAY, SUNDAY = 5, 6
 NOMINAL_BELOW_CENTS = 10_000
 TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
@@ -68,12 +69,23 @@ _FIELDS: dict[str, dict[str, Any]] = {
                         **_DAY,
                         "description": "The registration date shown on the land register, which is the date of delivery and not the date "
                                        "the Land Registry finished its work. For a charging order made absolute, use the registration date "
-                                       "of the order nisi if that was registered. Omit if not registered.",
+                                       "of the order nisi if that was registered. If it was registered more than once, give the first date here. "
+                                       "Omit if not registered.",
+                    },
+                    "re_registration_dates": {
+                        "type": "array", "items": _DAY, "maxItems": MAX_RE_REGISTRATIONS,
+                        "description": "Not for deed_or_other_instrument: every later date on which the same judgment, order or lis "
+                                       "pendens was registered again, earliest first. A registration lasts 5 years (s. 17).",
                     },
                 },
                 "required": ["type"],
                 "additionalProperties": False,
             },
+        },
+        "assessment_date": {
+            **_DAY,
+            "description": "The date on which to rank the documents, usually today. A registration that has ended by then has no rank. "
+                           "Without it, the latest date among the documents is used.",
         },
     },
     "fee": {
@@ -163,7 +175,10 @@ def _add_months(day: date, months: int) -> date:
     return date(year, month, min(day.day, monthrange(year, month)[1]))
 
 
-_SECTIONS = {"document_date": "5", "registration_date": "3(1)", "day_after_registration": "5A", "not_registered": "3(2)"}
+_SECTIONS = {
+    "document_date": "5", "registration_date": "3(1)", "day_after_registration": "5A", "not_registered": "3(2)", "registration_ended": "17",
+}
+_DOCUMENT_FIELDS = frozenset({"type", "document_date", "registration_date", "re_registration_dates"})
 
 
 # --- Priority --------------------------------------------------------------------------------------
@@ -174,8 +189,8 @@ def _read_documents(raw: Any, first: str) -> list[dict[str, Any]]:
         raise ValueError(f"documents must be a list of 1 to {MAX_DOCUMENTS} documents.")
     found = []
     for number, item in enumerate(raw, start=1):
-        if not isinstance(item, dict) or item.keys() - {"type", "document_date", "registration_date"}:
-            raise ValueError(f"Document {number} may have only type, document_date and registration_date.")
+        if not isinstance(item, dict) or item.keys() - _DOCUMENT_FIELDS:
+            raise ValueError(f"Document {number} may have only {', '.join(sorted(_DOCUMENT_FIELDS))}.")
         if any(value is None for value in item.values()):
             raise ValueError("Omit optional fields instead of passing null.")
         kind = req_enum(item, "type", DOCUMENT_TYPES)
@@ -185,7 +200,15 @@ def _read_documents(raw: Any, first: str) -> list[dict[str, Any]]:
             raise ValueError(f"Document {number} needs document_date.")
         if made and registered and registered < made:
             raise ValueError(f"Document {number} has a registration_date before its document_date.")
-        found.append({"position": number, "type": kind, "made": made, "registered": registered})
+        again = item.get("re_registration_dates", [])
+        if not isinstance(again, list) or len(again) > MAX_RE_REGISTRATIONS:
+            raise ValueError(f"re_registration_dates must be a list of at most {MAX_RE_REGISTRATIONS} dates.")
+        if again and (kind == INSTRUMENT or not registered):
+            raise ValueError(f"Document {number}: re_registration_dates needs registration_date, and does not apply to {INSTRUMENT}.")
+        days = [_date(day, "re_registration_dates", first) for day in again]
+        if any(later <= earlier for earlier, later in zip([registered, *days], days)):
+            raise ValueError(f"Document {number} must list re_registration_dates in order, all after registration_date.")
+        found.append({"position": number, "type": kind, "made": made, "registered": registered, "again": days})
     return found
 
 
@@ -204,9 +227,22 @@ def _priority(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, An
     def closed(day: date) -> bool:
         return day.weekday() == SUNDAY or day.isoformat() in holidays
 
+    def last_open(day: date) -> date | None:
+        """The last weekday up to `day` that is not a public holiday, or None if the holidays are not on file."""
+        found = day
+        while closed(found) or found.weekday() == SATURDAY:
+            found -= timedelta(days=1)
+        return found if {day.year, found.year} <= covered else None
+
+    given = [day for doc in documents for day in (doc["made"], doc["registered"], *doc["again"]) if day]
+    as_of = _date(args["assessment_date"], "assessment_date", rule["law_from"]) if "assessment_date" in args else None
+    if as_of and given and max(given) > as_of:
+        raise ValueError("assessment_date is before a date given for one of the documents.")
+    judged = as_of or max(given, default=None)
+
     keys: dict[int, tuple[date, int]] = {}
     other_keys: dict[int, tuple[date, int]] = {}
-    rows, doubtful, unchecked = [], [], []
+    rows, doubtful, unchecked, renewed, restarted, ended = [], [], [], [], [], []
     for doc in documents:
         position, made, registered = doc["position"], doc["made"], doc["registered"]
         next_day = doc["type"] in NEXT_DAY
@@ -214,12 +250,23 @@ def _priority(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, An
         basis = "not_registered"
         if not next_day:
             last = _add_months(made, rule["relation_back_months"])
-            open_day = last
-            while closed(open_day) or open_day.weekday() == SATURDAY:
-                open_day -= timedelta(days=1)
-            if last.year not in covered or open_day.year not in covered:
-                open_day = None
-        if registered:
+            open_day = last_open(last)
+        if registered and doc["type"] != INSTRUMENT:
+            # Each registration lasts 5 years. One made after a gap starts afresh.
+            years = 12 * rule["registration_lasts_years"]
+            lapses = _add_months(registered, years)
+            for day in doc["again"]:
+                if day > lapses:
+                    registered = day
+                lapses = _add_months(day, years)
+        if lapses and judged and lapses < judged:
+            ended.append(position)
+            basis = "registration_ended"
+        elif registered:
+            if registered != doc["registered"]:
+                restarted.append(position)
+            if doc["again"] and registered != doc["again"][-1]:
+                renewed.append(position)
             if next_day:
                 starts, basis = registered + timedelta(days=rule["court_document_days_after_registration"]), "day_after_registration"
             else:
@@ -236,46 +283,57 @@ def _priority(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, An
                     other_keys[position] = (made, 1)
                 elif {last.year, moved.year} - covered and (registered - last).days <= 7:
                     unchecked.append(position)
-            if doc["type"] != INSTRUMENT:
-                lapses = _add_months(registered, 12 * rule["registration_lasts_years"])
         rows.append({
             "position": position,
             "type": doc["type"],
             "document_date": _iso(made),
-            "registration_date": _iso(registered),
+            "registration_date": _iso(doc["registered"]),
             "last_day_to_relate_back": _iso(last),
             "last_open_day_to_relate_back": _iso(open_day),
             "registered_within_one_month": in_time,
             "priority_date": _iso(starts),
             "priority_from": basis,
-            "section": "16" if doc["type"] == "lis_pendens" and not registered else _SECTIONS[basis],
+            "section": "16" if doc["type"] == "lis_pendens" and basis == "not_registered" else _SECTIONS[basis],
             "rank": None,
             "tied_with": [],
             "registration_lapses_after": _iso(lapses),
+            "last_open_day_to_re_register": _iso(last_open(lapses - timedelta(days=1))) if lapses and basis != "registration_ended" else None,
         })
     order, other = _order(keys), _order(other_keys)
     for rank, group in enumerate(order, start=1):
         for position in group:
             rows[position - 1].update(rank=rank, tied_with=[p for p in group if p != position])
 
-    latest = max((day for doc in documents for day in (doc["made"], doc["registered"]) if day), default=None)
-    lapsed = [row["position"] for row in rows
-              if latest and row["registration_lapses_after"] and row["registration_lapses_after"] < latest.isoformat()]
     # A deed made before a creditor's document but ranked after it: the owner may have had nothing left to charge.
     overtaken = sorted({
         row["position"] for row in rows for creditor in rows
         if row["type"] == INSTRUMENT and creditor["type"] != INSTRUMENT and creditor["rank"]
         and (row["rank"] is None or row["rank"] > creditor["rank"]) and row["document_date"] < creditor["priority_date"]
     })
+    # A document registered late, behind a deed that was made after it.
+    beaten = [row["position"] for row in rows if row["registered_within_one_month"] is False and any(
+        other["type"] == INSTRUMENT and other["rank"] and other["rank"] < row["rank"] and other["document_date"] > row["document_date"]
+        for other in rows)]
     notes = [
-        "This ranks by date only and assumes that each document is valid and affects the same land. A court first asks what interest each "
-        "document gave, and only then who comes first. An interest that is not in writing cannot be registered and is not ranked here.",
+        "This ranks by date only. It assumes that each document is valid and affects the same land. An interest that is not in writing "
+        "cannot be registered and is not ranked here.",
     ]
+    if sum(row["priority_from"] == "document_date" for row in rows) > 1:
+        notes.append(
+            "Documents registered within one month rank among themselves as if Cap. 128 had not been passed (s. 5). That normally means by "
+            "date. The exception is someone who gave value for a legal interest, such as under an assignment or legal mortgage, without "
+            "notice of an earlier equitable one, such as an agreement for sale ([2026] HKCFA 17, para. 11).")
+    if beaten:
+        notes.append(
+            f"Document {', '.join(map(str, beaten))} was registered late, behind a deed made after it. It is void against a buyer or lender "
+            "who gave value in good faith under that deed (s. 3(2)), but it still counts against anyone who buys later ([2026] HKCFI 5926, "
+            "paras. 29-35).")
     if overtaken:
         notes.append(
             f"Document {', '.join(map(str, overtaken))} was made before a court document that comes ahead of it by date, or it is not "
-            "registered. The date order may not decide this. If the owner had already parted with the property, there may have been nothing "
-            "left for the court document to affect.")
+            "registered. The date order may not decide this. Section 3(2) protects buyers and lenders, not judgment creditors, so if the owner "
+            "had already parted with the property there may have been nothing left for the court document to affect ([2025] HKCA 675, "
+            "paras. 81-83).")
     if any(row["priority_from"] == "not_registered" for row in rows):
         notes.append(
             "A document that is not registered has no rank. It is void against a later buyer or lender who gave value in good faith "
@@ -285,11 +343,25 @@ def _priority(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, An
     if any(len(group) > 1 for group in order):
         notes.append("Documents with the same rank have the same priority date. Sections 3, 5 and 5A do not say which of them comes first.")
     if any(row["registration_lapses_after"] for row in rows):
-        notes.append("Registration of a judgment, order or lis pendens ends 5 years after it was registered unless it is registered again "
-                     "(s. 17). registration_lapses_after is the last day to do this.")
-    if lapsed:
-        notes.append(f"The 5 years for document {', '.join(map(str, lapsed))} ended before the latest date given. The ranking assumes that "
-                     "it was registered again in time.")
+        notes.append(
+            "Registration of a judgment, order or lis pendens ends 5 years after it was registered unless it is registered again (s. 17). "
+            "Do so well before registration_lapses_after. The Land Registry takes documents only on weekdays that are not public holidays, "
+            "and if the day of registration itself counts, the 5 years end one day earlier."
+            + ("" if as_of else " No assessment_date was given. If registration_lapses_after has passed and there was no later registration, "
+                                "the registration has ended."))
+    if ended:
+        notes.append(
+            f"The registration of document {', '.join(map(str, ended))} had ended by {_iso(judged)}, so it has no rank. The courts have held "
+            "that such an order no longer affects a later buyer ([2018] HKCFI 2722, paras. 16-18). Take advice on its position against a "
+            "document made during the 5 years.")
+    if restarted:
+        notes.append(
+            f"Document {', '.join(map(str, restarted))} was registered again only after its registration had ended. It counts from that later "
+            "registration (HCMP 1903/1998, quoted in [2018] HKCFI 2722, para. 16).")
+    if renewed:
+        notes.append(
+            f"Document {', '.join(map(str, renewed))} was registered again in time. The ranking assumes that it keeps its place. Section 17 "
+            "does not say so expressly, and no judgment on the point was found.")
     if doubtful:
         notes.append(
             f"Document {', '.join(map(str, doubtful))} was registered late, but the last day of its month was a Sunday or public holiday. "
@@ -300,6 +372,7 @@ def _priority(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, An
                      "on file. Check whether the last day of its month was a public holiday.")
     return {
         "rule_id": "cap128.priority",
+        "assessment_date": _iso(as_of),
         "documents": rows,
         "priority_order": order,
         "priority_order_if_extended": other if doubtful else None,
@@ -308,7 +381,7 @@ def _priority(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, An
                       "not on file. A document must reach the Land Registry by 1.30 p.m. to count for that day."
                       if any(row["last_day_to_relate_back"] for row in rows) else None,
         "notes": notes,
-        "verification_tier": TIER1 if doubtful or unchecked or lapsed or overtaken else TIER2,
+        "verification_tier": TIER1 if doubtful or unchecked or ended or restarted or renewed or overtaken else TIER2,
     }, any(row["last_day_to_relate_back"] for row in rows)
 
 
@@ -387,6 +460,9 @@ def _fee(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any], b
         if "property_value_cents" in args:
             worth = req_int(args, "property_value_cents", max_val=MAX_CENTS)
             refund = fee - now["item_1a_cents"] if worth <= rule["consideration_limit_cents"] else 0
+    if exact_item == "1(a)":
+        notes.append("The Land Registrar sets the value if the stated consideration is only nominal (s. 27(3)). If it is far below what the "
+                     "property is worth, expect the higher fee, and use no_or_nominal_consideration to see it.")
     if index and exact_item[0] != "4":
         notes.append(f"These fees apply to documents received from {now['from']}, and also to those received after 1.30 p.m. on the day "
                      "before." + ("" if upcoming else " The Land Registry had not yet announced the arrangements for 1 July 2027 in "
@@ -422,9 +498,9 @@ def handle_hk_land_registration_eval(arguments: dict[str, Any]) -> dict[str, Any
         raise ValueError(f"Missing for {mode}: {', '.join(missing)}.")
     facts = load_fact_json(FACT_FILE)
     result, uses_holidays = _EVALUATORS[mode](arguments, facts)
-    dates = [arguments.get("received_date", "")]
+    dates = [arguments.get("received_date", ""), arguments.get("assessment_date", "")]
     for document in arguments.get("documents", []):
-        dates += [document.get("document_date", ""), document.get("registration_date", "")]
+        dates += [document.get("document_date", ""), document.get("registration_date", ""), *document.get("re_registration_dates", [])]
     if max(dates) >= facts["title_registration_expected_from"]:
         result["notes"].append(
             "The Government plans to start title registration (Cap. 585) in the first half of 2027 for land first granted after it starts. "
