@@ -31,5 +31,6 @@
   "wider_transfer_from": "2025-10-01",
   "transfer_days": 1,
   "taxable_age_years": 12,
-  "refund_days": 28
+  "refund_days": 28,
+  "refund_platform_from": "2025-10-01"
 }

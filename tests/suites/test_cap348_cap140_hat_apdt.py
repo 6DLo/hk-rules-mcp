@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import math
 from fractions import Fraction
 from pathlib import Path
 
@@ -112,17 +113,16 @@ def test_stays_against_a_nightly_recount() -> None:
         for nights in range(1, 28):
             for rooms in (1, 3):
                 charges = [1_350 + 6_737 * ((i * 5) % 7) for i in range(nights)]
-                expected: dict[str, Fraction] = {}
+                expected: dict[str, int] = {}
                 for i, charge in enumerate(charges):
                     night = dt.date.fromisoformat(start) + dt.timedelta(days=i)
                     end = f"{night.year}{ends[-(-night.month // 3)]}"
-                    due = Fraction(charge * rooms * 3, 100) if night.year >= 2025 and charge >= 1_500 else 0
-                    expected[end] = expected.get(end, Fraction(0)) + due
+                    taxed = night.year >= 2025 and charge >= 1_500
+                    due = math.floor(Fraction(charge * 3, 100) + Fraction(1, 2)) * rooms if taxed else 0
+                    expected[end] = expected.get(end, 0) + due
                 r = receipt(STAY, check_in_date=start, nightly_charges_cents=charges, rooms_booked=rooms)
-                assert {q["quarter_end_date"] for q in r["quarters"]} == expected.keys()
-                for q in r["quarters"]:
-                    difference = q["tax_cents"] - expected[q["quarter_end_date"]]
-                    assert Fraction(-1, 2) < difference <= Fraction(1, 2)
+                assert {q["quarter_end_date"]: q["tax_cents"] for q in r["quarters"]} == expected
+                assert r["total_charges_cents"] == sum(charges) * rooms
                 assert sum(q["nights"] for q in r["quarters"]) == nights
 
 
@@ -135,6 +135,21 @@ def test_tax_rises_with_the_charge_and_half_cents_go_up() -> None:
     assert receipt(STAY, nightly_charges_cents=[150_049])["tax_cents"] == 4_501
     assert receipt(STAY, nightly_charges_cents=[150_050])["tax_cents"] == 4_502
     assert receipt(RETURN, taxable_charges_cents=150_050)["tax_cents"] == 4_502
+
+
+def test_each_room_night_is_rounded() -> None:
+    # HK$1,000.50 a night is HK$30.015 of tax. The IRD return ends with the total per room per night.
+    assert receipt(STAY, nightly_charges_cents=[100_050] * 3)["tax_cents"] == 3 * 3_002
+    assert receipt(STAY, nightly_charges_cents=[100_050], rooms_booked=3)["tax_cents"] == 3 * 3_002
+    r = receipt(RETURN, taxable_charges_cents=3 * 100_050)
+    assert r["tax_cents"] == 9_005 and "adjustment line" in r["rounding"]
+
+
+def test_note_on_a_long_booking_cut_short() -> None:
+    for check_in, nights, noted in (("2025-12-25", 23, True), ("2025-12-25", 28, False), ("2024-12-25", 23, False),
+                                    ("2026-02-01", 23, False)):
+        r = receipt(STAY, check_in_date=check_in, nightly_charges_cents=[NIGHT] * nights)
+        assert any("cut short" in n for n in r["notes"]) is noted
 
 
 @pytest.mark.parametrize("quarter,due", [
@@ -169,6 +184,13 @@ def test_due_date_moves_on_from_weather_days_and_sundays() -> None:
     r = receipt(RETURN, step, quarter_end_date="2029-09-30")
     assert r["due_date"] == "2029-10-15" and r["holiday_coverage_complete"] is False
     assert receipt(RETURN)["holiday_coverage_complete"] is True
+    # Warnings up to 17 April 2025 run into Good Friday, a Saturday holiday, Easter Sunday and Easter Monday.
+    r = receipt(RETURN, step, quarter_end_date="2025-03-31", severe_weather_dates=[f"2025-04-{d}" for d in range(14, 18)])
+    assert r["due_date"] == "2025-04-22"
+    # An ordinary Saturday is not a public holiday.
+    r = receipt(RETURN, step, quarter_end_date="2025-06-30", severe_weather_dates=[f"2025-07-{d}" for d in range(14, 19)])
+    assert r["due_date"] == "2025-07-19" and dt.date(2025, 7, 19).weekday() == 5
+    assert receipt(RETURN, step, quarter_end_date="2028-09-30")["due_date"] == "2028-10-14"
 
 
 def test_departure_rate_follows_the_ticket() -> None:
@@ -184,6 +206,7 @@ def test_departure_rate_follows_the_ticket() -> None:
                     ticket_purchase_date=bought, departure_date=flown)
         assert r["tax_cents"] == r["rate_cents"] == tax and r["refundable_if_paid_cents"] == 0
         assert r.get("schedule_1_amount_on_departure_cents") == (20_000 if differs else None)
+        assert any("says which date fixes the rate" in n for n in r["notes"]) is differs
 
 
 def test_age_12_boundary() -> None:
@@ -216,6 +239,11 @@ def test_leaving_by_land_or_sea_blocks_only_the_land_transfer() -> None:
         r = receipt(LAND, left_by_land_or_sea=True, **dates)
         assert r["tax_cents"] == 20_000
         assert r["transfer_not_exempt_reason"] == "left_by_land_or_sea_on_departure_day_or_day_before"
+    # Flew in on 10 June, went to Shenzhen, came back by land on 11 June and flew out that day.
+    trip = dict(ticket_purchase_date="2026-05-01", departure_date="2026-06-11")
+    r = receipt(LAND, left_by_land_or_sea=True, arrival_date="2026-06-11", **trip)
+    assert r["tax_cents"] == 20_000 and any("Use by_air instead" in n for n in r["notes"])
+    assert receipt(FLIGHT, arrival_route="by_air", arrival_date="2026-06-10", **trip)["tax_cents"] == 0
     # Age still exempts a child whose transfer does not qualify.
     r = receipt(LAND, left_by_land_or_sea=True, arrival_date="2026-04-04", age_years=11)
     assert r["tax_cents"] == 0 and r["exemption_paragraphs"] == ["Sch. 2 para. 11"]
@@ -226,7 +254,12 @@ def test_other_classes_and_refunds() -> None:
         r = receipt(FLIGHT, arrival_route=route)
         assert r["tax_cents"] == 0 and r["exemption_paragraphs"] == [f"Sch. 2 para. {paragraph}"]
         assert r["refund_from"] == "airport_authority_platform" and r["refund_days_from_departure"] == 28
-    assert receipt(FLIGHT, arrival_route="other_listed_class")["tax_cents"] == 0
+    r = receipt(FLIGHT, arrival_route="other_listed_class")
+    assert r["tax_cents"] == 0 and any("The tool does not check it" in n for n in r["notes"])
+    for flown, source in (("2025-09-30", "civil_aviation_department"), ("2025-10-01", "airport_authority_platform")):
+        r = execute_tool(TOOL, dict(FLIGHT, ticket_purchase_date="2025-09-01", departure_date=flown, age_years=11))
+        assert r["refund_from"] == source
+        assert any("apdtrefund.hk" in n for n in r["notes"]) is (flown == "2025-10-01")
     r = receipt(FLIGHT, did_not_depart=True)
     assert r["tax_cents"] == 0 and r["exempt"] is False
     assert r["refundable_if_paid_cents"] == 20_000 and r["refund_from"] == "airline_or_agent"
@@ -245,6 +278,15 @@ def client():
 def test_schema_and_omitted_flags(client) -> None:
     schema = TOOLS[0]["inputSchema"]
     assert schema["additionalProperties"] is False
+    # Descriptions that decide which figure or date a caller enters.
+    for field, words in (
+        ("hotel_room_count", "same business registration"), ("non_profit_society", "neither set up nor run"),
+        ("nightly_charges_cents", "the hotel's own rate to the agent"), ("nightly_charges_cents", "no-show"),
+        ("taxable_charges_cents", "no-show"), ("quarter_end_date", "closed"),
+        ("departure_date", "the new ticket's day"), ("arrival_route", "Choose this first"),
+        ("arrival_route", "Vietnamese refugees"),
+    ):
+        assert words in schema["properties"][field]["description"], field
     for base, flags in ((STAY, ("non_profit_society",)), (RETURN, ("non_profit_society",)), (FLIGHT, ("did_not_depart",))):
         expected = receipt(base)
         for flag in flags:
