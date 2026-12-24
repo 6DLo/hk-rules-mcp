@@ -13,7 +13,7 @@
     "https://www.bd.gov.hk/doc/safety-and-inspection/fire-safety/fso572_e.pdf"
   ],
   "references": [
-    "Cap. 123 ss. 2, 30A, 30B, 30C, 40(1BC)-(1BF), 41(1) and Sch. 7", "Cap. 121 s. 7", "Cap. 283 s. 18(2)-(3)",
+    "Cap. 123 ss. 2, 30A, 30B, 30C, 33(1), 39B(1A), 40(1BC)-(1BF) and (4C), 41(1) and Sch. 7", "Cap. 121 s. 7 and Sch.", "Cap. 283 s. 18(2)-(3)",
     "Cap. 572 ss. 3, 4, 5, 6 and Schs. 1-3", "Ord. No. 32 of 2024 (13 December 2024)", "Cap. 221 Sch. 8 (levels of fines)"
   ],
   "retrieved_date": "2026-12-23",
@@ -21,6 +21,7 @@
   "coverage_kind": "annual_review",
   "schemes_in_full_operation_from": "2012-06-30",
   "exempt_domestic_max_storeys": 3,
+  "certificate_of_exemption_max_storeys": 3,
   "building_inspection": {"min_age_years": 30, "cycle_years": 10},
   "window_inspection": {"min_age_years": 10, "cycle_years": 5},
   "time_limits_checked_from": "2024-06-01",

@@ -34,7 +34,7 @@
           "old_enough": true,
           "previous_notice": "none",
           "notice_possible": true,
-          "notice_possible_from": "2006-12-23"
+          "notice_possible_from": "2012-06-30"
         }
       }
     },
@@ -70,7 +70,7 @@
           "old_enough": true,
           "previous_notice": "none",
           "notice_possible": true,
-          "notice_possible_from": "2006-12-23"
+          "notice_possible_from": "2012-06-30"
         }
       }
     },
@@ -113,13 +113,13 @@
     {
       "id": "cap123_synth_05_village_house_certificate",
       "source_type": "clean_room_synthetic",
-      "summary": "A certificate of exemption under Cap. 121 takes a building out of Part 2A.",
+      "summary": "A certificate of exemption under Cap. 121 takes a 3-storey village house with a shop out of Part 2A.",
       "tool": "hk_building_safety_eval",
       "input": {
         "mode": "inspection",
         "assessment_date": "2026-12-23",
-        "building_use": "domestic",
-        "storeys": 20,
+        "building_use": "composite",
+        "storeys": 3,
         "completed_date": "1996-12-23",
         "has_occupation_permit": true,
         "exemption": "nt_certificate_of_exemption"
@@ -209,7 +209,8 @@
         "notice_kind": "window_individual_premises",
         "notice_date": "2026-02-10",
         "penalty_notice_date": "2026-12-01",
-        "offence_days": 10
+        "offence_days": 10,
+        "offence_start_date": "2026-08-11"
       },
       "expect": {
         "usual_time_limits": {

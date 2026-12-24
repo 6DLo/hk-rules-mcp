@@ -69,8 +69,16 @@ def test_age(key, years, name, completed) -> None:
             continue
         r = run(BLOCK, completed_date=completed, assessment_date=day.isoformat())[f"{key}_inspection"]
         assert (r["scheme"], r["minimum_age_years"], r["previous_notice"]) == (name, years, "none")
-        assert r["reaches_minimum_age_on"] == r["notice_possible_from"] == turns
+        assert r["reaches_minimum_age_on"] == turns
+        assert r["notice_possible_from"] == max(turns, "2012-06-30")  # The schemes began on that day.
         assert r["old_enough"] is r["notice_possible"] is (shift >= 0)
+
+
+def test_no_notice_was_possible_before_the_schemes_began() -> None:
+    for completed, building, window in (("1950-01-01", "2012-06-30", "2012-06-30"), ("1982-06-30", "2012-06-30", "2012-06-30"),
+                                        ("1982-07-01", "2012-07-01", "2012-06-30"), ("2002-07-01", "2032-07-01", "2012-07-01")):
+        r = run(BLOCK, completed_date=completed)
+        assert [r[f"{key}_inspection"]["notice_possible_from"] for key in ("building", "window")] == [building, window]
 
 
 def test_window_age_boundary() -> None:
@@ -116,9 +124,19 @@ def test_three_storey_exemption() -> None:
 ])
 def test_other_exemptions(exemption, law) -> None:
     for use in ("domestic", "composite", "non_domestic"):
-        r = run(BLOCK, exemption=exemption, building_use=use, has_occupation_permit=False)
+        r = run(BLOCK, exemption=exemption, building_use=use, storeys=3, has_occupation_permit=False)
         assert r["exempt"] is True and law in r["exempt_reason"]
         assert not r["building_inspection"]["notice_possible"] and not r["window_inspection"]["notice_possible"]
+
+
+def test_a_certificate_of_exemption_stops_at_three_storeys() -> None:
+    """Cap. 121 s. 7(2) and Sch. Part 1: not for a building of more than 3 storeys. The other exemptions have no such limit."""
+    for use in ("domestic", "composite", "non_domestic"):
+        for storeys in (4, 20):
+            refuse(BLOCK, r"more than 3 storeys \(Cap. 121 s. 7\(2\)", exemption="nt_certificate_of_exemption", building_use=use,
+                   storeys=storeys)
+    for exemption in ("government", "housing_authority_unsold", "hong_kong_garrison"):
+        assert run(BLOCK, exemption=exemption, storeys=20)["exempt"] is True
 
 
 def test_no_occupation_permit() -> None:
@@ -202,7 +220,32 @@ def test_time_limits_and_penalties(kind, limits) -> None:
     assert r.get("fixed_penalty_cents") == (150_000 if window else None)
     assert "max_total_fine_cents" not in r and "fixed_penalty_pay_or_dispute_by" not in r
     for days in (0, 1, 2, 100):
-        assert run(NOTICE, notice_kind=kind, offence_days=days)["max_total_fine_cents"] == fine + days * daily
+        r = run(NOTICE, notice_kind=kind, offence_start_date="2026-12-16", offence_days=days)
+        assert r["max_total_fine_cents"] == fine + days * daily
+
+
+def test_fines_are_checked_on_the_dates_of_the_offence() -> None:
+    late = dict(NOTICE, notice_date="2027-03-01")
+    assert run(late)["schedule_coverage_complete"] is True
+    for start, days, known in (("2027-03-31", 0, True), ("2027-03-31", 1, True), ("2027-03-31", 2, False), ("2027-04-01", 0, False),
+                               ("2027-08-02", 30, False)):
+        r = run(late, TIER2 if known else TIER1, offence_start_date=start, offence_days=days)
+        assert r["schedule_coverage_complete"] is known
+    refuse(NOTICE, "together", offence_days=1)
+    refuse(NOTICE, "together", offence_start_date="2026-12-16")
+    refuse(NOTICE, "after notice_date", offence_start_date="2026-06-15", offence_days=1)
+    run(NOTICE, offence_start_date="2026-06-16", offence_days=1)
+    run(NOTICE, TIER1, offence_start_date="2099-12-31", offence_days=1)
+    refuse(NOTICE, "end by 2099-12-31", offence_start_date="2099-12-31", offence_days=2)
+
+
+def test_what_else_can_follow_a_notice() -> None:
+    for base, power in ((NOTICE, "s. 30B(10) and (11)"), (WINDOW, "s. 30C(8) and (9)")):
+        r = run(base)
+        assert power in r["default_works_note"] and "20% (s. 33(1))" in r["default_works_note"]
+        assert "39B(1A) and 40(4C)" in r["default_works_note"] and "at the time of the offence" in r["penalty_note"]
+        assert "signboards (s. 30B(6))" in r["scope_note"]
+    assert "signboards (s. 30B(6))" in run(BLOCK)["scope_note"]
 
 
 def test_time_limits_at_month_ends() -> None:
@@ -250,6 +293,7 @@ def test_cutoff(base, plans, built, status) -> None:
     assert r["status"] == status
     assert r["directions_possible"] is {"in_scope": True, "out_of_scope": False, "plans_date_needed": None}[status]
     assert bool(r["requirements"]) is (status == "in_scope")
+    assert ("If no plans were submitted by then" in r["reason"]) is (status == "plans_date_needed")
 
 
 def test_kind_of_building() -> None:
@@ -329,6 +373,7 @@ def test_schema_and_transports(client) -> None:
     assert '"default"' not in json.dumps(schema) and schema["additionalProperties"] is False
     assert TOOL in execute_tool("hk_rules_manifest", {"pack": "statutes"})["tools"]
     assert "location is not enough" in schema["properties"]["exemption"]["description"]
+    assert "at most 3 storeys" in schema["properties"]["exemption"]["description"]
     assert "hotel" in schema["properties"]["building_use"]["description"]
     for case in (*CASES, {**SHOPS, **BREACH}):
         rpc = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": TOOL, "arguments": case}}
@@ -354,6 +399,7 @@ def test_http_422(client) -> None:
     for base, key in (
         (BLOCK, "assessment_date"), (BLOCK, "completed_date"), ({**BLOCK, **done}, "last_building_notice_date"),
         ({**BLOCK, **done}, "last_window_notice_date"), (NOTICE, "notice_date"), (WINDOW, "penalty_notice_date"),
+        ({**NOTICE, "offence_days": 1}, "offence_start_date"),
         (SHOPS, "constructed_date"), (SHOPS, "plans_first_submitted_date"), ({**SHOPS, **BREACH}, "failure_start_date"),
         # Dates are checked even when they cannot change the answer.
         ({**SHOPS, "built_under_cap121": True}, "constructed_date"),
@@ -361,7 +407,8 @@ def test_http_422(client) -> None:
         for bad in ("2026-02-30", "2026-4-01", " 2026-04-01", 20260401, None, "2100-01-01"):
             reject({**base, key: bad})
     for base, key, low, high in (
-        (BLOCK, "storeys", 1, 200), (FLATS, "domestic_storeys", 0, 200), (NOTICE, "offence_days", 0, 36_500),
+        (BLOCK, "storeys", 1, 200), (FLATS, "domestic_storeys", 0, 200),
+        ({**NOTICE, "notice_date": "2012-06-30", "offence_start_date": "2012-07-01"}, "offence_days", 0, 31_960),
         ({**SHOPS, **BREACH, "failure_start_date": "2007-07-01"}, "failure_days", 1, 33_787),
     ):
         for good in (low, high):

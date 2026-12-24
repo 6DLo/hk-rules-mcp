@@ -57,7 +57,9 @@ _FIELDS: dict[str, dict[str, Any]] = {
         "exemption": {
             "type": "string", "enum": list(EXEMPTIONS),
             "description": "Only if one applies. A New Territories location is not enough: the building needs a certificate of "
-                           "exemption. housing_authority_unsold does not cover estates or courts where any flat has been sold.",
+                           "exemption, and it does not count if the building is larger than Cap. 121 allows: at most 3 storeys, "
+                           "with limits on height and area, and less for farm buildings (s. 7(2)). housing_authority_unsold does not "
+                           "cover estates or courts where any flat has been sold.",
         },
         "last_building_notice_date": {
             **_DAY, "description": "Only if there was one: date of the last MBIS notice for the same part of the building.",
@@ -81,7 +83,11 @@ _FIELDS: dict[str, dict[str, Any]] = {
         "notice_date": {**_DAY, "description": "The date of the notice, from 2012-06-30."},
         "offence_days": {
             "type": "integer", "minimum": 0, "maximum": MAX_DAYS,
-            "description": "Only to find the highest total fine: days the offence is proved to have continued.",
+            "description": "Only to find the highest total fine, and with offence_start_date: days the offence is proved to have "
+                           "continued.",
+        },
+        "offence_start_date": {
+            **_DAY, "description": "With offence_days: the day after the time limit in the notice ended.",
         },
         "penalty_notice_date": {
             **_DAY, "description": "Only for a window notice, if a HK$1,500 penalty notice was served: the date of the penalty notice.",
@@ -184,7 +190,8 @@ def _scheme(args: dict[str, Any], facts: dict[str, Any], kind: str, today: date,
     day_key, complied_key = f"last_{kind}_notice_date", f"last_{kind}_notice_complied"
     if (day_key in args) != (complied_key in args):
         raise ValueError(f"Supply {day_key} and {complied_key} together.")
-    possible_from, previous = old_enough_on, "none"
+    # No notice could be served before the scheme began, however old the building was by then.
+    possible_from, previous = max(old_enough_on, date.fromisoformat(facts["schemes_in_full_operation_from"])), "none"
     if day_key in args:
         last = _date(args, day_key, facts["schemes_in_full_operation_from"])
         if last > today:
@@ -220,7 +227,11 @@ def _inspection(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
     low = storeys <= facts["exempt_domestic_max_storeys"]
     exempt = None
     if "exemption" in args:
-        exempt = EXEMPTIONS[req_enum(args, "exemption", tuple(EXEMPTIONS))]
+        exemption = req_enum(args, "exemption", tuple(EXEMPTIONS))
+        if exemption == "nt_certificate_of_exemption" and storeys > facts["certificate_of_exemption_max_storeys"]:
+            raise ValueError("A certificate of exemption does not count for a building of more than 3 storeys (Cap. 121 s. 7(2) "
+                             "and Sch.). Omit exemption.")
+        exempt = EXEMPTIONS[exemption]
     elif use == "domestic" and low:
         exempt = "Cap. 123 s. 30A: a domestic building not exceeding 3 storeys."
     notes = []
@@ -247,7 +258,8 @@ def _inspection(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
         "previous_notice_note": "The 10-year and 5-year gaps run from the date of the earlier notice, for the same part or the same "
                                 "window, and only once that notice has been complied with. An outstanding notice must still be "
                                 "complied with.",
-        "scope_note": "Not covered: other orders under Cap. 123, such as those for dangerous or defective buildings.",
+        "scope_note": "Not covered: notices about signboards (s. 30B(6)), and other orders under Cap. 123, such as those for "
+                      "dangerous or defective buildings.",
     }, notes, None
 
 
@@ -271,11 +283,26 @@ def _notice(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
         "time_limit_note": "The Buildings Department's usual time limits, not figures in the Ordinance. The dates in the notice "
                            "itself always prevail. Repair is needed only if the inspection finds it necessary. The Department may "
                            "allow more time on a written application. Dates are not moved for holidays.",
-        "penalty_note": "Maximums on conviction for failing to comply without reasonable excuse. The daily fine is for each day the "
-                        "offence is proved to have continued.",
+        "penalty_note": "Current maximums on conviction for failing to comply without reasonable excuse. The law at the time of "
+                        "the offence applies, and the Government proposed higher fines in December 2024. The daily fine is for "
+                        "each day the offence is proved to have continued.",
+        "default_works_note": "If the notice is not complied with, the Building Authority may do the inspection and repair itself "
+                              f"and recover the cost (s. {'30C(8) and (9)' if window else '30B(10) and (11)'}), with a surcharge "
+                              "of up to 20% (s. 33(1)). An owner whom the owners' corporation has told of a notice for the common "
+                              "parts must not refuse to share the cost without reasonable excuse (ss. 39B(1A) and 40(4C)).",
+        "scope_note": "Not covered: notices about signboards (s. 30B(6)).",
     }
+    governing = day
+    if ("offence_days" in args) != ("offence_start_date" in args):
+        raise ValueError("Supply offence_days and offence_start_date together.")
     if "offence_days" in args:
         days = req_int(args, "offence_days", max_val=MAX_DAYS)
+        start = _date(args, "offence_start_date")
+        if start <= day:
+            raise ValueError("offence_start_date must be after notice_date.")
+        governing = start + timedelta(days=max(days, 1) - 1)
+        if governing.isoformat() > LAST_DATE:
+            raise ValueError(f"The offence must end by {LAST_DATE}.")
         result["max_total_fine_cents"] = penalty["max_fine_cents"] + days * penalty["max_daily_fine_cents"]
     if window:
         result["fixed_penalty_cents"] = facts["window_fixed_penalty_cents"]
@@ -295,7 +322,7 @@ def _notice(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
     notes = []
     if day.isoformat() < facts["time_limits_checked_from"]:
         notes.append("The usual time limits are those published now. Notices dated before 1 June 2024 may have had others.")
-    return result, notes, day
+    return result, notes, governing
 
 
 def _in_fire_scope(args: dict[str, Any], facts: dict[str, Any], use: str) -> tuple[bool | None, str]:
@@ -319,7 +346,8 @@ def _in_fire_scope(args: dict[str, Any], facts: dict[str, Any], use: str) -> tup
     if built <= cutoff:
         return True, "Constructed on or before 1 March 1987, with no plans submitted by then (s. 3(1), paragraph (b))."
     if plans is None:
-        return None, "Constructed after 1 March 1987. Supply plans_first_submitted_date: plans submitted by then bring it in."
+        return None, ("Constructed after 1 March 1987. Supply plans_first_submitted_date: plans submitted by then bring it in. "
+                      "If no plans were submitted by then, the building is out of scope.")
     return False, "Plans were first submitted, and the building was constructed, after 1 March 1987 (s. 3(1))."
 
 
