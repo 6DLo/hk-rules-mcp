@@ -119,8 +119,8 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "description": (
                         "First day of leave (YYYY-MM-DD). Basic maternity leave starts no later than the confinement. "
-                        + "Paternity leave starts from 2015-02-27. If it starts before the birth, also give "
-                        "expected_date_of_confinement."
+                        + "Paternity leave starts from 2015-02-27. If it starts before the birth, or the child was born "
+                        "more than 4 weeks early, also give expected_date_of_confinement."
                     ),
                 },
                 "confinement_or_birth_date": {
@@ -139,8 +139,8 @@ TOOLS: list[dict[str, Any]] = [
                         + "If the confinement came before that start date, leave starts on the confinement. Give "
                         "confinement_or_birth_date for this, and for the extra days after a late one. "
                         + "leave_commencement_date must not include earlier leave for illness (s.12(2)(c)). "
-                        + "Paternity: leave before the birth must start no more than 4 weeks before the expected date "
-                        "(s.15E(3)(a))."
+                        + "Paternity: give it if the leave starts before the birth, or the child was born more than 4 "
+                        "weeks early. The period for the leave begins 4 weeks before the expected date (s.15E(3)(a))."
                     ),
                 },
                 "total_wages_12m_cents": {
@@ -275,7 +275,7 @@ ASSUMED_BIRTH_NOTE = (
 UNKNOWN_BIRTH_NOTE = (
     "No confinement_or_birth_date was given, so this assumes a birth on leave_commencement_date. The birth "
     "sets the number of days and when the period for them ends (s.15E(2)-(3)). "
-    + "Once the child is born, check again with the actual date."
+    + "If the child has been born, supply the actual date. If not, check again after the birth."
 )
 BALANCE_NEEDS_RECORD_NOTE = (
     "Totals cannot show whether days were used after the balance reached 120. This is the highest possible balance; "
@@ -320,6 +320,7 @@ PATERNITY_EARLY_NOTE = (
 )
 PATERNITY_TOO_EARLY_ERROR = (
     "Paternity leave before the birth starts at most 4 weeks before expected_date_of_confinement (s.15E(3)(a)). "
+    + "Leave out any earlier days, and count wages and service up to the new first day (ss.15H, 15I). "
     + "If the child was already born when the leave started, give the birth as confinement_or_birth_date."
 )
 PATERNITY_EARLY_BIRTH_NOTE = (
@@ -328,7 +329,7 @@ PATERNITY_EARLY_BIRTH_NOTE = (
     "before then may not count. Check them."
 )
 PATERNITY_PERIOD_NOTE = (
-    "Only the days after the period in s.15E(3) are in doubt. They count only if notified under s.15F(1) for "
+    "The days after the period in s.15E(3) are in doubt. They count only if notified under s.15F(1) for "
     "a rest day, holiday or annual leave, so that s.15G(4) allows the day right after it. Check them."
 )
 

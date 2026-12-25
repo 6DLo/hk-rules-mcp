@@ -747,8 +747,8 @@ def test_cap57_expected_date_only_settles_the_start_of_paternity_leave(lean_bin:
     # Expected on 1 June 2026, so the period begins on 4 May. Each case: first day, birth, and part of the note.
     for starts, birth, note in (
         ("2026-05-04", "2026-06-01", None),
-        ("2026-05-04", None, "Once the child is born, check again"),
-        ("2026-06-20", None, "Once the child is born, check again"),
+        ("2026-05-04", None, "If not, check again after the birth"),
+        ("2026-12-01", None, "If the child has been born, supply the actual date"),
         ("2026-04-20", "2026-04-20", "even after an early birth"),
         ("2026-05-03", "2026-04-20", "even after an early birth"),
         ("2026-05-04", "2026-04-20", None),
@@ -771,6 +771,55 @@ def test_cap57_expected_date_only_settles_the_start_of_paternity_leave(lean_bin:
         for key in ("verification_tier", "verification_scope_note", "lean_theorems", "lean_theorem_kinds"):
             with_date.pop(key, None), without.pop(key, None)
         assert with_date == without
+
+
+@pytest.mark.parametrize(
+    ("birth", "last_day"),
+    # The Education Bureau's own examples for an expected date of 5 October 2021, in the Q&A on its Circular 16/2015
+    # (July 2021): the period begins on 7 September and ends on these days.
+    [("2021-10-05", "2022-01-10"), ("2021-10-11", "2022-01-16"), ("2021-09-29", "2022-01-04")],
+)
+def test_cap57_paternity_period_matches_the_education_bureau_examples(
+    lean_bin: Path, birth: str, last_day: str
+) -> None:
+    first_day = "2021-09-07"
+    period = _paternity_period("2021-10-05", birth)
+    assert (min(period), max(period)) == (first_day, last_day)
+    case = {
+        "leave_type": "paternity", "confinement_or_birth_date": birth, "expected_date_of_confinement": "2021-10-05",
+        "leave_days_requested": 1,
+    }  # fmt: skip
+    for day in (first_day, last_day):
+        res = _assert_parity(lean_bin, leave_commencement_date=day, **case)
+        assert (res["paid_days"], res["verification_tier"]) == (1, "tier3_lean4_proved")
+    before = _assert_parity(lean_bin, leave_commencement_date=_day(first_day, -1), **case)
+    assert "at most 4 weeks before" in before["error"] and "Leave out any earlier days" in before["error"]
+    after = _assert_parity(lean_bin, leave_commencement_date=_day(last_day, 1), **case)
+    assert "after the period" in after["verification_scope_note"]
+
+
+def test_cap57_paternity_notes_do_not_contradict_each_other(lean_bin: Path) -> None:
+    # Each note must stay true beside the others: a doubt about the whole leave, about earlier days and about later days.
+    whole, late, earlier, later = "gives no paternity leave", "check both dates", "days before then", "days after the period"
+    for starts, birth, parts in (
+        ("2026-05-10", "2026-02-05", (whole, later)),
+        ("2026-04-28", "2026-01-20", (whole, earlier, later)),
+        ("2026-10-23", "2026-07-20", (late, later)),
+        ("2026-09-03", "2026-06-01", (later,)),
+    ):
+        note = _assert_parity(
+            lean_bin, leave_type="paternity", leave_commencement_date=starts, confinement_or_birth_date=birth,
+            expected_date_of_confinement="2026-06-01",
+        )["verification_scope_note"]  # fmt: skip
+        assert tuple(part for part in (whole, late, earlier, later) if part in note) == parts
+        assert "Only" not in note
+
+
+def test_cap57_descriptions_ask_for_the_expected_date_after_an_early_birth() -> None:
+    # Without the date, leave on an early birth is Tier 3 with no note, so the descriptions must say when to give it.
+    properties = TOOLS[0]["inputSchema"]["properties"]
+    for field in ("leave_commencement_date", "expected_date_of_confinement"):
+        assert "born more than 4 weeks early" in properties[field]["description"]
 
 
 def test_cap57_paternity_service_doubt_stays_with_an_expected_date(lean_bin: Path) -> None:

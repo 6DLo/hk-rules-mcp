@@ -1823,6 +1823,7 @@ def LeaveInput.paternityStartsTooEarly (inp : LeaveInput) : Bool :=
 /-- Rejection message for paternity leave that starts too early (the Python plugin's message). -/
 def paternityTooEarlyMessage : String :=
   "Paternity leave before the birth starts at most 4 weeks before expected_date_of_confinement (s.15E(3)(a)). " ++
+  "Leave out any earlier days, and count wages and service up to the new first day (ss.15H, 15I). " ++
   "If the child was already born when the leave started, give the birth as confinement_or_birth_date."
 
 /-- The expected date of confinement is accepted for maternity and paternity leave only. -/
@@ -2335,8 +2336,8 @@ def assumedBirthNote : String :=
 
 def unknownBirthNote : String :=
   "No confinement_or_birth_date was given, so this assumes a birth on leave_commencement_date. The birth " ++
-  "sets the number of days and when the period for them ends (s.15E(2)-(3)). Once the child is born, check again " ++
-  "with the actual date."
+  "sets the number of days and when the period for them ends (s.15E(2)-(3)). If the child has been born, supply " ++
+  "the actual date. If not, check again after the birth."
 
 def balanceNeedsRecordNote : String :=
   "Totals cannot show whether days were used after the balance reached 120. This is the highest possible " ++
@@ -2376,7 +2377,7 @@ def paternityEarlyBirthNote : String :=
   "not count. Check them."
 
 def paternityPeriodNote : String :=
-  "Only the days after the period in s.15E(3) are in doubt. They count only if notified under s.15F(1) for " ++
+  "The days after the period in s.15E(3) are in doubt. They count only if notified under s.15F(1) for " ++
   "a rest day, holiday or annual leave, so that s.15G(4) allows the day right after it. Check them."
 
 /-- Leave that is unpaid only because the 40 weeks of service are not complete. -/
@@ -2532,9 +2533,9 @@ theorem leave_without_the_actual_date_is_never_more_certain (inp : LeaveInput)
 
 /--
   Theorem 27 (paternity leave raises no doubt only inside the part of the s.15E(3) period that the inputs show):
-  the birth is known and, if any day is taken, the first day is on or after the birth, or no more than 4 weeks before
-  the expected date if that is given, and the last day is within the 14 weeks from the birth (10 weeks for a birth
-  before 11 December 2020).
+  the birth is known and, if any day is taken, the first day is on or after the birth or, if the expected date is given,
+  no more than 4 weeks before that date. The last day is within the 14 weeks from the birth (10 weeks for a birth before
+  11 December 2020).
 -/
 theorem paternity_leave_without_doubt_is_within_the_statutory_period (inp : LeaveInput)
     (hl : inp.leaveType = .paternity) (h : inp.stepDown = none) :
