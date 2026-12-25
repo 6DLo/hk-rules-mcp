@@ -8,7 +8,11 @@
     "https://www.elegislation.gov.hk/hk/cap1!en/s71",
     "https://www.judiciary.hk/doc/en/court_services_facilities/info_paper_to_ajls_panel_20200325.pdf",
     "https://www.info.gov.hk/gia/general/202004/22/P2020042200413.htm",
-    "https://www.info.gov.hk/gia/general/202203/04/P2022030400480.htm"
+    "https://www.info.gov.hk/gia/general/202007/19/P2020071900751.htm",
+    "https://www.info.gov.hk/gia/general/202010/27/P2020102700170.htm",
+    "https://www.info.gov.hk/gia/general/202012/13/P2020121300576.htm",
+    "https://www.info.gov.hk/gia/general/202203/04/P2022030400480.htm",
+    "https://www.info.gov.hk/gia/general/202203/31/P2022033000428.htm"
   ],
   "references": [
     "Cap. 347 ss. 4, 6, 7, 17-19, 22-28, 30-32, 38, 38A",
@@ -45,7 +49,10 @@
     "registry_closures": [
       {"from": "2020-01-25", "to": "2020-03-18"},
       {"from": "2020-03-21", "to": "2020-05-22"},
-      {"from": "2022-03-05", "to": "2022-04-11"}
+      {"from": "2020-07-20", "to": "2020-07-21"},
+      {"from": "2020-10-23", "to": "2020-10-26"},
+      {"from": "2020-12-14", "to": "2020-12-15"},
+      {"from": "2022-03-05", "to": "2022-04-20"}
     ]
   },
   "forum": {

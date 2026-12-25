@@ -213,7 +213,12 @@ def test_a_date_after_the_claim_was_issued() -> None:
     refuse("negligent_act_date must not be after assessment_date.*the last one before the claim is issued", **act, negligent_act_date=later)
     assert execute_tool(TOOL, {**act, "negligent_act_date": issued})["ok"]
     # After a death the injured person's own knowledge is limited by the date of death, so the message is about that date.
-    refuse("knowledge_date is about the injured person", **FATAL, knowledge_date=later, assessment_date=issued)
+    refuse("knowledge_date is about the injured person.*give the death_date as knowledge_date. Do not leave it out", **FATAL, knowledge_date=later,
+           assessment_date=issued)
+    died = {"death_date": "2020-01-06", "assessment_date": "2022-06-01"}
+    r = sue("estate_of_injured_person", "2015-01-05", knowledge_date="2020-01-06", **died)
+    assert (r["status"], r["period_ends"]) == ("in_time", "2023-01-06")
+    assert sue("estate_of_injured_person", "2015-01-05", **died)["status"] == "expired"  # Why it must not be left out.
 
 
 def test_fraud_concealment_or_mistake() -> None:
@@ -393,17 +398,21 @@ def test_a_death_just_after_a_period_that_ended_on_a_closed_day() -> None:
 
 
 def test_when_the_registries_were_closed_for_weeks() -> None:
-    # [2022] HKCA 1195 and 1477: closed from 7 March to 11 April 2022. [2020] HKCA 839: closed from 29 January to 8 March 2020.
-    for accrued, last_unclear in (("2016-03-21", "2022-04-18"), ("2016-03-05", "2022-04-18"), ("2014-02-06", "2020-03-25"), ("2014-04-15", "2020-05-29")):
+    # The registries reopened in stages. In 2022: the High Court on 12 April, the District Court on 14 April and the Lands Tribunal on 21 April
+    # (www.info.gov.hk/gia/general/202203/31/P2022033000428.htm).
+    for accrued, last_unclear in (("2016-03-21", "2022-04-27"), ("2016-03-05", "2022-04-27"), ("2014-02-06", "2020-03-25"), ("2014-04-15", "2020-05-29")):
         after = (date.fromisoformat(last_unclear) + timedelta(days=1)).isoformat()
         r = sue("contract", accrued, assessment_date=last_unclear)
         assert (r["status"], r["verification_tier"]) == ("unclear", TIER1)
         assert any("registries were closed for most business" in note for note in r["notes"])
         assert sue("contract", accrued, assessment_date=after)["status"] == "expired"
-    for accrued, inside in (("2016-04-11", True), ("2016-04-12", False), ("2016-03-04", False)):
+    for accrued, inside in (("2016-04-20", True), ("2016-04-21", False), ("2016-03-04", False)):
         assert any("registries were closed" in note for note in sue("contract", accrued)["notes"]) == inside
     assert sue("contract", "2016-03-04", assessment_date="2022-03-12")["status"] == "expired"
-    assert sue("contract", "2016-04-12", assessment_date="2022-04-20")["status"] == "expired"
+    assert sue("contract", "2016-04-21", assessment_date="2022-04-29")["status"] == "expired"
+    # The Lands Tribunal, which can order the payment of rent, opened again that day.
+    r = sue("rent_arrears", "2016-04-12", assessment_date="2022-04-21")
+    assert (r["status"], r["verification_tier"]) == ("unclear", TIER1)
 
 
 # The general holidays of 2020 and 2022 on weekdays and Saturdays, as gazetted. They are not in facts/hk_public_holidays.json.
@@ -424,8 +433,9 @@ def _add_the_holidays_of_2020_and_2022(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_adding_the_holidays_does_not_hide_the_long_closures(monkeypatch: pytest.MonkeyPatch) -> None:
     closed = [date(2020, 1, 25) + timedelta(days=n) for n in range(54)] + [date(2020, 3, 21) + timedelta(days=n) for n in range(63)]
-    closed += [date(2022, 3, 5) + timedelta(days=n) for n in range(38)]
-    assert [closed[i].isoformat() for i in (53, 116, 154)] == ["2020-03-18", "2020-05-22", "2022-04-11"]
+    closed += [date(2022, 3, 5) + timedelta(days=n) for n in range(47)]
+    assert [closed[i].isoformat() for i in (53, 116, 163)] == ["2020-03-18", "2020-05-22", "2022-04-20"]
+    closed += [date(2020, *day) for day in ((7, 20), (7, 21), (10, 23), (10, 24), (10, 25), (10, 26), (12, 14), (12, 15))]
     closed.remove(date(2020, 2, 29))  # No period of 6 years ends on a leap day.
 
     def receipts() -> list[dict]:
@@ -448,14 +458,15 @@ def test_adding_the_holidays_does_not_hide_the_long_closures(monkeypatch: pytest
             assert new == old
         elif new != old:
             assert (old["status"], new["status"]) == ("in_time", "unclear")
-    for accrued, last_unclear in (("2016-03-21", "2022-04-18"), ("2014-02-06", "2020-03-25"), ("2014-04-15", "2020-05-29")):
+    for accrued, last_unclear in (("2016-03-21", "2022-04-27"), ("2016-04-13", "2022-04-27"), ("2014-02-06", "2020-03-25"), ("2014-04-15", "2020-05-29"),
+                                  ("2014-07-20", "2020-07-28"), ("2014-10-23", "2020-11-02"), ("2014-12-14", "2020-12-22")):
         next_day = (date.fromisoformat(last_unclear) + timedelta(days=1)).isoformat()
         assert [sue("contract", accrued, assessment_date=day)["status"] for day in (last_unclear, next_day)] == ["unclear", "expired"]
     # The same allowance decides whether an acknowledgment of title, or a death, came in time.
     late = {"assessment_date": TODAY}
     for day, status in (("2020-05-29", "unclear"), ("2020-05-30", "expired")):
         assert sue("recover_land", "2008-04-15", acknowledgment_dates=[day], **late)["status"] == status
-    for day, status in (("2022-04-18", "unclear"), ("2022-04-19", "expired")):
+    for day, status in (("2022-04-27", "unclear"), ("2022-04-28", "expired")):
         assert sue("fatal_accident_dependant", "2019-03-21", death_date=day, assessment_date="2023-01-03")["status"] == status
 
 
@@ -464,17 +475,17 @@ def test_a_period_that_may_end_just_inside_a_long_closure(monkeypatch: pytest.Mo
     for add_holidays in (False, True):
         if add_holidays:
             _add_the_holidays_of_2020_and_2022(monkeypatch)
-        for accrued, ends in (("2016-03-05", "2022-03-04"), ("2016-04-12", "2022-04-11")):
+        for accrued, ends in (("2016-03-05", "2022-03-04"), ("2016-04-21", "2022-04-20")):
             r = sue("contract", accrued, right_arose_at_start_of_day=True)
             assert (r["period_ends"], r["file_by"], r["verification_tier"]) == (ends, None, TIER1)
             assert any("registries were closed for most business" in note for note in r["notes"])
-        # The closure ended on about 11 April, so a claim a few days later is not certainly late.
-        assert sue("contract", "2016-04-12", right_arose_at_start_of_day=True, assessment_date="2022-04-18")["status"] == "unclear"
-        # The owner's title may have lasted as long (12 years to 11 or 12 April 2022).
-        land = {"right_arose_at_start_of_day": True, "acknowledgment_dates": ["2022-04-18"], "assessment_date": TODAY}
-        assert sue("recover_land", "2010-04-12", **land)["status"] == "unclear"
-        injured = {"injured_disability_from": "2001-04-12", "injured_disability_until": "2019-04-12", "assessment_date": "2023-01-03"}
-        assert sue("fatal_accident_dependant", "2010-01-04", death_date="2022-04-18", **injured)["status"] == "unclear"
+        # The closure ended on about 20 April, so a claim a few days later is not certainly late.
+        assert sue("contract", "2016-04-21", right_arose_at_start_of_day=True, assessment_date="2022-04-27")["status"] == "unclear"
+        # The owner's title may have lasted as long (12 years to 20 or 21 April 2022).
+        land = {"right_arose_at_start_of_day": True, "acknowledgment_dates": ["2022-04-27"], "assessment_date": TODAY}
+        assert sue("recover_land", "2010-04-21", **land)["status"] == "unclear"
+        injured = {"injured_disability_from": "2001-04-21", "injured_disability_until": "2019-04-21", "assessment_date": "2023-01-03"}
+        assert sue("fatal_accident_dependant", "2010-01-04", death_date="2022-04-27", **injured)["status"] == "unclear"
 
 
 def test_the_registries_were_open_on_19_and_20_march_2020(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -488,6 +499,9 @@ def test_the_registries_were_open_on_19_and_20_march_2020(monkeypatch: pytest.Mo
         assert (r["period_ends"], r["file_by"], r["status"], r["verification_tier"]) == (day, day, "expired", TIER2)
     for accrued in ("2014-03-18", "2014-03-21"):
         assert sue("contract", accrued)["file_by"] is None
+    # Every registry was open again on 21 April 2022.
+    r = sue("contract", "2016-04-21")
+    assert (r["file_by"], r["verification_tier"]) == ("2022-04-21", TIER2)
 
 
 def test_claims_after_a_death() -> None:

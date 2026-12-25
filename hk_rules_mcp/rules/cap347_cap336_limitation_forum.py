@@ -471,7 +471,8 @@ def _after_death(kind: str, rule: dict[str, Any], days: dict[str, date | None], 
     if death < days["accrual_date"]:
         raise ValueError("death_date must not be before accrual_date.")
     if days["knowledge_date"] and days["knowledge_date"] > death:
-        raise ValueError("knowledge_date is about the injured person, so it must not be after death_date.")
+        raise ValueError("knowledge_date is about the injured person, so it must not be after death_date. If they died without knowing, give the "
+                         "death_date as knowledge_date. Do not leave it out.")
     if ended and ended > death:
         raise ValueError("Omit injured_disability_until if the injured person died before that date.")
     own_days = {**days, "disability_from": days["injured_disability_from"], "disability_until": ended}
@@ -586,9 +587,10 @@ def _limitation(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, 
             unsure |= status != "expired"
             if closure:
                 unsure = True
-                notes.append(f"The court registries were closed for most business from {closure['from']} to about {closure['to']}, and the dates "
-                             "differed between courts. Cap. 1 s. 71(1A) may have carried the period on to the day the registry reopened. But the "
-                             "registries still took some urgent documents, and in 2022 these included claims about to run out of time.")
+                notes.append(f"Some or all of the court registries were closed for most business from {closure['from']} to about "
+                             f"{closure['to']}, and the dates could differ between courts. Cap. 1 s. 71(1A) may have carried the period on to the day "
+                             "the registry reopened. But the registries still took some urgent documents, and in 2022 these included claims about "
+                             "to run out of time.")
             elif status != "expired":
                 notes.append(f"{end.day.isoformat()} is a {end.day.strftime('%A')}. The public holidays for that time are not on file. If the court "
                              "offices are closed that day, file before it.")
@@ -738,7 +740,8 @@ def _forum(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any],
         other_court = ("the District Court" if district else "the Court of First Instance" if district is False
                        else "the District Court if the annual value is within its limit for land, and otherwise in the Court of First Instance")
         notes.append("It is not settled that the tribunal can decide who owns land. The Schedule to Cap. 338 does not exclude it, but in [2022] HKCFI "
-                     "2305, about a flat in an estate, the court said that a dispute over who owned the flat was outside the tribunal's jurisdiction. "
+                     "2305, about a flat left by someone who had died, the court said that a dispute over who owned the flat was outside the "
+                     "tribunal's jurisdiction. "
                      f"If that applies, the claim belongs in {other_court} (Cap. 336 s. 36).")
     if options:
         notes.append("A claimant may give up the part of the claim over the limit to use the lower court. That part cannot be claimed later. "
