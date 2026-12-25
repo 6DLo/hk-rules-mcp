@@ -548,6 +548,8 @@ def test_http_422(client) -> None:
         r = client.post(f"/v1/eval/{TOOL}", json=case)
         assert r.status_code == 422, (case, r.text)
 
+    noticed = {**END, "notice_given_date": "2026-06-01"}
+    assert client.post(f"/v1/eval/{TOOL}", json={**noticed, "notice_ends_on": "2026-06-30"}).status_code == 200
     for base in (CONTRACT, END, FEE):
         for key in base:
             reject({k: v for k, v in base.items() if k != key})
@@ -558,7 +560,7 @@ def test_http_422(client) -> None:
             if other is not base:
                 reject({**other, **base})
     for base, key in ((CONTRACT, "signed_date"), (CONTRACT, "immigration_received_date"), (END, "employed_since"),
-                      (END, "last_day"), (END, "notice_given_date")):
+                      (END, "last_day"), (END, "notice_given_date"), (noticed, "notice_ends_on")):
         for bad in ("2026-02-30", "2026-6-01", " 2026-06-01", 20260601, None, "2100-01-01"):
             reject({**base, key: bad})
     for base, key, low, top in (
@@ -578,4 +580,11 @@ def test_http_422(client) -> None:
         for bad in (0, 1, "true"):
             reject({**base, key: bad})
     reject({**END, "reason": "other"})
+    reject({**END, "notice_ends_on": "2026-06-30"})  # Without notice_given_date.
+    reject({**noticed, "notice_ends_on": "2026-05-31"})  # Before notice_given_date.
+    reject({**noticed, "notice_ends_on": "2026-06-29"})  # Before last_day.
+    unfit = {**FIVE, "reason": "helper_certified_permanently_unfit"}  # No notice is needed.
+    del unfit["redundancy"]
+    assert client.post(f"/v1/eval/{TOOL}", json=unfit).status_code == 200
+    reject({**unfit, "notice_given_date": "2026-05-01", "notice_ends_on": "2026-05-31"})
     reject({**END, "employed_since": "1969-12-31"})

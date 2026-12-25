@@ -13,6 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hk_rules_mcp.mcp_server import RATE_LIMITER, app, execute_tool
+from hk_rules_mcp.rules.cap57_notice_layoff_gates import TOOLS
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_cap57_notice_layoff_eval"
@@ -349,6 +350,7 @@ def test_notice_shorter_or_longer_than_required() -> None:
         assert (r["notice_is_long_enough"], r["days_short"], r["days_left_early"]) == (False, short, early)
         assert (r["payment_instead_of_notice_cents"], r["payment_section"]) == (3_000_000, "8A(1)")
         assert r["payment_if_in_proportion_cents"] == (short + early) * 100_000
+        assert "may fit if the letter also offered pay for the rest of the required notice" in r["verification_scope_note"]
         # Without wages there is no amount to doubt.
         assert run(MONTHLY, notice_ends_on=stated, last_day=last_day)["payment_due"] is True
     # Longer, and served to the end: nothing is due. Cut short: due, but the Ordinance gives no clear amount.
@@ -513,6 +515,11 @@ def test_notes_follow_the_law() -> None:
     assert run(MONTHLY, **wages, notice_ends_on="2026-07-14", last_day="2026-07-01")["payment_note"].startswith(note)
     r = run(MONTHLY, "tier1_official_vectors", **wages, notice_ends_on="2026-09-14", last_day="2026-07-01")
     assert (r["payment_note"], r["payment_section"]) == (note, "7(2) and 8A(2)")
+    # Sections 7(2) and 8A(2) are about a side that gave notice and then ended the contract sooner.
+    assert "If the side that gave notice ended it early, a payment is due" in r["verification_scope_note"]
+    fields = TOOLS[0]["inputSchema"]["properties"]
+    assert "even if the letter also offered pay for the rest of the required notice" in fields["notice_ends_on"]["description"]
+    assert "assumes that the side that gave notice ended it early" in fields["last_day"]["description"]
     r = run(LAY_OFF, weeks=weeks(*[(5, 5)] * 4))
     for text in ("at least 24 months", "s. 31B(1)", "within 3 months beginning with that date (s. 31N)",
                  "Some relatives of the employer and outworkers are left out (s. 31F)"):

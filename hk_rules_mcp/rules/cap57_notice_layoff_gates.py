@@ -63,11 +63,13 @@ _NOTICE = {
     },
     "notice_ends_on": {
         **_DATE,
-        "description": "Last day of the notice as it was given, long enough or not. Omit if no notice was given.",
+        "description": "Last day of the notice as it was given, long enough or not, even if the letter also offered pay for the rest of "
+                       "the required notice. Omit if no notice was given.",
     },
     "last_day": {
         **_DATE,
-        "description": "Only if the employment ended before notice_ends_on: its last day.",
+        "description": "Only if the employment ended before notice_ends_on: its last day. The payment assumes that the side that gave "
+                       "notice ended it early.",
     },
     "on_probation": {
         "type": "boolean", "description": "The contract expressly provides for probation, and it has not ended on notice_date.",
@@ -420,15 +422,18 @@ def _termination_notice(args: dict[str, Any], facts: dict[str, Any]) -> tuple[di
         amount, payment_section = in_full, "8A(1)"
         out["payment_if_in_proportion_cents"] = in_proportion
         notes.append("The notice was shorter than required, so this gives the payment for no notice at all. Sections 7(2) and "
-                     "8A(2), which take off the time served, only apply after proper notice. No decision was found on this. The "
-                     "amount in proportion to the time not served is also given.")
+                     "8A(2), which take off the time served, only apply after proper notice. No decision was found on this, so "
+                     "the amount in proportion to the time not served is also given. That one may fit if the letter also offered pay "
+                     "for the rest of the required notice: the Labour Department's sample letters for foreign domestic helpers have a "
+                     "line for days of notice and another for days of pay.")
     elif stated == ends:
         amount, payment_section = in_proportion, "7(2) and 8A(2)"
     else:
         amount, payment_section = None, "7(2) and 8A(2)"
-        notes.append("The notice was longer than required, and the employment ended before it did. A payment is due for the "
-                     "rest of the notice, but the Ordinance does not say how to work it out in proportion to the payment for the "
-                     f"required notice. If only the required notice was meant, use {ends.isoformat()} as notice_ends_on.")
+        notes.append("The notice was longer than required, and the employment ended before it did. If the side that gave "
+                     "notice ended it early, a payment is due for the rest of the notice, but the Ordinance does not say how to work "
+                     "it out in proportion to the payment for the required notice. If only the required notice was meant, "
+                     f"use {ends.isoformat()} as notice_ends_on.")
     return {
         **out, "payment_instead_of_notice_cents": amount, "payment_section": payment_section,
         "payment_note": ("This is the payment if no notice is given. " if stated is None else "")
