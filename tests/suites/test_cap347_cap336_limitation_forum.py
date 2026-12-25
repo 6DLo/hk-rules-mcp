@@ -313,6 +313,10 @@ def test_a_hidden_fact_found_before_the_damage() -> None:
     assert got == [("2021-03-02", status, TIER1, True) for status in ("unclear", "unclear", "expired")]
     r = negligence("2015-03-02", "2013-01-02", **late)
     assert r["sections"] == ["Cap. 347 s. 4(1)(a)", "Cap. 347 s. 26(6)"] and any("ends on 2027-02-05" in note for note in r["notes"])
+    # Only when the fact was still hidden does the receipt say that ss. 31 and 32 do not apply.
+    for found, settled in (("2014-05-05", False), ("2015-03-02", False), ("2015-03-03", True)):
+        notes = negligence("2015-03-02", "2013-01-02", discovery_date=found, knowledge_date="2024-02-05")["notes"]
+        assert [any(text in note for note in notes) for text in ("ss. 31 and 32 do not apply", "No decision was found on whether")] == [settled, not settled]
     # Both give the same day, so the doubt makes no difference.
     assert answer("2019-03-04", "2018-01-02", "2025-03-04", discovery_date="2019-03-04") == ("2025-03-04", "in_time", TIER3, True)
     # Section 22 does not lose its later end: without the 15 years it gives 6 years from the end of the disability, or no end yet.

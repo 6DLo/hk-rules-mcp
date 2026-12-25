@@ -218,6 +218,12 @@ def test_random_claims(lean_bin: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         {**_needed("negligence_no_injury", "2013-01-07"), "knowledge_date": "2018-06-04", "disability_from": "2016-01-04", "disability_until": "2021-02-01"},
         # The 3 years from knowledge end on the same day as the 6 years, so the accrual date still decides.
         {**_needed("negligence_no_injury", "2019-01-07"), "knowledge_date": "2022-01-07"},
+        # The hidden fact was found by the day of the damage. The 6 years end before the 3 years from knowledge, or after the 15 years.
+        *({**_needed("negligence_no_injury", "2015-03-02"), "negligent_act_date": "2013-01-02", "discovery_date": day, "knowledge_date": "2024-02-05"}
+          for day in ("2014-05-05", "2015-03-02", "2015-03-03")),
+        {**_needed("negligence_no_injury", "2021-03-02"), "negligent_act_date": "2001-01-02", "discovery_date": "2020-05-04"},
+        # The right to recover land arose at the start of a day, and the disability continues, so the 30 years end on either of two days.
+        {**_needed("recover_land", "1996-06-10"), "right_arose_at_start_of_day": True, "disability_from": "1990-01-01"},
         # An injured child who died more than 3 years after the injury, but less than 3 years after coming of age.
         {**_needed("estate_of_injured_person", "2013-01-07"), "death_date": "2018-03-01", "injured_disability_from": "1999-06-01",
          "injured_disability_until": "2017-06-01"},
