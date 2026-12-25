@@ -1,0 +1,53 @@
+{
+  "dataset_id": "cap622_redomiciliation_dereg",
+  "source_provider": "Hong Kong e-Legislation and Companies Registry",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap622",
+  "references": [
+    "Cap. 622 Part 17A (Companies (Amendment) (No. 2) Ordinance 2025)",
+    "Cap. 622 ss. 749-750 (private company deregistration, Form NDR1)",
+    "Cap. 622 s. 820E (120-day post-redomiciliation deregistration)"
+  ],
+  "retrieved_date": "2026-12-25",
+  "cutoffs": {
+    "cap622_part17a_redomiciliation": "2025-05-23"
+  },
+  "part_17a_inward_redomiciliation": {
+    "effective_date": "2025-05-23",
+    "eligible_company_types": [
+      "private_limited_by_shares",
+      "public_limited_by_shares",
+      "private_unlimited_with_share_capital",
+      "public_unlimited_with_share_capital"
+    ],
+    "ineligible_company_types": [
+      "limited_by_guarantee",
+      "unlimited_without_share_capital"
+    ],
+    "min_completed_financial_years": 1,
+    "solvency_horizon_months": 12,
+    "member_resolution_min_bps": 7500,
+    "deregistration_deadline_days": 120,
+    "economic_substance_asset_floor_cents": 0,
+    "economic_substance_revenue_floor_cents": 0,
+    "economic_substance_headcount_floor": 0,
+    "requires_director_solvency_certificate": true,
+    "requires_origin_law_permits_outward": true,
+    "requires_not_in_liquidation": true,
+    "requires_good_faith_no_creditor_fraud": true
+  },
+  "s750_deregistration": {
+    "eligible_company_types": [
+      "private_limited_by_shares",
+      "private_unlimited_with_share_capital",
+      "limited_by_guarantee"
+    ],
+    "min_dormancy_months": 3,
+    "nno_filing_window_months": 3,
+    "requires_unanimous_member_consent": true,
+    "requires_no_outstanding_liabilities": true,
+    "requires_not_party_to_legal_proceedings": true,
+    "requires_no_hk_immovable_property": true,
+    "requires_no_subsidiary_hk_immovable_property": true,
+    "requires_ird_notice_of_no_objection": true
+  }
+}

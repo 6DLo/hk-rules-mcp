@@ -2127,18 +2127,16 @@
       "pillar": "corporate",
       "cap": "Cap. 622 Part 17A & s. 750",
       "effective": "2025-05-23",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "title_en": "Cap. 622 Inward Company Re-domiciliation (23 May 2025: 12m Solvency, 75% Vote, 120d Exit) & s. 750 Deregistration Gates",
       "title_zh": "第 622 章公司遷冊來港機制（2025 年 5 月 23 日：12 個月償付能力、75% 決議、120 日撤銷註冊）及第 750 條撤銷註冊門檻",
@@ -2147,11 +2145,7 @@
       "trap_en": "LLMs claim Hong Kong has no statutory company re-domiciliation regime (outdated after 23 May 2025), invent an economic-substance asset floor that HK deliberately omitted, or overlook the 120-day post-redomiciliation deregistration deadline.",
       "trap_zh": "大模型常仍稱香港未設公司遷冊制度（2025 年 5 月 23 日後已過時）、虛構香港已豁免的經濟實質資產門檻，或遺漏遷冊後 120 日內在原註冊地撤銷註冊的法定期限。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap622",
-      "candidate_slugs": [
-        "hk_cap622_redomiciliation_eval",
-        "hk_company_redomiciliation_eval",
-        "hk_cap622_deregistration_eval"
-      ]
+      "mcp_tool": "hk_cap622_redomiciliation_eval"
     },
     {
       "id": "cap347_cap336_limitation_forum",

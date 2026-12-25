@@ -1,0 +1,175 @@
+{
+  "vectors": [
+    {
+      "id": "cap622_redom_synth_01_eligible_day_one_no_substance",
+      "source_type": "clean_room_synthetic",
+      "summary": "Private limited-by-shares company applying on 2025-05-23 with zero HK assets/revenue/headcount, 12m solvency, director cert, 7500 bps vote, and deregistration at day 120 passes.",
+      "tool": "hk_cap622_redomiciliation_eval",
+      "input": {
+        "mode": "inward_redomiciliation",
+        "application_date": "2025-05-23",
+        "company_type": "private_limited_by_shares",
+        "first_financial_year_completed": true,
+        "solvency_horizon_months": 12,
+        "director_solvency_certificate_signed": true,
+        "member_resolution_bps": 7500,
+        "redomiciliation_date": "2025-06-01",
+        "original_domicile_deregistered_date": "2025-09-29",
+        "hk_asset_cents": 0,
+        "hk_revenue_cents": 0,
+        "hk_headcount": 0
+      },
+      "expect": {
+        "regime_applied": "post_2025_05_23_part_17a",
+        "eligible": true,
+        "economic_substance_test_applies": false,
+        "economic_substance_asset_floor_cents": 0,
+        "deregistration_deadline_date": "2025-09-29",
+        "days_to_original_deregistration": 120,
+        "within_120_day_statutory_deadline": true,
+        "overall_compliant": true,
+        "blocking_reasons": [],
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "cap622_redom_synth_02_pre_cutoff_rejected",
+      "source_type": "clean_room_synthetic",
+      "summary": "Application dated 2025-05-22 (one day before Part 17A commencement) is unavailable under pre-cutoff regime.",
+      "tool": "hk_cap622_redomiciliation_eval",
+      "input": {
+        "mode": "inward_redomiciliation",
+        "application_date": "2025-05-22",
+        "company_type": "private_limited_by_shares",
+        "first_financial_year_completed": true,
+        "solvency_horizon_months": 12,
+        "director_solvency_certificate_signed": true,
+        "member_resolution_bps": 10000
+      },
+      "expect": {
+        "regime_applied": "pre_2025_05_23_unavailable",
+        "regime_in_force": false,
+        "eligible": false,
+        "overall_compliant": false,
+        "blocking_reasons": [
+          "regime_not_yet_in_force"
+        ],
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "cap622_redom_synth_03_guarantee_and_late_dereg",
+      "source_type": "clean_room_synthetic",
+      "summary": "Company limited by guarantee is ineligible for Part 17A, and deregistering on day 121 misses the 120-day exit deadline.",
+      "tool": "hk_cap622_redomiciliation_eval",
+      "input": {
+        "mode": "inward_redomiciliation",
+        "application_date": "2025-06-01",
+        "company_type": "limited_by_guarantee",
+        "first_financial_year_completed": true,
+        "solvency_horizon_months": 12,
+        "director_solvency_certificate_signed": true,
+        "member_resolution_bps": 8000,
+        "redomiciliation_date": "2025-06-01",
+        "original_domicile_deregistered_date": "2025-09-30"
+      },
+      "expect": {
+        "company_type_eligible": false,
+        "days_to_original_deregistration": 121,
+        "within_120_day_statutory_deadline": false,
+        "days_past_deadline": 1,
+        "eligible": false,
+        "overall_compliant": false,
+        "blocking_reasons": [
+          "ineligible_company_type",
+          "deregistration_deadline_exceeded"
+        ]
+      }
+    },
+    {
+      "id": "cap622_redom_synth_04_below_75pct_and_11m_solvency",
+      "source_type": "clean_room_synthetic",
+      "summary": "Public unlimited company with share capital is eligible by type, but 11-month solvency and 7499 bps resolution fail both thresholds.",
+      "tool": "hk_cap622_redomiciliation_eval",
+      "input": {
+        "mode": "inward_redomiciliation",
+        "application_date": "2025-08-01",
+        "company_type": "public_unlimited_with_share_capital",
+        "first_financial_year_completed": true,
+        "solvency_horizon_months": 11,
+        "director_solvency_certificate_signed": true,
+        "member_resolution_bps": 7499
+      },
+      "expect": {
+        "company_type_eligible": true,
+        "solvency_horizon_met": false,
+        "member_resolution_met": false,
+        "eligible": false,
+        "overall_compliant": false,
+        "blocking_reasons": [
+          "solvency_horizon_below_12_months",
+          "member_resolution_below_7500_bps"
+        ]
+      }
+    },
+    {
+      "id": "cap622_redom_synth_05_s750_eligible_private",
+      "source_type": "clean_room_synthetic",
+      "summary": "Dormant private company with 3 months inactivity, unanimous consent, clean gates, and Form NDR1 delivered on the exact 3-month NNO expiry passes s. 750.",
+      "tool": "hk_cap622_redomiciliation_eval",
+      "input": {
+        "mode": "s750_deregistration",
+        "company_type": "private_limited_by_shares",
+        "unanimous_member_consent": true,
+        "never_commenced_business": false,
+        "months_since_last_operation": 3,
+        "no_outstanding_liabilities": true,
+        "not_party_to_legal_proceedings": true,
+        "no_hk_immovable_property": true,
+        "ird_notice_of_no_objection": true,
+        "nno_issue_date": "2025-11-30",
+        "application_date": "2026-02-28"
+      },
+      "expect": {
+        "regime_applied": "cap622_s750_deregistration",
+        "dormancy_gate_met": true,
+        "nno_expiry_date": "2026-02-28",
+        "nno_filing_within_3_months": true,
+        "eligible": true,
+        "overall_compliant": true,
+        "blocking_reasons": [],
+        "verification_tier": "tier2_boundary_swept"
+      }
+    },
+    {
+      "id": "cap622_redom_synth_06_s750_blocked_gates",
+      "source_type": "clean_room_synthetic",
+      "summary": "Holding company with 2-month dormancy, missing unanimous consent, subsidiary HK property, and missing IRD NNO fails s. 750.",
+      "tool": "hk_cap622_redomiciliation_eval",
+      "input": {
+        "mode": "s750_deregistration",
+        "company_type": "private_limited_by_shares",
+        "unanimous_member_consent": false,
+        "never_commenced_business": false,
+        "months_since_last_operation": 2,
+        "no_outstanding_liabilities": true,
+        "not_party_to_legal_proceedings": true,
+        "no_hk_immovable_property": true,
+        "is_holding_company": true,
+        "no_subsidiary_hk_immovable_property": false,
+        "ird_notice_of_no_objection": false
+      },
+      "expect": {
+        "dormancy_gate_met": false,
+        "eligible": false,
+        "overall_compliant": false,
+        "blocking_reasons": [
+          "missing_unanimous_member_consent",
+          "dormancy_below_3_months",
+          "subsidiary_owns_hk_immovable_property",
+          "missing_ird_notice_of_no_objection"
+        ]
+      }
+    }
+  ]
+}
