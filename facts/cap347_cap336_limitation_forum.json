@@ -5,7 +5,9 @@
   "secondary_urls": [
     "https://www.elegislation.gov.hk/hk/cap336",
     "https://www.elegislation.gov.hk/hk/cap338",
-    "https://www.elegislation.gov.hk/hk/cap1!en/s71"
+    "https://www.elegislation.gov.hk/hk/cap1!en/s71",
+    "https://www.judiciary.hk/doc/en/court_services_facilities/info_paper_to_ajls_panel_20200325.pdf",
+    "https://www.info.gov.hk/gia/general/202203/04/P2022030400480.htm"
   ],
   "references": [
     "Cap. 347 ss. 4, 6, 7, 17-19, 22-28, 30-32, 38, 38A",
@@ -21,7 +23,7 @@
     "claims": {
       "contract": {"section": "4(1)(a)", "years": 6, "after_disability_years": 6},
       "tort": {"section": "4(1)(a)", "years": 6, "after_disability_years": 6},
-      "negligence_no_injury": {"section": "31(4)(a)", "years": 6, "after_disability_years": 6},
+      "negligence_no_injury": {"section": "4(1)(a)", "years": 6, "after_disability_years": 6},
       "sum_under_ordinance": {"section": "4(1)(d)", "years": 6, "after_disability_years": 6},
       "penalty_under_ordinance": {"section": "4(5)", "years": 2, "after_disability_years": 6},
       "deed": {"section": "4(3)", "years": 12, "after_disability_years": 6},
@@ -38,7 +40,12 @@
     "negligence_knowledge_years": 3,
     "negligence_longstop_years": 15,
     "negligence_after_disability_at_knowledge_years": 3,
-    "land_disability_cap_years": 30
+    "land_disability_cap_years": 30,
+    "registry_closures": [
+      {"from": "2020-01-25", "to": "2020-03-18"},
+      {"from": "2020-03-21", "to": "2020-05-22"},
+      {"from": "2022-03-05", "to": "2022-04-11"}
+    ]
   },
   "forum": {
     "regimes": [

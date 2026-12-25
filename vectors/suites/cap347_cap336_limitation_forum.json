@@ -113,7 +113,9 @@
         "mode": "limitation",
         "claim_type": "contract",
         "accrual_date": "2018-04-10",
-        "acknowledgment_date": "2025-09-16"
+        "acknowledgment_dates": [
+          "2025-09-16"
+        ]
       },
       "expect": {
         "period_ends": "2031-09-16",
@@ -129,7 +131,9 @@
         "mode": "limitation",
         "claim_type": "recover_land",
         "accrual_date": "2012-07-05",
-        "acknowledgment_date": "2025-01-01",
+        "acknowledgment_dates": [
+          "2025-01-01"
+        ],
         "assessment_date": "2026-12-25"
       },
       "expect": {
@@ -154,6 +158,44 @@
         "period_ends": "2025-01-20",
         "status": "expired",
         "court_may_allow_late_claim": true
+      }
+    },
+    {
+      "id": "cap347_synth_16_two_acknowledgments",
+      "source_type": "clean_room_synthetic",
+      "summary": "An owner’s title was acknowledged in time in 2010 and again in 2018, so the claim to land is still in time.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "limitation",
+        "claim_type": "recover_land",
+        "accrual_date": "2000-03-01",
+        "acknowledgment_dates": [
+          "2010-03-01",
+          "2018-03-01"
+        ],
+        "assessment_date": "2026-12-25"
+      },
+      "expect": {
+        "period_ends": "2030-03-01",
+        "status": "in_time"
+      }
+    },
+    {
+      "id": "cap347_synth_17_injured_child_who_died",
+      "source_type": "clean_room_synthetic",
+      "summary": "A child injured in 2015 died in 2020. The estate has 3 years from the death.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "limitation",
+        "claim_type": "estate_of_injured_person",
+        "accrual_date": "2015-03-02",
+        "death_date": "2020-03-02",
+        "injured_disability_from": "2005-01-01",
+        "assessment_date": "2021-03-02"
+      },
+      "expect": {
+        "period_ends": "2023-03-02",
+        "status": "in_time"
       }
     },
     {
