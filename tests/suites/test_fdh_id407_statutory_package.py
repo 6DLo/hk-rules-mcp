@@ -19,7 +19,7 @@ from hk_rules_mcp.rules.fdh_id407_statutory_package import TOOLS
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_fdh_contract_eval"
 NAME = "fdh_id407_statutory_package.json"
-TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
+TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
 CONTRACT = dict(mode="contract_check", signed_date="2026-10-03", contract_wages_cents=522_000, food_provided=True,
                 lives_in_free_of_charge=True)
 END = dict(mode="end_of_contract", reason="ended_by_employer", redundancy=False, employed_since="2025-06-01",
@@ -37,11 +37,15 @@ def shift(day: str, days: int) -> str:
     return (date.fromisoformat(day) + timedelta(days=days)).isoformat()
 
 
-def run(base: dict, tier: str = TIER2, drop: str = "", **changes) -> dict:
+def run(base: dict, tier: str = TIER3, drop: str = "", **changes) -> dict:
     case = {k: v for k, v in {**base, **changes}.items() if k not in drop.split()}
     r = execute_tool(TOOL, case)
     assert r["verification_tier"] == tier and ("verification_scope_note" in r) is (
         tier == TIER1 and r.get("schedule_coverage_complete", True)), (case, r)
+    if tier == TIER3:
+        assert r["lean_theorems"], (case, r)
+    elif tier == TIER1:
+        assert r["lean_theorems"] == [], (case, r)
     return r
 
 
@@ -104,7 +108,7 @@ def test_arrival_at_immigration(i) -> None:
     start, _, _, deadline = ANNOUNCED[i]
     old = dict(CONTRACT, signed_date=shift(start, -1), contract_wages_cents=ANNOUNCED[i - 1][1])
 
-    def status(tier=TIER2, **changes):
+    def status(tier=TIER3, **changes):
         r = run(old, tier, **changes)
         return r["submission_status"], r["submission_deadline"]
 

@@ -22,6 +22,33 @@ FACT_FILE = "facts/fdh_id407_statutory_package.json"
 SEVERANCE_FACT_FILE = "facts/cap57_sp_lsp_mpf_offset_20250501.json"
 STATUTORY_CUTOFFS = {"fdh_minimum_allowable_wage_5220": "2026-10-03"}
 
+CONTRACT_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Statutes.FdhId407.fdh_schedule_on_monotone_wage",
+    "HKRules.Rules.Statutes.FdhId407.fdh_schedule_on_monotone_food",
+    "HKRules.Rules.Statutes.FdhId407.fdh_contract_meets_minimums_iff",
+    "HKRules.Rules.Statutes.FdhId407.fdh_contract_exemptions_live_in_and_mpf",
+    "HKRules.Rules.Statutes.FdhId407.fdh_contract_late_only_when_below_current_minimums",
+    "HKRules.Rules.Statutes.FdhId407.fdh_contract_tier_stepdown_honesty",
+)
+END_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Statutes.FdhId407.fdh_month_of_notice_ends_strictly_after_given",
+    "HKRules.Rules.Statutes.FdhId407.fdh_pay_in_lieu_bounds_and_served",
+    "HKRules.Rules.Statutes.FdhId407.fdh_cap57_payment_zero_offset_and_390k_cap",
+    "HKRules.Rules.Statutes.FdhId407.fdh_cap57_payment_monotone_in_wages",
+    "HKRules.Rules.Statutes.FdhId407.fdh_employer_pays_conservation",
+    "HKRules.Rules.Statutes.FdhId407.fdh_helper_died_clause14_zero_travel",
+    "HKRules.Rules.Statutes.FdhId407.fdh_early_termination_notice_deadlines",
+)
+AGENCY_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Statutes.FdhId407.fdh_agency_commission_cap_and_conservation",
+    "HKRules.Rules.Statutes.FdhId407.fdh_agency_commission_monotone_in_wages",
+)
+_MODE_LEAN_THEOREMS: dict[str, tuple[str, ...]] = {
+    "contract_check": CONTRACT_LEAN_THEOREMS,
+    "end_of_contract": END_LEAN_THEOREMS,
+    "agency_fee": AGENCY_LEAN_THEOREMS,
+}
+
 MAX_CENTS = 10**9
 LAST_DATE = "2099-12-31"
 MODES = ("contract_check", "end_of_contract", "agency_fee")
@@ -361,18 +388,23 @@ def handle_hk_fdh_contract_eval(arguments: dict[str, Any]) -> dict[str, Any]:
         raise ValueError(f"Missing for {mode}: {', '.join(missing)}.")
     result, notes, last_date_checked = _EVALUATORS[mode](arguments, load_fact_json(FACT_FILE))
     files = [FACT_FILE, *([SEVERANCE_FACT_FILE] if mode == "end_of_contract" else [])]
+    is_tier3 = not notes
     receipt = {
         "ok": True, "mode": mode,
-        "verification_tier": "tier1_official_vectors" if notes else "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved" if is_tier3 else "tier1_official_vectors",
+        "lean_theorems": list(_MODE_LEAN_THEOREMS[mode]) if is_tier3 else [],
         **({"verification_scope_note": " ".join(notes)} if notes else {}),
         **result, "fact_provenance": [fact_pin_for(file) for file in files],
     }
     if last_date_checked is None:
         return receipt
-    return apply_schedule_coverage_guard(
+    guarded = apply_schedule_coverage_guard(
         receipt, fact_file=FACT_FILE, governing_date=last_date_checked.isoformat(),
         schedule_label="minimum allowable wage and food allowance",
     )
+    if not guarded["schedule_coverage_complete"]:
+        guarded["lean_theorems"] = []
+    return guarded
 
 
 HANDLERS = {TOOL: handle_hk_fdh_contract_eval}

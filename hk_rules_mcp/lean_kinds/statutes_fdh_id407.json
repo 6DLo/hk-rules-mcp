@@ -1,0 +1,17 @@
+{
+  "HKRules.Rules.Statutes.FdhId407.fdh_agency_commission_cap_and_conservation": "general_property",
+  "HKRules.Rules.Statutes.FdhId407.fdh_agency_commission_monotone_in_wages": "general_property",
+  "HKRules.Rules.Statutes.FdhId407.fdh_cap57_payment_monotone_in_wages": "general_property",
+  "HKRules.Rules.Statutes.FdhId407.fdh_cap57_payment_zero_offset_and_390k_cap": "general_property",
+  "HKRules.Rules.Statutes.FdhId407.fdh_contract_exemptions_live_in_and_mpf": "general_property",
+  "HKRules.Rules.Statutes.FdhId407.fdh_contract_late_only_when_below_current_minimums": "general_property",
+  "HKRules.Rules.Statutes.FdhId407.fdh_contract_meets_minimums_iff": "general_property",
+  "HKRules.Rules.Statutes.FdhId407.fdh_contract_tier_stepdown_honesty": "general_property",
+  "HKRules.Rules.Statutes.FdhId407.fdh_early_termination_notice_deadlines": "general_property",
+  "HKRules.Rules.Statutes.FdhId407.fdh_employer_pays_conservation": "general_property",
+  "HKRules.Rules.Statutes.FdhId407.fdh_helper_died_clause14_zero_travel": "general_property",
+  "HKRules.Rules.Statutes.FdhId407.fdh_month_of_notice_ends_strictly_after_given": "general_property",
+  "HKRules.Rules.Statutes.FdhId407.fdh_pay_in_lieu_bounds_and_served": "general_property",
+  "HKRules.Rules.Statutes.FdhId407.fdh_schedule_on_monotone_food": "general_property",
+  "HKRules.Rules.Statutes.FdhId407.fdh_schedule_on_monotone_wage": "general_property"
+}

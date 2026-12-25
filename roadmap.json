@@ -1374,7 +1374,7 @@
       "cap": "ID 407 / Cap. 57 / 57A / 608 / 485",
       "effective": "2026-10-03",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Foreign Domestic Helper (FDH) ID 407 Package (3 Oct 2026 HK$5,220 MAW, HK$1,236 Food Floor, SMW/MPF Exemptions & 10% Agency Cap)",
       "title_zh": "外籍家庭傭工標準合約 ID 407（2026 年 10 月 HK$5,220 規定最低工資、HK$1,236 膳食津貼及 10% 介紹費上限）",
       "summary_en": "Routes five dated FDH MAW schedules since 2022-10-01 (HK$5,220 from 2026-10-03 with 2026-10-30 ImmD submission grace cutoff) and HK$1,236 food floor, enforcing Cap. 608 SMW / Cap. 485 MPF exemptions, zero-offset 5-year LSP, free passage, and 10% agency caps.",
@@ -1383,11 +1383,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs deduct 5% MPF or apply Cap. 608 hourly SMW to live-in FDHs, miss the 30 Oct 2026 ImmD cutoff for <=2 Oct 2026 contracts at the old MAW, or apply MPF offset to FDH 5-year Long Service Payments.",
       "trap_zh": "大模型常誤對留宿外傭扣減 5% 強積金或套用第 608 章最低時薪、忽略舊工資合約須於 2026 年 10 月 30 日或之前送達入境處，或誤對外傭 5 年長服金作強積金對沖。",
       "source_hint": "https://www.fdh.labour.gov.hk/res/pdf/FDHguideEnglish.pdf",

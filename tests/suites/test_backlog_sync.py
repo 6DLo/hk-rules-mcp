@@ -1082,9 +1082,9 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         "Foreign Domestic Helper (FDH) ID 407 Package (3 Oct 2026 HK$5,220 MAW, HK$1,236 Food Floor, SMW/MPF Exemptions & "
         "10% Agency Cap)",
     )
-    assert "Live · Tier 2" in helper_card
+    assert "Live · Tier 3" in helper_card
     assert "MCP · hk_fdh_contract_eval" in helper_card
-    assert "Prove in Lean 4 ↗" in helper_card or "Lean 4 #" in helper_card
+    assert "Prove in Lean 4 ↗" not in helper_card and "Lean 4 #" not in helper_card
     assert "Open · #172" not in rendered_html
 
     levy_card = _extract_card_by_title(

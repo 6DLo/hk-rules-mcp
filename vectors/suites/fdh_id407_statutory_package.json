@@ -16,7 +16,7 @@
         "minimum_wage_cents": 522000,
         "wage_shortfall_cents": 12000,
         "meets_minimums": false,
-        "verification_tier": "tier2_boundary_swept"
+        "verification_tier": "tier3_lean4_proved"
       }
     },
     {
@@ -36,7 +36,7 @@
         "meets_minimums": true,
         "submission_status": "in_time",
         "submission_deadline": "2026-10-30",
-        "verification_tier": "tier2_boundary_swept"
+        "verification_tier": "tier3_lean4_proved"
       }
     },
     {
