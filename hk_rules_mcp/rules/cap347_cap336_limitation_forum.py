@@ -22,7 +22,7 @@ MAX_CENTS = 10**15
 SATURDAY = 5
 UNSURE_DAYS = 7  # Longer than any run of closed days at Lunar New Year or Easter. The epidemic closures are in the fact file.
 MAX_ACKNOWLEDGMENTS = 200
-TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
+TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
 MODES = ("limitation", "forum")
 
 _DISABILITY = ("disability_from", "disability_until")
@@ -74,6 +74,108 @@ FORUM_REQUIRED = {
 }
 LAND_INVOLVED = ("none", "partly", "wholly")
 SMALL_CLAIMS, DISTRICT, FIRST_INSTANCE = "small_claims_tribunal", "district_court", "court_of_first_instance"
+
+# The Lean theorems that a Tier 3 receipt cites: only those about its own kind of claim. HKRules/Rules/Cap347/LimitationForum.lean has the same lists.
+_PERIOD_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.day_number_round_trip",
+    "HKRules.Rules.Cap347.LimitationForum.anniversary_keeps_the_date",
+    "HKRules.Rules.Cap347.LimitationForum.first_day_counts_only_from_the_start_of_the_day",
+    "HKRules.Rules.Cap347.LimitationForum.time_runs_from_the_latest_date",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_in_time_is_safe",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_expired_is_late_on_every_view",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_waiting_never_helps",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_tier3_gives_one_certain_date",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_closure_comes_before_holidays",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_tier_honesty",
+)
+_ORDINARY_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.limitation_ordinary_period_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_disability_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_disability_never_shortens",
+)
+_PENALTY_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.limitation_ordinary_period_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_penalty_keeps_the_ordinary_end",
+)
+_NEGLIGENCE_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.negligence_base_is_the_later",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_negligence_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_negligence_never_beyond_15_years",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_concealed_negligence_has_no_15_year_limit",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_disability_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_disability_never_shortens",
+)
+_SECURED_ON_LAND_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.limitation_ordinary_period_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_land_disability_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_disability_never_shortens",
+)
+_ACKNOWLEDGMENT_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.limitation_acknowledgments_never_shorten",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_next_acknowledgment_exact",
+)
+_DEATH_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.limitation_out_of_time_at_death_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_after_death_exact",
+)
+_DEBT_THEOREMS = (
+    *_ACKNOWLEDGMENT_THEOREMS,
+    "HKRules.Rules.Cap347.LimitationForum.limitation_debt_runs_from_the_last_acknowledgment",
+)
+_FORUM_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.forum_limits_follow_the_filing_date",
+    "HKRules.Rules.Cap347.LimitationForum.forum_tier_honesty",
+)
+_MONEY_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.forum_money_exact",
+    "HKRules.Rules.Cap347.LimitationForum.forum_money_option_is_always_offered",
+    "HKRules.Rules.Cap347.LimitationForum.forum_giving_up_the_excess_is_exact",
+    "HKRules.Rules.Cap347.LimitationForum.forum_larger_claim_never_goes_lower",
+    "HKRules.Rules.Cap347.LimitationForum.forum_disputed_title_exact",
+)
+_LAND_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.forum_land_test_exact",
+    "HKRules.Rules.Cap347.LimitationForum.forum_land_exact",
+)
+_EQUITY_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.forum_equity_exact",
+    "HKRules.Rules.Cap347.LimitationForum.forum_larger_claim_never_goes_lower",
+    "HKRules.Rules.Cap347.LimitationForum.forum_land_test_exact",
+    "HKRules.Rules.Cap347.LimitationForum.forum_disputed_title_exact",
+)
+LIMITATION_LEAN_THEOREMS: dict[str, tuple[str, ...]] = {
+    kind: (*_PERIOD_THEOREMS, *theorems) for kind, theorems in {
+        **dict.fromkeys(("contract", "sum_under_ordinance", "deed", "judgment", "rent_arrears"), (*_ORDINARY_THEOREMS, *_DEBT_THEOREMS)),
+        **dict.fromkeys(("tort", "contribution", "personal_injury"), _ORDINARY_THEOREMS),
+        **dict.fromkeys(("mortgage_principal", "mortgage_interest"), (*_SECURED_ON_LAND_THEOREMS, *_DEBT_THEOREMS)),
+        "negligence_no_injury": _NEGLIGENCE_THEOREMS,
+        "penalty_under_ordinance": _PENALTY_THEOREMS,
+        "recover_land": (
+            *_SECURED_ON_LAND_THEOREMS, *_ACKNOWLEDGMENT_THEOREMS,
+            "HKRules.Rules.Cap347.LimitationForum.limitation_land_is_never_revived",
+        ),
+        "estate_of_injured_person": (
+            *_DEATH_THEOREMS,
+            "HKRules.Rules.Cap347.LimitationForum.limitation_estate_with_only_section_22",
+        ),
+        "fatal_accident_dependant": (
+            *_DEATH_THEOREMS,
+            "HKRules.Rules.Cap347.LimitationForum.limitation_disabled_dependant_exact",
+            "HKRules.Rules.Cap347.LimitationForum.limitation_dependant_disability_continues",
+        ),
+    }.items()
+}
+FORUM_LEAN_THEOREMS: dict[str, tuple[str, ...]] = {
+    kind: (*_FORUM_THEOREMS, *theorems) for kind, theorems in {
+        **dict.fromkeys(("money", "sum_under_ordinance"), _MONEY_THEOREMS),
+        "recovery_of_land": (
+            *_LAND_THEOREMS,
+            "HKRules.Rules.Cap347.LimitationForum.forum_disputed_title_exact",
+        ),
+        "land_title": _LAND_THEOREMS,
+        "equity": _EQUITY_THEOREMS,
+    }.items()
+}
 
 _DAY = {"type": "string", "format": "date"}
 _CENTS = {"type": "integer", "minimum": 0, "maximum": MAX_CENTS}
@@ -465,7 +567,7 @@ def _acknowledged(kind: str, rule: dict[str, Any], days: dict[str, date | None],
     if kind == "judgment" and "23(3)" in clock.sections:
         clock.unsure = True
         clock.notes.append("This assumes that s. 23(3) applies to a judgment debt. The court considered an acknowledgment of one in [2019] HKCFI "
-                           "2888, but held that the letter did not admit the debt.")
+                           "2888, but held that the letter did not acknowledge the debt.")
     return clock, revived
 
 
@@ -639,7 +741,7 @@ def _limitation(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, 
                       "close the court offices. Another Ordinance or an international "
                       "convention may set a shorter period, and then Cap. 347 does not apply (s. 40). A contract may also set one.",
         "notes": notes,
-        "verification_tier": TIER1 if unsure else TIER2,
+        "verification_tier": TIER1 if unsure else TIER3,
     }, end is not None and not barred
 
 
@@ -768,11 +870,13 @@ def _forum(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any],
         "scope_note": "This looks only at the limits on value and the kind of claim. Labour, family, probate, admiralty, employees' compensation "
                       "and tax cases have their own courts or rules.",
         "notes": notes,
-        "verification_tier": TIER1 if unsure else TIER2,
+        "verification_tier": TIER1 if unsure else TIER3,
     }, False
 
 
 _EVALUATORS = {"limitation": _limitation, "forum": _forum}
+_KIND = {"limitation": "claim_type", "forum": "proceeding_type"}
+_LEAN_THEOREMS = {"limitation": LIMITATION_LEAN_THEOREMS, "forum": FORUM_LEAN_THEOREMS}
 
 
 def handle_hk_limitation_civil_forum_eval(arguments: dict[str, Any]) -> dict[str, Any]:
@@ -786,6 +890,7 @@ def handle_hk_limitation_civil_forum_eval(arguments: dict[str, Any]) -> dict[str
     result, uses_holidays = _EVALUATORS[mode](arguments, load_fact_json(FACT_FILE))
     return {
         "ok": True, "mode": mode, **result,
+        "lean_theorems": list(_LEAN_THEOREMS[mode][result[_KIND[mode]]]) if result["verification_tier"] == TIER3 else [],
         "fact_provenance": [fact_pin_for(FACT_FILE), *([fact_pin_for(HOLIDAY_FILE)] if uses_holidays else [])],
     }
 

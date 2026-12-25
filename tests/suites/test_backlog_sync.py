@@ -1152,9 +1152,9 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         rendered_html,
         "Cap. 347 Statutory Limitation Clocks (2y/3y/6y/12y) & Cap. 336 District Court (HK$3M / HK$320k RV) vs. CFI Civil Forum Router",
     )
-    assert "Live · Tier 2" in limitation_card
+    assert "Live · Tier 3" in limitation_card
     assert "MCP · hk_limitation_civil_forum_eval" in limitation_card
-    assert "Prove in Lean 4 ↗" in limitation_card or "Lean 4 #" in limitation_card
+    assert "Prove in Lean 4 ↗" not in limitation_card and "Lean 4 #" not in limitation_card
     assert "Open · #280" not in rendered_html
 
     first_hand_card = _extract_card_by_title(

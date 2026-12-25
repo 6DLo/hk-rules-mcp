@@ -19,7 +19,7 @@ from hk_rules_mcp.rules.cap347_cap336_limitation_forum import TOOLS
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_limitation_civil_forum_eval"
 NAME = "cap347_cap336_limitation_forum.json"
-TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
+TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
 SMALL, DISTRICT, HIGH = "small_claims_tribunal", "district_court", "court_of_first_instance"
 TODAY = "2026-12-25"
 # Kind of claim: years, and years after a disability ends (s. 22).
@@ -89,7 +89,7 @@ def test_the_start_of_day_rule_applies_only_to_the_accrual_date() -> None:
     assert (r["file_by"], r["last_day_if_extended"]) == ("2027-03-10", "2027-03-11")
     for later in ({"discovery_date": "2021-06-08"}, {"acknowledgment_dates": ["2021-06-08"]}):
         r = sue("contract", "2020-01-06", right_arose_at_start_of_day=True, **later)
-        assert (r["period_ends"], r["verification_tier"]) == ("2027-06-08", TIER2)
+        assert (r["period_ends"], r["verification_tier"]) == ("2027-06-08", TIER3)
 
 
 @pytest.mark.parametrize("accrued, ends, file_by, extended", [
@@ -102,7 +102,7 @@ def test_the_start_of_day_rule_applies_only_to_the_accrual_date() -> None:
 def test_days_when_the_court_offices_are_closed(accrued: str, ends: str, file_by: str, extended: str) -> None:
     r = sue("contract", accrued)
     assert (r["period_ends"], r["file_by"], r["last_day_if_extended"]) == (ends, file_by, extended)
-    assert r["verification_tier"] == (TIER2 if file_by == extended else TIER1)
+    assert r["verification_tier"] == (TIER3 if file_by == extended else TIER1)
     status = {day: sue("contract", accrued, assessment_date=day)["status"] for day in (file_by, extended)}
     assert status[file_by] == "in_time" and status[extended] == ("in_time" if file_by == extended else "unclear")
     late = (date.fromisoformat(extended) + timedelta(days=1)).isoformat()
@@ -187,10 +187,10 @@ def test_a_negligent_act_after_the_damage_began() -> None:
               for act in ("2010-05-03", first, "2010-05-05", last)}
     assert warned == {"2010-05-03": False, first: False, "2010-05-05": True, last: True}
     # 4 June 2026 is an ordinary Thursday, so only the dates can put the answer in doubt.
-    assert [negligence("2020-06-04", act)["verification_tier"] for act in ("2020-06-04", "2020-06-05")] == [TIER2, TIER1]
+    assert [negligence("2020-06-04", act)["verification_tier"] for act in ("2020-06-04", "2020-06-05")] == [TIER3, TIER1]
     # If the defendant hid the facts, the 15 years do not apply (s. 26(6)), and the date of the act makes no difference.
     r = negligence("2020-06-04", "2020-06-05", discovery_date="2020-06-04")
-    assert r["verification_tier"] == TIER2 and not any("check both dates" in note for note in r["notes"])
+    assert r["verification_tier"] == TIER3 and not any("check both dates" in note for note in r["notes"])
 
 
 def test_a_date_after_the_claim_was_issued() -> None:
@@ -304,7 +304,7 @@ def test_acknowledgment() -> None:
     r = sue("recover_land", "2010-07-05", acknowledgment_dates=["2022-07-06"])
     assert (r["period_ends"], r["revived_by_acknowledgment"]) == ("2022-07-05", False)
     # Within a week of the end, the last day could have been carried on, so the answer is not certain.
-    for day, status, tier in (("2022-07-12", "unclear", TIER1), ("2022-07-13", "expired", TIER2)):
+    for day, status, tier in (("2022-07-12", "unclear", TIER1), ("2022-07-13", "expired", TIER3)):
         r = sue("recover_land", "2010-07-05", acknowledgment_dates=[day], assessment_date=TODAY)
         assert (r["status"], r["verification_tier"]) == (status, tier)
 
@@ -336,7 +336,7 @@ def test_acknowledgment_of_a_judgment_debt() -> None:
     assert (r["period_ends"], r["verification_tier"]) == ("2032-07-08", TIER1)
     assert any("[2019] HKCFI 2888" in note for note in r["notes"])
     r = sue("judgment", "2014-07-08")
-    assert r["period_ends"] == "2026-07-08" and r["verification_tier"] == TIER2 and not any("2888" in note for note in r["notes"])
+    assert r["period_ends"] == "2026-07-08" and r["verification_tier"] == TIER3 and not any("2888" in note for note in r["notes"])
 
 
 def test_acknowledgment_while_an_adult() -> None:
@@ -357,7 +357,7 @@ def test_an_injured_child_who_dies() -> None:
         adult = {**child, "injured_disability_until": "2023-01-01"}
         # If still in time on 2 January, a dependant has 3 years from the death, but the estate has only the injured person's own time.
         possible = "expired" if kind.startswith("estate") else "unclear"
-        for died, status, tier in (("2026-01-02", possible, TIER1), ("2026-01-05", "expired", TIER2)):
+        for died, status, tier in (("2026-01-02", possible, TIER1), ("2026-01-05", "expired", TIER3)):
             late = sue(kind, "2015-03-02", death_date=died, assessment_date="2026-02-02", **adult)
             assert (late["status"], late["period_ends"], late["verification_tier"]) == (status, "2025-12-31", tier)
         # The disability began after the injury, so it makes no difference.
@@ -465,7 +465,7 @@ def test_adding_the_holidays_does_not_hide_the_long_closures(monkeypatch: pytest
         assert [sue("contract", accrued, assessment_date=day)["status"] for day in (last_unclear, next_day)] == ["unclear", "expired"]
     # The offices opened again on Monday 25 May 2020, so a period that ended that day is not affected by the closure before it.
     r = sue("contract", "2014-05-25")
-    assert (r["file_by"], r["verification_tier"]) == ("2020-05-25", TIER2)
+    assert (r["file_by"], r["verification_tier"]) == ("2020-05-25", TIER3)
     assert not any("registries were closed" in note for note in r["notes"])
     # The same allowance decides whether an acknowledgment of title, or a death, came in time.
     late = {"assessment_date": TODAY}
@@ -519,12 +519,12 @@ def test_the_registries_were_open_on_19_and_20_march_2020(monkeypatch: pytest.Mo
     _add_the_holidays_of_2020_and_2022(monkeypatch)
     for day, following in (("2020-03-19", "2020-03-20"), ("2020-03-20", "2020-03-21")):
         r = sue("contract", day.replace("2020", "2014"), assessment_date=following)
-        assert (r["period_ends"], r["file_by"], r["status"], r["verification_tier"]) == (day, day, "expired", TIER2)
+        assert (r["period_ends"], r["file_by"], r["status"], r["verification_tier"]) == (day, day, "expired", TIER3)
     for accrued in ("2014-03-18", "2014-03-21"):
         assert sue("contract", accrued)["file_by"] is None
     # Every registry was open again on 21 April 2022.
     r = sue("contract", "2016-04-21")
-    assert (r["file_by"], r["verification_tier"]) == ("2022-04-21", TIER2)
+    assert (r["file_by"], r["verification_tier"]) == ("2022-04-21", TIER3)
 
 
 def test_claims_after_a_death() -> None:
@@ -657,7 +657,7 @@ def test_money_limits(kind: str, filed: str, small: int, district: int) -> None:
     for amount, expected in ((1, SMALL), (small * HKD - 1, SMALL), (small * HKD, SMALL), (small * HKD + 1, DISTRICT),
                              (district * HKD - 1, DISTRICT), (district * HKD, DISTRICT), (district * HKD + 1, HIGH)):
         r = court(kind, filed, claim_cents=amount)
-        assert r["court"] == expected and r["verification_tier"] == TIER2
+        assert r["court"] == expected and r["verification_tier"] == TIER3
         # Giving up exactly the excess always brings the claim into the court named.
         for option in r["if_excess_given_up"]:
             assert court(kind, filed, claim_cents=amount - option["give_up_cents"])["court"] == option["court"]
@@ -697,9 +697,9 @@ def test_a_small_claim_that_turns_on_who_owns_land(kind: str, filed: str, land: 
     assert any("[2022] HKCFI 2305 (HCSA 18/2022, para. 11, in Chinese)" in note for note in r["notes"])
     # There is no doubt if nobody disputes the title, or if the tribunal is not an answer.
     r = court(kind, filed, claim_cents=small)
-    assert r["verification_tier"] == TIER2 and any(note.startswith("No other court may hear this claim, except") for note in r["notes"])
+    assert r["verification_tier"] == TIER3 and any(note.startswith("No other court may hear this claim, except") for note in r["notes"])
     r = court(kind, filed, claim_cents=small, other_relief=True, rateable_value_cents=land, **title)
-    assert r["court"] == DISTRICT and r["verification_tier"] == TIER2 and not any("2305" in note for note in r["notes"])
+    assert r["court"] == DISTRICT and r["verification_tier"] == TIER3 and not any("2305" in note for note in r["notes"])
 
 
 @pytest.mark.parametrize("filed, limit", [("2018-12-02", 24_000_000), ("2018-12-03", 32_000_000)])
@@ -708,16 +708,16 @@ def test_land_uses_the_lowest_value(filed: str, limit: int) -> None:
     for rent, rateable, annual, expected in ((limit, over, over, DISTRICT), (over, limit, over, DISTRICT), (over, over, limit, DISTRICT),
                                              (over, over, over, HIGH)):
         r = court("recovery_of_land", filed, annual_rent_cents=rent, rateable_value_cents=rateable, annual_value_cents=annual)
-        assert (r["court"], r["verification_tier"]) == (expected, TIER2)
+        assert (r["court"], r["verification_tier"]) == (expected, TIER3)
     # The annual value could still be the lowest if it was not given. No rent means that the land is not let.
     r = court("recovery_of_land", filed, rateable_value_cents=over)
     assert (r["court"], r["verification_tier"]) == (HIGH, TIER1)
-    assert court("recovery_of_land", filed, rateable_value_cents=over, annual_value_cents=over)["verification_tier"] == TIER2
+    assert court("recovery_of_land", filed, rateable_value_cents=over, annual_value_cents=over)["verification_tier"] == TIER3
     # A claim only about title: s. 36 alone gives jurisdiction (CACV 139/2016), whatever the value of the land.
     for rateable, annual, expected in ((limit, over, DISTRICT), (over, limit, DISTRICT), (over, over, HIGH)):
         r = court("land_title", filed, rateable_value_cents=rateable, annual_value_cents=annual)
-        assert (r["court"], r["sections"], r["verification_tier"]) == (expected, ["Cap. 336 s. 36"], TIER2)
-    assert court("recovery_of_land", filed, rateable_value_cents=limit)["verification_tier"] == TIER2
+        assert (r["court"], r["sections"], r["verification_tier"]) == (expected, ["Cap. 336 s. 36"], TIER3)
+    assert court("recovery_of_land", filed, rateable_value_cents=limit)["verification_tier"] == TIER3
     # The rent does not count when title is in question (s. 36), so the case goes up.
     r = court("recovery_of_land", filed, annual_rent_cents=limit, rateable_value_cents=over, annual_value_cents=over, land_title_in_question=True)
     assert r["court"] == HIGH
@@ -732,7 +732,7 @@ def test_land_uses_the_lowest_value(filed: str, limit: int) -> None:
     r = court("equity", filed, annual_rent_cents=limit, rateable_value_cents=over, annual_value_cents=over, **equity)
     assert (r["court"], r["verification_tier"]) == (DISTRICT, TIER1) and any("Only the rent" in note for note in r["notes"])
     r = court("equity", filed, annual_rent_cents=over, rateable_value_cents=limit, **equity)
-    assert r["verification_tier"] == TIER2 and any("use land_title" in note for note in r["notes"])
+    assert r["verification_tier"] == TIER3 and any("use land_title" in note for note in r["notes"])
     assert court("equity", filed, annual_rent_cents=over, rateable_value_cents=over, annual_value_cents=over, **equity)["court"] == HIGH
 
 
@@ -835,7 +835,7 @@ def test_receipts_always_have_the_same_fields() -> None:
         [court("money", claim_cents=1), court("recovery_of_land", rateable_value_cents=1), court("equity", claim_cents=1, land_involved="none"),
          court("land_title", rateable_value_cents=1)],
     ):
-        assert len({tuple(sorted(r)) for r in cases}) == 1
+        assert len({tuple(sorted(r.keys() - {"lean_theorem_kinds"})) for r in cases}) == 1  # That one is only on Tier 3 receipts.
     assert [len(r["fact_provenance"]) for r in (sue("contract", "2021-03-10"), court("money", claim_cents=1))] == [2, 1]
 
 
