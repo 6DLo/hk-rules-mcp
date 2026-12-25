@@ -1990,7 +1990,7 @@
       "cap": "Cap. 615 / 537 / 575 / US 31 CFR 1010.230 & 501.601",
       "effective": "2025-03-12",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "HK + US Banking AML & Sanctions Corridor (Cap. 615 vs FinCEN UBO, Foreign CTA BOI, OFAC 10y Retention & 50% Rule)",
       "title_zh": "香港與美國銀行反洗錢及制裁合規走廊（第 615 章對比 FinCEN 實益擁有人、CTA 外國實體申報、OFAC 10 年備存及 50% 規則）",
       "summary_en": "Delegates HK leg to Tier-3 Cap. 615 evaluator and reconciles US FinCEN >=25% UBO + controller, 2025-03-21 foreign-only CTA BOI (excluding US-person UBOs), 2025-03-12 OFAC 10y retention, OFAC 50% Rule aggregation, HK transfer information and the US$3k Travel Rule threshold.",
@@ -1999,7 +1999,7 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "deferred"
+        "lean4": "done"
       },
       "needs_roles": [],
       "trap_en": "LLMs equate HK >25% with US >=25% UBO on 4x25% splits, keep 5y AMLO retention on 10y OFAC USD records after 2025-03-12, misapply CTA BOI exemptions, or miss 2x25% OFAC 50% Rule aggregation.",

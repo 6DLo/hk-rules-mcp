@@ -1,0 +1,12 @@
+{
+  "HKRules.Rules.Corridor.HkUsAml.corridor_cta_deadline_exact": "general_property",
+  "HKRules.Rules.Corridor.HkUsAml.corridor_cta_phase_and_exemption": "general_property",
+  "HKRules.Rules.Corridor.HkUsAml.corridor_hk_leg_delegation_exact": "general_property",
+  "HKRules.Rules.Corridor.HkUsAml.corridor_ofac_50pct_and_hk_un_freeze_thresholds": "general_property",
+  "HKRules.Rules.Corridor.HkUsAml.corridor_ofac_retention_cutoff_20250312": "general_property",
+  "HKRules.Rules.Corridor.HkUsAml.corridor_retention_reconciled_max_and_gap": "general_property",
+  "HKRules.Rules.Corridor.HkUsAml.corridor_tier_stepdown_honesty": "general_property",
+  "HKRules.Rules.Corridor.HkUsAml.corridor_travel_rule_reconciliation": "general_property",
+  "HKRules.Rules.Corridor.HkUsAml.corridor_ubo_2500bps_boundary_asymmetry": "general_property",
+  "HKRules.Rules.Corridor.HkUsAml.corridor_us_cdd_suppressed_without_nexus_or_individual": "general_property"
+}

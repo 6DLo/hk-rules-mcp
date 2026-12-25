@@ -24,7 +24,20 @@ from hk_rules_mcp.rules.cap615_amlo_cdd_gates import (
 PACK = "securities"
 FACT_FILE = "facts/corridor_hk_us_aml.json"
 RULE_ID = "corridor.hk_us.aml_and_sanctions"
-VERIFICATION_TIER = "tier2_boundary_swept"
+VERIFICATION_TIER = "tier3_lean4_proved"
+
+LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Corridor.HkUsAml.corridor_ubo_2500bps_boundary_asymmetry",
+    "HKRules.Rules.Corridor.HkUsAml.corridor_us_cdd_suppressed_without_nexus_or_individual",
+    "HKRules.Rules.Corridor.HkUsAml.corridor_retention_reconciled_max_and_gap",
+    "HKRules.Rules.Corridor.HkUsAml.corridor_ofac_retention_cutoff_20250312",
+    "HKRules.Rules.Corridor.HkUsAml.corridor_cta_phase_and_exemption",
+    "HKRules.Rules.Corridor.HkUsAml.corridor_cta_deadline_exact",
+    "HKRules.Rules.Corridor.HkUsAml.corridor_ofac_50pct_and_hk_un_freeze_thresholds",
+    "HKRules.Rules.Corridor.HkUsAml.corridor_travel_rule_reconciliation",
+    "HKRules.Rules.Corridor.HkUsAml.corridor_hk_leg_delegation_exact",
+    "HKRules.Rules.Corridor.HkUsAml.corridor_tier_stepdown_honesty",
+)
 
 STATUTORY_CUTOFFS: dict[str, str] = {
     "us_ofac_10yr_recordkeeping_501_601": "2025-03-12",
@@ -476,11 +489,28 @@ def handle_hk_corridor_aml_sanctions_eval(arguments: dict[str, Any]) -> dict[str
     if us_overlay != "enacted_only":
         us_regime = f"{us_regime}+{us_overlay}"
 
-    return {
+    hk_overlay = hk_res.get("regulatory_overlay", "enacted_only")
+    scope_notes: list[str] = []
+    if hk_overlay != "enacted_only" or hk_res.get("verification_tier") != "tier3_lean4_proved":
+        scope_notes.append(
+            f"HK leg overlay '{hk_overlay}' is outside the Tier 3 Lean 4 enacted scope."
+        )
+    if us_overlay != "enacted_only":
+        scope_notes.append(
+            f"US overlay '{us_overlay}' is an unproved NPRM preview outside the Tier 3 Lean 4 enacted scope."
+        )
+    if scope_notes:
+        tier = "tier1_official_vectors"
+        theorems: list[str] = []
+    else:
+        tier = VERIFICATION_TIER
+        theorems = list(LEAN_THEOREMS)
+
+    res: dict[str, Any] = {
         "ok": True,
         "rule_id": RULE_ID,
-        "verification_tier": VERIFICATION_TIER,
-        "lean_theorems": [],
+        "verification_tier": tier,
+        "lean_theorems": theorems,
         "assessment_date": us_dt.isoformat(),
         "regime_applied": f"{hk_res['regime_applied']}|{us_regime}",
         "hk_equity_ubo_count": hk_eq_ubos,
@@ -514,6 +544,9 @@ def handle_hk_corridor_aml_sanctions_eval(arguments: dict[str, Any]) -> dict[str
         "hk_domestic_receipt": hk_res,
         "fact_provenance": [fact_pin_for(FACT_FILE), fact_pin_for(_HK_CAP615_FACT_FILE)],
     }
+    if scope_notes:
+        res["verification_scope_note"] = " ".join(scope_notes)
+    return res
 
 
 HANDLERS = {"hk_corridor_aml_sanctions_eval": handle_hk_corridor_aml_sanctions_eval}

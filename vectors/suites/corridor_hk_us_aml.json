@@ -40,7 +40,7 @@
       },
       "expect": {
         "rule_id": "corridor.hk_us.aml_and_sanctions",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "hk_equity_ubo_count": 0,
         "us_fincen_equity_ubo_count": 4,
         "us_fincen_control_person_count": 1,
@@ -93,7 +93,7 @@
       },
       "expect": {
         "rule_id": "corridor.hk_us.aml_and_sanctions",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "hk_retention_years": 5,
         "us_ofac_retention_years": 5,
         "reconciled_retention_years": 5,
@@ -145,7 +145,7 @@
       },
       "expect": {
         "rule_id": "corridor.hk_us.aml_and_sanctions",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "us_cta_boi_filing_required": true,
         "us_cta_boi_deadline_days": 30,
         "us_cta_boi_deadline_date": null,
@@ -196,7 +196,7 @@
       },
       "expect": {
         "rule_id": "corridor.hk_us.aml_and_sanctions",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "aggregate_ofac_sdn_bps": 5000,
         "hk_domestic_un_freeze_triggered": false,
         "us_ofac_blocked_by_50pct_rule": true,
@@ -244,7 +244,7 @@
       },
       "expect": {
         "rule_id": "corridor.hk_us.aml_and_sanctions",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "us_cta_boi_filing_required": false,
         "aggregate_ofac_sdn_bps": 4999,
         "hk_domestic_un_freeze_triggered": false,
@@ -297,7 +297,7 @@
       },
       "expect": {
         "rule_id": "corridor.hk_us.aml_and_sanctions",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier1_official_vectors",
         "us_repeat_account_bo_cert_required": false,
         "us_submitted_owner_id_valid": false,
         "reconciled_material_trigger_refresh_required": true

@@ -22,6 +22,50 @@ def test_corridor_hk_us_aml_worked_vectors() -> None:
         res = execute_tool(vec["tool"], vec["input"])
         for k, expected_val in vec["expect"].items():
             assert res[k] == expected_val, f"{vec['id']}: field {k!r} got {res[k]!r}, expected {expected_val!r}"
+        if res["verification_tier"] == "tier3_lean4_proved":
+            assert res["lean_theorems"], vec["id"]
+            assert res.get("lean_theorem_kinds"), vec["id"]
+        else:
+            assert res["lean_theorems"] == [], vec["id"]
+            assert not res.get("lean_theorem_kinds"), vec["id"]
+
+
+def test_corridor_tier3_and_tier1_stepdown_receipts() -> None:
+    tier3_res = execute_tool(
+        "hk_corridor_aml_sanctions_eval",
+        {
+            "hk": {"assessment_date": "2026-12-01", "equity_holders_bps": [2500, 2500, 2500, 2500]},
+            "us": {"assessment_date": "2026-12-01", "non_us_ubo_bps": [2500, 2500, 2500, 2500]},
+        },
+    )
+    assert tier3_res["verification_tier"] == "tier3_lean4_proved"
+    assert len(tier3_res["lean_theorems"]) == 10
+    assert len(tier3_res["lean_theorem_kinds"]) == 10
+    assert "verification_scope_note" not in tier3_res
+
+    for hk_ov, us_ov in (
+        ("va_bill_20261120_preview", "enacted_only"),
+        ("enacted_only", "fincen_cdd_20261119_nprm_preview"),
+        ("va_bill_20261120_preview", "fincen_cdd_20261119_nprm_preview"),
+    ):
+        step_res = execute_tool(
+            "hk_corridor_aml_sanctions_eval",
+            {
+                "hk": {
+                    "assessment_date": "2026-12-01",
+                    "regulatory_overlay": hk_ov,
+                    "va_service_activity": "va_custody",
+                },
+                "us": {
+                    "assessment_date": "2026-12-01",
+                    "us_regulatory_overlay": us_ov,
+                },
+            },
+        )
+        assert step_res["verification_tier"] == "tier1_official_vectors"
+        assert step_res["lean_theorems"] == []
+        assert not step_res.get("lean_theorem_kinds")
+        assert isinstance(step_res.get("verification_scope_note"), str) and step_res["verification_scope_note"]
 
 
 def test_corridor_ubo_retention_ofac_50pct_and_travel_rule_sweeps() -> None:
