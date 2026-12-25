@@ -117,7 +117,9 @@ _FIELDS: dict[str, dict[str, Any]] = {
                            "person died without knowing, give the date of death.",
         },
         "negligent_act_date": {
-            **_DAY, "description": "For negligence_no_injury: the date of the negligent act or omission, or of the last one if there were several.",
+            **_DAY,
+            "description": "For negligence_no_injury: the date of the negligent act or omission, or of the last one if there were several. It can be "
+                           "after accrual_date only if an earlier one had already caused damage.",
         },
         "death_date": {**_DAY, "description": "The date the injured person died."},
         "claimant_knowledge_date": {
@@ -316,13 +318,16 @@ class _Calendar:
     def long_closure(self, day: date) -> dict[str, str] | None:
         return next((c for c in self.closures if c["from"] <= day.isoformat() <= c["to"]), None)
 
-    def possible_end(self, day: date) -> date:
-        """The latest day to which closed offices could have carried a period that ended on `day`."""
+    def possible_end(self, *days: date) -> date:
+        """The latest day to which closed offices could have carried a period that ended on one of `days`."""
+        return max(self._carried_to(day) for day in days)
+
+    def _carried_to(self, day: date) -> date:
+        # The holiday file does not show the long closures, so look for them first.
+        if closure := self.long_closure(day):
+            return date.fromisoformat(closure["to"]) + timedelta(days=UNSURE_DAYS)
         found = self.nearest_open(day, 1)
-        if self.on_file(day, found):
-            return found
-        closure = self.long_closure(day)
-        return (date.fromisoformat(closure["to"]) if closure else day) + timedelta(days=UNSURE_DAYS)
+        return found if self.on_file(day, found) else day + timedelta(days=UNSURE_DAYS)
 
 
 class _Clock:
@@ -367,6 +372,11 @@ class _Clock:
             if three_years.day > six_years.day:
                 end, late, self.runs_from, self.reason = three_years, knowledge, knowledge, "knowledge_date"
                 self.sections[0] = "31(4)(b)"
+        if self.days["negligent_act_date"] > accrual:
+            self.unsure = True
+            self.notes.append("negligent_act_date is after accrual_date, so check both dates. That is possible if there were several acts and an "
+                              "earlier one had already caused damage: the 15 years run from the last act that caused at least part of the damage "
+                              "claimed (s. 32(1)). If a later act caused separate damage, check that as another claim, with its own accrual_date.")
         extended = self._disability(accrual, end, late)
         longstop = _years(self.days["negligent_act_date"], self.rule["negligence_longstop_years"])
         if extended and extended.day <= longstop.day:
@@ -428,7 +438,7 @@ def _acknowledged(kind: str, rule: dict[str, Any], days: dict[str, date | None],
         if too_late and kind == "recover_land":
             clock.notes.append(f"The acknowledgment of {day.isoformat()} came after the owner's title had ended, so it does not start time again "
                                "(ss. 17 and 23(1)).")
-            if day <= calendar.possible_end(clock.end.later):
+            if day <= calendar.possible_end(*clock.end):
                 # If it did count, the later acknowledgments could count too.
                 end = _acknowledged(kind, rule, {**days, "accrual_date": day}, made[number + 1:], False, calendar)[0].end
                 clock.unsure, clock.arguable_until = True, end.later if end else NO_END
@@ -471,7 +481,7 @@ def _after_death(kind: str, rule: dict[str, Any], days: dict[str, date | None], 
             own.unsure = True
             own.notes.append("If they were a child or of unsound mind when they were injured, give injured_disability_from: this claim may then be in "
                              "time (s. 22).")
-        if death <= calendar.possible_end(own.end.later):
+        if death <= calendar.possible_end(*own.end):
             end = _from_death(kind, rule, days, own).end
             own.unsure, own.arguable_until = True, end.later if end else NO_END
             own.notes.append("They died so soon after the period that they may still have been in time, if it was carried on past days when the court "
@@ -528,6 +538,14 @@ def _limitation(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, 
         raise ValueError("Leave out acknowledgment_dates after assessment_date.")
     if today and days["death_date"] and days["death_date"] > today:
         raise ValueError("death_date must not be after assessment_date.")
+    if today and days["negligent_act_date"] and days["negligent_act_date"] > today:
+        raise ValueError("negligent_act_date must not be after assessment_date. If there were several acts, give the last one before the claim is "
+                         "issued.")
+    # After a death, knowledge_date is about the injured person, and _after_death checks it against death_date.
+    for field in ("claimant_knowledge_date",) if kind in AFTER_DEATH else ("knowledge_date", "discovery_date"):
+        if today and days[field] and days[field] > today:
+            raise ValueError(f"{field} must not be after assessment_date. If the claimant still did not know when the claim was issued, give the "
+                             f"assessment_date as {field}. Do not leave it out.")
     at_start = req_bool(args, _START, default=False)
 
     revived = barred = False
@@ -546,8 +564,9 @@ def _limitation(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, 
         status = "in_time"
         notes.append("Time does not run out while the disability continues. The period starts when it ends or the person dies (s. 22(1)).")
     else:
-        last_sure, last_possible = calendar.nearest_open(end.day, -1), calendar.possible_end(end.later)
-        on_file = calendar.on_file(last_sure, end.day, end.later, last_possible)
+        last_sure, last_possible = calendar.nearest_open(end.day, -1), calendar.possible_end(*end)
+        closure = calendar.long_closure(end.day) or calendar.long_closure(end.later)
+        on_file = not closure and calendar.on_file(last_sure, end.day, end.later, last_possible)
         if today:
             if clock.arguable_until:
                 last_possible = max(last_possible, calendar.possible_end(clock.arguable_until))
@@ -562,7 +581,6 @@ def _limitation(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, 
                              f"{file_by.isoformat()} may be late.")
         else:
             unsure |= status != "expired"
-            closure = calendar.long_closure(end.later)
             if closure:
                 unsure = True
                 notes.append(f"The court registries were closed for most business from {closure['from']} to about {closure['to']}, and the dates "
@@ -696,12 +714,11 @@ def _forum(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any],
 
     if small and amount <= small_limit:
         court, sections = SMALL_CLAIMS, ["Cap. 338 s. 5 and Schedule"]
-        notes.append("No other court may hear this claim, except on a transfer (Cap. 338 ss. 5(2) and 7).")
+        notes.append(("If the tribunal can hear this claim, no other court may, " if title else "No other court may hear this claim, ")
+                     + "except on a transfer (Cap. 338 ss. 5(2) and 7).")
         if cents["admitted_deductions_cents"]:
             notes.append("Claim only the balance in the tribunal. Cap. 338 has no rule like Cap. 336 s. 32(2) that takes admitted deductions off a "
                          "larger claim.")
-        if title:
-            notes.append("The tribunal's own rules do not mention disputes over title to land. It may transfer the case to another court (s. 7).")
     elif district and (amount is None or amount <= limit):
         court = DISTRICT
         notes.append("If this claim is started in the Court of First Instance, that court must normally transfer it to the District Court (Cap. 336 "
@@ -713,6 +730,13 @@ def _forum(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any],
             options.append({"court": SMALL_CLAIMS, "give_up_cents": amount - small_limit, "section": "Cap. 338 s. 9"})
         elif district and amount > limit:
             options.append({"court": DISTRICT, "give_up_cents": amount - limit, "section": "Cap. 336 s. 34"})
+    if title and SMALL_CLAIMS in (court, *(option["court"] for option in options)):
+        unsure = True
+        other_court = ("the District Court" if district else "the Court of First Instance" if district is False
+                       else "the District Court if the annual value is within its limit for land, and otherwise in the Court of First Instance")
+        notes.append("It is not settled that the tribunal can decide who owns land. The Schedule to Cap. 338 does not exclude it, but in [2022] HKCFI "
+                     "2305, about a flat in an estate, the court said that a dispute over who owned the flat was outside the tribunal's jurisdiction. "
+                     f"If that applies, the claim belongs in {other_court} (Cap. 336 s. 36).")
     if options:
         notes.append("A claimant may give up the part of the claim over the limit to use the lower court. That part cannot be claimed later. "
                      "Splitting one claim into several does not work (Cap. 336 s. 45 and Cap. 338 s. 8).")

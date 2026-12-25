@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from hk_rules_mcp import mcp_server
 from hk_rules_mcp.mcp_server import RATE_LIMITER, app, execute_tool
 from hk_rules_mcp.rules.cap347_cap336_limitation_forum import TOOLS
 
@@ -149,6 +150,44 @@ def test_negligence_without_injury() -> None:
     # Neither rule applies if the defendant hid the facts (s. 26(6)).
     r = negligence("2005-05-05", "2005-05-05", knowledge_date="2024-04-06", discovery_date="2024-04-06")
     assert (r["period_ends"], r["sections"]) == ("2030-04-06", ["Cap. 347 s. 4(1)(a)", "Cap. 347 s. 26(1)", "Cap. 347 s. 26(6)"])
+
+
+def test_a_negligent_act_after_the_damage_began() -> None:
+    # The 15 years run from the last of several acts (s. 32(1)), so this is allowed, but it can also be a mistake.
+    first, last = "2010-05-04", "2012-05-04"
+    r = negligence(first, last, knowledge_date="2025-01-06")
+    assert (r["period_ends"], r["sections"], r["verification_tier"]) == ("2027-05-04", ["Cap. 347 s. 32(1)"], TIER1)
+    warned = {act: any("check both dates" in note for note in negligence(first, act, knowledge_date="2025-01-06")["notes"])
+              for act in ("2010-05-03", first, "2010-05-05", last)}
+    assert warned == {"2010-05-03": False, first: False, "2010-05-05": True, last: True}
+    # 4 June 2026 is an ordinary Thursday, so only the dates can put the answer in doubt.
+    assert [negligence("2020-06-04", act)["verification_tier"] for act in ("2020-06-04", "2020-06-05")] == [TIER2, TIER1]
+    # If the defendant hid the facts, the 15 years do not apply (s. 26(6)), and the date of the act makes no difference.
+    r = negligence("2020-06-04", "2020-06-05", discovery_date="2020-06-04")
+    assert r["verification_tier"] == TIER2 and not any("check both dates" in note for note in r["notes"])
+
+
+def test_a_date_after_the_claim_was_issued() -> None:
+    """Following the message must give the right answer: a claimant who still did not know is in time."""
+    issued, later = "2024-06-03", "2024-06-04"
+    for kind, accrued, field, more in (
+        ("personal_injury", "2015-01-05", "knowledge_date", {}), ("negligence_no_injury", "2015-01-05", "knowledge_date", {"negligent_act_date": "2015-01-05"}),
+        ("contract", "2010-01-04", "discovery_date", {}), ("personal_injury", "2015-01-05", "discovery_date", {}),
+        ("estate_of_injured_person", "2015-01-05", "claimant_knowledge_date", {"death_date": "2016-01-05"}),
+        ("fatal_accident_dependant", "2015-01-05", "claimant_knowledge_date", {"death_date": "2016-01-05"}),
+    ):
+        case = {"mode": "limitation", "claim_type": kind, "accrual_date": accrued, **more}
+        refuse(f"{field} must not be after assessment_date.*give the assessment_date as {field}. Do not leave it out", **case, assessment_date=issued,
+               **{field: later})
+        assert execute_tool(TOOL, {**case, "assessment_date": issued, field: issued})["status"] == "in_time"
+        assert execute_tool(TOOL, {**case, "assessment_date": later, field: later})["status"] == "in_time"
+        assert execute_tool(TOOL, {**case, "assessment_date": issued})["status"] == "expired"  # Why it must not be left out.
+        assert execute_tool(TOOL, {**case, field: later})["status"] is None  # Nothing to compare it with.
+    act = {"mode": "limitation", "claim_type": "negligence_no_injury", "accrual_date": "2015-01-05", "assessment_date": issued}
+    refuse("negligent_act_date must not be after assessment_date.*the last one before the claim is issued", **act, negligent_act_date=later)
+    assert execute_tool(TOOL, {**act, "negligent_act_date": issued})["ok"]
+    # After a death the injured person's own knowledge is limited by the date of death, so the message is about that date.
+    refuse("knowledge_date is about the injured person", **FATAL, knowledge_date=later, assessment_date=issued)
 
 
 def test_fraud_concealment_or_mistake() -> None:
@@ -343,6 +382,90 @@ def test_when_the_registries_were_closed_for_weeks() -> None:
     assert sue("contract", "2016-04-12", assessment_date="2022-04-20")["status"] == "expired"
 
 
+# The general holidays of 2020 and 2022 on weekdays and Saturdays, as gazetted. They are not in facts/hk_public_holidays.json.
+MORE_HOLIDAYS = [
+    *("2020-01-01", "2020-01-25", "2020-01-27", "2020-01-28", "2020-04-04", "2020-04-10", "2020-04-11", "2020-04-13", "2020-04-30", "2020-05-01"),
+    *("2020-06-25", "2020-07-01", "2020-10-01", "2020-10-02", "2020-10-26", "2020-12-25", "2020-12-26"),
+    *("2022-01-01", "2022-02-01", "2022-02-02", "2022-02-03", "2022-04-05", "2022-04-15", "2022-04-16", "2022-04-18", "2022-05-02", "2022-05-09"),
+    *("2022-06-03", "2022-07-01", "2022-09-12", "2022-10-01", "2022-10-04", "2022-12-26", "2022-12-27"),
+]
+
+
+def _add_the_holidays_of_2020_and_2022(monkeypatch: pytest.MonkeyPatch) -> None:
+    holidays, years = mcp_server.load_holidays(), mcp_server.load_holiday_coverage_years()
+    assert not years & {2020, 2022}
+    monkeypatch.setattr(mcp_server, "load_holidays", lambda: {**holidays, **dict.fromkeys(MORE_HOLIDAYS, "holiday")})
+    monkeypatch.setattr(mcp_server, "load_holiday_coverage_years", lambda: years | {2020, 2022})
+
+
+def test_adding_the_holidays_does_not_hide_the_long_closures(monkeypatch: pytest.MonkeyPatch) -> None:
+    closed = [date(2020, 1, 25) + timedelta(days=n) for n in range(54)] + [date(2020, 3, 21) + timedelta(days=n) for n in range(63)]
+    closed += [date(2022, 3, 5) + timedelta(days=n) for n in range(38)]
+    assert [closed[i].isoformat() for i in (53, 116, 154)] == ["2020-03-18", "2020-05-22", "2022-04-11"]
+    closed.remove(date(2020, 2, 29))  # No period of 6 years ends on a leap day.
+
+    def receipts() -> list[dict]:
+        found = []
+        for end in closed:
+            accrued = end.replace(year=end.year - 6).isoformat()
+            for later in (0, 1, 7, 20, 40, 70, 90):
+                r = sue("contract", accrued, assessment_date=(end + timedelta(days=later)).isoformat())
+                found.append({k: r[k] for k in r if k != "fact_provenance"})
+        return found
+
+    before = receipts()
+    _add_the_holidays_of_2020_and_2022(monkeypatch)
+    after = receipts()
+    for old, new in zip(before, after, strict=True):
+        assert new["file_by"] is None and new["verification_tier"] == TIER1
+        assert any("registries were closed for most business" in note for note in new["notes"])
+        # On a holiday that is now on file, a claim is no longer called certainly in time.
+        if old["period_ends"] not in MORE_HOLIDAYS:
+            assert new == old
+        elif new != old:
+            assert (old["status"], new["status"]) == ("in_time", "unclear")
+    for accrued, last_unclear in (("2016-03-21", "2022-04-18"), ("2014-02-06", "2020-03-25"), ("2014-04-15", "2020-05-29")):
+        next_day = (date.fromisoformat(last_unclear) + timedelta(days=1)).isoformat()
+        assert [sue("contract", accrued, assessment_date=day)["status"] for day in (last_unclear, next_day)] == ["unclear", "expired"]
+    # The same allowance decides whether an acknowledgment of title, or a death, came in time.
+    late = {"assessment_date": TODAY}
+    for day, status in (("2020-05-29", "unclear"), ("2020-05-30", "expired")):
+        assert sue("recover_land", "2008-04-15", acknowledgment_dates=[day], **late)["status"] == status
+    for day, status in (("2022-04-18", "unclear"), ("2022-04-19", "expired")):
+        assert sue("fatal_accident_dependant", "2019-03-21", death_date=day, assessment_date="2023-01-03")["status"] == status
+
+
+def test_a_period_that_may_end_just_inside_a_long_closure(monkeypatch: pytest.MonkeyPatch) -> None:
+    """It is unclear whether the first day counts, so the period ends on one of two days. Only one of them is in the closure."""
+    for add_holidays in (False, True):
+        if add_holidays:
+            _add_the_holidays_of_2020_and_2022(monkeypatch)
+        for accrued, ends in (("2016-03-05", "2022-03-04"), ("2016-04-12", "2022-04-11")):
+            r = sue("contract", accrued, right_arose_at_start_of_day=True)
+            assert (r["period_ends"], r["file_by"], r["verification_tier"]) == (ends, None, TIER1)
+            assert any("registries were closed for most business" in note for note in r["notes"])
+        # The closure ended on about 11 April, so a claim a few days later is not certainly late.
+        assert sue("contract", "2016-04-12", right_arose_at_start_of_day=True, assessment_date="2022-04-18")["status"] == "unclear"
+        # The owner's title may have lasted as long (12 years to 11 or 12 April 2022).
+        land = {"right_arose_at_start_of_day": True, "acknowledgment_dates": ["2022-04-18"], "assessment_date": TODAY}
+        assert sue("recover_land", "2010-04-12", **land)["status"] == "unclear"
+        injured = {"injured_disability_from": "2001-04-12", "injured_disability_until": "2019-04-12", "assessment_date": "2023-01-03"}
+        assert sue("fatal_accident_dependant", "2010-01-04", death_date="2022-04-18", **injured)["status"] == "unclear"
+
+
+def test_the_registries_were_open_on_19_and_20_march_2020(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The last two, of the Labour Tribunal and the Small Claims Tribunal, opened on Thursday 19 March (Judiciary, 17 March 2020:
+    # www.info.gov.hk/gia/general/202003/17/P2020031700381.htm). All closed again from Monday 23 March (22 March 2020: .../22/P2020032200348.htm).
+    for day in ("19", "20"):
+        assert not any("registries were closed" in note for note in sue("contract", f"2014-03-{day}")["notes"])
+    _add_the_holidays_of_2020_and_2022(monkeypatch)
+    for day, following in (("2020-03-19", "2020-03-20"), ("2020-03-20", "2020-03-21")):
+        r = sue("contract", day.replace("2020", "2014"), assessment_date=following)
+        assert (r["period_ends"], r["file_by"], r["status"], r["verification_tier"]) == (day, day, "expired", TIER2)
+    for accrued in ("2014-03-18", "2014-03-21"):
+        assert sue("contract", accrued)["file_by"] is None
+
+
 def test_claims_after_a_death() -> None:
     estate = sue("estate_of_injured_person", "2022-01-20", death_date="2024-08-06")
     dependant = sue("fatal_accident_dependant", "2022-01-20", death_date="2024-08-06")
@@ -488,10 +611,34 @@ def test_what_keeps_a_small_claim_out_of_the_tribunal() -> None:
     r = court("money", claim_cents=8_000_000, admitted_deductions_cents=500_000)
     assert r["court"] == SMALL and any("only the balance" in note for note in r["notes"])
     assert not any("only the balance" in note for note in court("money", claim_cents=7_500_000)["notes"])
-    # The value of the land does not matter in the tribunal.
-    r = court("money", claim_cents=100, land_title_in_question=True, rateable_value_cents=99_000_000)
-    assert (r["court"], r["verification_tier"]) == (SMALL, TIER2) and not any("land values" in note for note in r["notes"])
     assert court("money", claim_cents=300_000_001, admitted_deductions_cents=1)["court"] == DISTRICT
+
+
+@pytest.mark.parametrize("filed, land", [("2018-12-02", 24_000_000), ("2018-12-03", 32_000_000)])
+@pytest.mark.parametrize("kind", ["money", "sum_under_ordinance"])
+def test_a_small_claim_that_turns_on_who_owns_land(kind: str, filed: str, land: int) -> None:
+    # The words of Cap. 338 cover it, but [2022] HKCFI 2305 para. 11 says that such a dispute is outside the tribunal's jurisdiction.
+    small = 5_000_000 if filed < "2018-12-03" else 7_500_000
+    over, title = land + 1, {"land_title_in_question": True}
+    for values, elsewhere in (
+        ({"rateable_value_cents": land}, "belongs in the District Court (Cap. 336 s. 36)"),
+        ({"rateable_value_cents": over, "annual_value_cents": land}, "belongs in the District Court (Cap. 336 s. 36)"),
+        ({"rateable_value_cents": over}, "belongs in the District Court if the annual value is within its limit for land, and otherwise"),
+        ({"rateable_value_cents": over, "annual_value_cents": over}, "belongs in the Court of First Instance (Cap. 336 s. 36)"),
+    ):
+        r = court(kind, filed, claim_cents=small, **title, **values)
+        assert (r["court"], r["verification_tier"], r["if_excess_given_up"]) == (SMALL, TIER1, [])
+        assert sum("[2022] HKCFI 2305" in note and elsewhere in note for note in r["notes"]) == 1
+        assert not any(note.startswith(("No other court", "Only the rent")) or "land values" in note for note in r["notes"])
+    # The same doubt applies to giving up part of a claim to use the tribunal.
+    r = court(kind, filed, claim_cents=small + 1, rateable_value_cents=land, **title)
+    assert (r["court"], [o["court"] for o in r["if_excess_given_up"]], r["verification_tier"]) == (DISTRICT, [SMALL], TIER1)
+    assert any("[2022] HKCFI 2305" in note for note in r["notes"])
+    # There is no doubt if nobody disputes the title, or if the tribunal is not an answer.
+    r = court(kind, filed, claim_cents=small)
+    assert r["verification_tier"] == TIER2 and any(note.startswith("No other court may hear this claim, except") for note in r["notes"])
+    r = court(kind, filed, claim_cents=small, other_relief=True, rateable_value_cents=land, **title)
+    assert r["court"] == DISTRICT and r["verification_tier"] == TIER2 and not any("2305" in note for note in r["notes"])
 
 
 @pytest.mark.parametrize("filed, limit", [("2018-12-02", 24_000_000), ("2018-12-03", 32_000_000)])
@@ -565,6 +712,8 @@ BAD_INPUT = [
     ({**FATAL, "knowledge_date": "2022-03-02"}, "must not be after death_date"),
     ({**FATAL, "assessment_date": "2022-02-01"}, "death_date must not be after assessment_date"),
     ({**LIMIT, "assessment_date": "2021-03-09"}, "assessment_date must not be before accrual_date"),
+    ({**LIMIT, "discovery_date": "2024-01-02", "assessment_date": "2024-01-01"}, "discovery_date must not be after assessment_date"),
+    ({**FATAL, "claimant_knowledge_date": "2024-01-02", "assessment_date": "2024-01-01"}, "claimant_knowledge_date must not be after assessment_date"),
     ({**LIMIT, "acknowledgment_dates": ["2021-03-09"]}, "Leave out acknowledgment_dates before accrual_date"),
     ({**LIMIT, "acknowledgment_dates": []}, "list of 1 to 200"), ({**LIMIT, "acknowledgment_dates": "2022-01-01"}, "list of 1 to 200"),
     ({**LIMIT, "acknowledgment_dates": ["2022-01-01"] * 201}, "list of 1 to 200"),
