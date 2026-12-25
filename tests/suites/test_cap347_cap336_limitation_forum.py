@@ -210,6 +210,10 @@ def test_disability_limits() -> None:
     ended = {"disability_from": "2000-01-01", "disability_until": "2020-02-04"}
     status = [negligence("2015-06-01", "2010-06-01", **ended, assessment_date=day)["status"] for day in ("2025-05-30", "2026-02-04", "2026-02-05")]
     assert status == ["in_time", "unclear", "expired"]
+    # The later date is a Sunday, so the Monday is still arguable.
+    ended = {"disability_from": "2001-12-28", "disability_until": "2019-12-28"}
+    status = [negligence("2005-01-10", "2005-01-10", **ended, assessment_date=day)["status"] for day in ("2025-12-29", "2025-12-30")]
+    assert status == ["unclear", "expired"]
     r = sue("recover_land", "1995-08-01", disability_from="1990-01-01")
     assert (r["time_runs_from"], r["time_runs_from_field"]) == ("1995-08-01", "accrual_date")
 
@@ -283,7 +287,9 @@ def test_an_injured_child_who_dies() -> None:
         assert any("give injured_disability_from" in note for note in r["notes"])
         # Came of age on 1 January 2023, so in time until 31 December 2025. 1 January 2026 was a holiday and the next day a Friday.
         adult = {**child, "injured_disability_until": "2023-01-01"}
-        for died, status, tier in (("2026-01-02", "unclear", TIER1), ("2026-01-05", "expired", TIER2)):
+        # If still in time on 2 January, a dependant has 3 years from the death, but the estate has only the injured person's own time.
+        possible = "expired" if kind.startswith("estate") else "unclear"
+        for died, status, tier in (("2026-01-02", possible, TIER1), ("2026-01-05", "expired", TIER2)):
             late = sue(kind, "2015-03-02", death_date=died, assessment_date="2026-02-02", **adult)
             assert (late["status"], late["period_ends"], late["verification_tier"]) == (status, "2025-12-31", tier)
         # The disability began after the injury, so it makes no difference.
@@ -294,6 +300,10 @@ def test_an_injured_child_who_dies() -> None:
     # The estate has only what was left of the injured person's own time. A dependant has 3 years from the death.
     r = sue("estate_of_injured_person", "2015-03-02", death_date="2024-05-06", claimant_knowledge_date="2025-01-06", **adult)
     assert (r["period_ends"], r["sections"]) == ("2025-12-31", ["Cap. 347 s. 27(4)", "Cap. 347 s. 22(1)"])
+    assert any("claimant_knowledge_date makes no difference" in note for note in r["notes"])
+    notes = sue("estate_of_injured_person", "2015-03-02", death_date="2024-05-06", **adult)["notes"]
+    assert not any("claimant knew" in note for note in notes)
+    assert any("claimant knew" in note for note in sue("estate_of_injured_person", "2022-01-20", death_date="2024-08-06")["notes"])
     assert sue("fatal_accident_dependant", "2015-03-02", death_date="2024-05-06", **adult)["period_ends"] == "2027-05-06"
     # A death within the ordinary 3 years: s. 27(5) applies and never ends before s. 22.
     ill = {"injured_disability_from": "2010-01-01", "injured_disability_until": "2016-12-01"}
@@ -309,6 +319,14 @@ def test_a_death_just_after_a_period_that_ended_on_a_closed_day() -> None:
         # The 3 years ended on Sunday 2 November 2025. The offices opened again on the Monday.
         status = [sue(kind, "2022-11-02", death_date=day, assessment_date=TODAY)["status"] for day in ("2025-11-03", "2025-11-04")]
         assert status == ["unclear", "expired"]
+        # Even if they were still in time, 3 years from the death end on Friday 3 November 2028. The holidays for 2028 are not on file.
+        status = [sue(kind, "2022-11-02", death_date="2025-11-03", assessment_date=day)["status"] for day in ("2028-11-10", "2028-11-11")]
+        assert status == ["unclear", "expired"]
+        assert sue(kind, "2022-11-02", death_date="2025-11-03")["status"] == "unclear"
+    child = {"disability_from": "2015-01-01", "disability_until": "2033-01-01"}
+    status = [sue("fatal_accident_dependant", "2022-11-02", death_date="2025-11-03", **child, assessment_date=day)["status"]
+              for day in ("2036-01-08", "2036-01-09")]
+    assert status == ["unclear", "expired"]
 
 
 def test_when_the_registries_were_closed_for_weeks() -> None:
@@ -547,7 +565,7 @@ BAD_INPUT = [
     ({**FATAL, "knowledge_date": "2022-03-02"}, "must not be after death_date"),
     ({**FATAL, "assessment_date": "2022-02-01"}, "death_date must not be after assessment_date"),
     ({**LIMIT, "assessment_date": "2021-03-09"}, "assessment_date must not be before accrual_date"),
-    ({**LIMIT, "acknowledgment_dates": ["2021-03-09"]}, "acknowledgment_dates must not be before"),
+    ({**LIMIT, "acknowledgment_dates": ["2021-03-09"]}, "Leave out acknowledgment_dates before accrual_date"),
     ({**LIMIT, "acknowledgment_dates": []}, "list of 1 to 200"), ({**LIMIT, "acknowledgment_dates": "2022-01-01"}, "list of 1 to 200"),
     ({**LIMIT, "acknowledgment_dates": ["2022-01-01"] * 201}, "list of 1 to 200"),
     ({**LIMIT, "acknowledgment_dates": ["2022-01-01", "2022-01-01"]}, "in order"), ({**LIMIT, "acknowledgment_dates": [None]}, "YYYY-MM-DD|date"),
@@ -556,7 +574,7 @@ BAD_INPUT = [
     ({**FATAL, "injured_disability_from": "2010-01-01", "injured_disability_until": "2022-03-02"}, "Omit injured_disability_until"),
     ({**MONEY, "proceeding_type": "land_title"}, "for land_title: claim_cents"),
     ({"mode": "forum", "proceeding_type": "land_title", "filing_date": TODAY}, "Missing for land_title: rateable_value_cents"),
-    ({**LAND, "acknowledgment_dates": ["2025-01-02"], "assessment_date": "2025-01-01"}, "must not be after assessment_date"),
+    ({**LAND, "acknowledgment_dates": ["2025-01-02"], "assessment_date": "2025-01-01"}, "Leave out acknowledgment_dates after"),
     ({**LIMIT, "disability_until": TODAY}, "disability_until needs disability_from"),
     ({**LIMIT, "disability_from": TODAY, "disability_until": TODAY}, "disability_until must be after"),
     ({"mode": "forum", "proceeding_type": "money"}, "Missing for forum: filing_date"),
