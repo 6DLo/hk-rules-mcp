@@ -432,9 +432,9 @@ def _add_the_holidays_of_2020_and_2022(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_adding_the_holidays_does_not_hide_the_long_closures(monkeypatch: pytest.MonkeyPatch) -> None:
-    closed = [date(2020, 1, 25) + timedelta(days=n) for n in range(54)] + [date(2020, 3, 21) + timedelta(days=n) for n in range(63)]
+    closed = [date(2020, 1, 25) + timedelta(days=n) for n in range(54)] + [date(2020, 3, 21) + timedelta(days=n) for n in range(65)]
     closed += [date(2022, 3, 5) + timedelta(days=n) for n in range(47)]
-    assert [closed[i].isoformat() for i in (53, 116, 163)] == ["2020-03-18", "2020-05-22", "2022-04-20"]
+    assert [closed[i].isoformat() for i in (53, 118, 165)] == ["2020-03-18", "2020-05-24", "2022-04-20"]
     closed += [date(2020, *day) for day in ((7, 18), (7, 19), (7, 20), (7, 21), (10, 23), (10, 24), (10, 25), (10, 26), (12, 12), (12, 13),
                                              (12, 14), (12, 15))]
     closed.remove(date(2020, 2, 29))  # No period of 6 years ends on a leap day.
@@ -460,13 +460,18 @@ def test_adding_the_holidays_does_not_hide_the_long_closures(monkeypatch: pytest
         elif new != old:
             assert (old["status"], new["status"]) == ("in_time", "unclear")
     for accrued, last_unclear in (("2016-03-21", "2022-04-27"), ("2016-04-13", "2022-04-27"), ("2014-02-06", "2020-03-25"), ("2014-04-15", "2020-05-29"),
-                                  ("2014-07-18", "2020-07-28"), ("2014-12-12", "2020-12-22"), ("2014-10-23", "2020-11-02"), ("2014-12-14", "2020-12-22")):
+                                  ("2014-05-23", "2020-05-29"), ("2014-05-24", "2020-05-29"), ("2014-07-18", "2020-07-28"), ("2014-12-12", "2020-12-22"), ("2014-10-23", "2020-11-02"), ("2014-12-14", "2020-12-22")):
         next_day = (date.fromisoformat(last_unclear) + timedelta(days=1)).isoformat()
         assert [sue("contract", accrued, assessment_date=day)["status"] for day in (last_unclear, next_day)] == ["unclear", "expired"]
+    # The offices opened again on Monday 25 May 2020, so a period that ended that day is not affected by the closure before it.
+    r = sue("contract", "2014-05-25")
+    assert (r["file_by"], r["verification_tier"]) == ("2020-05-25", TIER2)
+    assert not any("registries were closed" in note for note in r["notes"])
     # The same allowance decides whether an acknowledgment of title, or a death, came in time.
     late = {"assessment_date": TODAY}
     for day, status in (("2020-05-29", "unclear"), ("2020-05-30", "expired")):
-        assert sue("recover_land", "2008-04-15", acknowledgment_dates=[day], **late)["status"] == status
+        for accrued in ("2008-04-15", "2008-05-23", "2008-05-24"):
+            assert sue("recover_land", accrued, acknowledgment_dates=[day], **late)["status"] == status
     for day, status in (("2022-04-27", "unclear"), ("2022-04-28", "expired")):
         assert sue("fatal_accident_dependant", "2019-03-21", death_date=day, assessment_date="2023-01-03")["status"] == status
 
@@ -672,7 +677,7 @@ def test_a_small_claim_that_turns_on_who_owns_land(kind: str, filed: str, land: 
     # The same doubt applies to giving up part of a claim to use the tribunal.
     r = court(kind, filed, claim_cents=small + 1, rateable_value_cents=land, **title)
     assert (r["court"], [o["court"] for o in r["if_excess_given_up"]], r["verification_tier"]) == (DISTRICT, [SMALL], TIER1)
-    assert any("[2022] HKCFI 2305" in note for note in r["notes"])
+    assert any("[2022] HKCFI 2305 (HCSA 18/2022, para. 11, in Chinese)" in note for note in r["notes"])
     # There is no doubt if nobody disputes the title, or if the tribunal is not an answer.
     r = court(kind, filed, claim_cents=small)
     assert r["verification_tier"] == TIER2 and any(note.startswith("No other court may hear this claim, except") for note in r["notes"])
@@ -753,6 +758,10 @@ BAD_INPUT = [
     ({**LIMIT, "assessment_date": "2021-03-09"}, "assessment_date must not be before accrual_date"),
     ({**LIMIT, "discovery_date": "2024-01-02", "assessment_date": "2024-01-01"}, "discovery_date must not be after assessment_date"),
     ({**FATAL, "claimant_knowledge_date": "2024-01-02", "assessment_date": "2024-01-01"}, "claimant_knowledge_date must not be after assessment_date"),
+    ({**LIMIT, "claim_type": "personal_injury", "knowledge_date": "2024-01-02", "assessment_date": "2024-01-01"},
+     "knowledge_date must not be after assessment_date"),
+    ({**LIMIT, "claim_type": "negligence_no_injury", "negligent_act_date": "2024-01-02", "assessment_date": "2024-01-01"},
+     "negligent_act_date must not be after assessment_date"),
     ({**LIMIT, "acknowledgment_dates": ["2021-03-09"]}, "Leave out acknowledgment_dates before accrual_date"),
     ({**LIMIT, "acknowledgment_dates": []}, "list of 1 to 200"), ({**LIMIT, "acknowledgment_dates": "2022-01-01"}, "list of 1 to 200"),
     ({**LIMIT, "acknowledgment_dates": ["2022-01-01"] * 201}, "list of 1 to 200"),

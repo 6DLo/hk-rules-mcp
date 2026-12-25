@@ -316,7 +316,9 @@ class _Calendar:
         return {day.year for day in days} <= self.covered
 
     def long_closure(self, day: date) -> dict[str, str] | None:
-        return next((c for c in self.closures if c["from"] <= day.isoformat() <= c["to"]), None)
+        """The long closure that `day` is in. A weekend or holiday straight after a closure belongs to it, as the offices had not opened again."""
+        days = (day.isoformat(), self.nearest_open(day, -1).isoformat())
+        return next((c for c in self.closures if any(c["from"] <= d <= c["to"] for d in days)), None)
 
     def possible_end(self, *days: date) -> date:
         """The latest day to which closed offices could have carried a period that ended on one of `days`."""
@@ -740,7 +742,7 @@ def _forum(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any],
         other_court = ("the District Court" if district else "the Court of First Instance" if district is False
                        else "the District Court if the annual value is within its limit for land, and otherwise in the Court of First Instance")
         notes.append("It is not settled that the tribunal can decide who owns land. The Schedule to Cap. 338 does not exclude it, but in [2022] HKCFI "
-                     "2305, about a flat left by someone who had died, the court said that a dispute over who owned the flat was outside the "
+                     "2305 (HCSA 18/2022, para. 11, in Chinese), about a flat left by someone who had died, the court said that a dispute over who owned the flat was outside the "
                      "tribunal's jurisdiction. "
                      f"If that applies, the claim belongs in {other_court} (Cap. 336 s. 36).")
     if options:
