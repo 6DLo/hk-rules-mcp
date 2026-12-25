@@ -494,6 +494,23 @@ def test_a_period_that_may_end_just_inside_a_long_closure(monkeypatch: pytest.Mo
         assert sue("fatal_accident_dependant", "2010-01-04", death_date="2022-04-27", **injured)["status"] == "unclear"
 
 
+def test_an_arguable_end_is_carried_on_like_any_other(monkeypatch: pytest.MonkeyPatch) -> None:
+    """s. 22 gives 6 years from the end of the disability, which may end on either of two days. Both count when the law is not settled."""
+    def last_unclear(ended: str, *days: str) -> list[list[str]]:
+        disabled = {"disability_from": "2000-01-01", "disability_until": ended}
+        return [[r["status"] for r in (sue("penalty_under_ordinance", "2014-01-06", **disabled, assessment_date=day),
+                                       negligence("2014-01-06", "2003-01-06", **disabled, assessment_date=day))] for day in days]
+
+    # 6 years to 20 or 21 April 2022. The closure ended on 20 April, and every registry was open on the 21st.
+    # 6 years to 31 December 2024 or 1 January 2025. Only the holidays for 2025 are on file.
+    for add_holidays in (False, True):
+        if add_holidays:
+            _add_the_holidays_of_2020_and_2022(monkeypatch)
+        assert last_unclear("2016-04-21", "2022-04-22", "2022-04-27") == [["unclear"] * 2] * 2
+        assert last_unclear("2016-04-21", "2022-04-29") == [["expired"] * 2]
+        assert last_unclear("2019-01-01", "2025-01-07", "2025-01-08") == [["unclear"] * 2, ["expired"] * 2]
+
+
 def test_the_registries_were_open_on_19_and_20_march_2020(monkeypatch: pytest.MonkeyPatch) -> None:
     # The last two, of the Labour Tribunal and the Small Claims Tribunal, opened on Thursday 19 March (Judiciary, 17 March 2020:
     # www.info.gov.hk/gia/general/202003/17/P2020031700381.htm). All closed again from Monday 23 March (22 March 2020: .../22/P2020032200348.htm).

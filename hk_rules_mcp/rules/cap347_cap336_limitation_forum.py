@@ -22,7 +22,6 @@ MAX_CENTS = 10**15
 SATURDAY = 5
 UNSURE_DAYS = 7  # Longer than any run of closed days at Lunar New Year or Easter. The epidemic closures are in the fact file.
 MAX_ACKNOWLEDGMENTS = 200
-NO_END = date(9999, 1, 1)
 TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
 MODES = ("limitation", "forum")
 
@@ -278,6 +277,9 @@ class _End(NamedTuple):
     later: date
 
 
+NO_END = _End(date(9999, 1, 1), date(9999, 1, 1))
+
+
 def _years(start: date, years: int, at_start_of_day: bool = False) -> _End:
     """The end of a period of `years` from `start`. The first day does not count, unless the right arose as that day began."""
     year = start.year + years
@@ -343,7 +345,7 @@ class _Clock:
         self.notes: list[str] = []
         self.unsure = False
         self.only_section_22 = False  # The claim of an estate that has only what s. 22 allows.
-        self.arguable_until: date | None = None  # A later end that an unsettled point of law would allow.
+        self.arguable_until: _End | None = None  # A later end that an unsettled point of law would allow.
         self.sections = [self.claim["section"]]
         self.end = self._run(days["accrual_date"], at_start)
 
@@ -388,8 +390,8 @@ class _Clock:
                           "(s. 32).")
         # s. 22 allows its 6 years even if the ordinary period has ended, or ends later, so compare them with the 15 years only.
         ended = self.days["disability_until"]
-        by_section_22 = _years(ended, self.claim["after_disability_years"], at_start_of_day=True).later if ended else NO_END
-        if self._disabled_on(accrual) and by_section_22 > longstop.day:
+        by_section_22 = _years(ended, self.claim["after_disability_years"], at_start_of_day=True) if ended else NO_END
+        if self._disabled_on(accrual) and by_section_22.later > longstop.day:
             self.unsure, self.arguable_until = True, by_section_22
             self.notes.append("Without the 15-year limit, s. 22 would allow more time because of the disability. No decision was found on which "
                               "of the two prevails, so the earlier date is given.")
@@ -421,7 +423,7 @@ class _Clock:
         if extra and extra.day <= end.day:
             return _latest(end, extra)
         if self.kind == "penalty_under_ordinance":
-            self.unsure, self.arguable_until = True, extra.later if extra else NO_END
+            self.unsure, self.arguable_until = True, extra or NO_END
             self.notes.append("If the claimant is an aggrieved party, the disability extends the period "
                               + (f"to {extra.day.isoformat()}" if extra else "until 6 years after it ends") + " (s. 22(1)(d)). Otherwise it does not.")
             return end
@@ -446,7 +448,7 @@ def _acknowledged(kind: str, rule: dict[str, Any], days: dict[str, date | None],
             if day <= calendar.possible_end(*clock.end):
                 # If it did count, the later acknowledgments could count too.
                 end = _acknowledged(kind, rule, {**days, "accrual_date": day}, made[number + 1:], False, calendar)[0].end
-                clock.unsure, clock.arguable_until = True, end.later if end else NO_END
+                clock.unsure, clock.arguable_until = True, end or NO_END
                 clock.notes.append("It came so soon after the period that it could count if the period was carried on past days when the court "
                                    "offices were closed, or if its first day did not count.")
             return clock, False
@@ -489,7 +491,7 @@ def _after_death(kind: str, rule: dict[str, Any], days: dict[str, date | None], 
                              "time (s. 22).")
         if death <= calendar.possible_end(*own.end):
             end = _from_death(kind, rule, days, own).end
-            own.unsure, own.arguable_until = True, end.later if end else NO_END
+            own.unsure, own.arguable_until = True, end or NO_END
             own.notes.append("They died so soon after the period that they may still have been in time, if it was carried on past days when the court "
                              "offices were closed or if its first day did not count.")
         return own, True
@@ -564,7 +566,7 @@ def _limitation(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, 
     file_by = extended = status = days_left = None
     unsure = clock.unsure
     if barred:
-        possible = clock.arguable_until and (today is None or today <= calendar.possible_end(clock.arguable_until))
+        possible = clock.arguable_until and (today is None or today <= calendar.possible_end(*clock.arguable_until))
         status = "unclear" if possible else "expired"
     elif end is None:
         status = "in_time"
@@ -575,7 +577,7 @@ def _limitation(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, 
         on_file = not closure and calendar.on_file(last_sure, end.day, end.later, last_possible)
         if today:
             if clock.arguable_until:
-                last_possible = max(last_possible, calendar.possible_end(clock.arguable_until))
+                last_possible = max(last_possible, calendar.possible_end(*clock.arguable_until))
             status = "in_time" if today <= last_sure else "unclear" if today <= last_possible else "expired"
             days_left = (last_sure - today).days if status == "in_time" else None
         if on_file:
