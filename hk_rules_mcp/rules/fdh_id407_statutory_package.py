@@ -131,6 +131,12 @@ _FIELDS: dict[str, dict[str, Any]] = {
         "notice_given_date": {
             **_DAY, "description": "Only for a reason that needs notice. Omit if no written notice was given.",
         },
+        "notice_ends_on": {
+            **_DAY,
+            "description": "Last day of the notice as it was given, long enough or not, even if the letter also offered pay for "
+                           "the rest of the month. Needs notice_given_date. If only that is given, the result assumes a month of "
+                           "notice, or notice up to last_day if that is later.",
+        },
         "travel_days": {
             "type": "integer", "minimum": 1, "maximum": 30,
             "description": "Required unless the helper died. Days to reach the place of origin by the most direct route, "
@@ -150,7 +156,7 @@ _FIELDS: dict[str, dict[str, Any]] = {
 }
 _OPTIONAL = {
     "food_allowance_cents", "immigration_received_date", "redundancy", "aged_65_or_certified_unfit",
-    "average_monthly_wages_cents", "notice_given_date", "travel_days",
+    "average_monthly_wages_cents", "notice_given_date", "notice_ends_on", "travel_days",
 }
 _REQUIRED = {mode: [key for key in fields if key not in _OPTIONAL] for mode, fields in _FIELDS.items()}
 
@@ -267,6 +273,77 @@ def _month_of_notice_ends(given: date) -> date:
     return date(year, month, given.day) - timedelta(days=1)
 
 
+def _notice(
+    args: dict[str, Any], giver: str | None, reason: str, since: date, last_day: date, average: int,
+) -> tuple[dict[str, Any], list[str]]:
+    """Notice, or pay instead of it (ID 407 clause 10, Cap. 57 ss. 6 to 8A)."""
+    given_fields = [key for key in ("notice_given_date", "notice_ends_on") if key in args]
+    if given_fields and giver is None:
+        raise ValueError(f"{' and '.join(given_fields)} {'do' if len(given_fields) > 1 else 'does'} not apply to {reason}.")
+    if given_fields == ["notice_ends_on"]:
+        raise ValueError("notice_ends_on needs notice_given_date. If no written notice was given, omit both.")
+    notes: list[str] = []
+    extra: dict[str, Any] = {}
+    ends: date | None = None
+    pay: int | None = average if giver else 0
+    if given_fields:
+        given = _date(args, "notice_given_date")
+        if not since <= given <= last_day:
+            raise ValueError("notice_given_date must fall within the employment.")
+        ends = _month_of_notice_ends(given)
+        stated = _date(args, "notice_ends_on") if "notice_ends_on" in args else None
+        if stated and stated < given:
+            raise ValueError("notice_ends_on is before notice_given_date.")
+        if stated and stated < last_day:
+            raise ValueError("notice_ends_on is before last_day. If both sides agreed to a later end, give that date. If the work "
+                             "simply went on, this tool cannot tell whether the notice still counts. Ask the Labour Department.")
+        days = (ends - given).days + 1
+        in_proportion = (2 * average * max(0, (ends - last_day).days) + days) // (2 * days)
+        if stated:
+            extra["notice_is_long_enough"] = stated >= ends
+        if stated and stated < ends:
+            extra["payment_if_in_proportion_cents"] = in_proportion
+            notes.append(
+                f"The notice ended on {stated.isoformat()}, but a month of notice ends on {ends.isoformat()}. This gives a full "
+                "month's wages (s. 8A(1)), because ss. 7(2) and 8A(2), which count only the days left, need proper notice first. No "
+                "decision was found on this, so the amount in proportion is also given. That one may fit if the letter "
+                "also offered pay for the rest of the month: the Labour Department's sample letters have a line for days of "
+                "notice and another for days of pay."
+            )
+        elif stated and ends < stated and last_day < stated:
+            pay = None
+            notes.append(
+                "The notice was longer than a month, and the employment ended before it did. If the side that gave notice ended it "
+                "early, a payment is due for the rest of the notice, but the Ordinance does not say how to work it out in proportion "
+                "to one month's wages. If only a month of notice was meant, " + (
+                    f"use {ends.isoformat()} as notice_ends_on." if last_day < ends else
+                    "nothing is due." if last_day == ends else
+                    f"it ended on {ends.isoformat()} and the work went on, so this tool cannot tell whether it still counts.")
+            )
+        else:
+            pay = in_proportion
+            if stated is None and last_day < ends:
+                extra["payment_if_notice_too_short_cents"] = average
+                notes.append(
+                    f"This assumes that a full month of notice was given, to {ends.isoformat()}, and that the employment ended "
+                    "before it did. If the notice itself was shorter, a full month's wages may be due (s. 8A(1)). Give "
+                    "notice_ends_on to check."
+                )
+            elif stated is None and last_day > ends:
+                notes.append(
+                    f"This assumes that the notice ran to last_day, so nothing is due. A month of notice ended sooner, on "
+                    f"{ends.isoformat()}. If the notice was to end after last_day, a payment may be due: give notice_ends_on. If it "
+                    "ended before last_day and the work simply went on, this tool cannot tell whether it still counts."
+                )
+    return {
+        "notice_required_from": giver,
+        "notice_ends": ends.isoformat() if ends else None,
+        "pay_instead_of_notice_cents": pay,
+        **extra,
+        "pay_instead_of_notice_from": None if pay == 0 else giver,
+    }, notes
+
+
 def _end_of_contract(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any], list[str], date | None]:
     from hk_rules_mcp import engine
 
@@ -287,20 +364,8 @@ def _end_of_contract(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[
     wages = req_int(args, "last_month_wages_cents", max_val=MAX_CENTS)
     average = req_int(args, "average_monthly_wages_cents", default=wages, max_val=MAX_CENTS)
 
-    # Notice, or pay instead of it (ID 407 clause 10, Cap. 57 ss. 6 to 8A).
-    notice_ends, in_lieu = None, 0
-    if "notice_given_date" in args:
-        given = _date(args, "notice_given_date")
-        if rule["notice"] is None:
-            raise ValueError(f"notice_given_date does not apply to {reason}.")
-        if not since <= given <= last_day:
-            raise ValueError("notice_given_date must fall within the employment.")
-        notice_ends = _month_of_notice_ends(given)
-        unexpired = max(0, (notice_ends - last_day).days)
-        days = (notice_ends - given).days + 1
-        in_lieu = (2 * average * unexpired + days) // (2 * days)
-    elif rule["notice"]:
-        in_lieu = average
+    notice, notes = _notice(args, rule["notice"], reason, since, last_day, average)
+    in_lieu = notice["pay_instead_of_notice_cents"]
 
     # Severance or long service payment: two thirds of the last month's wages for every year (ss. 31G(1)(a) and 31V(1)(a)). The
     # split at 1 May 2025 is not for helpers: Sch. 11 needs MPF or occupational retirement contributions (s. 31ZEA(2)(c)).
@@ -319,20 +384,19 @@ def _end_of_contract(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[
     died = reason == "helper_died"
     travel = 0 if died else req_int(args, "travel_days", min_val=1, max_val=30) * facts["daily_travel_allowance_cents"]
     by_employer = in_lieu if rule["notice"] == "employer" else 0
+    if by_employer is None:
+        notes.append("employer_pays_cents is null for the same reason.")
     return {
         "rule_id": "fdh.id407_end_of_contract",
-        "section": "ID 407 clauses 7, 10 to 12 and 14, Cap. 57 ss. 6, 7, 31B and 31R",
+        "section": "ID 407 clauses 7, 10 to 12 and 14, Cap. 57 ss. 6 to 8A, 31B and 31R",
         "reason": reason,
-        "notice_required_from": rule["notice"],
-        "notice_ends": notice_ends.isoformat() if notice_ends else None,
-        "pay_instead_of_notice_cents": in_lieu,
-        "pay_instead_of_notice_from": rule["notice"] if in_lieu else None,
+        **notice,
         "cap57_payment": payment,
         "cap57_payment_cents": amount,
         "mpf_offset_cents": 0,
         "return_passage_due": not died,
         "travel_allowance_cents": travel,
-        "employer_pays_cents": by_employer + amount + travel,
+        "employer_pays_cents": None if by_employer is None else by_employer + amount + travel,
         "notify_immigration_by": (
             (last_day + timedelta(days=facts["immigration_notice_days"])).isoformat() if rule["early"] else None
         ),
@@ -346,7 +410,8 @@ def _end_of_contract(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[
                             "helper may stay for two weeks at most, or until their permission to stay ends if that is earlier.",
         "notice_note": "Annual leave does not count towards notice given by the employer (s. 6(2A)), but a helper who resigns "
                        "may take statutory annual leave during it (Kao, Lee & Yip v Lau Wing, FACV 7/2008). Maternity leave does "
-                       "not count either (s. 6(2B)); that case did not deal with it. An employer may not give notice "
+                       "not count either (s. 6(2B)); that case did not deal with it. Either side may waive notice or payment when "
+                       "notice is due (s. 8(a)). An employer may not give notice "
                        "during paid sick leave or after notice of pregnancy. A helper who leaves before the employer's notice ends, "
                        "without consent or payment, loses the Cap. 57 payment (ss. 31C(5) and 31S(2)).",
         "payment_note": "Severance pay needs redundancy and 24 months of service. Long service pay needs 5 years. Both use the last "
@@ -356,7 +421,7 @@ def _end_of_contract(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[
                         "the contract would be taken off (ss. 31I and 31Y)." + (
                             " After a death, the family has 30 days from the next day to apply, unless the Commissioner for Labour "
                             "allows longer (s. 31RA(2))." if died else ""),
-    }, [], None
+    }, notes, None
 
 
 def _agency_fee(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any], list[str], date | None]:
@@ -388,11 +453,13 @@ def handle_hk_fdh_contract_eval(arguments: dict[str, Any]) -> dict[str, Any]:
         raise ValueError(f"Missing for {mode}: {', '.join(missing)}.")
     result, notes, last_date_checked = _EVALUATORS[mode](arguments, load_fact_json(FACT_FILE))
     files = [FACT_FILE, *([SEVERANCE_FACT_FILE] if mode == "end_of_contract" else [])]
-    is_tier3 = not notes
+    # The Lean model does not take notice_ends_on.
+    tier = ("tier1_official_vectors" if notes else "tier2_boundary_swept" if "notice_ends_on" in arguments
+            else "tier3_lean4_proved")
     receipt = {
         "ok": True, "mode": mode,
-        "verification_tier": "tier3_lean4_proved" if is_tier3 else "tier1_official_vectors",
-        "lean_theorems": list(_MODE_LEAN_THEOREMS[mode]) if is_tier3 else [],
+        "verification_tier": tier,
+        "lean_theorems": list(_MODE_LEAN_THEOREMS[mode]) if tier == "tier3_lean4_proved" else [],
         **({"verification_scope_note": " ".join(notes)} if notes else {}),
         **result, "fact_provenance": [fact_pin_for(file) for file in files],
     }

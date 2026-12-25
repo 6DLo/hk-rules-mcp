@@ -307,6 +307,34 @@ def test_end_of_contract_reasons_notice_and_random_parity(lean_bin: Path) -> Non
                 },
             )
 
+    # Ending on any day but the last of the month steps both down, because neither knows how long the notice was.
+    notice = {
+        "mode": "end_of_contract",
+        "reason": "ended_by_employer",
+        "redundancy": False,
+        "employed_since": "2025-06-01",
+        "last_month_wages_cents": 522_000,
+        "average_monthly_wages_cents": 511_111,
+        "notice_given_date": "2026-06-01",
+        "travel_days": 1,
+    }
+    for last_day, tier in (("2026-06-01", 1), ("2026-06-29", 1), ("2026-06-30", 3), ("2026-07-01", 1), ("2026-07-10", 1)):
+        for who in ({}, {"reason": "ended_by_helper"}, {"reason": "ended_by_helper_aged_65"}):
+            case = {**notice, "last_day": last_day, **who}
+            if who:
+                del case["redundancy"]
+            res = _assert_parity(lean_bin, case)
+            assert res["verification_tier"].startswith(f"tier{tier}_") and bool(res["lean_theorems"]) is (tier == 3)
+            assert res.get("payment_if_notice_too_short_cents") == (511_111 if last_day < "2026-06-30" else None)
+
+    # notice_ends_on is Python only, so it never reports Tier 3. Exactly a month gives the amounts of the model.
+    for last_day in ("2026-06-01", "2026-06-14", "2026-06-30"):
+        told = execute_tool(TOOL, {**notice, "last_day": last_day, "notice_ends_on": "2026-06-30"})
+        assert (told["verification_tier"], told["lean_theorems"]) == ("tier2_boundary_swept", [])
+        model = _assert_parity(lean_bin, {**notice, "last_day": last_day})
+        for key in ("notice_ends", "pay_instead_of_notice_cents", "employer_pays_cents"):
+            assert told[key] == model[key]
+
     # Randomized single-tranche SP/LSP sweep across May 2025, leap years, and HK$22,500 / HK$390,000 caps
     rng = random.Random(295)
     for _ in range(120):

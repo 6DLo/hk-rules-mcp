@@ -89,7 +89,7 @@ def ruleIdEndOfContract : String := "fdh.id407_end_of_contract"
 def ruleIdAgencyFee : String := "cap57a.agency_commission"
 
 def sectionContractCheck : String := "ID 407 clauses 3 and 5"
-def sectionEndOfContract : String := "ID 407 clauses 7, 10 to 12 and 14, Cap. 57 ss. 6, 7, 31B and 31R"
+def sectionEndOfContract : String := "ID 407 clauses 7, 10 to 12 and 14, Cap. 57 ss. 6 to 8A, 31B and 31R"
 def sectionAgencyFee : String := "Cap. 57 s. 57 and Cap. 57A Sch. 2 Part II"
 
 def contractLeanTheorems : List String := [
@@ -443,6 +443,21 @@ def evalEndOfContractCore (inp : EndOfContractInput) : EndOfContractResult :=
     notifyImmigrationBy := notifyBy
     helperMayStayUntil := stayUntil
   }
+
+/-- Notice was given, and the employment ended before a month of notice would have. The result assumes a full month (s. 7(2)),
+    but shorter notice may cost a full month's wages (s. 8A(1)). -/
+def endedWithinMonthOfNotice (inp : EndOfContractInput) : Bool :=
+  match inp.noticeGivenDate with
+  | some noticeDt => decide (inp.lastDay.toKey < (monthOfNoticeEnds noticeDt).toKey)
+  | none => false
+
+/-- The model does not take the length of the notice as it was given. The result fits exactly a month of notice, so it is Tier 3
+    only if the employment ended on the last day of that month, or if no notice was given. -/
+def endVerificationTier (inp : EndOfContractInput) : VerificationTier :=
+  match inp.noticeGivenDate with
+  | some noticeDt =>
+    if inp.lastDay.toKey == (monthOfNoticeEnds noticeDt).toKey then .tier3Lean4Proved else .tier1OfficialVectors
+  | none => .tier3Lean4Proved
 
 /-! ## Mode 3: Agency Commission (Cap. 57 s. 57 / Cap. 57A Sch. 2 Part II) -/
 
@@ -997,7 +1012,7 @@ private def evalEndOfContractCli (args : List String) : Except String String :=
       let (sy, _, _) := splitServiceYearsDays since (addDays lastDay 1)
       if sy < 5 then
         throw "s. 10(aa) needs 5 years of service. Use ended_by_helper."
-    let r := evalEndOfContractCore {
+    let inp : EndOfContractInput := {
       reason := reason
       redundancy := redOpt.getD false
       aged65OrCertifiedUnfit := agedOpt.getD false
@@ -1008,11 +1023,16 @@ private def evalEndOfContractCli (args : List String) : Except String String :=
       noticeGivenDate := noticeOpt
       travelDays := travelOpt.getD 0
     }
-    .ok (jObj [
+    let r := evalEndOfContractCore inp
+    let tier := endVerificationTier inp
+    let theorems := if tier == .tier3Lean4Proved then endLeanTheorems else []
+    let ifTooShort :=
+      if endedWithinMonthOfNotice inp then [("payment_if_notice_too_short_cents", jNat inp.averageMonthlyWagesCents)] else []
+    .ok (jObj ([
       ("ok", jBool true),
       ("mode", jStr "end_of_contract"),
-      ("verification_tier", jStr "tier3_lean4_proved"),
-      ("lean_theorems", jArr (endLeanTheorems.map jStr)),
+      ("verification_tier", jStr tier.toSlug),
+      ("lean_theorems", jArr (theorems.map jStr)),
       ("rule_id", jStr ruleIdEndOfContract),
       ("section", jStr sectionEndOfContract),
       ("reason", jStr r.reason.toSlug),
@@ -1028,7 +1048,7 @@ private def evalEndOfContractCli (args : List String) : Except String String :=
       ("employer_pays_cents", jNat r.employerPaysCents),
       ("notify_immigration_by", jOptYmd r.notifyImmigrationBy),
       ("helper_may_stay_until", jOptYmd r.helperMayStayUntil)
-    ])
+    ] ++ ifTooShort))
   | _ => .error "Usage: hk-rules fdh-id407 end_of_contract <reason> <redundancy|-> <aged65|-> <since> <last_day> <last_wages> <avg_wages|-> <notice_given|-> <travel_days|->"
 
 /--
