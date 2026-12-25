@@ -466,6 +466,35 @@ def test_cap57_maternity_start_and_late_confinement_with_an_expected_date() -> N
     assert not {"expected_date_of_confinement", "late_confinement_extra_unpaid_days"} & plain.keys()
 
 
+def test_cap57_paternity_leave_before_the_birth_with_an_expected_date() -> None:
+    # Expected on 1 June 2026: s.15E(3)(a) lets paternity leave start from 4 May, 4 weeks before.
+    base = {
+        "leave_type": "paternity",
+        "expected_date_of_confinement": "2026-06-01",
+        "total_wages_12m_cents": 36_500_000,
+    }
+
+    def evaluate(starts: str, birth: str | None) -> dict[str, object]:
+        dates = {"leave_commencement_date": starts} | ({"confinement_or_birth_date": birth} if birth else {})
+        return execute_tool("hk_sickness_parental_leave_eval", base | dates)
+
+    for birth, tier in (("2026-06-01", "tier3_lean4_proved"), (None, "tier1_official_vectors")):
+        with pytest.raises(ValueError, match="at most 4 weeks before"):
+            evaluate("2026-05-03", birth)
+        for starts in ("2026-05-04", "2026-05-05", "2026-05-31"):
+            res = evaluate(starts, birth)
+            assert (res["paid_days"], res["total_statutory_pay_cents"]) == (5, 400_000)
+            assert res["verification_tier"] == tier
+            assert "late_confinement_extra_unpaid_days" not in res
+
+    # After an early birth the words of s.15E(3)(a) still start the period on 4 May. The tool does not decide the point.
+    for starts, tier in (("2026-04-20", "tier1_official_vectors"), ("2026-05-04", "tier3_lean4_proved")):
+        res = evaluate(starts, "2026-04-20")
+        assert (res["paid_days"], res["verification_tier"]) == (5, tier)
+    with pytest.raises(ValueError, match="at most 4 weeks before"):
+        evaluate("2026-04-19", "2026-04-20")
+
+
 def test_cap57_zero_float_ast_and_pin_hygiene() -> None:
     src = RULE_PATH.read_text(encoding="utf-8")
     tree = ast.parse(src)
@@ -505,6 +534,7 @@ def test_cap57_rest_422_validation() -> None:
             valid_base,
             {**valid_base, "leave_type": "maternity", "expected_date_of_confinement": "2027-01-01"},
             {**valid_base, "leave_type": "maternity", "expected_date_of_confinement": "2027-01-15"},
+            {**valid_base, "leave_type": "paternity", "expected_date_of_confinement": "2027-01-15"},
         ):
             ok_resp = client.post("/v1/eval/hk_sickness_parental_leave_eval", json=ok_body)
             assert ok_resp.status_code == 200
@@ -535,7 +565,8 @@ def test_cap57_rest_422_validation() -> None:
             {**valid_base, "leave_days_requested": -1},
             {**valid_base, "leave_type": "paternity", "leave_commencement_date": "2015-02-26"},
             {**valid_base, "expected_date_of_confinement": "2027-01-08"},
-            {**valid_base, "leave_type": "paternity", "expected_date_of_confinement": "2027-01-08"},
+            {**valid_base, "leave_type": "paternity", "expected_date_of_confinement": "2027-01-16"},
+            {**valid_base, "leave_type": "paternity", "expected_date_of_confinement": None},
             {**valid_base, "leave_type": "maternity", "expected_date_of_confinement": "2026-12-31"},
             {**valid_base, "leave_type": "maternity", "expected_date_of_confinement": "2027-01-16"},
             {**valid_base, "leave_type": "maternity", "expected_date_of_confinement": "2027-02-30"},

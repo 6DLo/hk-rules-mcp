@@ -2,8 +2,9 @@
 
 Compares the whole `hk_sickness_parental_leave_eval` receipt with `hk-rules sickness-parental-leave ...`, except the
 fields only the Python tool layer adds. `_statutory_figures` works out the main results separately from the Ordinance,
-`_first_days_allowed` lists the first days of maternity leave for an expected date of confinement (#305), and
-`_replay_record` keeps the s.37 record month by month.
+`_first_days_allowed` lists the first days of maternity leave for an expected date of confinement (#305),
+`_paternity_period` lists the days on which paternity leave may be taken, and `_replay_record` keeps the s.37 record
+month by month.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from hk_rules_mcp.rules.cap57_sickness_maternity_paternity import (
     EXPECTED_DATE_LEAN_THEOREMS,
     LEAN_THEOREMS,
     LEAVE_TYPES,
+    PATERNITY_EXPECTED_DATE_LEAN_THEOREMS,
     TOOLS,
     eval_sickness_parental_leave,
 )
@@ -126,6 +128,17 @@ def _late_days(expected: str, confinement: str) -> int:
     return count
 
 
+def _paternity_period(expected: str, birth: str) -> set[str]:
+    """s.15E(3): 4 weeks before the expected date, to 14 weeks (10 for a birth before 11 December 2020) from the birth."""
+    weeks_after = 14 if birth >= "2020-12-11" else 10
+    first, last = _day(expected, -4 * 7), _day(birth, weeks_after * 7 - 1)
+    period, day = set(), first
+    while day <= last:
+        period.add(day)
+        day = _day(day, 1)
+    return period
+
+
 def _statutory_figures(case: dict[str, Any]) -> dict[str, Any]:
     c = {**DEFAULTS, **FLAGS, **case}
     wages = c["total_wages_12m_cents"] - c["excluded_wages_12m_cents"]
@@ -157,7 +170,7 @@ def _statutory_figures(case: dict[str, Any]) -> dict[str, Any]:
     first, later = (min(paid, 70), max(0, paid - 70)) if c["leave_type"] == "maternity" else (paid, 0)
     capped = min(pay(later), 8_000_000)
     extra: dict[str, Any] = {}
-    if expected := c["expected_date_of_confinement"]:
+    if (expected := c["expected_date_of_confinement"]) and c["leave_type"] == "maternity":
         confinement = c["confinement_or_birth_date"]
         assert c["leave_commencement_date"] in _first_days_allowed(expected, confinement), case
         late = confinement and _late_days(expected, confinement)
@@ -189,6 +202,9 @@ def _assert_parity(binary: Path, **case: Any) -> dict[str, Any]:
     dates = [args["leave_commencement_date"]]
     if args["leave_type"] != "sickness":
         dates.append(args.get("confinement_or_birth_date", args.get("expected_date_of_confinement", dates[0])))
+        assert (args["leave_type"] == "maternity" and "expected_date_of_confinement" in args) is (
+            "late_confinement_extra_unpaid_days" in py
+        )
     covered = max(dates) <= COVERED_UNTIL
     assert py["schedule_coverage_complete"] is covered
     if not covered:
@@ -204,7 +220,8 @@ def test_cap57_leave_tier3_metadata() -> None:
     res = execute_tool(TOOL, {k: v for k, v in DEFAULTS.items() if v is not None})
     assert res["verification_tier"] == "tier3_lean4_proved"
     assert res["lean_theorems"] == list(LEAN_THEOREMS)
-    assert all(LEAN_THEOREM_KINDS[name] == GENERAL_PROPERTY for name in LEAN_THEOREMS + EXPECTED_DATE_LEAN_THEOREMS)
+    cited = LEAN_THEOREMS + EXPECTED_DATE_LEAN_THEOREMS + PATERNITY_EXPECTED_DATE_LEAN_THEOREMS
+    assert all(LEAN_THEOREM_KINDS[name] == GENERAL_PROPERTY for name in cited)
 
 
 def test_cap57_leave_parity_vectors(lean_bin: Path) -> None:
@@ -269,7 +286,7 @@ def test_cap57_actual_date_decides_the_regime(lean_bin: Path, leave: str, starts
 
 
 def test_cap57_paternity_leave_before_the_birth_is_in_doubt(lean_bin: Path) -> None:
-    # s.15E(3)(a) counts from 4 weeks before the expected date of delivery, which is not an input.
+    # s.15E(3)(a) counts from 4 weeks before the expected date of delivery, which is not given here.
     for starts, birth, days, early in (
         ("2026-06-01", "2026-06-01", None, False),
         ("2026-06-02", "2026-06-01", None, False),
@@ -287,6 +304,7 @@ def test_cap57_paternity_leave_before_the_birth_is_in_doubt(lean_bin: Path) -> N
             leave_days_requested=days,
         )  # fmt: skip
         assert ("before the birth" in res.get("verification_scope_note", "")) is early, (starts, birth, days)
+        assert ("Supply expected_date_of_confinement" in res.get("verification_scope_note", "")) is early
         assert res["verification_tier"] == ("tier1_official_vectors" if early else "tier3_lean4_proved")
         assert (res["lean_theorems"] == []) is early
         # The doubt is about whether the days count. The figures are still those for leave that does.
@@ -667,14 +685,153 @@ def test_cap57_confinement_over_six_weeks_late_puts_the_dates_in_doubt(lean_bin:
             assert res["paid_days"] == (98 if contract else 0)
 
 
-def test_cap57_expected_date_is_only_for_maternity_leave(lean_bin: Path) -> None:
+def test_cap57_expected_date_is_not_for_sickness_leave(lean_bin: Path) -> None:
     for leave in LEAVE_TYPES:
         res = _assert_parity(
             lean_bin, leave_type=leave, leave_commencement_date="2026-05-18", confinement_or_birth_date="2026-05-18",
             expected_date_of_confinement="2026-06-01",
         )  # fmt: skip
-        assert res["ok"] is (leave == "maternity")
-        assert leave == "maternity" or "only for maternity leave" in res["error"]
+        assert res["ok"] is (leave != "sickness")
+        assert leave != "sickness" or "only for maternity or paternity leave" in res["error"]
+
+
+def test_cap57_paternity_leave_with_an_expected_date_follows_s15e(lean_bin: Path) -> None:
+    # The first expected date has the 5-day rules throughout. The others put the changes of 18 January 2019 and
+    # 11 December 2020 among the births.
+    starts = (-150, -113, -112, -85, -84, -43, -33, -32, -29, -28, -27, -24, -1, 0, 1, 42, 65, 66, 69, 70, 93, 94, 97, 98)
+    certain = doubtful = rejected = 0
+    for expected in ("2026-06-01", "2019-01-25", "2020-12-20", "2021-03-20"):
+        for start in starts:
+            for born in {None, start - 98, start - 94, start - 70, start - 66, start - 1, start, start + 1,
+                         -126, -113, -112, -85, -84, -42, -28, -7, -10, -9, 0, 42, 43}:  # fmt: skip
+                first = _day(expected, start)
+                birth = None if born is None else _day(expected, born)
+                days = {-28: 1, 0: 0, 42: 2}.get(start)
+                case = {
+                    "leave_type": "paternity", "leave_commencement_date": first, "confinement_or_birth_date": birth,
+                    "expected_date_of_confinement": expected, "leave_days_requested": days,
+                }  # fmt: skip
+                too_early = first < _day(expected, -28) and (birth is None or first < birth)
+                try:
+                    res = execute_tool(TOOL, {k: v for k, v in {**DEFAULTS, **case}.items() if v is not None})
+                except ValueError as error:
+                    assert too_early, case
+                    assert str(error).startswith("Paternity leave before the birth starts at most 4 weeks before")
+                    rejected += 1
+                else:
+                    assert not too_early, case
+                    assert {k: res[k] for k in _statutory_figures(case)} == _statutory_figures(case)
+                    if birth is None:
+                        certainly_due = False
+                    else:
+                        most = 5 if birth >= "2019-01-18" else 3
+                        taken = {_day(first, n) for n in range(most if days is None else min(days, most))}
+                        weeks_left = 16 if birth >= "2020-12-11" else 12
+                        certainly_due = (
+                            taken <= _paternity_period(expected, birth)
+                            and _day(birth, weeks_left * 7) >= expected
+                            and birth <= _day(expected, 42)
+                        )
+                    assert (res["verification_tier"] == "tier3_lean4_proved") is certainly_due, case
+                    assert ("verification_scope_note" not in res) is certainly_due, case
+                    assert res["expected_date_of_confinement"] == expected
+                    if certainly_due:
+                        assert res["lean_theorems"] == [*LEAN_THEOREMS, *PATERNITY_EXPECTED_DATE_LEAN_THEOREMS]
+                    certain += certainly_due
+                    doubtful += not certainly_due
+                assert _assert_parity(lean_bin, **case)["ok"] is not too_early
+    assert min(certain, doubtful, rejected) > 200
+
+
+def test_cap57_expected_date_only_settles_the_start_of_paternity_leave(lean_bin: Path) -> None:
+    # Expected on 1 June 2026, so the period begins on 4 May. Each case: first day, birth, and part of the note.
+    for starts, birth, note in (
+        ("2026-05-04", "2026-06-01", None),
+        ("2026-05-04", None, "If not, check again after the birth"),
+        ("2026-12-01", None, "If the child has been born, supply the actual date"),
+        ("2026-04-20", "2026-04-20", "even after an early birth"),
+        ("2026-05-03", "2026-04-20", "even after an early birth"),
+        ("2026-05-04", "2026-04-20", None),
+        ("2026-05-04", "2026-02-09", None),
+        ("2026-05-04", "2026-02-08", "gives no paternity leave"),
+        ("2026-05-10", "2026-07-13", None),
+        ("2026-05-10", "2026-07-14", "check both dates"),
+        ("2026-09-02", "2026-06-01", None),
+        ("2026-09-03", "2026-06-01", "after the period"),
+    ):
+        case = {"leave_type": "paternity", "leave_commencement_date": starts, "confinement_or_birth_date": birth}
+        with_date = _assert_parity(lean_bin, **case, expected_date_of_confinement="2026-06-01")
+        assert (note is None) is ("verification_scope_note" not in with_date), (starts, birth)
+        assert note is None or note in with_date["verification_scope_note"]
+        # A birth that is not given cannot be called late, however long after the expected date the leave starts.
+        assert birth is not None or "This confinement" not in with_date["verification_scope_note"]
+        # The date never changes a figure.
+        without = _assert_parity(lean_bin, **case)
+        assert with_date.pop("expected_date_of_confinement") == "2026-06-01"
+        for key in ("verification_tier", "verification_scope_note", "lean_theorems", "lean_theorem_kinds"):
+            with_date.pop(key, None), without.pop(key, None)
+        assert with_date == without
+
+
+@pytest.mark.parametrize(
+    ("birth", "last_day"),
+    # The Education Bureau's own examples for an expected date of 5 October 2021, in the Q&A on its Circular 16/2015
+    # (July 2021): the period begins on 7 September and ends on these days.
+    [("2021-10-05", "2022-01-10"), ("2021-10-11", "2022-01-16"), ("2021-09-29", "2022-01-04")],
+)
+def test_cap57_paternity_period_matches_the_education_bureau_examples(
+    lean_bin: Path, birth: str, last_day: str
+) -> None:
+    first_day = "2021-09-07"
+    period = _paternity_period("2021-10-05", birth)
+    assert (min(period), max(period)) == (first_day, last_day)
+    case = {
+        "leave_type": "paternity", "confinement_or_birth_date": birth, "expected_date_of_confinement": "2021-10-05",
+        "leave_days_requested": 1,
+    }  # fmt: skip
+    for day in (first_day, last_day):
+        res = _assert_parity(lean_bin, leave_commencement_date=day, **case)
+        assert (res["paid_days"], res["verification_tier"]) == (1, "tier3_lean4_proved")
+    before = _assert_parity(lean_bin, leave_commencement_date=_day(first_day, -1), **case)
+    assert "at most 4 weeks before" in before["error"] and "Leave out any earlier days" in before["error"]
+    after = _assert_parity(lean_bin, leave_commencement_date=_day(last_day, 1), **case)
+    assert "after the period" in after["verification_scope_note"]
+
+
+def test_cap57_paternity_period_note_stays_true_beside_other_notes(lean_bin: Path) -> None:
+    # The note on later days must not say that only they are in doubt: the whole leave or earlier days may be too.
+    whole, late, earlier, later = "gives no paternity leave", "check both dates", "days before then", "days after the period"
+    for starts, birth, parts in (
+        ("2026-05-10", "2026-02-05", (whole, later)),
+        ("2026-04-28", "2026-01-20", (whole, earlier, later)),
+        ("2026-10-23", "2026-07-20", (late, later)),
+        ("2026-09-03", "2026-06-01", (later,)),
+    ):
+        note = _assert_parity(
+            lean_bin, leave_type="paternity", leave_commencement_date=starts, confinement_or_birth_date=birth,
+            expected_date_of_confinement="2026-06-01",
+        )["verification_scope_note"]  # fmt: skip
+        assert tuple(part for part in (whole, late, earlier, later) if part in note) == parts
+        assert "Only" not in note
+
+
+def test_cap57_descriptions_ask_for_the_expected_date_after_an_early_birth() -> None:
+    # Without the date, leave on an early birth is Tier 3 with no note, so the descriptions must say when to give it.
+    properties = TOOLS[0]["inputSchema"]["properties"]
+    for field in ("leave_commencement_date", "expected_date_of_confinement"):
+        assert "born more than 4 weeks early" in properties[field]["description"]
+
+
+def test_cap57_paternity_service_doubt_stays_with_an_expected_date(lean_bin: Path) -> None:
+    # s.15H tests the 40 weeks for each day, so the note for a run that starts at 39 weeks is still needed.
+    for weeks, days, doubtful in ((38, 5, False), (39, 5, True), (39, 1, False), (40, 5, False)):
+        res = _assert_parity(
+            lean_bin, leave_type="paternity", leave_commencement_date="2026-05-04",
+            confinement_or_birth_date="2026-06-01", expected_date_of_confinement="2026-06-01",
+            continuous_employment_weeks=weeks, leave_days_requested=days,
+        )  # fmt: skip
+        assert ("tested for each day" in res.get("verification_scope_note", "")) is doubtful
+        assert res["verification_tier"] == ("tier1_official_vectors" if doubtful else "tier3_lean4_proved")
 
 
 @pytest.mark.parametrize(
@@ -712,6 +869,20 @@ def test_cap57_coverage_looks_at_the_expected_date_until_the_confinement(lean_bi
             expected_date_of_confinement=expected,
         )  # fmt: skip
         assert res["schedule_coverage_complete"] is covered, (expected, confinement)
+    # Paternity leave may start after the expected date, so until the birth is known the later of the two counts.
+    for starts, expected, birth, covered in (
+        ("2027-03-31", "2027-03-31", None, True),
+        ("2027-03-31", "2027-04-01", None, False),
+        ("2027-04-01", "2027-03-31", None, False),
+        ("2027-03-31", "2027-04-01", "2027-03-31", True),
+        ("2027-04-01", "2027-03-31", "2027-03-31", False),
+        ("2027-03-31", "2027-03-31", "2027-04-01", False),
+    ):
+        res = _assert_parity(
+            lean_bin, leave_type="paternity", leave_commencement_date=starts, confinement_or_birth_date=birth,
+            expected_date_of_confinement=expected,
+        )  # fmt: skip
+        assert res["schedule_coverage_complete"] is covered, (starts, expected, birth)
 
 
 @pytest.mark.parametrize(
@@ -848,7 +1019,7 @@ def test_cap57_leave_parity_random_cases(lean_bin: Path) -> None:
         "2020-12-10", "2020-12-11", "2026-12-18", "2027-03-31", "2027-04-01",
     )  # fmt: skip
     tiers: set[str] = set()
-    expected_dates = {True: 0, False: 0}
+    expected_dates = {(leave, ok): 0 for leave in ("maternity", "paternity") for ok in (True, False)}
     for _ in range(400):
         total = rng.choice((0, 1, 36_500_000, rng.randint(0, 10**9), rng.randint(0, 10**15)))
         period = rng.choice((365, 366, rng.randint(1, 366)))
@@ -860,7 +1031,7 @@ def test_cap57_leave_parity_random_cases(lean_bin: Path) -> None:
             leave_type=leave,
             leave_commencement_date=starts,
             confinement_or_birth_date=rng.choice((None, starts, _day(starts, rng.randint(0, 40)), rng.choice(dates))),
-            expected_date_of_confinement=expected if leave == "maternity" or rng.random() < 0.1 else None,
+            expected_date_of_confinement=expected if leave != "sickness" or rng.random() < 0.1 else None,
             total_wages_12m_cents=total,
             excluded_wages_12m_cents=rng.choice((0, 0, rng.randint(0, total), total + 1)),
             period_calendar_days=period,
@@ -876,8 +1047,8 @@ def test_cap57_leave_parity_random_cases(lean_bin: Path) -> None:
             is_pregnancy_related_sickness=rng.random() < 0.3,
         )
         tiers.add(res.get("verification_tier", "rejected"))
-        if leave == "maternity" and expected is not None:
-            expected_dates[res["ok"]] += 1
+        if leave != "sickness" and expected is not None:
+            expected_dates[leave, res["ok"]] += 1
     assert tiers == {"tier3_lean4_proved", "tier2_boundary_swept", "tier1_official_vectors", "rejected"}
     assert min(expected_dates.values()) > 10
 
