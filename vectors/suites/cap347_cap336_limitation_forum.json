@@ -1,0 +1,307 @@
+{
+  "vectors": [
+    {
+      "id": "cap347_synth_01_contract_six_years",
+      "source_type": "clean_room_synthetic",
+      "summary": "A payment due under a contract was missed on 10 March 2021. The last day to sue is 10 March 2027.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "limitation",
+        "claim_type": "contract",
+        "accrual_date": "2021-03-10",
+        "assessment_date": "2026-12-25"
+      },
+      "expect": {
+        "period_ends": "2027-03-10",
+        "file_by": "2027-03-10",
+        "status": "in_time",
+        "days_left": 75
+      }
+    },
+    {
+      "id": "cap347_synth_02_ends_on_a_holiday",
+      "source_type": "clean_room_synthetic",
+      "summary": "Six years from 26 December 2020 end on a public holiday, so the claim should be filed on 24 December 2026.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "limitation",
+        "claim_type": "contract",
+        "accrual_date": "2020-12-26",
+        "assessment_date": "2026-12-25"
+      },
+      "expect": {
+        "period_ends": "2026-12-26",
+        "file_by": "2026-12-24",
+        "last_day_if_extended": "2026-12-28",
+        "status": "unclear",
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap347_synth_03_deed_twelve_years",
+      "source_type": "clean_room_synthetic",
+      "summary": "A claim on a deed broken on 1 June 2015 can be brought until 1 June 2027.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "limitation",
+        "claim_type": "deed",
+        "accrual_date": "2015-06-01"
+      },
+      "expect": {
+        "period_ends": "2027-06-01",
+        "years": 12
+      }
+    },
+    {
+      "id": "cap347_synth_04_injury_later_knowledge",
+      "source_type": "clean_room_synthetic",
+      "summary": "A worker injured on 4 May 2022 learned the cause on 15 June 2023. The 3 years run from then.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "limitation",
+        "claim_type": "personal_injury",
+        "accrual_date": "2022-05-04",
+        "knowledge_date": "2023-06-15"
+      },
+      "expect": {
+        "period_ends": "2026-06-15",
+        "time_runs_from_field": "knowledge_date",
+        "court_may_allow_late_claim": true
+      }
+    },
+    {
+      "id": "cap347_synth_05_child_injured",
+      "source_type": "clean_room_synthetic",
+      "summary": "A child injured in 2020 comes of age on 2 March 2028. The 3 years include that birthday.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "limitation",
+        "claim_type": "personal_injury",
+        "accrual_date": "2020-08-01",
+        "disability_from": "2010-03-02",
+        "disability_until": "2028-03-02"
+      },
+      "expect": {
+        "period_ends": "2031-03-01",
+        "file_by": null
+      }
+    },
+    {
+      "id": "cap347_synth_06_negligence_fifteen_year_limit",
+      "source_type": "clean_room_synthetic",
+      "summary": "Property damage from a negligent act on 10 January 2012 came to light in 2026. The 15-year limit applies.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "limitation",
+        "claim_type": "negligence_no_injury",
+        "accrual_date": "2018-01-10",
+        "negligent_act_date": "2012-01-10",
+        "knowledge_date": "2026-02-02"
+      },
+      "expect": {
+        "period_ends": "2027-01-10",
+        "file_by": "2027-01-08",
+        "last_day_if_extended": "2027-01-11"
+      }
+    },
+    {
+      "id": "cap347_synth_07_debt_revived",
+      "source_type": "clean_room_synthetic",
+      "summary": "A debt out of time in April 2024 was acknowledged in signed writing on 16 September 2025.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "limitation",
+        "claim_type": "contract",
+        "accrual_date": "2018-04-10",
+        "acknowledgment_dates": [
+          "2025-09-16"
+        ]
+      },
+      "expect": {
+        "period_ends": "2031-09-16",
+        "revived_by_acknowledgment": true
+      }
+    },
+    {
+      "id": "cap347_synth_08_land_title_not_revived",
+      "source_type": "clean_room_synthetic",
+      "summary": "An acknowledgment after 12 years of adverse possession does not bring back the owner’s title.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "limitation",
+        "claim_type": "recover_land",
+        "accrual_date": "2012-07-05",
+        "acknowledgment_dates": [
+          "2025-01-01"
+        ],
+        "assessment_date": "2026-12-25"
+      },
+      "expect": {
+        "period_ends": "2024-07-05",
+        "status": "expired",
+        "revived_by_acknowledgment": false,
+        "title_ends_with_the_period": true
+      }
+    },
+    {
+      "id": "cap347_synth_09_dependant_out_of_time",
+      "source_type": "clean_room_synthetic",
+      "summary": "The injured person died after their own 3 years had ended, so a dependant cannot claim unless the court allows it.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "limitation",
+        "claim_type": "fatal_accident_dependant",
+        "accrual_date": "2022-01-20",
+        "death_date": "2025-03-01"
+      },
+      "expect": {
+        "period_ends": "2025-01-20",
+        "status": "expired",
+        "court_may_allow_late_claim": true
+      }
+    },
+    {
+      "id": "cap347_synth_16_two_acknowledgments",
+      "source_type": "clean_room_synthetic",
+      "summary": "An owner’s title was acknowledged in time in 2010 and again in 2018, so the claim to land is still in time.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "limitation",
+        "claim_type": "recover_land",
+        "accrual_date": "2000-03-01",
+        "acknowledgment_dates": [
+          "2010-03-01",
+          "2018-03-01"
+        ],
+        "assessment_date": "2026-12-25"
+      },
+      "expect": {
+        "period_ends": "2030-03-01",
+        "status": "in_time"
+      }
+    },
+    {
+      "id": "cap347_synth_17_injured_child_who_died",
+      "source_type": "clean_room_synthetic",
+      "summary": "A child injured in 2015 died in 2020. The estate has 3 years from the death.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "limitation",
+        "claim_type": "estate_of_injured_person",
+        "accrual_date": "2015-03-02",
+        "death_date": "2020-03-02",
+        "injured_disability_from": "2005-01-01",
+        "assessment_date": "2021-03-02"
+      },
+      "expect": {
+        "period_ends": "2023-03-02",
+        "status": "in_time"
+      }
+    },
+    {
+      "id": "cap347_synth_10_small_claims_limit",
+      "source_type": "clean_room_synthetic",
+      "summary": "A claim for HK$75,000 goes to the Small Claims Tribunal.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "forum",
+        "proceeding_type": "money",
+        "filing_date": "2026-12-25",
+        "claim_cents": 7500000
+      },
+      "expect": {
+        "court": "small_claims_tribunal",
+        "if_excess_given_up": []
+      }
+    },
+    {
+      "id": "cap347_synth_11_district_court_limit",
+      "source_type": "clean_room_synthetic",
+      "summary": "A claim for HK$3,200,000 goes to the Court of First Instance, or to the District Court if HK$200,000 is given up.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "forum",
+        "proceeding_type": "money",
+        "filing_date": "2026-12-25",
+        "claim_cents": 320000000
+      },
+      "expect": {
+        "court": "court_of_first_instance",
+        "if_excess_given_up": [
+          {
+            "court": "district_court",
+            "give_up_cents": 20000000,
+            "section": "Cap. 336 s. 34"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cap347_synth_12_admitted_deductions",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$3,200,000 less HK$250,000 of employees’ compensation already paid is within the District Court limit.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "forum",
+        "proceeding_type": "money",
+        "filing_date": "2026-12-25",
+        "claim_cents": 320000000,
+        "admitted_deductions_cents": 25000000
+      },
+      "expect": {
+        "court": "district_court",
+        "amount_counted_cents": 295000000
+      }
+    },
+    {
+      "id": "cap347_synth_13_land_least_of_three",
+      "source_type": "clean_room_synthetic",
+      "summary": "The rent is over HK$320,000 a year but the rateable value is not, so the District Court can order possession.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "forum",
+        "proceeding_type": "recovery_of_land",
+        "filing_date": "2026-12-25",
+        "annual_rent_cents": 40000000,
+        "rateable_value_cents": 32000000,
+        "annual_value_cents": 35000000
+      },
+      "expect": {
+        "court": "district_court"
+      }
+    },
+    {
+      "id": "cap347_synth_14_equity_wholly_land",
+      "source_type": "clean_room_synthetic",
+      "summary": "Specific performance of a HK$6,500,000 flat purchase is within the HK$7,000,000 limit.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "forum",
+        "proceeding_type": "equity",
+        "filing_date": "2026-12-25",
+        "claim_cents": 650000000,
+        "land_involved": "wholly"
+      },
+      "expect": {
+        "court": "district_court",
+        "district_court_limit_cents": 700000000
+      }
+    },
+    {
+      "id": "cap347_synth_15_limit_before_december_2018",
+      "source_type": "clean_room_synthetic",
+      "summary": "On 2 December 2018 the District Court limit was still HK$1,000,000.",
+      "tool": "hk_limitation_civil_forum_eval",
+      "input": {
+        "mode": "forum",
+        "proceeding_type": "money",
+        "filing_date": "2018-12-02",
+        "claim_cents": 150000000
+      },
+      "expect": {
+        "court": "court_of_first_instance",
+        "limits_in_force_from": "2003-12-01"
+      }
+    }
+  ]
+}

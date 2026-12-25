@@ -2146,18 +2146,16 @@
       "pillar": "public_gates",
       "cap": "Cap. 347 & Cap. 336",
       "effective": "2018-12-03",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "title_en": "Cap. 347 Statutory Limitation Clocks (2y/3y/6y/12y) & Cap. 336 District Court (HK$3M / HK$320k RV) vs. CFI Civil Forum Router",
       "title_zh": "第 347 章時效條例期限（2／3／6／12 年）及第 336 章區域法院（HK$300 萬／HK$32 萬應課差餉租值）與原訟法庭民事分流",
@@ -2166,11 +2164,7 @@
       "trap_en": "LLMs still use the pre-2018 HK$1M District Court civil jurisdiction limit instead of HK$3M (HK$320k rateable value for land), apply a 6-year limit to personal injury claims (3 years under s. 27), or confuse simple contract (6y) with deeds under seal (12y).",
       "trap_zh": "大模型常仍沿用 2018 年前的 HK$100 萬區域法院限額而非現行 HK$300 萬（土地應課差餉租值 HK$32 萬）、將人身傷亡誤套 6 年時效（第 27 條為 3 年），或混淆普通合約（6 年）與蓋印契據（12 年）。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap347",
-      "candidate_slugs": [
-        "hk_limitation_civil_forum_eval",
-        "hk_cap347_limitation_eval",
-        "hk_cap336_district_court_eval"
-      ]
+      "mcp_tool": "hk_limitation_civil_forum_eval"
     },
     {
       "id": "cap621_first_hand_sales",
