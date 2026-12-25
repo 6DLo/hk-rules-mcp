@@ -188,8 +188,8 @@ def test_a_negligent_act_after_the_damage_began() -> None:
     assert warned == {"2010-05-03": False, first: False, "2010-05-05": True, last: True}
     # 4 June 2026 is an ordinary Thursday, so only the dates can put the answer in doubt.
     assert [negligence("2020-06-04", act)["verification_tier"] for act in ("2020-06-04", "2020-06-05")] == [TIER3, TIER1]
-    # If the defendant hid the facts, the 15 years do not apply (s. 26(6)), and the date of the act makes no difference.
-    r = negligence("2020-06-04", "2020-06-05", discovery_date="2020-06-04")
+    # If the facts were still hidden, the 15 years do not apply (s. 26(6)), and the date of the act makes no difference.
+    r = negligence("2020-06-04", "2020-06-05", discovery_date="2020-06-05")
     assert r["verification_tier"] == TIER3 and not any("check both dates" in note for note in r["notes"])
 
 
@@ -273,6 +273,57 @@ def test_the_15_years_end_on_one_day() -> None:
     for r in got:
         assert (r["period_ends"], r["sections"], r["verification_tier"]) == ("2025-06-10", ["Cap. 347 s. 32(1)"], TIER1)
         assert any("prevails" in note for note in r["notes"])
+
+
+@pytest.mark.parametrize("kind", ON_LAND)
+def test_the_30_years_for_land_and_the_first_day(kind: str) -> None:
+    """Section 22(1)(c) counts from the same event as the ordinary period, in the same words, so it counts the first day in the same way."""
+    def answers(*days: str, **case) -> list[tuple]:
+        got = [sue(kind, "1996-06-10", disability_from="1990-01-01", **case, assessment_date=day) for day in days]
+        return [(r["period_ends"], r["last_day_if_extended"], r["status"], r["verification_tier"]) for r in got]
+
+    start = {"right_arose_at_start_of_day": True}
+    # 30 years end on Wednesday 10 June 2026. 6 years from the end of the disability end on the 10th or the 11th, which is too late.
+    end = "2026-06-10"
+    assert answers(end, "2026-06-11", disability_until="2020-06-11") == [(end, end, "in_time", TIER3), (end, end, "expired", TIER3)]
+    # A day earlier, both possible days are within the 30 years.
+    assert answers(end, "2026-06-11", disability_until="2020-06-10") == [("2026-06-09", end, status, TIER1) for status in ("unclear", "expired")]
+    # If the right arose as 10 June 1996 began, the 30 years end on 9 June, or on the 10th if that day does not count.
+    for more in ({}, {"disability_until": "2020-06-11"}, {"disability_until": "2020-06-10"}, {"disability_until": "2021-01-01"}):
+        assert answers("2026-06-09", end, "2026-06-11", **start, **more) == [
+            ("2026-06-09", end, status, TIER1) for status in ("in_time", "unclear", "expired")]
+
+
+def test_a_hidden_fact_found_before_the_damage() -> None:
+    """Section 26(6) takes away the 3 and 15 years in ss. 31 and 32 from an action "to which subsection (1)(b) applies". No decision was found on
+    whether it does if the claimant had found the hidden fact by the day the right arose."""
+    def answer(accrued: str, act: str, day: str, **case) -> tuple:
+        r = negligence(accrued, act, assessment_date=day, **case)
+        return r["period_ends"], r["status"], r["verification_tier"], any("No decision was found on whether s. 26(6)" in note for note in r["notes"])
+
+    # 15 years from the act end on 2 January 2016, before the damage. Without them the 6 years end on 2 March 2027.
+    for found in ("2010-05-04", "2020-05-04", "2021-03-01", "2021-03-02"):
+        got = [answer("2021-03-02", "2001-01-02", day, discovery_date=found) for day in ("2026-12-24", "2027-03-02", "2027-03-10")]
+        assert got == [("2016-01-02", status, TIER1, True) for status in ("unclear", "unclear", "expired")]
+    # A day later the fact was still hidden when the right arose, so s. 26(6) applies.
+    assert answer("2021-03-02", "2001-01-02", "2026-12-24", discovery_date="2021-03-03") == ("2027-03-03", "in_time", TIER3, False)
+    # The other way round: only s. 31 gives 3 years from the day the claimant knew of the damage.
+    late = {"discovery_date": "2014-05-05", "knowledge_date": "2024-02-05"}
+    got = [answer("2015-03-02", "2013-01-02", day, **late) for day in ("2026-12-22", "2027-02-05", "2027-02-15")]
+    assert got == [("2021-03-02", status, TIER1, True) for status in ("unclear", "unclear", "expired")]
+    r = negligence("2015-03-02", "2013-01-02", **late)
+    assert r["sections"] == ["Cap. 347 s. 4(1)(a)", "Cap. 347 s. 26(6)"] and any("ends on 2027-02-05" in note for note in r["notes"])
+    # Both give the same day, so the doubt makes no difference.
+    assert answer("2019-03-04", "2018-01-02", "2025-03-04", discovery_date="2019-03-04") == ("2025-03-04", "in_time", TIER3, True)
+    # Section 22 does not lose its later end: without the 15 years it gives 6 years from the end of the disability, or no end yet.
+    ill = {"discovery_date": "2015-01-05", "disability_from": "2000-01-01"}
+    got = [answer("2015-06-01", "2010-06-01", day, **ill, disability_until="2020-02-04") for day in ("2025-05-30", "2026-02-04", "2026-02-05")]
+    assert got == [("2025-06-01", status, TIER1, True) for status in ("in_time", "unclear", "expired")]
+    assert answer("2015-06-01", "2010-06-01", "2099-12-31", **ill) == ("2025-06-01", "unclear", TIER1, True)
+    # The date of the act matters again, so the warning about an act after the damage does too.
+    for found, warned in (("2020-06-04", True), ("2020-06-05", False)):
+        r = negligence("2020-06-04", "2020-06-05", discovery_date=found)
+        assert (r["verification_tier"] == TIER1, any("check both dates" in note for note in r["notes"])) == (warned, warned)
 
 
 def test_disability_limits() -> None:
@@ -580,6 +631,10 @@ def _in_time(kind: str, day: date, d: dict[str, date], after: bool = False) -> b
     def disabled(on: date) -> bool:
         return "from" in d and d["from"] <= on and ("until" not in d or on < d["until"])
 
+    if kind == "negligence_no_injury" and d.get("found", date.max) <= d["accrued"]:
+        # It is not settled whether ss. 31 and 32 apply, so the period must be open both with and without them.
+        if not _in_time(kind, day, {k: v for k, v in d.items() if k != "found"}):
+            return False
     start, years, extra = d["accrued"], *((6, 6) if kind == "negligence_no_injury" else PERIODS[kind])
     began = [start, *([d["found"]] if "found" in d else []), *([d["knew"]] if kind == "personal_injury" and "knew" in d else [])]
     open_ = day < max(began) or within(max(began), years, "at_start" in d and max(began) == start)
@@ -591,7 +646,7 @@ def _in_time(kind: str, day: date, d: dict[str, date], after: bool = False) -> b
         open_ = open_ or (three and (day < d["knew"] or within(d["knew"], 3)))
     if disabled(start) and kind != "penalty_under_ordinance":
         allowed = "until" not in d or day < d["until"] or within(d["until"], extra, True)
-        open_ = open_ or (allowed and (kind not in ON_LAND or within(start, 30)))
+        open_ = open_ or (allowed and (kind not in ON_LAND or within(start, 30, "at_start" in d)))
     elif three and disabled(d["knew"]):
         open_ = open_ or "until" not in d or day < d["until"] or within(d["until"], 3, True)
     return open_ and (not special or day < d["act"] or within(d["act"], 15))

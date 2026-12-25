@@ -198,6 +198,16 @@ def yearsEnd (start : YMD) (years : Nat) (atStartOfDay : Bool := false) : End :=
 
 def End.latest (a b : End) : End := { day := max a.day b.day, later := max a.later b.later }
 
+/-- `a` is earlier than `b` on at least one way of counting the first day, and later on neither. -/
+def End.before (a b : End) : Bool := decide (a.day < b.day) || (a.day == b.day && decide (a.later < b.later))
+
+/-- As `End.before`, for periods that may have no end yet. Such a period is later than any other. -/
+def endsBefore (a? b? : Option End) : Bool :=
+  match a?, b? with
+  | none, _ => false
+  | some _, none => true
+  | some a, some b => a.before b
+
 /-- Stands for a period that has no end yet. -/
 def noEnd : End := yearsEnd { year := 9999, month := 1, day := 1 } 0
 
@@ -327,21 +337,22 @@ def disabilityRule (kind : ClaimKind) (d : Days) (accrual : YMD) (late? : Option
   else if late?.any d.disabledOn then some (.s22A, afterDisabilityAtKnowledgeYears)
   else none
 
-/-- The end that a disability gives, before it is compared with the ordinary period. `none`: it continues, and nothing caps it. -/
-def disabilityEnd (kind : ClaimKind) (d : Days) (accrual : YMD) (years : Nat) : Option End × Bool :=
+/-- The end that a disability gives, before it is compared with the ordinary period. `none`: it continues, and nothing caps it. The 30 years
+for land run from the same event as the ordinary period, in the same words, so they count its first day in the same way. -/
+def disabilityEnd (kind : ClaimKind) (d : Days) (accrual : YMD) (years : Nat) (atStart : Bool := false) : Option End × Bool :=
   -- A person comes of age at the start of the birthday (Cap. 410 s. 5), so that day counts.
   let own? := d.disabilityUntil?.map (fun ended => yearsEnd ended years true)
-  let cap := yearsEnd accrual landDisabilityCapYears
-  if kind.securedOnLand && own?.all (fun e => decide (cap.day < e.day)) then (some cap, true) else (own?, false)
+  let cap := yearsEnd accrual landDisabilityCapYears atStart
+  if kind.securedOnLand && own?.all cap.before then (some cap, true) else (own?, false)
 
 def applyDisability (kind : ClaimKind) (d : Days) (isFresh : Bool) (accrual : YMD) (base : End) (late? : Option YMD)
-    (c : Clock) : Clock :=
+    (c : Clock) (atStart : Bool := false) : Clock :=
   match d.disabilityFrom?, disabilityRule kind d accrual late? with
   | none, _ => { c with finish? := some base }
   | some _, none =>
     { c with finish? := some base, notes := if isFresh then c.notes else c.notes ++ [noteNotDisabled] }
   | some _, some (sec, years) =>
-    let (extra?, capped) := disabilityEnd kind d accrual years
+    let (extra?, capped) := disabilityEnd kind d accrual years atStart
     let notes := if capped then c.notes ++ [noteLandCap] else c.notes
     match extra?.filter (fun e => decide (e.day ≤ base.day)) with
     | some e => { c with finish? := some (base.latest e), notes := notes }
@@ -353,7 +364,7 @@ def applyDisability (kind : ClaimKind) (d : Days) (isFresh : Bool) (accrual : YM
           arguable? := some (extra?.getD noEnd)
           notes := notes ++ [notePenalty extra?] }
       else
-        let fromCap := kind.securedOnLand && extra? == some (yearsEnd accrual landDisabilityCapYears)
+        let fromCap := kind.securedOnLand && extra? == some (yearsEnd accrual landDisabilityCapYears atStart)
         { c with
           finish? := extra?
           sections := c.sections ++ [sec]
@@ -392,16 +403,22 @@ def capAtLongstop (d : Days) (accrual act : YMD) (c : Clock) : Clock :=
       { c with unsure := true, arguable? := some (negligenceBySection22 d), notes := c.notes ++ [noteLongstopOrDisability] }
     else c
 
+/-- A hidden fact was still hidden when the right arose, so s. 26(6) certainly applies. -/
+def Days.stillHidden (d : Days) (accrual : YMD) : Bool := d.discovery?.any (after · accrual)
+
+/-- With `discovery?`, ss. 31 and 32 are left out (s. 26(6)). If the fact was found by the accrual, that is not settled: see `firstClock`. -/
 def applyNegligence (d : Days) (isFresh : Bool) (accrual : YMD) (six : End) (c : Clock) : Clock :=
+  let act := d.negligentAct?.getD accrual
+  let c := if after act accrual && !d.stillHidden accrual then { c with unsure := true, notes := c.notes ++ [noteLaterAct] } else c
   if d.discovery?.isSome then
     applyDisability .negligenceNoInjury d isFresh accrual six none
-      { c with sections := c.sections ++ [.s26_6], notes := c.notes ++ [noteConcealed] }
+      { c with
+        sections := c.sections ++ [.s26_6]
+        notes := if d.stillHidden accrual then c.notes ++ [noteConcealed] else c.notes }
   else
-    let act := d.negligentAct?.getD accrual
     let (base, late?) := negligenceBase d six
     let c := if late?.isSome then { c with runsFrom? := late?, reason? := some .knowledge, sections := [.s31_4b] }
       else if d.knowledge?.any (after · accrual) then { c with sections := [.s31_4a] } else c
-    let c := if after act accrual then { c with unsure := true, notes := c.notes ++ [noteLaterAct] } else c
     capAtLongstop d accrual act (applyDisability .negligenceNoInjury d isFresh accrual base late? c)
 
 /-- The day from which time runs before any disability, and why: the accrual, later knowledge of an injury (s. 27(4)), or a later
@@ -423,7 +440,35 @@ def runClock (kind : ClaimKind) (d : Days) (accrual : YMD) (atStart isFresh : Bo
     reason? := some reason
     sections := if reason == .discovery then [kind.sec, .s26_1] else [kind.sec] }
   if kind == .negligenceNoInjury then applyNegligence d isFresh accrual base c
-  else applyDisability kind d isFresh accrual base none c
+  else applyDisability kind d isFresh accrual base none c atStart
+
+private def noteFoundEarly : String :=
+  "The claimant had found the hidden fact by the day the right to sue arose. No decision was found on whether s. 26(6) then still removes the 3-year and 15-year rules in ss. 31 and 32"
+
+/-- One clock without the 3 and 15 years in ss. 31 and 32, and one with them, when it is not settled which is right: the earlier end is given.
+If s. 22 is in doubt against the 15 years, the end without them is at least as late as what s. 22 allows, so that date is not lost. -/
+def eitherReading (without applied : Clock) : Clock :=
+  let applied := { applied with sections := applied.sections ++ [.s26_6] }
+  let (c, other) := if endsBefore without.finish? applied.finish? then (without, applied) else (applied, without)
+  if c.finish? == other.finish? then
+    { c with notes := c.notes ++ [noteFoundEarly ++ ", but the period ends on the same day either way."] }
+  else
+    { c with
+      unsure := true
+      arguable? := some (other.finish?.getD noEnd)
+      notes := c.notes ++ [noteFoundEarly ++ ", so the earlier date is given. Otherwise the period "
+        ++ (match other.finish? with
+          | some e => s!"ends on {(fromDayNum e.day).toISO}."
+          | none => "does not end while the disability continues.")] }
+
+/-- A hidden fact of a negligence claim was found by the day the right arose, so it is not settled whether ss. 31 and 32 apply. -/
+def foundEarly (kind : ClaimKind) (d : Days) (accrual : YMD) : Bool :=
+  kind == .negligenceNoInjury && d.discovery?.isSome && !d.stillHidden accrual
+
+/-- The clock from the accrual. -/
+def firstClock (kind : ClaimKind) (d : Days) (accrual : YMD) (atStart : Bool) : Clock :=
+  let c := runClock kind d accrual atStart false
+  if foundEarly kind d accrual then eitherReading c (runClock kind { d with discovery? := none } accrual atStart false) else c
 
 /-! ## Limitation: acknowledgments and part payments (s. 23) -/
 
@@ -470,7 +515,7 @@ def takeInTurn (cal : Calendar) (kind : ClaimKind) (d : Days) : List YMD → Clo
 
 def acknowledged (cal : Calendar) (kind : ClaimKind) (d : Days) (accrual : YMD) (made : List YMD) (atStart : Bool) :
     Clock × Bool :=
-  let (c, revived) := takeInTurn cal kind d made (runClock kind d accrual atStart false) false
+  let (c, revived) := takeInTurn cal kind d made (firstClock kind d accrual atStart) false
   let c := if revived then { c with notes := c.notes ++ [noteRevived] } else c
   let c := if kind == .judgment && c.sections.contains .s23_3 then
       { c with unsure := true, notes := c.notes ++ [noteJudgmentAcknowledged] } else c
@@ -2026,13 +2071,14 @@ theorem time_runs_from_the_latest_date (kind : ClaimKind) (d : Days) (accrual : 
     · exact Or.inl rfl
 
 /-- The end that `applyDisability` gives. Nothing else in the clock affects it. -/
-private def disabledFinish (kind : ClaimKind) (d : Days) (accrual : YMD) (base : End) (late? : Option YMD) : Option End :=
+private def disabledFinish (kind : ClaimKind) (d : Days) (accrual : YMD) (base : End) (late? : Option YMD) (atStart : Bool := false) :
+    Option End :=
   match disabilityRule kind d accrual late? with
   | none => some base
   | some (_, years) =>
-    match (disabilityEnd kind d accrual years).1.filter (fun e => decide (e.day ≤ base.day)) with
+    match (disabilityEnd kind d accrual years atStart).1.filter (fun e => decide (e.day ≤ base.day)) with
     | some e => some (base.latest e)
-    | none => if kind == .penaltyUnderOrdinance then some base else (disabilityEnd kind d accrual years).1
+    | none => if kind == .penaltyUnderOrdinance then some base else (disabilityEnd kind d accrual years atStart).1
 
 private theorem no_rule_without_disability {kind : ClaimKind} {d : Days} {accrual : YMD} {late? : Option YMD}
     (h : d.disabilityFrom? = none) : disabilityRule kind d accrual late? = none := by
@@ -2041,8 +2087,8 @@ private theorem no_rule_without_disability {kind : ClaimKind} {d : Days} {accrua
   cases late? <;> simp [this]
 
 private theorem applyDisability_finish (kind : ClaimKind) (d : Days) (isFresh : Bool) (accrual : YMD) (base : End)
-    (late? : Option YMD) (c : Clock) :
-    (applyDisability kind d isFresh accrual base late? c).finish? = disabledFinish kind d accrual base late? := by
+    (late? : Option YMD) (c : Clock) (atStart : Bool := false) :
+    (applyDisability kind d isFresh accrual base late? c atStart).finish? = disabledFinish kind d accrual base late? atStart := by
   unfold applyDisability disabledFinish
   cases hf : d.disabilityFrom? with
   | none => rw [no_rule_without_disability hf]
@@ -2052,20 +2098,20 @@ private theorem applyDisability_finish (kind : ClaimKind) (d : Days) (isFresh : 
     | some p =>
       obtain ⟨sec, years⟩ := p
       dsimp only
-      cases (disabilityEnd kind d accrual years).1.filter (fun e => decide (e.day ≤ base.day)) with
+      cases (disabilityEnd kind d accrual years atStart).1.filter (fun e => decide (e.day ≤ base.day)) with
       | some e => rfl
       | none =>
         dsimp only
         split <;> rfl
 
-private theorem disabledFinish_ge (kind : ClaimKind) (d : Days) (accrual : YMD) (base : End) (late? : Option YMD) :
-    EndsNoEarlier (disabledFinish kind d accrual base late?) (some base) := by
+private theorem disabledFinish_ge (kind : ClaimKind) (d : Days) (accrual : YMD) (base : End) (late? : Option YMD) (atStart : Bool := false) :
+    EndsNoEarlier (disabledFinish kind d accrual base late? atStart) (some base) := by
   unfold disabledFinish
   cases disabilityRule kind d accrual late? with
   | none => exact Nat.le_refl _
   | some p =>
     dsimp only
-    generalize (disabilityEnd kind d accrual p.2).1 = extra?
+    generalize (disabilityEnd kind d accrual p.2 atStart).1 = extra?
     cases extra? with
     | none => simp only [Option.filter_none]; split <;> simp [EndsNoEarlier]
     | some e =>
@@ -2086,8 +2132,8 @@ private theorem yearsEnd_ordered (start : YMD) (years : Nat) (atStart : Bool) : 
   dsimp only
   split <;> omega
 
-private theorem disabilityEnd_ordered (kind : ClaimKind) (d : Days) (accrual : YMD) (years : Nat) :
-    Ordered (disabilityEnd kind d accrual years).1 := by
+private theorem disabilityEnd_ordered (kind : ClaimKind) (d : Days) (accrual : YMD) (years : Nat) (atStart : Bool) :
+    Ordered (disabilityEnd kind d accrual years atStart).1 := by
   unfold disabilityEnd
   dsimp only
   split
@@ -2097,15 +2143,16 @@ private theorem disabilityEnd_ordered (kind : ClaimKind) (d : Days) (accrual : Y
     | some ended => exact yearsEnd_ordered _ _ _
 
 private theorem disabledFinish_ordered (kind : ClaimKind) (d : Days) (accrual : YMD) (base : End) (late? : Option YMD)
-    (hb : base.day ≤ base.later ∧ base.later ≤ base.day + 1) : Ordered (disabledFinish kind d accrual base late?) := by
+    (hb : base.day ≤ base.later ∧ base.later ≤ base.day + 1) (atStart : Bool := false) :
+    Ordered (disabledFinish kind d accrual base late? atStart) := by
   unfold disabledFinish
   cases disabilityRule kind d accrual late? with
   | none => exact ordered_some hb
   | some p =>
-    have hx := disabilityEnd_ordered kind d accrual p.2
+    have hx := disabilityEnd_ordered kind d accrual p.2 atStart
     dsimp only
     revert hx
-    generalize (disabilityEnd kind d accrual p.2).1 = extra?
+    generalize (disabilityEnd kind d accrual p.2 atStart).1 = extra?
     intro hx
     cases extra? with
     | none => simp only [Option.filter_none]; split; exact ordered_some hb; exact hx
@@ -2150,7 +2197,21 @@ private theorem applyNegligence_finish (d : Days) (isFresh : Bool) (accrual : YM
 private def runFinish (kind : ClaimKind) (d : Days) (accrual : YMD) (atStart : Bool) : Option End :=
   let s := startOf kind d accrual
   let base := yearsEnd s.1 kind.years (atStart && s.2 == .accrual)
-  if kind == .negligenceNoInjury then negligenceFinish d accrual base else disabledFinish kind d accrual base none
+  if kind == .negligenceNoInjury then negligenceFinish d accrual base else disabledFinish kind d accrual base none atStart
+
+private theorem runFinish_ordered (kind : ClaimKind) (d : Days) (accrual : YMD) (atStart : Bool) : Ordered (runFinish kind d accrual atStart) := by
+  unfold runFinish
+  dsimp only
+  have hbase := yearsEnd_ordered (startOf kind d accrual).1 kind.years (atStart && (startOf kind d accrual).2 == .accrual) _ rfl
+  split
+  · unfold negligenceFinish
+    split
+    · exact disabledFinish_ordered _ _ _ _ _ hbase
+    · dsimp only
+      split
+      · exact disabledFinish_ordered _ _ _ _ _ (negligenceBase_ordered _ _ hbase)
+      · exact yearsEnd_ordered _ _ _
+  · exact disabledFinish_ordered _ _ _ _ _ hbase _
 
 private theorem runClock_finish (kind : ClaimKind) (d : Days) (accrual : YMD) (atStart isFresh : Bool) :
     (runClock kind d accrual atStart isFresh).finish? = runFinish kind d accrual atStart := by
@@ -2158,13 +2219,74 @@ private theorem runClock_finish (kind : ClaimKind) (d : Days) (accrual : YMD) (a
   dsimp only
   split
   · exact applyNegligence_finish _ _ _ _ _
-  · exact applyDisability_finish _ _ _ _ _ _ _
+  · exact applyDisability_finish _ _ _ _ _ _ _ _
 
 private theorem freshClock_finish (kind : ClaimKind) (d : Days) (day : YMD) :
     (freshClock kind d day).finish? = runFinish kind d day false := runClock_finish _ _ _ _ _
 
+private theorem not_found_early {kind : ClaimKind} (hk : kind ≠ .negligenceNoInjury) (d : Days) (accrual : YMD) :
+    foundEarly kind d accrual = false := by
+  unfold foundEarly
+  have : (kind == .negligenceNoInjury) = false := by simpa using hk
+  rw [this]
+  rfl
+
+private theorem not_found_early_if_hidden {kind : ClaimKind} {d : Days} {accrual : YMD} (hn : kind = .negligenceNoInjury → d.stillHidden accrual = true) :
+    foundEarly kind d accrual = false := by
+  by_cases hk : kind = .negligenceNoInjury
+  · unfold foundEarly
+    rw [hn hk]
+    simp
+  · exact not_found_early hk d accrual
+
+private theorem not_found_early_without {d : Days} (hd : d.discovery? = none) (kind : ClaimKind) (accrual : YMD) :
+    foundEarly kind d accrual = false := by
+  unfold foundEarly
+  rw [hd]
+  simp
+
+private theorem hidden_is_some {d : Days} {accrual : YMD} (h : d.stillHidden accrual = true) : d.discovery?.isSome = true := by
+  unfold Days.stillHidden at h
+  cases hf : d.discovery? with
+  | none => rw [hf] at h; cases h
+  | some _ => rfl
+
+private theorem firstClock_eq {kind : ClaimKind} {d : Days} {accrual : YMD} (h : foundEarly kind d accrual = false) (atStart : Bool) :
+    firstClock kind d accrual atStart = runClock kind d accrual atStart false := by
+  unfold firstClock
+  rw [h]
+  rfl
+
+private theorem eitherReading_finish (a b : Clock) :
+    (eitherReading a b).finish? = if endsBefore a.finish? b.finish? then a.finish? else b.finish? := by
+  unfold eitherReading
+  dsimp only
+  cases endsBefore a.finish? b.finish? <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> split <;> rfl
+
+/-- The end of the first clock. -/
+private def firstFinish (kind : ClaimKind) (d : Days) (accrual : YMD) (atStart : Bool) : Option End :=
+  if foundEarly kind d accrual then
+    if endsBefore (runFinish kind d accrual atStart) (runFinish kind { d with discovery? := none } accrual atStart)
+    then runFinish kind d accrual atStart else runFinish kind { d with discovery? := none } accrual atStart
+  else runFinish kind d accrual atStart
+
+private theorem firstFinish_ordered (kind : ClaimKind) (d : Days) (accrual : YMD) (atStart : Bool) :
+    Ordered (firstFinish kind d accrual atStart) := by
+  unfold firstFinish
+  split
+  · split <;> exact runFinish_ordered _ _ _ _
+  · exact runFinish_ordered _ _ _ _
+
+private theorem firstClock_finish (kind : ClaimKind) (d : Days) (accrual : YMD) (atStart : Bool) :
+    (firstClock kind d accrual atStart).finish? = firstFinish kind d accrual atStart := by
+  unfold firstClock firstFinish
+  dsimp only
+  split
+  · rw [eitherReading_finish, runClock_finish, runClock_finish]
+  · exact runClock_finish _ _ _ _ _
+
 private theorem acknowledged_eq (cal : Calendar) (kind : ClaimKind) (d : Days) (accrual : YMD) (made : List YMD) (atStart : Bool) :
-    let t := takeInTurn cal kind d made (runClock kind d accrual atStart false) false
+    let t := takeInTurn cal kind d made (firstClock kind d accrual atStart) false
     (acknowledged cal kind d accrual made atStart).1.finish? = t.1.finish? ∧
     (acknowledged cal kind d accrual made atStart).2 = t.2 := by
   unfold acknowledged
@@ -2175,7 +2297,7 @@ private theorem acknowledged_eq (cal : Calendar) (kind : ClaimKind) (d : Days) (
 /-- The deciding clock of a claim that does not follow a death. -/
 private theorem living_eq {cal : Calendar} {inp : LimitationInput} {r : LimitationResult} (h : evalLimitation cal inp = .ok r)
     (hk : inp.kind.afterDeath = false) :
-    let t := takeInTurn cal inp.kind inp.days inp.acknowledgments (runClock inp.kind inp.days inp.accrual inp.atStartOfDay false) false
+    let t := takeInTurn cal inp.kind inp.days inp.acknowledgments (firstClock inp.kind inp.days inp.accrual inp.atStartOfDay) false
     r.clock = (acknowledged cal inp.kind inp.days inp.accrual inp.acknowledgments inp.atStartOfDay).1 ∧
     r.clock.finish? = t.1.finish? ∧ r.revived = t.2 ∧ r.barred = false := by
   obtain ⟨_, rfl⟩ := receipt_eq h
@@ -2191,17 +2313,25 @@ private theorem living_eq {cal : Calendar} {inp : LimitationInput} {r : Limitati
   exact ⟨hc, by rw [hc]; exact this.1, by rw [hr]; exact this.2, hb⟩
 
 /-- Without acknowledgments, the end of the period is that of the first clock. -/
-private theorem simple_finish {cal : Calendar} {inp : LimitationInput} {r : LimitationResult} (h : evalLimitation cal inp = .ok r)
+private theorem first_finish {cal : Calendar} {inp : LimitationInput} {r : LimitationResult} (h : evalLimitation cal inp = .ok r)
     (hk : inp.kind.afterDeath = false) (ha : inp.acknowledgments = []) :
-    r.clock.finish? = runFinish inp.kind inp.days inp.accrual inp.atStartOfDay := by
+    r.clock.finish? = firstFinish inp.kind inp.days inp.accrual inp.atStartOfDay := by
   have := (living_eq h hk).2.1
   rw [ha] at this
   rw [this]
-  exact runClock_finish _ _ _ _ _
+  exact firstClock_finish _ _ _ _
+
+private theorem simple_finish {cal : Calendar} {inp : LimitationInput} {r : LimitationResult} (h : evalLimitation cal inp = .ok r)
+    (hk : inp.kind.afterDeath = false) (ha : inp.acknowledgments = []) (hearly : foundEarly inp.kind inp.days inp.accrual = false) :
+    r.clock.finish? = runFinish inp.kind inp.days inp.accrual inp.atStartOfDay := by
+  rw [first_finish h hk ha]
+  unfold firstFinish
+  rw [hearly]
+  rfl
 
 private theorem runFinish_plain {kind : ClaimKind} {d : Days} (hn : kind = .negligenceNoInjury → d.discovery?.isSome = true) (accrual : YMD)
     (atStart : Bool) : runFinish kind d accrual atStart = disabledFinish kind d accrual
-      (yearsEnd (startOf kind d accrual).1 kind.years (atStart && (startOf kind d accrual).2 == .accrual)) none := by
+      (yearsEnd (startOf kind d accrual).1 kind.years (atStart && (startOf kind d accrual).2 == .accrual)) none atStart := by
   unfold runFinish
   dsimp only
   cases hk : (kind == .negligenceNoInjury) with
@@ -2217,14 +2347,14 @@ private theorem runFinish_plain {kind : ClaimKind} {d : Days} (hn : kind = .negl
 15-year limit does not apply. The receipt prints the same date in the later year. -/
 theorem limitation_ordinary_period_exact (cal : Calendar) (inp : LimitationInput) (r : LimitationResult)
     (h : evalLimitation cal inp = .ok r) (hk : inp.kind.afterDeath = false)
-    (hn : inp.kind = .negligenceNoInjury → inp.days.discovery?.isSome = true)
+    (hn : inp.kind = .negligenceNoInjury → inp.days.stillHidden inp.accrual = true)
     (ha : inp.acknowledgments = []) (hd : inp.days.disabledOn inp.accrual = false) :
     let s := startOf inp.kind inp.days inp.accrual
     r.clock.finish? = some (yearsEnd s.1 inp.kind.years (inp.atStartOfDay && s.2 == .accrual)) ∧
     (inp.atStartOfDay = false → ValidDate s.1 → r.periodEnds? = some (anniversary s.1 inp.kind.years)) := by
-  have hf := simple_finish h hk ha
+  have hf := simple_finish h hk ha (not_found_early_if_hidden hn)
   have hrule : disabilityRule inp.kind inp.days inp.accrual none = none := by unfold disabilityRule; simp [hd]
-  rw [runFinish_plain hn] at hf
+  rw [runFinish_plain (fun hk => hidden_is_some (hn hk))] at hf
   unfold disabledFinish at hf
   rw [hrule] at hf
   refine ⟨hf, fun hs hv => ?_⟩
@@ -2244,7 +2374,7 @@ private theorem disabled_rule {kind : ClaimKind} {d : Days} {accrual : YMD} {lat
 /-- The end of an ordinary claim (not land or a penalty, and not negligence under the 15-year limit) when the claimant was under a disability on the day the right arose. -/
 theorem limitation_disability_exact (cal : Calendar) (inp : LimitationInput) (r : LimitationResult)
     (h : evalLimitation cal inp = .ok r) (hk : inp.kind.afterDeath = false)
-    (hn : inp.kind = .negligenceNoInjury → inp.days.discovery?.isSome = true)
+    (hn : inp.kind = .negligenceNoInjury → inp.days.stillHidden inp.accrual = true)
     (hp : inp.kind ≠ .penaltyUnderOrdinance) (hl : inp.kind.securedOnLand = false) (ha : inp.acknowledgments = [])
     (hd : inp.days.disabledOn inp.accrual = true) :
     let s := startOf inp.kind inp.days inp.accrual
@@ -2254,9 +2384,9 @@ theorem limitation_disability_exact (cal : Calendar) (inp : LimitationInput) (r 
     -- Once it has ended, the later of the ordinary end and the years that s. 22 gives, counted from the start of that day.
     (∀ ended, inp.days.disabilityUntil? = some ended → ∃ e, r.clock.finish? = some e ∧
       e.day = max base.day (yearsEnd ended inp.kind.afterDisabilityYears true).day) := by
-  have hf := simple_finish h hk ha
+  have hf := simple_finish h hk ha (not_found_early_if_hidden hn)
   have hpen : (inp.kind == .penaltyUnderOrdinance) = false := by simpa using hp
-  rw [runFinish_plain hn] at hf
+  rw [runFinish_plain (fun hk => hidden_is_some (hn hk))] at hf
   unfold disabledFinish at hf
   rw [disabled_rule hd] at hf
   simp only [Bool.false_eq_true, ↓reduceIte, disabilityEnd, hl, Bool.false_and, hpen] at hf
@@ -2305,81 +2435,126 @@ private theorem later_of_two_keeps {base x e : End} (hf : (match (some x).filter
     cases hf
     exact Nat.le_refl _
 
-private theorem land_pick (base cap : End) (own? : Option End) {f? : Option End}
-    (hf : f? = (match (if own?.all (fun e => decide (cap.day < e.day)) = true then (some cap, true) else (own?, false)).1.filter
+/-- As `later_of_two`, for both possible days. -/
+private theorem later_of_two_exact {base x : End} {f? : Option End} (hb : base.day ≤ base.later ∧ base.later ≤ base.day + 1)
+    (hx : x.day ≤ x.later) (hf : f? = (match (some x).filter (fun e => decide (e.day ≤ base.day)) with
+      | some e => some (base.latest e) | none => some x)) :
+    f? = some { day := max base.day x.day, later := max base.later x.later } := by
+  rw [hf]
+  by_cases hle : x.day ≤ base.day
+  · simp only [Option.filter_some, hle, decide_true, ↓reduceIte]
+    rfl
+  · simp only [Option.filter_some, hle, decide_false, Bool.false_eq_true, ↓reduceIte]
+    rw [Nat.max_eq_right (by omega), Nat.max_eq_right (by omega)]
+
+private theorem before_iff (a b : End) : a.before b = true ↔ a.day < b.day ∨ (a.day = b.day ∧ a.later < b.later) := by
+  unfold End.before
+  simp
+
+/-- The earlier of two ends is the earlier one on both ways of counting. -/
+private theorem before_min {a b : End} (ha : a.day ≤ a.later ∧ a.later ≤ a.day + 1) (hb : b.day ≤ b.later ∧ b.later ≤ b.day + 1) :
+    (if a.before b then a else b) = { day := min a.day b.day, later := min a.later b.later } := by
+  obtain ⟨ad, al⟩ := a
+  obtain ⟨bd, bl⟩ := b
+  dsimp only at ha hb ⊢
+  have hiff := before_iff ⟨ad, al⟩ ⟨bd, bl⟩
+  dsimp only at hiff
+  cases h : (End.mk ad al).before ⟨bd, bl⟩ with
+  | true =>
+    have := hiff.mp h
+    simp only [↓reduceIte, End.mk.injEq]
+    omega
+  | false =>
+    have : ¬ _ := fun hx => by rw [hiff.mpr hx] at h; cases h
+    simp only [Bool.false_eq_true, ↓reduceIte, End.mk.injEq]
+    omega
+
+private theorem land_pick (base cap : End) (own? : Option End) {f? : Option End} (hb : base.day ≤ base.later ∧ base.later ≤ base.day + 1)
+    (hc : cap.day ≤ cap.later ∧ cap.later ≤ cap.day + 1) (ho : Ordered own?)
+    (hf : f? = (match (if own?.all cap.before = true then (some cap, true) else (own?, false)).1.filter
         (fun e => decide (e.day ≤ base.day)) with
       | some e => some (base.latest e)
-      | none => (if own?.all (fun e => decide (cap.day < e.day)) = true then (some cap, true) else (own?, false)).1)) :
-    ∃ e, f? = some e ∧ e.day = max base.day ((own?.map (fun own => min cap.day own.day)).getD cap.day) := by
+      | none => (if own?.all cap.before = true then (some cap, true) else (own?, false)).1)) :
+    f? = some {
+      day := max base.day ((own?.map (fun own => min cap.day own.day)).getD cap.day)
+      later := max base.later ((own?.map (fun own => min cap.later own.later)).getD cap.later) } := by
   cases own? with
-  | none => exact later_of_two hf
+  | none => exact later_of_two_exact hb hc.1 hf
   | some own =>
-    simp only [Option.all_some, decide_eq_true_eq] at hf
+    have ho := ho own rfl
+    have hmin := before_min hc ho
+    simp only [Option.all_some] at hf
     simp only [Option.map_some, Option.getD_some]
-    by_cases hlt : cap.day < own.day
-    · simp only [hlt, ↓reduceIte] at hf
-      rw [Nat.min_eq_left (Nat.le_of_lt hlt)]
-      exact later_of_two hf
-    · simp only [hlt, ↓reduceIte] at hf
-      rw [Nat.min_eq_right (Nat.le_of_not_lt hlt)]
-      exact later_of_two hf
+    cases hlt : cap.before own with
+    | true =>
+      simp only [hlt, ↓reduceIte] at hf hmin
+      have hday := congrArg End.day hmin
+      have hlater := congrArg End.later hmin
+      dsimp only at hday hlater
+      rw [← hday, ← hlater]
+      exact later_of_two_exact hb hc.1 hf
+    | false =>
+      simp only [hlt, Bool.false_eq_true, ↓reduceIte] at hf hmin
+      have hday := congrArg End.day hmin
+      have hlater := congrArg End.later hmin
+      dsimp only at hday hlater
+      rw [← hday, ← hlater]
+      exact later_of_two_exact hb ho.1 hf
 
-/-- For land, and for money charged on land, a disability never carries the period beyond 30 years from the accrual (s. 22(1)(c)). -/
+/-- For land, and for money charged on land, a disability never carries the period beyond 30 years from the accrual (s. 22(1)(c)), on either
+way of counting the first day. -/
 theorem limitation_land_disability_exact (cal : Calendar) (inp : LimitationInput) (r : LimitationResult)
     (h : evalLimitation cal inp = .ok r) (hl : inp.kind.securedOnLand = true) (ha : inp.acknowledgments = [])
     (hd : inp.days.disabledOn inp.accrual = true) :
     let s := startOf inp.kind inp.days inp.accrual
     let base := yearsEnd s.1 inp.kind.years (inp.atStartOfDay && s.2 == .accrual)
-    let cap := yearsEnd inp.accrual landDisabilityCapYears
-    ∃ e, r.clock.finish? = some e ∧
-      e.day = max base.day ((inp.days.disabilityUntil?.map
-        (fun ended => min cap.day (yearsEnd ended inp.kind.afterDisabilityYears true).day)).getD cap.day) := by
+    let cap := yearsEnd inp.accrual landDisabilityCapYears inp.atStartOfDay
+    let own? := inp.days.disabilityUntil?.map (fun ended => yearsEnd ended inp.kind.afterDisabilityYears true)
+    r.clock.finish? = some {
+      day := max base.day ((own?.map (fun own => min cap.day own.day)).getD cap.day)
+      later := max base.later ((own?.map (fun own => min cap.later own.later)).getD cap.later) } := by
   have hk : inp.kind.afterDeath = false := by revert hl; cases inp.kind <;> simp [ClaimKind.securedOnLand, ClaimKind.afterDeath]
   have hneg : (inp.kind == .negligenceNoInjury) = false := by revert hl; cases inp.kind <;> simp [ClaimKind.securedOnLand]
   have hpen : (inp.kind == .penaltyUnderOrdinance) = false := by revert hl; cases inp.kind <;> simp [ClaimKind.securedOnLand]
-  have hf := simple_finish h hk ha
+  have hf := simple_finish h hk ha (not_found_early (by simpa using hneg) _ _)
   unfold runFinish disabledFinish at hf
   rw [disabled_rule hd, hneg] at hf
   simp only [Bool.false_eq_true, ↓reduceIte, disabilityEnd, hl, Bool.true_and, hpen] at hf
-  have key := land_pick _ _ _ hf
-  rw [Option.map_map] at key
-  exact key
+  refine land_pick _ _ _ (yearsEnd_ordered _ _ _ _ rfl) (yearsEnd_ordered _ _ _ _ rfl) ?_ hf
+  cases inp.days.disabilityUntil? with
+  | none => intro e he; cases he
+  | some ended => exact yearsEnd_ordered _ _ _
 
-/-- Telling the tool about a disability never makes the period end earlier, for any kind of claim, the 15-year limit included. -/
-theorem limitation_disability_never_shortens (cal : Calendar) (inp : LimitationInput) (r₀ r : LimitationResult)
-    (h₀ : evalLimitation cal { inp with days := { inp.days with disabilityFrom? := none, disabilityUntil? := none } } = .ok r₀)
-    (h : evalLimitation cal inp = .ok r) (hk : inp.kind.afterDeath = false) (ha : inp.acknowledgments = []) :
-    EndsNoEarlier r.clock.finish? r₀.clock.finish? := by
-  rw [simple_finish h hk ha, simple_finish h₀ hk ha]
-  have hstart : startOf inp.kind { inp.days with disabilityFrom? := none, disabilityUntil? := none } inp.accrual =
-      startOf inp.kind inp.days inp.accrual := rfl
+private theorem disability_run_ge (kind : ClaimKind) (d : Days) (accrual : YMD) (atStart : Bool) :
+    EndsNoEarlier (runFinish kind d accrual atStart)
+      (runFinish kind { d with disabilityFrom? := none, disabilityUntil? := none } accrual atStart) := by
+  have hstart : startOf kind { d with disabilityFrom? := none, disabilityUntil? := none } accrual = startOf kind d accrual := rfl
   unfold runFinish
   rw [hstart]
   dsimp only
-  have h0 : ∀ base late?, disabledFinish inp.kind { inp.days with disabilityFrom? := none, disabilityUntil? := none } inp.accrual base late? =
+  have h0 : ∀ base late? s, disabledFinish kind { d with disabilityFrom? := none, disabilityUntil? := none } accrual base late? s =
       some base := by
-    intro base late?
+    intro base late? s
     unfold disabledFinish
     rw [no_rule_without_disability rfl]
   split
   · rename_i hn
-    have hn : inp.kind = .negligenceNoInjury := by simpa using hn
+    have hn : kind = .negligenceNoInjury := by simpa using hn
     rw [hn] at h0
     unfold negligenceFinish
     dsimp only
     split
     · rw [h0]; exact disabledFinish_ge _ _ _ _ _
     · rw [h0]
-      have hb : negligenceBase { inp.days with disabilityFrom? := none, disabilityUntil? := none } = negligenceBase inp.days := rfl
+      have hb : negligenceBase { d with disabilityFrom? := none, disabilityUntil? := none } = negligenceBase d := rfl
       rw [hb]
-      have hsix := yearsEnd_ordered (startOf inp.kind inp.days inp.accrual).1 inp.kind.years
-        (inp.atStartOfDay && (startOf inp.kind inp.days inp.accrual).2 == .accrual) _ rfl
+      have hsix := yearsEnd_ordered (startOf kind d accrual).1 kind.years (atStart && (startOf kind d accrual).2 == .accrual) _ rfl
       revert hsix
-      generalize yearsEnd (startOf inp.kind inp.days inp.accrual).1 inp.kind.years _ = six
+      generalize yearsEnd (startOf kind d accrual).1 kind.years _ = six
       intro hsix
-      have hbase := negligenceBase_ordered inp.days six hsix
-      have hge := disabledFinish_ge .negligenceNoInjury inp.days inp.accrual (negligenceBase inp.days six).1 (negligenceBase inp.days six).2
-      have hord := disabledFinish_ordered .negligenceNoInjury inp.days inp.accrual _ (negligenceBase inp.days six).2 hbase
+      have hbase := negligenceBase_ordered d six hsix
+      have hge := disabledFinish_ge .negligenceNoInjury d accrual (negligenceBase d six).1 (negligenceBase d six).2
+      have hord := disabledFinish_ordered .negligenceNoInjury d accrual _ (negligenceBase d six).2 hbase
       revert hbase hge hord
       generalize disabledFinish _ _ _ _ _ = x?
       generalize (negligenceBase _ _).1 = base
@@ -2392,13 +2567,50 @@ theorem limitation_disability_never_shortens (cal : Calendar) (inp : LimitationI
         simp only [Option.any_some, decide_eq_true_eq]
         simp only [EndsNoEarlier] at hge
         split <;> split <;> simp only [EndsNoEarlier] <;> omega
-  · rw [h0]; exact disabledFinish_ge _ _ _ _ _
+  · rw [h0]; exact disabledFinish_ge _ _ _ _ _ _
+
+private theorem ends_before {a? b? : Option End} : (endsBefore a? b? = true → EndsNoEarlier b? a?) ∧ (endsBefore a? b? = false → EndsNoEarlier a? b?) := by
+  cases a? <;> cases b? <;> simp only [endsBefore, EndsNoEarlier, Bool.false_eq_true, false_implies, implies_true, and_self, reduceCtorEq]
+  rename_i a b
+  have := before_iff a b
+  constructor
+  · intro h
+    have := this.mp h
+    omega
+  · intro h
+    have : ¬ _ := fun hx => by rw [this.mpr hx] at h; cases h
+    omega
+
+private theorem earlier_end_ge {a? b? a₀? b₀? : Option End} (ha : EndsNoEarlier a? a₀?) (hb : EndsNoEarlier b? b₀?) :
+    EndsNoEarlier (if endsBefore a? b? then a? else b?) (if endsBefore a₀? b₀? then a₀? else b₀?) := by
+  have key : EndsNoEarlier a₀? (if endsBefore a₀? b₀? then a₀? else b₀?) ∧ EndsNoEarlier b₀? (if endsBefore a₀? b₀? then a₀? else b₀?) := by
+    cases h : endsBefore a₀? b₀? with
+    | true => exact ⟨noEarlier_refl _, ends_before.1 h⟩
+    | false => exact ⟨ends_before.2 h, noEarlier_refl _⟩
+  split
+  · exact noEarlier_trans ha key.1
+  · exact noEarlier_trans hb key.2
+
+/-- Telling the tool about a disability never makes the period end earlier, for any kind of claim, the 15-year limit included. -/
+theorem limitation_disability_never_shortens (cal : Calendar) (inp : LimitationInput) (r₀ r : LimitationResult)
+    (h₀ : evalLimitation cal { inp with days := { inp.days with disabilityFrom? := none, disabilityUntil? := none } } = .ok r₀)
+    (h : evalLimitation cal inp = .ok r) (hk : inp.kind.afterDeath = false) (ha : inp.acknowledgments = []) :
+    EndsNoEarlier r.clock.finish? r₀.clock.finish? := by
+  rw [first_finish h hk ha, first_finish h₀ hk ha]
+  have hsame : foundEarly inp.kind { inp.days with disabilityFrom? := none, disabilityUntil? := none } inp.accrual =
+      foundEarly inp.kind inp.days inp.accrual := rfl
+  unfold firstFinish
+  dsimp only
+  rw [hsame]
+  split
+  · exact earlier_end_ge (disability_run_ge _ _ _ _) (disability_run_ge _ { inp.days with discovery? := none } _ _)
+  · exact disability_run_ge _ _ _ _
 
 /-- A disability that did not exist on the day the right arose does not change the end of the period. -/
 theorem limitation_later_disability_changes_nothing (cal : Calendar) (inp : LimitationInput) (r₀ r : LimitationResult)
     (h₀ : evalLimitation cal { inp with days := { inp.days with disabilityFrom? := none, disabilityUntil? := none } } = .ok r₀)
     (h : evalLimitation cal inp = .ok r) (hk : inp.kind.afterDeath = false)
-    (hn : inp.kind = .negligenceNoInjury → inp.days.discovery?.isSome = true)
+    (hn : inp.kind = .negligenceNoInjury → inp.days.stillHidden inp.accrual = true)
     (ha : inp.acknowledgments = []) (hd : inp.days.disabledOn inp.accrual = false) :
     r.clock.finish? = r₀.clock.finish? :=
   (limitation_ordinary_period_exact cal inp r h hk hn ha hd).1.trans
@@ -2419,6 +2631,7 @@ theorem limitation_penalty_disability_is_unsettled (cal : Calendar) (inp : Limit
   have hrun : r.clock = runClock inp.kind inp.days inp.accrual inp.atStartOfDay false := by
     rw [hc, ha]
     unfold acknowledged takeInTurn
+    rw [firstClock_eq (not_found_early (by rw [hp]; decide) _ _)]
     rw [hp]
     rfl
   obtain ⟨began, hbegan⟩ : ∃ x, inp.days.disabilityFrom? = some x := by
@@ -2427,7 +2640,7 @@ theorem limitation_penalty_disability_is_unsettled (cal : Calendar) (inp : Limit
     | none => unfold Days.disabledOn at hd; rw [hf] at hd; cases hd
   have hneg : (inp.kind == .negligenceNoInjury) = false := by rw [hp]; rfl
   have hpen : (inp.kind == .penaltyUnderOrdinance) = true := by rw [hp]; rfl
-  have hend : disabilityEnd inp.kind inp.days inp.accrual inp.kind.afterDisabilityYears = (later?, false) := by
+  have hend : disabilityEnd inp.kind inp.days inp.accrual inp.kind.afterDisabilityYears inp.atStartOfDay = (later?, false) := by
     have hsec : inp.kind.securedOnLand = false := by rw [hp]; rfl
     unfold disabilityEnd
     rw [hsec]
@@ -2457,7 +2670,7 @@ theorem limitation_penalty_keeps_the_ordinary_end (cal : Calendar) (inp : Limita
     (h : evalLimitation cal inp = .ok r) (hp : inp.kind = .penaltyUnderOrdinance) (ha : inp.acknowledgments = []) :
     let s := startOf inp.kind inp.days inp.accrual
     ∃ e, r.clock.finish? = some e ∧ e.day = (yearsEnd s.1 inp.kind.years (inp.atStartOfDay && s.2 == .accrual)).day := by
-  have hf := simple_finish h (by rw [hp]; rfl) ha
+  have hf := simple_finish h (by rw [hp]; rfl) ha (not_found_early (by rw [hp]; decide) _ _)
   rw [runFinish_plain (by rw [hp]; intro hx; cases hx)] at hf
   dsimp only
   revert hf
@@ -2468,7 +2681,7 @@ theorem limitation_penalty_keeps_the_ordinary_end (cal : Calendar) (inp : Limita
   | some p =>
     have hpen : (inp.kind == .penaltyUnderOrdinance) = true := by rw [hp]; rfl
     dsimp only
-    generalize (disabilityEnd inp.kind inp.days inp.accrual p.2).1 = extra?
+    generalize (disabilityEnd inp.kind inp.days inp.accrual p.2 inp.atStartOfDay).1 = extra?
     cases extra? with
     | none => simp only [Option.filter_none, hpen, ↓reduceIte]; exact fun hf => ⟨base, hf, rfl⟩
     | some x =>
@@ -2495,10 +2708,10 @@ theorem negligence_base_is_the_later (d : Days) (six : End) :
     · dsimp only; omega
 
 private theorem negligence_finish {cal : Calendar} {inp : LimitationInput} {r : LimitationResult} (h : evalLimitation cal inp = .ok r)
-    (hn : inp.kind = .negligenceNoInjury) (ha : inp.acknowledgments = []) :
+    (hn : inp.kind = .negligenceNoInjury) (ha : inp.acknowledgments = []) (hearly : foundEarly inp.kind inp.days inp.accrual = false) :
     r.clock.finish? = negligenceFinish inp.days inp.accrual (yearsEnd (startOf inp.kind inp.days inp.accrual).1 inp.kind.years
       (inp.atStartOfDay && (startOf inp.kind inp.days inp.accrual).2 == .accrual)) := by
-  rw [simple_finish h (by rw [hn]; rfl) ha]
+  rw [simple_finish h (by rw [hn]; rfl) ha hearly]
   unfold runFinish
   dsimp only
   rw [ite_eq_left (by rw [hn]; rfl)]
@@ -2515,21 +2728,53 @@ private theorem capped {x? : Option End} {limit : End} (hx : Ordered x?) (hl : l
     · exact ⟨x, by rw [ite_eq_left h], by omega, h⟩
     · exact ⟨limit, by rw [ite_eq_right h], by omega, Nat.le_of_eq hl⟩
 
-/-- Unless the defendant hid a relevant fact, a negligence claim never runs beyond 15 years from the last negligent act, whatever the day of
-knowledge and whatever the disability (s. 32). This holds on both ways of counting the first day. -/
-theorem limitation_negligence_never_beyond_15_years (cal : Calendar) (inp : LimitationInput) (r : LimitationResult) (act : YMD)
-    (h : evalLimitation cal inp = .ok r) (hn : inp.kind = .negligenceNoInjury) (ha : inp.acknowledgments = [])
-    (hd : inp.days.discovery? = none) (hact : inp.days.negligentAct? = some act) :
-    ∃ e, r.clock.finish? = some e ∧ e.day ≤ toDayNum (anniversary act 15) ∧ e.later ≤ toDayNum (anniversary act 15) := by
-  rw [negligence_finish h hn ha]
-  unfold negligenceFinish
-  rw [hd, hact]
+private theorem negligence_run_within_15_years (d : Days) (accrual act : YMD) (atStart : Bool) (hd : d.discovery? = none)
+    (hact : d.negligentAct? = some act) :
+    ∃ e, runFinish .negligenceNoInjury d accrual atStart = some e ∧ e.day ≤ toDayNum (anniversary act 15) ∧
+      e.later ≤ toDayNum (anniversary act 15) := by
+  unfold runFinish negligenceFinish
+  have hneg : (ClaimKind.negligenceNoInjury == .negligenceNoInjury) = true := rfl
+  dsimp only
+  rw [hd, hact, hneg]
   simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte, Option.getD_some]
   obtain ⟨e, he, hday, hlater⟩ := capped (limit := yearsEnd act negligenceLongstopYears)
-    (disabledFinish_ordered .negligenceNoInjury inp.days inp.accrual _ (negligenceBase inp.days _).2
-      (negligenceBase_ordered inp.days _ (yearsEnd_ordered (startOf inp.kind inp.days inp.accrual).1 inp.kind.years
-        (inp.atStartOfDay && (startOf inp.kind inp.days inp.accrual).2 == .accrual) _ rfl))) rfl
+    (disabledFinish_ordered .negligenceNoInjury d accrual _ (negligenceBase d _).2
+      (negligenceBase_ordered d _ (yearsEnd_ordered (startOf .negligenceNoInjury d accrual).1 ClaimKind.negligenceNoInjury.years
+        (atStart && (startOf .negligenceNoInjury d accrual).2 == .accrual) _ rfl))) rfl
   exact ⟨e, he, by rw [hday]; exact Nat.min_le_left _ _, hlater⟩
+
+/-- Unless a relevant fact was still hidden when the right arose, a negligence claim never runs beyond 15 years from the last negligent act,
+whatever the day of knowledge and whatever the disability (s. 32). This holds on both ways of counting the first day. -/
+theorem limitation_negligence_never_beyond_15_years (cal : Calendar) (inp : LimitationInput) (r : LimitationResult) (act : YMD)
+    (h : evalLimitation cal inp = .ok r) (hn : inp.kind = .negligenceNoInjury) (ha : inp.acknowledgments = [])
+    (hd : inp.days.stillHidden inp.accrual = false) (hact : inp.days.negligentAct? = some act) :
+    ∃ e, r.clock.finish? = some e ∧ e.day ≤ toDayNum (anniversary act 15) ∧ e.later ≤ toDayNum (anniversary act 15) := by
+  rw [first_finish h (by rw [hn]; rfl) ha, hn]
+  unfold firstFinish
+  cases he : foundEarly .negligenceNoInjury inp.days inp.accrual with
+  | false =>
+    have hnone : inp.days.discovery? = none := by
+      unfold foundEarly at he
+      rw [hd] at he
+      cases hf : inp.days.discovery? with
+      | none => rfl
+      | some _ => rw [hf] at he; cases he
+    exact negligence_run_within_15_years _ _ _ _ hnone hact
+  | true =>
+    obtain ⟨e, hrun, hday, hlater⟩ := negligence_run_within_15_years { inp.days with discovery? := none } inp.accrual act inp.atStartOfDay rfl hact
+    simp only [↓reduceIte]
+    rw [hrun]
+    split
+    · rename_i hbefore
+      have hord := runFinish_ordered .negligenceNoInjury inp.days inp.accrual inp.atStartOfDay
+      cases hx : runFinish .negligenceNoInjury inp.days inp.accrual inp.atStartOfDay with
+      | none => rw [hx] at hbefore; cases hbefore
+      | some x =>
+        have := hord x hx
+        rw [hx] at hbefore
+        have := (before_iff x e).mp hbefore
+        exact ⟨x, rfl, by omega, by omega⟩
+    · exact ⟨e, rfl, hday, hlater⟩
 
 /-- The end of a negligence claim, exactly: the ordinary end, carried on by a disability if there is a rule for it, and cut at 15 years. -/
 theorem limitation_negligence_exact (cal : Calendar) (inp : LimitationInput) (r : LimitationResult) (act : YMD)
@@ -2543,7 +2788,7 @@ theorem limitation_negligence_exact (cal : Calendar) (inp : LimitationInput) (r 
         (inp.days.disabilityUntil? = none → e = longstop) ∧
         (∀ ended, inp.days.disabilityUntil? = some ended →
           e.day = min longstop.day (max base.1.day (yearsEnd ended years true).day))) := by
-  have hf := negligence_finish h hn ha
+  have hf := negligence_finish h hn ha (not_found_early_without hd _ _)
   have hstart : startOf inp.kind inp.days inp.accrual = (inp.accrual, .accrual) := by
     unfold startOf
     rw [hn, hd]
@@ -2595,13 +2840,14 @@ theorem limitation_negligence_exact (cal : Calendar) (inp : LimitationInput) (r 
       rw [hday, ← hxday]
       rfl
 
-/-- If the defendant hid a relevant fact, neither the 3 years nor the 15 years apply (s. 26(6)): 6 years from the discovery, however long ago
-the act was. -/
+/-- If a relevant fact was still hidden when the right arose, neither the 3 years nor the 15 years apply (s. 26(6)): 6 years from the
+discovery, however long ago the act was. -/
 theorem limitation_concealed_negligence_has_no_15_year_limit (cal : Calendar) (inp : LimitationInput) (r : LimitationResult) (found : YMD)
     (h : evalLimitation cal inp = .ok r) (hn : inp.kind = .negligenceNoInjury) (ha : inp.acknowledgments = [])
     (hf : inp.days.discovery? = some found) (hlate : after found inp.accrual = true) (hd : inp.days.disabledOn inp.accrual = false) :
     r.clock.finish? = some (yearsEnd found 6) := by
-  rw [negligence_finish h hn ha]
+  have hidden : inp.days.stillHidden inp.accrual = true := by unfold Days.stillHidden; rw [hf, Option.any_some]; exact hlate
+  rw [negligence_finish h hn ha (not_found_early_if_hidden (fun _ => hidden))]
   have hstart : startOf inp.kind inp.days inp.accrual = (found, .discovery) := by
     unfold startOf
     rw [hn, hf]
@@ -2638,25 +2884,52 @@ private theorem capAtLongstop_keeps {d : Days} {accrual act : YMD} {c : Clock} (
     · exact h
 
 private theorem negligence_clock {cal : Calendar} {inp : LimitationInput} {r : LimitationResult} (h : evalLimitation cal inp = .ok r)
-    (hn : inp.kind = .negligenceNoInjury) (ha : inp.acknowledgments = []) :
+    (hn : inp.kind = .negligenceNoInjury) (ha : inp.acknowledgments = []) (hd : inp.days.discovery? = none) :
     ∃ six c, r.clock = applyNegligence inp.days false inp.accrual six c := by
   have hc := (living_eq h (by rw [hn]; rfl)).1
   rw [hc, ha, hn]
+  unfold acknowledged takeInTurn
+  rw [firstClock_eq (not_found_early_without hd _ _)]
   exact ⟨_, _, rfl⟩
+
+private theorem firstClock_receipt {cal : Calendar} {inp : LimitationInput} {r : LimitationResult} (h : evalLimitation cal inp = .ok r)
+    (hn : inp.kind = .negligenceNoInjury) (ha : inp.acknowledgments = []) :
+    r.clock = firstClock .negligenceNoInjury inp.days inp.accrual inp.atStartOfDay := by
+  rw [(living_eq h (by rw [hn]; rfl)).1, ha, hn]
+  rfl
+
+private theorem late_act_unsure {d : Days} {accrual act : YMD} (atStart : Bool) (hd : d.stillHidden accrual = false)
+    (hact : d.negligentAct? = some act) (hlate : after act accrual = true) :
+    (runClock .negligenceNoInjury d accrual atStart false).unsure = true := by
+  unfold runClock applyNegligence
+  have hneg : (ClaimKind.negligenceNoInjury == .negligenceNoInjury) = true := rfl
+  dsimp only
+  rw [hd, hact, hneg]
+  simp only [↓reduceIte, Option.getD_some, hlate, Bool.not_false, Bool.and_self]
+  split
+  · rw [applyDisability_keeps]
+  · apply capAtLongstop_keeps
+    rw [applyDisability_keeps]
+    split
+    · rfl
+    · split <;> rfl
 
 /-- An act after the accrual date is possible, but both dates need a check, so the receipt is Tier 1. -/
 theorem limitation_later_negligent_act_stays_tier1 (cal : Calendar) (inp : LimitationInput) (r : LimitationResult) (act : YMD)
     (h : evalLimitation cal inp = .ok r) (hn : inp.kind = .negligenceNoInjury) (ha : inp.acknowledgments = [])
-    (hd : inp.days.discovery? = none) (hact : inp.days.negligentAct? = some act) (hlate : after act inp.accrual = true) :
+    (hd : inp.days.stillHidden inp.accrual = false) (hact : inp.days.negligentAct? = some act) (hlate : after act inp.accrual = true) :
     r.tier = .tier1OfficialVectors := by
   refine (limitation_tier_honesty cal inp r h).1.mpr (Or.inl ?_)
-  obtain ⟨six, c, hc⟩ := negligence_clock h hn ha
-  rw [hc]
-  unfold applyNegligence
-  rw [hd, hact]
-  simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte, Option.getD_some, hlate]
-  apply capAtLongstop_keeps
-  rw [applyDisability_keeps]
+  rw [firstClock_receipt h hn ha]
+  have h1 := late_act_unsure inp.atStartOfDay hd hact hlate
+  have h2 := late_act_unsure (d := { inp.days with discovery? := none }) inp.atStartOfDay rfl hact hlate
+  unfold firstClock
+  dsimp only
+  split
+  · unfold eitherReading
+    dsimp only
+    split <;> split <;> first | exact h1 | exact h2 | rfl
+  · exact h1
 
 /-- Section 22 against the 15 years: no decision says which prevails. If s. 22 could end after the 15 years, even by one day, the receipt
 keeps the earlier date, is Tier 1, and keeps the s. 22 date as one that can still be argued. The day of knowledge makes no difference. -/
@@ -2666,7 +2939,7 @@ theorem limitation_disability_against_15_years_is_unsettled (cal : Calendar) (in
     (hlater : (yearsEnd act 15).day < (negligenceBySection22 inp.days).later) :
     r.clock.finish? = some (yearsEnd act 15) ∧ r.clock.arguable? = some (negligenceBySection22 inp.days) ∧
     r.tier = .tier1OfficialVectors := by
-  obtain ⟨six, c, hc⟩ := negligence_clock h hn ha
+  obtain ⟨six, c, hc⟩ := negligence_clock h hn ha hd
   have hover : ∀ (c' : Clock) (base : End) (late? : Option YMD),
       (applyDisability .negligenceNoInjury inp.days false inp.accrual base late? c').finish?.any
         (fun e => decide (e.later ≤ (yearsEnd act 15).day)) = false := by
@@ -2703,6 +2976,185 @@ theorem limitation_disability_against_15_years_is_unsettled (cal : Calendar) (in
     simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte, Option.getD_some, h15, hover, hdis, hlater, decide_true, Bool.and_self]
     exact ⟨trivial, trivial, trivial⟩
   exact ⟨hkey.1, hkey.2.1, (limitation_tier_honesty cal inp r h).1.mpr (Or.inl hkey.2.2)⟩
+
+/-- When the 15 years and s. 22 are in doubt: what the clock keeps as arguable. -/
+private theorem arguable_is_section_22 {d : Days} {accrual act : YMD} {atStart : Bool} {x : End} (hd : d.discovery? = none)
+    (hact : d.negligentAct? = some act) (hx : (runClock .negligenceNoInjury d accrual atStart false).arguable? = some x) :
+    d.disabledOn accrual = true ∧ (yearsEnd act 15).day < x.later ∧ x = negligenceBySection22 d ∧
+    (runClock .negligenceNoInjury d accrual atStart false).finish? = some (yearsEnd act 15) := by
+  have hkeep : ∀ (base : End) (late? : Option YMD) (c : Clock),
+      (applyDisability .negligenceNoInjury d false accrual base late? c).arguable? = c.arguable? := by
+    intro base late? c
+    unfold applyDisability
+    split
+    · rfl
+    · rfl
+    · dsimp only
+      split <;> rfl
+  have hneg : (ClaimKind.negligenceNoInjury == .negligenceNoInjury) = true := rfl
+  have h15 : negligenceLongstopYears = 15 := rfl
+  unfold runClock applyNegligence at hx ⊢
+  dsimp only at hx ⊢
+  rw [hd, hact, hneg] at hx ⊢
+  simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte, Option.getD_some] at hx ⊢
+  revert hx
+  generalize hc : applyDisability .negligenceNoInjury d false accrual _ _ _ = c
+  have hnone : c.arguable? = none := by
+    rw [← hc, hkeep]
+    split
+    · split <;> rfl
+    · split <;> split <;> rfl
+  unfold capAtLongstop
+  rw [h15]
+  dsimp only
+  split
+  · intro hx; rw [hnone] at hx; cases hx
+  · split
+    · rename_i hboth
+      rw [Bool.and_eq_true, decide_eq_true_eq] at hboth
+      intro hx
+      cases hx
+      exact ⟨hboth.1, hboth.2, rfl, rfl⟩
+    · intro hx; dsimp only at hx; rw [hnone] at hx; cases hx
+
+/-- A tort that is not negligence has the 6 years and the s. 22 rule of negligence, and nothing from ss. 31 and 32. -/
+private theorem tort_run {d : Days} {accrual : YMD} (hf : d.discovery?.isSome = true) (atStart : Bool) :
+    runFinish .tort d accrual atStart = runFinish .negligenceNoInjury d accrual atStart := by
+  rw [runFinish_plain (fun h => by cases h), runFinish_plain (fun _ => hf)]
+  rfl
+
+/-- Without the 15 years, a disability on the day the right arose carries the period at least as far as s. 22 allows. -/
+private theorem without_reaches_section_22 {d : Days} {accrual : YMD} {atStart : Bool} (hf : d.discovery?.isSome = true)
+    (hdis : d.disabledOn accrual = true) :
+    match runFinish .negligenceNoInjury d accrual atStart with
+    | none => d.disabilityUntil? = none
+    | some e => (negligenceBySection22 d).day ≤ e.day ∧ (negligenceBySection22 d).later ≤ e.later := by
+  rw [runFinish_plain (fun _ => hf)]
+  unfold disabledFinish
+  rw [disabled_rule hdis]
+  have hend : disabilityEnd .negligenceNoInjury d accrual ClaimKind.negligenceNoInjury.afterDisabilityYears atStart =
+      (d.disabilityUntil?.map (fun ended => yearsEnd ended ClaimKind.negligenceNoInjury.afterDisabilityYears true), false) := rfl
+  have hpen : (ClaimKind.negligenceNoInjury == .penaltyUnderOrdinance) = false := rfl
+  simp only [hend, hpen, Bool.false_eq_true, ↓reduceIte]
+  generalize yearsEnd (startOf .negligenceNoInjury d accrual).1 _ _ = base
+  unfold negligenceBySection22
+  cases d.disabilityUntil? with
+  | none => rfl
+  | some ended =>
+    simp only [Option.map_some]
+    obtain ⟨e, he, hday⟩ := later_of_two (base := base) (x := yearsEnd ended ClaimKind.negligenceNoInjury.afterDisabilityYears true) rfl
+    have hlater := later_of_two_keeps he
+    rw [he]
+    exact ⟨by rw [hday]; exact Nat.le_max_right _ _, hlater⟩
+
+/-- The hidden fact was found by the day the right arose, so it is not settled whether s. 26(6) removes the 3 and 15 years in ss. 31 and 32.
+Two other receipts show the two answers: `applied`, for the same claim without `discovery_date`, and `without`, for a tort that is not
+negligence, which has the same 6 years. This receipt gives the earlier end. If the two differ, it is Tier 1 and the later end can still be
+argued. That end is no earlier than one that `applied` keeps as arguable because of s. 22. -/
+theorem limitation_early_discovery_exact (cal : Calendar) (inp : LimitationInput) (r : LimitationResult) (act : YMD)
+    (h : evalLimitation cal inp = .ok r) (hn : inp.kind = .negligenceNoInjury) (ha : inp.acknowledgments = [])
+    (he : foundEarly inp.kind inp.days inp.accrual = true) (hact : inp.days.negligentAct? = some act) :
+    ∃ applied without, evalLimitation cal { inp with days := { inp.days with discovery? := none } } = .ok applied ∧
+      evalLimitation cal { inp with kind := .tort } = .ok without ∧
+      EndsNoEarlier applied.clock.finish? r.clock.finish? ∧ EndsNoEarlier without.clock.finish? r.clock.finish? ∧
+      (applied.clock.finish? = without.clock.finish? → r.clock.finish? = applied.clock.finish?) ∧
+      (applied.clock.finish? ≠ without.clock.finish? → r.tier = .tier1OfficialVectors ∧
+        ((r.clock.finish? = applied.clock.finish? ∧ r.clock.arguable? = some (without.clock.finish?.getD noEnd)) ∨
+         (r.clock.finish? = without.clock.finish? ∧ r.clock.arguable? = some (applied.clock.finish?.getD noEnd)))) ∧
+      (∀ x, applied.clock.arguable? = some x → ∃ y, r.clock.arguable? = some y ∧ x.day ≤ y.day ∧ x.later ≤ y.later) := by
+  have hk : inp.kind.afterDeath = false := by rw [hn]; rfl
+  obtain ⟨h0, hs, hfirst, hlast, hdeath, hacttoday, hknew, hfound⟩ := (living_checks hk).mp (receipt_eq h).1
+  obtain ⟨hfrom, htoday, hdis⟩ := first_checks.mp h0
+  rw [hn] at hfrom
+  have h1 : checkLimitation { inp with days := { inp.days with discovery? := none } } = .ok () :=
+    (living_checks (inp := { inp with days := { inp.days with discovery? := none } }) hk).mpr
+      ⟨first_checks.mpr ⟨by rw [hn]; exact hfrom, htoday, hdis⟩, hs, hfirst, hlast, hdeath, hacttoday, hknew, rfl⟩
+  have h2 : checkLimitation { inp with kind := .tort } = .ok () :=
+    (living_checks (inp := { inp with kind := .tort }) rfl).mpr
+      ⟨first_checks.mpr ⟨hfrom, htoday, hdis⟩, hs, hfirst, hlast, hdeath, hacttoday, hknew, hfound⟩
+  have hsome : inp.days.discovery?.isSome = true := by
+    cases hf : inp.days.discovery? with
+    | some _ => rfl
+    | none => unfold foundEarly at he; rw [hf] at he; simp at he
+  refine ⟨_, _, receipt_of_checks h1, receipt_of_checks h2, ?_⟩
+  have ha' := firstClock_receipt (receipt_of_checks (cal := cal) h1) hn ha
+  rw [firstClock_eq (not_found_early_without rfl _ _)] at ha'
+  have hw' := simple_finish (receipt_of_checks (cal := cal) h2) rfl ha (not_found_early (by intro hx; cases hx) _ _)
+  dsimp only at ha' hw'
+  rw [tort_run hsome] at hw'
+  have hr := firstClock_receipt h hn ha
+  unfold firstClock at hr
+  rw [hn] at he
+  dsimp only at hr
+  rw [he] at hr
+  simp only [↓reduceIte] at hr
+  have htier := (limitation_tier_honesty cal inp r h).1
+  have harg := fun (x : End) => arguable_is_section_22 (d := { inp.days with discovery? := none }) (accrual := inp.accrual) (act := act)
+    (atStart := inp.atStartOfDay) (x := x) rfl hact
+  rw [← ha'] at harg hr
+  have hwf := runClock_finish .negligenceNoInjury inp.days inp.accrual inp.atStartOfDay false
+  rw [← hw'] at hwf
+  revert hr harg hwf
+  generalize (limitationCore cal { inp with days := { inp.days with discovery? := none } }).clock = b
+  generalize (limitationCore cal { inp with kind := .tort }).clock = w
+  generalize ha2 : runClock .negligenceNoInjury inp.days inp.accrual inp.atStartOfDay false = a
+  intro hr harg hwf
+  rw [← hwf]
+  have hfin : r.clock.finish? = if endsBefore a.finish? b.finish? then a.finish? else b.finish? := by rw [hr, eitherReading_finish]
+  have hafin : a.finish? = runFinish .negligenceNoInjury inp.days inp.accrual inp.atStartOfDay := by rw [← ha2]; exact runClock_finish _ _ _ _ _
+  have hleast : EndsNoEarlier b.finish? r.clock.finish? ∧ EndsNoEarlier a.finish? r.clock.finish? := by
+    rw [hfin]
+    cases hb : endsBefore a.finish? b.finish? with
+    | true => exact ⟨ends_before.1 hb, noEarlier_refl _⟩
+    | false => exact ⟨noEarlier_refl _, ends_before.2 hb⟩
+  have hdiffer : b.finish? ≠ a.finish? → r.clock.unsure = true ∧
+      ((r.clock.finish? = b.finish? ∧ r.clock.arguable? = some (a.finish?.getD noEnd)) ∨
+       (r.clock.finish? = a.finish? ∧ r.clock.arguable? = some (b.finish?.getD noEnd))) ∧
+      (endsBefore a.finish? b.finish? = false → r.clock.arguable? = some (a.finish?.getD noEnd)) := by
+    intro hne
+    rw [hr]
+    unfold eitherReading
+    cases hb : endsBefore a.finish? b.finish? with
+    | true =>
+      have : (a.finish? == b.finish?) = false := by simpa using Ne.symm hne
+      simp only [hb, ↓reduceIte, this, Bool.false_eq_true]
+      exact ⟨trivial, Or.inr ⟨trivial, trivial⟩, fun h => (by cases h)⟩
+    | false =>
+      have : (b.finish? == a.finish?) = false := by simpa using hne
+      simp only [hb, ↓reduceIte, this, Bool.false_eq_true]
+      exact ⟨trivial, Or.inl ⟨trivial, trivial⟩, fun _ => trivial⟩
+  refine ⟨hleast.1, hleast.2, fun heq => ?_, fun hne => ⟨htier.mpr (Or.inl (hdiffer hne).1), (hdiffer hne).2.1⟩, fun x hx => ?_⟩
+  · rw [hfin, heq]
+    split <;> rfl
+  · obtain ⟨hdisabled, hlong, hxeq, hbfin⟩ := harg x hx
+    have hge := without_reaches_section_22 (atStart := inp.atStartOfDay) hsome hdisabled
+    have hord := runFinish_ordered .negligenceNoInjury inp.days inp.accrual inp.atStartOfDay
+    rw [← hafin] at hge hord
+    have hx22 : x = negligenceBySection22 inp.days := hxeq
+    cases hw : a.finish? with
+    | none =>
+      rw [hw] at hge hdiffer
+      have harguable := (hdiffer (by rw [hbfin]; intro hbad; cases hbad)).2.2 rfl
+      refine ⟨_, harguable, ?_⟩
+      rw [hx22, show negligenceBySection22 inp.days = noEnd by unfold negligenceBySection22; rw [hge]]
+      exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+    | some e =>
+      rw [hw] at hge hdiffer
+      have ho := hord e hw
+      dsimp only at hge
+      rw [← hx22] at hge
+      have hstop : (yearsEnd act 15).later = (yearsEnd act 15).day := rfl
+      have hnot : endsBefore (some e) b.finish? = false := by
+        rw [hbfin]
+        cases hb : e.before (yearsEnd act 15) with
+        | false => exact hb
+        | true => have := (before_iff _ _).mp hb; omega
+      have hne : b.finish? ≠ some e := by
+        rw [hbfin]
+        intro hbad
+        have := congrArg End.later (Option.some.inj hbad)
+        omega
+      exact ⟨_, (hdiffer hne).2.2 hnot, hge.1, hge.2⟩
 
 /-! ## Proofs: acknowledgments and part payments (ss. 17 and 23) -/
 
@@ -2847,7 +3299,7 @@ theorem limitation_next_acknowledgment_exact (cal : Calendar) (inp : LimitationI
   have hs := (accepted (receipt_eq h₂).1).1
   have e₁ := (living_eq h₁ hk).2.1
   have e₂ := (living_eq h₂ hk).2.1
-  have key := takeInTurn_append cal inp.kind inp.days made day (runClock inp.kind inp.days inp.accrual inp.atStartOfDay false) false hs
+  have key := takeInTurn_append cal inp.kind inp.days made day (firstClock inp.kind inp.days inp.accrual inp.atStartOfDay) false hs
   dsimp only at e₁ e₂ key ⊢
   rw [key, ← over_congr e₁, ← outlasts_congr _ e₁, ← e₁] at e₂
   have hfresh : (freshClock inp.kind inp.days day).outlasts r₁.clock = (runClock inp.kind inp.days day false true).outlasts r₁.clock := rfl
@@ -2869,9 +3321,12 @@ theorem limitation_next_acknowledgment_exact (cal : Calendar) (inp : LimitationI
 /-- What it means that time starts again: the period from an acknowledgment ends when it would for a new claim that arose on that day. The
 tool accepts such a claim, so the theorems on the end of a period apply to it. -/
 theorem limitation_acknowledgment_counts_as_a_new_claim (cal : Calendar) (inp : LimitationInput) (made : List YMD) (day : YMD)
-    (r : LimitationResult) (h : evalLimitation cal { inp with acknowledgments := made ++ [day] } = .ok r) (hk : inp.kind.afterDeath = false) :
+    (r : LimitationResult) (h : evalLimitation cal { inp with acknowledgments := made ++ [day] } = .ok r) (hka : inp.kind.acknowledgeable = true) :
     ∃ new, evalLimitation cal { inp with accrual := day, atStartOfDay := false, acknowledgments := [] } = .ok new ∧
       (runClock inp.kind inp.days day false true).finish? = new.clock.finish? := by
+  have hk : inp.kind.afterDeath = false := by revert hka; cases inp.kind <;> simp [ClaimKind.acknowledgeable, ClaimKind.afterDeath]
+  have hearly : foundEarly inp.kind inp.days day = false :=
+    not_found_early (by intro hn; rw [hn] at hka; cases hka) _ _
   have hnew : checkLimitation { inp with accrual := day, atStartOfDay := false, acknowledgments := [] } = .ok () := by
     obtain ⟨h0, hs, hfirst, hlast, hrest⟩ := (living_checks (inp := { inp with acknowledgments := made ++ [day] }) hk).mp (receipt_eq h).1
     obtain ⟨hfrom, _, hdis⟩ := first_checks.mp h0
@@ -2888,7 +3343,7 @@ theorem limitation_acknowledgment_counts_as_a_new_claim (cal : Calendar) (inp : 
       omega
     · simpa using hlast
   refine ⟨_, receipt_of_checks hnew, ?_⟩
-  rw [simple_finish (receipt_of_checks (cal := cal) hnew) hk rfl]
+  rw [simple_finish (receipt_of_checks (cal := cal) hnew) hk rfl hearly]
   exact runClock_finish _ _ _ _ _
 
 /-- Title to land is never revived. -/
@@ -2962,15 +3417,16 @@ theorem limitation_debt_runs_from_the_last_acknowledgment (cal : Calendar) (inp 
   rw [ha, takeInTurn_append _ _ _ _ _ _ _ hs, hland, Bool.and_false] at hend
   simp only [Bool.false_eq_true, ↓reduceIte] at hend
   obtain ⟨e, he, hle⟩ := takeInTurn_le (cal := cal) hk hl hd hf (toDayNum (anniversary last inp.kind.years)) made
-    (runClock inp.kind inp.days inp.accrual inp.atStartOfDay false) false
-    ⟨_, (runClock_finish _ _ _ _ _).trans (plain_finish hk hd hf _ _),
+    (firstClock inp.kind inp.days inp.accrual inp.atStartOfDay) false
+    ⟨_, (congrArg Clock.finish? (firstClock_eq (not_found_early (by intro hn; rw [hn] at hk; cases hk) _ _) _)).trans
+      ((runClock_finish _ _ _ _ _).trans (plain_finish hk hd hf _ _)),
       Nat.le_trans (yearsEnd_day_le _ _ _) (anniversary_keeps_the_order _ _ _ hv hvl hacc)⟩
     (fun a hm => anniversary_keeps_the_order _ _ _ (hvm a (by simp [hm])) hvl (hbefore made hs a hm))
   have hfresh := (freshClock_finish inp.kind inp.days last).trans (plain_finish hk hd hf last false)
   have hday : ∃ x, r.clock.finish? = some x ∧ x.day = toDayNum (anniversary last inp.kind.years) := by
     rw [hend]
     cases ho : (freshClock inp.kind inp.days last).outlasts
-        (takeInTurn cal inp.kind inp.days made (runClock inp.kind inp.days inp.accrual inp.atStartOfDay false) false).1 with
+        (takeInTurn cal inp.kind inp.days made (firstClock inp.kind inp.days inp.accrual inp.atStartOfDay) false).1 with
     | true => exact ⟨_, hfresh, rfl⟩
     | false =>
       have := (outlasts_iff _ _).mp ho
@@ -3009,7 +3465,7 @@ theorem limitation_acknowledged_judgment_stays_tier1 (cal : Calendar) (inp : Lim
   obtain ⟨hc, he, _⟩ := living_eq h hk
   have he₀ := (living_eq h₀ hk).2.1
   have hcite := (takeInTurn_cites (cal := cal) (kind := inp.kind) (d := inp.days) (by rw [hj]; decide) inp.acknowledgments
-    (runClock inp.kind inp.days inp.accrual inp.atStartOfDay false) false).2
+    (firstClock inp.kind inp.days inp.accrual inp.atStartOfDay) false).2
   have hin := hcite.resolve_left (fun hsame => hne (he.trans (hsame.trans he₀.symm)))
   rw [hc]
   unfold acknowledged
@@ -3024,12 +3480,12 @@ theorem limitation_acknowledged_judgment_stays_tier1 (cal : Calendar) (inp : Lim
 of the period, is Tier 1, and keeps a later end as one that can still be argued. -/
 theorem limitation_title_acknowledged_just_too_late_is_unsettled (cal : Calendar) (inp : LimitationInput) (r : LimitationResult) (day : YMD)
     (rest : List YMD) (e : End) (h : evalLimitation cal inp = .ok r) (hl : inp.kind = .recoverLand) (ha : inp.acknowledgments = day :: rest)
-    (he : (runClock inp.kind inp.days inp.accrual inp.atStartOfDay false).finish? = some e) (hlate : e.day < toDayNum day)
+    (he : (firstClock inp.kind inp.days inp.accrual inp.atStartOfDay).finish? = some e) (hlate : e.day < toDayNum day)
     (hsoon : toDayNum day ≤ cal.possibleEnd e) :
     r.clock.finish? = some e ∧ r.clock.arguable?.isSome = true ∧ r.tier = .tier1OfficialVectors := by
   have hk : inp.kind.afterDeath = false := by rw [hl]; rfl
   have hc := (living_eq h hk).1
-  have hover : (runClock inp.kind inp.days inp.accrual inp.atStartOfDay false).over day = true := by
+  have hover : (firstClock inp.kind inp.days inp.accrual inp.atStartOfDay).over day = true := by
     rw [over_eq he, decide_eq_true hlate]
   have hkey : r.clock.finish? = some e ∧ r.clock.arguable?.isSome = true ∧ r.clock.unsure = true := by
     rw [hc, ha]
@@ -3365,20 +3821,6 @@ theorem limitation_dependant_disability_continues (cal : Calendar) (inp : Limita
 
 /-! ## Proofs: one certain date -/
 
-private theorem runFinish_ordered (kind : ClaimKind) (d : Days) (accrual : YMD) (atStart : Bool) : Ordered (runFinish kind d accrual atStart) := by
-  unfold runFinish
-  dsimp only
-  have hbase := yearsEnd_ordered (startOf kind d accrual).1 kind.years (atStart && (startOf kind d accrual).2 == .accrual) _ rfl
-  split
-  · unfold negligenceFinish
-    split
-    · exact disabledFinish_ordered _ _ _ _ _ hbase
-    · dsimp only
-      split
-      · exact disabledFinish_ordered _ _ _ _ _ (negligenceBase_ordered _ _ hbase)
-      · exact yearsEnd_ordered _ _ _
-  · exact disabledFinish_ordered _ _ _ _ _ hbase
-
 private theorem takeInTurn_ordered (cal : Calendar) (kind : ClaimKind) (d : Days) (made : List YMD) (c : Clock) (revived : Bool)
     (hc : Ordered c.finish?) : Ordered (takeInTurn cal kind d made c revived).1.finish? := by
   induction made generalizing c revived with
@@ -3426,8 +3868,8 @@ private theorem finish_ordered {cal : Calendar} {inp : LimitationInput} {r : Lim
   | false =>
     rw [(living_eq h hk).2.1]
     refine takeInTurn_ordered _ _ _ _ _ _ ?_
-    rw [runClock_finish]
-    exact runFinish_ordered _ _ _ _
+    rw [firstClock_finish]
+    exact firstFinish_ordered _ _ _ _
   | true =>
     obtain ⟨_, rfl⟩ := receipt_eq h
     rw [(core_eq cal inp).2.1]
@@ -3448,7 +3890,7 @@ private theorem finish_ordered {cal : Calendar} {inp : LimitationInput} {r : Lim
       exact fromDeath_ordered _ _ _ _
 
 /-- If the period has an end, a Tier 3 answer that is not "expired" gives one date and no doubt about it: an open day, outside the long
-closures, on both ways of counting. While a disability continues there is no end, so the answer is "in_time" without a date. -/
+closures, on both ways of counting. If a continuing disability leaves the period without an end, the answer is "in_time" without a date. -/
 theorem limitation_tier3_gives_one_certain_date (cal : Calendar) (inp : LimitationInput) (r : LimitationResult) (e : End)
     (h : evalLimitation cal inp = .ok r) (hb : r.barred = false) (he : r.clock.finish? = some e)
     (ht : r.tier = .tier3Lean4Proved) (hs : r.time.status? ≠ some .expired) :
@@ -3954,6 +4396,7 @@ def negligenceTheorems : List String := [
   "HKRules.Rules.Cap347.LimitationForum.limitation_negligence_exact",
   "HKRules.Rules.Cap347.LimitationForum.limitation_negligence_never_beyond_15_years",
   "HKRules.Rules.Cap347.LimitationForum.limitation_concealed_negligence_has_no_15_year_limit",
+  "HKRules.Rules.Cap347.LimitationForum.limitation_early_discovery_exact",
   "HKRules.Rules.Cap347.LimitationForum.limitation_disability_exact",
   "HKRules.Rules.Cap347.LimitationForum.limitation_disability_never_shortens"
 ]

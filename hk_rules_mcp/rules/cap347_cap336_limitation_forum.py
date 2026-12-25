@@ -103,6 +103,7 @@ _NEGLIGENCE_THEOREMS = (
     "HKRules.Rules.Cap347.LimitationForum.limitation_negligence_exact",
     "HKRules.Rules.Cap347.LimitationForum.limitation_negligence_never_beyond_15_years",
     "HKRules.Rules.Cap347.LimitationForum.limitation_concealed_negligence_has_no_15_year_limit",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_early_discovery_exact",
     "HKRules.Rules.Cap347.LimitationForum.limitation_disability_exact",
     "HKRules.Rules.Cap347.LimitationForum.limitation_disability_never_shortens",
 )
@@ -449,16 +450,16 @@ class _Clock:
     def __init__(self, kind: str, rule: dict[str, Any], days: dict[str, date | None], at_start: bool,
                  is_fresh: bool = False) -> None:
         """`is_fresh`: accrual_date is the date of an acknowledgment, not the day the right first arose."""
-        self.is_fresh = is_fresh
+        self.is_fresh, self.at_start = is_fresh, at_start
         self.kind, self.rule, self.claim, self.days = kind, rule, rule["claims"][kind], days
         self.notes: list[str] = []
         self.unsure = False
         self.only_section_22 = False  # The claim of an estate that has only what s. 22 allows.
         self.arguable_until: _End | None = None  # A later end that an unsettled point of law would allow.
         self.sections = [self.claim["section"]]
-        self.end = self._run(days["accrual_date"], at_start)
+        self.end = self._run(days["accrual_date"])
 
-    def _run(self, accrual: date, at_start: bool) -> _End | None:
+    def _run(self, accrual: date) -> _End | None:
         knowledge, discovery = self.days["knowledge_date"], self.days["discovery_date"]
         self.runs_from, self.reason = accrual, "accrual_date"
         if self.kind == "personal_injury" and knowledge and knowledge > accrual:
@@ -466,15 +467,23 @@ class _Clock:
         if discovery and discovery > self.runs_from:
             self.runs_from, self.reason = discovery, "discovery_date"
             self.sections.append("26(1)")
-        end = _years(self.runs_from, self.claim["years"], at_start and self.reason == "accrual_date")
+        end = _years(self.runs_from, self.claim["years"], self.at_start and self.reason == "accrual_date")
         if self.kind == "negligence_no_injury":
             return self._negligence(accrual, end)
         return self._disability(accrual, end)
 
     def _negligence(self, accrual: date, six_years: _End) -> _End | None:
-        if self.days["discovery_date"]:
+        found = self.days["discovery_date"]
+        still_hidden = found is not None and found > accrual
+        if self.days["negligent_act_date"] > accrual and not still_hidden:
+            self.unsure = True
+            self.notes.append("negligent_act_date is after accrual_date, so check both dates. That is possible if there were several acts and an "
+                              "earlier one had already caused damage: the 15 years run from the last act that caused at least part of the damage "
+                              "claimed (s. 32(1)). If a later act caused separate damage, check that as another claim, with its own accrual_date.")
+        if found:
             self.sections.append("26(6)")
-            self.notes.append("Because the defendant hid a relevant fact, the 3-year and 15-year rules in ss. 31 and 32 do not apply (s. 26(6)).")
+            if still_hidden:  # Otherwise that is not settled: see _first_clock.
+                self.notes.append("Because the defendant hid a relevant fact, the 3-year and 15-year rules in ss. 31 and 32 do not apply (s. 26(6)).")
             return self._disability(accrual, six_years)
         knowledge, end = self.days["knowledge_date"], six_years
         late = None
@@ -485,11 +494,6 @@ class _Clock:
             if three_years.day > six_years.day:
                 end, late, self.runs_from, self.reason = three_years, knowledge, knowledge, "knowledge_date"
                 self.sections[0] = "31(4)(b)"
-        if self.days["negligent_act_date"] > accrual:
-            self.unsure = True
-            self.notes.append("negligent_act_date is after accrual_date, so check both dates. That is possible if there were several acts and an "
-                              "earlier one had already caused damage: the 15 years run from the last act that caused at least part of the damage "
-                              "claimed (s. 32(1)). If a later act caused separate damage, check that as another claim, with its own accrual_date.")
         extended = self._disability(accrual, end, late)
         longstop = _years(self.days["negligent_act_date"], self.rule["negligence_longstop_years"])
         # The 15 years end on one day. If the other period could end a day later than that, they decide.
@@ -526,8 +530,9 @@ class _Clock:
         # A person comes of age at the start of the birthday (Cap. 410 s. 5), so that day counts.
         extra = _years(ended, years, at_start_of_day=True) if ended else None
         if self.kind in SECURED_ON_LAND:
-            cap = _years(accrual, self.rule["land_disability_cap_years"])
-            if extra is None or cap.day < extra.day:
+            # The 30 years run from the same event as the ordinary period, in the same words, so they count its first day in the same way.
+            cap = _years(accrual, self.rule["land_disability_cap_years"], self.at_start)
+            if extra is None or cap < extra:  # Earlier on at least one way of counting the first day, and later on neither.
                 extra = cap
                 self.notes.append("A disability cannot extend a claim for land, or for money charged on land, beyond 30 years (s. 22(1)(c)).")
         if extra and extra.day <= end.day:
@@ -545,10 +550,30 @@ class _Clock:
         return extra
 
 
+def _first_clock(kind: str, rule: dict[str, Any], days: dict[str, date | None], at_start: bool) -> _Clock:
+    """The clock from accrual_date. If a hidden fact was found by then, it is not settled whether ss. 31 and 32 apply to a negligence claim."""
+    without = _Clock(kind, rule, days, at_start)
+    if kind != "negligence_no_injury" or days["discovery_date"] is None or days["discovery_date"] > days["accrual_date"]:
+        return without
+    applied = _Clock(kind, rule, {**days, "discovery_date": None}, at_start)
+    applied.sections.append("26(6)")
+    clock, other = (without, applied) if (without.end or NO_END) < (applied.end or NO_END) else (applied, without)
+    note = ("The claimant had found the hidden fact by the day the right to sue arose. No decision was found on whether s. 26(6) then still removes "
+            "the 3-year and 15-year rules in ss. 31 and 32")
+    if clock.end == other.end:
+        clock.notes.append(f"{note}, but the period ends on the same day either way.")
+    else:
+        # If s. 22 is in doubt against the 15 years, the end without them is at least as late as what s. 22 allows, so that date is not lost.
+        clock.unsure, clock.arguable_until = True, other.end or NO_END
+        clock.notes.append(f"{note}, so the earlier date is given. Otherwise the period "
+                           + (f"ends on {other.end.day.isoformat()}." if other.end else "does not end while the disability continues."))
+    return clock
+
+
 def _acknowledged(kind: str, rule: dict[str, Any], days: dict[str, date | None], made: list[date], at_start: bool,
                   calendar: _Calendar) -> tuple[_Clock, bool]:
     """The clock after each acknowledgment or part payment in turn, and whether any of them revived a claim already out of time."""
-    clock, revived = _Clock(kind, rule, days, at_start), False
+    clock, revived = _first_clock(kind, rule, days, at_start), False
     for number, day in enumerate(made):
         too_late = clock.end is not None and day > clock.end.day
         again = _Clock(kind, rule, {**days, "accrual_date": day}, False, is_fresh=True)

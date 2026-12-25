@@ -273,8 +273,13 @@ def _theorems_on_the_end(case: dict[str, Any]) -> set[str]:
         return {"limitation_own_clock_is_the_injured_persons_claim", "limitation_only_section_22_left_exact", how} | _theorems_on_the_end(own)
     if kind == "penalty_under_ordinance":
         return {"limitation_penalty_keeps_the_ordinary_end"}
-    if kind == "negligence_no_injury" and "discovery_date" not in case:
-        return {"limitation_negligence_exact", "limitation_negligence_never_beyond_15_years"}
+    if kind == "negligence_no_injury" and case.get("discovery_date", "") <= accrued:
+        names = {"limitation_negligence_exact", "limitation_negligence_never_beyond_15_years"}
+        if "discovery_date" not in case:
+            return names
+        # The hidden fact was found by the day the right arose, so the end is the earlier one of two claims.
+        tort = {key: value for key, value in case.items() if key not in ("negligent_act_date", "knowledge_date")} | {"claim_type": "tort"}
+        return names | {"limitation_early_discovery_exact"} | _theorems_on_the_end(tort)
     if not disabled(accrued):
         return {"limitation_ordinary_period_exact"}
     return {"limitation_land_disability_exact" if kind in ("recover_land", "mortgage_principal", "mortgage_interest") else "limitation_disability_exact"}
@@ -282,9 +287,9 @@ def _theorems_on_the_end(case: dict[str, Any]) -> set[str]:
 
 def test_every_tier_3_receipt_cites_the_theorems_on_its_own_end() -> None:
     rng, seen = random.Random(361), set()
-    # The defendant hid a fact, but it was discovered by the day the right arose.
-    known_at_once = {**_needed("negligence_no_injury", "2019-03-04"), "discovery_date": "2019-03-04"}
-    claims = [known_at_once, *(_random_claim(rng) for _ in range(2000))]
+    # The defendant hid a fact, but it was discovered by the day the right arose, or the day after.
+    hidden = [{**_needed("negligence_no_injury", "2019-03-04"), "discovery_date": day} for day in ("2019-03-04", "2019-03-05")]
+    claims = [*hidden, *(_random_claim(rng) for _ in range(2000))]
     # Most ends are in years without holidays on file. Long after those, the answer is certain too.
     for case in (*claims, *({**claim, "assessment_date": "2099-12-31"} for claim in claims)):
         receipt = _python(case)
@@ -292,7 +297,7 @@ def test_every_tier_3_receipt_cites_the_theorems_on_its_own_end() -> None:
             needed = _theorems_on_the_end(case)
             assert needed <= {name.rsplit(".", 1)[1] for name in receipt["lean_theorems"]}, case
             seen |= needed
-    assert len(seen) == 15  # Every theorem named above.
+    assert len(seen) == 16  # Every theorem named above.
 
 
 # --- Forum ------------------------------------------------------------------------------------------------

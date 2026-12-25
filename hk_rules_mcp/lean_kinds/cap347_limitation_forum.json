@@ -31,6 +31,7 @@
   "HKRules.Rules.Cap347.LimitationForum.limitation_disability_exact": "general_property",
   "HKRules.Rules.Cap347.LimitationForum.limitation_disability_never_shortens": "general_property",
   "HKRules.Rules.Cap347.LimitationForum.limitation_disabled_dependant_exact": "general_property",
+  "HKRules.Rules.Cap347.LimitationForum.limitation_early_discovery_exact": "general_property",
   "HKRules.Rules.Cap347.LimitationForum.limitation_estate_with_only_section_22": "general_property",
   "HKRules.Rules.Cap347.LimitationForum.limitation_expired_is_late_on_every_view": "general_property",
   "HKRules.Rules.Cap347.LimitationForum.limitation_in_time_is_safe": "general_property",
