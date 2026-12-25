@@ -19,7 +19,7 @@ from hk_rules_mcp.rules.fdh_id407_statutory_package import TOOLS
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_fdh_contract_eval"
 NAME = "fdh_id407_statutory_package.json"
-TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
+TIER1, TIER2, TIER3 = "tier1_official_vectors", "tier2_boundary_swept", "tier3_lean4_proved"
 CONTRACT = dict(mode="contract_check", signed_date="2026-10-03", contract_wages_cents=522_000, food_provided=True,
                 lives_in_free_of_charge=True)
 END = dict(mode="end_of_contract", reason="ended_by_employer", redundancy=False, employed_since="2025-06-01",
@@ -44,7 +44,7 @@ def run(base: dict, tier: str = TIER3, drop: str = "", **changes) -> dict:
         tier == TIER1 and r.get("schedule_coverage_complete", True)), (case, r)
     if tier == TIER3:
         assert r["lean_theorems"], (case, r)
-    elif tier == TIER1:
+    else:
         assert r["lean_theorems"] == [], (case, r)
     return r
 
@@ -165,30 +165,165 @@ def test_schedule_coverage() -> None:
 def test_a_month_of_notice(given, ends) -> None:
     full = run(END, notice_given_date=given, last_day=ends)
     assert (full["notice_ends"], full["pay_instead_of_notice_cents"], full["pay_instead_of_notice_from"]) == (ends, 0, None)
-    assert run(END, notice_given_date=given, last_day=shift(ends, 1))["pay_instead_of_notice_cents"] == 0
-    short = run(END, notice_given_date=given, last_day=shift(ends, -1))
+    assert run(END, TIER1, notice_given_date=given, last_day=shift(ends, 1))["pay_instead_of_notice_cents"] == 0
+    short = run(END, TIER2, notice_given_date=given, notice_ends_on=ends, last_day=shift(ends, -1))
     days = (date.fromisoformat(ends) - date.fromisoformat(given)).days + 1
     assert abs(short["pay_instead_of_notice_cents"] - Fraction(522_000, days)) <= Fraction(1, 2)
 
 
 def test_pay_instead_of_notice() -> None:
     def pay(**changes):
-        r = run(END, **changes)
+        r = run(END, TIER2 if "notice_ends_on" in changes else TIER3, **changes)
         return r["pay_instead_of_notice_cents"], r["pay_instead_of_notice_from"]
 
     assert pay() == (522_000, "employer")
     # s. 7(2): notice on 1 June runs to the 30th. Ending on the 20th leaves 10 of 30 days.
-    assert pay(notice_given_date="2026-06-01", last_day="2026-06-20") == (174_000, "employer")
+    june = dict(notice_given_date="2026-06-01", notice_ends_on="2026-06-30", last_day="2026-06-20")
+    assert pay(**june) == (174_000, "employer")
     # s. 7(1A)(b): the average over 12 months.
     assert pay(average_monthly_wages_cents=510_000) == (510_000, "employer")
-    assert pay(average_monthly_wages_cents=510_000, notice_given_date="2026-06-01", last_day="2026-06-20") == (
-        170_000, "employer")
+    assert pay(average_monthly_wages_cents=510_000, **june) == (170_000, "employer")
     helper = run(END, drop="redundancy", reason="ended_by_helper")
     assert (helper["pay_instead_of_notice_cents"], helper["pay_instead_of_notice_from"]) == (522_000, "helper")
     # What the helper owes is not part of what the employer pays.
     assert helper["employer_pays_cents"] == 10_000 and run(END)["employer_pays_cents"] == 532_000
     refuse(END, "within the employment", notice_given_date="2026-07-01")
     refuse(END, "within the employment", notice_given_date="2025-05-31")
+
+
+def month_after(given: str) -> tuple[str, int]:
+    """s. 6(4), one day at a time: the last day of a month of notice, and the days in it."""
+    def month_end(d: date) -> bool:
+        return (d + timedelta(days=1)).day == 1
+
+    day = date.fromisoformat(given)
+    walk, count = day, 1
+    while True:
+        after = walk + timedelta(days=1)
+        in_next_month = (after.year, after.month) != (day.year, day.month)
+        if in_next_month and after.day == day.day and not month_end(day):
+            return walk.isoformat(), count
+        walk, count = after, count + 1
+        if in_next_month and month_end(walk):
+            return walk.isoformat(), count
+
+
+def test_notice_shorter_than_a_month() -> None:
+    # Two weeks' notice on 1 June. s. 8A(1) gives the whole month, because s. 7(2) needs proper notice first.
+    r = run(END, TIER1, notice_given_date="2026-06-01", notice_ends_on="2026-06-14", last_day="2026-06-14")
+    assert (r["pay_instead_of_notice_cents"], r["payment_if_in_proportion_cents"]) == (522_000, 278_400)  # 16 of 30 days.
+    assert (r["notice_is_long_enough"], r["notice_ends"], r["employer_pays_cents"]) == (False, "2026-06-30", 532_000)
+    note = r["verification_scope_note"]
+    for words in ("ended on 2026-06-14, but a month of notice ends on 2026-06-30", "a full month's wages (s. 8A(1))",
+                  "may fit if the letter also offered pay for the rest of the month"):
+        assert words in note
+    # A helper who gives short notice owes it. It is not part of what the employer pays.
+    helper = run(END, TIER1, drop="redundancy", reason="ended_by_helper", notice_given_date="2026-06-01",
+                 notice_ends_on="2026-06-14", last_day="2026-06-14")
+    assert (helper["pay_instead_of_notice_cents"], helper["pay_instead_of_notice_from"]) == (522_000, "helper")
+    assert helper["employer_pays_cents"] == 10_000
+    # One day short is still short. The amount in proportion is then one day's.
+    r = run(END, TIER1, notice_given_date="2026-06-01", notice_ends_on="2026-06-29", last_day="2026-06-29")
+    assert (r["pay_instead_of_notice_cents"], r["payment_if_in_proportion_cents"]) == (522_000, 17_400)
+    # The average of 12 months is used, as it is without any notice (s. 7(1A)(b)).
+    r = run(END, TIER1, average_monthly_wages_cents=510_000, notice_given_date="2026-06-01", notice_ends_on="2026-06-14",
+            last_day="2026-06-14")
+    assert (r["pay_instead_of_notice_cents"], r["payment_if_in_proportion_cents"]) == (510_000, 272_000)
+
+
+def test_notice_whose_length_is_not_given() -> None:
+    r = run(END, TIER1, notice_given_date="2026-06-01", last_day="2026-06-14")
+    assert (r["pay_instead_of_notice_cents"], r["payment_if_notice_too_short_cents"]) == (278_400, 522_000)
+    assert "notice_is_long_enough" not in r and "payment_if_in_proportion_cents" not in r
+    assert "assumes that a full month of notice was given, to 2026-06-30" in r["verification_scope_note"]
+    # Giving notice_ends_on, as the note says, settles it either way.
+    assert run(END, TIER2, notice_given_date="2026-06-01", notice_ends_on="2026-06-30", last_day="2026-06-14")[
+        "pay_instead_of_notice_cents"] == 278_400
+    # Ending on the last day of the month fits a month of notice, worked in full.
+    r = run(END, notice_given_date="2026-06-01", last_day="2026-06-30")
+    assert r["pay_instead_of_notice_cents"] == 0 and "payment_if_notice_too_short_cents" not in r
+    # Ending later does not: the notice may have been longer and cut short, or may have ended while the work went on.
+    for last_day in ("2026-07-01", "2026-07-10"):
+        r = run(END, TIER1, notice_given_date="2026-06-01", last_day=last_day)
+        assert r["pay_instead_of_notice_cents"] == 0 and "payment_if_notice_too_short_cents" not in r
+        for words in ("assumes that the notice ran to last_day", "sooner, on 2026-06-30", "a payment may be due: give notice_ends_on"):
+            assert words in r["verification_scope_note"]
+        # Giving the field settles it if the notice ended on last_day or later.
+        assert run(END, TIER2, notice_given_date="2026-06-01", notice_ends_on=last_day, last_day=last_day)[
+            "pay_instead_of_notice_cents"] == 0
+        assert run(END, TIER1, notice_given_date="2026-06-01", notice_ends_on="2026-07-31", last_day=last_day)[
+            "pay_instead_of_notice_cents"] is None
+
+
+def test_notice_longer_than_a_month() -> None:
+    long = dict(notice_given_date="2026-06-01", notice_ends_on="2026-07-31")
+    done = run(END, TIER2, last_day="2026-07-31", **long)
+    assert (done["pay_instead_of_notice_cents"], done["pay_instead_of_notice_from"], done["notice_is_long_enough"]) == (0, None, True)
+    for last_day in ("2026-06-20", "2026-06-30", "2026-07-30"):
+        r = run(END, TIER1, last_day=last_day, **long)
+        assert (r["pay_instead_of_notice_cents"], r["pay_instead_of_notice_from"], r["employer_pays_cents"]) == (None, "employer", None)
+        # Following the advice has to work: 30 June is refused if the last day is later.
+        advice = {"2026-06-20": "use 2026-06-30 as notice_ends_on", "2026-06-30": "nothing is due"}.get(
+            last_day, "it ended on 2026-06-30 and the work went on, so this tool cannot tell whether it still counts")
+        assert "If the side that gave notice ended it early, a payment is due" in r["verification_scope_note"]
+        assert f"If only a month of notice was meant, {advice}." in r["verification_scope_note"]
+        assert "employer_pays_cents is null" in r["verification_scope_note"]
+    helper = run(END, TIER1, drop="redundancy", reason="ended_by_helper", last_day="2026-06-20", **long)
+    assert (helper["pay_instead_of_notice_cents"], helper["employer_pays_cents"]) == (None, 10_000)
+    assert "employer_pays_cents" not in helper["verification_scope_note"]
+
+
+def test_notice_dates_that_do_not_fit() -> None:
+    refuse(END, "omit both", notice_ends_on="2026-06-30")
+    refuse(END, "before last_day.*agreed to a later end.*simply went on", notice_given_date="2026-06-01", notice_ends_on="2026-06-29")
+    for stated in ("2026-06-14", "2026-06-30", "2026-07-09"):  # Also after a month of notice would have ended.
+        refuse(END, "before last_day", notice_given_date="2026-06-01", notice_ends_on=stated, last_day="2026-07-10")
+    refuse(END, "before notice_given_date", notice_given_date="2026-06-01", notice_ends_on="2026-05-31")
+    run(END, TIER1, notice_given_date="2026-06-01", notice_ends_on="2026-06-01", last_day="2026-06-01")
+    for reason in ("dismissed_for_serious_misconduct", "helper_certified_permanently_unfit"):
+        refuse(FIVE, f"notice_ends_on does not apply to {reason}", drop="redundancy", reason=reason, notice_ends_on="2026-05-31")
+        refuse(FIVE, f"notice_given_date and notice_ends_on do not apply to {reason}", drop="redundancy", reason=reason,
+               notice_given_date="2026-05-01", notice_ends_on="2026-05-31")
+    text = TOOLS[0]["inputSchema"]["properties"]["notice_ends_on"]["description"]
+    assert "as it was given, long enough or not, even if the letter also offered pay for the rest of the month" in text
+
+
+def test_notice_against_a_separate_count() -> None:
+    rng = random.Random(8)
+    seen = {"short": 0, "in full": 0, "cut short": 0, "longer": 0, "longer, cut short": 0, "unknown": 0, "unknown, later": 0}
+    for _ in range(2000):
+        given = shift("2026-01-01", rng.randrange(1100))
+        ends, days = month_after(given)
+        stated = shift(given, rng.randrange(0, 45)) if rng.random() < 0.7 else ends
+        length = (date.fromisoformat(stated) - date.fromisoformat(given)).days
+        last_day = stated if rng.random() < 0.4 else shift(given, rng.randrange(length + 1))
+        wages, told = rng.randrange(1, 900_000), rng.random() < 0.8
+        left = max(0, (date.fromisoformat(ends) - date.fromisoformat(last_day)).days)
+        part = Fraction(wages * left, days)
+        if not told:
+            kind = "unknown" if last_day < ends else "in full" if last_day == ends else "unknown, later"
+        elif stated < ends:
+            kind = "short"
+        elif stated == ends:
+            kind = "in full" if last_day == ends else "cut short"
+        else:
+            kind = "longer" if last_day == stated else "longer, cut short"
+        seen[kind] += 1
+        tier = TIER1 if kind in ("short", "longer, cut short", "unknown", "unknown, later") else TIER2 if told else TIER3
+        r = run(END, tier, employed_since="2025-06-01",
+                last_day=last_day, last_month_wages_cents=wages, notice_given_date=given, **({"notice_ends_on": stated} if told else {}))
+        pay = r["pay_instead_of_notice_cents"]
+        assert r["notice_ends"] == ends and r.get("notice_is_long_enough") == (stated >= ends if told else None)
+        assert ("payment_if_in_proportion_cents" in r) is (kind == "short")
+        assert ("payment_if_notice_too_short_cents" in r) is (kind == "unknown")
+        if kind == "short":
+            assert pay == wages and abs(r["payment_if_in_proportion_cents"] - part) <= Fraction(1, 2)
+        elif kind in ("unknown", "cut short"):
+            assert abs(pay - part) <= Fraction(1, 2) and r.get("payment_if_notice_too_short_cents", wages) == wages
+        else:
+            assert pay == (None if kind == "longer, cut short" else 0)
+        assert r["pay_instead_of_notice_from"] == (None if pay == 0 else "employer")
+    assert min(seen.values()) > 40, seen
 
 
 # --- Severance and long service payment ------------------------------------------------------------
