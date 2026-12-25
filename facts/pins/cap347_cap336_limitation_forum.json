@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap347_cap336_limitation_forum.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap347",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-25",
+  "sha256": "323b8d078de7e8a5be80e6908fe09875d9ae9110e22f2a9ad5eeb7f0dba9bc29",
+  "bytes": 2785
+}

@@ -1,0 +1,63 @@
+{
+  "dataset_id": "cap347_cap336_limitation_forum",
+  "source_provider": "Hong Kong e-Legislation",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap347",
+  "secondary_urls": [
+    "https://www.elegislation.gov.hk/hk/cap336",
+    "https://www.elegislation.gov.hk/hk/cap338",
+    "https://www.elegislation.gov.hk/hk/cap1!en/s71"
+  ],
+  "references": [
+    "Cap. 347 ss. 4, 6, 7, 17-19, 22-28, 30-32, 38, 38A",
+    "Cap. 336 ss. 32-37, 43 (L.N. 241 of 2003, L.N. 131 of 2018)",
+    "Cap. 338 ss. 5, 9 and Schedule (L.N. 132 of 2018)",
+    "Cap. 1 s. 71(1A)",
+    "Cap. 410 s. 5"
+  ],
+  "retrieved_date": "2026-12-25",
+  "limitation": {
+    "injury_accrual_from": "1965-06-11",
+    "other_accrual_from": "1991-07-01",
+    "claims": {
+      "contract": {"section": "4(1)(a)", "years": 6, "after_disability_years": 6},
+      "tort": {"section": "4(1)(a)", "years": 6, "after_disability_years": 6},
+      "negligence_no_injury": {"section": "31(4)(a)", "years": 6, "after_disability_years": 6},
+      "sum_under_ordinance": {"section": "4(1)(d)", "years": 6, "after_disability_years": 6},
+      "penalty_under_ordinance": {"section": "4(5)", "years": 2, "after_disability_years": 6},
+      "deed": {"section": "4(3)", "years": 12, "after_disability_years": 6},
+      "judgment": {"section": "4(4)", "years": 12, "after_disability_years": 6},
+      "contribution": {"section": "6(1)", "years": 2, "after_disability_years": 2},
+      "recover_land": {"section": "7(2)", "years": 12, "after_disability_years": 6},
+      "rent_arrears": {"section": "18", "years": 6, "after_disability_years": 6},
+      "mortgage_principal": {"section": "19(1)", "years": 12, "after_disability_years": 6},
+      "mortgage_interest": {"section": "19(5)", "years": 6, "after_disability_years": 6},
+      "personal_injury": {"section": "27(4)", "years": 3, "after_disability_years": 3},
+      "estate_of_injured_person": {"section": "27(5)", "years": 3},
+      "fatal_accident_dependant": {"section": "28(3)", "years": 3, "after_disability_years": 3}
+    },
+    "negligence_knowledge_years": 3,
+    "negligence_longstop_years": 15,
+    "negligence_after_disability_at_knowledge_years": 3,
+    "land_disability_cap_years": 30
+  },
+  "forum": {
+    "regimes": [
+      {
+        "from": "2003-12-01",
+        "small_claims_cents": 5000000,
+        "district_money_cents": 100000000,
+        "district_land_value_cents": 24000000,
+        "district_equity_cents": 100000000,
+        "district_equity_land_cents": 300000000
+      },
+      {
+        "from": "2018-12-03",
+        "small_claims_cents": 7500000,
+        "district_money_cents": 300000000,
+        "district_land_value_cents": 32000000,
+        "district_equity_cents": 300000000,
+        "district_equity_land_cents": 700000000
+      }
+    ]
+  }
+}
