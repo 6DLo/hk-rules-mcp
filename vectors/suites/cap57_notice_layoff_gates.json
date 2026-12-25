@@ -17,7 +17,7 @@
         "unpaid_days_in_notice": 0
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "required_notice_length": 0,
         "section": "6(3A)(a)",
         "first_month_of_probation_ends": "2026-06-15",
@@ -39,7 +39,7 @@
         "unpaid_days_in_notice": 1
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "required_notice_length": 7,
         "required_notice_unit": "days",
         "section": "6(3)(b)",
@@ -64,7 +64,7 @@
         "reference_period_end": "2026-05-31"
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "required_notice_length": 1,
         "required_notice_unit": "months",
         "section": "6(2)(a)",
@@ -90,7 +90,7 @@
         "unpaid_days_in_notice": 0
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "required_notice_length": 7,
         "notice_basis": "statutory_minimum",
         "payment_instead_of_notice_cents": 350000
@@ -113,7 +113,7 @@
         "unpaid_days_in_notice": 0
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "required_notice_length": 3,
         "notice_basis": "contract",
         "payment_instead_of_notice_cents": 150000
@@ -137,7 +137,7 @@
         "disregarded_wages_cents": 150000
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "average_monthly_wages_cents": 5201250,
         "payment_instead_of_notice_cents": 5201250
       }
@@ -158,7 +158,7 @@
         "notice_ends_on": "2026-07-14"
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "notice_is_long_enough": true,
         "payment_instead_of_notice_cents": 933333,
         "days_left_early": 14,
@@ -180,7 +180,7 @@
         "notice_ends_on": "2026-02-28"
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "earliest_last_day_with_notice": "2026-02-28",
         "days_short": 0,
         "notice_is_long_enough": true,
@@ -235,7 +235,7 @@
         ]
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "four_week_limit_not_exceeded",
         "first_relevant_date": null
       }
@@ -269,7 +269,7 @@
         ]
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "laid_off",
         "first_relevant_date": "2026-07-04",
         "last_relevant_date": "2026-07-04"
@@ -392,7 +392,7 @@
         ]
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "laid_off",
         "first_relevant_date": "2026-12-05"
       }
@@ -426,7 +426,7 @@
         ]
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "laid_off"
       }
     },
@@ -497,7 +497,7 @@
         ]
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "not_covered"
       }
     },
@@ -519,7 +519,7 @@
         "unpaid_days_in_notice": 4
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "required_notice_length": 7,
         "section": "6(2)(b)",
         "paid_days_in_notice": 3,
@@ -684,7 +684,7 @@
         ]
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "result": "four_week_limit_not_exceeded"
       }
     }

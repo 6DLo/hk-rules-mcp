@@ -27,11 +27,15 @@ HOLIDAYS_2026 = {"01-01", "02-17", "02-18", "02-19", "04-03", "04-04", "04-06", 
 LAY_OFF = dict(mode="lay_off", pay_depends_on_work=True, first_week_start="2026-06-07")
 
 
-def run(base: dict, tier: str = "tier2_boundary_swept", **changes) -> dict:
+def run(base: dict, tier: str = "tier3_lean4_proved", **changes) -> dict:
     case = {k: v for k, v in {**base, **changes}.items() if v is not None}
     r = execute_tool(TOOL, case)
     assert r["verification_tier"] == tier, (case, r)
     assert ("verification_scope_note" in r or "stale_weight_warning" in r) is (tier == "tier1_official_vectors")
+    if tier == "tier3_lean4_proved":
+        assert r.get("lean_theorems") and r.get("lean_theorem_kinds"), r
+    else:
+        assert r.get("lean_theorems") == [] and not r.get("lean_theorem_kinds"), r
     return r
 
 
@@ -244,8 +248,8 @@ def test_notice_that_ends_on_a_public_holiday() -> None:
     r = run(MONTHLY, notice_date="2026-06-14", has_continuous_contract=False, **agreed(0))
     assert "last_day_if_extended" not in r and "holiday_coverage_complete" not in r
     # The holiday table covers 2025 to 2027.
-    for day, tier in (("2024-06-03", "tier1_official_vectors"), ("2025-06-02", "tier2_boundary_swept"),
-                      ("2027-06-01", "tier2_boundary_swept"), ("2027-12-28", "tier1_official_vectors")):
+    for day, tier in (("2024-06-03", "tier1_official_vectors"), ("2025-06-02", "tier3_lean4_proved"),
+                      ("2027-06-01", "tier3_lean4_proved"), ("2027-12-28", "tier1_official_vectors")):
         r = run(MONTHLY, tier, notice_date=day, **agreed(7))
         assert ("stale_weight_warning" in r) is (tier == "tier1_official_vectors") and len(r["fact_provenance"]) == 2
     assert len(run(MONTHLY)["fact_provenance"]) == 1
@@ -271,7 +275,11 @@ def test_short_notice_leaves_out_every_public_holiday() -> None:
                 assert r["earliest_last_day_with_notice"] == ends.isoformat()
                 assert r.get("last_day_if_extended") == (later.isoformat() if later != ends else None), (given, length)
                 doubt = later != ends and (stated is None or stated < later)
-                assert r["verification_tier"] == ("tier1_official_vectors" if doubt else "tier2_boundary_swept")
+                assert r["verification_tier"] == ("tier1_official_vectors" if doubt else "tier3_lean4_proved")
+                if doubt:
+                    assert r.get("lean_theorems") == [] and not r.get("lean_theorem_kinds")
+                else:
+                    assert r.get("lean_theorems") and r.get("lean_theorem_kinds")
                 note = r.get("verification_scope_note", "")
                 assert ("s. 71(1)(d) leaves these days out" in note) is (doubt and length <= 6)
                 assert ("the notice given is too short" in note) is bool(doubt and stated and stated >= ends)

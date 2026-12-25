@@ -16,6 +16,36 @@ FACT_FILE = "facts/cap57_notice_layoff_gates.json"
 HOLIDAY_FILE = "facts/hk_public_holidays.json"
 STATUTORY_CUTOFFS = {"cap57_notice_pay_12_month_average": "2007-07-13"}
 
+NOTICE_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap57.NoticeLayoff.notice_first_month_probation_zero",
+    "HKRules.Rules.Cap57.NoticeLayoff.notice_post_probation_days_floor",
+    "HKRules.Rules.Cap57.NoticeLayoff.notice_monthly_contract_days_floor",
+    "HKRules.Rules.Cap57.NoticeLayoff.notice_no_term_default_or_none_set",
+    "HKRules.Rules.Cap57.NoticeLayoff.notice_ends_non_months_exact",
+    "HKRules.Rules.Cap57.NoticeLayoff.notice_extended_end_ge_ends",
+    "HKRules.Rules.Cap57.NoticeLayoff.notice_nearest_half_up_bounds",
+    "HKRules.Rules.Cap57.NoticeLayoff.notice_nearest_monotone",
+    "HKRules.Rules.Cap57.NoticeLayoff.notice_payment_short_gives_full_and_note",
+    "HKRules.Rules.Cap57.NoticeLayoff.notice_payment_exact_proper_gives_proportion",
+    "HKRules.Rules.Cap57.NoticeLayoff.notice_payment_longer_cut_short_gives_none_and_note",
+    "HKRules.Rules.Cap57.NoticeLayoff.notice_tier_stepdown_honesty",
+)
+LAYOFF_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap57.NoticeLayoff.layoff_not_covered_when_pay_independent",
+    "HKRules.Rules.Cap57.NoticeLayoff.layoff_all_paid_in_full_zero_counted",
+    "HKRules.Rules.Cap57.NoticeLayoff.layoff_strict_threshold_iff",
+    "HKRules.Rules.Cap57.NoticeLayoff.layoff_four_week_exact_half_not_over",
+    "HKRules.Rules.Cap57.NoticeLayoff.layoff_twenty_six_week_exact_third_not_over",
+    "HKRules.Rules.Cap57.NoticeLayoff.layoff_under_26_weeks_no_26_test",
+    "HKRules.Rules.Cap57.NoticeLayoff.layoff_result_laid_off_iff_relevant_date",
+    "HKRules.Rules.Cap57.NoticeLayoff.layoff_guide_diff_iff_tier1",
+    "HKRules.Rules.Cap57.NoticeLayoff.notice_tier_stepdown_honesty",
+)
+_LEAN_THEOREMS: dict[str, tuple[str, ...]] = {
+    "termination_notice": NOTICE_LEAN_THEOREMS,
+    "lay_off": LAYOFF_LEAN_THEOREMS,
+}
+
 MAX_CENTS = 10**15
 MAX_WEEKS = 104
 SHORT_PERIOD_DAYS = 6  # Cap. 1 s. 71(1)(d)
@@ -517,9 +547,11 @@ def handle_hk_cap57_notice_layoff_eval(arguments: dict[str, Any]) -> dict[str, A
         raise ValueError(f"Missing for {mode}: {', '.join(missing)}.")
     result, notes = _EVALUATORS[mode](arguments, load_fact_json(FACT_FILE))
     by_days = bool(result.get("required_notice_length")) and result["required_notice_unit"] != "months"
+    is_tier3 = not notes
     receipt = {
         "ok": True, "mode": mode,
-        "verification_tier": "tier1_official_vectors" if notes else "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved" if is_tier3 else "tier1_official_vectors",
+        "lean_theorems": list(_LEAN_THEOREMS[mode]) if is_tier3 else [],
         **({"verification_scope_note": " ".join(notes)} if notes else {}),
         **result, "fact_provenance": [fact_pin_for(file) for file in (FACT_FILE, *([HOLIDAY_FILE] if by_days else []))],
     }
@@ -530,6 +562,9 @@ def handle_hk_cap57_notice_layoff_eval(arguments: dict[str, Any]) -> dict[str, A
         mcp_server._apply_holiday_coverage_guard(
             receipt, tuple(sorted({int(day[:4]) for day in last_days})), mcp_server.load_holiday_coverage_years(),
         )
+    if receipt["verification_tier"] != "tier3_lean4_proved":
+        receipt["lean_theorems"] = []
+        receipt.pop("lean_theorem_kinds", None)
     return receipt
 
 

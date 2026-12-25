@@ -1173,8 +1173,9 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         rendered_html,
         "Cap. 57 Termination Notice & Wages in Lieu (ss. 6–7 Probation 0d/7d/1m) & s. 31E Statutory Lay-Off Triggers",
     )
-    assert "Live · Tier 2" in notice_card
+    assert "Live · Tier 3" in notice_card
     assert "MCP · hk_cap57_notice_layoff_eval" in notice_card
+    assert "Prove in Lean 4 ↗" not in notice_card and "Lean 4 #" not in notice_card
     assert "Open · #278" not in rendered_html
 
     mpf_default_card = _extract_card_by_title(

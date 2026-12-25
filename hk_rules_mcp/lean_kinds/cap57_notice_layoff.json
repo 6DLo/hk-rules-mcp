@@ -1,0 +1,22 @@
+{
+  "HKRules.Rules.Cap57.NoticeLayoff.layoff_all_paid_in_full_zero_counted": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.layoff_four_week_exact_half_not_over": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.layoff_guide_diff_iff_tier1": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.layoff_not_covered_when_pay_independent": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.layoff_result_laid_off_iff_relevant_date": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.layoff_strict_threshold_iff": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.layoff_twenty_six_week_exact_third_not_over": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.layoff_under_26_weeks_no_26_test": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.notice_ends_non_months_exact": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.notice_extended_end_ge_ends": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.notice_first_month_probation_zero": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.notice_monthly_contract_days_floor": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.notice_nearest_half_up_bounds": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.notice_nearest_monotone": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.notice_no_term_default_or_none_set": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.notice_payment_exact_proper_gives_proportion": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.notice_payment_longer_cut_short_gives_none_and_note": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.notice_payment_short_gives_full_and_note": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.notice_post_probation_days_floor": "general_property",
+  "HKRules.Rules.Cap57.NoticeLayoff.notice_tier_stepdown_honesty": "general_property"
+}
