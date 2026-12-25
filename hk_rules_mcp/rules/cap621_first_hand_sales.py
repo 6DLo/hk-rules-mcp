@@ -15,6 +15,41 @@ FACT_FILE = "facts/cap621_first_hand_sales.json"
 HOLIDAY_FILE = "facts/hk_public_holidays.json"
 STATUTORY_CUTOFFS = {"cap621_first_hand_sales_commencement": "2013-04-29"}
 
+AGREEMENT_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_deposit_exact_5_percent",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_deposit_monotone",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_stated_deposit_iff_5_percent",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_in_time_exact",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_agreement_terminated_forfeiture_and_bar",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_agreement_signed_or_owner_late_no_forfeiture",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_agreement_exempt_not_covered",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_working_days_valid_and_strictly_increasing",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_buyer_last_lt_owner_last",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_sale_type_exclusions_monotone",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_holiday_stepdown_honesty",
+)
+DOCUMENTS_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_doc_min_days_exact",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_all_true_exact",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_usable_until_bounds",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_documents_ready_implies_needed_in_time",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_documents_exempt_no_requirements",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_sale_type_exclusions_monotone",
+)
+REGISTER_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_register_preliminary_two_entries",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_register_other_events_one_working_day",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_register_exempt_empty_entries",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_working_days_valid_and_strictly_increasing",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_sale_type_exclusions_monotone",
+    "HKRules.Rules.Cap621.FirstHandSales.cap621_holiday_stepdown_honesty",
+)
+_MODE_LEAN_THEOREMS: dict[str, tuple[str, ...]] = {
+    "agreement": AGREEMENT_LEAN_THEOREMS,
+    "documents": DOCUMENTS_LEAN_THEOREMS,
+    "register": REGISTER_LEAN_THEOREMS,
+}
+
 LAST_DATE = "2099-12-31"
 MAX_CENTS = 10**13
 MAX_WEATHER_DATES = 60
@@ -554,13 +589,17 @@ def handle_hk_first_hand_sales_eval(arguments: dict[str, Any]) -> dict[str, Any]
     excluded, reason = SALE_TYPES[req_enum(arguments, "sale_type", tuple(SALE_TYPES))]
     result, checked = _EVALUATORS[mode](arguments, load_fact_json(FACT_FILE), excluded)
     receipt = {
-        "ok": True, "mode": mode, "sale_type": arguments["sale_type"], "verification_tier": "tier2_boundary_swept",
+        "ok": True, "mode": mode, "sale_type": arguments["sale_type"],
+        "verification_tier": "tier3_lean4_proved",
+        "lean_theorems": list(_MODE_LEAN_THEOREMS[mode]),
         **result, "exception": reason or None, "scope_note": SCOPE_NOTE,
         "fact_provenance": [fact_pin_for(FACT_FILE), *([fact_pin_for(HOLIDAY_FILE)] if checked else [])],
     }
     if checked:
         mcp_server._apply_holiday_coverage_guard(
             receipt, tuple(sorted({day.year for day in checked})), mcp_server.load_holiday_coverage_years())
+        if not receipt["holiday_coverage_complete"]:
+            receipt["lean_theorems"] = []
     return receipt
 
 

@@ -1138,9 +1138,9 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         rendered_html,
         "Cap. 621 First-Hand Residential Sales: 5% Preliminary Deposit Forfeiture, 5-Working-Day ASP & 3d/7d Disclosure Clocks",
     )
-    assert "Live · Tier 2" in first_hand_card
+    assert "Live · Tier 3" in first_hand_card
     assert "MCP · hk_first_hand_sales_eval" in first_hand_card
-    assert "Prove in Lean 4 ↗" in first_hand_card or "Lean 4 #" in first_hand_card
+    assert "Prove in Lean 4 ↗" not in first_hand_card and "Lean 4 #" not in first_hand_card
     assert "Open · #281" not in rendered_html
 
     provisional_card = _extract_card_by_title(

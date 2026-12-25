@@ -2190,16 +2190,14 @@
       "cap": "Cap. 621",
       "effective": "2013-04-29",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "stages": {
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "title_en": "Cap. 621 First-Hand Residential Sales: 5% Preliminary Deposit Forfeiture, 5-Working-Day ASP & 3d/7d Disclosure Clocks",
       "title_zh": "第 621 章一手住宅物業銷售：5% 臨時訂金沒收、5 個工作日正式買賣合約及 3 日價單／7 日售樓書期限",
       "summary_en": "Evaluates Cap. 621 time limits for first-hand homes: the fixed 5% preliminary deposit (s. 52, overriding other terms), its forfeiture as the only remedy if the buyer does not sign the formal ASP within 5 working days (s. 53, working days exclude Saturdays and black rainstorm / gale warning days), the owner's 8 working days, the 7-day sales brochure and 3-day price list / sales arrangements periods in calendar days with the 3-month brochure age limit, and the s. 59 Register of Transactions entries (24 hours after PASP, 6th working day if no ASP, 1 working day after ASP, price revision or termination).",

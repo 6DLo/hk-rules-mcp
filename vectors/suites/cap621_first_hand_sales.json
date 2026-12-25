@@ -20,7 +20,7 @@
         "deposit_forfeited_cents": 40000000,
         "owner_further_claim_barred": true,
         "buyer_in_time": false,
-        "verification_tier": "tier2_boundary_swept"
+        "verification_tier": "tier3_lean4_proved"
       }
     },
     {

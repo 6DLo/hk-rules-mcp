@@ -1,0 +1,21 @@
+{
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_agreement_exempt_not_covered": "general_property",
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_agreement_signed_or_owner_late_no_forfeiture": "general_property",
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_agreement_terminated_forfeiture_and_bar": "general_property",
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_all_true_exact": "general_property",
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_buyer_last_lt_owner_last": "general_property",
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_deposit_exact_5_percent": "general_property",
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_deposit_monotone": "general_property",
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_doc_min_days_exact": "general_property",
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_documents_exempt_no_requirements": "general_property",
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_documents_ready_implies_needed_in_time": "general_property",
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_holiday_stepdown_honesty": "general_property",
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_in_time_exact": "general_property",
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_register_exempt_empty_entries": "general_property",
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_register_other_events_one_working_day": "general_property",
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_register_preliminary_two_entries": "general_property",
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_sale_type_exclusions_monotone": "general_property",
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_stated_deposit_iff_5_percent": "general_property",
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_usable_until_bounds": "general_property",
+  "HKRules.Rules.Cap621.FirstHandSales.cap621_working_days_valid_and_strictly_increasing": "general_property"
+}

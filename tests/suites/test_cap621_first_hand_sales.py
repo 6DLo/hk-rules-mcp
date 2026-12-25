@@ -18,7 +18,7 @@ from hk_rules_mcp.rules.cap621_first_hand_sales import TOOLS
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_first_hand_sales_eval"
 NAME = "cap621_first_hand_sales.json"
-TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
+TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
 # General holidays gazetted for 2026 and early 2027 that fall on Monday to Friday.
 HOLIDAYS = {"2026-01-01", "2026-02-17", "2026-02-18", "2026-02-19", "2026-04-03", "2026-04-06", "2026-04-07", "2026-05-01", "2026-05-25",
             "2026-06-19", "2026-07-01", "2026-10-01", "2026-10-19", "2026-12-25", "2027-01-01"}
@@ -31,10 +31,14 @@ READY = dict(brochure_first_full_day="2026-04-08", brochure_checked_date="2026-0
              sales_arrangements_first_full_day="2026-04-12")
 
 
-def run(base: dict, tier: str = TIER2, **changes) -> dict:
+def run(base: dict, tier: str = TIER3, **changes) -> dict:
     case = {**base, **changes}
     r = execute_tool(TOOL, case)
     assert r["verification_tier"] == tier, (case, r)
+    if tier == TIER3:
+        assert r["lean_theorems"] and r.get("lean_theorem_kinds"), (case, r)
+    else:
+        assert r["lean_theorems"] == [] and not r.get("lean_theorem_kinds"), (case, r)
     return r
 
 
@@ -483,9 +487,13 @@ def test_input_errors() -> None:
 
 def test_holiday_coverage() -> None:
     """The gazetted holidays run from 2025 to 2027. The working-day dates step down outside them."""
-    for day, tier in (("2024-12-31", TIER1), ("2025-01-02", TIER2), ("2027-12-01", TIER2), ("2027-12-29", TIER1), ("2099-12-31", TIER1)):
+    for day, tier in (("2024-12-31", TIER1), ("2025-01-02", TIER3), ("2027-12-01", TIER3), ("2027-12-29", TIER1), ("2099-12-31", TIER1)):
         for r in (run(SIGN, tier, preliminary_agreement_date=day), run(REGISTER, tier, event_date=day)):
-            assert r["holiday_coverage_complete"] is (tier == TIER2) and ("stale_weight_warning" in r) is (tier == TIER1)
+            assert r["holiday_coverage_complete"] is (tier == TIER3) and ("stale_weight_warning" in r) is (tier == TIER1)
+            if tier == TIER1:
+                assert r["lean_theorems"] == [] and not r.get("lean_theorem_kinds")
+            else:
+                assert r["lean_theorems"] and r.get("lean_theorem_kinds")
 
 
 @pytest.fixture(scope="module")
