@@ -246,6 +246,55 @@ def test_random_claims(lean_bin: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _same(lean_bin, cases[::4])
 
 
+def _theorems_on_the_end(case: dict[str, Any]) -> set[str]:
+    """The theorems that give the end of the period in this case, going by the conditions in each of them."""
+    kind, accrued = case["claim_type"], case["accrual_date"]
+
+    def disabled(day: str) -> bool:
+        return case.get("disability_from", "9999") <= day < case.get("disability_until", "9999")
+
+    if made := case.get("acknowledgment_dates"):
+        new = {key: value for key, value in case.items() if key not in ("acknowledgment_dates", "right_arose_at_start_of_day")}
+        return {"limitation_next_acknowledgment_exact", "limitation_acknowledgment_counts_as_a_new_claim"}.union(
+            *(_theorems_on_the_end({**new, "accrual_date": day}) for day in (accrued, *made)))
+    if death := case.get("death_date"):
+        plain = {"mode": "limitation", "claim_type": "personal_injury", "accrual_date": accrued,
+                 **{key: case[key] for key in ("knowledge_date",) if key in case}}
+        own = {**plain, **{key.removeprefix("injured_"): value for key, value in case.items() if key.startswith("injured_")}}
+        receipt = _python(own)
+        if (receipt["period_ends"] or "9999") < death:
+            how = "limitation_out_of_time_at_death_exact"
+        elif kind == "estate_of_injured_person" and "Cap. 347 s. 22(1)" in receipt["sections"] and _python(plain)["period_ends"] < death:
+            how = "limitation_estate_with_only_section_22"
+        elif not disabled(death):
+            how = "limitation_after_death_exact"
+        else:
+            how = "limitation_disabled_dependant_exact" if "disability_until" in case else "limitation_dependant_disability_continues"
+        return {"limitation_own_clock_is_the_injured_persons_claim", "limitation_only_section_22_left_exact", how} | _theorems_on_the_end(own)
+    if kind == "penalty_under_ordinance":
+        return {"limitation_penalty_keeps_the_ordinary_end"}
+    if kind == "negligence_no_injury" and "discovery_date" not in case:
+        return {"limitation_negligence_exact", "limitation_negligence_never_beyond_15_years"}
+    if not disabled(accrued):
+        return {"limitation_ordinary_period_exact"}
+    return {"limitation_land_disability_exact" if kind in ("recover_land", "mortgage_principal", "mortgage_interest") else "limitation_disability_exact"}
+
+
+def test_every_tier_3_receipt_cites_the_theorems_on_its_own_end() -> None:
+    rng, seen = random.Random(361), set()
+    # The defendant hid a fact, but it was discovered by the day the right arose.
+    known_at_once = {**_needed("negligence_no_injury", "2019-03-04"), "discovery_date": "2019-03-04"}
+    claims = [known_at_once, *(_random_claim(rng) for _ in range(2000))]
+    # Most ends are in years without holidays on file. Long after those, the answer is certain too.
+    for case in (*claims, *({**claim, "assessment_date": "2099-12-31"} for claim in claims)):
+        receipt = _python(case)
+        if receipt["ok"] and receipt["verification_tier"] == TIER3:
+            needed = _theorems_on_the_end(case)
+            assert needed <= {name.rsplit(".", 1)[1] for name in receipt["lean_theorems"]}, case
+            seen |= needed
+    assert len(seen) == 15  # Every theorem named above.
+
+
 # --- Forum ------------------------------------------------------------------------------------------------
 
 

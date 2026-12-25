@@ -252,6 +252,29 @@ def test_disability() -> None:
     assert (r["status"], any("until 6 years after it ends" in note for note in r["notes"])) == ("unclear", True)
 
 
+def test_the_15_years_end_on_one_day() -> None:
+    """The 15 years run from the act, so it makes no difference to them whether another period counts its first day."""
+    act = "2010-06-10"  # 15 years end on Tuesday 10 June 2025.
+    at_knowledge = {"knowledge_date": "2019-07-02", "disability_from": "2019-01-01"}
+    # The other period ends on 10 or 11 June: 3 years from the end of a disability (s. 22A), or 6 years from the start of a day.
+    for accrued, case in ((act, {**at_knowledge, "disability_until": "2022-06-11"}), ("2019-06-11", {"right_arose_at_start_of_day": True})):
+        got = [negligence(accrued, act, **case, assessment_date=day) for day in ("2025-06-10", "2025-06-11")]
+        assert [r["status"] for r in got] == ["in_time", "expired"]
+        for r in got:
+            assert (r["period_ends"], r["last_day_if_extended"], r["sections"], r["verification_tier"]) == (
+                "2025-06-10", "2025-06-10", ["Cap. 347 s. 32(1)"], TIER3)
+    # A day earlier, both possible days are within the 15 years.
+    r = negligence(act, act, **at_knowledge, disability_until="2022-06-10")
+    assert (r["period_ends"], r["last_day_if_extended"], r["sections"][-1]) == ("2025-06-09", "2025-06-10", "Cap. 347 s. 22A")
+    # Whether the 15 years also cut s. 22(1) is not settled, so there 11 June can still be argued.
+    got = [negligence("2015-06-10", act, disability_from="2000-01-01", disability_until="2019-06-11", assessment_date=day)
+           for day in ("2025-06-10", "2025-06-11", "2025-06-12")]
+    assert [r["status"] for r in got] == ["in_time", "unclear", "expired"]
+    for r in got:
+        assert (r["period_ends"], r["sections"], r["verification_tier"]) == ("2025-06-10", ["Cap. 347 s. 32(1)"], TIER1)
+        assert any("prevails" in note for note in r["notes"])
+
+
 def test_disability_limits() -> None:
     # 30 years for land (s. 22(1)(c)).
     assert sue("recover_land", "1995-08-01", disability_from="1990-01-01")["period_ends"] == "2025-08-01"

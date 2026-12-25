@@ -98,6 +98,7 @@ _PENALTY_THEOREMS = (
     "HKRules.Rules.Cap347.LimitationForum.limitation_penalty_keeps_the_ordinary_end",
 )
 _NEGLIGENCE_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.limitation_ordinary_period_exact",
     "HKRules.Rules.Cap347.LimitationForum.negligence_base_is_the_later",
     "HKRules.Rules.Cap347.LimitationForum.limitation_negligence_exact",
     "HKRules.Rules.Cap347.LimitationForum.limitation_negligence_never_beyond_15_years",
@@ -113,8 +114,14 @@ _SECURED_ON_LAND_THEOREMS = (
 _ACKNOWLEDGMENT_THEOREMS = (
     "HKRules.Rules.Cap347.LimitationForum.limitation_acknowledgments_never_shorten",
     "HKRules.Rules.Cap347.LimitationForum.limitation_next_acknowledgment_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_acknowledgment_counts_as_a_new_claim",
 )
+# The injured person's own claim decides whether they were in time when they died, so the theorems on its end are cited too.
 _DEATH_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.limitation_own_clock_is_the_injured_persons_claim",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_ordinary_period_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_disability_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_only_section_22_left_exact",
     "HKRules.Rules.Cap347.LimitationForum.limitation_out_of_time_at_death_exact",
     "HKRules.Rules.Cap347.LimitationForum.limitation_after_death_exact",
 )
@@ -485,7 +492,8 @@ class _Clock:
                               "claimed (s. 32(1)). If a later act caused separate damage, check that as another claim, with its own accrual_date.")
         extended = self._disability(accrual, end, late)
         longstop = _years(self.days["negligent_act_date"], self.rule["negligence_longstop_years"])
-        if extended and extended.day <= longstop.day:
+        # The 15 years end on one day. If the other period could end a day later than that, they decide.
+        if extended and extended.later <= longstop.day:
             return extended
         self.runs_from, self.reason, self.sections = self.days["negligent_act_date"], "negligent_act_date", ["32(1)"]
         self.notes.append("The claim must be brought within 15 years of the last negligent act, even if the damage or the facts came to light later "
