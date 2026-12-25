@@ -301,6 +301,45 @@
         "late_confinement_extra_unpaid_days": null,
         "total_statutory_pay_cents": 7840000
       }
+    },
+    {
+      "id": "cap57_leave_synth_11_paternity_leave_4_weeks_before_the_expected_date",
+      "source_type": "clean_room_synthetic",
+      "summary": "Expected 1 June 2026, paternity leave from 4 May, the first day s.15E(3)(a) allows, birth 3 June: 5 paid days -> HK$4,000.",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {
+        "leave_type": "paternity",
+        "leave_commencement_date": "2026-05-04",
+        "confinement_or_birth_date": "2026-06-03",
+        "expected_date_of_confinement": "2026-06-01",
+        "total_wages_12m_cents": 36500000
+      },
+      "expect": {
+        "rule_id": "labour.cap57.sickness_maternity_paternity_pay",
+        "verification_tier": "tier3_lean4_proved",
+        "paid_days": 5,
+        "expected_date_of_confinement": "2026-06-01",
+        "total_statutory_pay_cents": 400000
+      }
+    },
+    {
+      "id": "cap57_leave_synth_12_paternity_leave_on_an_early_birth_before_the_4_weeks",
+      "source_type": "clean_room_synthetic",
+      "summary": "Expected 1 June 2026, birth and leave on 20 April. By its words, the period in s.15E(3)(a) begins on 4 May, so the receipt keeps the figures but steps down.",
+      "tool": "hk_sickness_parental_leave_eval",
+      "input": {
+        "leave_type": "paternity",
+        "leave_commencement_date": "2026-04-20",
+        "confinement_or_birth_date": "2026-04-20",
+        "expected_date_of_confinement": "2026-06-01",
+        "total_wages_12m_cents": 36500000
+      },
+      "expect": {
+        "rule_id": "labour.cap57.sickness_maternity_paternity_pay",
+        "verification_tier": "tier1_official_vectors",
+        "paid_days": 5,
+        "total_statutory_pay_cents": 400000
+      }
     }
   ]
 }

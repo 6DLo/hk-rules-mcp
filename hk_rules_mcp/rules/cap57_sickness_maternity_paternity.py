@@ -37,6 +37,10 @@ EXPECTED_DATE_LEAN_THEOREMS: tuple[str, ...] = (
     "HKRules.Rules.Cap57.SicknessParentalLeave.maternity_start_accepted_iff_s12_gives_it_for_a_s12AA_date",
     "HKRules.Rules.Cap57.SicknessParentalLeave.late_confinement_extends_leave_by_the_days_late_without_pay",
 )
+PATERNITY_EXPECTED_DATE_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap57.SicknessParentalLeave.paternity_start_accepted_iff_in_the_4_weeks_or_after_the_birth",
+    "HKRules.Rules.Cap57.SicknessParentalLeave.paternity_days_in_doubt_iff_one_is_outside_the_s15E_period",
+)
 STATUTORY_CUTOFFS = {
     "cap57_maternity_14wk_80k_cap": "2020-12-11",
     "cap57_paternity_5_days": "2019-01-18",
@@ -57,6 +61,8 @@ CUTOFF_AMBIGUITY_DAYS = 98
 # 11 December 2020. Both periods include the day of the birth.
 PATERNITY_PERIOD_DAYS = 98
 PATERNITY_PERIOD_DAYS_BEFORE_2020_12_11 = 70
+# s.15E(3)(a): the period begins 4 weeks before the expected date of delivery.
+PATERNITY_START_MAX_DAYS_BEFORE = 28
 # s.12AA: basic maternity leave starts 4 weeks before the expected date of confinement, or 2 to 4 weeks by agreement.
 MATERNITY_START_MIN_DAYS_BEFORE = 14
 MATERNITY_START_MAX_DAYS_BEFORE = 28
@@ -113,7 +119,8 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "description": (
                         "First day of leave (YYYY-MM-DD). Basic maternity leave starts no later than the confinement. "
-                        "Paternity leave starts from 2015-02-27; before the birth, the result is not certain."
+                        + "Paternity leave starts from 2015-02-27. If it starts before the birth, also give "
+                        "expected_date_of_confinement."
                     ),
                 },
                 "confinement_or_birth_date": {
@@ -126,12 +133,14 @@ TOOLS: list[dict[str, Any]] = [
                 "expected_date_of_confinement": {
                     "type": "string",
                     "description": (
-                        "Maternity leave only: the expected date on the medical certificate (YYYY-MM-DD). If given, "
-                        "basic leave must start 4 weeks before it, or 2 to 4 weeks before it if the employer agrees "
-                        "(s.12AA). "
+                        "Maternity or paternity leave: the expected date of confinement or delivery (YYYY-MM-DD). "
+                        + "Maternity: use the date on the medical certificate. If given, basic leave must start 4 weeks "
+                        "before it, or 2 to 4 weeks before it if the employer agrees (s.12AA). "
                         + "If the confinement came before that start date, leave starts on the confinement. Give "
                         "confinement_or_birth_date for this, and for the extra days after a late one. "
-                        + "leave_commencement_date must not include earlier leave for illness (s.12(2)(c))."
+                        + "leave_commencement_date must not include earlier leave for illness (s.12(2)(c)). "
+                        + "Paternity: leave before the birth must start no more than 4 weeks before the expected date "
+                        "(s.15E(3)(a))."
                     ),
                 },
                 "total_wages_12m_cents": {
@@ -263,6 +272,11 @@ ASSUMED_BIRTH_NOTE = (
     "No confinement_or_birth_date was given, so this assumes a birth on leave_commencement_date. The birth "
     "sets the number of days and when they must be taken (s.15E(2)-(3)); supply the actual date."
 )
+UNKNOWN_BIRTH_NOTE = (
+    "No confinement_or_birth_date was given, so this assumes a birth on leave_commencement_date. The birth "
+    "sets the number of days and when the period for them ends (s.15E(2)-(3)). "
+    + "Once the child is born, check again with the actual date."
+)
 BALANCE_NEEDS_RECORD_NOTE = (
     "Totals cannot show whether days were used after the balance reached 120. This is the highest possible balance; "
     "supply both sickness day overrides from the s.37 record."
@@ -284,6 +298,10 @@ BEFORE_24_WEEKS_NOTE = (
     "By a 40-week count, this is before 24 weeks of pregnancy (28 until 10 December 2020). Unless the child was born "
     "alive, it is a miscarriage: sickness days, not maternity leave (ss.2, 33(3B))."
 )
+PATERNITY_BEFORE_24_WEEKS_NOTE = (
+    "By a 40-week count, this birth was before 24 weeks of pregnancy (28 until 10 December 2020). Unless the "
+    "child was born alive, it is a miscarriage, which gives no paternity leave (ss.2, 15E(5)(a))."
+)
 LATE_CONFINEMENT_NOTE = (
     "This confinement is more than 6 weeks after the expected date. The Ordinance sets no limit, but check both "
     "dates."
@@ -298,7 +316,16 @@ PATERNITY_SERVICE_NOTE = (
 )
 PATERNITY_EARLY_NOTE = (
     "This leave starts before the birth. Paternity leave counts only from 4 weeks before the expected date of "
-    "delivery (s.15E(3)(a)), which is not an input. Check that date."
+    "delivery (s.15E(3)(a)). Supply expected_date_of_confinement."
+)
+PATERNITY_TOO_EARLY_ERROR = (
+    "Paternity leave before the birth starts at most 4 weeks before expected_date_of_confinement (s.15E(3)(a)). "
+    + "If the child was already born when the leave started, give the birth as confinement_or_birth_date."
+)
+PATERNITY_EARLY_BIRTH_NOTE = (
+    "The child was already born, but this leave starts more than 4 weeks before the expected date. "
+    + "By its words, the period begins 4 weeks before that date even after an early birth (s.15E(3)(a)), so days "
+    "before then may not count. Check them."
 )
 PATERNITY_PERIOD_NOTE = (
     "Only the days after the period in s.15E(3) are in doubt. They count only if notified under s.15F(1) for "
@@ -329,11 +356,20 @@ def _check_sickness_record(
         raise ValueError("The sickness day overrides leave more category 2 days than could have accrued.")
 
 
-def _assumed_date_note(leave_type: str, commencement: dt.date) -> str | None:
+def _is_before_24_weeks(confinement: dt.date, expected: dt.date) -> bool:
+    """Whether a confinement was before 24 weeks of pregnancy (28 until 10 December 2020), by a 40-week count."""
+    return (expected - confinement).days > (
+        MISCARRIAGE_DAYS_BEFORE_EXPECTED
+        if confinement >= CUTOFF_MATERNITY_14WK
+        else MISCARRIAGE_DAYS_BEFORE_EXPECTED_BEFORE_2020_12_11
+    )
+
+
+def _assumed_date_note(leave_type: str, commencement: dt.date, expected: dt.date | None) -> str | None:
     """The note for a missing confinement or birth date, if the actual date could change the result."""
     if leave_type == "paternity":
         # The birth decides both the number of days and the period for taking them, so it always matters.
-        return ASSUMED_BIRTH_NOTE
+        return ASSUMED_BIRTH_NOTE if expected is None else UNKNOWN_BIRTH_NOTE
     # Leave starts no later than the confinement (s.12(2)(a)), so only leave before the cutoff is in doubt.
     if 0 < (CUTOFF_MATERNITY_14WK - commencement).days < CUTOFF_AMBIGUITY_DAYS:
         return ASSUMED_DATE_NOTE
@@ -409,8 +445,8 @@ def eval_sickness_parental_leave(
         cat2_implied = accumulated_paid_sickness_days_override - category_1_sickness_days_override
         if not 0 <= cat2_implied <= 84:
             raise ValueError("The sickness day overrides must leave 0..84 category 2 days.")
-    if expected_date is not None and leave_type != "maternity":
-        raise ValueError("expected_date_of_confinement is only for maternity leave.")
+    if expected_date is not None and leave_type == "sickness":
+        raise ValueError("expected_date_of_confinement is only for maternity or paternity leave.")
 
     facts = load_fact_json(FACT_FILE)
     pay_num = int(facts["daily_pay_fraction_numerator"])
@@ -554,6 +590,11 @@ def eval_sickness_parental_leave(
         # s.15E(5)(b) excludes births before Part IIIA commenced, and no leave could be taken under it before then.
         if min(commencement_date, cutoff_ref_date) < FLOOR_PATERNITY_DATE:
             raise ValueError("Statutory paternity leave under Cap. 57 Part IIIA commenced on 2015-02-27.")
+        if expected_date is not None:
+            days_before_expected = (expected_date - commencement_date).days
+            already_born = confinement_or_birth_date is not None and cutoff_ref_date <= commencement_date
+            if days_before_expected > PATERNITY_START_MAX_DAYS_BEFORE and not already_born:
+                raise ValueError(PATERNITY_TOO_EARLY_ERROR)
         gate_weeks = int(p_facts["paid_service_gate_weeks"])
         is_5d = cutoff_ref_date >= CUTOFF_PATERNITY_5D
         schedule_regime = "post_2019-01-18_5_days" if is_5d else "2015-02-27_to_2019-01-17_3_days"
@@ -603,15 +644,13 @@ def eval_sickness_parental_leave(
         elif split_needs_record:
             tier, notes = "tier2_boundary_swept", [SPLIT_NEEDS_RECORD_NOTE]
     else:
-        if confinement_or_birth_date is None and (note := _assumed_date_note(leave_type, commencement_date)):
+        if confinement_or_birth_date is None and (
+            note := _assumed_date_note(leave_type, commencement_date, expected_date)
+        ):
             notes.append(note)
         if leave_type == "maternity":
             # Leave this early can only have started on the confinement, or it would have been rejected.
-            if days_before_expected is not None and days_before_expected > (
-                MISCARRIAGE_DAYS_BEFORE_EXPECTED
-                if commencement_date >= CUTOFF_MATERNITY_14WK
-                else MISCARRIAGE_DAYS_BEFORE_EXPECTED_BEFORE_2020_12_11
-            ):
+            if expected_date is not None and _is_before_24_weeks(commencement_date, expected_date):
                 notes.append(BEFORE_24_WEEKS_NOTE)
             if expected_date is not None and (cutoff_ref_date - expected_date).days > LATE_CONFINEMENT_CHECK_DAYS:
                 notes.append(LATE_CONFINEMENT_NOTE)
@@ -624,11 +663,21 @@ def eval_sickness_parental_leave(
             ):
                 notes.append(MATERNITY_SERVICE_NOTE)
         else:
+            if expected_date is not None and confinement_or_birth_date is not None:
+                if _is_before_24_weeks(cutoff_ref_date, expected_date):
+                    notes.append(PATERNITY_BEFORE_24_WEEKS_NOTE)
+                if (cutoff_ref_date - expected_date).days > LATE_CONFINEMENT_CHECK_DAYS:
+                    notes.append(LATE_CONFINEMENT_NOTE)
             # At most 5 days in a run, so only the 40th week can be completed during it.
             if short_only_of_service and continuous_employment_weeks == gate_weeks - 1 and eff_days > 1:
                 notes.append(PATERNITY_SERVICE_NOTE)
-            if eff_days > 0 and commencement_date < cutoff_ref_date:
-                notes.append(PATERNITY_EARLY_NOTE)
+            if eff_days > 0:
+                if days_before_expected is None:
+                    if commencement_date < cutoff_ref_date:
+                        notes.append(PATERNITY_EARLY_NOTE)
+                elif days_before_expected > PATERNITY_START_MAX_DAYS_BEFORE:
+                    # Only leave after a known birth gets here, or it would have been rejected.
+                    notes.append(PATERNITY_EARLY_BIRTH_NOTE)
             period_days = (
                 PATERNITY_PERIOD_DAYS
                 if cutoff_ref_date >= CUTOFF_MATERNITY_14WK
@@ -639,13 +688,16 @@ def eval_sickness_parental_leave(
         if notes:
             tier = "tier1_official_vectors"
 
+    date_theorems: tuple[str, ...] = ()
+    if expected_date is not None:
+        date_theorems = (
+            EXPECTED_DATE_LEAN_THEOREMS if leave_type == "maternity" else PATERNITY_EXPECTED_DATE_LEAN_THEOREMS
+        )
     res: dict[str, Any] = {
         "ok": True,
         "rule_id": RULE_ID,
         "verification_tier": tier,
-        "lean_theorems": (
-            [] if notes else [*LEAN_THEOREMS, *(EXPECTED_DATE_LEAN_THEOREMS if expected_date is not None else ())]
-        ),
+        "lean_theorems": [] if notes else [*LEAN_THEOREMS, *date_theorems],
         **({"verification_scope_note": " ".join(notes)} if notes else {}),
         "leave_type": leave_type,
         "leave_commencement_date": commencement_date.isoformat(),
@@ -689,10 +741,12 @@ def eval_sickness_parental_leave(
     governing_date = commencement_date if leave_type == "sickness" else max(commencement_date, cutoff_ref_date)
     if expected_date is not None:
         res["expected_date_of_confinement"] = expected_date.isoformat()
-        res["late_confinement_extra_unpaid_days"] = late_confinement_days
+        if leave_type == "maternity":
+            res["late_confinement_extra_unpaid_days"] = late_confinement_days
         # The confinement decides which rules apply. Until it is known, the expected date is the best guide to it.
+        # Paternity leave may start after that date.
         if confinement_or_birth_date is None:
-            governing_date = expected_date
+            governing_date = max(commencement_date, expected_date)
     return apply_schedule_coverage_guard(
         res,
         fact_file=FACT_FILE,
