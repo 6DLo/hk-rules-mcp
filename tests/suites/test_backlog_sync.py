@@ -1127,7 +1127,6 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         ('Cap. 112 FSIE Regime (2024 Expanded Disposal Gains) & Participation Exemption (5% / 12m / 15% Subject-to-Tax)', 275),
         ('Cap. 347 Statutory Limitation Clocks (2y/3y/6y/12y) & Cap. 336 District Court (HK$3M / HK$320k RV) vs. CFI Civil Forum Router', 280),
         ('HKEX Listing Eligibility: Main Board LR 8.05 Tests, GEM 2024 R&D Route & Ch. 18C Specialist Tech (HK$4B / HK$8B)', 283),
-        ('Cap. 584 Stored Value Facilities (SVF) Licensing (HK$25M Capital, 100% Float) & HK$3k / HK$8k / HK$25k KYC Caps', 284),
     ):
         w8_card = _extract_card_by_title(rendered_html, wave8_open_title)
         assert f"Open · #{expected_w8_num}" in w8_card
@@ -1141,6 +1140,14 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
     assert "MCP · hk_cap622_redomiciliation_eval" in redom_card
     assert "Prove in Lean 4 ↗" in redom_card or "Lean 4 #" in redom_card
     assert "Open · #279" not in rendered_html
+
+    svf_card = _extract_card_by_title(
+        rendered_html,
+        "Cap. 584 Stored Value Facilities (SVF) Licensing (HK$25M Capital, 100% Float) & HK$3k / HK$8k / HK$25k KYC Caps",
+    )
+    assert "Live · Tier 2" in svf_card
+    assert "MCP · hk_cap584_svf_eval" in svf_card
+    assert "Open · #284" not in rendered_html
 
     first_hand_card = _extract_card_by_title(
         rendered_html,

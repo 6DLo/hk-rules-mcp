@@ -1,0 +1,9 @@
+{
+  "file": "facts/hkma_svf_aml_guideline.json",
+  "upstream_url": "https://www.hkma.gov.hk/",
+  "authority_class": "hk_regulator_nonstatutory",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-25",
+  "sha256": "6e490e9c6769e1c41e6cac294fed3afda3350a3017091a390b926520354c04d4",
+  "bytes": 1211
+}

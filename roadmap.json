@@ -2268,18 +2268,17 @@
       "pillar": "securities",
       "cap": "Cap. 584 & HKMA SVF Guidelines",
       "effective": "2016-11-13",
-      "status": "unclaimed",
+      "status": "live",
+      "mcp_tool": "hk_cap584_svf_eval",
       "tier": "Tier 2 · Boundary Swept",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "title_en": "Cap. 584 Stored Value Facilities (SVF) Licensing (HK$25M Capital, 100% Float) & HK$3k / HK$8k / HK$25k KYC Caps",
       "title_zh": "第 584 章儲值支付工具（SVF）發牌門檻（HK$2,500 萬股本、100% 儲值金額保障）及 HK$3,000／HK$8,000／HK$25,000 客戶盡職審查上限",
@@ -2287,12 +2286,7 @@
       "summary_zh": "評估第 584 章儲值支付工具豁免門檻（單一用途、有限網絡及附表 8 不超逾 HK$100 萬儲值額豁免）、附表 3 最低 HK$2,500 萬繳足股本、100% 儲值金額保障及金管局儲值支付工具打擊洗錢指引客戶盡職審查豁免門檻（可充值／裝置類 HK$3,000 儲值上限配網絡可充值年度 HK$25,000 交易上限；不可充值類 HK$8,000 儲值上限可多次消費，並設單次合計購買逾 HK$25,000 須盡職審查門檻）。",
       "trap_en": "LLMs confuse the Cap. 584 SVF HK$25M paid-up capital floor with Cap. 656 stablecoin issuer rules, miss the Schedule 8 HK$1M limited-float exemption boundary, or mix up HK$3,000 vs. HK$8,000 anonymous SVF storage caps.",
       "trap_zh": "大模型常將第 584 章 SVF HK$2,500 萬股本要求與第 656 章穩定幣發牌規則混淆、忽略附表 8 HK$100 萬儲值額豁免分界，或錯配 HK$3,000 與 HK$8,000 匿名儲值上限。",
-      "source_hint": "https://www.elegislation.gov.hk/hk/cap584",
-      "candidate_slugs": [
-        "hk_svf_licensing_eval",
-        "hk_cap584_svf_eval",
-        "hk_svf_float_kyc_eval"
-      ]
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap584"
     }
   ]
 }

@@ -117,7 +117,6 @@ def test_demand_index_pillar_isolation_and_top_n_boundaries() -> None:
         sec_res = execute_tool("hk_rules_demand_index", {"pillar": "securities", "top_n": 25})
         assert {r["chapter_id"] for r in sec_res["roadmap_demand_ranking"]} == {
             "hkex_listing_eligibility_18c",
-            "cap584_svf_licensing_float",
         }
         assert all(r["observed_unfulfilled_calls"] == 0 for r in sec_res["roadmap_demand_ranking"])
 

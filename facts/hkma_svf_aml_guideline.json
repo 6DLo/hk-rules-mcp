@@ -1,0 +1,33 @@
+{
+  "dataset_id": "hkma-svf-aml-cft-guideline-cdd-caps",
+  "guideline": "HKMA Guideline on Anti-Money Laundering and Counter-Financing of Terrorism (For Stored Value Facility Licensees)",
+  "source_provider": "Hong Kong Monetary Authority",
+  "upstream_url": "https://www.hkma.gov.hk/",
+  "retrieved_date": "2026-12-25",
+  "cdd_exemption_caps": {
+    "reloadable_device": {
+      "max_stored_value_cents": 300000,
+      "annual_tx_cap_cents": null,
+      "single_tx_purchase_cap_cents": null
+    },
+    "reloadable_network": {
+      "max_stored_value_cents": 300000,
+      "annual_tx_cap_cents": 2500000,
+      "single_tx_purchase_cap_cents": null
+    },
+    "non_reloadable_multi_tx": {
+      "max_stored_value_cents": 800000,
+      "annual_tx_cap_cents": null,
+      "single_tx_purchase_cap_cents": 2500000
+    }
+  },
+  "qualitative_preconditions": [
+    "Domestic-only payment for goods or services",
+    "No P2P transfers, cash withdrawals, or virtual-asset transfers",
+    "No unidentifiable cross-border funding sources"
+  ],
+  "references": [
+    "HKMA AML/CFT Guideline (SVF Licensees) — non-statutory CDD exemption thresholds",
+    "Applies only to licensed / non-exempt Cap. 584 SVF products"
+  ]
+}

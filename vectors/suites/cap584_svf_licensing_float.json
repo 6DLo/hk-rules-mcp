@@ -1,0 +1,272 @@
+{
+  "vectors": [
+    {
+      "id": "cap584_svf_synth_01_pre_cutoff_2016_11_12",
+      "source_type": "clean_room_synthetic",
+      "summary": "Day before Cap. 584 SVF licensing commencement (2016-11-12): routed to pre_cap584_licensing_regime with no license, capital floor, or SVF CDD evaluation required.",
+      "tool": "hk_cap584_svf_eval",
+      "input": {
+        "assessment_date": "2016-11-12",
+        "total_float_cents": 500000000,
+        "safeguarded_float_cents": 0,
+        "paid_up_capital_cents": 0,
+        "svf_type": "reloadable_device",
+        "max_stored_value_cents": 500000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "hkma.cap584.svf_licensing_float",
+        "verification_tier": "tier2_boundary_swept",
+        "regime_applied": "pre_cap584_licensing_regime",
+        "in_force": false,
+        "is_exempt": true,
+        "exemption_reason": "pre_commencement",
+        "license_required": false,
+        "capital_floor_cents": 0,
+        "capital_compliant": true,
+        "required_safeguarded_cents": 0,
+        "float_safeguarding_compliant": true,
+        "cdd_applicable": false,
+        "cdd_exemption_eligible": null,
+        "cdd_required": false,
+        "cdd_trigger_reasons": [],
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap584_svf_synth_02_licensed_compliant_device_3k",
+      "source_type": "clean_room_synthetic",
+      "summary": "Effective date 2016-11-13: non-exempt SVF with exact HK$25M capital and 100% safeguarded float; reloadable_device at exact HK$3,000 stored value cap qualifies for CDD exemption.",
+      "tool": "hk_cap584_svf_eval",
+      "input": {
+        "assessment_date": "2016-11-13",
+        "total_float_cents": 150000000,
+        "safeguarded_float_cents": 150000000,
+        "paid_up_capital_cents": 2500000000,
+        "svf_type": "reloadable_device",
+        "max_stored_value_cents": 300000
+      },
+      "expect": {
+        "ok": true,
+        "regime_applied": "cap584_svf_regime_2016",
+        "in_force": true,
+        "is_exempt": false,
+        "exemption_reason": "none",
+        "license_required": true,
+        "capital_floor_cents": 2500000000,
+        "capital_compliant": true,
+        "capital_shortfall_cents": 0,
+        "float_safeguarding_ratio_bps": 10000,
+        "required_safeguarded_cents": 150000000,
+        "float_safeguarding_compliant": true,
+        "float_safeguarding_shortfall_cents": 0,
+        "cdd_applicable": true,
+        "cdd_exemption_eligible": true,
+        "cdd_required": false,
+        "cdd_trigger_reasons": [],
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap584_svf_synth_03_single_purpose_exempt",
+      "source_type": "clean_room_synthetic",
+      "summary": "Single-purpose SVF is excluded under s. 2A(4)-(5) even when float exceeds HK$1M and capital is below HK$25M; HKMA SVF AML/CFT CDD guideline is not applicable.",
+      "tool": "hk_cap584_svf_eval",
+      "input": {
+        "assessment_date": "2026-12-25",
+        "is_single_purpose": true,
+        "total_float_cents": 500000000,
+        "safeguarded_float_cents": 0,
+        "paid_up_capital_cents": 100000000,
+        "max_stored_value_cents": 500000
+      },
+      "expect": {
+        "ok": true,
+        "is_exempt": true,
+        "exemption_reason": "single_purpose",
+        "exemption_reasons": ["single_purpose"],
+        "license_required": false,
+        "capital_floor_cents": 0,
+        "capital_compliant": true,
+        "required_safeguarded_cents": 0,
+        "float_safeguarding_compliant": true,
+        "cdd_applicable": false,
+        "cdd_exemption_eligible": null,
+        "cdd_required": false,
+        "cdd_trigger_reasons": [],
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap584_svf_synth_04_limited_network_exempt",
+      "source_type": "clean_room_synthetic",
+      "summary": "Limited-network / limited-group-of-providers SVF under Sch. 8 s. 4 qualifies for exemption at exact HK$1,000,000 aggregate float; CDD guideline is not applicable.",
+      "tool": "hk_cap584_svf_eval",
+      "input": {
+        "assessment_date": "2026-12-25",
+        "is_limited_network": true,
+        "total_float_cents": 100000000,
+        "safeguarded_float_cents": 0,
+        "paid_up_capital_cents": 50000000,
+        "max_stored_value_cents": 500000
+      },
+      "expect": {
+        "ok": true,
+        "is_exempt": true,
+        "limited_network_exempt": true,
+        "exemption_reason": "limited_network",
+        "exemption_reasons": ["limited_network"],
+        "license_required": false,
+        "capital_floor_cents": 0,
+        "required_safeguarded_cents": 0,
+        "cdd_applicable": false,
+        "cdd_exemption_eligible": null,
+        "cdd_required": false,
+        "cdd_trigger_reasons": [],
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap584_svf_synth_05_sch8_limited_float_exact_1m",
+      "source_type": "clean_room_synthetic",
+      "summary": "Schedule 8 s. 5 certain-premises / limited-float exemption applies at exact HK$1,000,000 (100,000,000 cents); CDD guideline is not applicable.",
+      "tool": "hk_cap584_svf_eval",
+      "input": {
+        "assessment_date": "2026-12-25",
+        "is_sch8_limited_float_eligible": true,
+        "total_float_cents": 100000000,
+        "safeguarded_float_cents": 0,
+        "paid_up_capital_cents": 0
+      },
+      "expect": {
+        "ok": true,
+        "is_exempt": true,
+        "sch8_limited_float_exempt": true,
+        "exemption_reason": "sch8_limited_float",
+        "license_required": false,
+        "capital_floor_cents": 0,
+        "required_safeguarded_cents": 0,
+        "cdd_applicable": false,
+        "cdd_exemption_eligible": null,
+        "cdd_required": false,
+        "cdd_trigger_reasons": [],
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap584_svf_synth_06_sch8_float_over_1m_by_1_cent",
+      "source_type": "clean_room_synthetic",
+      "summary": "At HK$1,000,000.01 (100,000,001 cents), Schedule 8 s. 5 exemption fails; license is required with HK$25M capital floor and 100% float safeguarding shortfall reported.",
+      "tool": "hk_cap584_svf_eval",
+      "input": {
+        "assessment_date": "2026-12-25",
+        "is_sch8_limited_float_eligible": true,
+        "total_float_cents": 100000001,
+        "safeguarded_float_cents": 100000000,
+        "paid_up_capital_cents": 2499999999
+      },
+      "expect": {
+        "ok": true,
+        "is_exempt": false,
+        "sch8_limited_float_exempt": false,
+        "exemption_reason": "none",
+        "license_required": true,
+        "capital_floor_cents": 2500000000,
+        "capital_compliant": false,
+        "capital_shortfall_cents": 1,
+        "float_safeguarding_ratio_bps": 10000,
+        "required_safeguarded_cents": 100000001,
+        "float_safeguarding_compliant": false,
+        "float_safeguarding_shortfall_cents": 1,
+        "cdd_applicable": true,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap584_svf_synth_07_reloadable_network_annual_cap_breach",
+      "source_type": "clean_room_synthetic",
+      "summary": "Reloadable network SVF at exact HK$3,000 stored value but annual transaction aggregate HK$25,000.01 triggers CDD.",
+      "tool": "hk_cap584_svf_eval",
+      "input": {
+        "assessment_date": "2026-12-25",
+        "total_float_cents": 150000000,
+        "safeguarded_float_cents": 150000000,
+        "paid_up_capital_cents": 2500000000,
+        "svf_type": "reloadable_network",
+        "max_stored_value_cents": 300000,
+        "annual_tx_cents": 2500001
+      },
+      "expect": {
+        "ok": true,
+        "license_required": true,
+        "capital_compliant": true,
+        "float_safeguarding_compliant": true,
+        "cdd_applicable": true,
+        "cdd_stored_value_cap_cents": 300000,
+        "cdd_annual_tx_cap_cents": 2500000,
+        "cdd_single_tx_purchase_cap_cents": null,
+        "cdd_exemption_eligible": false,
+        "cdd_required": true,
+        "cdd_trigger_reasons": ["annual_tx_exceeds_cap"],
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap584_svf_synth_08_non_reloadable_multi_tx_8k_and_25k",
+      "source_type": "clean_room_synthetic",
+      "summary": "Non-reloadable multi-transaction SVF exceeding HK$8,000 stored value and HK$25,000 single-transaction aggregate purchase by 1 cent each triggers both CDD reasons.",
+      "tool": "hk_cap584_svf_eval",
+      "input": {
+        "assessment_date": "2026-12-25",
+        "total_float_cents": 150000000,
+        "safeguarded_float_cents": 150000000,
+        "paid_up_capital_cents": 2500000000,
+        "svf_type": "non_reloadable_multi_tx",
+        "max_stored_value_cents": 800001,
+        "single_tx_purchase_cents": 2500001
+      },
+      "expect": {
+        "ok": true,
+        "cdd_applicable": true,
+        "cdd_stored_value_cap_cents": 800000,
+        "cdd_annual_tx_cap_cents": null,
+        "cdd_single_tx_purchase_cap_cents": 2500000,
+        "cdd_exemption_eligible": false,
+        "cdd_required": true,
+        "cdd_trigger_reasons": [
+          "stored_value_exceeds_cap",
+          "single_tx_purchase_exceeds_cap"
+        ],
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap584_svf_synth_09_limited_network_over_1m_by_1_cent",
+      "source_type": "clean_room_synthetic",
+      "summary": "Limited-network SVF exceeding Sch. 8 s. 4 HK$1,000,000 aggregate float cap by 1 cent loses exemption and requires a license with HK$25M capital and 100% float safeguarding.",
+      "tool": "hk_cap584_svf_eval",
+      "input": {
+        "assessment_date": "2026-12-25",
+        "is_limited_network": true,
+        "total_float_cents": 100000001,
+        "safeguarded_float_cents": 100000001,
+        "paid_up_capital_cents": 2500000000
+      },
+      "expect": {
+        "ok": true,
+        "is_exempt": false,
+        "limited_network_exempt": false,
+        "exemption_reason": "none",
+        "exemption_reasons": [],
+        "license_required": true,
+        "capital_floor_cents": 2500000000,
+        "capital_compliant": true,
+        "float_safeguarding_ratio_bps": 10000,
+        "required_safeguarded_cents": 100000001,
+        "float_safeguarding_compliant": true,
+        "cdd_applicable": true,
+        "overall_compliant": true
+      }
+    }
+  ]
+}
