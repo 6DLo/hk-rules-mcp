@@ -22,9 +22,24 @@ from hk_rules_mcp.rules.cap571d_pi_private_placement import (
 PACK = "funds"
 FACT_FILE = "facts/corridor_pi_ai_regd.json"
 RULE_ID = "corridor.hk_sg_us.private_placement"
-VERIFICATION_TIER = "tier2_boundary_swept"
+VERIFICATION_TIER = "tier3_lean4_proved"
 STATUTORY_CUTOFFS = {"sg_mas_ai_dpt_haircut_cap": "2024-10-04"}
 BPS_DENOMINATOR = 10_000
+
+CORRIDOR_LEAN_THEOREMS = (
+    "HKRules.Rules.Corridor.PrivatePlacement.sg_dpt_haircut_and_cap_after_cutoff",
+    "HKRules.Rules.Corridor.PrivatePlacement.sg_primary_residence_capped_and_npa_decomposed",
+    "HKRules.Rules.Corridor.PrivatePlacement.sg_individual_threshold_comparators_exact",
+    "HKRules.Rules.Corridor.PrivatePlacement.sg_effective_ai_requires_opt_in_and_all_joint_holders",
+    "HKRules.Rules.Corridor.PrivatePlacement.sg_public_ad_blocks_all_and_s272b_requires_offerees",
+    "HKRules.Rules.Corridor.PrivatePlacement.us_residence_debt_deduction_no_double_count",
+    "HKRules.Rules.Corridor.PrivatePlacement.us_individual_nw_strict_and_credential_gating",
+    "HKRules.Rules.Corridor.PrivatePlacement.us_entity_and_trust_formed_for_gate",
+    "HKRules.Rules.Corridor.PrivatePlacement.us_rule506b_purchaser_cap_exact",
+    "HKRules.Rules.Corridor.PrivatePlacement.us_rule506c_requires_zero_non_acc_and_valid_verification",
+    "HKRules.Rules.Corridor.PrivatePlacement.corridor_all_three_exempt_iff_every_leg_exempt",
+    "HKRules.Rules.Corridor.PrivatePlacement.corridor_hk_real_estate_strictly_excluded",
+)
 
 SG_INVESTOR_TYPES = ("individual", "corporation", "trust", "other_entity")
 US_INVESTOR_TYPES = ("individual", "entity", "trust")
@@ -178,7 +193,7 @@ def _eval_sg_leg(sg_args: dict[str, Any], sg_facts: dict[str, Any]) -> dict[str,
             exempt_routes.append("sfa_s272a_small_offer_max_5m")
 
     return {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "assessment_date": eval_date.isoformat(),
         "meets_financial_threshold": meets_financial,
         "is_effective_accredited_investor": is_effective_ai,
@@ -267,7 +282,7 @@ def _eval_us_leg(us_args: dict[str, Any], us_facts: dict[str, Any]) -> dict[str,
         exempt_routes.append("rule506c_verified_general_solicitation")
 
     return {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "is_accredited_investor": is_acc,
         "accredited_routes": routes,
         "counted_net_worth_cents": counted_nw,
@@ -308,6 +323,7 @@ def handle_hk_corridor_private_placement_eval(arguments: dict[str, Any]) -> dict
         "rule_id": RULE_ID,
         "regime_applied": "corridor_hk_cap571d_sg_sfa_us_regd",
         "verification_tier": VERIFICATION_TIER,
+        "lean_theorems": list(CORRIDOR_LEAN_THEOREMS),
         "qualified_investor_jurisdictions": qual_inv,
         "qualified_investor_jurisdiction_count": len(qual_inv),
         "qualified_offering_jurisdictions": qual_off,

@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hk_rules_mcp.mcp_server import RATE_LIMITER, app, execute_tool
+from hk_rules_mcp.rules.corridor_pi_ai_regd import CORRIDOR_LEAN_THEOREMS
 
 
 def test_corridors_pack_discovery_and_tier_stepdown_honesty() -> None:
@@ -31,9 +32,13 @@ def test_corridors_pack_discovery_and_tier_stepdown_honesty() -> None:
                 "us": {"investor_type": "individual", "non_residence_assets_cents": 100_000_000},
             },
         )
-        assert res["verification_tier"] == "tier2_boundary_swept"
-        assert "lean_theorems" not in res
+        assert res["verification_tier"] == "tier3_lean4_proved"
+        assert res["lean_theorems"] == list(CORRIDOR_LEAN_THEOREMS)
+        assert res["lean_theorem_kinds"]
+        assert set(res["lean_theorem_kinds"]) == set(res["lean_theorems"])
         assert res["per_jurisdiction"]["HK"]["verification_tier"] == "tier3_lean4_proved"
+        assert res["per_jurisdiction"]["SG"]["verification_tier"] == "tier3_lean4_proved"
+        assert res["per_jurisdiction"]["US"]["verification_tier"] == "tier3_lean4_proved"
         direct_hk = execute_tool(
             "hk_pi_private_placement_eval",
             {"assessment_date": "2026-09-01", "investor_type": "individual", "own_portfolio_cents": 800_000_000},

@@ -1036,7 +1036,7 @@
       "cap": "Cap. 571D / SG SFA s.4A / US 17 CFR 230.506",
       "effective": "2024-10-04",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "HK + SG + US Cross-Border Private Placement & Investor Qualification Corridor",
       "title_zh": "香港、新加坡及美國跨境私募配售與合格投資者門檻比對",
       "summary_en": "Delegates HK leg to Tier-3 Cap. 571D / Cap. 32 Sch. 17 evaluator and evaluates Singapore SFA s.4A / Part 13 (MAS 2024-10-04 DPT cap & opt-in) plus US Reg D Rules 501(a) / 506(b)-(c).",
@@ -1045,7 +1045,7 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "deferred"
+        "lean4": "done"
       },
       "needs_roles": [],
       "trap_en": "LLMs conflate HK >= HK$8M liquid portfolio (0% home equity), SG > S$2M NPA (S$1M home cap, S$200k DPT cap, mandatory opt-in), and US > US$1M net worth (60-day cash-out refi clawback, Series 7/65/82).",

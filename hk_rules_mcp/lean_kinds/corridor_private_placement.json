@@ -1,0 +1,14 @@
+{
+  "HKRules.Rules.Corridor.PrivatePlacement.corridor_all_three_exempt_iff_every_leg_exempt": "general_property",
+  "HKRules.Rules.Corridor.PrivatePlacement.corridor_hk_real_estate_strictly_excluded": "general_property",
+  "HKRules.Rules.Corridor.PrivatePlacement.sg_dpt_haircut_and_cap_after_cutoff": "general_property",
+  "HKRules.Rules.Corridor.PrivatePlacement.sg_effective_ai_requires_opt_in_and_all_joint_holders": "general_property",
+  "HKRules.Rules.Corridor.PrivatePlacement.sg_individual_threshold_comparators_exact": "general_property",
+  "HKRules.Rules.Corridor.PrivatePlacement.sg_primary_residence_capped_and_npa_decomposed": "general_property",
+  "HKRules.Rules.Corridor.PrivatePlacement.sg_public_ad_blocks_all_and_s272b_requires_offerees": "general_property",
+  "HKRules.Rules.Corridor.PrivatePlacement.us_entity_and_trust_formed_for_gate": "general_property",
+  "HKRules.Rules.Corridor.PrivatePlacement.us_individual_nw_strict_and_credential_gating": "general_property",
+  "HKRules.Rules.Corridor.PrivatePlacement.us_residence_debt_deduction_no_double_count": "general_property",
+  "HKRules.Rules.Corridor.PrivatePlacement.us_rule506b_purchaser_cap_exact": "general_property",
+  "HKRules.Rules.Corridor.PrivatePlacement.us_rule506c_requires_zero_non_acc_and_valid_verification": "general_property"
+}

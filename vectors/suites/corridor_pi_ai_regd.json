@@ -33,7 +33,7 @@
       },
       "expect": {
         "rule_id": "corridor.hk_sg_us.private_placement",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "qualified_investor_jurisdictions": [
           "HK"
         ],
@@ -84,7 +84,7 @@
         }
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "qualified_investor_jurisdictions": [
           "SG",
           "US"

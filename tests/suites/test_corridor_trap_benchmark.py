@@ -60,11 +60,11 @@ def test_corridor_hk_legs_preserve_tier3_theorems_and_step_down_honestly() -> No
     bench = load_corridor_benchmark()
     by_id = {p["id"]: p for p in bench["prompts"]}
 
-    # 1. Private placement HK leg always runs at Tier 3 with 5 SFC Cap. 571D Lean theorems
+    # 1. Private placement corridor & HK leg both run at Tier 3 with Lean theorems
     pp01_receipt = execute_tool(by_id["pp_01_hk_cap571d_s5_real_estate_excluded"]["mcp_tool"],
                                 by_id["pp_01_hk_cap571d_s5_real_estate_excluded"]["mcp_args"])
-    assert pp01_receipt["verification_tier"] == "tier2_boundary_swept"
-    assert "lean_theorems" not in pp01_receipt
+    assert pp01_receipt["verification_tier"] == "tier3_lean4_proved"
+    assert len(pp01_receipt["lean_theorems"]) == 12
     hk_pp = extract_dotted_field(pp01_receipt, "per_jurisdiction.HK")
     assert hk_pp["verification_tier"] == "tier3_lean4_proved"
     assert len(hk_pp["lean_theorems"]) == 5
