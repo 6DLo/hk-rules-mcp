@@ -18,7 +18,7 @@ from hk_rules_mcp.rules.cap237_240_375_traffic_penalties import TOOLS
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_traffic_penalty_eval"
 NAME = "cap237_240_375_traffic_penalties.json"
-TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
+TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
 TICKET = dict(mode="fixed_penalty", contravention_date="2026-03-02", item="14")
 PARKED = dict(mode="fixed_penalty", contravention_date="2026-03-02", item="parking")
 POINTS = dict(mode="driving_points", offences=[dict(date="2026-01-10", points=5)], previously_disqualified_under_cap375=False)
@@ -38,7 +38,7 @@ UNCHANGED = {
 CARRY_POINTS = {"2": 3, "2A": 5, "2B": 10, "10": 3, "14": 5, "16": 3, "17": 3}
 
 
-def run(base: dict, tier: str = TIER2, **changes) -> dict:
+def run(base: dict, tier: str = TIER3, **changes) -> dict:
     case = {**base, **changes}
     r = execute_tool(TOOL, case)
     assert r["verification_tier"] == tier and ("verification_scope_note" in r) is (tier == TIER1), (case, r)
@@ -97,7 +97,7 @@ def test_parking() -> None:
                 "costs_compulsory": False, "costs_min_cents": 8_000, "costs_max_cents": 150_000}
     # Holidays before 2025 are not pinned, so the last day to pay is less certain.
     r = execute_tool(TOOL, {**PARKED, "contravention_date": "2020-05-04"})
-    assert r["verification_tier"] == TIER1 and r["holiday_coverage_complete"] is False
+    assert r["verification_tier"] == TIER1 and r["holiday_coverage_complete"] is False and "lean_theorems" not in r
 
 
 @pytest.mark.parametrize(("over", "item"), [
@@ -129,7 +129,7 @@ def test_last_day_to_pay() -> None:
     refuse(PARKED, "does not apply to parking", notice_date="2026-03-03")
     refuse(TICKET, "needs notice_date", severe_weather_dates=[])
     r = execute_tool(TOOL, {**TICKET, "contravention_date": "2027-12-20", "notice_date": "2027-12-20"})
-    assert r["verification_tier"] == TIER1 and r["last_day_to_pay"] == "2028-01-10"
+    assert r["verification_tier"] == TIER1 and r["last_day_to_pay"] == "2028-01-10" and "lean_theorems" not in r
 
 
 # --- Points ----------------------------------------------------------------------------------------
@@ -215,7 +215,7 @@ def test_points_deducted_after_a_course() -> None:
 def test_course_without_a_deduction() -> None:
     rows = offences(("2026-01-10", 5), ("2026-03-10", 5))
     assert run(POINTS, offences=rows)["compulsory_course"] is True
-    for completed, tier, needed in (("2025-12-31", TIER2, True), ("2026-01-10", TIER2, True), ("2026-01-11", TIER1, False),
+    for completed, tier, needed in (("2025-12-31", TIER3, True), ("2026-01-10", TIER3, True), ("2026-01-11", TIER1, False),
                                     ("2026-03-10", TIER1, False), ("2026-06-15", TIER1, False)):
         r = run(POINTS, tier, offences=rows, course_completed_on=completed)
         # Nothing is taken off the 15 points for a disqualification.
@@ -283,7 +283,7 @@ def test_random_records() -> None:
         left = countable - sum(p for d, p, ordered in rows if not ordered and d < course)
         assert (r["most_points_within_2_years"], r["liable_to_disqualification"]) == (everything, everything >= 15)
         assert r["compulsory_course"] is (left >= 10), (rows, course, r)
-        assert r["verification_tier"] == (TIER1 if countable >= 10 > left else TIER2), (rows, course, r)
+        assert r["verification_tier"] == (TIER1 if countable >= 10 > left else TIER3), (rows, course, r)
         seen[everything >= 10, countable >= 10, left >= 10] += 1
     assert len(seen) == 4 and min(seen.values()) >= 50, seen
 
@@ -326,7 +326,7 @@ def test_fixed_penalties_are_not_convictions() -> None:
         (dict(minor_convictions=2, serious_fixed_penalties_paid=1), "probationary_licence_cancelled", None),
         (dict(minor_fixed_penalties_paid=0, serious_fixed_penalties_paid=0), "no_change", None),
     ):
-        r = run(LICENCE, TIER1 if other else TIER2, **counts)
+        r = run(LICENCE, TIER1 if other else TIER3, **counts)
         assert (r["result"], r.get("result_if_fixed_penalties_count")) == (result, other)
 
 

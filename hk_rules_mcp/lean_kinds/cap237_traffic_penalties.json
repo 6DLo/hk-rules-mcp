@@ -1,0 +1,19 @@
+{
+  "HKRules.Rules.Cap237.TrafficPenalties.amended_cap240_items_exact_50pct_hike": "general_property",
+  "HKRules.Rules.Cap237.TrafficPenalties.cap240_fixed_penalty_monotone_in_date": "general_property",
+  "HKRules.Rules.Cap237.TrafficPenalties.driving_points_course_after_disqualification": "general_property",
+  "HKRules.Rules.Cap237.TrafficPenalties.driving_points_deduction_bounded_by_3": "general_property",
+  "HKRules.Rules.Cap237.TrafficPenalties.driving_points_disqualification_and_duration": "general_property",
+  "HKRules.Rules.Cap237.TrafficPenalties.driving_points_same_act_max_and_count_le": "general_property",
+  "HKRules.Rules.Cap237.TrafficPenalties.fixed_penalty_unpaid_order_doubles_and_costs": "general_property",
+  "HKRules.Rules.Cap237.TrafficPenalties.last_day_of_period_24m_valid": "general_property",
+  "HKRules.Rules.Cap237.TrafficPenalties.last_day_to_pay_ge_21_and_unblocked_fixed": "general_property",
+  "HKRules.Rules.Cap237.TrafficPenalties.last_day_to_pay_rollover_non_regressing_and_unblocked": "general_property",
+  "HKRules.Rules.Cap237.TrafficPenalties.mergeSameAct_preserves_length_le": "general_property",
+  "HKRules.Rules.Cap237.TrafficPenalties.parking_penalty_25pct_hike_and_monotone": "general_property",
+  "HKRules.Rules.Cap237.TrafficPenalties.probation_fixed_penalty_exclusion_conservative": "general_property",
+  "HKRules.Rules.Cap237.TrafficPenalties.probation_months_exact_values": "general_property",
+  "HKRules.Rules.Cap237.TrafficPenalties.probation_result_monotone_in_convictions": "general_property",
+  "HKRules.Rules.Cap237.TrafficPenalties.probationary_class_consistent_with_points": "general_property",
+  "HKRules.Rules.Cap237.TrafficPenalties.speeding_item_partition_and_points_monotone": "general_property"
+}

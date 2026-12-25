@@ -14,6 +14,35 @@ FACT_FILE = "facts/cap237_240_375_traffic_penalties.json"
 HOLIDAY_FILE = "facts/hk_public_holidays.json"
 STATUTORY_CUTOFFS = {"cap237_cap240_fixed_penalties_2026": "2026-01-01"}
 
+FIXED_PENALTY_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap237.TrafficPenalties.amended_cap240_items_exact_50pct_hike",
+    "HKRules.Rules.Cap237.TrafficPenalties.parking_penalty_25pct_hike_and_monotone",
+    "HKRules.Rules.Cap237.TrafficPenalties.cap240_fixed_penalty_monotone_in_date",
+    "HKRules.Rules.Cap237.TrafficPenalties.speeding_item_partition_and_points_monotone",
+    "HKRules.Rules.Cap237.TrafficPenalties.fixed_penalty_unpaid_order_doubles_and_costs",
+    "HKRules.Rules.Cap237.TrafficPenalties.probationary_class_consistent_with_points",
+    "HKRules.Rules.Cap237.TrafficPenalties.last_day_to_pay_ge_21_and_unblocked_fixed",
+    "HKRules.Rules.Cap237.TrafficPenalties.last_day_to_pay_rollover_non_regressing_and_unblocked",
+)
+DRIVING_POINTS_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap237.TrafficPenalties.mergeSameAct_preserves_length_le",
+    "HKRules.Rules.Cap237.TrafficPenalties.driving_points_same_act_max_and_count_le",
+    "HKRules.Rules.Cap237.TrafficPenalties.driving_points_disqualification_and_duration",
+    "HKRules.Rules.Cap237.TrafficPenalties.driving_points_deduction_bounded_by_3",
+    "HKRules.Rules.Cap237.TrafficPenalties.driving_points_course_after_disqualification",
+    "HKRules.Rules.Cap237.TrafficPenalties.last_day_of_period_24m_valid",
+)
+PROBATIONARY_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap237.TrafficPenalties.probation_result_monotone_in_convictions",
+    "HKRules.Rules.Cap237.TrafficPenalties.probation_fixed_penalty_exclusion_conservative",
+    "HKRules.Rules.Cap237.TrafficPenalties.probation_months_exact_values",
+)
+_LEAN_THEOREMS = {
+    "fixed_penalty": FIXED_PENALTY_LEAN_THEOREMS,
+    "driving_points": DRIVING_POINTS_LEAN_THEOREMS,
+    "probationary_licence": PROBATIONARY_LEAN_THEOREMS,
+}
+
 MAX_OFFENCES = 100
 MAX_WEATHER_DATES = 31
 MODES = ("fixed_penalty", "driving_points", "probationary_licence")
@@ -436,13 +465,16 @@ def handle_hk_traffic_penalty_eval(arguments: dict[str, Any]) -> dict[str, Any]:
     dated = "last_day_to_pay" in result
     receipt = {
         "ok": True, "mode": mode,
-        "verification_tier": "tier1_official_vectors" if notes else "tier2_boundary_swept",
+        "verification_tier": "tier1_official_vectors" if notes else "tier3_lean4_proved",
+        **({"lean_theorems": list(_LEAN_THEOREMS[mode])} if not notes else {}),
         **({"verification_scope_note": " ".join(notes)} if notes else {}),
         **result, "fact_provenance": [fact_pin_for(FACT_FILE), *([fact_pin_for(HOLIDAY_FILE)] if dated else [])],
     }
     if dated:
         mcp_server._apply_holiday_coverage_guard(
             receipt, (int(result["last_day_to_pay"][:4]),), mcp_server.load_holiday_coverage_years())
+        if receipt["verification_tier"] != "tier3_lean4_proved":
+            receipt.pop("lean_theorems", None)
     return receipt
 
 

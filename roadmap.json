@@ -1571,7 +1571,7 @@
       "cap": "Cap. 237, Cap. 240, Cap. 375 & Cap. 374B",
       "effective": "2026-01-01",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 237 (+25%) & Cap. 240 (+50%) 1 Jan 2026 Traffic Fixed Penalties, Cap. 375 15-Point DOP & P-Plate Gates",
       "title_zh": "2026 年 1 月交通定額罰款新制（違泊 +25%／19 項行車罪行 +50%）、違例駕駛記分 15 分停牌及 P 牌門檻",
       "summary_en": "Routes pre/post-2026-01-01 contravention dates across HK$400 Cap. 237 parking, 19 hiked Cap. 240 moving offences (HK$480–HK$1,500), Cap. 375 rolling 2-year 15-point disqualification, and Cap. 374B Sch. 12 P-Plate cancellation.",
@@ -1580,11 +1580,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs apply +25% instead of +50% to Cap. 240 moving offences, key off 2026 payment dates for Dec 2025 contraventions, or cite Cap. 374E instead of Cap. 374B Sch. 12 for P-Plate rules.",
       "trap_zh": "大模型常誤將 +25% 套用於第 240 章行車罪行（實為 +50%）、以繳款日代替違例日，或誤引第 374E 章而非第 374B 章附表 12 處理 P 牌取消規則。",
       "source_hint": "https://www.legco.gov.hk/yr2025/english/hc/papers/hc20250718ls-69-e.pdf",

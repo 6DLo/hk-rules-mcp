@@ -1117,8 +1117,9 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         rendered_html,
         "Cap. 237 (+25%) & Cap. 240 (+50%) 1 Jan 2026 Traffic Fixed Penalties, Cap. 375 15-Point DOP & P-Plate Gates",
     )
-    assert "Live · Tier 2" in traffic_card
+    assert "Live · Tier 3" in traffic_card
     assert "MCP · hk_traffic_penalty_eval" in traffic_card
+    assert "Prove in Lean 4 ↗" not in traffic_card and "Lean 4 #" not in traffic_card
     assert "Open · #183" not in rendered_html
 
     for wave8_open_title, expected_w8_num in (
