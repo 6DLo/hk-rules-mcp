@@ -1,0 +1,21 @@
+{
+  "HKRules.Rules.Cap128.LandRegistration.cap128_add_months_monotone": "general_property",
+  "HKRules.Rules.Cap128.LandRegistration.cap128_holds_instrument_always_true": "general_property",
+  "HKRules.Rules.Cap128.LandRegistration.cap128_in_force_at_registry_monotone": "general_property",
+  "HKRules.Rules.Cap128.LandRegistration.cap128_priority_date_next_day_eq": "general_property",
+  "HKRules.Rules.Cap128.LandRegistration.cap128_priority_date_relation_back_iff": "general_property",
+  "HKRules.Rules.Cap128.LandRegistration.cap128_priority_tier_stepdown_honesty": "general_property",
+  "HKRules.Rules.Cap128.LandRegistration.cap128_registration_lapses_eq_add_60_months": "general_property",
+  "HKRules.Rules.Cap128.LandRegistration.cap128_unregistered_has_no_rank_and_section": "general_property",
+  "HKRules.Rules.Cap128.LandRegistration.cap128b_after_130_pm_never_decreases_fee": "general_property",
+  "HKRules.Rules.Cap128.LandRegistration.cap128b_e_lodgement_strictly_cheaper_and_cutoff": "general_property",
+  "HKRules.Rules.Cap128.LandRegistration.cap128b_item1_threshold_and_nominal": "general_property",
+  "HKRules.Rules.Cap128.LandRegistration.cap128b_item4_dmc_invariant_across_phases": "general_property",
+  "HKRules.Rules.Cap128.LandRegistration.cap128b_item6_lot_rounding_exact": "general_property",
+  "HKRules.Rules.Cap128.LandRegistration.cap128b_item7_fee_monotone": "general_property",
+  "HKRules.Rules.Cap128.LandRegistration.cap128b_item7_periods_and_fee_exact": "general_property",
+  "HKRules.Rules.Cap128.LandRegistration.cap128b_item7_tier_stepdown_honesty": "general_property",
+  "HKRules.Rules.Cap128.LandRegistration.cap128b_phase_cutoff_order": "kernel_checked_example",
+  "HKRules.Rules.Cap128.LandRegistration.cap128b_phase_fees_monotone": "general_property",
+  "HKRules.Rules.Cap128.LandRegistration.cap128b_phase_index_monotone": "general_property"
+}

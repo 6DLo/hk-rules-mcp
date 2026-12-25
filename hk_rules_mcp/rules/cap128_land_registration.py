@@ -24,7 +24,32 @@ MAX_DOCUMENTS = 20
 MAX_LATER_DATES = 20
 SATURDAY, SUNDAY = 5, 6
 NOMINAL_BELOW_CENTS = 10_000
-TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
+TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
+PRIORITY_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap128.LandRegistration.cap128_priority_date_next_day_eq",
+    "HKRules.Rules.Cap128.LandRegistration.cap128_priority_date_relation_back_iff",
+    "HKRules.Rules.Cap128.LandRegistration.cap128_unregistered_has_no_rank_and_section",
+    "HKRules.Rules.Cap128.LandRegistration.cap128_add_months_monotone",
+    "HKRules.Rules.Cap128.LandRegistration.cap128_holds_instrument_always_true",
+    "HKRules.Rules.Cap128.LandRegistration.cap128_in_force_at_registry_monotone",
+    "HKRules.Rules.Cap128.LandRegistration.cap128_registration_lapses_eq_add_60_months",
+    "HKRules.Rules.Cap128.LandRegistration.cap128_priority_tier_stepdown_honesty",
+)
+FEE_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap128.LandRegistration.cap128b_phase_cutoff_order",
+    "HKRules.Rules.Cap128.LandRegistration.cap128b_phase_index_monotone",
+    "HKRules.Rules.Cap128.LandRegistration.cap128b_phase_fees_monotone",
+    "HKRules.Rules.Cap128.LandRegistration.cap128b_after_130_pm_never_decreases_fee",
+    "HKRules.Rules.Cap128.LandRegistration.cap128b_item1_threshold_and_nominal",
+    "HKRules.Rules.Cap128.LandRegistration.cap128b_item4_dmc_invariant_across_phases",
+    "HKRules.Rules.Cap128.LandRegistration.cap128b_item6_lot_rounding_exact",
+    "HKRules.Rules.Cap128.LandRegistration.cap128b_e_lodgement_strictly_cheaper_and_cutoff",
+)
+WITHHELD_FEE_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap128.LandRegistration.cap128b_item7_periods_and_fee_exact",
+    "HKRules.Rules.Cap128.LandRegistration.cap128b_item7_fee_monotone",
+    "HKRules.Rules.Cap128.LandRegistration.cap128b_item7_tier_stepdown_honesty",
+)
 MODES = ("priority", "fee")
 
 INSTRUMENT, JUDGMENT = "deed_or_other_instrument", "judgment_or_order"
@@ -459,6 +484,7 @@ def _priority(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, An
     if unchecked:
         notes.append(f"Document {_listed(unchecked)} was registered up to 7 days late, in a year whose public holidays are not "
                      "on file. Check whether the last day of its month was a public holiday.")
+    is_tier1 = bool(doubtful or unchecked or aged or overtaken or exposed)
     return {
         "rule_id": "cap128.priority",
         "assessment_date": _iso(as_of),
@@ -474,7 +500,8 @@ def _priority(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, An
                       "given (4/07)."
                       if any(row["last_day_to_relate_back"] for row in rows) else None,
         "notes": notes,
-        "verification_tier": TIER1 if doubtful or unchecked or aged or overtaken or exposed else TIER2,
+        "verification_tier": TIER1 if is_tier1 else TIER3,
+        "lean_theorems": [] if is_tier1 else list(PRIORITY_LEAN_THEOREMS),
     }, any(row["last_day_to_relate_back"] or row["registration_lapses_after"] for row in rows)
 
 
@@ -540,7 +567,8 @@ def _fee(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any], b
             "rule_id": "cap128b.fee", "registration_type": kind, "schedule_item": "7", "received_date": received.isoformat(),
             "periods_of_28_days": periods, "fee_cents": periods * rule["item_7"]["cents_per_period"],
             "last_day_at_this_fee": (collected + timedelta(days=periods * rule["item_7"]["period_days"] - 1)).isoformat(),
-            "notes": notes, "verification_tier": TIER1 if unsure else TIER2,
+            "notes": notes, "verification_tier": TIER1 if unsure else TIER3,
+            "lean_theorems": [] if unsure else list(WITHHELD_FEE_LEAN_THEOREMS),
         }, False
 
     nominal, consideration = False, 0
@@ -590,7 +618,8 @@ def _fee(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any], b
         "fee_after_next_change_cents": sum_for(upcoming, rule["item_4"])[0] if upcoming and item != 4 else None,
         "scope_note": "This is the fee to register one document. It does not include stamp duty, legal costs or search fees.",
         "notes": notes,
-        "verification_tier": TIER2,
+        "verification_tier": TIER3,
+        "lean_theorems": list(FEE_LEAN_THEOREMS),
     }, False
 
 

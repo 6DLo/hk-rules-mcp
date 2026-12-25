@@ -29,7 +29,7 @@
             1
           ]
         ],
-        "verification_tier": "tier2_boundary_swept"
+        "verification_tier": "tier3_lean4_proved"
       }
     },
     {
@@ -565,7 +565,7 @@
             1
           ]
         ],
-        "verification_tier": "tier2_boundary_swept"
+        "verification_tier": "tier3_lean4_proved"
       }
     },
     {

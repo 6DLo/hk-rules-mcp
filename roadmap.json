@@ -2219,16 +2219,14 @@
       "cap": "Cap. 128 & Cap. 128B",
       "effective": "2025-07-16",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "stages": {
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "title_en": "Cap. 128 Land Registration 1-Month Priority Relation-Back (s. 5) & Cap. 128B 2025–2027 Phased Fee Schedule (HK$750k Cliff)",
       "title_zh": "第 128 章土地註冊一個月優先次序追溯（第 5 條）及第 128B 章 2025–2027 年分階段註冊費（HK$750,000 分界）",
       "summary_en": "Ranks documents affecting the same land under Cap. 128: registration within one month relates back to the date of execution or judgment (s. 5), later registration counts from the registration date (s. 3), and a registered charging order or lis pendens has priority from the start of the next day (s. 5A). Computes Cap. 128B Sch. items 1 to 7, with items 1, 2, 3, 5 and 6 raised in three phases (item 1, up to / above HK$750,000: HK$230/450 before 2025-07-16, HK$265/520, HK$305/605 from 2026-07-01, HK$355/700 from 2027-07-01), the 1.30 p.m. cut-off on the day before, and the higher fee for no or nominal consideration.",

@@ -1156,9 +1156,9 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         rendered_html,
         "Cap. 128 Land Registration 1-Month Priority Relation-Back (s. 5) & Cap. 128B 2025–2027 Phased Fee Schedule (HK$750k Cliff)",
     )
-    assert "Live · Tier 2" in land_registration_card
+    assert "Live · Tier 3" in land_registration_card
     assert "MCP · hk_land_registration_eval" in land_registration_card
-    assert "Prove in Lean 4 ↗" in land_registration_card or "Lean 4 #" in land_registration_card
+    assert "Prove in Lean 4 ↗" not in land_registration_card and "Lean 4 #" not in land_registration_card
     assert "Open · #282" not in rendered_html
 
     hotel_departure_card = _extract_card_by_title(

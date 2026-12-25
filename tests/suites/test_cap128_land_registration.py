@@ -18,7 +18,7 @@ from hk_rules_mcp.rules.cap128_land_registration import TOOLS
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_land_registration_eval"
 NAME = "cap128_land_registration.json"
-TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
+TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
 DEED, JUDGMENT, CHARGE, LIS = "deed_or_other_instrument", "judgment_or_order", "charging_order", "lis_pendens"
 ITEM_1, AGREEMENT, LEASE = "transfer_mortgage_or_release", "agreement_for_sale_or_mortgage", "lease"
 COVENANT, OTHER, TRANSFER, RETURNED = ("deed_of_mutual_covenant", "court_probate_or_other", "transfer_of_mortgages",
@@ -36,15 +36,25 @@ def doc(kind: str, made: str | None = None, registered: str | None = None, *late
     return {k: v for k, v in fields.items() if v}
 
 
-def rank(*documents: dict, tier: str = TIER2, **changes) -> dict:
-    r = execute_tool(TOOL, {"mode": "priority", "documents": list(documents), **changes})
+def _assert_tier_honesty(r: dict, tier: str) -> None:
     assert r["verification_tier"] == tier, r
+    if tier == TIER3:
+        assert r["lean_theorems"], r
+        assert r.get("lean_theorem_kinds"), r
+    else:
+        assert r["lean_theorems"] == [], r
+        assert not r.get("lean_theorem_kinds"), r
+
+
+def rank(*documents: dict, tier: str = TIER3, **changes) -> dict:
+    r = execute_tool(TOOL, {"mode": "priority", "documents": list(documents), **changes})
+    _assert_tier_honesty(r, tier)
     return r
 
 
-def fee(kind: str, day: str, tier: str = TIER2, **changes) -> dict:
+def fee(kind: str, day: str, tier: str = TIER3, **changes) -> dict:
     r = execute_tool(TOOL, {"mode": "fee", "registration_type": kind, "received_date": day, **changes})
-    assert r["verification_tier"] == tier
+    _assert_tier_honesty(r, tier)
     return r
 
 
@@ -98,7 +108,7 @@ def test_the_month_for_every_day_of_2026(kind: str) -> None:
         open_days = [d for d in (shift(last, -n) for n in range(12)) if not is_closed(d) and date.fromisoformat(d).weekday() < 5]
         assert row["last_open_day_to_relate_back"] == open_days[0], made
         for registered, in_time in ((made, True), (shift(last, -1), True), (last, True), (shift(last, 1), False)):
-            tier = TIER1 if not in_time and is_closed(last) else TIER2
+            tier = TIER1 if not in_time and is_closed(last) else TIER3
             row = rank(doc(kind, made, registered), tier=tier)["documents"][0]
             assert row["registered_within_one_month"] is in_time
             assert row["priority_date"] == (made if in_time else registered)
@@ -165,7 +175,7 @@ def test_a_month_that_ends_on_a_holiday_is_not_extended_but_is_flagged() -> None
     # 6 April 2026 is Easter Monday and 7 April is also a holiday, so an extended month would end on Wednesday 8 April.
     rival = doc(DEED, "2026-03-20", "2026-03-25")
     for day, flagged in (("2026-04-07", True), ("2026-04-08", True), ("2026-04-09", False)):
-        r = rank(doc(DEED, "2026-03-06", day), rival, tier=TIER1 if flagged else TIER2)
+        r = rank(doc(DEED, "2026-03-06", day), rival, tier=TIER1 if flagged else TIER3)
         assert r["priority_order"] == [[2], [1]]
         assert r["priority_order_if_extended"] == ([[1], [2]] if flagged else None)
         assert any("CACV 220/2000" in note for note in r["notes"]) is flagged
@@ -180,7 +190,7 @@ def test_a_month_that_ends_on_a_holiday_is_not_extended_but_is_flagged() -> None
 def test_years_without_holiday_data() -> None:
     row = rank(doc(DEED, "2030-05-07", "2030-06-07"))["documents"][0]
     assert row["last_open_day_to_relate_back"] is None and row["registered_within_one_month"]
-    for days, tier in ((1, TIER1), (7, TIER1), (8, TIER2)):
+    for days, tier in ((1, TIER1), (7, TIER1), (8, TIER3)):
         r = rank(doc(DEED, "2030-05-07", shift("2030-06-07", days)), tier=tier)
         assert any("not on file" in note for note in r["notes"] if "up to 7 days late" in note) is (tier == TIER1)
 
@@ -203,7 +213,7 @@ def test_wording_of_the_legal_notes() -> None:
 
 
 def test_unregistered_documents() -> None:
-    r = rank(doc(DEED, "2026-01-05"), doc(DEED, "2026-01-20", "2026-01-30"), doc(LIS), tier=TIER2)
+    r = rank(doc(DEED, "2026-01-05"), doc(DEED, "2026-01-20", "2026-01-30"), doc(LIS), tier=TIER3)
     first, _, action = r["documents"]
     assert (first["rank"], first["priority_date"], first["priority_from"], first["section"]) == (None, None, "not_registered", "3(2)")
     assert action["section"] == "16" and r["priority_order"] == [[2]]
@@ -216,7 +226,7 @@ def test_an_earlier_deed_behind_a_court_document_is_flagged() -> None:
     order = doc(CHARGE, None, "2026-02-10")
     for deed, tier in (
         (doc(DEED, "2026-01-05", "2026-02-20"), TIER1), (doc(DEED, "2026-01-05"), TIER1), (doc(DEED, "2026-02-10"), TIER1),
-        (doc(DEED, "2026-02-11", "2026-02-20"), TIER2), (doc(DEED, "2026-01-05", "2026-02-05"), TIER2),
+        (doc(DEED, "2026-02-11", "2026-02-20"), TIER3), (doc(DEED, "2026-01-05", "2026-02-05"), TIER3),
     ):
         r = rank(deed, order, tier=tier)
         assert noted(r, "already parted with the property") is (tier == TIER1)
@@ -316,7 +326,7 @@ def test_a_late_document_that_was_not_registered_when_a_buyer_came_in() -> None:
             (doc(CHARGE, "2026-02-02", "2026-03-20"), [[1], [2]], False),  # A creditor is not a buyer.
         ):
             tier = TIER1 if flagged or (kind == JUDGMENT and buyer["type"] == DEED and order != [[2], [1]]
-                                        and buyer["document_date"] < "2026-02-20") else TIER2
+                                        and buyer["document_date"] < "2026-02-20") else TIER3
             r = rank(late, buyer, tier=tier)
             assert r["priority_order"] == order, (kind, buyer)
             assert noted(r, "Document 1 was not yet registered at the date of document 2") is flagged, (kind, buyer)
@@ -328,7 +338,7 @@ def test_a_late_document_that_was_not_registered_when_a_buyer_came_in() -> None:
 def test_a_second_order_registered_on_the_last_day() -> None:
     for kind in (CHARGE, LIS):
         for later, order in (("2023-03-09", [[1], [2]]), ("2023-03-10", [[1], [2]]), ("2023-03-11", [[2], [1]])):
-            r = rank(doc(kind, None, "2018-03-10"), doc(kind, None, later), tier=TIER2 if later == "2023-03-09" else TIER1)
+            r = rank(doc(kind, None, "2018-03-10"), doc(kind, None, later), tier=TIER3 if later == "2023-03-09" else TIER1)
             assert r["priority_order"] == order and noted(r, "HCMP 166/2011") is (later != "2023-03-09")
     # Registered again on the same day as the second order.
     r = rank(doc(CHARGE, None, "2018-03-10", "2023-06-01"), doc(CHARGE, None, "2023-06-01"), tier=TIER1)
@@ -518,7 +528,7 @@ def test_no_or_nominal_consideration() -> None:
 def test_every_day_a_withheld_document_is_out() -> None:
     for days in range(120):
         first_day = days > 0 and days % 28 == 0
-        r = fee(RETURNED, shift("2025-06-20", days), tier=TIER1 if first_day else TIER2, collected_date="2025-06-20")
+        r = fee(RETURNED, shift("2025-06-20", days), tier=TIER1 if first_day else TIER3, collected_date="2025-06-20")
         assert noted(r, "the fee is HK$200 less") is first_day
         started = len([d for d in range(0, days + 1) if d % 28 == 0])  # A new period starts on days 1, 29, 57 and so on.
         assert (r["periods_of_28_days"], r["fee_cents"]) == (started, started * 20_000)
