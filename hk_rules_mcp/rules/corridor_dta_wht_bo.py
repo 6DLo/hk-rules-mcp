@@ -18,7 +18,26 @@ from hk_rules_mcp.rules import (
 PACK = "accounting"
 FACT_FILE = "facts/corridor_dta_wht_bo.json"
 RULE_ID = "corridor.hk_cn_sg.dta_wht_beneficial_ownership"
-VERIFICATION_TIER = "tier2_boundary_swept"
+VERIFICATION_TIER = "tier3_lean4_proved"
+
+LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Corridor.DtaWhtBo.hk_sg_no_comprehensive_dta",
+    "HKRules.Rules.Corridor.DtaWhtBo.beneficial_owner_no_dta_false",
+    "HKRules.Rules.Corridor.DtaWhtBo.pn9_art4_dividend_only_and_post_commencement",
+    "HKRules.Rules.Corridor.DtaWhtBo.pn9_art3_lookthrough_dividend_only",
+    "HKRules.Rules.Corridor.DtaWhtBo.cn_dividend_treaty_cap_25pct_12m_cliff",
+    "HKRules.Rules.Corridor.DtaWhtBo.cn_hk_aircraft_fourth_protocol_cliff",
+    "HKRules.Rules.Corridor.DtaWhtBo.effective_source_wht_le_domestic",
+    "HKRules.Rules.Corridor.DtaWhtBo.hk_s21a_deemed_profit_rate_exact",
+    "HKRules.Rules.Corridor.DtaWhtBo.sg_s13_8_royalty_never_exempt_when_remitted",
+    "HKRules.Rules.Corridor.DtaWhtBo.sg_s13_8_dividend_exempt_iff",
+    "HKRules.Rules.Corridor.DtaWhtBo.hk_fsie_dividend_switchover_low_headline",
+    "HKRules.Rules.Corridor.DtaWhtBo.hk_fsie_marketing_ip_no_nexus_exemption",
+    "HKRules.Rules.Corridor.DtaWhtBo.hk_non_ip_leasing_hk_sourced_overrides_fsie",
+    "HKRules.Rules.Corridor.DtaWhtBo.leg_total_leakage_le_gross_and_conservation",
+    "HKRules.Rules.Corridor.DtaWhtBo.corridor_min_max_and_advantage_exact",
+    "HKRules.Rules.Corridor.DtaWhtBo.corridor_schedule_coverage_stepdown_honesty",
+)
 
 STATUTORY_CUTOFFS: dict[str, str] = {
     "cn_hk_dta_fourth_protocol_aircraft_ship_5pct": "2015-12-29",
@@ -526,7 +545,7 @@ def _eval_route_leg(
         "recipient_jurisdiction": recipient,
         "treaty_pair": pkey,
         "treaty_instrument": tcfg["instrument"],
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": VERIFICATION_TIER,
         "comprehensive_dta_in_force": comprehensive_dta,
         "beneficial_owner_qualified": bo_ok,
         "beneficial_owner_basis": bo_basis,
@@ -623,7 +642,9 @@ def handle_hk_corridor_dta_wht_eval(arguments: dict[str, Any]) -> dict[str, Any]
             hk_domestic_tier3_receipt = hk_sub
 
     assert hk_domestic_tier3_receipt is not None
-    per_jurisdiction["HK_DOMESTIC_PROFITS_TAX"] = hk_domestic_tier3_receipt
+    from hk_rules_mcp.mcp_server import _annotate_lean_theorem_kinds
+
+    per_jurisdiction["HK_DOMESTIC_PROFITS_TAX"] = _annotate_lean_theorem_kinds(hk_domestic_tier3_receipt)
 
     min_total_tax = min(per_jurisdiction[r]["total_corridor_tax_leakage_cents"] for r in target_recipients)
     max_total_tax = max(per_jurisdiction[r]["total_corridor_tax_leakage_cents"] for r in target_recipients)
@@ -641,6 +662,7 @@ def handle_hk_corridor_dta_wht_eval(arguments: dict[str, Any]) -> dict[str, Any]
         "rule_id": RULE_ID,
         "regime_applied": "corridor_hk_cn_sg_dta_wht_bo_fsie_s13_8",
         "verification_tier": VERIFICATION_TIER,
+        "lean_theorems": list(LEAN_THEOREMS),
         "payment_date": pay_iso,
         "source_jurisdiction": source,
         "income_type": income_type,
@@ -665,6 +687,7 @@ def handle_hk_corridor_dta_wht_eval(arguments: dict[str, Any]) -> dict[str, Any]
         schedule_label="HK-CN-SG DTA/FSIE/s.13(8) schedules and CIT rates",
     )
     if not res["schedule_coverage_complete"]:
+        res["lean_theorems"] = []
         for r in target_recipients:
             per_jurisdiction[r]["verification_tier"] = "tier1_official_vectors"
     return res

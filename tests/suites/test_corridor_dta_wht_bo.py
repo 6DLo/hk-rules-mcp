@@ -27,12 +27,16 @@ def test_dta_corridor_accounting_pack_discovery_and_tier3_hk_delegation() -> Non
                 "hk_non_resident_two_tier_elected": True,
             },
         )
-        assert res["verification_tier"] == "tier2_boundary_swept"
-        assert "lean_theorems" not in res
+        assert res["verification_tier"] == "tier3_lean4_proved"
+        assert res["lean_theorems"]
+        assert res["lean_theorem_kinds"]
+        assert "HKRules.Rules.Corridor.DtaWhtBo.hk_sg_no_comprehensive_dta" in res["lean_theorems"]
         assert res["hk_sg_comprehensive_dta_in_force"] is False
         hk_dom = res["per_jurisdiction"]["HK_DOMESTIC_PROFITS_TAX"]
         assert hk_dom["verification_tier"] == "tier3_lean4_proved"
         assert "HKRules.Rules.IRD.Tax2026.corp_profits_two_tier_le_flat" in hk_dom["lean_theorems"]
+        assert hk_dom["lean_theorem_kinds"]
+        assert set(hk_dom["lean_theorem_kinds"].keys()) == set(hk_dom["lean_theorems"])
         # 30% of HK$10M = HK$3M deemed profits -> two-tier: 8.25% on HK$2M (HK$165k) + 16.5% on HK$1M (HK$165k) = HK$330k
         assert hk_dom["assessable_profits_cents"] == 300_000_000
         assert hk_dom["tax_payable_cents"] == 33_000_000
@@ -258,7 +262,9 @@ def test_corridor_dta_wht_horizon_and_null_guards() -> None:
             "gross_payment_cents": 100_000_000,
         },
     )
-    assert on_horizon["verification_tier"] == "tier2_boundary_swept"
+    assert on_horizon["verification_tier"] == "tier3_lean4_proved"
+    assert on_horizon["lean_theorems"]
+    assert on_horizon["lean_theorem_kinds"]
     assert on_horizon["schedule_coverage_complete"] is True
     assert on_horizon["schedule_covered_until"] == "2027-03-31"
     assert "schedule_coverage_warning" not in on_horizon
@@ -274,6 +280,8 @@ def test_corridor_dta_wht_horizon_and_null_guards() -> None:
         },
     )
     assert past_horizon["verification_tier"] == "tier1_official_vectors"
+    assert past_horizon["lean_theorems"] == []
+    assert not past_horizon.get("lean_theorem_kinds")
     assert past_horizon["schedule_coverage_complete"] is False
     assert past_horizon["schedule_covered_until"] == "2027-03-31"
     assert "2027-03-31" in past_horizon["schedule_coverage_warning"]

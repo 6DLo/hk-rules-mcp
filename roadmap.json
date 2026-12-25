@@ -932,7 +932,7 @@
       "cap": "Cap. 112 ss. 15H-21A / Mainland-HK CDTA / SAT PN [2018] No. 9 / SG ITA s. 13(8) & CN-SG DTA",
       "effective": "2023-01-01",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "HK + Mainland + SG DTA Dividend/Royalty Withholding, Beneficial Ownership & FSIE Corridor",
       "title_zh": "港、陸、新稅收協定股息／特許權預提稅、受益所有人及外地收入豁免（FSIE）跨境走廊",
       "summary_en": "Delegates HK profits/s. 21A tax to Tier-3 Cap. 112 engine and compares HK, Mainland China, and Singapore dividend/royalty WHT, SAT PN [2018] No. 9 BO safe harbours, 12m >=25% gates, HK FSIE vs SG s. 13(8), and HK-SG no-CDTA treatment.",
@@ -941,7 +941,7 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "deferred"
+        "lean4": "done"
       },
       "needs_roles": [],
       "trap_en": "LLMs hallucinate an HK-Singapore comprehensive DTA, extend SAT PN 9 Art. 4 listed-company safe harbours from dividends to royalties, ignore the 12-month continuous >=25% holding rule, or claim SG ITA s. 13(8) exempts remitted foreign royalties.",

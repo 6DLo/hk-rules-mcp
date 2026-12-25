@@ -1,0 +1,18 @@
+{
+  "HKRules.Rules.Corridor.DtaWhtBo.beneficial_owner_no_dta_false": "general_property",
+  "HKRules.Rules.Corridor.DtaWhtBo.cn_dividend_treaty_cap_25pct_12m_cliff": "general_property",
+  "HKRules.Rules.Corridor.DtaWhtBo.cn_hk_aircraft_fourth_protocol_cliff": "general_property",
+  "HKRules.Rules.Corridor.DtaWhtBo.corridor_min_max_and_advantage_exact": "general_property",
+  "HKRules.Rules.Corridor.DtaWhtBo.corridor_schedule_coverage_stepdown_honesty": "general_property",
+  "HKRules.Rules.Corridor.DtaWhtBo.effective_source_wht_le_domestic": "general_property",
+  "HKRules.Rules.Corridor.DtaWhtBo.hk_fsie_dividend_switchover_low_headline": "general_property",
+  "HKRules.Rules.Corridor.DtaWhtBo.hk_fsie_marketing_ip_no_nexus_exemption": "general_property",
+  "HKRules.Rules.Corridor.DtaWhtBo.hk_non_ip_leasing_hk_sourced_overrides_fsie": "general_property",
+  "HKRules.Rules.Corridor.DtaWhtBo.hk_s21a_deemed_profit_rate_exact": "general_property",
+  "HKRules.Rules.Corridor.DtaWhtBo.hk_sg_no_comprehensive_dta": "general_property",
+  "HKRules.Rules.Corridor.DtaWhtBo.leg_total_leakage_le_gross_and_conservation": "general_property",
+  "HKRules.Rules.Corridor.DtaWhtBo.pn9_art3_lookthrough_dividend_only": "general_property",
+  "HKRules.Rules.Corridor.DtaWhtBo.pn9_art4_dividend_only_and_post_commencement": "general_property",
+  "HKRules.Rules.Corridor.DtaWhtBo.sg_s13_8_dividend_exempt_iff": "general_property",
+  "HKRules.Rules.Corridor.DtaWhtBo.sg_s13_8_royalty_never_exempt_when_remitted": "general_property"
+}

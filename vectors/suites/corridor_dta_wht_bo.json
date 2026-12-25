@@ -20,7 +20,7 @@
       },
       "expect": {
         "rule_id": "corridor.hk_cn_sg.dta_wht_beneficial_ownership",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "hk_sg_comprehensive_dta_in_force": false,
         "lowest_source_wht_routes": [
           "SG"
