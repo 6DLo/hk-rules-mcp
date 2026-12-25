@@ -23,6 +23,49 @@ TOOL = "hk_maintenance_arrears_eval"
 FACT_FILE = "facts/cap192_maintenance_enforcement.json"
 STATUTORY_CUTOFFS = {"cap192_s28aa_interest_on_arrears": "2005-05-01"}
 
+ARREARS_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.stepInterest_mono_rate",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.stepInterest_zero_rate",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.stepInterest_leap_lt_common",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.interestOnOneCent_zero_of_le",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.interestOnOneCent_zero_rate",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.takeParts_conservation",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.payMaintenanceRows_conservation",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.discharge_step_conservation",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.pre_cutoff_instalment_no_interest",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.surcharge_ceiling_le_maintenance_unpaid",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.later_only_ceiling_le_surcharge_ceiling",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.arrears_total_owed_decomposition",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.arrears_total_without_leave_conservation",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.arrears_schedule_coverage_step_down",
+)
+ATTACHMENT_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.attachment_conservation",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.attachment_shortfall_conservation",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.attachment_priority_wages_deductions",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.attachment_admin_charge_capped",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.attachment_pay_mono_in_attached",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.attachment_pay_antitone_in_deductions",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.attachment_comply_from_ge_14_days",
+)
+DEADLINE_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.deadline_days_bounds",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.deadline_court_7day_iff",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.deadline_last_date_exact_offset",
+)
+CHILD_ORDER_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.child_order_turns18_valid_and_leap_day",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.child_order_possible_iff",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.child_order_past18_iff_ground",
+    "HKRules.Rules.Cap192.MaintenanceEnforcement.child_order_grounds_monotone",
+)
+LEAN_THEOREMS_BY_MODE: dict[str, tuple[str, ...]] = {
+    "arrears": ARREARS_LEAN_THEOREMS,
+    "attachment": ATTACHMENT_LEAN_THEOREMS,
+    "deadline": DEADLINE_LEAN_THEOREMS,
+    "child_order": CHILD_ORDER_LEAN_THEOREMS,
+}
+
 MAX_CENTS = 10**13
 MAX_ROWS = 400
 LAST_DATE = "2099-12-31"
@@ -488,15 +531,19 @@ def handle_hk_maintenance_arrears_eval(arguments: dict[str, Any]) -> dict[str, A
     result, notes, last_day_of_interest = _EVALUATORS[mode](arguments, load_fact_json(FACT_FILE))
     receipt = {
         "ok": True, "mode": mode,
-        "verification_tier": "tier1_official_vectors" if notes else "tier2_boundary_swept",
+        "verification_tier": "tier1_official_vectors" if notes else "tier3_lean4_proved",
+        "lean_theorems": [] if notes else list(LEAN_THEOREMS_BY_MODE[mode]),
         **({"verification_scope_note": " ".join(notes)} if notes else {}),
         **result, "fact_provenance": [fact_pin_for(FACT_FILE)],
     }
     if last_day_of_interest is None:
         return receipt
-    return apply_schedule_coverage_guard(
+    guarded = apply_schedule_coverage_guard(
         receipt, fact_file=FACT_FILE, governing_date=last_day_of_interest.isoformat(), schedule_label="judgment interest rates",
     )
+    if guarded["verification_tier"] != "tier3_lean4_proved":
+        guarded["lean_theorems"] = []
+    return guarded
 
 
 HANDLERS = {TOOL: handle_hk_maintenance_arrears_eval}

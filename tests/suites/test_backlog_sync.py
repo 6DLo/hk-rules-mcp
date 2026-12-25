@@ -1034,9 +1034,9 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
     maintenance_card = _extract_card_by_title(
         rendered_html, "Cap. 192 Maintenance Arrears Piecewise Judgment Interest (s.28AA), 100% Surcharge Cap & AIO Wage Priority"
     )
-    assert "Live · Tier 2" in maintenance_card
+    assert "Live · Tier 3" in maintenance_card
     assert "MCP · hk_maintenance_arrears_eval" in maintenance_card
-    assert "Prove in Lean 4 ↗" in maintenance_card or "Lean 4 #" in maintenance_card
+    assert "Prove in Lean 4 ↗" not in maintenance_card and "Lean 4 #" not in maintenance_card
     assert "Open · #185" not in rendered_html
 
     eoy_card = _extract_card_by_title(

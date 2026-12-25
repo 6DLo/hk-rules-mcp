@@ -1625,7 +1625,7 @@
       "cap": "Cap. 192 ss. 10, 12, 28–28AB & Cap. 13A",
       "effective": "2026-04-01",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 192 Maintenance Arrears Piecewise Judgment Interest (s.28AA), 100% Surcharge Cap & AIO Wage Priority",
       "title_zh": "第 192 章贍養費欠款分段判定利率單息（第 28AA 條）、100% 附加費上限及入息扣押令工資優先次序",
       "summary_en": "Computes piecewise non-compounded Judiciary judgment simple interest across every rate reset from 2005 to 2027 (actual days over 365 or 366), s.28AA(6) payment order, s.12 leave, s.28AB 100% arrears surcharge ceilings, Cap. 13A AIO 7/14/21-day limits, and Cap. 57 s.32 deduction priority.",
@@ -1634,11 +1634,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs compound s.28AA arrears interest or apply a flat rate across quarterly Judiciary resets, exceed the 100% s.28AB surcharge cap, or attach AIO sums ahead of prior Cap. 57 s.32 statutory wage deductions.",
       "trap_zh": "大模型常將第 28AA 條欠款利息按複息或單一固定利率計算、超出第 28AB 條 100% 附加費上限，或將入息扣押令排於第 57 章第 32 條法定扣薪項目之前。",
       "source_hint": "https://www.hyab.gov.hk/en/policy_responsibilities/Social_Harmony_and_Civic_Education/maintenance.htm",

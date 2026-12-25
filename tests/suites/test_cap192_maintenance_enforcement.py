@@ -20,7 +20,7 @@ from hk_rules_mcp.rules.cap192_maintenance_enforcement import TOOLS
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_maintenance_arrears_eval"
 NAME = "cap192_maintenance_enforcement.json"
-TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
+TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
 # Every quarter in the Judiciary's table, from April 2005 to January 2027, in thousandths of a per cent.
 QUARTERS = [
     8000, 8245, 9234, 10088, 10711, 10921, 11000, 10934, 10750, 10750, 10750, 10420, 9398, 8353, 8250, 8192, *[8000] * 39,
@@ -50,10 +50,12 @@ CHILD = dict(mode="child_order", birth_date="2008-06-15", order_date="2026-06-14
              special_circumstances=False)
 
 
-def run(base: dict, tier: str = TIER2, **changes) -> dict:
+def run(base: dict, tier: str = TIER3, **changes) -> dict:
     case = {**base, **changes}
     r = execute_tool(TOOL, case)
     assert r["verification_tier"] == tier, (case, r)
+    if tier == TIER1:
+        assert r["lean_theorems"] == [], (case, r)
     if case["mode"] == "arrears":
         assert r["total_owed_cents"] == sum(r[k] for k in (
             "maintenance_unpaid_cents", "interest_unpaid_cents", "surcharge_unpaid_cents", "costs_unpaid_cents",

@@ -22,7 +22,7 @@
         "total_owed_cents": 36580000,
         "surcharge_ceiling_cents": 36500000,
         "leave": "not_needed",
-        "verification_tier": "tier2_boundary_swept"
+        "verification_tier": "tier3_lean4_proved"
       }
     },
     {
@@ -343,7 +343,7 @@
         ]
       },
       "expect": {
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "maintenance_unpaid_cents": 0,
         "interest_unpaid_cents": 0,
         "ordered_arrears_unpaid_cents": 100000,
