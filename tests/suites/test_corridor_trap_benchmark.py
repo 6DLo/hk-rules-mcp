@@ -51,7 +51,7 @@ def test_corridor_20_prompt_ground_truth_and_lean_claim_audit_reconciliation() -
     assert audit["passed_count"] == 20
     assert audit["failed_count"] == 0
     assert audit["total_abs_drift_cents"] == 0
-    assert audit["verification_tier"] == "tier2_boundary_swept"
+    assert audit["verification_tier"] == "tier3_lean4_proved"
     assert "HKRules.Kernel.ClaimAudit.whole_hkd_scale100_exact_iff" in audit["lean_theorems"]
     assert "HKRules.Kernel.ClaimAudit.batch_verification_tier_monotone_le_constituents" in audit["lean_theorems"]
 
@@ -69,11 +69,11 @@ def test_corridor_hk_legs_preserve_tier3_theorems_and_step_down_honestly() -> No
     assert hk_pp["verification_tier"] == "tier3_lean4_proved"
     assert len(hk_pp["lean_theorems"]) == 5
 
-    # 2. Pillar Two MNE HK leg runs at Tier 3 with 5 IRD Cap. 112 Part 4AA Lean theorems
+    # 2. Pillar Two corridor is Tier 3 (10 theorems) and its MNE HK leg runs at Tier 3 (5 theorems)
     p213_receipt = execute_tool(by_id["p2_13_hk_fy2026_cbcr_17pct_cliff_and_sbie"]["mcp_tool"],
                                 by_id["p2_13_hk_fy2026_cbcr_17pct_cliff_and_sbie"]["mcp_args"])
-    assert p213_receipt["verification_tier"] == "tier2_boundary_swept"
-    assert "lean_theorems" not in p213_receipt
+    assert p213_receipt["verification_tier"] == "tier3_lean4_proved"
+    assert len(p213_receipt["lean_theorems"]) == 10
     hk_p2_mne = extract_dotted_field(p213_receipt, "per_jurisdiction.HK")
     assert hk_p2_mne["verification_tier"] == "tier3_lean4_proved"
     assert len(hk_p2_mne["lean_theorems"]) == 5

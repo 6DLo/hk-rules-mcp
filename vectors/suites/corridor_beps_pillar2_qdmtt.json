@@ -32,7 +32,7 @@
       },
       "expect": {
         "rule_id": "corridor.hk_sg_uk_ie.beps_pillar2_qdmtt",
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "fiscal_year": 2024,
         "in_qdmtt_scope_jurisdictions": [
           "UK",

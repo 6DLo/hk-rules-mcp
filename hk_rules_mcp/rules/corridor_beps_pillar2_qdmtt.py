@@ -22,7 +22,20 @@ from hk_rules_mcp.rules.cap112_beps_hkmtt_2025 import (
 PACK = "accounting"
 FACT_FILE = "facts/corridor_beps_pillar2_qdmtt.json"
 RULE_ID = "corridor.hk_sg_uk_ie.beps_pillar2_qdmtt"
-VERIFICATION_TIER = "tier2_boundary_swept"
+VERIFICATION_TIER = "tier3_lean4_proved"
+
+LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Corridor.BepsPillar2Qdmtt.corridor_commencement_straddle_fy2024_vs_fy2025",
+    "HKRules.Rules.Corridor.BepsPillar2Qdmtt.corridor_wholly_domestic_scope_exclusion",
+    "HKRules.Rules.Corridor.BepsPillar2Qdmtt.corridor_eur750m_2_of_4_revenue_gate",
+    "HKRules.Rules.Corridor.BepsPillar2Qdmtt.corridor_cbcr_simplified_etr_ladder_2023_to_2026",
+    "HKRules.Rules.Corridor.BepsPillar2Qdmtt.corridor_sbie_ladder_antitone_2023_to_2033",
+    "HKRules.Rules.Corridor.BepsPillar2Qdmtt.corridor_foreign_leg_safe_harbour_zeroes_topup",
+    "HKRules.Rules.Corridor.BepsPillar2Qdmtt.corridor_foreign_leg_topup_zero_above_15pct_and_antitone",
+    "HKRules.Rules.Corridor.BepsPillar2Qdmtt.corridor_transitional_utpr_safe_harbour_iff",
+    "HKRules.Rules.Corridor.BepsPillar2Qdmtt.corridor_in_scope_registration_and_return_deadlines",
+    "HKRules.Rules.Corridor.BepsPillar2Qdmtt.corridor_in_scope_count_and_subsets",
+)
 
 STATUTORY_CUTOFFS: dict[str, str] = {
     "uk_ie_pillar2_qdmtt_iir_commencement": "2023-12-31",
@@ -281,7 +294,7 @@ def _eval_foreign_qdmtt_leg(
         "jurisdiction": code,
         "tax_code": jcfg["tax_code"],
         "currency": jcfg["currency"],
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": VERIFICATION_TIER,
         "in_pillar2_scope": in_scope,
         "applies_to_wholly_domestic_groups": bool(jcfg["applies_to_wholly_domestic_groups"]),
         "iir_in_force": iir_in_force,
@@ -488,6 +501,7 @@ def handle_hk_corridor_pillar2_qdmtt_eval(arguments: dict[str, Any]) -> dict[str
         "rule_id": RULE_ID,
         "regime_applied": "corridor_oecd_pillar2_hk_sg_uk_ie",
         "verification_tier": VERIFICATION_TIER,
+        "lean_theorems": list(LEAN_THEOREMS),
         "fiscal_year": parsed_fy.year,
         "is_multinational_group": is_mne,
         "years_meeting_750m_eur_threshold": years_750m,

@@ -35,11 +35,18 @@ def test_pillar2_corridor_accounting_pack_and_tier_forward_compatibility() -> No
                 **_base_legs(),
             },
         )
-        assert res["verification_tier"] == "tier2_boundary_swept"
-        assert "lean_theorems" not in res
+        assert res["verification_tier"] == "tier3_lean4_proved"
+        assert res["lean_theorems"] == list(corridor_beps_pillar2_qdmtt.LEAN_THEOREMS)
+        assert len(res["lean_theorems"]) == 10
+        assert res.get("lean_theorem_kinds")
+        assert set(res["lean_theorem_kinds"].keys()) == set(res["lean_theorems"])
+        assert all(v == "general_property" for v in res["lean_theorem_kinds"].values())
+        for code in ("SG", "UK", "IE"):
+            assert res["per_jurisdiction"][code]["verification_tier"] == "tier3_lean4_proved"
         # HK leg delegates directly to Lean-proved Cap. 112 HKMTT (tier3_lean4_proved, 5 theorems)
         assert res["per_jurisdiction"]["HK"]["verification_tier"] == "tier3_lean4_proved"
         assert len(res["per_jurisdiction"]["HK"]["lean_theorems"]) == 5
+        assert res["per_jurisdiction"]["HK"].get("lean_theorem_kinds")
         direct_hk = execute_tool(
             "hk_hkmtt_pillar2_eval",
             {
@@ -58,6 +65,9 @@ def test_pillar2_corridor_accounting_pack_and_tier_forward_compatibility() -> No
                 **_base_legs(),
             },
         )
+        assert dom_res["verification_tier"] == "tier3_lean4_proved"
+        assert dom_res["lean_theorems"] == list(corridor_beps_pillar2_qdmtt.LEAN_THEOREMS)
+        assert dom_res.get("lean_theorem_kinds")
         assert dom_res["per_jurisdiction"]["HK"]["verification_tier"] == "tier2_boundary_swept"
         assert "lean_theorems" not in dom_res["per_jurisdiction"]["HK"]
         assert "lean_theorem_kinds" not in dom_res["per_jurisdiction"]["HK"]

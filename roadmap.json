@@ -906,7 +906,7 @@
       "cap": "Cap. 112 Pt. 4AA / SG MMT Act / UK F(No.2)A 2023 / IE TCA Pt. 4A",
       "effective": "2023-12-31",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "OECD BEPS 2.0 Pillar Two QDMTT, IIR & UTPR Corridor (HK + SG + UK + IE)",
       "title_zh": "OECD BEPS 2.0 第二支柱 QDMTT／IIR／UTPR 跨境走廊比對（香港、新加坡、英國、愛爾蘭）",
       "summary_en": "Delegates HK leg to Tier-3 Cap. 112 Part 4AA HKMTT evaluator and compares SG DTT/MTT, UK DTT/MTT/UTPR, and Ireland QDTT/IIR/UTPR across 2024 vs 2025 commencement straddles, wholly-domestic group scope, CbCR 15%/16%/17% safe harbours, and UTPR backstops.",
@@ -915,7 +915,7 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "deferred"
+        "lean4": "done"
       },
       "needs_roles": [],
       "trap_en": "LLMs miss the FY 2024 commencement straddle (UK/IE active 2023-12-31 vs HK/SG 2025-01-01), UK/IE wholly-domestic group DTT/QDTT scope, HK/SG UTPR deferral vs UK/IE 2024-12-31 UTPR, and Ireland's 12m vs 6m registration deadline.",
