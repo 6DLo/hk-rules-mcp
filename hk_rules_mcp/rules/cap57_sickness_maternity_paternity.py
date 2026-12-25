@@ -139,8 +139,8 @@ TOOLS: list[dict[str, Any]] = [
                         + "If the confinement came before that start date, leave starts on the confinement. Give "
                         "confinement_or_birth_date for this, and for the extra days after a late one. "
                         + "leave_commencement_date must not include earlier leave for illness (s.12(2)(c)). "
-                        + "Paternity: give it if the leave starts before the birth, or the child was born more than 4 "
-                        "weeks early. The period for the leave begins 4 weeks before the expected date (s.15E(3)(a))."
+                        + "Paternity: give the expected date if the leave starts before the birth, or the child was born "
+                        "more than 4 weeks early. The period for the leave begins 4 weeks before the expected date (s.15E(3)(a))."
                     ),
                 },
                 "total_wages_12m_cents": {
@@ -326,7 +326,8 @@ PATERNITY_TOO_EARLY_ERROR = (
 PATERNITY_EARLY_BIRTH_NOTE = (
     "The child was already born, but this leave starts more than 4 weeks before the expected date. "
     + "By its words, the period begins 4 weeks before that date even after an early birth (s.15E(3)(a)), so days "
-    "before then may not count. Check them."
+    "before then may not count. "
+    + "If they do not, leave them out and count wages and service up to the new first day (ss.15H, 15I)."
 )
 PATERNITY_PERIOD_NOTE = (
     "The days after the period in s.15E(3) are in doubt. They count only if notified under s.15F(1) for "

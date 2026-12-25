@@ -798,8 +798,8 @@ def test_cap57_paternity_period_matches_the_education_bureau_examples(
     assert "after the period" in after["verification_scope_note"]
 
 
-def test_cap57_paternity_notes_do_not_contradict_each_other(lean_bin: Path) -> None:
-    # Each note must stay true beside the others: a doubt about the whole leave, about earlier days and about later days.
+def test_cap57_paternity_period_note_stays_true_beside_other_notes(lean_bin: Path) -> None:
+    # The note on later days must not say that only they are in doubt: the whole leave or earlier days may be too.
     whole, late, earlier, later = "gives no paternity leave", "check both dates", "days before then", "days after the period"
     for starts, birth, parts in (
         ("2026-05-10", "2026-02-05", (whole, later)),

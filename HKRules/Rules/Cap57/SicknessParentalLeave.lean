@@ -2374,7 +2374,7 @@ def paternityEarlyNote : String :=
 def paternityEarlyBirthNote : String :=
   "The child was already born, but this leave starts more than 4 weeks before the expected date. By its words, " ++
   "the period begins 4 weeks before that date even after an early birth (s.15E(3)(a)), so days before then may " ++
-  "not count. Check them."
+  "not count. If they do not, leave them out and count wages and service up to the new first day (ss.15H, 15I)."
 
 def paternityPeriodNote : String :=
   "The days after the period in s.15E(3) are in doubt. They count only if notified under s.15F(1) for " ++
