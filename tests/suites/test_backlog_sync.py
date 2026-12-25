@@ -1052,9 +1052,9 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         rendered_html,
         "Cap. 123 MBIS (30-Year) & MWIS (10-Year) Inspection Gates, <=3-Storey Domestic Exemption & Cap. 572 Pre-1987 Fire Safety Cutoff",
     )
-    assert "Live · Tier 2" in safety_card
+    assert "Live · Tier 3" in safety_card
     assert "MCP · hk_building_safety_eval" in safety_card
-    assert "Prove in Lean 4 ↗" in safety_card or "Lean 4 #" in safety_card
+    assert "Prove in Lean 4 ↗" not in safety_card and "Lean 4 #" not in safety_card
     assert "Open · #177" not in rendered_html
 
     forum_card = _extract_card_by_title(

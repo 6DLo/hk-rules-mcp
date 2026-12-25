@@ -1,0 +1,18 @@
+{
+  "HKRules.Rules.Cap123.BuildingSafety.cap123_add_months_valid_and_clamped": "general_property",
+  "HKRules.Rules.Cap123.BuildingSafety.cap123_complied_notice_extends_possible_from": "general_property",
+  "HKRules.Rules.Cap123.BuildingSafety.cap123_exempt_blocks_both_notices": "general_property",
+  "HKRules.Rules.Cap123.BuildingSafety.cap123_inspection_tier_stepdown_honesty": "general_property",
+  "HKRules.Rules.Cap123.BuildingSafety.cap123_notice_possible_from_floor": "general_property",
+  "HKRules.Rules.Cap123.BuildingSafety.cap123_notice_tier_stepdown_honesty": "general_property",
+  "HKRules.Rules.Cap123.BuildingSafety.cap123_notice_time_limits_monotone": "general_property",
+  "HKRules.Rules.Cap123.BuildingSafety.cap123_notice_total_fine_conservation_and_mono": "general_property",
+  "HKRules.Rules.Cap123.BuildingSafety.cap123_three_storey_domestic_exempt_not_composite": "general_property",
+  "HKRules.Rules.Cap123.BuildingSafety.cap123_window_fixed_penalty_iff": "general_property",
+  "HKRules.Rules.Cap123.BuildingSafety.cap572_cutoff_after_1987_03_01": "general_property",
+  "HKRules.Rules.Cap123.BuildingSafety.cap572_cutoff_plans_or_built_in_scope": "general_property",
+  "HKRules.Rules.Cap123.BuildingSafety.cap572_exclusions_out_of_scope": "general_property",
+  "HKRules.Rules.Cap123.BuildingSafety.cap572_fire_penalty_regime_routing": "general_property",
+  "HKRules.Rules.Cap123.BuildingSafety.cap572_fire_tier_stepdown_honesty": "general_property",
+  "HKRules.Rules.Cap123.BuildingSafety.cap572_fire_total_fine_decomposition_and_order": "general_property"
+}

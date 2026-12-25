@@ -15,7 +15,7 @@
       },
       "expect": {
         "exempt": false,
-        "verification_tier": "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved",
         "building_inspection": {
           "scheme": "MBIS",
           "section": "30B(1)",
@@ -107,7 +107,7 @@
       },
       "expect": {
         "exempt": false,
-        "verification_tier": "tier2_boundary_swept"
+        "verification_tier": "tier3_lean4_proved"
       }
     },
     {
@@ -196,7 +196,7 @@
         "max_fine_cents": 5000000,
         "max_daily_fine_cents": 500000,
         "max_imprisonment_months": 12,
-        "verification_tier": "tier2_boundary_swept"
+        "verification_tier": "tier3_lean4_proved"
       }
     },
     {
@@ -314,7 +314,7 @@
         "max_fine_cents": 10000000,
         "max_daily_fine_cents": 1000000,
         "max_total_fine_cents": 40000000,
-        "verification_tier": "tier2_boundary_swept"
+        "verification_tier": "tier3_lean4_proved"
       }
     },
     {
@@ -336,7 +336,7 @@
         "last_day_of_failure": "2024-12-12",
         "max_fine_cents": 2500000,
         "max_total_fine_cents": 10000000,
-        "verification_tier": "tier2_boundary_swept"
+        "verification_tier": "tier3_lean4_proved"
       }
     }
   ]

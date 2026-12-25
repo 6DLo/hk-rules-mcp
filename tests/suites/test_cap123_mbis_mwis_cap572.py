@@ -17,7 +17,7 @@ from hk_rules_mcp.rules.cap123_mbis_mwis_cap572 import TOOLS
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_building_safety_eval"
 NAME = "cap123_mbis_mwis_cap572.json"
-TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
+TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
 
 BLOCK = dict(mode="inspection", assessment_date="2026-12-23", building_use="domestic", storeys=20, completed_date="1990-07-10",
              has_occupation_permit=True)
@@ -31,11 +31,17 @@ BREACH = dict(breach="direction", failure_start_date="2026-06-01", failure_days=
 CASES = (BLOCK, NOTICE, WINDOW, SHOPS, FLATS)
 
 
-def run(base: dict, tier: str = TIER2, **changes) -> dict:
+def run(base: dict, tier: str = TIER3, **changes) -> dict:
     case = {**base, **changes}
     r = execute_tool(TOOL, case)
     assert r["verification_tier"] == tier, (case, r)
     assert ("verification_scope_note" in r) == (tier == TIER1 and r.get("schedule_coverage_complete", True))
+    if tier == TIER3:
+        assert r["lean_theorems"], (case, r)
+        assert r.get("lean_theorem_kinds"), (case, r)
+    elif tier == TIER1:
+        assert r["lean_theorems"] == [], (case, r)
+        assert not r.get("lean_theorem_kinds"), (case, r)
     return r
 
 
@@ -229,7 +235,7 @@ def test_fines_are_checked_on_the_dates_of_the_offence() -> None:
     assert run(late)["schedule_coverage_complete"] is True
     for start, days, known in (("2027-03-31", 0, True), ("2027-03-31", 1, True), ("2027-03-31", 2, False), ("2027-04-01", 0, False),
                                ("2027-08-02", 30, False)):
-        r = run(late, TIER2 if known else TIER1, offence_start_date=start, offence_days=days)
+        r = run(late, TIER3 if known else TIER1, offence_start_date=start, offence_days=days)
         assert r["schedule_coverage_complete"] is known
     refuse(NOTICE, "together", offence_days=1)
     refuse(NOTICE, "together", offence_start_date="2026-12-16")
@@ -269,11 +275,11 @@ def test_older_and_later_notices() -> None:
 
 def test_fixed_penalty_date() -> None:
     # Past covered_until (2027-03-31), the date of the penalty notice also steps the receipt down.
-    for served, last, tier in (("2026-12-01", "2026-12-22", TIER2), ("2026-06-16", "2026-07-07", TIER2),
-                               ("2027-03-31", "2027-04-21", TIER2), ("2027-04-01", "2027-04-22", TIER1),
+    for served, last, tier in (("2026-12-01", "2026-12-22", TIER3), ("2026-06-16", "2026-07-07", TIER3),
+                               ("2027-03-31", "2027-04-21", TIER3), ("2027-04-01", "2027-04-22", TIER1),
                                ("2028-02-10", "2028-03-02", TIER1)):
         r = run(WINDOW, tier, penalty_notice_date=served)
-        assert (r["fixed_penalty_pay_or_dispute_by"], r["schedule_coverage_complete"]) == (last, tier == TIER2)
+        assert (r["fixed_penalty_pay_or_dispute_by"], r["schedule_coverage_complete"]) == (last, tier == TIER3)
     # The later of the two dates decides, whichever it is.
     offence = {"offence_start_date": "2027-04-01", "offence_days": 1}
     assert run(WINDOW, TIER1, penalty_notice_date="2026-12-01", **offence)["schedule_coverage_complete"] is False
@@ -334,7 +340,7 @@ def test_requirements() -> None:
     ("direction", (25_000, 2_500), (100_000, 10_000)), ("compliance_order", (50_000, 5_000), (200_000, 20_000)),
 ])
 def test_fines(breach, old, new) -> None:
-    def fine(start, days, tier=TIER2):
+    def fine(start, days, tier=TIER3):
         r = run(SHOPS, tier, breach=breach, failure_start_date=start, failure_days=days)
         assert r["last_day_of_failure"] == (date.fromisoformat(start) + timedelta(days=days - 1)).isoformat()
         return [r[k] // 100 for k in ("max_fine_cents", "max_daily_fine_cents", "max_total_fine_cents")]

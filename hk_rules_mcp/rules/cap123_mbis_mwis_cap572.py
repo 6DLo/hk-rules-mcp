@@ -21,6 +21,34 @@ TOOL = "hk_building_safety_eval"
 FACT_FILE = "facts/cap123_mbis_mwis_cap572.json"
 STATUTORY_CUTOFFS = {"cap572_2024_amendment_penalties": "2024-12-13"}
 
+INSPECTION_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap123.BuildingSafety.cap123_exempt_blocks_both_notices",
+    "HKRules.Rules.Cap123.BuildingSafety.cap123_three_storey_domestic_exempt_not_composite",
+    "HKRules.Rules.Cap123.BuildingSafety.cap123_notice_possible_from_floor",
+    "HKRules.Rules.Cap123.BuildingSafety.cap123_complied_notice_extends_possible_from",
+    "HKRules.Rules.Cap123.BuildingSafety.cap123_inspection_tier_stepdown_honesty",
+)
+NOTICE_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap123.BuildingSafety.cap123_add_months_valid_and_clamped",
+    "HKRules.Rules.Cap123.BuildingSafety.cap123_notice_total_fine_conservation_and_mono",
+    "HKRules.Rules.Cap123.BuildingSafety.cap123_window_fixed_penalty_iff",
+    "HKRules.Rules.Cap123.BuildingSafety.cap123_notice_time_limits_monotone",
+    "HKRules.Rules.Cap123.BuildingSafety.cap123_notice_tier_stepdown_honesty",
+)
+FIRE_SAFETY_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap123.BuildingSafety.cap572_exclusions_out_of_scope",
+    "HKRules.Rules.Cap123.BuildingSafety.cap572_cutoff_plans_or_built_in_scope",
+    "HKRules.Rules.Cap123.BuildingSafety.cap572_cutoff_after_1987_03_01",
+    "HKRules.Rules.Cap123.BuildingSafety.cap572_fire_penalty_regime_routing",
+    "HKRules.Rules.Cap123.BuildingSafety.cap572_fire_total_fine_decomposition_and_order",
+    "HKRules.Rules.Cap123.BuildingSafety.cap572_fire_tier_stepdown_honesty",
+)
+_MODE_LEAN_THEOREMS: dict[str, tuple[str, ...]] = {
+    "inspection": INSPECTION_LEAN_THEOREMS,
+    "notice": NOTICE_LEAN_THEOREMS,
+    "fire_safety": FIRE_SAFETY_LEAN_THEOREMS,
+}
+
 LAST_DATE = "2099-12-31"
 MAX_STOREYS = 200
 MAX_DAYS = 36500  # About 100 years. Failures must also end by LAST_DATE.
@@ -422,17 +450,22 @@ def handle_hk_building_safety_eval(arguments: dict[str, Any]) -> dict[str, Any]:
     if missing:
         raise ValueError(f"Missing for {mode}: {', '.join(missing)}.")
     result, notes, governing = _EVALUATORS[mode](arguments, load_fact_json(FACT_FILE))
+    is_tier3 = not notes
     receipt = {
         "ok": True, "mode": mode,
-        "verification_tier": "tier1_official_vectors" if notes else "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved" if is_tier3 else "tier1_official_vectors",
+        "lean_theorems": list(_MODE_LEAN_THEOREMS[mode]) if is_tier3 else [],
         **({"verification_scope_note": " ".join(notes)} if notes else {}),
         **result, "fact_provenance": [fact_pin_for(FACT_FILE)],
     }
     if governing is None:
         return receipt
-    return apply_schedule_coverage_guard(
+    guarded = apply_schedule_coverage_guard(
         receipt, fact_file=FACT_FILE, governing_date=governing.isoformat(), schedule_label="time limits and penalties",
     )
+    if not guarded["schedule_coverage_complete"]:
+        guarded["lean_theorems"] = []
+    return guarded
 
 
 HANDLERS = {TOOL: handle_hk_building_safety_eval}
