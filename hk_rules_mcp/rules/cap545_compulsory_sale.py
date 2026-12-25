@@ -21,6 +21,33 @@ TOOL = "hk_compulsory_sale_eval"
 FACT_FILE = "facts/cap545_compulsory_sale.json"
 STATUTORY_CUTOFFS = {"cap545a_lower_percentage": "2010-04-01", "cap545_2024_amendment": "2024-12-06"}
 
+APPLICATION_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap545.CompulsorySale.cap545_regime_cutoff_order",
+    "HKRules.Rules.Cap545.CompulsorySale.cap545_lot_percent_bounds",
+    "HKRules.Rules.Cap545.CompulsorySale.cap545_designated_area_le_elsewhere",
+    "HKRules.Rules.Cap545.CompulsorySale.cap545_pre_amendment_plan_irrelevant",
+    "HKRules.Rules.Cap545.CompulsorySale.cap545_more_shares_needed_exact",
+    "HKRules.Rules.Cap545.CompulsorySale.cap545_lot_enough_monotone",
+    "HKRules.Rules.Cap545.CompulsorySale.cap545_large_unit_uses_total_not_base",
+    "HKRules.Rules.Cap545.CompulsorySale.cap545_average_bounds_and_met_implies_le",
+    "HKRules.Rules.Cap545.CompulsorySale.cap545_average_met_monotone_owned",
+    "HKRules.Rules.Cap545.CompulsorySale.cap545_single_lot_met_iff",
+    "HKRules.Rules.Cap545.CompulsorySale.cap545_application_result_invariants",
+    "HKRules.Rules.Cap545.CompulsorySale.cap545_application_tier_stepdown_honesty",
+)
+AFTER_ORDER_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap545.CompulsorySale.cap545_redevelopment_years_exact",
+    "HKRules.Rules.Cap545.CompulsorySale.cap545_sale_in_time_partition",
+    "HKRules.Rules.Cap545.CompulsorySale.cap545_sale_late_suppresses_post_sale_dates",
+    "HKRules.Rules.Cap545.CompulsorySale.cap545_owner_occupier_can_stay_iff",
+    "HKRules.Rules.Cap545.CompulsorySale.cap545_notify_dates_equal_14_days",
+    "HKRules.Rules.Cap545.CompulsorySale.cap545_after_order_tier_stepdown_honesty",
+)
+_MODE_LEAN_THEOREMS: dict[str, tuple[str, ...]] = {
+    "application": APPLICATION_LEAN_THEOREMS,
+    "after_order": AFTER_ORDER_LEAN_THEOREMS,
+}
+
 LAST_DATE = "2090-12-31"
 MAX_LOTS = 16
 MAX_PAIRS = MAX_LOTS * (MAX_LOTS - 1) // 2
@@ -562,9 +589,11 @@ def handle_hk_compulsory_sale_eval(arguments: dict[str, Any]) -> dict[str, Any]:
     if missing:
         raise ValueError(f"Missing for {mode}: {', '.join(missing)}.")
     result, notes = _EVALUATORS[mode](arguments, load_fact_json(FACT_FILE))
+    is_tier3 = not notes
     receipt = {
         "ok": True, "mode": mode,
-        "verification_tier": "tier1_official_vectors" if notes else "tier2_boundary_swept",
+        "verification_tier": "tier3_lean4_proved" if is_tier3 else "tier1_official_vectors",
+        "lean_theorems": list(_MODE_LEAN_THEOREMS[mode]) if is_tier3 else [],
         **({"verification_scope_note": " ".join(notes)} if notes else {}),
         **result, "fact_provenance": [fact_pin_for(FACT_FILE)],
     }
@@ -572,7 +601,10 @@ def handle_hk_compulsory_sale_eval(arguments: dict[str, Any]) -> dict[str, Any]:
         day, label = arguments["application_date"], "percentages and designated areas"
     else:
         day, label = max(arguments["order_date"], arguments.get("owner_date", "")), "time limits"
-    return apply_schedule_coverage_guard(receipt, fact_file=FACT_FILE, governing_date=day, schedule_label=label)
+    guarded = apply_schedule_coverage_guard(receipt, fact_file=FACT_FILE, governing_date=day, schedule_label=label)
+    if not guarded["schedule_coverage_complete"]:
+        guarded["lean_theorems"] = []
+    return guarded
 
 
 HANDLERS = {TOOL: handle_hk_compulsory_sale_eval}

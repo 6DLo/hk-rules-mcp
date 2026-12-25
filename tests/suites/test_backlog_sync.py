@@ -1019,9 +1019,9 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
     compulsory_sale_card = _extract_card_by_title(
         rendered_html, "Cap. 545 Compulsory Sale for Redevelopment (6 Dec 2024 65%–90% Thresholds & 7 Designated Areas)"
     )
-    assert "Live · Tier 2" in compulsory_sale_card
+    assert "Live · Tier 3" in compulsory_sale_card
     assert "MCP · hk_compulsory_sale_eval" in compulsory_sale_card
-    assert "Prove in Lean 4 ↗" in compulsory_sale_card or "Lean 4 #" in compulsory_sale_card
+    assert "Prove in Lean 4 ↗" not in compulsory_sale_card and "Lean 4 #" not in compulsory_sale_card
     assert "Open · #182" not in rendered_html
 
     privacy_card = _extract_card_by_title(

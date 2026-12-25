@@ -20,7 +20,7 @@ from hk_rules_mcp.rules.cap545_compulsory_sale import TOOLS
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_compulsory_sale_eval"
 NAME = "cap545_compulsory_sale.json"
-TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
+TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
 DAY = "2026-06-01"
 PLANS = ["S/H3/34", "S/H5/31", "S/K2/24", "S/K3/36", "S/K5/39", "S/K10/30", "S/TW/35"]
 
@@ -43,10 +43,14 @@ def chain(count: int) -> list[list[int]]:
     return [[n, n + 1] for n in range(1, count)]
 
 
-def apply(lots: list[dict], tier: str = TIER2, day: str = DAY, pairs: list[list[int]] | None = None) -> dict:
+def apply(lots: list[dict], tier: str = TIER3, day: str = DAY, pairs: list[list[int]] | None = None) -> dict:
     case = {"mode": "application", "application_date": day, "lots": lots, "adjoining_lots": chain(len(lots)) if pairs is None else pairs}
     r = execute_tool(TOOL, case)
     assert r["verification_tier"] == tier, (case, r)
+    if tier == TIER3:
+        assert r["lean_theorems"], (case, r)
+    else:
+        assert r["lean_theorems"] == [], (case, r)
     assert [row["lot"] for row in r["lots"]] == list(range(1, len(lots) + 1))
     consistent(r)
     return r
@@ -64,14 +68,18 @@ def consistent(r: dict) -> None:
     assert len(set(r["problems"])) == len(r["problems"])
 
 
-def one(tier: str = TIER2, day: str = DAY, **changes) -> dict:
+def one(tier: str = TIER3, day: str = DAY, **changes) -> dict:
     """The row for a single lot of which exactly the needed percentage is not assumed: only its class and percentage matter."""
     return apply([lot(50, **changes)], tier, day)["lots"][0]
 
 
-def order(tier: str = TIER2, **changes) -> dict:
+def order(tier: str = TIER3, **changes) -> dict:
     r = execute_tool(TOOL, {"mode": "after_order", "order_date": "2026-03-10", "lots_in_order": 1, **changes})
     assert r["verification_tier"] == tier
+    if tier == TIER3:
+        assert r["lean_theorems"], changes
+    else:
+        assert r["lean_theorems"] == [], changes
     return r
 
 
@@ -157,10 +165,10 @@ def test_large_units() -> None:
 def test_industrial_lots() -> None:
     outside = {"industrial_building": "outside_industrial_zone"}
     for age, percent, classes, tier in (
-        (29, 90, [], TIER2), (30, 70, ["industrial_outside_industrial_zone"], TIER2),
+        (29, 90, [], TIER3), (30, 70, ["industrial_outside_industrial_zone"], TIER3),
         # The guide's table gives 70% here, although the age class says 80%.
-        (55, 70, ["industrial_outside_industrial_zone", "age_50_to_59"], TIER2),
-        (65, 70, ["industrial_outside_industrial_zone", "age_60_to_69"], TIER2),
+        (55, 70, ["industrial_outside_industrial_zone", "age_50_to_59"], TIER3),
+        (65, 70, ["industrial_outside_industrial_zone", "age_60_to_69"], TIER3),
         (75, 65, ["industrial_outside_industrial_zone", "age_70_or_more"], TIER1),
     ):
         row = one(tier, age=age, **outside)
@@ -182,7 +190,7 @@ def test_more_than_one_class() -> None:
     assert one(age=55, smallest_unit_shares=11)["threshold_bps"] == 8000
     both = apply([lot(70, 40, smallest_unit_shares=11, industrial_building="outside_industrial_zone")], TIER1)
     assert both["lots"][0]["threshold_bps"] == 7000
-    assert one(TIER2, day="2024-12-05", age=65, smallest_unit_shares=11)["threshold_bps"] == 8000
+    assert one(TIER3, day="2024-12-05", age=65, smallest_unit_shares=11)["threshold_bps"] == 8000
 
 
 def test_buildings_in_different_age_bands() -> None:
@@ -190,20 +198,20 @@ def test_buildings_in_different_age_bands() -> None:
         r = apply([lot(50, occupation_permit_dates=[f"{2026 - age}-06-01" for age in ages], **changes)], tier)
         return r["lots"][0]["threshold_bps"] // 100, r.get("verification_scope_note", "")
 
-    assert percent(TIER2, 61, 69)[0] == 70 and percent(TIER2, 70, 99)[0] == 65 and percent(TIER2, 50, 59)[0] == 80
+    assert percent(TIER3, 61, 69)[0] == 70 and percent(TIER3, 70, 99)[0] == 65 and percent(TIER3, 50, 59)[0] == 80
     for ages, newest in (((55, 65), 80), ((65, 55), 80), ((69, 70), 70), ((59, 60, 61), 80), ((55, 75), 80)):
         figure, note = percent(TIER1, *ages)
         assert figure == 90 and f"would be {newest}%" in note
     figure, note = percent(TIER1, 55, 65, designated_area_plan="S/K3/36")
     assert figure == 90 and "would be 70%" in note
     # Another class still applies, and one building under 50 simply means no age class.
-    assert percent(TIER2, 49, 65)[0] == 90
+    assert percent(TIER3, 49, 65)[0] == 90
     # The newest building alone would not need less, so the doubt about the age bands changes nothing.
-    assert percent(TIER2, 55, 65, smallest_unit_shares=11)[0] == 80
-    assert percent(TIER2, 55, 65, industrial_building="outside_industrial_zone")[0] == 70
+    assert percent(TIER3, 55, 65, smallest_unit_shares=11)[0] == 80
+    assert percent(TIER3, 55, 65, industrial_building="outside_industrial_zone")[0] == 70
     figure, note = percent(TIER1, 65, 75, smallest_unit_shares=11)
     assert figure == 80 and "would be 70%" in note
-    r = apply([lot(50, occupation_permit_dates=["1971-06-01", "1961-06-01"])], TIER2, day="2024-12-05")
+    r = apply([lot(50, occupation_permit_dates=["1971-06-01", "1961-06-01"])], TIER3, day="2024-12-05")
     assert r["lots"][0]["threshold_bps"] == 8000
     r = apply([lot(50, occupation_permit_dates=["1971-06-01", "1961-06-01"])], TIER1)
     assert r["lots"][0]["age_ground_can_be_waived"] is True
@@ -226,7 +234,7 @@ def test_buildings_without_a_permit() -> None:
     large = lot(50, occupation_permit_dates=[], every_building_has_permit=False, smallest_unit_shares=11,
                 industrial_building="outside_industrial_zone")
     assert apply([large], TIER1)["lots"][0]["classes"] == ["every_unit_over_10_percent"]
-    assert one(TIER2, day="2010-03-31", occupation_permit_dates=[], every_building_has_permit=False)["threshold_bps"] == 9000
+    assert one(TIER3, day="2010-03-31", occupation_permit_dates=[], every_building_has_permit=False)["threshold_bps"] == 9000
 
 
 def test_shares_are_compared_exactly() -> None:

@@ -45,7 +45,7 @@
         "threshold_met": true,
         "route": "majority_owned_lots",
         "must_redevelop_as_one_site": false,
-        "verification_tier": "tier2_boundary_swept"
+        "verification_tier": "tier3_lean4_proved"
       }
     },
     {
@@ -814,7 +814,7 @@
             "age_ground_can_be_waived": true
           }
         ],
-        "verification_tier": "tier2_boundary_swept"
+        "verification_tier": "tier3_lean4_proved"
       }
     },
     {
@@ -1106,7 +1106,7 @@
             "met": true
           }
         ],
-        "verification_tier": "tier2_boundary_swept"
+        "verification_tier": "tier3_lean4_proved"
       }
     },
     {

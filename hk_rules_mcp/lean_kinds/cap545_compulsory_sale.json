@@ -1,0 +1,20 @@
+{
+  "HKRules.Rules.Cap545.CompulsorySale.cap545_after_order_tier_stepdown_honesty": "general_property",
+  "HKRules.Rules.Cap545.CompulsorySale.cap545_application_result_invariants": "general_property",
+  "HKRules.Rules.Cap545.CompulsorySale.cap545_application_tier_stepdown_honesty": "general_property",
+  "HKRules.Rules.Cap545.CompulsorySale.cap545_average_bounds_and_met_implies_le": "general_property",
+  "HKRules.Rules.Cap545.CompulsorySale.cap545_average_met_monotone_owned": "general_property",
+  "HKRules.Rules.Cap545.CompulsorySale.cap545_designated_area_le_elsewhere": "general_property",
+  "HKRules.Rules.Cap545.CompulsorySale.cap545_large_unit_uses_total_not_base": "general_property",
+  "HKRules.Rules.Cap545.CompulsorySale.cap545_lot_enough_monotone": "general_property",
+  "HKRules.Rules.Cap545.CompulsorySale.cap545_lot_percent_bounds": "general_property",
+  "HKRules.Rules.Cap545.CompulsorySale.cap545_more_shares_needed_exact": "general_property",
+  "HKRules.Rules.Cap545.CompulsorySale.cap545_notify_dates_equal_14_days": "general_property",
+  "HKRules.Rules.Cap545.CompulsorySale.cap545_owner_occupier_can_stay_iff": "general_property",
+  "HKRules.Rules.Cap545.CompulsorySale.cap545_pre_amendment_plan_irrelevant": "general_property",
+  "HKRules.Rules.Cap545.CompulsorySale.cap545_redevelopment_years_exact": "general_property",
+  "HKRules.Rules.Cap545.CompulsorySale.cap545_regime_cutoff_order": "general_property",
+  "HKRules.Rules.Cap545.CompulsorySale.cap545_sale_in_time_partition": "general_property",
+  "HKRules.Rules.Cap545.CompulsorySale.cap545_sale_late_suppresses_post_sale_dates": "general_property",
+  "HKRules.Rules.Cap545.CompulsorySale.cap545_single_lot_met_iff": "general_property"
+}
