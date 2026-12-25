@@ -1062,9 +1062,9 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         "Employment Dispute Forum Router: Cap. 453 MECAB (<=10 Claimants / <=HK$15k / 12m Bar) vs Cap. 25 Labour Tribunal "
         "(6y Limit & ss.32I/32J Bars)",
     )
-    assert "Live · Tier 2" in forum_card
+    assert "Live · Tier 3" in forum_card
     assert "MCP · hk_employment_tribunal_eval" in forum_card
-    assert "Prove in Lean 4 ↗" in forum_card or "Lean 4 #" in forum_card
+    assert "Prove in Lean 4 ↗" not in forum_card and "Lean 4 #" not in forum_card
     assert "Open · #175" not in rendered_html
 
     intestacy_card = _extract_card_by_title(

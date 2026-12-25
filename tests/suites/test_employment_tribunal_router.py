@@ -18,7 +18,7 @@ from hk_rules_mcp.rules.employment_tribunal_router import TOOLS
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_employment_tribunal_eval"
 NAME = "employment_tribunal_router.json"
-TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
+TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
 WAGES = dict(claim_type="contract_or_ordinance", filing_date="2026-12-01", claimant_amounts_cents=[1_000_000],
              right_of_action_from="2026-06-01")
 SEVERANCE = dict(WAGES, claim_type="severance_payment", relevant_date="2026-03-31")
@@ -28,10 +28,13 @@ INJURY = dict(claim_type="employees_compensation", filing_date="2026-12-01")
 ALL = (WAGES, SEVERANCE, VIA, TORT, INJURY)
 
 
-def run(base: dict, tier: str = TIER2, **changes) -> dict:
+def run(base: dict, tier: str = TIER3, **changes) -> dict:
     case = {**base, **changes}
     r = execute_tool(TOOL, case)
     assert r["verification_tier"] == tier and ("verification_scope_note" in r) is (tier == TIER1), (case, r)
+    assert (len(r["lean_theorems"]) > 0) is (tier == TIER3), (case, r)
+    if tier == TIER1:
+        assert r["lean_theorems"] == [], (case, r)
     assert (r["claim_type"], r["filing_date"]) == (case["claim_type"], case["filing_date"])
     assert ("lawyers_may_appear" in r) is (r["forum"] in ("mecab", "labour_tribunal"))
     assert r.get("lawyers_may_appear", False) is False
@@ -79,14 +82,14 @@ def test_pin_and_vectors() -> None:
 def test_amount_and_claimant_limits(first, last, claimants, limit) -> None:
     base = dict(WAGES, filing_date="2021-10-01", right_of_action_from=first, memorandum_filed=True,
                 **({"right_of_action_to": last} if last else {}))
-    old = TIER1 if first < "2015-10-01" else TIER2  # Before the Board, more than 6 years later.
+    old = TIER1 if first < "2015-10-01" else TIER3  # Before the Board, more than 6 years later.
     for count, amount, forum, outside in (
         (1, limit - 1, "mecab", []), (1, limit, "mecab", []), (1, limit + 1, "labour_tribunal", ["over_amount_limit"]),
         (claimants - 1, limit, "mecab", []), (claimants, limit, "mecab", []),
         (claimants + 1, 1, "labour_tribunal", ["over_claimant_limit"]),
         (claimants + 1, limit + 1, "labour_tribunal", ["over_claimant_limit", "over_amount_limit"]),
     ):
-        r = run(base, old if forum == "mecab" else TIER2, claimant_amounts_cents=[amount] * count)
+        r = run(base, old if forum == "mecab" else TIER3, claimant_amounts_cents=[amount] * count)
         assert (r["forum"], r["mecab"]["outside_because"]) == (forum, outside)
         assert (r["mecab"]["max_claimants"], r["mecab"]["max_cents_per_claimant"]) == (claimants, limit)
         assert (r["claimants"], r["total_claimed_cents"]) == (count, count * amount)
@@ -99,7 +102,7 @@ def test_twelve_months() -> None:
                             ("2024-12-31", "2025-12-31")):
         for late in (-1, 0, 1, 7, 8, 400):
             case = dict(WAGES, filing_date=shift(last_day, late), right_of_action_from=arose)
-            r = run(case, TIER1 if 0 < late <= 7 else TIER2)
+            r = run(case, TIER1 if 0 < late <= 7 else TIER3)
             # The Board is not a court office (Cap. 1 s. 71(2)), and 12 months are not a period of days.
             assert extension_notes(r) == (False, 0 < late <= 7)
             assert r["forum"] == ("labour_tribunal" if late > 0 else "mecab")
@@ -150,11 +153,11 @@ def test_six_years() -> None:
     big = dict(WAGES, claimant_amounts_cents=[9_000_000])
     for arose, last_day in (("2021-01-15", "2027-01-15"), ("2020-02-29", "2026-02-28"), ("2018-02-28", "2024-02-28")):
         for late in (-1, 0, 1, 7, 8, 900):
-            r = run(big, TIER1 if 0 < late <= 7 else TIER2, filing_date=shift(last_day, late), right_of_action_from=arose)
+            r = run(big, TIER1 if 0 < late <= 7 else TIER3, filing_date=shift(last_day, late), right_of_action_from=arose)
             assert r["forum"] == "labour_tribunal" and r["limitation"]["last_filing_day_for_earliest_part"] == last_day
             assert r["limitation"]["time_status"] == ("out_of_time" if late > 0 else "in_time")
             assert extension_notes(r) == (0 < late <= 7, False)  # Filed at the Labour Tribunal, a court office.
-            agreed = run(WAGES, TIER1 if late > 0 else TIER2, filing_date=shift(last_day, late), right_of_action_from=arose,
+            agreed = run(WAGES, TIER1 if late > 0 else TIER3, filing_date=shift(last_day, late), right_of_action_from=arose,
                          claimant_amounts_cents=[800_000], memorandum_filed=True)
             assert agreed["forum"] == "mecab" and extension_notes(agreed) == (False, 0 < late <= 7)
     r = run(big, right_of_action_from="2020-01-01", right_of_action_to="2022-01-01")
@@ -235,14 +238,14 @@ def test_severance_payment_three_months(relevant, three, longest, nine) -> None:
     for late in (-1, 0, 1, 7, 8):
         done, ok = shift(three, late), late <= 0
         near = 0 < late <= 7
-        big = run(far, TIER1 if near else TIER2, filing_date=done, claimant_amounts_cents=[1_500_001])
+        big = run(far, TIER1 if near else TIER3, filing_date=done, claimant_amounts_cents=[1_500_001])
         assert big["forum"] == "labour_tribunal" and extension_notes(big) == (near, False)
-        r = run(far, TIER1 if near else TIER2, filing_date=done)
+        r = run(far, TIER1 if near else TIER3, filing_date=done)
         assert r["forum"] == "mecab" and extension_notes(r) == (False, near)
         r = r["severance_payment_condition"]
         assert (r["met"], r["met_by_filing"], r["met_by_written_notice"]) == (ok, ok, False)
         assert r["last_day_for_filing"] == r["last_day_for_written_notice"] == three
-        r = run(far, TIER1 if 0 < late <= 7 else TIER2, filing_date=shift(three, 60), written_notice_date=done)
+        r = run(far, TIER1 if 0 < late <= 7 else TIER3, filing_date=shift(three, 60), written_notice_date=done)
         assert extension_notes(r) == (False, near)
         r = r["severance_payment_condition"]
         assert (r["met"], r["met_by_filing"], r["met_by_written_notice"]) == (ok, False, ok)
@@ -287,7 +290,8 @@ def test_part_via_time_limits(relevant, three, longest, nine) -> None:
                     or (not memorandum and not jurisdiction and late <= 8 and within(relevant, shift(filing, -7), 9, False))
                 near_notice = late > 0 and notice == shift(three, 1)
                 assert extension_notes(r) == (near_filing, near_notice), (filing, notice, memorandum)
-                assert r["verification_tier"] == (TIER1 if near_filing or near_notice else TIER2), (filing, notice, memorandum)
+                assert r["verification_tier"] == (TIER1 if near_filing or near_notice else TIER3), (filing, notice, memorandum)
+                assert (len(r["lean_theorems"]) > 0) is (r["verification_tier"] == TIER3), (filing, notice, memorandum)
     # An extension covers only the notice, by up to 6 more months. The Chinese text limits the extension itself (延展期間).
     late_filing = dict(base, filing_date=shift(nine, 40), written_notice_date=longest, memorandum_filed=True)
     r = run(late_filing, commissioner_extended_to=longest)["remedies_condition"]
@@ -405,7 +409,8 @@ def test_random_money_claims() -> None:
         near = near_12 or near_72
         # Some claimant or some part of the claim could go to the Board alone. That cannot be so if everything is late.
         unclear = not all(six_years) if board else count <= 10 and len(over) < count and (memorandum or any(parts))
-        assert r["verification_tier"] == (TIER1 if near or unclear else TIER2), (case, r)
+        assert r["verification_tier"] == (TIER1 if near or unclear else TIER3), (case, r)
+        assert (len(r["lean_theorems"]) > 0) is (r["verification_tier"] == TIER3), (case, r)
         seen[r["forum"], r["verification_tier"], r["mecab"]["time_status"]] += 1
     # Forum, tier and time status in every combination but one: a claim within 12 months is also within 6 years.
     assert len(seen) == 11 and ("mecab", TIER1, "in_time") not in seen, seen

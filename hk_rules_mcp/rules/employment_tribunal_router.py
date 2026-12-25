@@ -13,6 +13,49 @@ TOOL = "hk_employment_tribunal_eval"
 FACT_FILE = "facts/employment_tribunal_router.json"
 STATUTORY_CUTOFFS = {"cap453_mecab_limit_15000": "2021-09-17"}
 
+MONEY_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_mecab_limits_monotone_claimants",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_mecab_limits_monotone_amount",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_mecab_limits_cutoffs_exact",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_total_excess_zero_iff_all_le",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_total_excess_le_total",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_money_forum_mecab_iff",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_money_abandoned_conservation",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_money_outside_empty_iff_mecab",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_mecab_fee_bands_monotone_and_bounded",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_lt_fee_bands_monotone_and_bounded",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_lt_fee_le_mecab_fee",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_representation_no_lawyers",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_insolvency_proof_overrides_and_tier3",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_tier_stepdown_honesty",
+)
+SEVERANCE_LEAN_THEOREMS: tuple[str, ...] = MONEY_LEAN_THEOREMS + (
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_period_beginning_with_le_add_months",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_notice_or_filing_met_iff",
+)
+PART_VIA_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_period_beginning_with_le_add_months",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_notice_or_filing_met_iff",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_part_via_forum_iff",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_part_via_ignores_amount",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_lt_fee_bands_monotone_and_bounded",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_representation_no_lawyers",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_insolvency_proof_overrides_and_tier3",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_tier_stepdown_honesty",
+)
+COURT_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_tort_forum_thresholds",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_employees_comp_always_district_court",
+    "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_tier_stepdown_honesty",
+)
+_LEAN_THEOREMS_BY_CLAIM_TYPE: dict[str, tuple[str, ...]] = {
+    "contract_or_ordinance": MONEY_LEAN_THEOREMS,
+    "severance_payment": SEVERANCE_LEAN_THEOREMS,
+    "part_via": PART_VIA_LEAN_THEOREMS,
+    "employees_compensation": COURT_LEAN_THEOREMS,
+    "tort": COURT_LEAN_THEOREMS,
+}
+
 MAX_CENTS = 10**12
 MAX_CLAIMANTS = 200
 # Being late by more than this cannot be explained by a holiday, severe weather or a closed registry on the last day.
@@ -413,7 +456,8 @@ def handle_hk_employment_tribunal_eval(arguments: dict[str, Any]) -> dict[str, A
     return {
         "ok": True, "rule_id": "employment.claim_forum", "claim_type": claim_type,
         "filing_date": days["filing_date"].isoformat(),
-        "verification_tier": "tier1_official_vectors" if notes else "tier2_boundary_swept",
+        "verification_tier": "tier1_official_vectors" if notes else "tier3_lean4_proved",
+        "lean_theorems": [] if notes else list(_LEAN_THEOREMS_BY_CLAIM_TYPE[claim_type]),
         **({"verification_scope_note": " ".join(notes)} if notes else {}),
         **result, "fact_provenance": [fact_pin_for(FACT_FILE)],
     }

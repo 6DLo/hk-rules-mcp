@@ -1,0 +1,22 @@
+{
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_employees_comp_always_district_court": "kernel_checked_example",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_insolvency_proof_overrides_and_tier3": "general_property",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_lt_fee_bands_monotone_and_bounded": "general_property",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_lt_fee_le_mecab_fee": "general_property",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_mecab_fee_bands_monotone_and_bounded": "general_property",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_mecab_limits_cutoffs_exact": "general_property",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_mecab_limits_monotone_amount": "general_property",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_mecab_limits_monotone_claimants": "general_property",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_money_abandoned_conservation": "general_property",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_money_forum_mecab_iff": "general_property",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_money_outside_empty_iff_mecab": "general_property",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_notice_or_filing_met_iff": "general_property",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_part_via_forum_iff": "general_property",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_part_via_ignores_amount": "general_property",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_period_beginning_with_le_add_months": "general_property",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_representation_no_lawyers": "general_property",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_tier_stepdown_honesty": "general_property",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_tort_forum_thresholds": "general_property",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_total_excess_le_total": "general_property",
+  "HKRules.Rules.Statutes.EmploymentTribunalRouter.employment_total_excess_zero_iff_all_le": "general_property"
+}

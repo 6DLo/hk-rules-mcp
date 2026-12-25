@@ -1455,7 +1455,7 @@
       "cap": "Cap. 453, Cap. 25 & Cap. 347",
       "effective": "2021-09-17",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Employment Dispute Forum Router: Cap. 453 MECAB (<=10 Claimants / <=HK$15k / 12m Bar) vs Cap. 25 Labour Tribunal (6y Limit & ss.32I/32J Bars)",
       "title_zh": "勞資糾紛審裁分流器：第 453 章小額薪酬索償仲裁處（10 人及 HK$1.5 萬／12 個月時效）與第 25 章勞資審裁處（6 年時效）",
       "summary_en": "Routes employment claims across Cap. 453 MECAB (<=10 claimants, <=HK$15,000/claimant, 12 months unless the parties sign a memorandum), Cap. 25 Labour Tribunal (>HK$15,000, 6-year contract limit, no lawyers, HK$20–$50 fees), Cap. 57 ss.31N/32I/32J 3m/9m limits, and tort exclusions.",
@@ -1464,11 +1464,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs miss the inverse limitation cliff (HK$15,000 in MECAB has a 12-month bar vs HK$15,001 in Labour Tribunal with a 6-year limit), route tort/work-injury claims to Labour Tribunal, or mis-cite Cap. 57 s.32N for s.32I/32J.",
       "trap_zh": "大模型常忽略 HK$15,000（仲裁處 12 個月時效）與 HK$15,001（勞審處 6 年時效）的逆向時效懸崖、誤將侵權或工傷申索分流至勞審處，或將第 32I／32J 條通知期誤引為第 32N 條。",
       "source_hint": "https://www.judiciary.hk/en/court_services_facilities/labour.html",
