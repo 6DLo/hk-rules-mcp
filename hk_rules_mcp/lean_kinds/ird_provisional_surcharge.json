@@ -1,0 +1,22 @@
+{
+  "HKRules.Rules.IRD.ProvisionalSurcharge.additional_tax_barred_zero_ceiling": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.additional_tax_ceiling_bounds": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.additional_tax_monotone_in_tax": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.additional_tax_multiple_is_one_or_three": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.additional_tax_provisions_partition": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.additional_tax_unbarred_ceiling_exact": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.holdover_after_notice_ge_day14_and_unblocked": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.holdover_ceil_div_100_iff": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.holdover_compare_monotone_current": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.holdover_compare_strict_at_threshold": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.holdover_deadline_ge_both_limits": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.holdover_extendable_iff_higher_deductions": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.holdover_holiday_coverage_stepdown_honesty": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.surcharge_balance_overpaid_conservation": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.surcharge_first_cap_exact": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.surcharge_further_cap_exact": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.surcharge_missed_first_puts_total_in_default": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.surcharge_missed_second_only_defaults_remainder": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.surcharge_paid_up_to_monotone": "general_property",
+  "HKRules.Rules.IRD.ProvisionalSurcharge.surcharge_unpaid_after_6m_equiv": "general_property"
+}

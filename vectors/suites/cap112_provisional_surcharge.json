@@ -35,7 +35,7 @@
           }
         ],
         "time_may_be_extended": false,
-        "verification_tier": "tier2_boundary_swept"
+        "verification_tier": "tier3_lean4_proved"
       }
     },
     {
@@ -220,7 +220,7 @@
         "unpaid_after_6_months_cents": 10500000,
         "further_surcharge_max_cents": 1050000,
         "balance_max_cents": 11550000,
-        "verification_tier": "tier2_boundary_swept"
+        "verification_tier": "tier3_lean4_proved"
       }
     },
     {

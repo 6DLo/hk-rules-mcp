@@ -1147,9 +1147,9 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         rendered_html,
         "Cap. 112 Provisional Tax Holdover (90% Test, 28d/14d Cutoffs), s. 71(5)/(5A) 5%/10% Surcharges & s. 82A 3x Ceiling",
     )
-    assert "Live · Tier 2" in provisional_card
+    assert "Live · Tier 3" in provisional_card
     assert "MCP · hk_provisional_tax_holdover_eval" in provisional_card
-    assert "Prove in Lean 4 ↗" in provisional_card or "Lean 4 #" in provisional_card
+    assert "Prove in Lean 4 ↗" not in provisional_card and "Lean 4 #" not in provisional_card
     assert "Open · #276" not in rendered_html
 
     land_registration_card = _extract_card_by_title(

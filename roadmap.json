@@ -2047,16 +2047,14 @@
       "cap": "Cap. 112 ss. 63E, 63J, 63O, 71 & 82A",
       "effective": "2026/27",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "stages": {
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "title_en": "Cap. 112 Provisional Tax Holdover (90% Test, 28d/14d Cutoffs), s. 71(5)/(5A) 5%/10% Surcharges & s. 82A 3x Ceiling",
       "title_zh": "第 112 章暫繳稅緩繳（90% 測試、28／14 日期限）、第 71(5)/(5A) 條 5%／10% 附加費及第 82A 條三倍罰款上限",
       "summary_en": "Computes provisional salaries/profits/property tax holdover eligibility (net chargeable income under s. 63E(2)(b), assessable profits under s. 63J(2)(a), or assessable value under s. 63O(2)(a) below 90% of prior year), the later-of 28-day-before-due / 14-day-after-notice filing cliff, the maximum 5% surcharge and further 10% after 6 months on everything unpaid (a missed first instalment brings the second forward), and the s. 82A additional tax ceiling (3x the tax undercharged, 1x for transfer pricing adjustments and s. 82A(1A) and (1H)).",

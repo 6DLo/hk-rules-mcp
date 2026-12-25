@@ -555,6 +555,41 @@ def _additional_tax(args: dict[str, Any], facts: dict[str, Any]) -> _Result:
 
 _EVALUATORS = {"holdover": _holdover, "surcharge": _surcharge, "additional_tax": _additional_tax}
 
+HOLDOVER_LEAN_THEOREMS = (
+    "HKRules.Rules.IRD.ProvisionalSurcharge.holdover_ceil_div_100_iff",
+    "HKRules.Rules.IRD.ProvisionalSurcharge.holdover_compare_monotone_current",
+    "HKRules.Rules.IRD.ProvisionalSurcharge.holdover_compare_strict_at_threshold",
+    "HKRules.Rules.IRD.ProvisionalSurcharge.holdover_deadline_ge_both_limits",
+    "HKRules.Rules.IRD.ProvisionalSurcharge.holdover_after_notice_ge_day14_and_unblocked",
+    "HKRules.Rules.IRD.ProvisionalSurcharge.holdover_extendable_iff_higher_deductions",
+    "HKRules.Rules.IRD.ProvisionalSurcharge.holdover_holiday_coverage_stepdown_honesty",
+)
+
+SURCHARGE_LEAN_THEOREMS = (
+    "HKRules.Rules.IRD.ProvisionalSurcharge.surcharge_paid_up_to_monotone",
+    "HKRules.Rules.IRD.ProvisionalSurcharge.surcharge_first_cap_exact",
+    "HKRules.Rules.IRD.ProvisionalSurcharge.surcharge_further_cap_exact",
+    "HKRules.Rules.IRD.ProvisionalSurcharge.surcharge_missed_first_puts_total_in_default",
+    "HKRules.Rules.IRD.ProvisionalSurcharge.surcharge_missed_second_only_defaults_remainder",
+    "HKRules.Rules.IRD.ProvisionalSurcharge.surcharge_balance_overpaid_conservation",
+    "HKRules.Rules.IRD.ProvisionalSurcharge.surcharge_unpaid_after_6m_equiv",
+)
+
+ADDITIONAL_TAX_LEAN_THEOREMS = (
+    "HKRules.Rules.IRD.ProvisionalSurcharge.additional_tax_multiple_is_one_or_three",
+    "HKRules.Rules.IRD.ProvisionalSurcharge.additional_tax_ceiling_bounds",
+    "HKRules.Rules.IRD.ProvisionalSurcharge.additional_tax_barred_zero_ceiling",
+    "HKRules.Rules.IRD.ProvisionalSurcharge.additional_tax_unbarred_ceiling_exact",
+    "HKRules.Rules.IRD.ProvisionalSurcharge.additional_tax_provisions_partition",
+    "HKRules.Rules.IRD.ProvisionalSurcharge.additional_tax_monotone_in_tax",
+)
+
+_LEAN_THEOREMS_BY_MODE = {
+    "holdover": HOLDOVER_LEAN_THEOREMS,
+    "surcharge": SURCHARGE_LEAN_THEOREMS,
+    "additional_tax": ADDITIONAL_TAX_LEAN_THEOREMS,
+}
+
 
 def handle_hk_provisional_tax_holdover_eval(arguments: dict[str, Any]) -> dict[str, Any]:
     from hk_rules_mcp import mcp_server
@@ -570,11 +605,16 @@ def handle_hk_provisional_tax_holdover_eval(arguments: dict[str, Any]) -> dict[s
         raise ValueError(f"Missing for {mode}: {', '.join(missing)}.")
     result, years = _EVALUATORS[mode](arguments, load_fact_json(FACT_FILE))
     receipt = {
-        "ok": True, "mode": mode, "verification_tier": "tier2_boundary_swept", **result,
+        "ok": True, "mode": mode, "verification_tier": "tier3_lean4_proved",
+        "lean_theorems": list(_LEAN_THEOREMS_BY_MODE[mode]), **result,
         "fact_provenance": [fact_pin_for(FACT_FILE), *([fact_pin_for(HOLIDAY_FILE)] if years else [])],
     }
     if years:
         mcp_server._apply_holiday_coverage_guard(receipt, tuple(sorted(years)), mcp_server.load_holiday_coverage_years())
+        if receipt.get("holiday_coverage_complete") is False:
+            receipt["verification_tier"] = "tier1_official_vectors"
+            receipt["lean_theorems"] = []
+            receipt.pop("lean_theorem_kinds", None)
     return receipt
 
 

@@ -18,7 +18,7 @@ from hk_rules_mcp.rules.cap112_provisional_surcharge import GROUNDS, STATUTORY_C
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_provisional_tax_holdover_eval"
 NAME = "cap112_provisional_surcharge.json"
-TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
+TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
 # General holidays gazetted for 2026 and early 2027, other than Sundays.
 HOLIDAYS = {"2026-01-01", "2026-02-17", "2026-02-18", "2026-02-19", "2026-04-03", "2026-04-04", "2026-04-06", "2026-04-07", "2026-05-01",
             "2026-05-25", "2026-06-19", "2026-07-01", "2026-09-26", "2026-10-01", "2026-10-19", "2026-12-25", "2026-12-26", "2027-01-01"}
@@ -32,10 +32,17 @@ EXTRA = dict(mode="additional_tax", breach="incorrect_return_or_information", un
 CASES = (HOLD, LATE, EXTRA)
 
 
-def run(base: dict, tier: str = TIER2, **changes) -> dict:
+def run(base: dict, tier: str = TIER3, **changes) -> dict:
     case = {**base, **changes}
     r = execute_tool(TOOL, case)
     assert r["verification_tier"] == tier, (case, r)
+    if tier == TIER3:
+        assert r["lean_theorems"], (case, r)
+        assert r["lean_theorem_kinds"], (case, r)
+        assert set(r["lean_theorem_kinds"]) == set(r["lean_theorems"]), (case, r)
+    else:
+        assert r["lean_theorems"] == [], (case, r)
+        assert not r.get("lean_theorem_kinds"), (case, r)
     return r
 
 
