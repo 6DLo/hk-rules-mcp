@@ -1,0 +1,73 @@
+{
+  "dataset_id": "cap112_fsie_participation",
+  "source_provider": "Hong Kong e-Legislation and Inland Revenue Department",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap112",
+  "secondary_urls": [
+    "https://www.ird.gov.hk/eng/tax/bus_fsie.htm"
+  ],
+  "references": [
+    "Cap. 112 Part 4 Div. 3A ss. 15H-15T and Sch. 17FC",
+    "Inland Revenue (Amendment) (Taxation on Specified Foreign-sourced Income) Ordinance 2022 (eff. 2023-01-01)",
+    "Inland Revenue (Amendment) (Taxation on Foreign-sourced Disposal Gains) Ordinance 2023 (eff. 2024-01-01)"
+  ],
+  "retrieved_date": "2026-12-25",
+  "bps_denominator": 10000,
+  "cutoffs": {
+    "fsie_initial_commencement_date": "2023-01-01",
+    "fsie_expanded_disposal_gains_date": "2024-01-01",
+    "intra_group_transfer_relief_date": "2024-01-01"
+  },
+  "in_scope_income_classes": {
+    "regime_2023": [
+      "interest",
+      "dividend",
+      "ip_income",
+      "equity_disposal_gain"
+    ],
+    "regime_2024": [
+      "interest",
+      "dividend",
+      "ip_income",
+      "equity_disposal_gain",
+      "ip_disposal_gain",
+      "non_ip_disposal_gain"
+    ]
+  },
+  "economic_substance": {
+    "pure_equity_holding_reduced_classes": [
+      "dividend",
+      "equity_disposal_gain"
+    ]
+  },
+  "ip_nexus": {
+    "eligible_income_classes": [
+      "ip_income",
+      "ip_disposal_gain"
+    ],
+    "qualifying_ip_asset_types": [
+      "patent",
+      "copyrighted_software",
+      "plant_variety_right"
+    ],
+    "uplift_numerator": 13,
+    "uplift_denominator": 10
+  },
+  "participation_exemption": {
+    "eligible_income_classes": [
+      "dividend",
+      "equity_disposal_gain"
+    ],
+    "min_equity_holding_bps": 500,
+    "min_continuous_holding_months": 12,
+    "min_foreign_headline_cit_bps": 1500
+  },
+  "intra_group_transfer_relief": {
+    "eligible_income_classes": [
+      "equity_disposal_gain",
+      "ip_disposal_gain",
+      "non_ip_disposal_gain"
+    ],
+    "min_association_bps": 7500,
+    "min_post_transfer_holding_months": 24
+  }
+}

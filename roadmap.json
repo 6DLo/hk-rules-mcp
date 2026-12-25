@@ -2015,18 +2015,16 @@
       "pillar": "tax",
       "cap": "Cap. 112 ss. 15H–15T",
       "effective": "2024-01-01",
-      "status": "unclaimed",
+      "status": "live",
       "tier": "Tier 2 · Boundary Swept",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "title_en": "Cap. 112 FSIE Regime (2024 Expanded Disposal Gains) & Participation Exemption (5% / 12m / 15% Subject-to-Tax)",
       "title_zh": "第 112 章外地收入豁免徵稅機制（2024 年擴展處置收益）及持股免稅（5%／12 個月／15% 須課稅條件）",
@@ -2035,11 +2033,7 @@
       "trap_en": "LLMs treat Hong Kong foreign-sourced disposal gains as unconditionally offshore-exempt after 1 Jan 2024, omit the 15% headline-rate subject-to-tax gate, or apply FSIE to standalone non-MNE companies.",
       "trap_zh": "大模型常在 2024 年 1 月 1 日後仍誤稱外地處置收益無條件離岸免稅、漏檢 15% 名義稅率須課稅條件，或把 FSIE 誤用於非跨國企業獨立公司。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap112",
-      "candidate_slugs": [
-        "hk_fsie_exemption_eval",
-        "hk_cap112_fsie_eval",
-        "hk_participation_exemption_eval"
-      ]
+      "mcp_tool": "hk_cap112_fsie_eval"
     },
     {
       "id": "cap112_provisional_surcharge",
