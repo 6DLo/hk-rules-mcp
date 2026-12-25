@@ -132,7 +132,7 @@ def _assert_parity(lean_bin: Path, payload: dict[str, Any]) -> dict[str, Any]:
 
 def test_all_exported_theorems_are_general_property() -> None:
     all_theorems = CONTRACT_LEAN_THEOREMS + END_LEAN_THEOREMS + AGENCY_LEAN_THEOREMS
-    assert len(all_theorems) == 15
+    assert len(all_theorems) == 16
     for fqn in all_theorems:
         assert LEAN_THEOREM_KINDS.get(fqn) == GENERAL_PROPERTY, f"{fqn} not general_property"
 

@@ -108,7 +108,8 @@ def endLeanTheorems : List String := [
   "HKRules.Rules.Statutes.FdhId407.fdh_cap57_payment_monotone_in_wages",
   "HKRules.Rules.Statutes.FdhId407.fdh_employer_pays_conservation",
   "HKRules.Rules.Statutes.FdhId407.fdh_helper_died_clause14_zero_travel",
-  "HKRules.Rules.Statutes.FdhId407.fdh_early_termination_notice_deadlines"
+  "HKRules.Rules.Statutes.FdhId407.fdh_early_termination_notice_deadlines",
+  "HKRules.Rules.Statutes.FdhId407.fdh_end_tier_stepdown_honesty"
 ]
 
 def agencyLeanTheorems : List String := [
@@ -616,6 +617,24 @@ theorem fdh_contract_tier_stepdown_honesty (subStatus : Option SubmissionStatus)
     | none => exact hStep
     | some s =>
       cases s <;> exact Nat.le_trans hStep (by decide)
+
+/-- `endVerificationTier` stays at `tier3Lean4Proved` exactly when no notice was given or `lastDay` is the last day of a month of
+    notice. Otherwise it is `tier1OfficialVectors`, so every case that `endedWithinMonthOfNotice` flags steps down. -/
+theorem fdh_end_tier_stepdown_honesty (inp : EndOfContractInput) :
+    (endVerificationTier inp = .tier3Lean4Proved ↔
+      ∀ noticeDt, inp.noticeGivenDate = some noticeDt →
+        inp.lastDay.toKey = (monthOfNoticeEnds noticeDt).toKey) ∧
+    (endVerificationTier inp ≠ .tier3Lean4Proved →
+      endVerificationTier inp = .tier1OfficialVectors) ∧
+    (endedWithinMonthOfNotice inp = true →
+      endVerificationTier inp = .tier1OfficialVectors) := by
+  unfold endVerificationTier endedWithinMonthOfNotice
+  cases inp.noticeGivenDate with
+  | none => simp
+  | some noticeDt =>
+    by_cases h : inp.lastDay.toKey = (monthOfNoticeEnds noticeDt).toKey
+    · simp [h]
+    · simp [h]
 
 private theorem toDayNum_day_offset (y m d : Nat) (hd : 1 ≤ d) :
     toDayNum { year := y, month := m, day := d } =

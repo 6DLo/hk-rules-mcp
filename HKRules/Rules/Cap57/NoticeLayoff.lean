@@ -267,7 +267,7 @@ def computePayment
         amount? := some inFull
         paymentSection := "8A(1)"
         inProportion? := some inProportion
-        note? := some "The notice was shorter than required, so this gives the payment for no notice at all. Sections 7(2) and 8A(2), which take off the time served, only apply after proper notice. No decision was found on this. The amount in proportion to the time not served is also given."
+        note? := some "The notice was shorter than required, so this gives the payment for no notice at all. Sections 7(2) and 8A(2), which take off the time served, only apply after proper notice. No decision was found on this, so the amount in proportion to the time not served is also given. That one may fit if the letter also offered pay for the rest of the required notice: the Labour Department's sample letters for foreign domestic helpers have a line for days of notice and another for days of pay."
       }
     else if stated.toKey == ends.toKey then
       { amount? := some inProportion, paymentSection := "7(2) and 8A(2)", inProportion? := none, note? := none }
@@ -276,7 +276,7 @@ def computePayment
         amount? := none
         paymentSection := "7(2) and 8A(2)"
         inProportion? := none
-        note? := some s!"The notice was longer than required, and the employment ended before it did. A payment is due for the rest of the notice, but the Ordinance does not say how to work it out in proportion to the payment for the required notice. If only the required notice was meant, use {ends.toISO} as notice_ends_on."
+        note? := some s!"The notice was longer than required, and the employment ended before it did. If the side that gave notice ended it early, a payment is due for the rest of the notice, but the Ordinance does not say how to work it out in proportion to the payment for the required notice. If only the required notice was meant, use {ends.toISO} as notice_ends_on."
       }
 
 /-! ## Mode 1: Termination Notice Evaluator & JSON Encoder -/

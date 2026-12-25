@@ -38,6 +38,7 @@ END_LEAN_THEOREMS: tuple[str, ...] = (
     "HKRules.Rules.Statutes.FdhId407.fdh_employer_pays_conservation",
     "HKRules.Rules.Statutes.FdhId407.fdh_helper_died_clause14_zero_travel",
     "HKRules.Rules.Statutes.FdhId407.fdh_early_termination_notice_deadlines",
+    "HKRules.Rules.Statutes.FdhId407.fdh_end_tier_stepdown_honesty",
 )
 AGENCY_LEAN_THEOREMS: tuple[str, ...] = (
     "HKRules.Rules.Statutes.FdhId407.fdh_agency_commission_cap_and_conservation",
