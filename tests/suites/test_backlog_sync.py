@@ -1109,8 +1109,9 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
         rendered_html,
         "Cap. 109 Dutiable Commodities: 16 Oct 2024 Two-Tier >30% Liquor Duty (>1L Normalization), Tobacco & Passenger Gates",
     )
-    assert "Live · Tier 2" in customs_card
+    assert "Live · Tier 3" in customs_card
     assert "MCP · hk_customs_duty_eval" in customs_card
+    assert "Prove in Lean 4 ↗" not in customs_card and "Lean 4 #" not in customs_card
     assert "Open · #187" not in rendered_html
 
     traffic_card = _extract_card_by_title(

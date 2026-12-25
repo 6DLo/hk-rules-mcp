@@ -1675,7 +1675,7 @@
       "cap": "Cap. 109 Sch. 1",
       "effective": "2024-10-16",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 109 Dutiable Commodities: 16 Oct 2024 Two-Tier >30% Liquor Duty (>1L Normalization), Tobacco & Passenger Gates",
       "title_zh": "第 109 章應課稅品：2024 年 10 月烈酒雙層稅率（逾 1 公升按每公升折算）、煙草稅及入境旅客 19 支煙免稅門檻",
       "summary_en": "Computes two-tier >30% ABV liquor duty (100% first HK$200 + 10% excess with per-litre >1L normalization), HK$3,306/1,000-stick cigarette duty (90mm stick rule), fuel duties, and the 19-cigarette and 1-litre passenger allowances (HKID holders need 24h away for the liquor only).",
@@ -1684,11 +1684,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs skip per-litre value normalization on >1L liquor containers (undercharging a 50L HK$5,000 barrel at HK$680 instead of HK$5,000) or tell travellers a 20-cigarette pack is duty-free instead of 19 sticks.",
       "trap_zh": "大模型常漏作逾 1 公升容器每公升價值折算（將 50 公升 HK$5,000 桶裝烈酒誤算為 HK$680 而非 HK$5,000），或誤稱整包 20 支香煙免稅（法定上限為 19 支）。",
       "source_hint": "https://www.customs.gov.hk/en/service-enforcement-information/trade-facilitation/dutiable-commodities/types-and-duty-rates/index.html",

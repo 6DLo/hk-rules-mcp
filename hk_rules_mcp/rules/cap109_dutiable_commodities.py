@@ -25,6 +25,60 @@ STATUTORY_CUTOFFS = {
     "undeclared_goods_fixed_penalty_5000": "2025-09-19",
 }
 
+LIQUOR_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap109.DutiableCommodities.nearest_mono",
+    "HKRules.Rules.Cap109.DutiableCommodities.nearest_exact_mul",
+    "HKRules.Rules.Cap109.DutiableCommodities.liquor_item_zero_rated_iff_le_3000",
+    "HKRules.Rules.Cap109.DutiableCommodities.liquor_item_duty_conservation",
+    "HKRules.Rules.Cap109.DutiableCommodities.liquor_two_tier_le_value",
+    "HKRules.Rules.Cap109.DutiableCommodities.liquor_two_tier_mono_value",
+    "HKRules.Rules.Cap109.DutiableCommodities.liquor_unknown_value_step_down",
+    "HKRules.Rules.Cap109.DutiableCommodities.cap109_schedule_coverage_step_down",
+)
+TOBACCO_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap109.DutiableCommodities.nearest_mono",
+    "HKRules.Rules.Cap109.DutiableCommodities.nearest_exact_mul",
+    "HKRules.Rules.Cap109.DutiableCommodities.sticks_charged_pos_and_mono",
+    "HKRules.Rules.Cap109.DutiableCommodities.tobacco_rate_monotone_in_date",
+    "HKRules.Rules.Cap109.DutiableCommodities.tobacco_duty_conservation",
+    "HKRules.Rules.Cap109.DutiableCommodities.tobacco_duty_mono_cigarettes",
+    "HKRules.Rules.Cap109.DutiableCommodities.cap109_schedule_coverage_step_down",
+)
+OIL_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap109.DutiableCommodities.nearest_mono",
+    "HKRules.Rules.Cap109.DutiableCommodities.nearest_exact_mul",
+    "HKRules.Rules.Cap109.DutiableCommodities.oil_euro_v_diesel_zero",
+    "HKRules.Rules.Cap109.DutiableCommodities.oil_duty_mono_volume",
+    "HKRules.Rules.Cap109.DutiableCommodities.oil_rate_bounded_by_leaded_petrol",
+    "HKRules.Rules.Cap109.DutiableCommodities.cap109_schedule_coverage_step_down",
+)
+METHYL_ALCOHOL_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap109.DutiableCommodities.nearest_mono",
+    "HKRules.Rules.Cap109.DutiableCommodities.nearest_exact_mul",
+    "HKRules.Rules.Cap109.DutiableCommodities.methyl_base_rate_at_or_below_30_pct",
+    "HKRules.Rules.Cap109.DutiableCommodities.methyl_duty_mono_strength",
+    "HKRules.Rules.Cap109.DutiableCommodities.methyl_fractional_percent_step_down",
+    "HKRules.Rules.Cap109.DutiableCommodities.cap109_schedule_coverage_step_down",
+)
+PASSENGER_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap109.DutiableCommodities.nearest_mono",
+    "HKRules.Rules.Cap109.DutiableCommodities.nearest_exact_mul",
+    "HKRules.Rules.Cap109.DutiableCommodities.passenger_refused_zero_allowances",
+    "HKRules.Rules.Cap109.DutiableCommodities.passenger_24h_rule_liquor_only",
+    "HKRules.Rules.Cap109.DutiableCommodities.passenger_liquor_zero_allowance_exact",
+    "HKRules.Rules.Cap109.DutiableCommodities.passenger_total_duty_decomposition",
+    "HKRules.Rules.Cap109.DutiableCommodities.passenger_penalty_ceiling_and_zero",
+    "HKRules.Rules.Cap109.DutiableCommodities.passenger_compounding_fixed_mono",
+    "HKRules.Rules.Cap109.DutiableCommodities.cap109_schedule_coverage_step_down",
+)
+LEAN_THEOREMS_BY_MODE: dict[str, tuple[str, ...]] = {
+    "liquor": LIQUOR_LEAN_THEOREMS,
+    "tobacco": TOBACCO_LEAN_THEOREMS,
+    "oil": OIL_LEAN_THEOREMS,
+    "methyl_alcohol": METHYL_ALCOHOL_LEAN_THEOREMS,
+    "passenger": PASSENGER_LEAN_THEOREMS,
+}
+
 MODES = ("liquor", "tobacco", "oil", "methyl_alcohol", "passenger")
 OILS = ("aircraft_spirit", "leaded_petrol", "unleaded_petrol", "light_diesel", "ultra_low_sulphur_diesel",
         "euro_v_diesel")
@@ -501,13 +555,18 @@ def handle_hk_customs_duty_eval(arguments: dict[str, Any]) -> dict[str, Any]:
                 "passenger": _passenger}[mode]
     notes: list[str] = []
     receipt = {
-        "ok": True, "mode": mode, "duty_date": day, "verification_tier": "tier2_boundary_swept",
+        "ok": True, "mode": mode, "duty_date": day, "verification_tier": "tier3_lean4_proved",
         **evaluate(arguments, facts, day, notes),
         "rounding": ROUNDING, "notes": notes, "fact_provenance": [fact_pin_for(FACT_FILE)],
     }
-    return apply_schedule_coverage_guard(
+    guarded = apply_schedule_coverage_guard(
         receipt, fact_file=FACT_FILE, governing_date=day, schedule_label="Cap. 109 duty rates",
     )
+    if guarded["verification_tier"] == "tier3_lean4_proved":
+        guarded["lean_theorems"] = list(LEAN_THEOREMS_BY_MODE[mode])
+    else:
+        guarded["lean_theorems"] = []
+    return guarded
 
 
 HANDLERS = {TOOL: handle_hk_customs_duty_eval}

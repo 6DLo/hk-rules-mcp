@@ -18,16 +18,20 @@ from hk_rules_mcp.rules.cap109_dutiable_commodities import TOOLS
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_customs_duty_eval"
 NAME = "cap109_dutiable_commodities"
-TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
+TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
 DAY = "2026-06-01"
 VISITOR = dict(mode="passenger", duty_date=DAY, age_years=18, holds_hkid=False)
 RESIDENT = dict(VISITOR, holds_hkid=True, hours_outside_hong_kong=24)
 
 
-def receipt(tier: str = TIER2, **args) -> dict:
+def receipt(tier: str = TIER3, **args) -> dict:
     r = execute_tool(TOOL, {"duty_date": DAY, **args})
     assert r["ok"] is True and r["mode"] == args["mode"]
     assert r["verification_tier"] == tier, r["notes"]
+    if tier == TIER3:
+        assert r["lean_theorems"], f"Expected non-empty lean_theorems for Tier 3 {args}"
+    else:
+        assert r["lean_theorems"] == [], f"Expected empty lean_theorems on Tier 1 step-down for {args}"
     return r
 
 
@@ -35,7 +39,7 @@ def bottle(volume_ml: int, value_cents: int, strength_bps: int = 4000, **more) -
     return dict(volume_ml=volume_ml, value_cents=value_cents, strength_bps=strength_bps, **more)
 
 
-def liquor(*items: dict, tier: str = TIER2, **more) -> dict:
+def liquor(*items: dict, tier: str = TIER3, **more) -> dict:
     return receipt(tier, mode="liquor", liquor_items=list(items), **more)
 
 
@@ -284,7 +288,7 @@ def test_liquor_over_one_litre_gives_a_range() -> None:
     # Weaker drinks carry no duty and do not use up the litre.
     r = receipt(**VISITOR, liquor_items=[bottle(5_000, 90_000, 1_300), bottle(1_000, 50_000)])
     assert r["liquor_excess_ml"] == 0 and r["must_declare"] is False
-    for volume, excess, tier in ((999, 0, TIER2), (1_000, 0, TIER2), (1_001, 1, TIER1)):
+    for volume, excess, tier in ((999, 0, TIER3), (1_000, 0, TIER3), (1_001, 1, TIER1)):
         assert receipt(tier, **VISITOR, liquor_items=[bottle(volume, 50_000)])["liquor_excess_ml"] == excess
 
 
