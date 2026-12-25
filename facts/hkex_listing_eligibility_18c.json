@@ -1,0 +1,69 @@
+{
+  "module": "hkex_listing_eligibility_18c",
+  "rule_ref": "HKEX MB LR 8.05, Ch. 18C; GEM LR 11.12A",
+  "retrieved_date": "2026-12-25",
+  "coverage_kind": "finite_published_table",
+  "covered_until": "2027-08-31",
+  "bps_scale": 10000,
+  "cutoffs": {
+    "mb_profit_test_80m_effective_date": "2022-01-01",
+    "ch18c_effective_date": "2023-03-31",
+    "gem_rd_route_effective_date": "2024-01-01",
+    "ch18c_temp_mod_effective_date": "2024-09-01",
+    "ch18c_temp_mod_end_date": "2027-08-31"
+  },
+  "main_board_lr_8_05": {
+    "profit_test_from_2022_01_01": {
+      "min_3y_aggregate_profit_cents": 8000000000,
+      "min_recent_year_profit_cents": 3500000000,
+      "min_prior_2y_aggregate_profit_cents": 4500000000,
+      "min_market_cap_cents": 50000000000
+    },
+    "profit_test_pre_2022_01_01": {
+      "min_3y_aggregate_profit_cents": 5000000000,
+      "min_recent_year_profit_cents": 2000000000,
+      "min_prior_2y_aggregate_profit_cents": 3000000000,
+      "min_market_cap_cents": 50000000000
+    },
+    "market_cap_revenue_cash_flow": {
+      "min_market_cap_cents": 200000000000,
+      "min_recent_year_revenue_cents": 50000000000,
+      "min_3y_aggregate_ocf_cents": 10000000000
+    },
+    "market_cap_revenue": {
+      "min_market_cap_cents": 400000000000,
+      "min_recent_year_revenue_cents": 50000000000
+    }
+  },
+  "gem_lr_11_12a": {
+    "cash_flow_route": {
+      "min_2y_aggregate_ocf_cents": 3000000000,
+      "min_market_cap_cents": 15000000000
+    },
+    "rd_route_from_2024_01_01": {
+      "min_2y_aggregate_revenue_cents": 10000000000,
+      "require_yoy_revenue_growth": true,
+      "min_2y_aggregate_rd_cents": 3000000000,
+      "min_rd_ratio_bps_each_year": 1500,
+      "min_market_cap_cents": 25000000000
+    }
+  },
+  "chapter_18c": {
+    "pre_2024_09_01": {
+      "commercial_min_market_cap_cents": 600000000000,
+      "pre_commercial_min_market_cap_cents": 1000000000000
+    },
+    "from_2024_09_01_temp_mod": {
+      "commercial_min_market_cap_cents": 400000000000,
+      "pre_commercial_min_market_cap_cents": 800000000000
+    },
+    "commercial_min_recent_year_revenue_cents": 25000000000,
+    "commercial_min_rd_ratio_bps": 1500,
+    "pre_commercial_max_recent_year_revenue_exclusive_cents": 25000000000,
+    "pre_commercial_high_revenue_cutoff_cents": 15000000000,
+    "pre_commercial_rd_ratio_bps_high_revenue": 3000,
+    "pre_commercial_rd_ratio_bps_low_revenue": 5000,
+    "rd_ratio_window_years": 3,
+    "rd_ratio_min_years_met_out_of_3": 2
+  }
+}

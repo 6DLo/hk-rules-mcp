@@ -2237,18 +2237,17 @@
       "pillar": "securities",
       "cap": "HKEX MB LR 8.05, Ch. 18A/18C & GEM LR 11.12A",
       "effective": "2024-09-01",
-      "status": "unclaimed",
+      "status": "live",
+      "mcp_tool": "hk_hkex_listing_eligibility_eval",
       "tier": "Tier 2 · Boundary Swept",
       "stages": {
-        "vectors": "open",
-        "fact_pin": "open",
-        "python": "open",
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
         "lean4": "open"
       },
       "needs_roles": [
-        "vectors",
-        "fact_pin",
-        "python"
+        "lean4"
       ],
       "title_en": "HKEX Listing Eligibility: Main Board LR 8.05 Tests, GEM 2024 R&D Route & Ch. 18C Specialist Tech (HK$4B / HK$8B)",
       "title_zh": "港交所上市資格：主板第 8.05 條三項測試、GEM 2024 年研發途徑及第 18C 章特專科技（HK$40 億／HK$80 億）門檻",
@@ -2256,12 +2255,7 @@
       "summary_zh": "評估主板第 8.05 條（盈利測試 3 年 HK$8,000 萬：近一年 HK$3,500 萬加前兩年 HK$4,500 萬及市值 HK$5 億、市值／收益／現金流及 HK$40 億測試）、GEM 第 11.12A 條（HK$3,000 萬現金流或 2024 年 HK$3,000 萬研發途徑）及第 18C 章特專科技（2024-09-01 下調至 HK$40 億／HK$80 億市值及研發比例）上市數字門檻。",
       "trap_en": "LLMs still quote the pre-2022 HK$50M Main Board profit threshold (raised to HK$80M) or pre-Sep-2024 HK$6B/HK$10B Chapter 18C thresholds (lowered to HK$4B/HK$8B through 2027), or omit GEM's 2024 R&D listing route.",
       "trap_zh": "大模型常仍引用 2022 年前 HK$5,000 萬主板盈利門檻（已升至 HK$8,000 萬）或 2024 年 9 月前 HK$60 億／HK$100 億第 18C 章門檻（已下調至 HK$40 億／HK$80 億），或漏計 GEM 2024 年研發上市途徑。",
-      "source_hint": "https://en-rules.hkex.com.hk/",
-      "candidate_slugs": [
-        "hk_hkex_listing_eligibility_eval",
-        "hk_hkex_lr805_eval",
-        "hk_hkex_ch18c_eval"
-      ]
+      "source_hint": "https://en-rules.hkex.com.hk/"
     },
     {
       "id": "cap584_svf_licensing_float",

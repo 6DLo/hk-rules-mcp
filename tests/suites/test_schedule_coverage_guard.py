@@ -46,6 +46,7 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "corridor_dta_wht_bo.json": ("2027-03-31", "annual_review"),
     "fdh_id407_statutory_package.json": ("2027-09-27", "annual_review"),
     "ha_income_asset_limits.json": ("2027-03-31", "annual_review"),
+    "hkex_listing_eligibility_18c.json": ("2027-08-31", "finite_published_table"),
     "hkpc_bud_grant_sunset_gates.json": ("2027-03-31", "annual_review"),
     "cap57_leave_smw.json": ("2027-04-30", "annual_review"),
     "cap91_legal_aid_means.json": ("2027-12-03", "annual_review"),
@@ -220,6 +221,21 @@ def _hkpc_bud(date_iso: str) -> dict[str, Any]:
     }
 
 
+def _hkex_18c(date_iso: str) -> dict[str, Any]:
+    return {
+        "route": "ch18c_commercial",
+        "application_date": date_iso,
+        "market_cap_cents": 400_000_000_000,
+        "recent_year_revenue_cents": 25_000_000_000,
+        "rd_year1_cents": 1_500_000_000,
+        "opex_year1_cents": 10_000_000_000,
+        "rd_year2_cents": 1_500_000_000,
+        "opex_year2_cents": 10_000_000_000,
+        "rd_year3_cents": 1_500_000_000,
+        "opex_year3_cents": 10_000_000_000,
+    }
+
+
 def _customs_duty(date_iso: str) -> dict[str, Any]:
     return {"mode": "tobacco", "duty_date": date_iso, "cigarettes": 1000}
 
@@ -370,6 +386,13 @@ BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
         ("raw_mgo_triggered", "mandatory_offer_required", "trigger_limb"),
     ),
     (
+        "hk_hkex_listing_eligibility_eval",
+        _hkex_18c,
+        "2027-08-31",
+        "2027-09-01",
+        ("eligible", "route_available", "checks", "thresholds"),
+    ),
+    (
         "hk_sme_grant_bud_eval",
         _hkpc_bud,
         "2027-03-31",
@@ -424,6 +447,7 @@ HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
         "cap619_competition_sme_gates.json",
         "corridor_dta_wht_bo.json",
         "fdh_id407_statutory_package.json",
+        "hkex_listing_eligibility_18c.json",
         "hkpc_bud_grant_sunset_gates.json",
         "sfc_takeovers_r26.json",
         "welfare_oala_wfa_cliff_2026.json",

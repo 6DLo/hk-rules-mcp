@@ -1126,7 +1126,6 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
     for wave8_open_title, expected_w8_num in (
         ('Cap. 112 FSIE Regime (2024 Expanded Disposal Gains) & Participation Exemption (5% / 12m / 15% Subject-to-Tax)', 275),
         ('Cap. 347 Statutory Limitation Clocks (2y/3y/6y/12y) & Cap. 336 District Court (HK$3M / HK$320k RV) vs. CFI Civil Forum Router', 280),
-        ('HKEX Listing Eligibility: Main Board LR 8.05 Tests, GEM 2024 R&D Route & Ch. 18C Specialist Tech (HK$4B / HK$8B)', 283),
     ):
         w8_card = _extract_card_by_title(rendered_html, wave8_open_title)
         assert f"Open · #{expected_w8_num}" in w8_card
@@ -1175,6 +1174,15 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
     assert "MCP · hk_land_registration_eval" in land_registration_card
     assert "Prove in Lean 4 ↗" not in land_registration_card and "Lean 4 #" not in land_registration_card
     assert "Open · #282" not in rendered_html
+
+    hkex_18c_card = _extract_card_by_title(
+        rendered_html,
+        "HKEX Listing Eligibility: Main Board LR 8.05 Tests, GEM 2024 R&D Route & Ch. 18C Specialist Tech (HK$4B / HK$8B)",
+    )
+    assert "Live · Tier 2" in hkex_18c_card
+    assert "MCP · hk_hkex_listing_eligibility_eval" in hkex_18c_card
+    assert "Prove in Lean 4 ↗" in hkex_18c_card or "Lean 4 #" in hkex_18c_card
+    assert "Open · #283" not in rendered_html
 
     hotel_departure_card = _extract_card_by_title(
         rendered_html,
