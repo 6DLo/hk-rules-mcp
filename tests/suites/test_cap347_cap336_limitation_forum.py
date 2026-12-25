@@ -152,6 +152,32 @@ def test_negligence_without_injury() -> None:
     assert (r["period_ends"], r["sections"]) == ("2030-04-06", ["Cap. 347 s. 4(1)(a)", "Cap. 347 s. 26(1)", "Cap. 347 s. 26(6)"])
 
 
+def test_section_22_against_the_15_years_whatever_the_ordinary_period() -> None:
+    """s. 22(1) allows 6 years from the end of the disability "notwithstanding that the period of limitation had expired", so later knowledge, or an
+    ordinary period that ends later, does not remove the doubt."""
+    def doubt(r: dict) -> bool:
+        return any("prevails" in note for note in r["notes"])
+
+    ill = {"disability_from": "1991-08-21", "disability_until": "2002-09-17"}
+    for knowledge in ({}, {"knowledge_date": "2005-06-01"}, {"knowledge_date": "2005-09-20"}, {"knowledge_date": "2006-01-03"}):
+        # 15 years from the act end on 1 January 2003, and 6 years from the disability on 16 or 17 September 2008.
+        got = [negligence("1999-04-05", "1988-01-01", **ill, **knowledge, assessment_date=day) for day in ("2007-06-01", "2008-09-24", "2008-09-25")]
+        assert [(r["period_ends"], r["status"], r["verification_tier"]) for r in got] == [
+            ("2003-01-01", "unclear", TIER1), ("2003-01-01", "unclear", TIER1), ("2003-01-01", "expired", TIER1)]
+    # The disability ended the day after the damage, so s. 22 ends with the ordinary 6 years, but both are later than the 15 years.
+    got = [negligence("2015-06-01", "2004-06-01", disability_from="2000-01-01", disability_until="2015-06-02", assessment_date=day)
+           for day in ("2021-06-09", "2021-06-10")]
+    assert [(r["period_ends"], r["status"], doubt(r)) for r in got] == [("2019-06-01", "unclear", True), ("2019-06-01", "expired", True)]
+    # It had ended by the day of the damage.
+    r = negligence("2015-06-01", "2004-06-01", disability_from="2000-01-01", disability_until="2015-06-01")
+    assert r["period_ends"] == "2019-06-01" and not doubt(r)
+    # s. 22 ends before the 15 years, so it cannot help. Only knowledge would allow longer, and s. 32(2)(b) rules that out.
+    for until, unsettled in (("2014-05-05", False), ("2014-05-06", True)):
+        r = negligence("2005-05-05", "2005-05-05", knowledge_date="2019-01-07", disability_from="2000-01-01", disability_until=until)
+        assert (r["period_ends"], doubt(r)) == ("2020-05-05", unsettled)
+    assert doubt(negligence("2005-05-05", "2005-05-05", knowledge_date="2019-01-07", disability_from="2000-01-01"))
+
+
 def test_a_negligent_act_after_the_damage_began() -> None:
     # The 15 years run from the last of several acts (s. 32(1)), so this is allowed, but it can also be a mistake.
     first, last = "2010-05-04", "2012-05-04"
@@ -241,11 +267,9 @@ def test_disability_limits() -> None:
     assert any("prevails" in note for note in r["notes"])
     # Whether the 15-year limit prevails is not settled, so the claim is not called out of time while s. 22 might still allow it.
     assert negligence("2015-06-01", "2010-06-01", disability_from="2000-01-01", assessment_date=TODAY)["status"] == "unclear"
-    # The doubt does not arise under s. 22A, or if the disability makes no difference.
+    # The doubt does not arise under s. 22A.
     r = negligence("2015-06-01", "2009-06-01", knowledge_date="2021-01-04", **ill)
     assert not any("prevails" in note for note in r["notes"]) and r["verification_tier"] == TIER1  # A Saturday, with no holiday file.
-    r = negligence("2015-06-01", "2004-06-01", disability_from="2000-01-01", disability_until="2015-06-02")
-    assert r["period_ends"] == "2019-06-01" and not any("prevails" in note for note in r["notes"])
     ended = {"disability_from": "2000-01-01", "disability_until": "2020-02-04"}
     status = [negligence("2015-06-01", "2010-06-01", **ended, assessment_date=day)["status"] for day in ("2025-05-30", "2026-02-04", "2026-02-05")]
     assert status == ["in_time", "unclear", "expired"]

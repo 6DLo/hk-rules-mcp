@@ -384,8 +384,11 @@ class _Clock:
         self.runs_from, self.reason, self.sections = self.days["negligent_act_date"], "negligent_act_date", ["32(1)"]
         self.notes.append("The claim must be brought within 15 years of the last negligent act, even if the damage or the facts came to light later "
                           "(s. 32).")
-        if (extended is None or extended.day != end.day) and self._disabled_on(accrual):
-            self.unsure, self.arguable_until = True, extended.later if extended else NO_END
+        # s. 22 allows its 6 years even if the ordinary period has ended, or ends later, so compare them with the 15 years only.
+        ended = self.days["disability_until"]
+        by_section_22 = _years(ended, self.claim["after_disability_years"], at_start_of_day=True).later if ended else NO_END
+        if self._disabled_on(accrual) and by_section_22 > longstop.day:
+            self.unsure, self.arguable_until = True, by_section_22
             self.notes.append("Without the 15-year limit, s. 22 would allow more time because of the disability. No decision was found on which "
                               "of the two prevails, so the earlier date is given.")
         return longstop
