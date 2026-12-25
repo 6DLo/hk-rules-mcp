@@ -435,7 +435,8 @@ def test_adding_the_holidays_does_not_hide_the_long_closures(monkeypatch: pytest
     closed = [date(2020, 1, 25) + timedelta(days=n) for n in range(54)] + [date(2020, 3, 21) + timedelta(days=n) for n in range(63)]
     closed += [date(2022, 3, 5) + timedelta(days=n) for n in range(47)]
     assert [closed[i].isoformat() for i in (53, 116, 163)] == ["2020-03-18", "2020-05-22", "2022-04-20"]
-    closed += [date(2020, *day) for day in ((7, 20), (7, 21), (10, 23), (10, 24), (10, 25), (10, 26), (12, 14), (12, 15))]
+    closed += [date(2020, *day) for day in ((7, 18), (7, 19), (7, 20), (7, 21), (10, 23), (10, 24), (10, 25), (10, 26), (12, 12), (12, 13),
+                                             (12, 14), (12, 15))]
     closed.remove(date(2020, 2, 29))  # No period of 6 years ends on a leap day.
 
     def receipts() -> list[dict]:
@@ -459,7 +460,7 @@ def test_adding_the_holidays_does_not_hide_the_long_closures(monkeypatch: pytest
         elif new != old:
             assert (old["status"], new["status"]) == ("in_time", "unclear")
     for accrued, last_unclear in (("2016-03-21", "2022-04-27"), ("2016-04-13", "2022-04-27"), ("2014-02-06", "2020-03-25"), ("2014-04-15", "2020-05-29"),
-                                  ("2014-07-20", "2020-07-28"), ("2014-10-23", "2020-11-02"), ("2014-12-14", "2020-12-22")):
+                                  ("2014-07-18", "2020-07-28"), ("2014-12-12", "2020-12-22"), ("2014-10-23", "2020-11-02"), ("2014-12-14", "2020-12-22")):
         next_day = (date.fromisoformat(last_unclear) + timedelta(days=1)).isoformat()
         assert [sue("contract", accrued, assessment_date=day)["status"] for day in (last_unclear, next_day)] == ["unclear", "expired"]
     # The same allowance decides whether an acknowledgment of title, or a death, came in time.

@@ -589,8 +589,8 @@ def _limitation(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, 
                 unsure = True
                 notes.append(f"Some or all of the court registries were closed for most business from {closure['from']} to about "
                              f"{closure['to']}, and the dates could differ between courts. Cap. 1 s. 71(1A) may have carried the period on to the day "
-                             "the registry reopened. But the registries still took some urgent documents, and in 2022 these included claims about "
-                             "to run out of time.")
+                             "the registry reopened. But in some closures the registries still took urgent documents, and in 2022 these included "
+                             "claims about to run out of time.")
             elif status != "expired":
                 notes.append(f"{end.day.isoformat()} is a {end.day.strftime('%A')}. The public holidays for that time are not on file. If the court "
                              "offices are closed that day, file before it.")
