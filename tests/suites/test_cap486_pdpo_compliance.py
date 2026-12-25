@@ -18,7 +18,7 @@ from hk_rules_mcp.rules.cap486_pdpo_compliance import TOOLS
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_pdpo_compliance_eval"
 NAME = "cap486_pdpo_compliance.json"
-TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
+TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
 
 ACCESS = dict(mode="access_request", received_date="2026-06-01")
 FEE = dict(mode="access_fee", fee_for="access_copy", fee_cents=10_000, cost_cents=10_000)
@@ -34,7 +34,7 @@ CASES = (ACCESS, FEE, OWN, ORAL, GIVE, DOX, CEASE, ENFORCE)
 STANDARD, FOR_GAIN = (500_000, 3), (1_000_000, 5)  # Dollars and years.
 
 
-def run(base: dict, tier: str = TIER2, drop: tuple[str, ...] = (), **changes) -> dict:
+def run(base: dict, tier: str = TIER3, drop: tuple[str, ...] = (), **changes) -> dict:
     case = {k: v for k, v in {**base, **changes}.items() if k not in drop}
     r = execute_tool(TOOL, case)
     assert r["verification_tier"] == tier, (case, r)

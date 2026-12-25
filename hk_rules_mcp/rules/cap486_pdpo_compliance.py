@@ -12,6 +12,39 @@ TOOL = "hk_pdpo_compliance_eval"
 FACT_FILE = "facts/cap486_pdpo_compliance.json"
 HOLIDAY_FILE = "facts/hk_public_holidays.json"
 STATUTORY_CUTOFFS = {"cap486_doxxing_offences_and_cessation_notices": "2021-10-08"}
+VERIFICATION_TIER = "tier3_lean4_proved"
+
+ACCESS_REQUEST_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap486.PdpoCompliance.dar_rollover_non_regressing_and_unblocked",
+    "HKRules.Rules.Cap486.PdpoCompliance.dar_on_time_antitone_in_response",
+    "HKRules.Rules.Cap486.PdpoCompliance.dar_non_holiday_saturday_does_not_roll",
+    "HKRules.Rules.Cap486.PdpoCompliance.dar_refusal_mandatory_vs_discretionary",
+)
+ACCESS_FEE_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap486.PdpoCompliance.access_fee_cap_and_excess_conservation",
+    "HKRules.Rules.Cap486.PdpoCompliance.access_fee_other_form_ceiling",
+)
+DIRECT_MARKETING_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap486.PdpoCompliance.dm_for_gain_strictly_dominates_standard_penalty",
+    "HKRules.Rules.Cap486.PdpoCompliance.dm_oral_consent_requires_timely_prior_confirmation",
+    "HKRules.Rules.Cap486.PdpoCompliance.dm_provide_to_others_rejects_oral_consent",
+    "HKRules.Rules.Cap486.PdpoCompliance.dm_exemption_scope_35b_vs_35d_vs_35l7",
+)
+DOXXING_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap486.PdpoCompliance.doxxing_two_tier_dominance_and_consent_gate",
+)
+NOTICE_LEAN_THEOREMS: tuple[str, ...] = (
+    "HKRules.Rules.Cap486.PdpoCompliance.notice_cessation_never_suspended",
+    "HKRules.Rules.Cap486.PdpoCompliance.notice_enforcement_suspension_iff",
+    "HKRules.Rules.Cap486.PdpoCompliance.notice_later_conviction_penalty_dominates_and_monotone",
+)
+_MODE_THEOREMS: dict[str, tuple[str, ...]] = {
+    "access_request": ACCESS_REQUEST_LEAN_THEOREMS,
+    "access_fee": ACCESS_FEE_LEAN_THEOREMS,
+    "direct_marketing": DIRECT_MARKETING_LEAN_THEOREMS,
+    "doxxing": DOXXING_LEAN_THEOREMS,
+    "notice": NOTICE_LEAN_THEOREMS,
+}
 
 LAST_DATE = "2099-12-31"
 MAX_CENTS = 10**11
@@ -559,12 +592,15 @@ def handle_hk_pdpo_compliance_eval(arguments: dict[str, Any]) -> dict[str, Any]:
         raise ValueError(f"Missing for {mode}: {', '.join(missing)}.")
     result, checked = _EVALUATORS[mode](arguments, load_fact_json(FACT_FILE))
     receipt = {
-        "ok": True, "mode": mode, "verification_tier": "tier2_boundary_swept", **result,
+        "ok": True, "mode": mode, "verification_tier": VERIFICATION_TIER, **result,
         "fact_provenance": [fact_pin_for(FACT_FILE), *([fact_pin_for(HOLIDAY_FILE)] if checked else [])],
     }
     if checked:
         mcp_server._apply_holiday_coverage_guard(
             receipt, tuple(sorted({day.year for day in checked})), mcp_server.load_holiday_coverage_years())
+    receipt["lean_theorems"] = (
+        list(_MODE_THEOREMS[mode]) if receipt["verification_tier"] == VERIFICATION_TIER else []
+    )
     return receipt
 
 

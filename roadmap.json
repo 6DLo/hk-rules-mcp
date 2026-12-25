@@ -1598,7 +1598,7 @@
       "cap": "Cap. 486 ss. 19–21, 28, 50, 64, 66M–66O & Pt. 6A",
       "effective": "2021-10-08",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "title_en": "Cap. 486 PDPO 40-Day Data Access Request Gate, Part 6A Direct Marketing Tiers & s.66M Doxxing Cessation",
       "title_zh": "第 486 章《私隱條例》40 日查閱資料要求限期、第 6A 部直銷雙層罰則及第 66M 條起底停止披露通知",
       "summary_en": "Evaluates 40-calendar-day DAR compliance (moved on from Sundays, holidays and severe weather by Cap. 1 s.71), refusal grounds and direct-cost fee caps, Part 6A own-use (HK$500k) vs provision-for-gain (HK$1M) consent offences, two-tier doxxing offences, and Cessation Notices (not stayed by an appeal) vs Enforcement Notices (stayed unless urgent).",
@@ -1607,11 +1607,9 @@
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "trap_en": "LLMs import GDPR 30-day or 40-business-day DAR windows instead of 40 calendar days, or assume a 14-day AAB appeal suspends compliance with a s.66M doxxing Cessation Notice.",
       "trap_zh": "大模型常套用歐盟 GDPR 30 日或 40 個工作天而非 40 個日曆日限期，或誤以為 14 日內向行政上訴委員會上訴可暫緩執行第 66M 條停止披露通知。",
       "source_hint": "https://www.pcpd.org.hk/english/data_privacy_law/ordinance_at_a_Glance/ordinance.html",

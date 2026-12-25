@@ -1027,7 +1027,7 @@ def test_live_roadmap_tier3_ch14_sch3_demand_index_and_wave3_pages_cards() -> No
     privacy_card = _extract_card_by_title(
         rendered_html, "Cap. 486 PDPO 40-Day Data Access Request Gate, Part 6A Direct Marketing Tiers & s.66M Doxxing Cessation"
     )
-    assert "Live · Tier 2" in privacy_card
+    assert "Live · Tier 3" in privacy_card
     assert "MCP · hk_pdpo_compliance_eval" in privacy_card
     assert "Open · #184" not in rendered_html
 

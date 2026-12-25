@@ -1,0 +1,16 @@
+{
+  "HKRules.Rules.Cap486.PdpoCompliance.access_fee_cap_and_excess_conservation": "general_property",
+  "HKRules.Rules.Cap486.PdpoCompliance.access_fee_other_form_ceiling": "general_property",
+  "HKRules.Rules.Cap486.PdpoCompliance.dar_non_holiday_saturday_does_not_roll": "general_property",
+  "HKRules.Rules.Cap486.PdpoCompliance.dar_on_time_antitone_in_response": "general_property",
+  "HKRules.Rules.Cap486.PdpoCompliance.dar_refusal_mandatory_vs_discretionary": "general_property",
+  "HKRules.Rules.Cap486.PdpoCompliance.dar_rollover_non_regressing_and_unblocked": "general_property",
+  "HKRules.Rules.Cap486.PdpoCompliance.dm_exemption_scope_35b_vs_35d_vs_35l7": "general_property",
+  "HKRules.Rules.Cap486.PdpoCompliance.dm_for_gain_strictly_dominates_standard_penalty": "general_property",
+  "HKRules.Rules.Cap486.PdpoCompliance.dm_oral_consent_requires_timely_prior_confirmation": "general_property",
+  "HKRules.Rules.Cap486.PdpoCompliance.dm_provide_to_others_rejects_oral_consent": "general_property",
+  "HKRules.Rules.Cap486.PdpoCompliance.doxxing_two_tier_dominance_and_consent_gate": "general_property",
+  "HKRules.Rules.Cap486.PdpoCompliance.notice_cessation_never_suspended": "general_property",
+  "HKRules.Rules.Cap486.PdpoCompliance.notice_enforcement_suspension_iff": "general_property",
+  "HKRules.Rules.Cap486.PdpoCompliance.notice_later_conviction_penalty_dominates_and_monotone": "general_property"
+}
