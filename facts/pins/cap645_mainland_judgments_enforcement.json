@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap645_mainland_judgments_enforcement.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap645",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "41889be089cffccc4c47c659a025bc5b43e14605bd44858237f0d0e073a3ca9b",
+  "bytes": 2101
+}

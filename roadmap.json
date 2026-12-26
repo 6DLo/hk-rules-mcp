@@ -2294,6 +2294,33 @@
       "trap_en": "LLMs apply a single 2018-04-01 cutoff to both Master/Local File and CbCR (CbCR began 2018-01-01), require all three size criteria instead of any two, confuse EUR 750M with HK$6.8B by UPE residence, or claim exemption waives the s. 50AAF arm's length principle.",
       "trap_zh": "大模型常將 2018-04-01 誤套用於國別報告（實際自 2018-01-01 起）、誤要求三項業務規模全部達標而非符合其二、混淆 HK$68 億與 EUR 7.5 億最終母實體門檻，或誤稱豁免備存文件即免除第 50AAF 條獨立交易原則。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap112"
+    },
+    {
+      "id": "cap645_mainland_judgments_enforcement",
+      "pillar": "public_gates",
+      "cap": "Cap. 645 (legacy Cap. 597)",
+      "effective": "2024-01-29",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap645_mainland_judgment_eval",
+      "candidate_slugs": [
+        "hk_mainland_judgment_enforcement_eval",
+        "hk_cap645_reciprocal_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 645 Mainland Judgments in Civil and Commercial Matters (Reciprocal Enforcement)",
+      "title_zh": "第 645 章《內地民商事判決（相互強制執行）條例》（舊制第 597 章）",
+      "summary_en": "Routes Mainland judgments across the 2024-01-29 effective cutoff (Cap. 645 vs. legacy monetary-only Cap. 597, including s. 5(1)(j) pre-2024-01-29 exclusive choice-of-court agreements), checks s. 5(1) & s. 7 exclusions (routing matrimonial/family judgments to Cap. 639, excluding invention/utility-model patent tortious infringement, and preserving other specified IP tort/contract damages), enforces the s. 10 two-year registration window (Feb 29 -> Feb 28), applies the s. 18(3) punitive damages exception for eligible statutory IP tort claims, and computes ss. 13/21 setting-aside windows and s. 27 execution stays.",
+      "summary_zh": "按 2024-01-29 生效日分流內地判決（第 645 章新制及僅限金錢且須專屬管轄權協議之第 597 章舊制，涵蓋第 5(1)(j) 條 2024-01-29 前專屬協議過渡規則），檢核第 5(1) 及第 7 條豁除事項（婚姻及家庭案件轉引第 639 章，豁除發明／實用新型專利侵權，保留其他指定知識產權侵權／合約損害賠償），計算第 10 條兩年登記限期（2 月 29 日截算至 2 月 28 日）、第 18(3) 條懲罰性賠償知識產權例外、第 13/21 條 14 日撤銷期及第 27 條暫緩執行規則。",
+      "trap_en": "LLMs confuse Cap. 645 (civil and commercial judgments, effective 2024-01-29) with Cap. 639 (matrimonial and family cases), require an exclusive jurisdiction agreement for post-2024-01-29 judgments, bar all IP disputes or all punitive damages, or ignore the s. 27 automatic enforcement stay during the 14-day setting-aside window.",
+      "trap_zh": "大模型常將第 645 章（民商事判決，2024-01-29 生效）與第 639 章（婚姻及家庭案件）混淆、誤指新制仍須專屬管轄權協議、將所有知識產權糾紛或懲罰性賠償一概排除，或忽略第 27 條於 14 日撤銷期內自動暫緩執行。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap645"
     }
   ]
 }

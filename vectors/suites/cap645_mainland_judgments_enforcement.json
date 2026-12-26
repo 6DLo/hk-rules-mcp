@@ -1,0 +1,375 @@
+{
+  "vectors": [
+    {
+      "id": "cap645_synth_01_post2024_non_monetary_no_excl_jur",
+      "source_type": "clean_room_synthetic",
+      "summary": "A 2024-01-29 Mainland commercial judgment seeking non-monetary relief with no exclusive jurisdiction agreement is eligible under Cap. 645.",
+      "tool": "hk_cap645_mainland_judgment_eval",
+      "input": {
+        "judgment_date": "2024-01-29",
+        "default_or_effective_date": "2024-02-01",
+        "application_date": "2024-05-01",
+        "matter_category": "general_civil_commercial",
+        "relief_type": "non_monetary",
+        "exclusive_jurisdiction_agreement": false
+      },
+      "expect": {
+        "regime_applied": "cap645_2024_regime",
+        "eligible_for_registration": true,
+        "exclusive_jurisdiction_required": false,
+        "registration_deadline": "2026-02-01",
+        "s27_enforcement_stay_active": true,
+        "s27_stay_reason": "awaiting_notice_of_registration",
+        "can_enforce_now": false,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap645_synth_02_pre2024_legacy_cap597_eligible",
+      "source_type": "clean_room_synthetic",
+      "summary": "A 2024-01-28 monetary judgment with an exclusive jurisdiction agreement is routed to legacy Cap. 597 and eligible.",
+      "tool": "hk_cap645_mainland_judgment_eval",
+      "input": {
+        "judgment_date": "2024-01-28",
+        "default_or_effective_date": "2024-01-28",
+        "application_date": "2024-06-01",
+        "matter_category": "general_civil_commercial",
+        "relief_type": "monetary",
+        "exclusive_jurisdiction_agreement": true,
+        "compensatory_amount_cents": 50000000
+      },
+      "expect": {
+        "regime_applied": "cap597_legacy_regime",
+        "eligible_for_registration": true,
+        "exclusive_jurisdiction_required": true,
+        "enforceable_total_cents": 50000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap645_synth_03_pre2024_legacy_fails_without_excl_or_non_monetary",
+      "source_type": "clean_room_synthetic",
+      "summary": "A pre-2024-01-29 judgment seeking both monetary and non-monetary relief without exclusive jurisdiction fails both legacy Cap. 597 gates.",
+      "tool": "hk_cap645_mainland_judgment_eval",
+      "input": {
+        "judgment_date": "2023-11-15",
+        "default_or_effective_date": "2023-12-01",
+        "application_date": "2024-03-01",
+        "matter_category": "general_civil_commercial",
+        "relief_type": "both",
+        "exclusive_jurisdiction_agreement": false,
+        "compensatory_amount_cents": 10000000
+      },
+      "expect": {
+        "regime_applied": "cap597_legacy_regime",
+        "eligible_for_registration": false,
+        "ineligibility_reasons": [
+          "legacy_cap597_missing_exclusive_jurisdiction",
+          "legacy_cap597_non_monetary_relief"
+        ],
+        "enforceable_total_cents": 0,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap645_synth_04_matrimonial_routes_to_cap639",
+      "source_type": "clean_room_synthetic",
+      "summary": "A matrimonial or family judgment is excluded from Cap. 645 s. 5(1) and explicitly routed to Cap. 639.",
+      "tool": "hk_cap645_mainland_judgment_eval",
+      "input": {
+        "judgment_date": "2025-03-10",
+        "default_or_effective_date": "2025-03-10",
+        "application_date": "2025-04-01",
+        "matter_category": "matrimonial_family",
+        "relief_type": "monetary",
+        "compensatory_amount_cents": 20000000
+      },
+      "expect": {
+        "regime_applied": "cap645_2024_regime",
+        "alternative_ordinance": "Cap. 639",
+        "is_excluded_matter": true,
+        "eligible_for_registration": false,
+        "ineligibility_reasons": [
+          "excluded_matter_s5"
+        ],
+        "s27_enforcement_stay_active": false,
+        "can_enforce_now": false,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap645_synth_05_ip_tort_statutory_punitive_allowed",
+      "source_type": "clean_room_synthetic",
+      "summary": "Under Cap. 645, IP tort/contract damages are eligible and statutory IP tort punitive damages pass s. 18(3).",
+      "tool": "hk_cap645_mainland_judgment_eval",
+      "input": {
+        "judgment_date": "2024-06-01",
+        "default_or_effective_date": "2024-06-01",
+        "application_date": "2024-09-01",
+        "matter_category": "ip_tort_or_contract_damages",
+        "relief_type": "monetary",
+        "compensatory_amount_cents": 100000000,
+        "punitive_amount_cents": 30000000,
+        "is_ip_tort_statutory_punitive": true
+      },
+      "expect": {
+        "is_excluded_matter": false,
+        "eligible_for_registration": true,
+        "punitive_damages_allowed_s18": true,
+        "enforceable_compensatory_cents": 100000000,
+        "enforceable_punitive_cents": 30000000,
+        "excluded_punitive_cents": 0,
+        "enforceable_total_cents": 130000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap645_synth_06_non_ip_punitive_excluded_s18",
+      "source_type": "clean_room_synthetic",
+      "summary": "Non-IP punitive or exemplary damages are excluded under s. 18 while compensatory damages remain enforceable.",
+      "tool": "hk_cap645_mainland_judgment_eval",
+      "input": {
+        "judgment_date": "2024-06-01",
+        "default_or_effective_date": "2024-06-01",
+        "application_date": "2024-09-01",
+        "matter_category": "general_civil_commercial",
+        "relief_type": "monetary",
+        "compensatory_amount_cents": 80000000,
+        "punitive_amount_cents": 25000000,
+        "is_ip_tort_statutory_punitive": false
+      },
+      "expect": {
+        "eligible_for_registration": true,
+        "punitive_damages_allowed_s18": false,
+        "enforceable_compensatory_cents": 80000000,
+        "enforceable_punitive_cents": 0,
+        "excluded_punitive_cents": 25000000,
+        "enforceable_total_cents": 80000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap645_synth_07_excluded_ip_validity_barred",
+      "source_type": "clean_room_synthetic",
+      "summary": "IP validity disputes are excluded under s. 5(1) even under the 2024 Cap. 645 regime.",
+      "tool": "hk_cap645_mainland_judgment_eval",
+      "input": {
+        "judgment_date": "2025-01-10",
+        "default_or_effective_date": "2025-01-10",
+        "application_date": "2025-02-01",
+        "matter_category": "excluded_ip_validity",
+        "relief_type": "non_monetary"
+      },
+      "expect": {
+        "is_excluded_matter": true,
+        "eligible_for_registration": false,
+        "ineligibility_reasons": [
+          "excluded_matter_s5"
+        ],
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap645_synth_08_feb29_leap_year_on_deadline",
+      "source_type": "clean_room_synthetic",
+      "summary": "A default on 2024-02-29 clamps the s. 10 two-year deadline to 2026-02-28; filing on 2026-02-28 is timely with 0 days remaining.",
+      "tool": "hk_cap645_mainland_judgment_eval",
+      "input": {
+        "judgment_date": "2024-02-29",
+        "default_or_effective_date": "2024-02-29",
+        "application_date": "2026-02-28",
+        "matter_category": "general_civil_commercial",
+        "relief_type": "monetary",
+        "compensatory_amount_cents": 40000000
+      },
+      "expect": {
+        "registration_deadline": "2026-02-28",
+        "registration_time_barred": false,
+        "days_remaining_to_register": 0,
+        "days_overdue_to_register": 0,
+        "eligible_for_registration": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap645_synth_09_feb29_one_day_late_time_barred",
+      "source_type": "clean_room_synthetic",
+      "summary": "Filing on 2026-03-01 after a 2024-02-29 default is 1 day overdue and time-barred under s. 10.",
+      "tool": "hk_cap645_mainland_judgment_eval",
+      "input": {
+        "judgment_date": "2024-02-29",
+        "default_or_effective_date": "2024-02-29",
+        "application_date": "2026-03-01",
+        "matter_category": "general_civil_commercial",
+        "relief_type": "monetary",
+        "compensatory_amount_cents": 40000000
+      },
+      "expect": {
+        "registration_deadline": "2026-02-28",
+        "registration_time_barred": true,
+        "days_remaining_to_register": 0,
+        "days_overdue_to_register": 1,
+        "eligible_for_registration": false,
+        "ineligibility_reasons": [
+          "registration_time_barred_s10"
+        ],
+        "enforceable_total_cents": 0,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap645_synth_10_s21_window_open_day14_stay_active",
+      "source_type": "clean_room_synthetic",
+      "summary": "On day 14 after notice of registration is served, the s. 21 setting-aside window is still open and the s. 27 stay blocks enforcement.",
+      "tool": "hk_cap645_mainland_judgment_eval",
+      "input": {
+        "judgment_date": "2024-03-01",
+        "default_or_effective_date": "2024-03-15",
+        "application_date": "2024-04-01",
+        "matter_category": "general_civil_commercial",
+        "relief_type": "monetary",
+        "compensatory_amount_cents": 15000000,
+        "notice_served_date": "2024-05-01",
+        "as_of_date": "2024-05-15"
+      },
+      "expect": {
+        "setting_aside_deadline": "2024-05-15",
+        "setting_aside_window_open": true,
+        "s27_enforcement_stay_active": true,
+        "s27_stay_reason": "setting_aside_window_open",
+        "can_enforce_now": false,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap645_synth_11_s21_window_expired_enforceable",
+      "source_type": "clean_room_synthetic",
+      "summary": "On day 15 after notice service with no pending setting-aside application, the s. 27 stay lifts and enforcement can proceed.",
+      "tool": "hk_cap645_mainland_judgment_eval",
+      "input": {
+        "judgment_date": "2024-03-01",
+        "default_or_effective_date": "2024-03-15",
+        "application_date": "2024-04-01",
+        "matter_category": "general_civil_commercial",
+        "relief_type": "monetary",
+        "compensatory_amount_cents": 15000000,
+        "notice_served_date": "2024-05-01",
+        "as_of_date": "2024-05-16",
+        "setting_aside_application_pending": false
+      },
+      "expect": {
+        "setting_aside_deadline": "2024-05-15",
+        "setting_aside_window_open": false,
+        "s27_enforcement_stay_active": false,
+        "s27_stay_reason": "stay_lifted_enforceable",
+        "can_enforce_now": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap645_synth_12_pending_setting_aside_keeps_stay_after_deadline",
+      "source_type": "clean_room_synthetic",
+      "summary": "Even after a custom 28-day court-ordered window closes, a pending setting-aside application keeps the s. 27 stay active.",
+      "tool": "hk_cap645_mainland_judgment_eval",
+      "input": {
+        "judgment_date": "2024-03-01",
+        "default_or_effective_date": "2024-03-15",
+        "application_date": "2024-04-01",
+        "matter_category": "general_civil_commercial",
+        "relief_type": "both",
+        "compensatory_amount_cents": 5000000,
+        "notice_served_date": "2024-05-01",
+        "setting_aside_period_days": 28,
+        "as_of_date": "2024-06-15",
+        "setting_aside_application_pending": true
+      },
+      "expect": {
+        "setting_aside_period_days": 28,
+        "setting_aside_deadline": "2024-05-29",
+        "setting_aside_window_open": false,
+        "setting_aside_application_pending": true,
+        "s27_enforcement_stay_active": true,
+        "s27_stay_reason": "setting_aside_application_pending",
+        "can_enforce_now": false,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap645_synth_13_s5_1j_pre2024_exclusive_agreement_fallback",
+      "source_type": "clean_room_synthetic",
+      "summary": "Under Cap. 645 s. 5(1)(j), a post-2024-01-29 judgment under a pre-2024-01-29 exclusive choice-of-court agreement routes back to legacy Cap. 597.",
+      "tool": "hk_cap645_mainland_judgment_eval",
+      "input": {
+        "judgment_date": "2024-05-01",
+        "default_or_effective_date": "2024-05-01",
+        "application_date": "2024-06-01",
+        "matter_category": "general_civil_commercial",
+        "relief_type": "non_monetary",
+        "exclusive_jurisdiction_agreement": true,
+        "exclusive_agreement_date": "2023-10-01"
+      },
+      "expect": {
+        "regime_applied": "cap597_legacy_regime",
+        "s5_1j_transitional_fallback": true,
+        "exclusive_jurisdiction_required": true,
+        "relief_type_eligible": false,
+        "eligible_for_registration": false,
+        "ineligibility_reasons": [
+          "legacy_cap597_non_monetary_relief"
+        ],
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap645_synth_14_excluded_patent_invention_utility_model",
+      "source_type": "clean_room_synthetic",
+      "summary": "Tortious infringement disputes over invention or utility model patents are excluded under Cap. 645 s. 5(1)(c) and s. 7.",
+      "tool": "hk_cap645_mainland_judgment_eval",
+      "input": {
+        "judgment_date": "2024-08-01",
+        "default_or_effective_date": "2024-08-01",
+        "application_date": "2024-09-01",
+        "matter_category": "excluded_ip_patent_invention_or_utility_model",
+        "relief_type": "monetary",
+        "compensatory_amount_cents": 50000000,
+        "punitive_amount_cents": 15000000,
+        "is_ip_tort_statutory_punitive": true
+      },
+      "expect": {
+        "is_excluded_matter": true,
+        "eligible_for_registration": false,
+        "punitive_damages_allowed_s18": false,
+        "enforceable_total_cents": 0,
+        "ineligibility_reasons": [
+          "excluded_matter_s5"
+        ],
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap645_synth_15_general_civil_punitive_flag_still_excluded",
+      "source_type": "clean_room_synthetic",
+      "summary": "Setting is_ip_tort_statutory_punitive on general_civil_commercial does not bypass s. 18(3); punitive damages remain excluded.",
+      "tool": "hk_cap645_mainland_judgment_eval",
+      "input": {
+        "judgment_date": "2024-06-01",
+        "default_or_effective_date": "2024-06-01",
+        "application_date": "2024-09-01",
+        "matter_category": "general_civil_commercial",
+        "relief_type": "monetary",
+        "compensatory_amount_cents": 60000000,
+        "punitive_amount_cents": 10000000,
+        "is_ip_tort_statutory_punitive": true
+      },
+      "expect": {
+        "eligible_for_registration": true,
+        "punitive_damages_allowed_s18": false,
+        "enforceable_compensatory_cents": 60000000,
+        "enforceable_punitive_cents": 0,
+        "excluded_punitive_cents": 10000000,
+        "enforceable_total_cents": 60000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    }
+  ]
+}
