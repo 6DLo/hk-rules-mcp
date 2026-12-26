@@ -19,7 +19,7 @@ from hk_rules_mcp.rules.cap347_cap336_limitation_forum import TOOLS
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = "hk_limitation_civil_forum_eval"
 NAME = "cap347_cap336_limitation_forum.json"
-TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
+TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
 SMALL, DISTRICT, HIGH = "small_claims_tribunal", "district_court", "court_of_first_instance"
 TODAY = "2026-12-25"
 # Kind of claim: years, and years after a disability ends (s. 22).
@@ -89,7 +89,7 @@ def test_the_start_of_day_rule_applies_only_to_the_accrual_date() -> None:
     assert (r["file_by"], r["last_day_if_extended"]) == ("2027-03-10", "2027-03-11")
     for later in ({"discovery_date": "2021-06-08"}, {"acknowledgment_dates": ["2021-06-08"]}):
         r = sue("contract", "2020-01-06", right_arose_at_start_of_day=True, **later)
-        assert (r["period_ends"], r["verification_tier"]) == ("2027-06-08", TIER2)
+        assert (r["period_ends"], r["verification_tier"]) == ("2027-06-08", TIER3)
 
 
 @pytest.mark.parametrize("accrued, ends, file_by, extended", [
@@ -102,7 +102,7 @@ def test_the_start_of_day_rule_applies_only_to_the_accrual_date() -> None:
 def test_days_when_the_court_offices_are_closed(accrued: str, ends: str, file_by: str, extended: str) -> None:
     r = sue("contract", accrued)
     assert (r["period_ends"], r["file_by"], r["last_day_if_extended"]) == (ends, file_by, extended)
-    assert r["verification_tier"] == (TIER2 if file_by == extended else TIER1)
+    assert r["verification_tier"] == (TIER3 if file_by == extended else TIER1)
     status = {day: sue("contract", accrued, assessment_date=day)["status"] for day in (file_by, extended)}
     assert status[file_by] == "in_time" and status[extended] == ("in_time" if file_by == extended else "unclear")
     late = (date.fromisoformat(extended) + timedelta(days=1)).isoformat()
@@ -187,10 +187,10 @@ def test_a_negligent_act_after_the_damage_began() -> None:
               for act in ("2010-05-03", first, "2010-05-05", last)}
     assert warned == {"2010-05-03": False, first: False, "2010-05-05": True, last: True}
     # 4 June 2026 is an ordinary Thursday, so only the dates can put the answer in doubt.
-    assert [negligence("2020-06-04", act)["verification_tier"] for act in ("2020-06-04", "2020-06-05")] == [TIER2, TIER1]
-    # If the defendant hid the facts, the 15 years do not apply (s. 26(6)), and the date of the act makes no difference.
-    r = negligence("2020-06-04", "2020-06-05", discovery_date="2020-06-04")
-    assert r["verification_tier"] == TIER2 and not any("check both dates" in note for note in r["notes"])
+    assert [negligence("2020-06-04", act)["verification_tier"] for act in ("2020-06-04", "2020-06-05")] == [TIER3, TIER1]
+    # If the facts were still hidden, the 15 years do not apply (s. 26(6)), and the date of the act makes no difference.
+    r = negligence("2020-06-04", "2020-06-05", discovery_date="2020-06-05")
+    assert r["verification_tier"] == TIER3 and not any("check both dates" in note for note in r["notes"])
 
 
 def test_a_date_after_the_claim_was_issued() -> None:
@@ -246,10 +246,100 @@ def test_disability() -> None:
     # A penalty: only an aggrieved party has the extension, so the ordinary period is given and the longer one is named.
     r = sue("penalty_under_ordinance", "2015-01-05", **child, assessment_date="2026-04-09")
     assert (r["period_ends"], r["status"], r["verification_tier"]) == ("2017-01-05", "unclear", TIER1)
-    assert any("aggrieved party, the disability extends the period to 2026-04-09" in note for note in r["notes"])
+    longer = "aggrieved party, the disability extends the period to 2026-04-09, or to 2026-04-10 if its first day does not count (s. 22(1)(d))"
+    assert any(longer in note for note in r["notes"])
     assert sue("penalty_under_ordinance", "2015-01-05", **child, assessment_date="2026-04-13")["status"] == "expired"
     r = sue("penalty_under_ordinance", "2015-01-05", disability_from="2002-04-10", assessment_date=TODAY)
     assert (r["status"], any("until 6 years after it ends" in note for note in r["notes"])) == ("unclear", True)
+
+
+def test_the_15_years_end_on_one_day() -> None:
+    """The 15 years run from the act, so it makes no difference to them whether another period counts its first day."""
+    act = "2010-06-10"  # 15 years end on Tuesday 10 June 2025.
+    at_knowledge = {"knowledge_date": "2019-07-02", "disability_from": "2019-01-01"}
+    # The other period ends on 10 or 11 June: 3 years from the end of a disability (s. 22A), or 6 years from the start of a day.
+    for accrued, case in ((act, {**at_knowledge, "disability_until": "2022-06-11"}), ("2019-06-11", {"right_arose_at_start_of_day": True})):
+        got = [negligence(accrued, act, **case, assessment_date=day) for day in ("2025-06-10", "2025-06-11")]
+        assert [r["status"] for r in got] == ["in_time", "expired"]
+        for r in got:
+            assert (r["period_ends"], r["last_day_if_extended"], r["sections"], r["verification_tier"]) == (
+                "2025-06-10", "2025-06-10", ["Cap. 347 s. 32(1)"], TIER3)
+    # A day earlier, both possible days are within the 15 years.
+    r = negligence(act, act, **at_knowledge, disability_until="2022-06-10")
+    assert (r["period_ends"], r["last_day_if_extended"], r["sections"][-1]) == ("2025-06-09", "2025-06-10", "Cap. 347 s. 22A")
+    # Whether the 15 years also cut s. 22(1) is not settled, so there 11 June can still be argued.
+    got = [negligence("2015-06-10", act, disability_from="2000-01-01", disability_until="2019-06-11", assessment_date=day)
+           for day in ("2025-06-10", "2025-06-11", "2025-06-12")]
+    assert [r["status"] for r in got] == ["in_time", "unclear", "expired"]
+    for r in got:
+        assert (r["period_ends"], r["sections"], r["verification_tier"]) == ("2025-06-10", ["Cap. 347 s. 32(1)"], TIER1)
+        assert any("prevails" in note for note in r["notes"])
+
+
+@pytest.mark.parametrize("kind", ON_LAND)
+def test_the_30_years_for_land_and_the_first_day(kind: str) -> None:
+    """Section 22(1)(c) counts from the same event as the ordinary period, in the same words, so it counts the first day in the same way."""
+    def answers(*days: str, **case) -> list[tuple]:
+        got = [sue(kind, "1996-06-10", disability_from="1990-01-01", **case, assessment_date=day) for day in days]
+        return [(r["period_ends"], r["last_day_if_extended"], r["status"], r["verification_tier"]) for r in got]
+
+    start = {"right_arose_at_start_of_day": True}
+    # 30 years end on Wednesday 10 June 2026. 6 years from the end of the disability end on the 10th or the 11th, which is too late.
+    end = "2026-06-10"
+    assert answers(end, "2026-06-11", disability_until="2020-06-11") == [(end, end, "in_time", TIER3), (end, end, "expired", TIER3)]
+    # A day earlier, both possible days are within the 30 years.
+    assert answers(end, "2026-06-11", disability_until="2020-06-10") == [("2026-06-09", end, status, TIER1) for status in ("unclear", "expired")]
+    # If the right arose as 10 June 1996 began, the 30 years end on 9 June, or on the 10th if that day does not count.
+    for more in ({}, {"disability_until": "2020-06-11"}, {"disability_until": "2020-06-10"}, {"disability_until": "2021-01-01"}):
+        assert answers("2026-06-09", end, "2026-06-11", **start, **more) == [
+            ("2026-06-09", end, status, TIER1) for status in ("in_time", "unclear", "expired")]
+
+
+def test_a_hidden_fact_found_before_the_damage() -> None:
+    """Section 26(6) takes away the 3 and 15 years in ss. 31 and 32 from an action "to which subsection (1)(b) applies". No decision was found on
+    whether it does if the claimant had found the hidden fact by the day the right arose."""
+    def answer(accrued: str, act: str, day: str, **case) -> tuple:
+        r = negligence(accrued, act, assessment_date=day, **case)
+        return r["period_ends"], r["status"], r["verification_tier"], any("No decision was found on whether s. 26(6)" in note for note in r["notes"])
+
+    # 15 years from the act end on 2 January 2016, before the damage. Without them the 6 years end on 2 March 2027.
+    for found in ("2010-05-04", "2020-05-04", "2021-03-01", "2021-03-02"):
+        got = [answer("2021-03-02", "2001-01-02", day, discovery_date=found) for day in ("2026-12-24", "2027-03-02", "2027-03-10")]
+        assert got == [("2016-01-02", status, TIER1, True) for status in ("unclear", "unclear", "expired")]
+    # A day later the fact was still hidden when the right arose, so s. 26(6) applies.
+    assert answer("2021-03-02", "2001-01-02", "2026-12-24", discovery_date="2021-03-03") == ("2027-03-03", "in_time", TIER3, False)
+    # The other way round: only s. 31 gives 3 years from the day the claimant knew of the damage.
+    late = {"discovery_date": "2014-05-05", "knowledge_date": "2024-02-05"}
+    got = [answer("2015-03-02", "2013-01-02", day, **late) for day in ("2026-12-22", "2027-02-05", "2027-02-15")]
+    assert got == [("2021-03-02", status, TIER1, True) for status in ("unclear", "unclear", "expired")]
+    r = negligence("2015-03-02", "2013-01-02", **late)
+    assert r["sections"] == ["Cap. 347 s. 4(1)(a)", "Cap. 347 s. 26(6)"] and any("ends on 2027-02-05" in note for note in r["notes"])
+    # Only when the fact was still hidden does the receipt say that ss. 31 and 32 do not apply.
+    for found, settled in (("2014-05-05", False), ("2015-03-02", False), ("2015-03-03", True)):
+        notes = negligence("2015-03-02", "2013-01-02", discovery_date=found, knowledge_date="2024-02-05")["notes"]
+        assert [any(text in note for note in notes) for text in ("ss. 31 and 32 do not apply", "No decision was found on whether")] == [settled, not settled]
+    # Both give the same day, so the doubt makes no difference.
+    assert answer("2019-03-04", "2018-01-02", "2025-03-04", discovery_date="2019-03-04") == ("2025-03-04", "in_time", TIER3, True)
+    # Section 22 does not lose its later end: without the 15 years it gives 6 years from the end of the disability, or no end yet.
+    ill = {"discovery_date": "2015-01-05", "disability_from": "2000-01-01"}
+    got = [answer("2015-06-01", "2010-06-01", day, **ill, disability_until="2020-02-04") for day in ("2025-05-30", "2026-02-04", "2026-02-05")]
+    assert got == [("2025-06-01", status, TIER1, True) for status in ("in_time", "unclear", "expired")]
+    assert answer("2015-06-01", "2010-06-01", "2099-12-31", **ill) == ("2025-06-01", "unclear", TIER1, True)
+    # The note names the other end. If that differs only because its first day may not count, it names that later day.
+    def other_end(accrued: str, act: str, **case) -> tuple:
+        r = negligence(accrued, act, right_arose_at_start_of_day=True, **case)
+        return r["period_ends"], r["status"], [note.split("Otherwise the period ")[1] for note in r["notes"] if "Otherwise the period " in note]
+
+    # 15 years from the act end on 10 June 2025, and the 6 years on 10 or 11 June 2025.
+    for day, status in (("2025-06-10", "in_time"), ("2025-06-11", "unclear"), ("2025-06-12", "expired")):
+        got = other_end("2019-06-11", "2010-06-10", discovery_date="2019-06-11", assessment_date=day)
+        assert got == ("2025-06-10", status, ["ends on 2025-06-11, if its first day does not count."])
+    assert other_end("2021-03-02", "2001-01-02", discovery_date="2021-03-01", assessment_date="2027-03-02") == (
+        "2016-01-02", "unclear", ["ends on 2027-03-01, or on 2027-03-02 if its first day does not count."])
+    # The date of the act matters again, so the warning about an act after the damage does too.
+    for found, warned in (("2020-06-04", True), ("2020-06-05", False)):
+        r = negligence("2020-06-04", "2020-06-05", discovery_date=found)
+        assert (r["verification_tier"] == TIER1, any("check both dates" in note for note in r["notes"])) == (warned, warned)
 
 
 def test_disability_limits() -> None:
@@ -304,7 +394,7 @@ def test_acknowledgment() -> None:
     r = sue("recover_land", "2010-07-05", acknowledgment_dates=["2022-07-06"])
     assert (r["period_ends"], r["revived_by_acknowledgment"]) == ("2022-07-05", False)
     # Within a week of the end, the last day could have been carried on, so the answer is not certain.
-    for day, status, tier in (("2022-07-12", "unclear", TIER1), ("2022-07-13", "expired", TIER2)):
+    for day, status, tier in (("2022-07-12", "unclear", TIER1), ("2022-07-13", "expired", TIER3)):
         r = sue("recover_land", "2010-07-05", acknowledgment_dates=[day], assessment_date=TODAY)
         assert (r["status"], r["verification_tier"]) == (status, tier)
 
@@ -336,7 +426,7 @@ def test_acknowledgment_of_a_judgment_debt() -> None:
     assert (r["period_ends"], r["verification_tier"]) == ("2032-07-08", TIER1)
     assert any("[2019] HKCFI 2888" in note for note in r["notes"])
     r = sue("judgment", "2014-07-08")
-    assert r["period_ends"] == "2026-07-08" and r["verification_tier"] == TIER2 and not any("2888" in note for note in r["notes"])
+    assert r["period_ends"] == "2026-07-08" and r["verification_tier"] == TIER3 and not any("2888" in note for note in r["notes"])
 
 
 def test_acknowledgment_while_an_adult() -> None:
@@ -357,7 +447,7 @@ def test_an_injured_child_who_dies() -> None:
         adult = {**child, "injured_disability_until": "2023-01-01"}
         # If still in time on 2 January, a dependant has 3 years from the death, but the estate has only the injured person's own time.
         possible = "expired" if kind.startswith("estate") else "unclear"
-        for died, status, tier in (("2026-01-02", possible, TIER1), ("2026-01-05", "expired", TIER2)):
+        for died, status, tier in (("2026-01-02", possible, TIER1), ("2026-01-05", "expired", TIER3)):
             late = sue(kind, "2015-03-02", death_date=died, assessment_date="2026-02-02", **adult)
             assert (late["status"], late["period_ends"], late["verification_tier"]) == (status, "2025-12-31", tier)
         # The disability began after the injury, so it makes no difference.
@@ -465,7 +555,7 @@ def test_adding_the_holidays_does_not_hide_the_long_closures(monkeypatch: pytest
         assert [sue("contract", accrued, assessment_date=day)["status"] for day in (last_unclear, next_day)] == ["unclear", "expired"]
     # The offices opened again on Monday 25 May 2020, so a period that ended that day is not affected by the closure before it.
     r = sue("contract", "2014-05-25")
-    assert (r["file_by"], r["verification_tier"]) == ("2020-05-25", TIER2)
+    assert (r["file_by"], r["verification_tier"]) == ("2020-05-25", TIER3)
     assert not any("registries were closed" in note for note in r["notes"])
     # The same allowance decides whether an acknowledgment of title, or a death, came in time.
     late = {"assessment_date": TODAY}
@@ -494,6 +584,23 @@ def test_a_period_that_may_end_just_inside_a_long_closure(monkeypatch: pytest.Mo
         assert sue("fatal_accident_dependant", "2010-01-04", death_date="2022-04-27", **injured)["status"] == "unclear"
 
 
+def test_an_arguable_end_is_carried_on_like_any_other(monkeypatch: pytest.MonkeyPatch) -> None:
+    """s. 22 gives 6 years from the end of the disability, which may end on either of two days. Both count when the law is not settled."""
+    def last_unclear(ended: str, *days: str) -> list[list[str]]:
+        disabled = {"disability_from": "2000-01-01", "disability_until": ended}
+        return [[r["status"] for r in (sue("penalty_under_ordinance", "2014-01-06", **disabled, assessment_date=day),
+                                       negligence("2014-01-06", "2003-01-06", **disabled, assessment_date=day))] for day in days]
+
+    # 6 years to 20 or 21 April 2022. The closure ended on 20 April, and every registry was open on the 21st.
+    # 6 years to 31 December 2024 or 1 January 2025. Only the holidays for 2025 are on file.
+    for add_holidays in (False, True):
+        if add_holidays:
+            _add_the_holidays_of_2020_and_2022(monkeypatch)
+        assert last_unclear("2016-04-21", "2022-04-22", "2022-04-27") == [["unclear"] * 2] * 2
+        assert last_unclear("2016-04-21", "2022-04-29") == [["expired"] * 2]
+        assert last_unclear("2019-01-01", "2025-01-07", "2025-01-08") == [["unclear"] * 2, ["expired"] * 2]
+
+
 def test_the_registries_were_open_on_19_and_20_march_2020(monkeypatch: pytest.MonkeyPatch) -> None:
     # The last two, of the Labour Tribunal and the Small Claims Tribunal, opened on Thursday 19 March (Judiciary, 17 March 2020:
     # www.info.gov.hk/gia/general/202003/17/P2020031700381.htm). All closed again from Monday 23 March (22 March 2020: .../22/P2020032200348.htm).
@@ -502,12 +609,12 @@ def test_the_registries_were_open_on_19_and_20_march_2020(monkeypatch: pytest.Mo
     _add_the_holidays_of_2020_and_2022(monkeypatch)
     for day, following in (("2020-03-19", "2020-03-20"), ("2020-03-20", "2020-03-21")):
         r = sue("contract", day.replace("2020", "2014"), assessment_date=following)
-        assert (r["period_ends"], r["file_by"], r["status"], r["verification_tier"]) == (day, day, "expired", TIER2)
+        assert (r["period_ends"], r["file_by"], r["status"], r["verification_tier"]) == (day, day, "expired", TIER3)
     for accrued in ("2014-03-18", "2014-03-21"):
         assert sue("contract", accrued)["file_by"] is None
     # Every registry was open again on 21 April 2022.
     r = sue("contract", "2016-04-21")
-    assert (r["file_by"], r["verification_tier"]) == ("2022-04-21", TIER2)
+    assert (r["file_by"], r["verification_tier"]) == ("2022-04-21", TIER3)
 
 
 def test_claims_after_a_death() -> None:
@@ -540,6 +647,10 @@ def _in_time(kind: str, day: date, d: dict[str, date], after: bool = False) -> b
     def disabled(on: date) -> bool:
         return "from" in d and d["from"] <= on and ("until" not in d or on < d["until"])
 
+    if kind == "negligence_no_injury" and d.get("found", date.max) <= d["accrued"]:
+        # It is not settled whether ss. 31 and 32 apply, so the period must be open both with and without them.
+        if not _in_time(kind, day, {k: v for k, v in d.items() if k != "found"}):
+            return False
     start, years, extra = d["accrued"], *((6, 6) if kind == "negligence_no_injury" else PERIODS[kind])
     began = [start, *([d["found"]] if "found" in d else []), *([d["knew"]] if kind == "personal_injury" and "knew" in d else [])]
     open_ = day < max(began) or within(max(began), years, "at_start" in d and max(began) == start)
@@ -551,7 +662,7 @@ def _in_time(kind: str, day: date, d: dict[str, date], after: bool = False) -> b
         open_ = open_ or (three and (day < d["knew"] or within(d["knew"], 3)))
     if disabled(start) and kind != "penalty_under_ordinance":
         allowed = "until" not in d or day < d["until"] or within(d["until"], extra, True)
-        open_ = open_ or (allowed and (kind not in ON_LAND or within(start, 30)))
+        open_ = open_ or (allowed and (kind not in ON_LAND or within(start, 30, "at_start" in d)))
     elif three and disabled(d["knew"]):
         open_ = open_ or "until" not in d or day < d["until"] or within(d["until"], 3, True)
     return open_ and (not special or day < d["act"] or within(d["act"], 15))
@@ -640,7 +751,7 @@ def test_money_limits(kind: str, filed: str, small: int, district: int) -> None:
     for amount, expected in ((1, SMALL), (small * HKD - 1, SMALL), (small * HKD, SMALL), (small * HKD + 1, DISTRICT),
                              (district * HKD - 1, DISTRICT), (district * HKD, DISTRICT), (district * HKD + 1, HIGH)):
         r = court(kind, filed, claim_cents=amount)
-        assert r["court"] == expected and r["verification_tier"] == TIER2
+        assert r["court"] == expected and r["verification_tier"] == TIER3
         # Giving up exactly the excess always brings the claim into the court named.
         for option in r["if_excess_given_up"]:
             assert court(kind, filed, claim_cents=amount - option["give_up_cents"])["court"] == option["court"]
@@ -680,9 +791,9 @@ def test_a_small_claim_that_turns_on_who_owns_land(kind: str, filed: str, land: 
     assert any("[2022] HKCFI 2305 (HCSA 18/2022, para. 11, in Chinese)" in note for note in r["notes"])
     # There is no doubt if nobody disputes the title, or if the tribunal is not an answer.
     r = court(kind, filed, claim_cents=small)
-    assert r["verification_tier"] == TIER2 and any(note.startswith("No other court may hear this claim, except") for note in r["notes"])
+    assert r["verification_tier"] == TIER3 and any(note.startswith("No other court may hear this claim, except") for note in r["notes"])
     r = court(kind, filed, claim_cents=small, other_relief=True, rateable_value_cents=land, **title)
-    assert r["court"] == DISTRICT and r["verification_tier"] == TIER2 and not any("2305" in note for note in r["notes"])
+    assert r["court"] == DISTRICT and r["verification_tier"] == TIER3 and not any("2305" in note for note in r["notes"])
 
 
 @pytest.mark.parametrize("filed, limit", [("2018-12-02", 24_000_000), ("2018-12-03", 32_000_000)])
@@ -691,16 +802,16 @@ def test_land_uses_the_lowest_value(filed: str, limit: int) -> None:
     for rent, rateable, annual, expected in ((limit, over, over, DISTRICT), (over, limit, over, DISTRICT), (over, over, limit, DISTRICT),
                                              (over, over, over, HIGH)):
         r = court("recovery_of_land", filed, annual_rent_cents=rent, rateable_value_cents=rateable, annual_value_cents=annual)
-        assert (r["court"], r["verification_tier"]) == (expected, TIER2)
+        assert (r["court"], r["verification_tier"]) == (expected, TIER3)
     # The annual value could still be the lowest if it was not given. No rent means that the land is not let.
     r = court("recovery_of_land", filed, rateable_value_cents=over)
     assert (r["court"], r["verification_tier"]) == (HIGH, TIER1)
-    assert court("recovery_of_land", filed, rateable_value_cents=over, annual_value_cents=over)["verification_tier"] == TIER2
+    assert court("recovery_of_land", filed, rateable_value_cents=over, annual_value_cents=over)["verification_tier"] == TIER3
     # A claim only about title: s. 36 alone gives jurisdiction (CACV 139/2016), whatever the value of the land.
     for rateable, annual, expected in ((limit, over, DISTRICT), (over, limit, DISTRICT), (over, over, HIGH)):
         r = court("land_title", filed, rateable_value_cents=rateable, annual_value_cents=annual)
-        assert (r["court"], r["sections"], r["verification_tier"]) == (expected, ["Cap. 336 s. 36"], TIER2)
-    assert court("recovery_of_land", filed, rateable_value_cents=limit)["verification_tier"] == TIER2
+        assert (r["court"], r["sections"], r["verification_tier"]) == (expected, ["Cap. 336 s. 36"], TIER3)
+    assert court("recovery_of_land", filed, rateable_value_cents=limit)["verification_tier"] == TIER3
     # The rent does not count when title is in question (s. 36), so the case goes up.
     r = court("recovery_of_land", filed, annual_rent_cents=limit, rateable_value_cents=over, annual_value_cents=over, land_title_in_question=True)
     assert r["court"] == HIGH
@@ -715,7 +826,7 @@ def test_land_uses_the_lowest_value(filed: str, limit: int) -> None:
     r = court("equity", filed, annual_rent_cents=limit, rateable_value_cents=over, annual_value_cents=over, **equity)
     assert (r["court"], r["verification_tier"]) == (DISTRICT, TIER1) and any("Only the rent" in note for note in r["notes"])
     r = court("equity", filed, annual_rent_cents=over, rateable_value_cents=limit, **equity)
-    assert r["verification_tier"] == TIER2 and any("use land_title" in note for note in r["notes"])
+    assert r["verification_tier"] == TIER3 and any("use land_title" in note for note in r["notes"])
     assert court("equity", filed, annual_rent_cents=over, rateable_value_cents=over, annual_value_cents=over, **equity)["court"] == HIGH
 
 
@@ -818,7 +929,7 @@ def test_receipts_always_have_the_same_fields() -> None:
         [court("money", claim_cents=1), court("recovery_of_land", rateable_value_cents=1), court("equity", claim_cents=1, land_involved="none"),
          court("land_title", rateable_value_cents=1)],
     ):
-        assert len({tuple(sorted(r)) for r in cases}) == 1
+        assert len({tuple(sorted(r.keys() - {"lean_theorem_kinds"})) for r in cases}) == 1  # That one is only on Tier 3 receipts.
     assert [len(r["fact_provenance"]) for r in (sue("contract", "2021-03-10"), court("money", claim_cents=1))] == [2, 1]
 
 

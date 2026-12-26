@@ -22,8 +22,7 @@ MAX_CENTS = 10**15
 SATURDAY = 5
 UNSURE_DAYS = 7  # Longer than any run of closed days at Lunar New Year or Easter. The epidemic closures are in the fact file.
 MAX_ACKNOWLEDGMENTS = 200
-NO_END = date(9999, 1, 1)
-TIER1, TIER2 = "tier1_official_vectors", "tier2_boundary_swept"
+TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
 MODES = ("limitation", "forum")
 
 _DISABILITY = ("disability_from", "disability_until")
@@ -75,6 +74,116 @@ FORUM_REQUIRED = {
 }
 LAND_INVOLVED = ("none", "partly", "wholly")
 SMALL_CLAIMS, DISTRICT, FIRST_INSTANCE = "small_claims_tribunal", "district_court", "court_of_first_instance"
+
+# The Lean theorems that a Tier 3 receipt cites: only those about its own kind of claim. HKRules/Rules/Cap347/LimitationForum.lean has the same lists.
+_PERIOD_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.day_number_round_trip",
+    "HKRules.Rules.Cap347.LimitationForum.anniversary_keeps_the_date",
+    "HKRules.Rules.Cap347.LimitationForum.first_day_counts_only_from_the_start_of_the_day",
+    "HKRules.Rules.Cap347.LimitationForum.time_runs_from_the_latest_date",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_in_time_is_safe",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_expired_is_late_on_every_view",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_waiting_never_helps",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_tier3_gives_one_certain_date",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_closure_comes_before_holidays",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_tier_honesty",
+)
+_ORDINARY_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.limitation_ordinary_period_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_disability_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_disability_never_shortens",
+)
+_PENALTY_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.limitation_ordinary_period_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_penalty_keeps_the_ordinary_end",
+)
+_NEGLIGENCE_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.limitation_ordinary_period_exact",
+    "HKRules.Rules.Cap347.LimitationForum.negligence_base_is_the_later",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_negligence_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_negligence_never_beyond_15_years",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_concealed_negligence_has_no_15_year_limit",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_early_discovery_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_disability_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_disability_never_shortens",
+)
+_SECURED_ON_LAND_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.limitation_ordinary_period_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_land_disability_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_disability_never_shortens",
+)
+_ACKNOWLEDGMENT_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.limitation_acknowledgments_never_shorten",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_next_acknowledgment_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_acknowledgment_counts_as_a_new_claim",
+)
+# The injured person's own claim decides whether they were in time when they died, so the theorems on its end are cited too.
+_DEATH_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.limitation_own_clock_is_the_injured_persons_claim",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_ordinary_period_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_disability_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_only_section_22_left_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_out_of_time_at_death_exact",
+    "HKRules.Rules.Cap347.LimitationForum.limitation_after_death_exact",
+)
+_DEBT_THEOREMS = (
+    *_ACKNOWLEDGMENT_THEOREMS,
+    "HKRules.Rules.Cap347.LimitationForum.limitation_debt_runs_from_the_last_acknowledgment",
+)
+_FORUM_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.forum_limits_follow_the_filing_date",
+    "HKRules.Rules.Cap347.LimitationForum.forum_tier_honesty",
+)
+_MONEY_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.forum_money_exact",
+    "HKRules.Rules.Cap347.LimitationForum.forum_money_option_is_always_offered",
+    "HKRules.Rules.Cap347.LimitationForum.forum_giving_up_the_excess_is_exact",
+    "HKRules.Rules.Cap347.LimitationForum.forum_larger_claim_never_goes_lower",
+    "HKRules.Rules.Cap347.LimitationForum.forum_disputed_title_exact",
+)
+_LAND_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.forum_land_test_exact",
+    "HKRules.Rules.Cap347.LimitationForum.forum_land_exact",
+)
+_EQUITY_THEOREMS = (
+    "HKRules.Rules.Cap347.LimitationForum.forum_equity_exact",
+    "HKRules.Rules.Cap347.LimitationForum.forum_larger_claim_never_goes_lower",
+    "HKRules.Rules.Cap347.LimitationForum.forum_land_test_exact",
+    "HKRules.Rules.Cap347.LimitationForum.forum_disputed_title_exact",
+)
+LIMITATION_LEAN_THEOREMS: dict[str, tuple[str, ...]] = {
+    kind: (*_PERIOD_THEOREMS, *theorems) for kind, theorems in {
+        **dict.fromkeys(("contract", "sum_under_ordinance", "deed", "judgment", "rent_arrears"), (*_ORDINARY_THEOREMS, *_DEBT_THEOREMS)),
+        **dict.fromkeys(("tort", "contribution", "personal_injury"), _ORDINARY_THEOREMS),
+        **dict.fromkeys(("mortgage_principal", "mortgage_interest"), (*_SECURED_ON_LAND_THEOREMS, *_DEBT_THEOREMS)),
+        "negligence_no_injury": _NEGLIGENCE_THEOREMS,
+        "penalty_under_ordinance": _PENALTY_THEOREMS,
+        "recover_land": (
+            *_SECURED_ON_LAND_THEOREMS, *_ACKNOWLEDGMENT_THEOREMS,
+            "HKRules.Rules.Cap347.LimitationForum.limitation_land_is_never_revived",
+        ),
+        "estate_of_injured_person": (
+            *_DEATH_THEOREMS,
+            "HKRules.Rules.Cap347.LimitationForum.limitation_estate_with_only_section_22",
+        ),
+        "fatal_accident_dependant": (
+            *_DEATH_THEOREMS,
+            "HKRules.Rules.Cap347.LimitationForum.limitation_disabled_dependant_exact",
+            "HKRules.Rules.Cap347.LimitationForum.limitation_dependant_disability_continues",
+        ),
+    }.items()
+}
+FORUM_LEAN_THEOREMS: dict[str, tuple[str, ...]] = {
+    kind: (*_FORUM_THEOREMS, *theorems) for kind, theorems in {
+        **dict.fromkeys(("money", "sum_under_ordinance"), _MONEY_THEOREMS),
+        "recovery_of_land": (
+            *_LAND_THEOREMS,
+            "HKRules.Rules.Cap347.LimitationForum.forum_disputed_title_exact",
+        ),
+        "land_title": _LAND_THEOREMS,
+        "equity": _EQUITY_THEOREMS,
+    }.items()
+}
 
 _DAY = {"type": "string", "format": "date"}
 _CENTS = {"type": "integer", "minimum": 0, "maximum": MAX_CENTS}
@@ -278,6 +387,9 @@ class _End(NamedTuple):
     later: date
 
 
+NO_END = _End(date(9999, 1, 1), date(9999, 1, 1))
+
+
 def _years(start: date, years: int, at_start_of_day: bool = False) -> _End:
     """The end of a period of `years` from `start`. The first day does not count, unless the right arose as that day began."""
     year = start.year + years
@@ -338,16 +450,16 @@ class _Clock:
     def __init__(self, kind: str, rule: dict[str, Any], days: dict[str, date | None], at_start: bool,
                  is_fresh: bool = False) -> None:
         """`is_fresh`: accrual_date is the date of an acknowledgment, not the day the right first arose."""
-        self.is_fresh = is_fresh
+        self.is_fresh, self.at_start = is_fresh, at_start
         self.kind, self.rule, self.claim, self.days = kind, rule, rule["claims"][kind], days
         self.notes: list[str] = []
         self.unsure = False
         self.only_section_22 = False  # The claim of an estate that has only what s. 22 allows.
-        self.arguable_until: date | None = None  # A later end that an unsettled point of law would allow.
+        self.arguable_until: _End | None = None  # A later end that an unsettled point of law would allow.
         self.sections = [self.claim["section"]]
-        self.end = self._run(days["accrual_date"], at_start)
+        self.end = self._run(days["accrual_date"])
 
-    def _run(self, accrual: date, at_start: bool) -> _End | None:
+    def _run(self, accrual: date) -> _End | None:
         knowledge, discovery = self.days["knowledge_date"], self.days["discovery_date"]
         self.runs_from, self.reason = accrual, "accrual_date"
         if self.kind == "personal_injury" and knowledge and knowledge > accrual:
@@ -355,15 +467,23 @@ class _Clock:
         if discovery and discovery > self.runs_from:
             self.runs_from, self.reason = discovery, "discovery_date"
             self.sections.append("26(1)")
-        end = _years(self.runs_from, self.claim["years"], at_start and self.reason == "accrual_date")
+        end = _years(self.runs_from, self.claim["years"], self.at_start and self.reason == "accrual_date")
         if self.kind == "negligence_no_injury":
             return self._negligence(accrual, end)
         return self._disability(accrual, end)
 
     def _negligence(self, accrual: date, six_years: _End) -> _End | None:
-        if self.days["discovery_date"]:
+        found = self.days["discovery_date"]
+        still_hidden = found is not None and found > accrual
+        if self.days["negligent_act_date"] > accrual and not still_hidden:
+            self.unsure = True
+            self.notes.append("negligent_act_date is after accrual_date, so check both dates. That is possible if there were several acts and an "
+                              "earlier one had already caused damage: the 15 years run from the last act that caused at least part of the damage "
+                              "claimed (s. 32(1)). If a later act caused separate damage, check that as another claim, with its own accrual_date.")
+        if found:
             self.sections.append("26(6)")
-            self.notes.append("Because the defendant hid a relevant fact, the 3-year and 15-year rules in ss. 31 and 32 do not apply (s. 26(6)).")
+            if still_hidden:  # Otherwise that is not settled: see _first_clock.
+                self.notes.append("Because the defendant hid a relevant fact, the 3-year and 15-year rules in ss. 31 and 32 do not apply (s. 26(6)).")
             return self._disability(accrual, six_years)
         knowledge, end = self.days["knowledge_date"], six_years
         late = None
@@ -374,22 +494,18 @@ class _Clock:
             if three_years.day > six_years.day:
                 end, late, self.runs_from, self.reason = three_years, knowledge, knowledge, "knowledge_date"
                 self.sections[0] = "31(4)(b)"
-        if self.days["negligent_act_date"] > accrual:
-            self.unsure = True
-            self.notes.append("negligent_act_date is after accrual_date, so check both dates. That is possible if there were several acts and an "
-                              "earlier one had already caused damage: the 15 years run from the last act that caused at least part of the damage "
-                              "claimed (s. 32(1)). If a later act caused separate damage, check that as another claim, with its own accrual_date.")
         extended = self._disability(accrual, end, late)
         longstop = _years(self.days["negligent_act_date"], self.rule["negligence_longstop_years"])
-        if extended and extended.day <= longstop.day:
+        # The 15 years end on one day. If the other period could end a day later than that, they decide.
+        if extended and extended.later <= longstop.day:
             return extended
         self.runs_from, self.reason, self.sections = self.days["negligent_act_date"], "negligent_act_date", ["32(1)"]
         self.notes.append("The claim must be brought within 15 years of the last negligent act, even if the damage or the facts came to light later "
                           "(s. 32).")
         # s. 22 allows its 6 years even if the ordinary period has ended, or ends later, so compare them with the 15 years only.
         ended = self.days["disability_until"]
-        by_section_22 = _years(ended, self.claim["after_disability_years"], at_start_of_day=True).later if ended else NO_END
-        if self._disabled_on(accrual) and by_section_22 > longstop.day:
+        by_section_22 = _years(ended, self.claim["after_disability_years"], at_start_of_day=True) if ended else NO_END
+        if self._disabled_on(accrual) and by_section_22.later > longstop.day:
             self.unsure, self.arguable_until = True, by_section_22
             self.notes.append("Without the 15-year limit, s. 22 would allow more time because of the disability. No decision was found on which "
                               "of the two prevails, so the earlier date is given.")
@@ -414,16 +530,19 @@ class _Clock:
         # A person comes of age at the start of the birthday (Cap. 410 s. 5), so that day counts.
         extra = _years(ended, years, at_start_of_day=True) if ended else None
         if self.kind in SECURED_ON_LAND:
-            cap = _years(accrual, self.rule["land_disability_cap_years"])
-            if extra is None or cap.day < extra.day:
+            # The 30 years run from the same event as the ordinary period, in the same words, so they count its first day in the same way.
+            cap = _years(accrual, self.rule["land_disability_cap_years"], self.at_start)
+            if extra is None or cap < extra:  # Earlier on at least one way of counting the first day, and later on neither.
                 extra = cap
                 self.notes.append("A disability cannot extend a claim for land, or for money charged on land, beyond 30 years (s. 22(1)(c)).")
         if extra and extra.day <= end.day:
             return _latest(end, extra)
         if self.kind == "penalty_under_ordinance":
-            self.unsure, self.arguable_until = True, extra.later if extra else NO_END
-            self.notes.append("If the claimant is an aggrieved party, the disability extends the period "
-                              + (f"to {extra.day.isoformat()}" if extra else "until 6 years after it ends") + " (s. 22(1)(d)). Otherwise it does not.")
+            self.unsure, self.arguable_until = True, extra or NO_END
+            until = f"to {extra.day.isoformat()}" if extra else "until 6 years after it ends"
+            if extra and extra.day != extra.later:
+                until += f", or to {extra.later.isoformat()} if its first day does not count"
+            self.notes.append(f"If the claimant is an aggrieved party, the disability extends the period {until} (s. 22(1)(d)). Otherwise it does not.")
             return end
         self.sections.append(section)
         if self.kind in SECURED_ON_LAND and extra == cap:
@@ -433,10 +552,39 @@ class _Clock:
         return extra
 
 
+def _other_end(given: _End, other: _End) -> str:
+    """When the period ends on the other reading. If only its later day differs from the date given, that is the day to name."""
+    if other.day == other.later:
+        return f"ends on {other.day.isoformat()}."
+    if other.day == given.day:
+        return f"ends on {other.later.isoformat()}, if its first day does not count."
+    return f"ends on {other.day.isoformat()}, or on {other.later.isoformat()} if its first day does not count."
+
+
+def _first_clock(kind: str, rule: dict[str, Any], days: dict[str, date | None], at_start: bool) -> _Clock:
+    """The clock from accrual_date. If a hidden fact was found by then, it is not settled whether ss. 31 and 32 apply to a negligence claim."""
+    without = _Clock(kind, rule, days, at_start)
+    if kind != "negligence_no_injury" or days["discovery_date"] is None or days["discovery_date"] > days["accrual_date"]:
+        return without
+    applied = _Clock(kind, rule, {**days, "discovery_date": None}, at_start)
+    applied.sections.append("26(6)")
+    clock, other = (without, applied) if (without.end or NO_END) < (applied.end or NO_END) else (applied, without)
+    note = ("The claimant had found the hidden fact by the day the right to sue arose. No decision was found on whether s. 26(6) then still removes "
+            "the 3-year and 15-year rules in ss. 31 and 32")
+    if clock.end == other.end:
+        clock.notes.append(f"{note}, but the period ends on the same day either way.")
+    else:
+        # If s. 22 is in doubt against the 15 years, the end without them is at least as late as what s. 22 allows, so that date is not lost.
+        clock.unsure, clock.arguable_until = True, other.end or NO_END
+        clock.notes.append(f"{note}, so the earlier date is given. Otherwise the period "
+                           + (_other_end(clock.end, other.end) if other.end else "does not end while the disability continues."))
+    return clock
+
+
 def _acknowledged(kind: str, rule: dict[str, Any], days: dict[str, date | None], made: list[date], at_start: bool,
                   calendar: _Calendar) -> tuple[_Clock, bool]:
     """The clock after each acknowledgment or part payment in turn, and whether any of them revived a claim already out of time."""
-    clock, revived = _Clock(kind, rule, days, at_start), False
+    clock, revived = _first_clock(kind, rule, days, at_start), False
     for number, day in enumerate(made):
         too_late = clock.end is not None and day > clock.end.day
         again = _Clock(kind, rule, {**days, "accrual_date": day}, False, is_fresh=True)
@@ -446,7 +594,7 @@ def _acknowledged(kind: str, rule: dict[str, Any], days: dict[str, date | None],
             if day <= calendar.possible_end(*clock.end):
                 # If it did count, the later acknowledgments could count too.
                 end = _acknowledged(kind, rule, {**days, "accrual_date": day}, made[number + 1:], False, calendar)[0].end
-                clock.unsure, clock.arguable_until = True, end.later if end else NO_END
+                clock.unsure, clock.arguable_until = True, end or NO_END
                 clock.notes.append("It came so soon after the period that it could count if the period was carried on past days when the court "
                                    "offices were closed, or if its first day did not count.")
             return clock, False
@@ -463,7 +611,7 @@ def _acknowledged(kind: str, rule: dict[str, Any], days: dict[str, date | None],
     if kind == "judgment" and "23(3)" in clock.sections:
         clock.unsure = True
         clock.notes.append("This assumes that s. 23(3) applies to a judgment debt. The court considered an acknowledgment of one in [2019] HKCFI "
-                           "2888, but held that the letter did not admit the debt.")
+                           "2888, but held that the letter did not acknowledge the debt.")
     return clock, revived
 
 
@@ -489,7 +637,7 @@ def _after_death(kind: str, rule: dict[str, Any], days: dict[str, date | None], 
                              "time (s. 22).")
         if death <= calendar.possible_end(*own.end):
             end = _from_death(kind, rule, days, own).end
-            own.unsure, own.arguable_until = True, end.later if end else NO_END
+            own.unsure, own.arguable_until = True, end or NO_END
             own.notes.append("They died so soon after the period that they may still have been in time, if it was carried on past days when the court "
                              "offices were closed or if its first day did not count.")
         return own, True
@@ -564,7 +712,7 @@ def _limitation(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, 
     file_by = extended = status = days_left = None
     unsure = clock.unsure
     if barred:
-        possible = clock.arguable_until and (today is None or today <= calendar.possible_end(clock.arguable_until))
+        possible = clock.arguable_until and (today is None or today <= calendar.possible_end(*clock.arguable_until))
         status = "unclear" if possible else "expired"
     elif end is None:
         status = "in_time"
@@ -575,7 +723,7 @@ def _limitation(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, 
         on_file = not closure and calendar.on_file(last_sure, end.day, end.later, last_possible)
         if today:
             if clock.arguable_until:
-                last_possible = max(last_possible, calendar.possible_end(clock.arguable_until))
+                last_possible = max(last_possible, calendar.possible_end(*clock.arguable_until))
             status = "in_time" if today <= last_sure else "unclear" if today <= last_possible else "expired"
             days_left = (last_sure - today).days if status == "in_time" else None
         if on_file:
@@ -637,7 +785,7 @@ def _limitation(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, 
                       "close the court offices. Another Ordinance or an international "
                       "convention may set a shorter period, and then Cap. 347 does not apply (s. 40). A contract may also set one.",
         "notes": notes,
-        "verification_tier": TIER1 if unsure else TIER2,
+        "verification_tier": TIER1 if unsure else TIER3,
     }, end is not None and not barred
 
 
@@ -766,11 +914,13 @@ def _forum(args: dict[str, Any], facts: dict[str, Any]) -> tuple[dict[str, Any],
         "scope_note": "This looks only at the limits on value and the kind of claim. Labour, family, probate, admiralty, employees' compensation "
                       "and tax cases have their own courts or rules.",
         "notes": notes,
-        "verification_tier": TIER1 if unsure else TIER2,
+        "verification_tier": TIER1 if unsure else TIER3,
     }, False
 
 
 _EVALUATORS = {"limitation": _limitation, "forum": _forum}
+_KIND = {"limitation": "claim_type", "forum": "proceeding_type"}
+_LEAN_THEOREMS = {"limitation": LIMITATION_LEAN_THEOREMS, "forum": FORUM_LEAN_THEOREMS}
 
 
 def handle_hk_limitation_civil_forum_eval(arguments: dict[str, Any]) -> dict[str, Any]:
@@ -784,6 +934,7 @@ def handle_hk_limitation_civil_forum_eval(arguments: dict[str, Any]) -> dict[str
     result, uses_holidays = _EVALUATORS[mode](arguments, load_fact_json(FACT_FILE))
     return {
         "ok": True, "mode": mode, **result,
+        "lean_theorems": list(_LEAN_THEOREMS[mode][result[_KIND[mode]]]) if result["verification_tier"] == TIER3 else [],
         "fact_provenance": [fact_pin_for(FACT_FILE), *([fact_pin_for(HOLIDAY_FILE)] if uses_holidays else [])],
     }
 

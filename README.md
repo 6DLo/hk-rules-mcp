@@ -4,7 +4,7 @@
 
 [Live Web Calculator (繁中 / EN)](https://duckjaiii.github.io/hk-rules-mcp/) · [llms.txt](https://duckjaiii.github.io/hk-rules-mcp/llms.txt) · [Benchmarks](https://github.com/DUCKJAIII/hk-rules-mcp/blob/main/benchmarks/README.md) · [Agent Skill (SKILL.md)](https://github.com/DUCKJAIII/hk-rules-mcp/blob/main/SKILL.md) · [Contributing](https://github.com/DUCKJAIII/hk-rules-mcp/blob/main/CONTRIBUTING.md)
 
-General-purpose LLMs frequently miscalculate Hong Kong statutory rules — quoting superseded tax brackets, missing marginal-relief notches, or treating a non-holiday Saturday as an extended filing deadline. `hk-rules-mcp` equips Claude, Cursor, Codex, and Gemini with **83 deterministic calculators and verification tools** backed by official `.gov.hk` schedules (including 51 gazetted `2025–2027` public holidays) and Lean 4 mathematical proofs.
+General-purpose LLMs frequently miscalculate Hong Kong statutory rules — quoting superseded tax brackets, missing marginal-relief notches, or treating a non-holiday Saturday as an extended filing deadline. `hk-rules-mcp` equips Claude, Cursor, Codex, and Gemini with **84 deterministic calculators and verification tools** backed by official `.gov.hk` schedules (including 51 gazetted `2025–2027` public holidays) and Lean 4 mathematical proofs.
 
 ## Quick Install
 
@@ -36,7 +36,7 @@ Connect in seconds via **Claude Desktop**, **Claude Code**, **Cursor**, **Codex*
 }
 ```
 
-- **Full tool list vs. compact router**: `?profile=compact` (`--profile compact`) exposes 4 low-token routing and verification tools (`manifest`, `evaluate`, `compare`, `audit_draft`) that dispatch all 79 rule calculators and index tools on demand. Remove `?profile=compact` / `"--profile", "compact"` to expose all **83 tools** directly, or filter by domain pack via `?packs=statutes,funds,securities,accounting`.
+- **Full tool list vs. compact router**: `?profile=compact` (`--profile compact`) exposes 4 low-token routing and verification tools (`manifest`, `evaluate`, `compare`, `audit_draft`) that dispatch all 80 rule calculators and index tools on demand. Remove `?profile=compact` / `"--profile", "compact"` to expose all **83 tools** directly, or filter by domain pack via `?packs=statutes,funds,securities,accounting`.
 - **Portable skill & local CLI**: Drop [SKILL.md](https://github.com/DUCKJAIII/hk-rules-mcp/blob/main/SKILL.md) into your coding agent's skill folder for automatic integer-cent grounding, or install from source (`pip install -e .`) and run `hk-rules-mcp` (`stdio`) or `hk-rules-mcp --http` (REST + Streamable HTTP).
 
 ## What You Can Ask Your AI
@@ -85,8 +85,8 @@ Every evaluator computes in **exact integer cents and integer tenths of an hour*
 <summary><strong>Under the hood: Lean 4.36.0 proofs, SHA-256 fact locks & local test commands</strong></summary>
 
 - **Clean-Room Locked Parameters (`facts/`)**: `73` `SHA-256`-pinned official & clean-room schedules across `DATA.GOV.HK` / `1823.gov.hk` (`51` gazetted public holidays for `2025–2027`), `elegislation.gov.hk`, `GovHK`, `IRD`, `Labour Department`, `ImmD`, `Companies Registry`, `HKMA / HKDPB`, `Housing Authority`, `MPFA`, `RVD`, `Judiciary`, `SFC`, `HKEX`, `Competition Commission`, `Legal Aid`, `SWD`, `WFSFAA`, and cross-border clean-room regulatory parameters (`OECD`, `FinCEN / OFAC`, `MAS`, `HMRC`).
-- **Stdlib-Only Integer Math Engine + FastAPI MCP/REST Runtime (`hk_rules_mcp/`)**: Zero-float arithmetic in `hk_rules_mcp/engine.py` and auto-discovered `hk_rules_mcp/rules/*.py` plugins (`732` official & clean-room test vectors), served over `stdio` and Streamable HTTP (`POST /mcp`, `POST /v1/eval/<tool>`) with per-IP rate limiting, allowlisted `roadmap.json` candidate-slug telemetry, Uvicorn socket access logs disabled by default (`HK_RULES_ACCESS_LOG=0`), and zero application payload/IP retention (managed cloud ingress platforms such as Google Cloud Run's `run.googleapis.com/requests` logs still record standard HTTP transport metadata under the cloud project's log-retention policy; see [SECURITY.md](https://github.com/DUCKJAIII/hk-rules-mcp/blob/main/SECURITY.md)).
-- **Pure Lean `4.36.0` Kernel (`HKRules/`)**: Zero `Mathlib`, zero unproven axioms (`889` theorems auto-discovered via Lake globs, audited via auto-generated `.lake/build/ChecksGen.lean`, and classified in per-module `hk_rules_mcp/lean_kinds/*.json` fragments), compiling in under 3 seconds and differential-tested against Python in `tests/test_lean_parity.py`.
+- **Stdlib-Only Integer Math Engine + FastAPI MCP/REST Runtime (`hk_rules_mcp/`)**: Zero-float arithmetic in `hk_rules_mcp/engine.py` and auto-discovered `hk_rules_mcp/rules/*.py` plugins (`742` official & clean-room test vectors), served over `stdio` and Streamable HTTP (`POST /mcp`, `POST /v1/eval/<tool>`) with per-IP rate limiting, allowlisted `roadmap.json` candidate-slug telemetry, Uvicorn socket access logs disabled by default (`HK_RULES_ACCESS_LOG=0`), and zero application payload/IP retention (managed cloud ingress platforms such as Google Cloud Run's `run.googleapis.com/requests` logs still record standard HTTP transport metadata under the cloud project's log-retention policy; see [SECURITY.md](https://github.com/DUCKJAIII/hk-rules-mcp/blob/main/SECURITY.md)).
+- **Pure Lean `4.36.0` Kernel (`HKRules/`)**: Zero `Mathlib`, zero unproven axioms (`957` theorems auto-discovered via Lake globs, audited via auto-generated `.lake/build/ChecksGen.lean`, and classified in per-module `hk_rules_mcp/lean_kinds/*.json` fragments), compiling in under 3 seconds and differential-tested against Python in `tests/test_lean_parity.py`.
 - **Run local verification**:
   ```bash
   pip install -e ".[dev]"

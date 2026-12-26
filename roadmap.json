@@ -2147,16 +2147,14 @@
       "cap": "Cap. 347 & Cap. 336",
       "effective": "2018-12-03",
       "status": "live",
-      "tier": "Tier 2 · Boundary Swept",
+      "tier": "Tier 3 · Lean 4 Proved",
       "stages": {
         "vectors": "done",
         "fact_pin": "done",
         "python": "done",
-        "lean4": "open"
+        "lean4": "done"
       },
-      "needs_roles": [
-        "lean4"
-      ],
+      "needs_roles": [],
       "title_en": "Cap. 347 Statutory Limitation Clocks (2y/3y/6y/12y) & Cap. 336 District Court (HK$3M / HK$320k RV) vs. CFI Civil Forum Router",
       "title_zh": "第 347 章時效條例期限（2／3／6／12 年）及第 336 章區域法院（HK$300 萬／HK$32 萬應課差餉租值）與原訟法庭民事分流",
       "summary_en": "Computes statutory limitation expiry dates under Cap. 347 (6y contract/tort s. 4(1), 12y deed/judgment/land recovery ss. 4(3)/4(4)/7(2), 3y personal injury s. 27, 2y contribution s. 6, disability/fraud postponement) and routes civil monetary/land claims across SCT (<=HK$75k), District Court (<=HK$3M / <=HK$320k rateable value, effective 2018-12-03), and CFI.",
