@@ -1,6 +1,6 @@
 # AGENTS.md — Coding-Agent & Contributor Contract
 
-Standalone machine contract for coding agents (`Claude Code`, `Codex`, `Cursor`, `Gemini`) working in `hk-rules-mcp` (`78` live MCP tools: `12` core in `hk_rules_mcp/mcp_server.py` + `66` auto-discovered plugins in `hk_rules_mcp/rules/*.py`). See [NOTICE](./NOTICE) for MIT scope vs. upstream IP boundaries and [CONTRIBUTING.md](./CONTRIBUTING.md) for human walkthroughs.
+Standalone machine contract for coding agents (`Claude Code`, `Codex`, `Cursor`, `Gemini`) working in `hk-rules-mcp` (`83` live MCP tools: `12` core in `hk_rules_mcp/mcp_server.py` + `71` auto-discovered plugin tools across `70` modules in `hk_rules_mcp/rules/*.py`). See [NOTICE](./NOTICE) for MIT scope vs. upstream IP boundaries and [CONTRIBUTING.md](./CONTRIBUTING.md) for human walkthroughs.
 
 ## 1. File Boundaries for New Rules (Conflict-Free Plugin Architecture)
 

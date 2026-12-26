@@ -559,6 +559,8 @@ def _corridor(hk: dict[str, Any], us: dict[str, Any] | None = None) -> dict[str,
     res = execute_tool("hk_corridor_aml_sanctions_eval", args)
     # The HK leg must never disagree with the domestic tool for the same facts.
     direct = execute_tool("hk_cap615_amlo_eval", args["hk"])
+    assert set(res["hk_domestic_receipt"].keys()) == set(direct.keys()), args
+    assert ("lean_theorem_kinds" in res["hk_domestic_receipt"]) == bool(direct["lean_theorems"]), args
     for key, value in res["hk_domestic_receipt"].items():
         assert direct[key] == value, (args, key)
     return res

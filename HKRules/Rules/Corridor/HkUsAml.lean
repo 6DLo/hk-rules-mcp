@@ -525,10 +525,11 @@ theorem corridor_cta_phase_and_exemption (inp : CorridorInput) :
         by_cases hEff : fd.toKey < ctaIfrEffKey <;>
           simp [hFin, hIfr', evalCtaForeignOnly, hNotUsB, hReg, hEff]
 
-/-- Exact CTA BOI initial filing deadlines: foreign-only IFR/final entities missing a formation
-    date require it with a 30-day rule, those registered before `2025-03-26` get `2025-04-25`,
+/-- Exact CTA BOI initial filing deadlines when a formation/registration date (`some fd`) is
+    supplied: foreign-only IFR/final entities registered before `2025-03-26` get `2025-04-25`,
     and those registered on/after `2025-03-26` get `formation_date + 30 days`. Pre-IFR entities
-    formed before `2024-01-01` get `2025-01-01`; formed in 2024 get `+90 days`; later get `+30 days`. -/
+    formed before `2024-01-01` get `2025-01-01`; formed in 2024 get `+90 days`; later get `+30 days`.
+    (Missing formation dates are not covered by this theorem.) -/
 theorem corridor_cta_deadline_exact
     (isIndividual : Bool) (assessDate : YMD) (formation : FormationJurisdiction)
     (usStateReg : Bool) (fd : YMD) (nonUsUbos usPersonUbos : List Nat)

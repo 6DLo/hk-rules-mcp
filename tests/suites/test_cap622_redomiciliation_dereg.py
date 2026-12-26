@@ -214,7 +214,9 @@ def test_part17a_120_day_deregistration_deadline_sweep() -> None:
     )
     assert extended["within_120_day_statutory_deadline"] is False
     assert extended["overall_compliant"] is True
-    assert "deregistration_deadline_exceeded_with_extension" in extended["blocking_reasons"]
+    assert "deregistration_deadline_exceeded_with_extension" not in extended["blocking_reasons"]
+    assert "deregistration_deadline_exceeded" not in extended["blocking_reasons"]
+    assert any("registrar_extension_granted is true" in n for n in extended["notes"])
 
 
 def test_s750_dormancy_nno_and_gates_sweeps() -> None:

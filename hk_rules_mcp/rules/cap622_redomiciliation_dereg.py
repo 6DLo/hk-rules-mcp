@@ -343,12 +343,8 @@ def _eval_inward_redomiciliation(args: dict[str, Any], facts: dict[str, Any]) ->
             within_deadline = days_elapsed <= deadline_days
             days_past_deadline = max(0, days_elapsed - deadline_days)
             days_remaining_or_margin = max(0, deadline_days - days_elapsed)
-            if not within_deadline:
-                blockers.append(
-                    "deregistration_deadline_exceeded_with_extension"
-                    if extension_granted
-                    else "deregistration_deadline_exceeded"
-                )
+            if not within_deadline and not extension_granted:
+                blockers.append("deregistration_deadline_exceeded")
 
     deadline_ok = within_deadline is not False
     overall_compliant = eligible and (deadline_ok or (within_deadline is False and extension_granted))
@@ -514,8 +510,14 @@ def _eval_s750_deregistration(args: dict[str, Any], facts: dict[str, Any]) -> di
     ]
     if nno_expiry_iso is not None and app_date is None:
         notes.append(
-            f"Form NDR1 must be delivered to the Companies Registry by {nno_expiry_iso} "
-            f"({nno_window_months} months from NNO issue date)."
+            f"Form NDR1 should be delivered to the Companies Registry by {nno_expiry_iso} "
+            f"({nno_window_months} months from NNO issue date; Companies Registry administrative practice "
+            "requires a fresh NNO after expiry, rather than a Cap. 622 s. 750 statutory bar)."
+        )
+    elif nno_issue_date is not None:
+        notes.append(
+            f"The {nno_window_months}-month NNO filing window for Form NDR1 reflects Companies Registry "
+            "administrative practice (a fresh NNO is required after expiry) rather than a Cap. 622 s. 750 statutory bar."
         )
 
     return {

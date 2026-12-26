@@ -506,6 +506,8 @@ def handle_hk_corridor_aml_sanctions_eval(arguments: dict[str, Any]) -> dict[str
         tier = VERIFICATION_TIER
         theorems = list(LEAN_THEOREMS)
 
+    from hk_rules_mcp.mcp_server import _annotate_lean_theorem_kinds
+
     res: dict[str, Any] = {
         "ok": True,
         "rule_id": RULE_ID,
@@ -541,7 +543,7 @@ def handle_hk_corridor_aml_sanctions_eval(arguments: dict[str, Any]) -> dict[str
         "us_repeat_account_bo_cert_required": us_repeat_bo_req,
         "us_submitted_owner_id_valid": us_id_valid,
         "reconciled_material_trigger_refresh_required": reconciled_material_refresh,
-        "hk_domestic_receipt": hk_res,
+        "hk_domestic_receipt": _annotate_lean_theorem_kinds(hk_res),
         "fact_provenance": [fact_pin_for(FACT_FILE), fact_pin_for(_HK_CAP615_FACT_FILE)],
     }
     if scope_notes:
