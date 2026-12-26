@@ -1,0 +1,36 @@
+{
+  "dataset_id": "hksar-cap112-tp-docs-cbcr",
+  "ordinance": "Inland Revenue Ordinance (Cap. 112) Part 8AA (s. 50AAF), Part 9A (ss. 58C, 58E, 58F, 58H) & Schedule 17I",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation) & Inland Revenue Department",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap112",
+  "ird_guidance_url": "https://www.ird.gov.hk/eng/tax/bus_tp.htm",
+  "retrieved_date": "2026-12-26",
+  "commencement_dates": {
+    "master_local_file": "2018-04-01",
+    "cbcr": "2018-01-01"
+  },
+  "size_exemption_sch17i": {
+    "min_criteria_met": 2,
+    "max_total_revenue_cents": 40000000000,
+    "max_total_assets_cents": 30000000000,
+    "max_average_employees": 100
+  },
+  "transaction_exemptions_sch17i_cents": {
+    "property_transfers": 22000000000,
+    "financial_assets": 11000000000,
+    "intangibles": 11000000000,
+    "other_transactions": 4400000000
+  },
+  "cbcr_thresholds_s58e": {
+    "hk_upe_revenue_hkd_cents": 680000000000,
+    "non_hk_upe_revenue_eur_cents": 75000000000
+  },
+  "deadlines_months_after_period_end": {
+    "master_local_file_prep": 9,
+    "cbcr_notification": 3,
+    "cbcr_filing": 12
+  },
+  "retention_years": {
+    "master_local_file": 7
+  }
+}

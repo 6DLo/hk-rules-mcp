@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap112_transfer_pricing_docs.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap112",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "48c4ff58266a2b04816acda9028ca418c7eece477a61d8ced51554d5961fe8c3",
+  "bytes": 1221
+}

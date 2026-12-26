@@ -3,7 +3,7 @@
   Clean-room formalization of the Hong Kong + Mainland China + Singapore cross-border
   dividend and royalty withholding tax (WHT), SAT Public Notice [2018] No. 9 beneficial
   ownership, 12-month continuous >=25% equity gates, and destination inbound tax corridor
-  (HK Cap. 112 Part 4AA FSIE / OECD IP nexus / s. 21A delegating to Tier-3 Tax2026,
+  (HK Cap. 112 Part 4 Div. 3A FSIE / OECD IP nexus / s. 21A delegating to Tier-3 Tax2026,
   Singapore ITA s. 13(8) & 17% royalty exclusion, and PRC EIT Art. 23 direct WHT credit),
   enforcing the absence of any HK-Singapore Comprehensive DTA and honest Tier 1 step-down
   past `covered_until` (2027-03-31).

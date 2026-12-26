@@ -1,0 +1,284 @@
+{
+  "vectors": [
+    {
+      "id": "cap112_tp_pre2018_neither_regime_active",
+      "tool": "hk_cap112_tp_docs_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Period starting 2017-12-31 is before both CbCR (2018-01-01) and Master/Local File (2018-04-01) cutoffs; arm's length still applies.",
+      "input": {
+        "period_start_date": "2017-12-31",
+        "period_end_date": "2018-12-30",
+        "total_revenue_cents": 100000000000,
+        "total_assets_cents": 80000000000,
+        "average_employees": 500,
+        "property_transfers_cents": 50000000000,
+        "is_hk_upe": true,
+        "prev_yr_consolidated_rev_hkd_cents": 800000000000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "ird.cap112.tp_docs_cbcr",
+        "verification_tier": "tier3_lean4_proved",
+        "master_local_regime_in_force": false,
+        "cbcr_regime_in_force": false,
+        "master_file_required": false,
+        "local_file_required": false,
+        "local_file_categories_required": [],
+        "master_local_file_due_date": null,
+        "master_local_file_retention_years": null,
+        "cbcr_in_scope": false,
+        "cbcr_notification_due_date": null,
+        "cbcr_filing_due_date": null,
+        "arms_length_principle_still_applies": true
+      }
+    },
+    {
+      "id": "cap112_tp_2018_q1_cbcr_only_window",
+      "tool": "hk_cap112_tp_docs_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Period starting 2018-01-01 triggers CbCR (s. 58E) at HK$6.8B while Master/Local File (2018-04-01) is not yet in force.",
+      "input": {
+        "period_start_date": "2018-01-01",
+        "period_end_date": "2018-12-31",
+        "total_revenue_cents": 100000000000,
+        "total_assets_cents": 80000000000,
+        "average_employees": 500,
+        "property_transfers_cents": 50000000000,
+        "is_hk_upe": true,
+        "prev_yr_consolidated_rev_hkd_cents": 680000000000
+      },
+      "expect": {
+        "ok": true,
+        "master_local_regime_in_force": false,
+        "cbcr_regime_in_force": true,
+        "master_file_required": false,
+        "local_file_required": false,
+        "local_file_categories_required": [],
+        "cbcr_threshold_currency": "HKD",
+        "cbcr_threshold_cents": 680000000000,
+        "cbcr_in_scope": true,
+        "cbcr_notification_required": true,
+        "cbcr_hk_upe_filing_required": true,
+        "cbcr_secondary_filing_check_required": false,
+        "cbcr_notification_due_date": "2019-03-31",
+        "cbcr_filing_due_date": "2019-12-31",
+        "arms_length_principle_still_applies": true
+      }
+    },
+    {
+      "id": "cap112_tp_size_exempt_two_of_three_exact",
+      "tool": "hk_cap112_tp_docs_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Exactly HK$400M revenue and 100 employees (2 of 3) with assets over HK$300M exempts both Master File and Local File.",
+      "input": {
+        "period_start_date": "2025-04-01",
+        "period_end_date": "2026-03-31",
+        "total_revenue_cents": 40000000000,
+        "total_assets_cents": 30000000001,
+        "average_employees": 100,
+        "property_transfers_cents": 90000000000,
+        "other_transactions_cents": 10000000000
+      },
+      "expect": {
+        "size_revenue_met": true,
+        "size_assets_met": false,
+        "size_employees_met": true,
+        "size_criteria_met_count": 2,
+        "size_exemption_applied": true,
+        "master_file_required": false,
+        "local_file_required": false,
+        "local_file_categories_required": [],
+        "master_local_file_due_date": null,
+        "arms_length_principle_still_applies": true
+      }
+    },
+    {
+      "id": "cap112_tp_fails_size_only_one_met_all_tx_exempt",
+      "tool": "hk_cap112_tp_docs_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Fails size exemption (only 1 of 3 met), but all 4 transaction categories sit at exact Sch. 17I caps so both files are exempt.",
+      "input": {
+        "period_start_date": "2025-04-01",
+        "period_end_date": "2026-03-31",
+        "total_revenue_cents": 40000000001,
+        "total_assets_cents": 30000000001,
+        "average_employees": 100,
+        "property_transfers_cents": 22000000000,
+        "financial_assets_cents": 11000000000,
+        "intangibles_cents": 11000000000,
+        "other_transactions_cents": 4400000000
+      },
+      "expect": {
+        "size_criteria_met_count": 1,
+        "size_exemption_applied": false,
+        "tx_property_exceeds": false,
+        "tx_financial_assets_exceeds": false,
+        "tx_intangibles_exceeds": false,
+        "tx_other_exceeds": false,
+        "all_tx_categories_exempt": true,
+        "master_file_required": false,
+        "local_file_required": false,
+        "local_file_categories_required": [],
+        "arms_length_principle_still_applies": true
+      }
+    },
+    {
+      "id": "cap112_tp_single_category_other_exceeds",
+      "tool": "hk_cap112_tp_docs_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Exceeding only other_transactions by 1 cent triggers Master File plus Local File covering solely other_transactions.",
+      "input": {
+        "period_start_date": "2025-04-01",
+        "period_end_date": "2026-03-31",
+        "total_revenue_cents": 50000000000,
+        "total_assets_cents": 40000000000,
+        "average_employees": 120,
+        "property_transfers_cents": 22000000000,
+        "financial_assets_cents": 11000000000,
+        "intangibles_cents": 11000000000,
+        "other_transactions_cents": 4400000001
+      },
+      "expect": {
+        "master_local_regime_in_force": true,
+        "size_exemption_applied": false,
+        "all_tx_categories_exempt": false,
+        "master_file_required": true,
+        "local_file_required": true,
+        "local_file_categories_required": ["other_transactions"],
+        "master_local_file_due_date": "2026-12-31",
+        "master_local_file_retention_years": 7,
+        "arms_length_principle_still_applies": true
+      }
+    },
+    {
+      "id": "cap112_tp_all_four_tx_categories_required",
+      "tool": "hk_cap112_tp_docs_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Large entity exceeding all 4 Sch. 17I caps by 1 cent requires Master File and all 4 Local File categories.",
+      "input": {
+        "period_start_date": "2024-01-01",
+        "period_end_date": "2024-12-31",
+        "total_revenue_cents": 60000000000,
+        "total_assets_cents": 50000000000,
+        "average_employees": 250,
+        "property_transfers_cents": 22000000001,
+        "financial_assets_cents": 11000000001,
+        "intangibles_cents": 11000000001,
+        "other_transactions_cents": 4400000001
+      },
+      "expect": {
+        "master_file_required": true,
+        "local_file_required": true,
+        "local_file_categories_required": [
+          "property_transfers",
+          "financial_assets",
+          "intangibles",
+          "other_transactions"
+        ],
+        "master_local_file_due_date": "2025-09-30",
+        "master_local_file_retention_years": 7,
+        "cbcr_in_scope": false
+      }
+    },
+    {
+      "id": "cap112_tp_non_hk_upe_eur750m_cbcr_in_scope",
+      "tool": "hk_cap112_tp_docs_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Non-HK UPE at exact EUR 750M triggers CbCR notification and secondary filing check even when entity is size-exempt for Master/Local File.",
+      "input": {
+        "period_start_date": "2025-01-01",
+        "period_end_date": "2025-12-31",
+        "total_revenue_cents": 10000000000,
+        "total_assets_cents": 5000000000,
+        "average_employees": 20,
+        "is_hk_upe": false,
+        "prev_yr_consolidated_rev_hkd_cents": 0,
+        "prev_yr_consolidated_rev_eur_cents": 75000000000
+      },
+      "expect": {
+        "size_exemption_applied": true,
+        "master_file_required": false,
+        "local_file_required": false,
+        "is_hk_upe": false,
+        "cbcr_threshold_currency": "EUR",
+        "cbcr_threshold_cents": 75000000000,
+        "cbcr_revenue_checked_cents": 75000000000,
+        "cbcr_in_scope": true,
+        "cbcr_notification_required": true,
+        "cbcr_hk_upe_filing_required": false,
+        "cbcr_secondary_filing_check_required": true,
+        "cbcr_notification_due_date": "2026-03-31",
+        "cbcr_filing_due_date": "2026-12-31",
+        "arms_length_principle_still_applies": true
+      }
+    },
+    {
+      "id": "cap112_tp_non_hk_upe_below_eur750m_by_1_cent",
+      "tool": "hk_cap112_tp_docs_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Non-HK UPE 1 EUR cent below EUR 750M is out of CbCR scope despite HKD revenue exceeding HK$6.8B.",
+      "input": {
+        "period_start_date": "2025-01-01",
+        "period_end_date": "2025-12-31",
+        "is_hk_upe": false,
+        "prev_yr_consolidated_rev_hkd_cents": 900000000000,
+        "prev_yr_consolidated_rev_eur_cents": 74999999999
+      },
+      "expect": {
+        "cbcr_threshold_currency": "EUR",
+        "cbcr_revenue_checked_cents": 74999999999,
+        "cbcr_in_scope": false,
+        "cbcr_notification_required": false,
+        "cbcr_notification_due_date": null,
+        "cbcr_filing_due_date": null
+      }
+    },
+    {
+      "id": "cap112_tp_month_end_clamp_non_leap_feb",
+      "tool": "hk_cap112_tp_docs_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Period ending 2024-05-31 clamps +9m Master/Local File deadline to 2025-02-28 (non-leap year).",
+      "input": {
+        "period_start_date": "2023-06-01",
+        "period_end_date": "2024-05-31",
+        "total_revenue_cents": 50000000000,
+        "total_assets_cents": 50000000000,
+        "average_employees": 150,
+        "property_transfers_cents": 25000000000,
+        "is_hk_upe": true,
+        "prev_yr_consolidated_rev_hkd_cents": 700000000000
+      },
+      "expect": {
+        "master_file_required": true,
+        "local_file_categories_required": ["property_transfers"],
+        "master_local_file_due_date": "2025-02-28",
+        "cbcr_notification_due_date": "2024-08-31",
+        "cbcr_filing_due_date": "2025-05-31"
+      }
+    },
+    {
+      "id": "cap112_tp_month_end_clamp_leap_feb",
+      "tool": "hk_cap112_tp_docs_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Period ending 2023-05-31 clamps +9m deadline to 2024-02-29 (leap year) and 2023-11-30 +3m clamps to 2024-02-29.",
+      "input": {
+        "period_start_date": "2022-06-01",
+        "period_end_date": "2023-05-31",
+        "total_revenue_cents": 50000000000,
+        "total_assets_cents": 50000000000,
+        "average_employees": 150,
+        "financial_assets_cents": 12000000000,
+        "is_hk_upe": true,
+        "prev_yr_consolidated_rev_hkd_cents": 679999999999
+      },
+      "expect": {
+        "master_file_required": true,
+        "local_file_categories_required": ["financial_assets"],
+        "master_local_file_due_date": "2024-02-29",
+        "cbcr_in_scope": false,
+        "cbcr_notification_due_date": null,
+        "cbcr_filing_due_date": null
+      }
+    }
+  ]
+}

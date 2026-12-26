@@ -150,7 +150,7 @@ TOOLS: list[dict[str, Any]] = [
             "Evaluates cross-border dividend and royalty withholding tax (WHT), SAT Public Notice "
             "[2018] No. 9 beneficial ownership (dividend-only listed safe harbour & look-through vs "
             "royalty substance), 12-month continuous >=25% equity gates, and destination inbound tax "
-            "(HK Cap. 112 Part 4AA FSIE participation exemption / <15% switch-over & OECD IP nexus vs "
+            "(HK Cap. 112 Part 4 Div. 3A FSIE participation exemption / <15% switch-over & OECD IP nexus vs "
             "Singapore ITA s. 13(8) foreign-dividend exemption & 17% royalty exclusion) across Hong Kong "
             "(delegating HK profits/s. 21A tax directly to Tier-3 Cap. 112 engine), Mainland China, and "
             "Singapore (enforcing the absence of any HK-Singapore Comprehensive DTA)."
@@ -421,7 +421,7 @@ def _eval_route_leg(
         fsie_active = pay_iso >= str(params["hk_domestic"]["fsie_commencement_date"])
         raw_wht_credit = 0
 
-        # Non-IP leasing royalties fall outside Part 4AA FSIE; HK-sourced leasing profits are taxable
+        # Non-IP leasing royalties fall outside Part 4 Div. 3A FSIE; HK-sourced leasing profits are taxable
         # under Cap. 112 s. 14 regardless of FSIE commencement, remittance, or MNE status.
         if income_type == "royalty" and royalty_cat != "general_ip":
             if route_cfg["leasing_profits_hk_sourced"]:
@@ -478,7 +478,7 @@ def _eval_route_leg(
                 hk_taxable_cents = gross_cents
                 raw_wht_credit = eff_source_wht_cents
         else:
-            # Foreign general-IP royalty received in HK by an MNE entity under Part 4AA FSIE
+            # Foreign general-IP royalty received in HK by an MNE entity under Part 4 Div. 3A FSIE
             exempt_ratio_bps = 0 if route_cfg["is_marketing_or_trademark_ip"] else route_cfg["ip_nexus_qualified_ratio_bps"]
             exempt_cents = (gross_cents * exempt_ratio_bps) // bps_denom
             taxable_cents = gross_cents - exempt_cents
