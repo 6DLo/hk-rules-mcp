@@ -2269,6 +2269,33 @@
       "trap_en": "LLMs confuse the Cap. 584 SVF HK$25M paid-up capital floor with Cap. 656 stablecoin issuer rules, miss the Schedule 8 HK$1M limited-float exemption boundary, or mix up HK$3,000 vs. HK$8,000 anonymous SVF storage caps.",
       "trap_zh": "大模型常將第 584 章 SVF HK$2,500 萬股本要求與第 656 章穩定幣發牌規則混淆、忽略附表 8 HK$100 萬儲值額豁免分界，或錯配 HK$3,000 與 HK$8,000 匿名儲值上限。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap584"
+    },
+    {
+      "id": "cap112_transfer_pricing_docs",
+      "pillar": "tax",
+      "cap": "Cap. 112 Part 8AA & Sch. 17I",
+      "effective": "2018-04-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap112_tp_docs_eval",
+      "candidate_slugs": [
+        "hk_transfer_pricing_docs_eval",
+        "hk_cbcr_reporting_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 112 Transfer Pricing Documentation (Master/Local File) & Country-by-Country Reporting (CbCR)",
+      "title_zh": "第 112 章轉讓定價文件（總體檔案／本地檔案）及國別報告（CbCR）門檻與限期",
+      "summary_en": "Evaluates Cap. 112 Part 8AA (s. 50AAF arm's length principle), Part 9A (ss. 58C, 58E, 58F, 58H) and Schedule 17I exemptions: Master/Local File (periods >= 2018-04-01; 2-of-3 business-size exemption at HK$400M revenue, HK$300M assets, 100 employees; transaction caps HK$220M property transfers, HK$110M financial assets, HK$110M intangibles, HK$44M other; 9-month prep deadline, 7-year retention) and CbCR (periods >= 2018-01-01; HK$6.8B HK UPE or EUR 750M non-HK UPE; 3-month notification, 12-month filing).",
+      "summary_zh": "評估第 112 章第 8AA 部（第 50AAF 條獨立交易原則）、第 9A 部（第 58C、58E、58F、58H 條）及附表 17I 豁免門檻：總體檔案與本地檔案（2018-04-01 起；業務規模三項符合兩項豁免：收入 HK$4 億、資產 HK$3 億、僱員 100 人；交易門檻：物業轉讓 HK$2.2 億、金融資產 HK$1.1 億、無形資產 HK$1.1 億、其他交易 HK$4,400 萬；9 個月限期及保存 7 年）及國別報告（2018-01-01 起；香港最終母實體 HK$68 億或非香港最終母實體 EUR 7.5 億；3 個月通知及 12 個月申報）。",
+      "trap_en": "LLMs apply a single 2018-04-01 cutoff to both Master/Local File and CbCR (CbCR began 2018-01-01), require all three size criteria instead of any two, confuse EUR 750M with HK$6.8B by UPE residence, or claim exemption waives the s. 50AAF arm's length principle.",
+      "trap_zh": "大模型常將 2018-04-01 誤套用於國別報告（實際自 2018-01-01 起）、誤要求三項業務規模全部達標而非符合其二、混淆 HK$68 億與 EUR 7.5 億最終母實體門檻，或誤稱豁免備存文件即免除第 50AAF 條獨立交易原則。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap112"
     }
   ]
 }

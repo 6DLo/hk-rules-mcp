@@ -1,0 +1,12 @@
+{
+  "HKRules.Rules.IRD.TransferPricingDocs.addMonthsClamped_day_bounded": "general_property",
+  "HKRules.Rules.IRD.TransferPricingDocs.all_tx_exempt_exempts_both_files": "general_property",
+  "HKRules.Rules.IRD.TransferPricingDocs.arms_length_always_applies": "general_property",
+  "HKRules.Rules.IRD.TransferPricingDocs.cbcr_deadlines_present_iff_in_scope": "general_property",
+  "HKRules.Rules.IRD.TransferPricingDocs.cbcr_requires_commencement_and_revenue_gate": "general_property",
+  "HKRules.Rules.IRD.TransferPricingDocs.local_file_categories_monotone_in_tx": "general_property",
+  "HKRules.Rules.IRD.TransferPricingDocs.master_iff_local_and_nonempty_categories": "general_property",
+  "HKRules.Rules.IRD.TransferPricingDocs.master_local_requires_commencement": "general_property",
+  "HKRules.Rules.IRD.TransferPricingDocs.size_exemption_antitone_in_size": "general_property",
+  "HKRules.Rules.IRD.TransferPricingDocs.size_exemption_iff_two_of_three": "general_property"
+}
