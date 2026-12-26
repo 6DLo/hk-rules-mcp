@@ -222,6 +222,9 @@ def test_random_claims(lean_bin: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         *({**_needed("negligence_no_injury", "2015-03-02"), "negligent_act_date": "2013-01-02", "discovery_date": day, "knowledge_date": "2024-02-05"}
           for day in ("2014-05-05", "2015-03-02", "2015-03-03")),
         {**_needed("negligence_no_injury", "2021-03-02"), "negligent_act_date": "2001-01-02", "discovery_date": "2020-05-04"},
+        # The end on the other reading may or may not count its first day.
+        *({**_needed("negligence_no_injury", accrued), "negligent_act_date": act, "discovery_date": accrued, "right_arose_at_start_of_day": True}
+          for accrued, act in (("2019-06-11", "2010-06-10"), ("2021-03-02", "2001-01-02"))),
         # The right to recover land arose at the start of a day, and the disability continues, so the 30 years end on either of two days.
         {**_needed("recover_land", "1996-06-10"), "right_arose_at_start_of_day": True, "disability_from": "1990-01-01"},
         # An injured child who died more than 3 years after the injury, but less than 3 years after coming of age.
