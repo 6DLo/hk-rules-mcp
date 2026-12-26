@@ -1,0 +1,22 @@
+{
+  "HKRules.Rules.Litigation.ArbitrationO22.cap609_action_deadline_positive": "general_property",
+  "HKRules.Rules.Litigation.ArbitrationO22.cap609_add_months_day_le_days_in_month": "general_property",
+  "HKRules.Rules.Litigation.ArbitrationO22.cap609_add_months_year_month_exact": "general_property",
+  "HKRules.Rules.Litigation.ArbitrationO22.cap609_cutoff_order": "kernel_checked_example",
+  "HKRules.Rules.Litigation.ArbitrationO22.cap609_limit_values_exact": "kernel_checked_example",
+  "HKRules.Rules.Litigation.ArbitrationO22.cap609_on_time_iff_filing_le_deadline": "general_property",
+  "HKRules.Rules.Litigation.ArbitrationO22.cap609_sch2_requires_opt_in": "general_property",
+  "HKRules.Rules.Litigation.ArbitrationO22.cap609_set_aside_uses_three_months": "general_property",
+  "HKRules.Rules.Litigation.ArbitrationO22.cap609_tribunal_never_rolls": "general_property",
+  "HKRules.Rules.Litigation.ArbitrationO22.o22_comparison_includes_interest_r24_excludes_it": "general_property",
+  "HKRules.Rules.Litigation.ArbitrationO22.o22_defendant_never_gets_judgment_interest": "general_property",
+  "HKRules.Rules.Litigation.ArbitrationO22.o22_defendant_trigger_iff_le": "general_property",
+  "HKRules.Rules.Litigation.ArbitrationO22.o22_enhanced_interest_monotone_days": "general_property",
+  "HKRules.Rules.Litigation.ArbitrationO22.o22_enhanced_interest_monotone_principal": "general_property",
+  "HKRules.Rules.Litigation.ArbitrationO22.o22_enhanced_interest_monotone_rate": "general_property",
+  "HKRules.Rules.Litigation.ArbitrationO22.o22_enhanced_rate_cap_when_triggered": "general_property",
+  "HKRules.Rules.Litigation.ArbitrationO22.o22_leave_required_iff_lt_28": "general_property",
+  "HKRules.Rules.Litigation.ArbitrationO22.o22_no_latest_acceptance_when_lt_28": "general_property",
+  "HKRules.Rules.Litigation.ArbitrationO22.o22_plaintiff_trigger_iff_gt": "general_property",
+  "HKRules.Rules.Litigation.ArbitrationO22.o22_untriggered_zero_interest": "general_property"
+}

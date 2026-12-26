@@ -2348,6 +2348,33 @@
         "hk_charge_registration_nm1_eval",
         "hk_nonhk_annual_return_nn3_eval"
       ]
+    },
+    {
+      "id": "cap609_arbitration_o22_costs",
+      "pillar": "public_gates",
+      "cap": "Cap. 609, Cap. 4A O. 22/73 & Cap. 336H O. 22",
+      "effective": "2011-06-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap609_arbitration_o22_eval",
+      "candidate_slugs": [
+        "hk_cap609_deadlines_eval",
+        "hk_o22_sanctioned_offer_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 609 Arbitration Ordinance Deadlines & RHC/RDC Order 22 Sanctioned Offers",
+      "title_zh": "第 609 章《仲裁條例》期限及高院／區院第 22 號命令附帶條款和解提議",
+      "summary_en": "Evaluates Cap. 609 arbitration deadlines (s. 26 arbitrator challenge 15/30 days, s. 34 jurisdiction review 30 days, s. 69 slip-rule correction 30 days, s. 81 award set-aside 3 calendar months with Art. 33 disposal clock and month-end clamping, RHC O. 73 r. 10(6) 14-day domestic enforcement set-aside, Sch. 2 s. 6 30-day question-of-law appeal, and O. 3 r. 4 / Cap. 1 s. 71(1A) court-office Saturday/Sunday/holiday rollover) plus RHC/RDC O. 22 rr. 23-24 sanctioned offer 28-day acceptance window, trigger comparison (r. 24 strict >, r. 23 <= with judgment_interest_cents), and integer-cent ACT/365 enhanced-interest ceiling (judgment rate + 10%, principal only).",
+      "summary_zh": "評估第 609 章仲裁程序期限（第 26 條異議仲裁員 15/30 日、第 34 條管轄權覆核 30 日、第 69 條更正及附加裁決 30 日、第 81 條撤銷裁決 3 個曆月及第 33 條處置起算與月底截齊、高院第 73 號命令第 10(6) 條本港送達撤銷執行令 14 日、附表 2 第 6 條法律問題上訴 30 日，及高院第 3 號命令第 4 條／第 1 章第 71(1A) 條法庭星期六、星期日及公眾假期順延）及高院／區院第 22 號命令第 23-24 條附帶條款和解提議 28 日接納期限、觸發判定（第 24 條須嚴格大於，第 23 條不大於）與整數港仙 ACT/365 加重利息上限（判定利率加 10%，僅計本金）。",
+      "trap_en": "LLMs confuse the 3-month s. 81 set-aside period with 90 days, treat HK O. 22 r. 24(1) as >= (matching UK CPR Part 36) instead of strict >, miss Saturday court-office closure rollover under O. 3 r. 4 / Cap. 1 s. 71(1A), forget Schedule 2 can apply automatically under ss. 100/101 or s. 5(3)(b), or treat plaintiff and defendant O. 22 enhanced-interest entitlements identically (r. 23 defendants receive enhanced interest on costs only, not judgment sums).",
+      "trap_zh": "大模型常將第 81 條撤銷裁決的 3 個曆月誤作 90 日、將香港第 22 號命令第 24(1) 條誤作大於或等於（>=，而非須嚴格大於 >）、遺漏第 3 號命令第 4 條／第 1 章第 71(1A) 條法庭星期六閉館順延、忘記附表 2 可依第 100/101 條或第 5(3)(b) 條自動適用，或錯將第 22 號命令第 23 條被告加重利息套用於判項本金（被告僅可就訟費申索加重利息）。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap609"
     }
   ]
 }

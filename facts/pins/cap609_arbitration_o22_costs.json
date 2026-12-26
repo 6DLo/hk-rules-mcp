@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap609_arbitration_o22_costs.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap609",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "2b22817442d0bcbe47e318b40455fd56442d14859f893b6bc29a5721350e6702",
+  "bytes": 2446
+}
