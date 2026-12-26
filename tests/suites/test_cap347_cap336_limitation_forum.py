@@ -246,7 +246,8 @@ def test_disability() -> None:
     # A penalty: only an aggrieved party has the extension, so the ordinary period is given and the longer one is named.
     r = sue("penalty_under_ordinance", "2015-01-05", **child, assessment_date="2026-04-09")
     assert (r["period_ends"], r["status"], r["verification_tier"]) == ("2017-01-05", "unclear", TIER1)
-    assert any("aggrieved party, the disability extends the period to 2026-04-09" in note for note in r["notes"])
+    longer = "aggrieved party, the disability extends the period to 2026-04-09, or to 2026-04-10 if its first day does not count (s. 22(1)(d))"
+    assert any(longer in note for note in r["notes"])
     assert sue("penalty_under_ordinance", "2015-01-05", **child, assessment_date="2026-04-13")["status"] == "expired"
     r = sue("penalty_under_ordinance", "2015-01-05", disability_from="2002-04-10", assessment_date=TODAY)
     assert (r["status"], any("until 6 years after it ends" in note for note in r["notes"])) == ("unclear", True)
@@ -324,6 +325,17 @@ def test_a_hidden_fact_found_before_the_damage() -> None:
     got = [answer("2015-06-01", "2010-06-01", day, **ill, disability_until="2020-02-04") for day in ("2025-05-30", "2026-02-04", "2026-02-05")]
     assert got == [("2025-06-01", status, TIER1, True) for status in ("in_time", "unclear", "expired")]
     assert answer("2015-06-01", "2010-06-01", "2099-12-31", **ill) == ("2025-06-01", "unclear", TIER1, True)
+    # The note names the other end. If that differs only because its first day may not count, it names that later day.
+    def other_end(accrued: str, act: str, **case) -> tuple:
+        r = negligence(accrued, act, right_arose_at_start_of_day=True, **case)
+        return r["period_ends"], r["status"], [note.split("Otherwise the period ")[1] for note in r["notes"] if "Otherwise the period " in note]
+
+    # 15 years from the act end on 10 June 2025, and the 6 years on 10 or 11 June 2025.
+    for day, status in (("2025-06-10", "in_time"), ("2025-06-11", "unclear"), ("2025-06-12", "expired")):
+        got = other_end("2019-06-11", "2010-06-10", discovery_date="2019-06-11", assessment_date=day)
+        assert got == ("2025-06-10", status, ["ends on 2025-06-11, if its first day does not count."])
+    assert other_end("2021-03-02", "2001-01-02", discovery_date="2021-03-01", assessment_date="2027-03-02") == (
+        "2016-01-02", "unclear", ["ends on 2027-03-01, or on 2027-03-02 if its first day does not count."])
     # The date of the act matters again, so the warning about an act after the damage does too.
     for found, warned in (("2020-06-04", True), ("2020-06-05", False)):
         r = negligence("2020-06-04", "2020-06-05", discovery_date=found)

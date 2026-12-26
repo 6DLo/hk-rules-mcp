@@ -414,3 +414,26 @@ def test_the_command_line_needs_the_calendar(lean_bin: Path) -> None:
     for args in ([], ["-"], ["2026-13-01", "2026", "claim_type=contract", "accrual_date=2021-03-10"], ["-", "x", "claim_type=contract"]):
         proc = subprocess.run([str(lean_bin), "cap347-limitation", *args], check=False, capture_output=True, encoding="utf-8", timeout=15)
         assert proc.returncode == 1 and json.loads(proc.stdout)["ok"] is False
+    # Dates and numbers must be written exactly. The Python layer strips spaces around a date, so this is checked on the command line only.
+    def answer(command: str, *args: str) -> dict[str, Any]:
+        proc = subprocess.run([str(lean_bin), command, *args], check=False, capture_output=True, encoding="utf-8", timeout=15)
+        receipt = json.loads(proc.stdout)
+        assert receipt["ok"] is (proc.returncode == 0), (args, receipt)
+        return receipt
+
+    def limitation(holidays: str = "2025-01-01", years: str = "2025", accrued: str = "2020-01-01", *more: str) -> dict[str, Any]:
+        return answer("cap347-limitation", holidays, years, "claim_type=contract", f"accrual_date={accrued}", *more)
+
+    assert limitation()["ok"] and limitation("-", "-")["ok"] and limitation("2025-01-01", "2025", "2020-01-01", "acknowledgment_dates=[2021-01-01]")["ok"]
+    for wrong in (" 2020-01-01", "2020-01-01 ", "2020-01-01\n", "\t2020-01-01", "2020-1-01", "+020-01-01", "2020-01-1_"):
+        error = f"Invalid ISO date (expected YYYY-MM-DD): '{wrong}'"
+        for receipt in (limitation(accrued=wrong), limitation(wrong), limitation("2025-01-01", "2025", "2020-01-01", f"acknowledgment_dates=[{wrong}]")):
+            assert receipt["error"] == error, wrong
+    for wrong in ("02025", "-0", "-2025", "+2025", " 2025", "2025 ", "2_025", "2025,02026", ""):
+        assert limitation(years=wrong)["error"] == "covered years must be integers.", wrong
+    money = ("proceeding_type=money", "filing_date=2026-12-25")
+    assert answer("cap336-forum", *money, "claim_cents=100")["ok"]
+    for wrong in ("-0", "00100", "+100", " 100", "100 ", "1_00", "1.0", ""):
+        assert answer("cap336-forum", *money, f"claim_cents={wrong}")["error"] == (
+            "Field 'claim_cents' must be an integer (no booleans or floats)."), wrong
+    assert "out of range" in answer("cap336-forum", *money, "claim_cents=-1")["error"]

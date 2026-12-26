@@ -319,7 +319,10 @@ private def noteLandCap : String :=
   "A disability cannot extend a claim for land, or for money charged on land, beyond 30 years (s. 22(1)(c))."
 private def notePenalty (extra? : Option End) : String :=
   "If the claimant is an aggrieved party, the disability extends the period "
-    ++ (match extra? with | some e => s!"to {(fromDayNum e.day).toISO}" | none => "until 6 years after it ends")
+    ++ (match extra? with
+      | some e => s!"to {(fromDayNum e.day).toISO}"
+        ++ (if e.day == e.later then "" else s!", or to {(fromDayNum e.later).toISO} if its first day does not count")
+      | none => "until 6 years after it ends")
     ++ " (s. 22(1)(d)). Otherwise it does not."
 private def noteConcealed : String :=
   "Because the defendant hid a relevant fact, the 3-year and 15-year rules in ss. 31 and 32 do not apply (s. 26(6))."
@@ -445,6 +448,13 @@ def runClock (kind : ClaimKind) (d : Days) (accrual : YMD) (atStart isFresh : Bo
 private def noteFoundEarly : String :=
   "The claimant had found the hidden fact by the day the right to sue arose. No decision was found on whether s. 26(6) then still removes the 3-year and 15-year rules in ss. 31 and 32"
 
+/-- When the period ends on the other reading. If only its later day differs from the date given, that is the day to name. -/
+private def otherEnd (given? : Option End) (other : End) : String :=
+  let iso (z : Nat) := (fromDayNum z).toISO
+  if other.day == other.later then s!"ends on {iso other.day}."
+  else if given?.any (fun e => e.day == other.day) then s!"ends on {iso other.later}, if its first day does not count."
+  else s!"ends on {iso other.day}, or on {iso other.later} if its first day does not count."
+
 /-- One clock without the 3 and 15 years in ss. 31 and 32, and one with them, when it is not settled which is right: the earlier end is given.
 If s. 22 is in doubt against the 15 years, the end without them is at least as late as what s. 22 allows, so that date is not lost. -/
 def eitherReading (without applied : Clock) : Clock :=
@@ -458,7 +468,7 @@ def eitherReading (without applied : Clock) : Clock :=
       arguable? := some (other.finish?.getD noEnd)
       notes := c.notes ++ [noteFoundEarly ++ ", so the earlier date is given. Otherwise the period "
         ++ (match other.finish? with
-          | some e => s!"ends on {(fromDayNum e.day).toISO}."
+          | some e => otherEnd c.finish? e
           | none => "does not end while the disability continues.")] }
 
 /-- A hidden fact of a negligence claim was found by the day the right arose, so it is not settled whether ss. 31 and 32 apply. -/
@@ -4547,8 +4557,9 @@ private def readEnum {α : Type} (field : String) (items : List α) (slug : α �
   | some x => .ok x
   | none => .error s!"Field '{field}' must be one of ({String.intercalate ", " (items.map (fun x => s!"'{slug x}'"))})."
 
+/-- `parseISO` ignores spaces around the date, so the text must also be the date as it is written out. -/
 private def readDate (field s : String) (first : YMD := firstDate) : Except String YMD :=
-  match parseISO s with
+  match (parseISO s).filter (fun d => d.toISO == s) with
   | none =>
     -- A date that does not exist also ends here. The Python layer has its own message for that.
     let otherYear := match s.splitOn "-" with
@@ -4573,11 +4584,14 @@ private def readBool (f : Fields) (field : String) : Except String Bool :=
   | some "false" => .ok false
   | some _ => .error s!"Field '{field}' must be a boolean."
 
+/-- A whole number as it is written out: no leading zeros, `-0` or separators. -/
+private def readInt? (s : String) : Option Int := s.toInt?.filter (fun n => toString n == s)
+
 private def readCents? (f : Fields) (field : String) : Except String (Option Nat) :=
   match f.value? field with
   | none => .ok none
   | some s =>
-    match s.toInt? with
+    match readInt? s with
     | none => .error s!"Field '{field}' must be an integer (no booleans or floats)."
     | some n =>
       if 0 ≤ n ∧ n ≤ (maxCents : Int) then .ok (some n.toNat)
@@ -4598,9 +4612,9 @@ private def readDates (f : Fields) (field : String) : Except String (List YMD) :
 private def holidayArgs (holidays years : String) : Except String Calendar := do
   let days ← if holidays == "-" then pure [] else (holidays.splitOn ",").mapM (fun s => readDate "holidays" s)
   let covered ← if years == "-" then pure [] else (years.splitOn ",").mapM (fun s =>
-    match s.toNat? with
-    | some n => Except.ok n
-    | none => .error "covered years must be integers.")
+    match readInt? s with
+    | some (.ofNat n) => Except.ok n
+    | _ => .error "covered years must be integers.")
   return pinnedCalendar days covered
 
 private def evalLimitationCli : List String → Except String String

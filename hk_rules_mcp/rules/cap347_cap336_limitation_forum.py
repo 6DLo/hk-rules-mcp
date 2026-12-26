@@ -539,8 +539,10 @@ class _Clock:
             return _latest(end, extra)
         if self.kind == "penalty_under_ordinance":
             self.unsure, self.arguable_until = True, extra or NO_END
-            self.notes.append("If the claimant is an aggrieved party, the disability extends the period "
-                              + (f"to {extra.day.isoformat()}" if extra else "until 6 years after it ends") + " (s. 22(1)(d)). Otherwise it does not.")
+            until = f"to {extra.day.isoformat()}" if extra else "until 6 years after it ends"
+            if extra and extra.day != extra.later:
+                until += f", or to {extra.later.isoformat()} if its first day does not count"
+            self.notes.append(f"If the claimant is an aggrieved party, the disability extends the period {until} (s. 22(1)(d)). Otherwise it does not.")
             return end
         self.sections.append(section)
         if self.kind in SECURED_ON_LAND and extra == cap:
@@ -548,6 +550,15 @@ class _Clock:
         else:
             self.runs_from, self.reason = ended, "disability_until" if ended else None
         return extra
+
+
+def _other_end(given: _End, other: _End) -> str:
+    """When the period ends on the other reading. If only its later day differs from the date given, that is the day to name."""
+    if other.day == other.later:
+        return f"ends on {other.day.isoformat()}."
+    if other.day == given.day:
+        return f"ends on {other.later.isoformat()}, if its first day does not count."
+    return f"ends on {other.day.isoformat()}, or on {other.later.isoformat()} if its first day does not count."
 
 
 def _first_clock(kind: str, rule: dict[str, Any], days: dict[str, date | None], at_start: bool) -> _Clock:
@@ -566,7 +577,7 @@ def _first_clock(kind: str, rule: dict[str, Any], days: dict[str, date | None], 
         # If s. 22 is in doubt against the 15 years, the end without them is at least as late as what s. 22 allows, so that date is not lost.
         clock.unsure, clock.arguable_until = True, other.end or NO_END
         clock.notes.append(f"{note}, so the earlier date is given. Otherwise the period "
-                           + (f"ends on {other.end.day.isoformat()}." if other.end else "does not end while the disability continues."))
+                           + (_other_end(clock.end, other.end) if other.end else "does not end while the disability continues."))
     return clock
 
 
