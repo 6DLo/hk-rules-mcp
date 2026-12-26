@@ -1,0 +1,21 @@
+{
+  "dataset_id": "hksar-cap528-copyright-duration",
+  "ordinance": "Copyright Ordinance (Cap. 528) ss. 17-21 and Schedule 2 paras. 5, 7, 8 and 13",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap528",
+  "previous_law_url": "https://www.legislation.gov.uk/ukpga/1956/74/enacted/data.pdf",
+  "previous_law_hong_kong_order_url": "https://www.legislation.gov.uk/uksi/1972/1724/made",
+  "retrieved_date": "2026-12-26",
+  "term_years": {
+    "general": 50,
+    "typographical_arrangement": 25
+  },
+  "cutoff_dates": {
+    "commencement": "1997-06-27",
+    "copyright_act_1911_in_hong_kong": "1912-07-01",
+    "sch2_film_photo_recording_broadcast": "1972-12-12",
+    "copyright_act_1956_main_provisions_in_hong_kong": "1973-01-01",
+    "sch2_cable_programme": "1994-03-11",
+    "communication_to_the_public_wording": "2023-05-01"
+  }
+}

@@ -1,0 +1,557 @@
+{
+  "vectors": [
+    {
+      "id": "cap528_copyright_life_plus_50_not_70",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Author died on 31 December 2020: 50 years from the end of 2020 (s. 17(2)), not 70.",
+      "input": {
+        "work_type": "literary_dramatic_musical",
+        "as_of_date": "2026-12-26",
+        "made_date": "2005-03-01",
+        "authorship": "all_known",
+        "last_known_death_date": "2020-12-31"
+      },
+      "expect": {
+        "ok": true,
+        "status": "in_copyright",
+        "copyright_expiry_date": "2070-12-31",
+        "rule_applied": "s17_2_life",
+        "term_runs_from_end_of_year": 2020
+      }
+    },
+    {
+      "id": "cap528_copyright_living_author_no_date",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "The author is living, so the period has not begun.",
+      "input": {
+        "work_type": "literary_dramatic_musical",
+        "as_of_date": "2026-12-26",
+        "made_date": "2005-03-01",
+        "authorship": "all_known",
+        "last_known_death_date": "alive"
+      },
+      "expect": {
+        "ok": true,
+        "status": "in_copyright",
+        "copyright_expiry_date": null,
+        "rule_applied": "s17_2_life",
+        "term_runs_from_end_of_year": null
+      }
+    },
+    {
+      "id": "cap528_copyright_joint_work_last_known_author",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Joint work with one unidentified author: the last identified author to die governs (s. 17(7)).",
+      "input": {
+        "work_type": "literary_dramatic_musical",
+        "as_of_date": "2026-12-26",
+        "made_date": "2005-03-01",
+        "authorship": "some_known",
+        "last_known_death_date": "2011-02-02"
+      },
+      "expect": {
+        "ok": true,
+        "status": "in_copyright",
+        "copyright_expiry_date": "2061-12-31",
+        "rule_applied": "s17_2_life",
+        "term_runs_from_end_of_year": 2011
+      }
+    },
+    {
+      "id": "cap528_copyright_unknown_author_available_last_day",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "First made available on the last day of the first 50-year period: a new 50 years runs (s. 17(3)(b)).",
+      "input": {
+        "work_type": "literary_dramatic_musical",
+        "as_of_date": "2051-06-01",
+        "made_date": "2000-07-01",
+        "authorship": "unknown",
+        "first_made_available_date": "2050-12-31"
+      },
+      "expect": {
+        "ok": true,
+        "status": "in_copyright",
+        "copyright_expiry_date": "2100-12-31",
+        "rule_applied": "s17_3_b_available",
+        "term_runs_from_end_of_year": 2050
+      }
+    },
+    {
+      "id": "cap528_copyright_identity_known_too_late",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "The author was identified one day after copyright expired: no revival (s. 17(4)).",
+      "input": {
+        "work_type": "literary_dramatic_musical",
+        "as_of_date": "2052-01-01",
+        "made_date": "2000-07-01",
+        "authorship": "all_known",
+        "last_known_death_date": "2030-01-01",
+        "first_made_available_date": "never",
+        "identity_first_known_date": "2051-01-01"
+      },
+      "expect": {
+        "ok": true,
+        "status": "expired",
+        "copyright_expiry_date": "2050-12-31",
+        "rule_applied": "s17_3_a_made",
+        "term_runs_from_end_of_year": 2000
+      }
+    },
+    {
+      "id": "cap528_copyright_computer_generated_not_extended",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Computer-generated image: 50 years from making, whatever its release date (s. 17(6)).",
+      "input": {
+        "work_type": "artistic_other",
+        "as_of_date": "2026-12-26",
+        "made_date": "2023-01-15",
+        "authorship": "none",
+        "first_made_available_date": "2025-01-01"
+      },
+      "expect": {
+        "ok": true,
+        "status": "in_copyright",
+        "copyright_expiry_date": "2073-12-31",
+        "rule_applied": "s17_6_computer_generated",
+        "term_runs_from_end_of_year": 2023
+      }
+    },
+    {
+      "id": "cap528_copyright_recording_released_last_day",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Sound recording released on the last day of its period: 50 more years (s. 18(2)(b)).",
+      "input": {
+        "work_type": "sound_recording",
+        "as_of_date": "2050-12-31",
+        "made_date": "2000-05-05",
+        "first_made_available_date": "2050-12-31"
+      },
+      "expect": {
+        "ok": true,
+        "status": "in_copyright",
+        "copyright_expiry_date": "2100-12-31",
+        "rule_applied": "s18_2_b_released",
+        "term_runs_from_end_of_year": 2050
+      }
+    },
+    {
+      "id": "cap528_copyright_recording_released_too_late",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Released one day later: copyright has expired and is not revived (s. 18(2)).",
+      "input": {
+        "work_type": "sound_recording",
+        "as_of_date": "2051-01-01",
+        "made_date": "2000-05-05",
+        "first_made_available_date": "2051-01-01"
+      },
+      "expect": {
+        "ok": true,
+        "status": "expired",
+        "copyright_expiry_date": "2050-12-31",
+        "rule_applied": "s18_2_a_made",
+        "term_runs_from_end_of_year": 2000
+      }
+    },
+    {
+      "id": "cap528_copyright_film_last_of_four_persons",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Film: 50 years after the last of the four listed persons died (s. 19(2)).",
+      "input": {
+        "work_type": "film",
+        "as_of_date": "2026-12-26",
+        "made_date": "2001-01-01",
+        "authorship": "all_known",
+        "last_known_death_date": "2015-08-08"
+      },
+      "expect": {
+        "ok": true,
+        "status": "in_copyright",
+        "copyright_expiry_date": "2065-12-31",
+        "rule_applied": "s19_2_life",
+        "term_runs_from_end_of_year": 2015
+      }
+    },
+    {
+      "id": "cap528_copyright_film_no_listed_person",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Fixed-camera footage with none of the four persons: showing it does not extend the period (s. 19(7)).",
+      "input": {
+        "work_type": "film",
+        "as_of_date": "2026-12-26",
+        "made_date": "2010-01-01",
+        "authorship": "none",
+        "first_made_available_date": "2015-01-01"
+      },
+      "expect": {
+        "ok": true,
+        "status": "in_copyright",
+        "copyright_expiry_date": "2060-12-31",
+        "rule_applied": "s19_7_no_such_person",
+        "term_runs_from_end_of_year": 2010
+      }
+    },
+    {
+      "id": "cap528_copyright_repeat_broadcast_follows_original",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "A repeat expires with the original broadcast (s. 20(3)).",
+      "input": {
+        "work_type": "broadcast",
+        "as_of_date": "2026-12-26",
+        "made_date": "2020-09-09",
+        "original_transmission_type": "broadcast",
+        "original_transmission_date": "1980-01-01"
+      },
+      "expect": {
+        "ok": true,
+        "status": "in_copyright",
+        "copyright_expiry_date": "2030-12-31",
+        "rule_applied": "s20_3_repeat",
+        "term_runs_from_end_of_year": 1980
+      }
+    },
+    {
+      "id": "cap528_copyright_typographical_last_day",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Edition published in 2001: 25 years, still protected on 31 December 2026 (s. 21).",
+      "input": {
+        "work_type": "typographical_arrangement",
+        "as_of_date": "2026-12-26",
+        "first_published_date": "2001-04-04"
+      },
+      "expect": {
+        "ok": true,
+        "status": "in_copyright",
+        "copyright_expiry_date": "2026-12-31",
+        "rule_applied": "s21_published",
+        "term_runs_from_end_of_year": 2001
+      }
+    },
+    {
+      "id": "cap528_copyright_typographical_day_after",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "The same edition on 1 January 2027 (s. 21).",
+      "input": {
+        "work_type": "typographical_arrangement",
+        "as_of_date": "2027-01-01",
+        "first_published_date": "2001-04-04"
+      },
+      "expect": {
+        "ok": true,
+        "status": "expired",
+        "copyright_expiry_date": "2026-12-31",
+        "rule_applied": "s21_published",
+        "term_runs_from_end_of_year": 2001
+      }
+    },
+    {
+      "id": "cap528_copyright_existing_book_lapsed_1996",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Author died in 1946: the old period ended in 1996 and was not revived in 1997 (Sch. 2 para. 5).",
+      "input": {
+        "work_type": "literary_dramatic_musical",
+        "as_of_date": "2026-12-26",
+        "made_date": "1930-01-01",
+        "authorship": "all_known",
+        "last_known_death_date": "1946-12-31",
+        "first_made_available_date": "1931-01-01"
+      },
+      "expect": {
+        "ok": true,
+        "status": "expired",
+        "copyright_expiry_date": "1996-12-31",
+        "rule_applied": "s17_2_life",
+        "term_runs_from_end_of_year": 1946
+      }
+    },
+    {
+      "id": "cap528_copyright_existing_posthumous_book",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "First published 45 years after death and before 1997: 50 years from publication (Sch. 2 para. 13(2)(a)).",
+      "input": {
+        "work_type": "literary_dramatic_musical",
+        "as_of_date": "2026-12-26",
+        "made_date": "1930-01-01",
+        "authorship": "all_known",
+        "last_known_death_date": "1940-01-01",
+        "first_made_available_date": "1985-01-01"
+      },
+      "expect": {
+        "ok": true,
+        "status": "in_copyright",
+        "copyright_expiry_date": "2035-12-31",
+        "rule_applied": "sch2_13_2_a_posthumous",
+        "term_runs_from_end_of_year": 1985
+      }
+    },
+    {
+      "id": "cap528_copyright_existing_unpublished_letter",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Letter never published, author died in 1960: protected to the end of 2047 (Sch. 2 para. 13(4)(a)).",
+      "input": {
+        "work_type": "literary_dramatic_musical",
+        "as_of_date": "2026-12-26",
+        "made_date": "1950-01-01",
+        "authorship": "all_known",
+        "last_known_death_date": "1960-01-01",
+        "first_made_available_date": "never"
+      },
+      "expect": {
+        "ok": true,
+        "status": "in_copyright",
+        "copyright_expiry_date": "2047-12-31",
+        "rule_applied": "sch2_13_4_a_never_exploited",
+        "term_runs_from_end_of_year": 1997
+      }
+    },
+    {
+      "id": "cap528_copyright_existing_photo_1965",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Photograph taken in 1965: 50 years from taking, whatever the date of death (Sch. 2 para. 13(2)(c)).",
+      "input": {
+        "work_type": "photograph",
+        "as_of_date": "2026-12-26",
+        "made_date": "1965-01-01"
+      },
+      "expect": {
+        "ok": true,
+        "status": "expired",
+        "copyright_expiry_date": "2015-12-31",
+        "rule_applied": "sch2_13_2_c_photo_taken",
+        "term_runs_from_end_of_year": 1965
+      }
+    },
+    {
+      "id": "cap528_copyright_existing_photo_published_1985",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Photograph taken in 1980 and published in 1985: 50 years from publication (Sch. 2 para. 13(2)(c)).",
+      "input": {
+        "work_type": "photograph",
+        "as_of_date": "2026-12-26",
+        "made_date": "1980-01-01",
+        "first_published_date": "1985-01-01"
+      },
+      "expect": {
+        "ok": true,
+        "status": "in_copyright",
+        "copyright_expiry_date": "2035-12-31",
+        "rule_applied": "sch2_13_2_c_photo_published",
+        "term_runs_from_end_of_year": 1985
+      }
+    },
+    {
+      "id": "cap528_copyright_existing_recording_1971",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Recording made in 1971: 50 years from making (Sch. 2 para. 13(2)(d)).",
+      "input": {
+        "work_type": "sound_recording",
+        "as_of_date": "2026-12-26",
+        "made_date": "1971-01-01"
+      },
+      "expect": {
+        "ok": true,
+        "status": "expired",
+        "copyright_expiry_date": "2021-12-31",
+        "rule_applied": "sch2_13_2_d_sound_made",
+        "term_runs_from_end_of_year": 1971
+      }
+    },
+    {
+      "id": "cap528_copyright_existing_recording_published_2010",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Recording made in 1974 and first published in 2010 (Sch. 2 para. 13(5)).",
+      "input": {
+        "work_type": "sound_recording",
+        "as_of_date": "2026-12-26",
+        "made_date": "1974-01-01",
+        "first_published_date": "2010-01-01"
+      },
+      "expect": {
+        "ok": true,
+        "status": "in_copyright",
+        "copyright_expiry_date": "2060-12-31",
+        "rule_applied": "sch2_13_5_sound_published",
+        "term_runs_from_end_of_year": 2010
+      }
+    },
+    {
+      "id": "cap528_copyright_existing_film_published_1980",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Film published in 1980: 50 years from publication, not from the deaths of its makers (Sch. 2 para. 13(2)(e)).",
+      "input": {
+        "work_type": "film",
+        "as_of_date": "2026-12-26",
+        "made_date": "1979-01-01",
+        "first_published_date": "1980-01-01"
+      },
+      "expect": {
+        "ok": true,
+        "status": "in_copyright",
+        "copyright_expiry_date": "2030-12-31",
+        "rule_applied": "sch2_13_2_e_film_published",
+        "term_runs_from_end_of_year": 1980
+      }
+    },
+    {
+      "id": "cap528_copyright_existing_anonymous_book",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Anonymous book published in 1978 (Sch. 2 para. 13(3)(a)).",
+      "input": {
+        "work_type": "literary_dramatic_musical",
+        "as_of_date": "2026-12-26",
+        "made_date": "1970-01-01",
+        "authorship": "unknown",
+        "first_published_date": "1978-01-01"
+      },
+      "expect": {
+        "ok": true,
+        "status": "in_copyright",
+        "copyright_expiry_date": "2028-12-31",
+        "rule_applied": "sch2_13_3_a_anonymous_published",
+        "term_runs_from_end_of_year": 1978
+      }
+    },
+    {
+      "id": "cap528_copyright_broadcast_before_1972",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Broadcast on 11 December 1972: no copyright (Sch. 2 para. 8).",
+      "input": {
+        "work_type": "broadcast",
+        "as_of_date": "2026-12-26",
+        "made_date": "1972-12-11"
+      },
+      "expect": {
+        "ok": true,
+        "status": "no_copyright",
+        "copyright_expiry_date": null,
+        "rule_applied": "sch2_8_excluded",
+        "term_runs_from_end_of_year": null
+      }
+    },
+    {
+      "id": "cap528_copyright_government_work_not_determined",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Government copyright follows s. 182, not ss. 17 to 21 (s. 17(8)).",
+      "input": {
+        "work_type": "literary_dramatic_musical",
+        "as_of_date": "2026-12-26",
+        "made_date": "2005-01-01",
+        "copyright_class": "government"
+      },
+      "expect": {
+        "ok": true,
+        "status": "not_determined",
+        "copyright_expiry_date": null,
+        "rule_applied": null,
+        "term_runs_from_end_of_year": null
+      }
+    },
+    {
+      "id": "cap528_copyright_photo_december_1972_not_determined",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Taken between 12 and 31 December 1972, where the cut-off dates of the two laws differ.",
+      "input": {
+        "work_type": "photograph",
+        "as_of_date": "2026-12-26",
+        "made_date": "1972-12-12",
+        "first_published_date": "1980-01-01"
+      },
+      "expect": {
+        "ok": true,
+        "status": "not_determined",
+        "copyright_expiry_date": null,
+        "rule_applied": null,
+        "term_runs_from_end_of_year": null
+      }
+    },
+    {
+      "id": "cap528_copyright_existing_letter_only_exhibited",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Letter exhibited in 1970 but never published, performed or broadcast: not settled whether the period began (1956 Act s. 2(3)).",
+      "input": {
+        "work_type": "literary_dramatic_musical",
+        "as_of_date": "2026-12-26",
+        "made_date": "1950-01-01",
+        "authorship": "all_known",
+        "last_known_death_date": "1960-01-01",
+        "first_made_available_date": "1970-01-01",
+        "first_act_unlisted": true
+      },
+      "expect": {
+        "ok": true,
+        "status": "not_determined",
+        "copyright_expiry_date": null,
+        "rule_applied": null,
+        "term_runs_from_end_of_year": null
+      }
+    },
+    {
+      "id": "cap528_copyright_existing_novel_translated_in_lifetime",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Only a translation was published in the lifetime of the author: that counts, so life + 50 years applies (1956 Act s. 2(4)).",
+      "input": {
+        "work_type": "literary_dramatic_musical",
+        "as_of_date": "2026-12-26",
+        "made_date": "1935-01-01",
+        "authorship": "all_known",
+        "last_known_death_date": "1940-01-01",
+        "first_made_available_date": "1938-01-01"
+      },
+      "expect": {
+        "ok": true,
+        "status": "expired",
+        "copyright_expiry_date": "1990-12-31",
+        "rule_applied": "s17_2_life",
+        "term_runs_from_end_of_year": 1940
+      }
+    },
+    {
+      "id": "cap528_copyright_existing_film_identified_too_late",
+      "tool": "hk_cap528_copyright_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Film-makers identified after the 50 years from publication had ended (Sch. 2 para. 13(2)(e) and (3)).",
+      "input": {
+        "work_type": "film",
+        "as_of_date": "2026-12-26",
+        "made_date": "1974-01-01",
+        "authorship": "all_known",
+        "last_known_death_date": "2000-01-01",
+        "first_published_date": "1974-05-01",
+        "identity_first_known_date": "2025-01-01"
+      },
+      "expect": {
+        "ok": true,
+        "status": "expired",
+        "copyright_expiry_date": "2024-12-31",
+        "rule_applied": "sch2_13_2_e_film_published",
+        "term_runs_from_end_of_year": 1974
+      }
+    }
+  ]
+}

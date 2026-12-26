@@ -2375,6 +2375,33 @@
       "trap_en": "LLMs confuse the 3-month s. 81 set-aside period with 90 days, treat HK O. 22 r. 24(1) as >= (matching UK CPR Part 36) instead of strict >, miss Saturday court-office closure rollover under O. 3 r. 4 / Cap. 1 s. 71(1A), forget Schedule 2 can apply automatically under ss. 100/101 or s. 5(3)(b), or treat plaintiff and defendant O. 22 enhanced-interest entitlements identically (r. 23 defendants receive enhanced interest on costs only, not judgment sums).",
       "trap_zh": "大模型常將第 81 條撤銷裁決的 3 個曆月誤作 90 日、將香港第 22 號命令第 24(1) 條誤作大於或等於（>=，而非須嚴格大於 >）、遺漏第 3 號命令第 4 條／第 1 章第 71(1A) 條法庭星期六閉館順延、忘記附表 2 可依第 100/101 條或第 5(3)(b) 條自動適用，或錯將第 22 號命令第 23 條被告加重利息套用於判項本金（被告僅可就訟費申索加重利息）。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap609"
+    },
+    {
+      "id": "cap528_copyright_duration",
+      "pillar": "corporate",
+      "cap": "Cap. 528 ss. 17-21 & Sch. 2",
+      "effective": "1997-06-27",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap528_copyright_eval",
+      "candidate_slugs": [
+        "hk_copyright_duration_eval",
+        "hk_public_domain_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 528 Copyright Duration & Year-End Expiry",
+      "title_zh": "第 528 章版權期限及年底屆滿規則",
+      "summary_en": "Calculates when copyright expires under Cap. 528 ss. 17-21: life + 50 years for literary, dramatic, musical and artistic works and films (last of four listed persons), 50 years for unknown authorship, computer-generated works, sound recordings, broadcasts and cable programmes, 25 years for typographical arrangements, always to 31 December. Works made before 1997-06-27 follow Schedule 2 para. 13, including photographs, sound recordings and published films that do not follow the author's life.",
+      "summary_zh": "按第 528 章第 17 至 21 條計算版權屆滿日：文學、戲劇、音樂、藝術作品及影片（四類指明人士中最後死亡者）為死後 50 年；作者不為人知、電腦產生的作品、聲音紀錄、廣播及有線傳播節目為 50 年；排印編排為 25 年；一律在 12 月 31 日屆滿。1997-06-27 前製作的作品按附表 2 第 13 段計算，當中照片、聲音紀錄及已發表影片並不按作者死亡日期計算。",
+      "trap_en": "LLMs apply the 70-year term of the UK, EU or US, end the period on the anniversary instead of 31 December, extend computer-generated works on release, or apply life + 50 to a pre-1997 photograph or published film.",
+      "trap_zh": "大模型常誤用英國、歐盟或美國的 70 年期限、以周年日而非 12 月 31 日為屆滿日、因發表而延長電腦產生作品的期限，或將死後 50 年套用於 1997 年前的照片或已發表影片。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap528"
     }
   ]
 }

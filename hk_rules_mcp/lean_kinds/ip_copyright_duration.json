@@ -1,0 +1,22 @@
+{
+  "HKRules.Rules.IP.CopyrightDuration.excluded_transmissions_have_no_copyright": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.existing_anonymous_published_runs_from_publication": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.existing_photo_before_1972_ignores_author": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.existing_published_film_ignores_deaths": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.expired_iff_as_of_after_expiry": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.expiry_is_31_december_of_term_year": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.identity_known_in_time_switches_to_life": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.identity_known_too_late_changes_nothing": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.later_as_of_never_revives": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.later_death_never_shortens": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.life_term_ignores_release": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.living_author_has_no_expiry_date": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.never_exploited_existing_work_ends_2047": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.no_such_person_term_never_extended": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.repeat_expires_with_the_original": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.sound_release_after_period_has_no_effect": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.sound_release_in_period_restarts_term": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.special_classes_never_dated": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.term_is_25_only_for_typographical": "general_property",
+  "HKRules.Rules.IP.CopyrightDuration.undetermined_has_no_date_and_steps_down": "general_property"
+}

@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap528_copyright_duration.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap528",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "82f5708748476a9348593ec72fa3a8d07e17bbf4a7a705190e560be3401cd067",
+  "bytes": 918
+}
