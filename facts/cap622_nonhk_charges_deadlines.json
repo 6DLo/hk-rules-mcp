@@ -1,0 +1,124 @@
+{
+  "dataset_id": "hksar-cap622-nonhk-charges-deadlines",
+  "module": "cap622_nonhk_charges_deadlines",
+  "ordinance": "Companies Ordinance (Cap. 622) Part 8 ss. 335, 337, 346 & Part 16 ss. 776, 788, 791; Companies (Fees) Regulation (Cap. 622K); Cap. 1 s. 71(1)(b)",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation) & Companies Registry",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap622",
+  "secondary_url": "https://www.elegislation.gov.hk/hk/cap622K",
+  "retrieved_date": "2026-12-26",
+  "cutoffs": {
+    "cap622_part8_part16_commencement": "2014-03-03"
+  },
+  "rollover_rule": {
+    "section": "Cap. 1 s. 71(1)(b)",
+    "saturday_deadline_extends": false,
+    "sunday_public_holiday_weather_extends": true,
+    "max_rollover_days": 90
+  },
+  "charge_registration_nm1": {
+    "sections": "ss. 335, 337, 346",
+    "form": "NM1",
+    "deadline_calendar_months": 1,
+    "fee_cents": 34000,
+    "late_void_against_liquidator_and_creditors": true,
+    "debt_immediately_payable_at_lender_option_s337_6": true,
+    "court_extension_required_s346": true,
+    "registrar_waiver_permitted": false
+  },
+  "nonhk_initial_registration_nn1": {
+    "sections": "s. 776",
+    "form": "NN1",
+    "deadline_calendar_months": 1,
+    "fee_electronic_cents": 154500,
+    "fee_hard_copy_cents": 172000,
+    "registrar_waiver_permitted": false,
+    "fine_level": 5,
+    "max_fine_cents": 5000000,
+    "daily_default_fine_cents": 100000
+  },
+  "nonhk_annual_return_nn3": {
+    "sections": "s. 788, Cap. 622K",
+    "form": "NN3",
+    "on_time_days": 42,
+    "late_cutoffs_rolled": false,
+    "registrar_waiver_permitted": false,
+    "fine_level": 5,
+    "max_fine_cents": 5000000,
+    "daily_default_fine_cents": 100000,
+    "tiers": [
+      {
+        "band_index": 0,
+        "band": "within_42_days",
+        "max_days": 42,
+        "fee_cents": 18000
+      },
+      {
+        "band_index": 1,
+        "band": "over_42_days_to_3_months",
+        "max_months": 3,
+        "fee_cents": 120000
+      },
+      {
+        "band_index": 2,
+        "band": "over_3_months_to_6_months",
+        "max_months": 6,
+        "fee_cents": 240000
+      },
+      {
+        "band_index": 3,
+        "band": "over_6_months_to_9_months",
+        "max_months": 9,
+        "fee_cents": 360000
+      },
+      {
+        "band_index": 4,
+        "band": "over_9_months",
+        "fee_cents": 480000
+      }
+    ]
+  },
+  "nonhk_change_notice": {
+    "sections": "s. 791",
+    "forms": [
+      "NN6",
+      "NN7",
+      "NN8",
+      "NN9"
+    ],
+    "deadline_calendar_months": 1,
+    "fee_cents": 0,
+    "registrar_waiver_permitted": false,
+    "penalties_by_form": {
+      "NN6": {
+        "subsection": "s. 791(6) [s. 791(2)(b)]",
+        "fine_level": 4,
+        "max_fine_cents": 2500000,
+        "daily_default_fine_cents": 70000
+      },
+      "NN7": {
+        "subsection": "s. 791(6) [s. 791(2)(c)]",
+        "fine_level": 4,
+        "max_fine_cents": 2500000,
+        "daily_default_fine_cents": 70000
+      },
+      "NN8": {
+        "subsection": "s. 791(6) [s. 791(2)(b)/(c)]",
+        "fine_level": 4,
+        "max_fine_cents": 2500000,
+        "daily_default_fine_cents": 70000
+      },
+      "NN9": {
+        "subsection": "s. 791(7) [s. 791(2)(d)]",
+        "fine_level": 5,
+        "max_fine_cents": 5000000,
+        "daily_default_fine_cents": 100000
+      }
+    },
+    "constitutional_change_s791_5_note": {
+      "subsection": "s. 791(5) [s. 791(2)(a)]",
+      "fine_level": 3,
+      "max_fine_cents": 1000000,
+      "daily_default_fine_cents": 30000
+    }
+  }
+}

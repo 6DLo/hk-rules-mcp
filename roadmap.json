@@ -2321,6 +2321,33 @@
       "trap_en": "LLMs confuse Cap. 645 (civil and commercial judgments, effective 2024-01-29) with Cap. 639 (matrimonial and family cases), require an exclusive jurisdiction agreement for post-2024-01-29 judgments, bar all IP disputes or all punitive damages, or ignore the s. 27 automatic enforcement stay during the 14-day setting-aside window.",
       "trap_zh": "大模型常將第 645 章（民商事判決，2024-01-29 生效）與第 639 章（婚姻及家庭案件）混淆、誤指新制仍須專屬管轄權協議、將所有知識產權糾紛或懲罰性賠償一概排除，或忽略第 27 條於 14 日撤銷期內自動暫緩執行。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap645"
+    },
+    {
+      "id": "cap622_nonhk_charges_deadlines",
+      "pillar": "corporate",
+      "cap": "Cap. 622 Pt. 8 & 16, Cap. 622K",
+      "effective": "2014-03-03",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap622_charges_nonhk_eval",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 622 Part 8 Charge Registration (Form NM1) & Part 16 Non-HK Company Deadlines & Cap. 622K Fees",
+      "title_zh": "第 622 章第 8 部押記登記（表格 NM1）、第 16 部非香港公司法定期限及第 622K 章費用",
+      "summary_en": "Evaluates Cap. 622 Part 8 charge registration (ss. 335/337/346; Form NM1; exact 1-calendar-month deadline with month-end clamping and Cap. 1 s. 71(1)(b) rollover; HK$340 fee; late voidness against liquidator/creditors & s. 346 court order) and Part 16 non-Hong Kong company deadlines and Cap. 622K fees: Form NN1 initial registration (s. 776, 1 month + rollover, HK$1,545 e-filing / HK$1,720 hard copy, Level 5 HK$50,000 + HK$1,000/day), Form NN3 annual return (s. 788, 42d + rollover, unrolled 3/6/9m late cutoffs, HK$180/HK$1,200/HK$2,400/HK$3,600/HK$4,800; no Registrar waiver; Level 5 HK$50,000 + HK$1,000/day), and Forms NN6/NN7/NN8/NN9 change notices (s. 791, 1 calendar month + rollover; NN6/NN7/NN8 s. 791(6) Level 4 HK$25,000 + HK$700/day; NN9 s. 791(7) Level 5 HK$50,000 + HK$1,000/day).",
+      "summary_zh": "評估第 622 章第 8 部押記登記（第 335/337/346 條；表格 NM1；按曆月月底截齊之 1 個月期限並適用第 1 章第 71(1)(b) 條順延；HK$340 費用；逾期對清盤人及債權人無效並須按第 346 條向法庭申請延期）及第 16 部非香港公司法定期限與第 622K 章費用：表格 NN1 首次註冊（第 776 條，1 個月及順延，電子 HK$1,545／印本 HK$1,720，第 5 級 HK$50,000 加每日 HK$1,000）、表格 NN3 周年申報表（第 788 條，42 日及順延、3/6/9 個月分界不順延，HK$180/HK$1,200/HK$2,400/HK$3,600/HK$4,800；處長無權豁免；第 5 級 HK$50,000 加每日 HK$1,000）及表格 NN6/NN7/NN8/NN9 更改通知（第 791 條，1 個月及順延；NN6/NN7/NN8 第 791(6) 條第 4 級 HK$25,000 加每日 HK$700；NN9 第 791(7) 條第 5 級 HK$50,000 加每日 HK$1,000）。",
+      "trap_en": "LLMs treat the Cap. 622 s. 335 Form NM1 charge registration period as +30 days instead of 1 calendar month (causing Jan 31 charges to miss the Feb 28 clamped deadline and become void against liquidator/creditors), quote repealed pre-Cap. 622 automatic acceleration instead of lender's option (s. 337(6)), or suggest the Registrar can waive late Form NN3 escalated fees.",
+      "trap_zh": "大模型常將第 622 章第 335 條表格 NM1 押記登記期限誤計為 +30 日而非 1 個曆月（導致 1 月 31 日設立的押記錯過 2 月 28 日截齊期限而對清盤人及債權人無效）、誤引舊例自動加速償還而非第 337(6) 條由貸方選擇，或誤稱公司註冊處處長可豁免逾期表格 NN3 附加登記費。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap622",
+      "candidate_slugs": [
+        "hk_charge_registration_nm1_eval",
+        "hk_nonhk_annual_return_nn3_eval"
+      ]
     }
   ]
 }

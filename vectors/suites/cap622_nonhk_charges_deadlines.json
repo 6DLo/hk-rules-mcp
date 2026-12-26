@@ -1,0 +1,366 @@
+{
+  "vectors": [
+    {
+      "id": "cap622_cn_01_nm1_on_time_exact_month_31d",
+      "source_type": "clean_room_synthetic",
+      "summary": "Form NM1 charge created 2026-03-15 filed on 2026-04-15 (31 days later, exact 1 calendar month) is on time with HK$340 fee.",
+      "tool": "hk_cap622_charges_nonhk_eval",
+      "input": {
+        "mode": "charge_registration_nm1",
+        "creation_date": "2026-03-15",
+        "filing_date": "2026-04-15"
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "companies.cap622.nonhk_charges_deadlines",
+        "verification_tier": "tier3_lean4_proved",
+        "form": "NM1",
+        "raw_deadline_date": "2026-04-15",
+        "deadline_date": "2026-04-15",
+        "rollover_days": 0,
+        "raw_due_is_non_holiday_saturday": false,
+        "days_from_anchor": 31,
+        "days_late": 0,
+        "is_on_time": true,
+        "fee_cents": 34000,
+        "void_against_liquidator_and_creditors": false,
+        "debt_immediately_payable_lender_option": false,
+        "court_extension_required_s346": false,
+        "registrar_waiver_permitted": false
+      }
+    },
+    {
+      "id": "cap622_cn_02_nm1_jan31_clamp_on_time",
+      "source_type": "clean_room_synthetic",
+      "summary": "Form NM1 charge created 2026-01-31 clamps 1-calendar-month deadline to Saturday 2026-02-28 (no Saturday extension, not +30 days); filing on 2026-02-28 is on time.",
+      "tool": "hk_cap622_charges_nonhk_eval",
+      "input": {
+        "mode": "charge_registration_nm1",
+        "creation_date": "2026-01-31",
+        "filing_date": "2026-02-28"
+      },
+      "expect": {
+        "ok": true,
+        "raw_deadline_date": "2026-02-28",
+        "deadline_date": "2026-02-28",
+        "rollover_days": 0,
+        "raw_due_is_non_holiday_saturday": true,
+        "days_from_anchor": 28,
+        "days_late": 0,
+        "is_on_time": true,
+        "fee_cents": 34000,
+        "void_against_liquidator_and_creditors": false,
+        "court_extension_required_s346": false
+      }
+    },
+    {
+      "id": "cap622_cn_03_nm1_jan31_trap_day29_late",
+      "source_type": "clean_room_synthetic",
+      "summary": "Form NM1 charge created 2026-01-31 filed on 2026-03-01 (29 days later, mistakenly assuming +30 days or Saturday extension) is 1 day late, void against liquidator/creditors, and requires s. 346 court order.",
+      "tool": "hk_cap622_charges_nonhk_eval",
+      "input": {
+        "mode": "charge_registration_nm1",
+        "creation_date": "2026-01-31",
+        "filing_date": "2026-03-01"
+      },
+      "expect": {
+        "ok": true,
+        "raw_deadline_date": "2026-02-28",
+        "deadline_date": "2026-02-28",
+        "raw_due_is_non_holiday_saturday": true,
+        "days_from_anchor": 29,
+        "days_late": 1,
+        "is_on_time": false,
+        "fee_cents": 34000,
+        "void_against_liquidator_and_creditors": true,
+        "debt_immediately_payable_lender_option": true,
+        "court_extension_required_s346": true,
+        "registrar_waiver_permitted": false
+      }
+    },
+    {
+      "id": "cap622_cn_04_nm1_leap_year_2024_feb29",
+      "source_type": "clean_room_synthetic",
+      "summary": "Leap-year Form NM1 charge created 2024-01-31 clamps to 2024-02-29; filing on 2024-02-29 is on time.",
+      "tool": "hk_cap622_charges_nonhk_eval",
+      "input": {
+        "mode": "charge_registration_nm1",
+        "creation_date": "2024-01-31",
+        "filing_date": "2024-02-29"
+      },
+      "expect": {
+        "ok": true,
+        "deadline_date": "2024-02-29",
+        "rollover_days": 0,
+        "days_from_anchor": 29,
+        "days_late": 0,
+        "is_on_time": true,
+        "void_against_liquidator_and_creditors": false
+      }
+    },
+    {
+      "id": "cap622_cn_05_nn1_electronic_on_time",
+      "source_type": "clean_room_synthetic",
+      "summary": "Form NN1 initial registration filed electronically within 1 calendar month carries HK$1,545 Cap. 622K fee.",
+      "tool": "hk_cap622_charges_nonhk_eval",
+      "input": {
+        "mode": "nonhk_initial_registration_nn1",
+        "place_of_business_established_date": "2026-05-10",
+        "filing_date": "2026-06-10",
+        "delivery_channel": "electronic"
+      },
+      "expect": {
+        "ok": true,
+        "form": "NN1",
+        "deadline_date": "2026-06-10",
+        "days_late": 0,
+        "is_on_time": true,
+        "fee_band": "nn1_electronic",
+        "fee_cents": 154500,
+        "max_fine_cents": 5000000,
+        "daily_default_fine_cents": 100000,
+        "registrar_waiver_permitted": false
+      }
+    },
+    {
+      "id": "cap622_cn_06_nn1_hard_copy_late",
+      "source_type": "clean_room_synthetic",
+      "summary": "Form NN1 hard-copy registration filed 1 day after 1-calendar-month Saturday deadline incurs HK$1,720 fee and Level 5 default exposure.",
+      "tool": "hk_cap622_charges_nonhk_eval",
+      "input": {
+        "mode": "nonhk_initial_registration_nn1",
+        "place_of_business_established_date": "2026-01-31",
+        "filing_date": "2026-03-01",
+        "delivery_channel": "hard_copy"
+      },
+      "expect": {
+        "ok": true,
+        "form": "NN1",
+        "raw_deadline_date": "2026-02-28",
+        "deadline_date": "2026-02-28",
+        "raw_due_is_non_holiday_saturday": true,
+        "days_late": 1,
+        "is_on_time": false,
+        "fee_band": "nn1_hard_copy",
+        "fee_cents": 172000,
+        "max_fine_cents": 5000000,
+        "daily_default_fine_cents": 100000
+      }
+    },
+    {
+      "id": "cap622_cn_07_nn3_band0_day42",
+      "source_type": "clean_room_synthetic",
+      "summary": "Form NN3 annual return filed exactly 42 days after anniversary is on time with HK$180 fee.",
+      "tool": "hk_cap622_charges_nonhk_eval",
+      "input": {
+        "mode": "nonhk_annual_return_nn3",
+        "anniversary_date": "2026-01-01",
+        "filing_date": "2026-02-12"
+      },
+      "expect": {
+        "ok": true,
+        "form": "NN3",
+        "raw_deadline_date": "2026-02-12",
+        "deadline_date": "2026-02-12",
+        "rollover_days": 0,
+        "month3_cutoff_date": "2026-04-01",
+        "month6_cutoff_date": "2026-07-01",
+        "month9_cutoff_date": "2026-10-01",
+        "days_from_anchor": 42,
+        "days_late": 0,
+        "is_on_time": true,
+        "delay_band_index": 0,
+        "fee_band": "within_42_days",
+        "fee_cents": 18000,
+        "registrar_waiver_permitted": false
+      }
+    },
+    {
+      "id": "cap622_cn_08_nn3_band1_day43",
+      "source_type": "clean_room_synthetic",
+      "summary": "Form NN3 annual return filed on day 43 enters band 1 (HK$1,200) with no Registrar waiver permitted.",
+      "tool": "hk_cap622_charges_nonhk_eval",
+      "input": {
+        "mode": "nonhk_annual_return_nn3",
+        "anniversary_date": "2026-01-01",
+        "filing_date": "2026-02-13"
+      },
+      "expect": {
+        "ok": true,
+        "days_from_anchor": 43,
+        "days_late": 1,
+        "is_on_time": false,
+        "delay_band_index": 1,
+        "fee_band": "over_42_days_to_3_months",
+        "fee_cents": 120000,
+        "registrar_waiver_permitted": false,
+        "max_fine_cents": 5000000,
+        "daily_default_fine_cents": 100000
+      }
+    },
+    {
+      "id": "cap622_cn_09_nn3_band2_over_3m",
+      "source_type": "clean_room_synthetic",
+      "summary": "Form NN3 filed 1 day after 3-month cutoff enters band 2 (HK$2,400).",
+      "tool": "hk_cap622_charges_nonhk_eval",
+      "input": {
+        "mode": "nonhk_annual_return_nn3",
+        "anniversary_date": "2026-01-01",
+        "filing_date": "2026-04-02"
+      },
+      "expect": {
+        "ok": true,
+        "is_on_time": false,
+        "delay_band_index": 2,
+        "fee_band": "over_3_months_to_6_months",
+        "fee_cents": 240000
+      }
+    },
+    {
+      "id": "cap622_cn_10_nn3_band3_over_6m",
+      "source_type": "clean_room_synthetic",
+      "summary": "Form NN3 filed 1 day after 6-month cutoff enters band 3 (HK$3,600).",
+      "tool": "hk_cap622_charges_nonhk_eval",
+      "input": {
+        "mode": "nonhk_annual_return_nn3",
+        "anniversary_date": "2026-01-01",
+        "filing_date": "2026-07-02"
+      },
+      "expect": {
+        "ok": true,
+        "is_on_time": false,
+        "delay_band_index": 3,
+        "fee_band": "over_6_months_to_9_months",
+        "fee_cents": 360000
+      }
+    },
+    {
+      "id": "cap622_cn_11_nn3_band4_over_9m",
+      "source_type": "clean_room_synthetic",
+      "summary": "Form NN3 filed 1 day after 9-month cutoff enters band 4 (HK$4,800).",
+      "tool": "hk_cap622_charges_nonhk_eval",
+      "input": {
+        "mode": "nonhk_annual_return_nn3",
+        "anniversary_date": "2026-01-01",
+        "filing_date": "2026-10-02"
+      },
+      "expect": {
+        "ok": true,
+        "is_on_time": false,
+        "delay_band_index": 4,
+        "fee_band": "over_9_months",
+        "fee_cents": 480000
+      }
+    },
+    {
+      "id": "cap622_cn_12_change_notice_nn9_late",
+      "source_type": "clean_room_synthetic",
+      "summary": "Form NN9 address change notice under s. 791(7) filed 1 day past clamped 1-calendar-month deadline triggers Level 5 default fine exposure (HK$50,000 + HK$1,000/day) with HK$0 filing fee.",
+      "tool": "hk_cap622_charges_nonhk_eval",
+      "input": {
+        "mode": "nonhk_change_notice",
+        "change_date": "2026-01-31",
+        "filing_date": "2026-03-01",
+        "change_form": "NN9"
+      },
+      "expect": {
+        "ok": true,
+        "form": "NN9",
+        "deadline_date": "2026-02-28",
+        "days_late": 1,
+        "is_on_time": false,
+        "fee_cents": 0,
+        "max_fine_cents": 5000000,
+        "daily_default_fine_cents": 100000,
+        "registrar_waiver_permitted": false
+      }
+    },
+    {
+      "id": "cap622_cn_13_change_notice_nn6_level4_late",
+      "source_type": "clean_room_synthetic",
+      "summary": "Form NN6 director/secretary change notice under s. 791(6) triggers Level 4 default fine (HK$25,000 + HK$700/day), distinct from NN9 Level 5.",
+      "tool": "hk_cap622_charges_nonhk_eval",
+      "input": {
+        "mode": "nonhk_change_notice",
+        "change_date": "2026-01-31",
+        "filing_date": "2026-03-01",
+        "change_form": "NN6"
+      },
+      "expect": {
+        "ok": true,
+        "form": "NN6",
+        "deadline_date": "2026-02-28",
+        "days_late": 1,
+        "is_on_time": false,
+        "fee_cents": 0,
+        "max_fine_cents": 2500000,
+        "daily_default_fine_cents": 70000,
+        "registrar_waiver_permitted": false
+      }
+    },
+    {
+      "id": "cap622_cn_14_nm1_sunday_rollover_cap1_s71",
+      "source_type": "clean_room_synthetic",
+      "summary": "Form NM1 charge created 2026-01-01 has raw 1-month deadline on Sunday 2026-02-01; Cap. 1 s. 71(1)(b) rolls effective deadline to Monday 2026-02-02.",
+      "tool": "hk_cap622_charges_nonhk_eval",
+      "input": {
+        "mode": "charge_registration_nm1",
+        "creation_date": "2026-01-01",
+        "filing_date": "2026-02-02"
+      },
+      "expect": {
+        "ok": true,
+        "raw_deadline_date": "2026-02-01",
+        "deadline_date": "2026-02-02",
+        "rollover_days": 1,
+        "raw_due_is_non_holiday_saturday": false,
+        "days_late": 0,
+        "is_on_time": true,
+        "void_against_liquidator_and_creditors": false,
+        "court_extension_required_s346": false
+      }
+    },
+    {
+      "id": "cap622_cn_15_nm1_labour_day_rollover_to_saturday",
+      "source_type": "clean_room_synthetic",
+      "summary": "Form NM1 charge created 2026-04-01 has raw 1-month deadline on Labour Day 2026-05-01; Cap. 1 s. 71(1)(b) rolls effective deadline to non-holiday Saturday 2026-05-02.",
+      "tool": "hk_cap622_charges_nonhk_eval",
+      "input": {
+        "mode": "charge_registration_nm1",
+        "creation_date": "2026-04-01",
+        "filing_date": "2026-05-02"
+      },
+      "expect": {
+        "ok": true,
+        "raw_deadline_date": "2026-05-01",
+        "deadline_date": "2026-05-02",
+        "rollover_days": 1,
+        "raw_due_is_non_holiday_saturday": false,
+        "days_late": 0,
+        "is_on_time": true,
+        "void_against_liquidator_and_creditors": false
+      }
+    },
+    {
+      "id": "cap622_cn_16_nn3_sunday_day42_rollover",
+      "source_type": "clean_room_synthetic",
+      "summary": "Form NN3 anniversary 2026-01-04 has raw 42-day deadline on Sunday 2026-02-15; Cap. 1 s. 71(1)(b) rolls effective deadline to Monday 2026-02-16 (on time, HK$180).",
+      "tool": "hk_cap622_charges_nonhk_eval",
+      "input": {
+        "mode": "nonhk_annual_return_nn3",
+        "anniversary_date": "2026-01-04",
+        "filing_date": "2026-02-16"
+      },
+      "expect": {
+        "ok": true,
+        "raw_deadline_date": "2026-02-15",
+        "deadline_date": "2026-02-16",
+        "rollover_days": 1,
+        "days_late": 0,
+        "is_on_time": true,
+        "delay_band_index": 0,
+        "fee_cents": 18000
+      }
+    }
+  ]
+}
