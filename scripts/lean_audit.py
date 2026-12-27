@@ -51,6 +51,19 @@ BANNED_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("stop", re.compile(r"\bstop\b")),
     ("set_option debug.*", re.compile(r"\bset_option\s+debug\.")),
     ("axiom declaration", re.compile(r"^\s*(?:@\[[^\]]*\]\s*)?(?:private\s+|protected\s+|noncomputable\s+)*axiom\s", re.M)),
+    ("#eval", re.compile(r"(?<![A-Za-z0-9_])#eval\b")),
+    ("run_cmd", re.compile(r"\brun_cmd\b")),
+    ("run_tac/run_meta", re.compile(r"\b(?:run_tac|run_meta)\b")),
+    ("elab", re.compile(r"\b(?:elab|elab_rules|term_elab|command_elab)\b")),
+    ("macro", re.compile(r"\b(?:macro|macro_rules)\b")),
+    ("syntax", re.compile(r"\b(?:syntax|declare_syntax_cat)\b")),
+    ("initialize", re.compile(r"\b(?:initialize|builtin_initialize)\b")),
+    ("init attribute", re.compile(r"(?:@\[|attribute\s*\[)[^\]]*\b(?:init|builtin_init)\b")),
+    ("extern/implemented_by", re.compile(r"\b(?:extern|implemented_by)\b")),
+    ("IO.Process/FS/getEnv", re.compile(r"\bIO\s*\.\s*(?:Process|FS|getEnv)\b")),
+    ("open IO", re.compile(r"\bopen\s+[^\n;]*\bIO\b")),
+    ("System.FilePath", re.compile(r"\bSystem\s*\.\s*FilePath\b")),
+    ("Lean.Elab", re.compile(r"\bLean\s*\.\s*Elab\b")),
 )
 
 _THEOREM_RE = re.compile(r"^\s*(?:@\[[^\]]*\]\s*)?(private\s+|protected\s+)?theorem\s+([^\s:({\[]+)", re.M)
@@ -779,6 +792,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--axioms-log")
     args = ap.parse_args(argv)
 
+    problems: list[str] = []
+    if args.source:
+        src_problems = scan_banned(lean_sources())
+        if src_problems:
+            for p in src_problems:
+                print(f"FAIL: {p}", file=sys.stderr)
+            return 1
+
     if args.emit_generated or args.emit_checks is not None:
         target = Path(args.emit_checks) if args.emit_checks is not None else CHECKS_GEN_PATH
         emit_checks(target)
@@ -792,9 +813,6 @@ def main(argv: list[str] | None = None) -> int:
         written, removed = write_kind_fragments()
         print(f"WROTE: {len(written)} updated, {len(removed)} removed in hk_rules_mcp/lean_kinds/")
 
-    problems: list[str] = []
-    if args.source:
-        problems += scan_banned(lean_sources())
     if args.checks:
         problems += check_checks_coverage()
     if args.kinds:

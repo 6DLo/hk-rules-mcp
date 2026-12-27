@@ -125,6 +125,7 @@ def test_skip_open_lean_prs_avoids_duplicate_issues_without_polluting_overlay(tm
         {
             "number": 161,
             "state": "open",
+            "author_association": "OWNER",
             "title": "[Help Wanted] Lean 4.36.0 Cap. 57 Sickness & Parental Leave Proofs (cap57_sickness_maternity_paternity)",
             "body": "<!-- hk-rules-backlog: cap57_sickness_maternity_paternity:lean4 -->\nVoluntary MIT proof.",
         },
@@ -140,6 +141,7 @@ def test_skip_open_lean_prs_avoids_duplicate_issues_without_polluting_overlay(tm
             {
                 "number": new_num,
                 "state": "open",
+                "author_association": "OWNER",
                 "title": spec["title"],
                 "body": spec["body"],
             }
@@ -211,6 +213,7 @@ def test_grouped_multi_marker_lean_issue_reconciles_all_tagged_modules() -> None
         {
             "number": 180,
             "state": "open",
+            "author_association": "OWNER",
             "title": "[Help Wanted] Lean 4.36.0 Wave 4 Securities & Competition Proofs",
             "body": (
                 "<!-- hk-rules-backlog: hkex_ch14a_connected:lean4 -->\n"
@@ -418,6 +421,7 @@ def test_lean4_fallback_excludes_paired_python_and_dual_track_issues() -> None:
         {
             "number": 171,
             "state": "closed",
+            "author_association": "OWNER",
             "title": (
                 "[Help Wanted] Cap. 57 Part IIA End-of-Year Payment & s. 32 "
                 "Wage-Deduction Dual/50% Ceilings Evaluator (Python + Lean 4)"
@@ -440,6 +444,7 @@ def test_lean4_fallback_rejects_dual_track_without_pairing_but_keeps_lean_only_i
         {
             "number": 199,
             "state": "open",
+            "author_association": "OWNER",
             "title": "[Help Wanted] HKEX Ch. 14A Connected Transactions (Python + Lean 4)",
             "body": "Targets `hkex_ch14a_connected` and `hk_hkex_ch14a_connected_eval`.",
         },
@@ -447,6 +452,7 @@ def test_lean4_fallback_rejects_dual_track_without_pairing_but_keeps_lean_only_i
         {
             "number": 72,
             "state": "open",
+            "author_association": "OWNER",
             "title": "[Help Wanted] Lean 4.36.0 Formal Reconciliation Proofs for cap112_rd_patent_box",
             "body": "Formalize `hk_rd_patent_box_eval` in pure Lean 4.36.0.",
         },
@@ -454,3 +460,142 @@ def test_lean4_fallback_rejects_dual_track_without_pairing_but_keeps_lean_only_i
     matched, to_create = sync_backlog.match_existing_issues(specs, remote_issues)
     assert matched == {("cap112_rd_patent_box", "lean4"): 72}
     assert [(sp["module_id"], sp["track"]) for sp in to_create] == [("hkex_ch14a_connected", "lean4")]
+
+
+def test_match_existing_issues_rejects_untrusted_and_malformed_marker_spoofs() -> None:
+    specs = sync_backlog.collect_backlog_specs(_sample_lean_roadmap(), {})
+    remote_issues: list[dict[str, Any]] = [
+        # Untrusted Pass 1 marker spoof
+        {
+            "number": 901,
+            "state": "open",
+            "author_association": "NONE",
+            "user": {"login": "spammer"},
+            "labels": [],
+            "title": "Spoofed marker issue",
+            "body": (
+                "<!-- hk-rules-backlog: hkex_ch14a_connected:lean4 -->\n"
+                "<!-- hk-rules-backlog: cap112_rd_patent_box:lean4 -->\n"
+            ),
+        },
+        # Untrusted Pass 2 legacy title fallback spoof
+        {
+            "number": 902,
+            "state": "open",
+            "author_association": "FIRST_TIME_CONTRIBUTOR",
+            "user": {"login": "spammer"},
+            "labels": [{"name": "bug"}],
+            "title": "Lean 4 cap57_sickness_maternity_paternity spoof",
+            "body": "cap57_sickness_maternity_paternity",
+        },
+        # Malformed issue missing trust metadata (fail-closed)
+        {
+            "number": 903,
+            "state": "open",
+            "title": "Missing trust metadata",
+            "body": "<!-- hk-rules-backlog: hkex_ch14a_connected:lean4 -->",
+        },
+        # Trusted via github-actions[bot] login
+        {
+            "number": 904,
+            "state": "open",
+            "author_association": "NONE",
+            "user": {"login": "github-actions[bot]"},
+            "labels": [],
+            "title": "[Help Wanted] Lean 4 (cap112_rd_patent_box)",
+            "body": "<!-- hk-rules-backlog: cap112_rd_patent_box:lean4 -->",
+        },
+        # Untrusted issue carrying auto-applied issue-form labels -> MUST be rejected
+        {
+            "number": 905,
+            "state": "open",
+            "author_association": "NONE",
+            "user": {"login": "contributor"},
+            "labels": [{"name": "help wanted"}, {"name": "good first issue"}],
+            "title": "[Help Wanted] Lean 4 (cap57_sickness_maternity_paternity)",
+            "body": "<!-- hk-rules-backlog: cap57_sickness_maternity_paternity:lean4 -->",
+        },
+        # Trusted via COLLABORATOR association
+        {
+            "number": 906,
+            "state": "open",
+            "author_association": "COLLABORATOR",
+            "user": {"login": "maintainer"},
+            "labels": [],
+            "title": "[Help Wanted] Lean 4 (cap57_sickness_maternity_paternity)",
+            "body": "<!-- hk-rules-backlog: cap57_sickness_maternity_paternity:lean4 -->",
+        },
+    ]
+    matched, to_create = sync_backlog.match_existing_issues(specs, remote_issues)
+    assert matched == {
+        ("cap112_rd_patent_box", "lean4"): 904,
+        ("cap57_sickness_maternity_paternity", "lean4"): 906,
+    }
+    assert [(sp["module_id"], sp["track"]) for sp in to_create] == [("hkex_ch14a_connected", "lean4")]
+
+
+def test_find_open_lean_pr_modules_caps_untrusted_pr_spam() -> None:
+    specs = sync_backlog.collect_backlog_specs(_sample_lean_roadmap(), {})
+    # 1. Broad spam PR mentioning 5 modules is caught via all_module_ids even when specs (to_create) has only 2
+    two_specs = [sp for sp in specs if sp["module_id"] in {"hkex_ch14a_connected", "cap112_rd_patent_box"}]
+    spam_items: list[dict[str, Any]] = [
+        {
+            "number": 910,
+            "state": "open",
+            "author_association": "NONE",
+            "user": {"login": "spammer"},
+            "title": "feat(lean4): spam all modules",
+            "body": "hkex_ch14a_connected cap112_rd_patent_box cap57_sickness_maternity_paternity mod_extra_1 mod_extra_2",
+            "pull_request": {"url": "https://api.github.com/repos/DUCKJAIII/hk-rules-mcp/pulls/910"},
+        },
+    ]
+    assert (
+        sync_backlog.find_open_lean_pr_modules(
+            two_specs,
+            spam_items,
+            all_module_ids={
+                "hkex_ch14a_connected",
+                "cap112_rd_patent_box",
+                "cap57_sickness_maternity_paternity",
+                "mod_extra_1",
+                "mod_extra_2",
+            },
+        )
+        == {}
+    )
+
+    # 2. Per-author cap across multiple PRs by same untrusted login (2 + 1 -> 2nd PR dropped)
+    multi_pr_items: list[dict[str, Any]] = [
+        {
+            "number": 911,
+            "state": "open",
+            "author_association": "NONE",
+            "user": {"login": "contributor"},
+            "title": "feat(lean4): two modules",
+            "body": "hkex_ch14a_connected cap112_rd_patent_box",
+            "pull_request": {"url": "https://api.github.com/repos/DUCKJAIII/hk-rules-mcp/pulls/911"},
+        },
+        {
+            "number": 912,
+            "state": "open",
+            "author_association": "NONE",
+            "user": {"login": "Contributor"},
+            "title": "feat(cap57): third module same author",
+            "body": "cap57_sickness_maternity_paternity",
+            "pull_request": {"url": "https://api.github.com/repos/DUCKJAIII/hk-rules-mcp/pulls/912"},
+        },
+        # 3. Trusted maintainer PR takes precedence over earlier untrusted PR on overlapping spec
+        {
+            "number": 920,
+            "state": "open",
+            "author_association": "OWNER",
+            "title": "feat(lean4): official cap112 proof",
+            "body": "cap112_rd_patent_box",
+            "pull_request": {"url": "https://api.github.com/repos/DUCKJAIII/hk-rules-mcp/pulls/920"},
+        },
+    ]
+    covered = sync_backlog.find_open_lean_pr_modules(specs, multi_pr_items)
+    assert covered == {
+        ("hkex_ch14a_connected", "lean4"): 911,
+        ("cap112_rd_patent_box", "lean4"): 920,
+    }

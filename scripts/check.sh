@@ -28,7 +28,7 @@ T0="$("$PYTHON" -c 'import time; print(time.monotonic())')"
 
 if [ "$FAST_ONLY" -eq 0 ]; then
   echo "[1/4] Lean 4.36.0 kernel build & axiom audit..."
-  "$PYTHON" scripts/lean_audit.py --emit-generated
+  "$PYTHON" scripts/lean_audit.py --source --emit-generated
   set +e
   AXIOM_OUT="$(lake build HKRules HKRulesRegistry hk-rules 2>&1)"
   BUILD_RC=$?
