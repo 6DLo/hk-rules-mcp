@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap480_cap487_eoc_discrimination_claims.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap480",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "d7eae8b7de58799ad76462aa4ac33992be9941ae5604f48d6746ccd89945e473",
+  "bytes": 2154
+}

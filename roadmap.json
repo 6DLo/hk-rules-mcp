@@ -3051,6 +3051,33 @@
         "hk_corridor_employment_eval"
       ],
       "mcp_tool": "hk_corridor_employment_termination_eval"
+    },
+    {
+      "id": "cap480_cap487_eoc_discrimination_claims",
+      "pillar": "employment",
+      "cap": "Cap. 480, Cap. 487, Cap. 527 & Cap. 602",
+      "effective": "2021-06-19",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "Cap. 480/487/527/602 EOC Discrimination Clocks, Exemptions & Vicarious Liability",
+      "title_zh": "第 480/487/527/602 章平機會反歧視時限、豁免與轉承責任抗辯",
+      "summary_en": "Evaluates SDO (Cap. 480), DDO (Cap. 487), FSDO (Cap. 527), and RDO (Cap. 602) employment-field commencement and 2020-06-19/2021-06-19 amendment cutoffs, the expired 2011-07-17 RDO 5-employee grace period (Cap. 602 s. 10(3)/(8), 3 years from 2008-07-17 assent), statutory exemptions, 12-month EOC complaint window, 24-month District Court limitation with continuing-act end-date and EOC conciliation disregard tolling, and 4-pillar reasonably-practicable-steps vicarious liability defence.",
+      "summary_zh": "評估《性別歧視條例》（第 480 章）、《殘疾歧視條例》（第 487 章）、《家庭崗位歧視條例》（第 527 章）及《種族歧視條例》（第 602 章）之僱傭範疇生效日、2020-06-19/2021-06-19 修訂分界、已於 2011-07-17 屆滿的第 602 章 5 人過渡寬限（自 2008-07-17 簽署起計 3 年）、法定豁免、平機會 12 個月投訴期、區域法院 24 個月時效（含持續作為及平機會調解停鐘計算），以及轉承責任合理可行步驟抗辯門檻。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs omit EOC conciliation disregard tolling under s. 86(2A)/s. 82(2A)/s. 64(3)/s. 80(3), treat the expired RDO 5-employee grace period (ended 2011-07-17, 3 years from 2008-07-17 assent) as permanent, apply harassment/vilification coverage to FSDO Cap. 527, apply breastfeeding protection before 2021-06-19, or treat GOQ/inherent requirements as excusing harassment or vilification.",
+      "trap_zh": "大模型常忽略平機會調解期間不計入區域法院 24 個月時效（s. 86(2A)/82(2A)/64(3)/80(3)）、誤以為第 602 章 5 人豁免仍有效、誤將騷擾或中傷套用至第 527 章、於 2021-06-19 前套用餵哺母乳保障，或誤以為真實職業資格可豁免騷擾或中傷。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap480",
+      "candidate_slugs": [
+        "hk_eoc_discrimination_eval",
+        "hk_cap480_cap487_limitation_eval"
+      ],
+      "mcp_tool": "hk_eoc_discrimination_claims_eval"
     }
   ]
 }

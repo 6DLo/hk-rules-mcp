@@ -1,0 +1,12 @@
+{
+  "HKRules.Rules.Cap480.EocDiscriminationClaims.eoc_2020_and_2021_amendment_routing": "general_property",
+  "HKRules.Rules.Cap480.EocDiscriminationClaims.eoc_civil_days_roundtrip_key_dates": "kernel_checked_example",
+  "HKRules.Rules.Cap480.EocDiscriminationClaims.eoc_deadlines_monotone_in_act_end_date": "general_property",
+  "HKRules.Rules.Cap480.EocDiscriminationClaims.eoc_effective_act_date_and_commencement": "general_property",
+  "HKRules.Rules.Cap480.EocDiscriminationClaims.eoc_exemption_never_excuses_harassment_or_vilification": "general_property",
+  "HKRules.Rules.Cap480.EocDiscriminationClaims.eoc_exemption_requires_covered_in_force": "general_property",
+  "HKRules.Rules.Cap480.EocDiscriminationClaims.eoc_rdo_small_employer_grace_expired": "general_property",
+  "HKRules.Rules.Cap480.EocDiscriminationClaims.eoc_toll_bounded_and_eligible": "general_property",
+  "HKRules.Rules.Cap480.EocDiscriminationClaims.eoc_toll_preserves_unadjusted_timeliness": "general_property",
+  "HKRules.Rules.Cap480.EocDiscriminationClaims.eoc_vicarious_liability_defence_gate": "general_property"
+}
