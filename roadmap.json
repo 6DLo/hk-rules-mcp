@@ -2997,6 +2997,33 @@
         "hk_short_position_eval"
       ],
       "mcp_tool": "hk_cap571aj_short_position_eval"
+    },
+    {
+      "id": "cap571t_icf_compensation_levy",
+      "pillar": "securities",
+      "cap": "Cap. 571T, 571AC & 571AB",
+      "effective": "2020-01-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 571T / 571AC / 571AB Investor Compensation Fund Caps, Stock Connect & Levy Triggers",
+      "title_zh": "第 571T／571AC／571AB 章投資者賠償基金賠償上限、滬深港通及徵費觸發機制",
+      "summary_en": "Evaluates Cap. 571AC ss. 3(1)-(2) per-claimant Investor Compensation Fund caps (HK$150,000 pre-2020 vs HK$500,000 from 2020-01-01 separately for securities and futures), Cap. 571T s. 2 qualifying-client exclusions and Stock Connect Northbound coverage, ss. 3(2) & 4(3)-(4) 3-month notice / 6-month awareness claim windows, and Cap. 571AB ss. 2A, 4, 9-11 & 25-27 levy rates and strict >HK$3B / <HK$2B (pre-2020: >HK$1.4B / <HK$1B) NAV triggers.",
+      "summary_zh": "評估第 571AC 章第 3(1)-(2) 條每名申索人賠償上限（2020 年前港幣 15 萬元、2020 年 1 月 1 日起港幣 50 萬元，證券及期貨分開計算）、第 571T 章第 2 條合資格客戶豁除及滬深港通北向涵蓋範圍、第 3(2) 及 4(3)-(4) 條 3 個月公告／6 個月知悉申索期限，以及第 571AB 章徵費率及嚴格 >30 億／<20 億（2020 年前 >14 億／<10 億）淨資產值暫停與恢復觸發門檻。",
+      "trap_en": "LLMs treat the HK$500,000 cap as combined rather than separate per asset class under Cap. 571AC ss. 3(1)-(2), assume Southbound Stock Connect is covered, apply post-2020 thresholds before 2020-01-01, or overlook that Cap. 571AB s. 27 keeps the 2005 exemption active until a s. 26 termination notice takes effect.",
+      "trap_zh": "大模型常誤將港幣 50 萬元上限視為證券與期貨合併上限而非第 571AC 章第 3(1)-(2) 條分開計算、誤以為港股通南向交易受保障、在 2020 年 1 月 1 日前誤用新門檻，或忽略第 571AB 章第 27 條規定 2005 年豁免公告須待第 26 條終止公告生效後方告終止。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap571T",
+      "candidate_slugs": [
+        "hk_icf_compensation_eval",
+        "hk_cap571t_levy_eval"
+      ],
+      "mcp_tool": "hk_cap571t_icf_eval"
     }
   ]
 }

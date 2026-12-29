@@ -1,0 +1,35 @@
+{
+  "dataset_id": "hksar-cap571t-ac-ab-icf-compensation-levy",
+  "ordinance": "Securities and Futures (Investor Compensation—Claims) Rules (Cap. 571T), Compensation Limits Rules (Cap. 571AC) and Levy Rules (Cap. 571AB)",
+  "source_provider": "Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap571T",
+  "secondary_upstream_url_cap571ac": "https://www.elegislation.gov.hk/hk/cap571AC",
+  "secondary_upstream_url_cap571ab": "https://www.elegislation.gov.hk/hk/cap571AB",
+  "retrieved_date": "2026-12-26",
+  "sfo_commencement_date": "2003-04-01",
+  "levy_exemption_2005_cutoff_date": "2005-12-19",
+  "amendments_2019_cutoff_date": "2020-01-01",
+  "compensation_limits": {
+    "pre_2020_per_asset_cap_cents": 15000000,
+    "post_2020_per_asset_cap_cents": 50000000
+  },
+  "claim_windows": {
+    "notice_min_months": 3,
+    "no_notice_awareness_months": 6
+  },
+  "levy_triggers": {
+    "pre_2020_suspension_nav_cents": 140000000000,
+    "pre_2020_reinstatement_nav_cents": 100000000000,
+    "post_2020_suspension_nav_cents": 300000000000,
+    "post_2020_reinstatement_nav_cents": 200000000000,
+    "s25_exemption_min_lead_months": 1,
+    "s26_termination_min_lead_months": 2
+  },
+  "levy_rates": {
+    "securities_rate_numerator": 2,
+    "securities_rate_denominator": 100000,
+    "standard_futures_per_side_cents": 50,
+    "mini_futures_per_side_cents": 10,
+    "stock_futures_per_side_cents": 10
+  }
+}

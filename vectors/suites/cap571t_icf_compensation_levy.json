@@ -1,0 +1,403 @@
+{
+  "vectors": [
+    {
+      "id": "CAP571T-ICF-001",
+      "tool": "hk_cap571t_icf_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-2020 SEHK securities default capped at HK$150,000 with HK$50,000 excess.",
+      "input": {
+        "default_date": "2019-12-31",
+        "product_channel": "hk_sehk_securities",
+        "claimant_status": "qualifying_retail_client",
+        "securities_loss_cents": 20000000,
+        "futures_loss_cents": 0,
+        "icf_nav_cents": 200000000000,
+        "exemption_notice_active": true
+      },
+      "expect": {
+        "compensation_regime": "pre_2020_150k",
+        "per_asset_cap_cents": 15000000,
+        "combined_max_cap_cents": 30000000,
+        "securities_covered": true,
+        "futures_covered": false,
+        "claim_eligible": true,
+        "securities_payable_cents": 15000000,
+        "securities_excess_loss_cents": 5000000,
+        "total_payable_cents": 15000000,
+        "levy_regime": "pre_2020_1400m_1000m",
+        "levy_trigger_action": "hold_current_status",
+        "effective_levy_suspended": true
+      }
+    },
+    {
+      "id": "CAP571T-ICF-002",
+      "tool": "hk_cap571t_icf_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2020 SEHK securities default on 2020-01-01 cutoff capped at HK$500,000.",
+      "input": {
+        "default_date": "2020-01-01",
+        "product_channel": "hk_sehk_securities",
+        "securities_loss_cents": 65000000,
+        "icf_nav_cents": 200000000000
+      },
+      "expect": {
+        "compensation_regime": "post_2020_500k",
+        "per_asset_cap_cents": 50000000,
+        "combined_max_cap_cents": 100000000,
+        "securities_payable_cents": 50000000,
+        "securities_excess_loss_cents": 15000000,
+        "levy_regime": "post_2020_3000m_2000m",
+        "levy_trigger_action": "hold_current_status",
+        "effective_levy_suspended": true
+      }
+    },
+    {
+      "id": "CAP571T-ICF-003",
+      "tool": "hk_cap571t_icf_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Dual HK securities and futures default post-2020 receives separate HK$500k + HK$500k = HK$1M; omitted NAV skips levy trigger.",
+      "input": {
+        "default_date": "2026-06-15",
+        "product_channel": "hk_securities_and_futures",
+        "securities_loss_cents": 70000000,
+        "futures_loss_cents": 52000000
+      },
+      "expect": {
+        "securities_covered": true,
+        "futures_covered": true,
+        "claim_eligible": true,
+        "securities_payable_cents": 50000000,
+        "futures_payable_cents": 50000000,
+        "total_payable_cents": 100000000,
+        "securities_excess_loss_cents": 20000000,
+        "futures_excess_loss_cents": 2000000,
+        "total_excess_loss_cents": 22000000,
+        "notice_period_compliant": null,
+        "levy_nav_checked": false,
+        "levy_trigger_action": "not_evaluated"
+      }
+    },
+    {
+      "id": "CAP571T-ICF-004",
+      "tool": "hk_cap571t_icf_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-2020 dual securities and futures default receives HK$150k + HK$150k = HK$300k.",
+      "input": {
+        "default_date": "2018-05-01",
+        "product_channel": "hk_securities_and_futures",
+        "securities_loss_cents": 30000000,
+        "futures_loss_cents": 12000000
+      },
+      "expect": {
+        "per_asset_cap_cents": 15000000,
+        "securities_payable_cents": 15000000,
+        "futures_payable_cents": 12000000,
+        "total_payable_cents": 27000000,
+        "securities_excess_loss_cents": 15000000,
+        "futures_excess_loss_cents": 0
+      }
+    },
+    {
+      "id": "CAP571T-ICF-005",
+      "tool": "hk_cap571t_icf_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Stock Connect Northbound securities are NOT covered before 2020-01-01.",
+      "input": {
+        "default_date": "2019-12-31",
+        "product_channel": "stock_connect_northbound_securities",
+        "securities_loss_cents": 10000000
+      },
+      "expect": {
+        "securities_covered": false,
+        "futures_covered": false,
+        "claim_eligible": false,
+        "securities_payable_cents": 0,
+        "securities_excess_loss_cents": 10000000
+      }
+    },
+    {
+      "id": "CAP571T-ICF-006",
+      "tool": "hk_cap571t_icf_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Stock Connect Northbound securities ARE covered from 2020-01-01, futures NOT covered.",
+      "input": {
+        "default_date": "2020-01-01",
+        "product_channel": "stock_connect_northbound_securities",
+        "securities_loss_cents": 40000000,
+        "futures_loss_cents": 5000000
+      },
+      "expect": {
+        "securities_covered": true,
+        "futures_covered": false,
+        "claim_eligible": true,
+        "securities_payable_cents": 40000000,
+        "futures_payable_cents": 0,
+        "total_payable_cents": 40000000,
+        "futures_excess_loss_cents": 5000000
+      }
+    },
+    {
+      "id": "CAP571T-ICF-007",
+      "tool": "hk_cap571t_icf_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Stock Connect Southbound securities are excluded from HK ICF even post-2020.",
+      "input": {
+        "default_date": "2026-03-01",
+        "product_channel": "stock_connect_southbound_securities",
+        "securities_loss_cents": 25000000
+      },
+      "expect": {
+        "securities_covered": false,
+        "futures_covered": false,
+        "claim_eligible": false,
+        "total_payable_cents": 0,
+        "total_excess_loss_cents": 25000000
+      }
+    },
+    {
+      "id": "CAP571T-ICF-008",
+      "tool": "hk_cap571t_icf_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Excluded licensed corporation or AFI under Cap. 571T s. 2 receives zero compensation.",
+      "input": {
+        "default_date": "2026-03-01",
+        "product_channel": "hk_sehk_securities",
+        "claimant_status": "excluded_licensed_or_afi",
+        "securities_loss_cents": 40000000
+      },
+      "expect": {
+        "securities_covered": true,
+        "claim_eligible": false,
+        "securities_payable_cents": 0,
+        "securities_excess_loss_cents": 40000000
+      }
+    },
+    {
+      "id": "CAP571T-ICF-009",
+      "tool": "hk_cap571t_icf_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "OTC non-exchange product is excluded from HK ICF coverage.",
+      "input": {
+        "default_date": "2026-03-01",
+        "product_channel": "otc_non_exchange_product",
+        "securities_loss_cents": 15000000
+      },
+      "expect": {
+        "securities_covered": false,
+        "futures_covered": false,
+        "claim_eligible": false,
+        "total_payable_cents": 0
+      }
+    },
+    {
+      "id": "CAP571T-ICF-010",
+      "tool": "hk_cap571t_icf_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Notice published 2025-11-30 with default 3m month-end clamping to 2026-02-28; lodged on time.",
+      "input": {
+        "default_date": "2025-11-01",
+        "product_channel": "hk_sehk_securities",
+        "securities_loss_cents": 10000000,
+        "notice_published": true,
+        "notice_date": "2025-11-30",
+        "claim_lodged_date": "2026-02-28"
+      },
+      "expect": {
+        "deadline_basis": "cap571t_s3_2_notice_3m_min",
+        "statutory_min_deadline_date": "2026-02-28",
+        "effective_deadline_date": null,
+        "notice_period_compliant": null,
+        "claim_timeliness_checked": true,
+        "claim_lodged_on_time": true,
+        "claim_barred_absent_sfc_discretion": false
+      }
+    },
+    {
+      "id": "CAP571T-ICF-011",
+      "tool": "hk_cap571t_icf_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Notice closing date 1 day shorter than 3-month minimum is flagged non-compliant; no synthetic bar date is imposed.",
+      "input": {
+        "default_date": "2025-01-10",
+        "product_channel": "hk_sehk_securities",
+        "notice_published": true,
+        "notice_date": "2025-02-01",
+        "notice_closing_date": "2025-04-30",
+        "claim_lodged_date": "2025-05-01"
+      },
+      "expect": {
+        "deadline_basis": "cap571t_s3_2_notice_3m_min",
+        "statutory_min_deadline_date": "2025-05-01",
+        "effective_deadline_date": null,
+        "notice_period_compliant": false,
+        "claim_timeliness_checked": false,
+        "claim_lodged_on_time": null,
+        "claim_barred_absent_sfc_discretion": null
+      }
+    },
+    {
+      "id": "CAP571T-ICF-012",
+      "tool": "hk_cap571t_icf_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "No notice published; 6m awareness window from 2023-08-31 clamps to leap-day 2024-02-29.",
+      "input": {
+        "default_date": "2023-08-15",
+        "product_channel": "hk_hkfe_futures",
+        "futures_loss_cents": 30000000,
+        "notice_published": false,
+        "awareness_date": "2023-08-31",
+        "claim_lodged_date": "2024-02-29"
+      },
+      "expect": {
+        "futures_covered": true,
+        "futures_payable_cents": 30000000,
+        "deadline_basis": "cap571t_s4_3_b_no_notice_6m",
+        "statutory_min_deadline_date": "2024-02-29",
+        "effective_deadline_date": "2024-02-29",
+        "claim_timeliness_checked": true,
+        "claim_lodged_on_time": true,
+        "claim_barred_absent_sfc_discretion": false
+      }
+    },
+    {
+      "id": "CAP571T-ICF-013",
+      "tool": "hk_cap571t_icf_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2020 NAV strictly above HK$3B allows s. 25 suspension notice.",
+      "input": {
+        "default_date": "2026-01-15",
+        "product_channel": "hk_securities_and_futures",
+        "icf_nav_cents": 300000000001,
+        "exemption_notice_active": false,
+        "securities_consideration_cents": 10000000,
+        "standard_futures_contracts": 4,
+        "mini_futures_contracts": 3,
+        "stock_futures_contracts": 2
+      },
+      "expect": {
+        "levy_suspension_threshold_cents": 300000000000,
+        "levy_reinstatement_threshold_cents": 200000000000,
+        "levy_trigger_action": "suspend_levy_s25_notice_allowed",
+        "levy_exemption_2005_in_force": true,
+        "effective_levy_suspended": false,
+        "statutory_securities_levy_per_side_cents": 200,
+        "statutory_futures_levy_per_side_cents": 250,
+        "statutory_total_levy_per_side_cents": 450,
+        "payable_total_levy_per_side_cents": 450
+      }
+    },
+    {
+      "id": "CAP571T-ICF-014",
+      "tool": "hk_cap571t_icf_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2020 NAV strictly below HK$2B requires s. 26 termination notice; s. 27 keeps exemption active until terminated.",
+      "input": {
+        "default_date": "2026-01-15",
+        "product_channel": "hk_sehk_securities",
+        "icf_nav_cents": 199999999999,
+        "exemption_notice_active": true,
+        "securities_consideration_cents": 10000000
+      },
+      "expect": {
+        "levy_trigger_action": "reinstate_levy_s26_termination_required",
+        "levy_exemption_2005_in_force": true,
+        "effective_levy_suspended": true,
+        "statutory_securities_levy_per_side_cents": 200,
+        "payable_total_levy_per_side_cents": 0
+      }
+    },
+    {
+      "id": "CAP571T-ICF-015",
+      "tool": "hk_cap571t_icf_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-2005-12-19 transaction pays statutory levy even if exemption_notice_active is true.",
+      "input": {
+        "default_date": "2005-12-18",
+        "product_channel": "hk_securities_and_futures",
+        "icf_nav_cents": 150000000000,
+        "exemption_notice_active": true,
+        "securities_consideration_cents": 25000,
+        "standard_futures_contracts": 1,
+        "mini_futures_contracts": 1,
+        "stock_futures_contracts": 1
+      },
+      "expect": {
+        "levy_regime": "pre_2020_1400m_1000m",
+        "levy_exemption_2005_in_force": false,
+        "effective_levy_suspended": false,
+        "levy_trigger_action": "suspend_levy_s25_notice_allowed",
+        "statutory_securities_levy_per_side_cents": 1,
+        "statutory_futures_levy_per_side_cents": 70,
+        "statutory_total_levy_per_side_cents": 71,
+        "payable_total_levy_per_side_cents": 71
+      }
+    },
+    {
+      "id": "CAP571T-ICF-016",
+      "tool": "hk_cap571t_icf_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-2020 exact HK$1.0B NAV stays in hold band; 0.002% levy at HK$249.99 rounds down to 0 cents.",
+      "input": {
+        "default_date": "2019-06-01",
+        "product_channel": "hk_sehk_securities",
+        "icf_nav_cents": 100000000000,
+        "exemption_notice_active": false,
+        "securities_consideration_cents": 24999
+      },
+      "expect": {
+        "levy_trigger_action": "hold_current_status",
+        "statutory_securities_levy_per_side_cents": 0,
+        "payable_total_levy_per_side_cents": 0
+      }
+    },
+    {
+      "id": "CAP571T-ICF-017",
+      "tool": "hk_cap571t_icf_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Split-date evaluation: 2019-06-01 default uses HK$150k cap while 2026-06-01 levy_assessment_date uses post-2020 HK$3B/HK$2B NAV triggers.",
+      "input": {
+        "default_date": "2019-06-01",
+        "levy_assessment_date": "2026-06-01",
+        "product_channel": "hk_sehk_securities",
+        "securities_loss_cents": 25000000,
+        "icf_nav_cents": 250000000000,
+        "exemption_notice_active": false,
+        "securities_consideration_cents": 10000000
+      },
+      "expect": {
+        "compensation_regime": "pre_2020_150k",
+        "per_asset_cap_cents": 15000000,
+        "securities_payable_cents": 15000000,
+        "levy_assessment_date": "2026-06-01",
+        "levy_regime": "post_2020_3000m_2000m",
+        "levy_trigger_action": "hold_current_status",
+        "statutory_securities_levy_per_side_cents": 200,
+        "payable_total_levy_per_side_cents": 200
+      }
+    },
+    {
+      "id": "CAP571T-ICF-018",
+      "tool": "hk_cap571t_icf_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Uncovered OTC product pays zero Cap. 571AB securities and futures levies even when exemption notice is inactive.",
+      "input": {
+        "default_date": "2026-01-15",
+        "product_channel": "otc_non_exchange_product",
+        "exemption_notice_active": false,
+        "securities_consideration_cents": 10000000,
+        "standard_futures_contracts": 4,
+        "mini_futures_contracts": 3,
+        "stock_futures_contracts": 2
+      },
+      "expect": {
+        "securities_covered": false,
+        "futures_covered": false,
+        "claim_eligible": false,
+        "statutory_securities_levy_per_side_cents": 0,
+        "statutory_futures_levy_per_side_cents": 0,
+        "statutory_total_levy_per_side_cents": 0,
+        "payable_total_levy_per_side_cents": 0
+      }
+    }
+  ]
+}

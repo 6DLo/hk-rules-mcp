@@ -1,0 +1,14 @@
+{
+  "HKRules.Rules.SFC.IcfCompensationLevy.claim_window_notice_vs_no_notice_exact": "general_property",
+  "HKRules.Rules.SFC.IcfCompensationLevy.compensation_cap_cutoff_2020_01_01": "general_property",
+  "HKRules.Rules.SFC.IcfCompensationLevy.dual_asset_class_doubles_single_cap": "general_property",
+  "HKRules.Rules.SFC.IcfCompensationLevy.excluded_claimant_receives_zero": "general_property",
+  "HKRules.Rules.SFC.IcfCompensationLevy.levy_exemption_2005_cutoff_and_payable_zero": "general_property",
+  "HKRules.Rules.SFC.IcfCompensationLevy.levy_suspension_threshold_strictly_exceeds_reinstatement": "general_property",
+  "HKRules.Rules.SFC.IcfCompensationLevy.levy_trigger_cutoff_and_hysteresis": "general_property",
+  "HKRules.Rules.SFC.IcfCompensationLevy.loss_conservation_exact": "general_property",
+  "HKRules.Rules.SFC.IcfCompensationLevy.payable_bounded_by_cap_and_loss": "general_property",
+  "HKRules.Rules.SFC.IcfCompensationLevy.payable_monotone_in_loss": "general_property",
+  "HKRules.Rules.SFC.IcfCompensationLevy.securities_levy_rounding_and_monotonic": "general_property",
+  "HKRules.Rules.SFC.IcfCompensationLevy.stock_connect_northbound_coverage_cutoff": "general_property"
+}
