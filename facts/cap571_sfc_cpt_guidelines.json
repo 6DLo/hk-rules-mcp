@@ -1,0 +1,26 @@
+{
+  "dataset_id": "cap571_sfc_cpt_guidelines",
+  "source_provider": "Securities and Futures Commission (non-statutory)",
+  "upstream_url": "https://www.sfc.hk/en/Rules-and-standards/Codes-and-guidelines/Guidelines",
+  "references": [
+    "SFC Guidelines on CPT (eff. 2022-01-01): 10h LR / 12h RO, 5h direct, 2h ethics/comp, +2h RO reg comp",
+    "SFC CPT pre-2022 regime: 5h per competence group per year, excluding Type 7",
+    "SFC Licensing Handbook (s. 129 fit and proper policy): >=1 RO ordinarily resident in HK"
+  ],
+  "retrieved_date": "2026-12-26",
+  "cpt_revised_regime": "2022-01-01",
+  "min_hk_resident_ros_per_ra": 1,
+  "pre_2022_excluded_ra_type": 7,
+  "cpt_post_2022": {
+    "lr_total_hours_tenths": 100,
+    "ro_total_hours_tenths": 120,
+    "min_directly_relevant_hours_tenths": 50,
+    "min_ethics_or_compliance_hours_tenths": 20,
+    "ro_additional_regulatory_compliance_hours_tenths": 20,
+    "new_joiner_ethics_hours_tenths": 20
+  },
+  "cpt_pre_2022": {
+    "hours_per_competence_group_tenths": 50
+  },
+  "max_cpt_hours_tenths": 10000
+}

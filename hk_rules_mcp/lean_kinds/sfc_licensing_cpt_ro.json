@@ -1,0 +1,21 @@
+{
+  "HKRules.Rules.SFC.LicensingCptRo.cpt_post_2022_lr_vs_ro_required_hours": "general_property",
+  "HKRules.Rules.SFC.LicensingCptRo.cpt_post_2022_new_joiner_requires_2h_ethics": "general_property",
+  "HKRules.Rules.SFC.LicensingCptRo.cpt_post_2022_ro_requires_2h_reg_compliance": "general_property",
+  "HKRules.Rules.SFC.LicensingCptRo.cpt_pre_2022_per_competence_group_and_type7_excluded": "general_property",
+  "HKRules.Rules.SFC.LicensingCptRo.overall_compliant_iff_no_reasons": "general_property",
+  "HKRules.Rules.SFC.LicensingCptRo.ra_10_commences_2011_06_01": "general_property",
+  "HKRules.Rules.SFC.LicensingCptRo.ra_11_12_not_yet_commenced": "general_property",
+  "HKRules.Rules.SFC.LicensingCptRo.ra_13_commences_2024_10_02": "general_property",
+  "HKRules.Rules.SFC.LicensingCptRo.ra_1_to_9_commenced_from_2003": "general_property",
+  "HKRules.Rules.SFC.LicensingCptRo.ro_all_gates_implies_s125_and_hk_resident": "general_property",
+  "HKRules.Rules.SFC.LicensingCptRo.ro_gate_exempt_for_ri_or_uncommenced": "general_property",
+  "HKRules.Rules.SFC.LicensingCptRo.ro_statutory_s125_iff": "general_property",
+  "HKRules.Rules.SFC.LicensingCptRo.s114_breach_iff_commenced_and_unlicensed": "general_property",
+  "HKRules.Rules.SFC.LicensingCptRo.s115_requires_s114_breach": "general_property",
+  "HKRules.Rules.SFC.LicensingCptRo.s194_binding_limb_exact": "general_property",
+  "HKRules.Rules.SFC.LicensingCptRo.s194_ceiling_ge_fixed_10m_and_3x": "general_property",
+  "HKRules.Rules.SFC.LicensingCptRo.s194_ceiling_monotone_in_profit_loss": "general_property",
+  "HKRules.Rules.SFC.LicensingCptRo.s194_excess_conservation": "general_property",
+  "HKRules.Rules.SFC.LicensingCptRo.s194_penalty_exempt_when_uncommenced": "general_property"
+}

@@ -1,0 +1,30 @@
+{
+  "dataset_id": "cap571_sfc_licensing_cpt_ro",
+  "source_provider": "Hong Kong e-Legislation",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap571",
+  "references": [
+    "Cap. 571 Part V ss. 114-126 (licensing, active marketing s. 115, ROs ss. 125-126)",
+    "Cap. 571 Schedule 5 (RA 1-9: 2003-04-01; RA 10: 2011-06-01; RA 13: 2024-10-02; RA 11-12 not commenced)",
+    "Cap. 571 s. 194(2) and s. 196(2) pecuniary penalty ceiling: max(HK$10M, 3x profit gained or loss avoided)"
+  ],
+  "retrieved_date": "2026-12-26",
+  "commencement_dates": {
+    "part_v_base": "2003-04-01",
+    "type_10": "2011-06-01",
+    "type_13": "2024-10-02"
+  },
+  "not_yet_commenced_ra_types": [11, 12],
+  "min_ra_type": 1,
+  "max_ra_type": 13,
+  "ro_requirements": {
+    "min_ros_per_ra": 2,
+    "min_executive_director_ros_per_ra": 1
+  },
+  "s194_penalty": {
+    "fixed_ceiling_cents": 1000000000,
+    "profit_loss_multiplier": 3
+  },
+  "max_ra_count": 13,
+  "max_ro_count": 500,
+  "max_amount_cents": 100000000000000
+}

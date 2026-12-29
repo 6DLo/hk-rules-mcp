@@ -1,0 +1,497 @@
+{
+  "vectors": [
+    {
+      "id": "cap571_lic_synth_01_ra1_compliant_lc_ro",
+      "source_type": "clean_room_synthetic",
+      "summary": "Post-2022 licensed corporation carrying on RA 1 with 2 ROs (1 ED, 1 HK resident), zero unapproved EDs, compliant RO CPT.",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2026-06-01",
+        "regulated_activity_type": 1,
+        "entity_type": "licensed_corporation",
+        "has_sfc_licence_or_registration": true,
+        "ro_count": 2,
+        "executive_director_ro_count": 1,
+        "unapproved_executive_director_count": 0,
+        "hk_resident_ro_count": 1,
+        "individual_role": "responsible_officer",
+        "cpt_total_hours_tenths": 120,
+        "cpt_directly_relevant_hours_tenths": 50,
+        "cpt_ethics_hours_tenths": 20,
+        "cpt_regulatory_compliance_hours_tenths": 20
+      },
+      "expect": {
+        "ra_status": "commenced",
+        "ra_commencement_date": "2003-04-01",
+        "licensing_regime": "cap571_s116_licensed_corporation",
+        "ro_statutory_s125_compliant": true,
+        "ro_all_gates_compliant": true,
+        "cpt_regime": "post_2022_flat_hours",
+        "cpt_compliant": true,
+        "overall_compliant": true,
+        "non_compliance_reasons": [],
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap571_lic_synth_02_ra13_before_commencement",
+      "source_type": "clean_room_synthetic",
+      "summary": "Type 13 depositary on 2024-10-01 (one day before 2024-10-02 commencement) is not yet commenced.",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2024-10-01",
+        "regulated_activity_type": 13,
+        "entity_type": "licensed_corporation",
+        "has_sfc_licence_or_registration": false,
+        "ro_count": 0
+      },
+      "expect": {
+        "ra_status": "not_yet_commenced",
+        "ra_commencement_date": "2024-10-02",
+        "type13_regime_active": false,
+        "licensing_regime": "not_yet_commenced",
+        "s114_unlicensed_breach": false,
+        "ro_gate_applicable": false,
+        "overall_compliant": true,
+        "non_compliance_reasons": []
+      }
+    },
+    {
+      "id": "cap571_lic_synth_03_ra13_on_commencement_date",
+      "source_type": "clean_room_synthetic",
+      "summary": "Unlicensed Type 13 depositary on 2024-10-02 triggers s. 114 breach and RO gates.",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2024-10-02",
+        "regulated_activity_type": 13,
+        "entity_type": "licensed_corporation",
+        "has_sfc_licence_or_registration": false,
+        "ro_count": 1,
+        "executive_director_ro_count": 0,
+        "hk_resident_ro_count": 0
+      },
+      "expect": {
+        "ra_status": "commenced",
+        "type13_regime_active": true,
+        "licensing_regime": "cap571_s116_licensed_corporation",
+        "s114_unlicensed_breach": true,
+        "ro_gate_applicable": true,
+        "ro_shortfall": 1,
+        "ed_ro_shortfall": 1,
+        "hk_resident_ro_shortfall": 1,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap571_lic_synth_04_ra11_otc_not_commenced",
+      "source_type": "clean_room_synthetic",
+      "summary": "Type 11 OTC derivatives licensing regime remains not yet commenced.",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2026-12-26",
+        "regulated_activity_type": 11,
+        "entity_type": "licensed_corporation",
+        "has_sfc_licence_or_registration": false
+      },
+      "expect": {
+        "ra_status": "not_yet_commenced",
+        "ra_commencement_date": null,
+        "s114_unlicensed_breach": false,
+        "ro_gate_applicable": false,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap571_lic_synth_05_ra12_clearing_not_commenced",
+      "source_type": "clean_room_synthetic",
+      "summary": "Type 12 OTC client clearing licensing regime remains not yet commenced.",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2026-12-26",
+        "regulated_activity_type": 12,
+        "entity_type": "licensed_corporation",
+        "has_sfc_licence_or_registration": false
+      },
+      "expect": {
+        "ra_status": "not_yet_commenced",
+        "ra_commencement_date": null,
+        "s114_unlicensed_breach": false,
+        "ro_gate_applicable": false,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap571_lic_synth_06_ra10_commencement_cutoff",
+      "source_type": "clean_room_synthetic",
+      "summary": "Type 10 credit rating services commences on 2011-06-01.",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2011-05-31",
+        "regulated_activity_type": 10,
+        "entity_type": "licensed_corporation",
+        "has_sfc_licence_or_registration": false
+      },
+      "expect": {
+        "ra_status": "not_yet_commenced",
+        "ra_commencement_date": "2011-06-01",
+        "s114_unlicensed_breach": false,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap571_lic_synth_07_s115_active_marketing",
+      "source_type": "clean_room_synthetic",
+      "summary": "Unlicensed overseas firm actively marketing RA 1 services to Hong Kong public triggers s. 114 and s. 115.",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2026-03-01",
+        "regulated_activity_type": 1,
+        "entity_type": "licensed_corporation",
+        "has_sfc_licence_or_registration": false,
+        "active_marketing_from_outside_hk": true,
+        "ro_count": 2,
+        "executive_director_ro_count": 1,
+        "hk_resident_ro_count": 1
+      },
+      "expect": {
+        "s114_unlicensed_breach": true,
+        "s115_active_marketing_caught": true,
+        "ro_all_gates_compliant": true,
+        "overall_compliant": false,
+        "non_compliance_reasons": [
+          "s114_unlicensed_regulated_activity",
+          "s115_active_marketing_without_licence"
+        ]
+      }
+    },
+    {
+      "id": "cap571_lic_synth_08_registered_institution_exempt_ro",
+      "source_type": "clean_room_synthetic",
+      "summary": "Registered institution under s. 119 is exempt from Cap. 571 s. 125 RO gates (Executive Officers under Banking Ordinance apply instead).",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2026-03-01",
+        "regulated_activity_type": 1,
+        "entity_type": "registered_institution",
+        "has_sfc_licence_or_registration": true,
+        "ro_count": 0,
+        "profit_gained_or_loss_avoided_cents": 500000000,
+        "proposed_penalty_cents": 1600000000
+      },
+      "expect": {
+        "licensing_regime": "cap571_s119_registered_institution",
+        "ro_gate_applicable": false,
+        "ro_all_gates_compliant": true,
+        "penalty_provision": "s196_2_registered_institution",
+        "statutory_penalty_ceiling_cents": 1500000000,
+        "penalty_binding_limb": "three_times_profit_or_loss_avoided",
+        "penalty_within_statutory_cap": false,
+        "penalty_excess_cents": 100000000,
+        "overall_compliant": false,
+        "non_compliance_reasons": [
+          "s196_penalty_exceeds_statutory_ceiling"
+        ]
+      }
+    },
+    {
+      "id": "cap571_lic_synth_09_unapproved_ed_and_hk_policy_gap",
+      "source_type": "clean_room_synthetic",
+      "summary": "LC with 2 ROs (1 ED) fails s. 125(1)(a) due to 1 unapproved ED and fails non-statutory HK-resident RO policy.",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2026-03-01",
+        "regulated_activity_type": 9,
+        "entity_type": "licensed_corporation",
+        "has_sfc_licence_or_registration": true,
+        "ro_count": 2,
+        "executive_director_ro_count": 1,
+        "unapproved_executive_director_count": 1,
+        "hk_resident_ro_count": 0
+      },
+      "expect": {
+        "ro_count_ok": true,
+        "ed_ro_ok": true,
+        "unapproved_ed_ok": false,
+        "hk_resident_ro_ok": false,
+        "ro_statutory_s125_compliant": false,
+        "ro_all_gates_compliant": false,
+        "overall_compliant": false,
+        "non_compliance_reasons": [
+          "s125_unapproved_executive_director",
+          "sfc_policy_missing_hk_resident_ro"
+        ]
+      }
+    },
+    {
+      "id": "cap571_lic_synth_10_s194_fixed_floor_boundary",
+      "source_type": "clean_room_synthetic",
+      "summary": "At HK$3,333,333.33 profit gained, 3x is HK$9,999,999.99 so the HK$10M fixed floor binds under s. 194(2).",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2026-03-01",
+        "regulated_activity_type": 1,
+        "entity_type": "licensed_corporation",
+        "has_sfc_licence_or_registration": true,
+        "ro_count": 2,
+        "executive_director_ro_count": 1,
+        "hk_resident_ro_count": 1,
+        "profit_gained_or_loss_avoided_cents": 333333333,
+        "proposed_penalty_cents": 1000000000
+      },
+      "expect": {
+        "three_times_profit_loss_cents": 999999999,
+        "statutory_penalty_ceiling_cents": 1000000000,
+        "penalty_binding_limb": "fixed_hkd_10m_floor",
+        "penalty_within_statutory_cap": true,
+        "penalty_excess_cents": 0,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap571_lic_synth_11_s194_3x_limb_boundary",
+      "source_type": "clean_room_synthetic",
+      "summary": "At HK$3,333,333.34 profit gained, 3x is HK$10,000,000.02 so the 3x limb binds under s. 194(2).",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2026-03-01",
+        "regulated_activity_type": 1,
+        "entity_type": "licensed_corporation",
+        "has_sfc_licence_or_registration": true,
+        "ro_count": 2,
+        "executive_director_ro_count": 1,
+        "hk_resident_ro_count": 1,
+        "profit_gained_or_loss_avoided_cents": 333333334,
+        "proposed_penalty_cents": 1000000002
+      },
+      "expect": {
+        "three_times_profit_loss_cents": 1000000002,
+        "statutory_penalty_ceiling_cents": 1000000002,
+        "penalty_binding_limb": "three_times_profit_or_loss_avoided",
+        "penalty_within_statutory_cap": true,
+        "penalty_excess_cents": 0,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap571_lic_synth_12_cpt_pre_2022_competence_group_pooled",
+      "source_type": "clean_room_synthetic",
+      "summary": "On 2021-12-31 (pre-2022 CPT regime), an LR holding RA 1 and RA 4 in 1 shared competence group requires 5.0 CPT hours, not 10.0 hours.",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2021-12-31",
+        "regulated_activity_type": 1,
+        "entity_type": "licensed_corporation",
+        "has_sfc_licence_or_registration": true,
+        "ro_count": 2,
+        "executive_director_ro_count": 1,
+        "hk_resident_ro_count": 1,
+        "individual_role": "licensed_representative",
+        "licensed_ra_count": 2,
+        "cpt_competence_group_count": 1,
+        "cpt_total_hours_tenths": 50
+      },
+      "expect": {
+        "cpt_regime": "pre_2022_per_competence_group",
+        "cpt_effective_competence_groups": 1,
+        "cpt_group_count_inferred": false,
+        "cpt_required_total_tenths": 50,
+        "cpt_required_ethics_or_compliance_tenths": 0,
+        "cpt_total_shortfall_tenths": 0,
+        "cpt_compliant": true,
+        "overall_compliant": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap571_lic_synth_13_cpt_post_2022_lr_compliant",
+      "source_type": "clean_room_synthetic",
+      "summary": "On 2022-01-01 (post-2022 CPT regime), an LR with 10h total, 5h direct, 2h ethics satisfies CPT.",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2022-01-01",
+        "regulated_activity_type": 4,
+        "entity_type": "licensed_corporation",
+        "has_sfc_licence_or_registration": true,
+        "ro_count": 2,
+        "executive_director_ro_count": 1,
+        "hk_resident_ro_count": 1,
+        "individual_role": "licensed_representative",
+        "licensed_ra_count": 4,
+        "cpt_total_hours_tenths": 100,
+        "cpt_directly_relevant_hours_tenths": 50,
+        "cpt_ethics_hours_tenths": 20,
+        "cpt_regulatory_compliance_hours_tenths": 0
+      },
+      "expect": {
+        "cpt_regime": "post_2022_flat_hours",
+        "cpt_required_total_tenths": 100,
+        "cpt_required_directly_relevant_tenths": 50,
+        "cpt_required_ethics_or_compliance_tenths": 20,
+        "cpt_required_ro_regulatory_compliance_tenths": 0,
+        "cpt_compliant": true,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap571_lic_synth_14_cpt_ro_ethics_cannot_replace_reg_comp",
+      "source_type": "clean_room_synthetic",
+      "summary": "Post-2022 RO with 4h ethics and 0h regulatory compliance fails the 2h additional RO regulatory compliance sub-hour rule.",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2026-06-01",
+        "regulated_activity_type": 1,
+        "entity_type": "licensed_corporation",
+        "has_sfc_licence_or_registration": true,
+        "ro_count": 2,
+        "executive_director_ro_count": 1,
+        "hk_resident_ro_count": 1,
+        "individual_role": "responsible_officer",
+        "cpt_total_hours_tenths": 120,
+        "cpt_directly_relevant_hours_tenths": 60,
+        "cpt_ethics_hours_tenths": 40,
+        "cpt_regulatory_compliance_hours_tenths": 0
+      },
+      "expect": {
+        "cpt_ethics_or_compliance_shortfall_tenths": 0,
+        "cpt_ro_reg_compliance_shortfall_tenths": 20,
+        "cpt_compliant": false,
+        "overall_compliant": false,
+        "non_compliance_reasons": [
+          "cpt_ro_regulatory_compliance_shortfall"
+        ]
+      }
+    },
+    {
+      "id": "cap571_lic_synth_15_cpt_new_joiner_ro_needs_ethics_and_reg",
+      "source_type": "clean_room_synthetic",
+      "summary": "New-joiner RO with 1h ethics and 3h regulatory compliance fails the 2h new-joiner ethics requirement.",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2026-06-01",
+        "regulated_activity_type": 1,
+        "entity_type": "licensed_corporation",
+        "has_sfc_licence_or_registration": true,
+        "ro_count": 2,
+        "executive_director_ro_count": 1,
+        "hk_resident_ro_count": 1,
+        "individual_role": "responsible_officer",
+        "is_new_joiner": true,
+        "cpt_total_hours_tenths": 120,
+        "cpt_directly_relevant_hours_tenths": 50,
+        "cpt_ethics_hours_tenths": 10,
+        "cpt_regulatory_compliance_hours_tenths": 30
+      },
+      "expect": {
+        "cpt_required_new_joiner_ethics_tenths": 20,
+        "cpt_new_joiner_ethics_shortfall_tenths": 10,
+        "cpt_ro_reg_compliance_shortfall_tenths": 0,
+        "cpt_compliant": false,
+        "overall_compliant": false,
+        "non_compliance_reasons": [
+          "cpt_new_joiner_ethics_shortfall"
+        ]
+      }
+    },
+    {
+      "id": "cap571_lic_synth_16_ro_statutory_vs_hk_policy_only",
+      "source_type": "clean_room_synthetic",
+      "summary": "LC with 2 non-HK-resident ROs (including 1 ED, 0 unapproved EDs) satisfies statutory s. 125 but fails non-statutory HK-resident RO policy.",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2026-06-01",
+        "regulated_activity_type": 6,
+        "entity_type": "licensed_corporation",
+        "has_sfc_licence_or_registration": true,
+        "ro_count": 2,
+        "executive_director_ro_count": 1,
+        "unapproved_executive_director_count": 0,
+        "hk_resident_ro_count": 0
+      },
+      "expect": {
+        "ro_statutory_s125_compliant": true,
+        "hk_resident_ro_ok": false,
+        "ro_all_gates_compliant": false,
+        "overall_compliant": false,
+        "non_compliance_reasons": [
+          "sfc_policy_missing_hk_resident_ro"
+        ]
+      }
+    },
+    {
+      "id": "cap571_lic_synth_17_cpt_pre_2022_type7_excluded",
+      "source_type": "clean_room_synthetic",
+      "summary": "On 2021-12-31, Type 7 automated trading services is excluded from the pre-2022 5h/competence-group CPT minimum.",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2021-12-31",
+        "regulated_activity_type": 7,
+        "entity_type": "licensed_corporation",
+        "has_sfc_licence_or_registration": true,
+        "ro_count": 2,
+        "executive_director_ro_count": 1,
+        "hk_resident_ro_count": 1,
+        "individual_role": "licensed_representative",
+        "licensed_ra_count": 1,
+        "cpt_total_hours_tenths": 0
+      },
+      "expect": {
+        "cpt_regime": "pre_2022_type7_excluded",
+        "cpt_effective_competence_groups": 0,
+        "cpt_group_count_inferred": false,
+        "cpt_required_total_tenths": 0,
+        "cpt_compliant": true,
+        "overall_compliant": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap571_lic_synth_18_cpt_pre_2022_inferred_tier1_stepdown",
+      "source_type": "clean_room_synthetic",
+      "summary": "On 2021-12-31, omitting cpt_competence_group_count with licensed_ra_count=3 infers 3 groups and steps down to tier1_official_vectors with a warning.",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2021-12-31",
+        "regulated_activity_type": 1,
+        "entity_type": "licensed_corporation",
+        "has_sfc_licence_or_registration": true,
+        "ro_count": 2,
+        "executive_director_ro_count": 1,
+        "hk_resident_ro_count": 1,
+        "individual_role": "licensed_representative",
+        "licensed_ra_count": 3,
+        "cpt_total_hours_tenths": 140
+      },
+      "expect": {
+        "cpt_regime": "pre_2022_per_competence_group",
+        "cpt_effective_competence_groups": 3,
+        "cpt_group_count_inferred": true,
+        "cpt_required_total_tenths": 150,
+        "cpt_total_shortfall_tenths": 10,
+        "cpt_compliant": false,
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap571_lic_synth_19_s194_skipped_for_uncommenced_ra",
+      "source_type": "clean_room_synthetic",
+      "summary": "Uncommenced Type 11 skips the s. 194(2) penalty excess breach gate while still reporting the reference ceiling.",
+      "tool": "hk_cap571_licensing_cpt_ro_eval",
+      "input": {
+        "evaluation_date": "2026-12-26",
+        "regulated_activity_type": 11,
+        "entity_type": "licensed_corporation",
+        "has_sfc_licence_or_registration": false,
+        "proposed_penalty_cents": 2000000000
+      },
+      "expect": {
+        "ra_status": "not_yet_commenced",
+        "penalty_gate_applicable": false,
+        "statutory_penalty_ceiling_cents": 1000000000,
+        "penalty_within_statutory_cap": true,
+        "penalty_excess_cents": 0,
+        "overall_compliant": true,
+        "non_compliance_reasons": []
+      }
+    }
+  ]
+}

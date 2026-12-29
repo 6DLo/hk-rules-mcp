@@ -2889,6 +2889,33 @@
       "trap_en": "LLMs treat MMT and criminal prosecution as usable simultaneously (ignoring s. 283 / s. 307 bars), claim s. 300 has a Part XIII civil counterpart, apply Part XIVA before 2013-01-01, treat s. 307D(2) safe harbours as surviving a leak, impose the s. 307N(1)(d) HK$8M fine on non-director/non-CE officers, or apply s. 170 to OTC sales.",
       "trap_zh": "大模型常誤稱可同時展開審裁處民事及刑事程序（忽略第 283/307 條禁止規定）、誤指第 300 條設有第 XIII 部民事對應條文、將第 XIVA 部追溯至 2013-01-01 前、誤指安全港於洩密後仍有效、對非董事或行政總裁高級人員施加第 307N(1)(d) 條 HK$800 萬罰款，或將第 170 條套用於場外交易。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap571"
+    },
+    {
+      "id": "cap571_sfc_licensing_cpt_ro",
+      "pillar": "securities",
+      "cap": "Cap. 571 Part V",
+      "effective": "2024-10-02",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap571_licensing_cpt_ro_eval",
+      "candidate_slugs": [
+        "hk_sfc_licensing_eval",
+        "hk_cap571_ro_cpt_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 571 Part V SFC Licensing, Type 13 Depositary (2024-10-02), RO Gates, s. 194 & CPT",
+      "title_zh": "第 571 章第 V 部證監會發牌、第 13 類存管人（2024-10-02）、負責人員門檻、第 194 條及 CPT",
+      "summary_en": "Routes Cap. 571 Schedule 5 regulated activities across commencement dates (RA 1-9: 2003-04-01, RA 10: 2011-06-01, RA 13 depositary: 2024-10-02, RA 11-12 not yet commenced), checks ss. 114-115 licensing and active-marketing breaches, enforces s. 125 RO gates (>=2 ROs, >=1 ED, zero unapproved EDs) plus SFC Licensing Handbook >=1 HK-resident RO policy, computes s. 194(2)/s. 196(2) pecuniary penalty ceiling max(HK$10M, 3x profit gained or loss avoided), and evaluates non-statutory SFC CPT hours (pre-2022 5h/competence-group excl. Type 7 vs. post-2022 10h LR / 12h RO with ethics, regulatory compliance, and new-joiner sub-hours).",
+      "summary_zh": "按生效日分流第 571 章附表 5 受規管活動（第 1–9 類：2003-04-01、第 10 類：2011-06-01、第 13 類存管人：2024-10-02、第 11–12 類尚未生效），檢核第 114–115 條無牌經營及積極推廣違規、第 125 條負責人員門檻（最少 2 名 RO、1 名執行董事、零名未獲核准執行董事）及證監會手冊最少 1 名常居香港 RO 政策，計算第 194(2)/196(2) 條最高罰款上限 max(HK$1,000 萬, 3 倍獲利或避免損失)，並評估非屬法例之證監會持續專業培訓（CPT）時數（2022 年前每勝任能力組別 5 小時、豁除第 7 類；2022 年起 LR 10 小時／RO 12 小時，含道德、監管合規及新入行要求）。",
+      "trap_en": "LLMs treat Types 11-12 OTC derivatives as active licences, miss Type 13 commencement on 2024-10-02, omit the >=1 HK-resident RO or unapproved-ED gates, cap s. 194 fines at HK$10M ignoring the 3x profit/loss-avoided limb, multiply pre-2022 CPT per RA instead of per competence group (or fail to exclude Type 7), or apply pre-2022 CPT rules after 2022-01-01 (or let new-joiner ethics double-count as RO regulatory compliance hours).",
+      "trap_zh": "大模型常將第 11–12 類場外衍生工具誤作已生效牌照、遺漏第 13 類於 2024-10-02 生效、忽略至少 1 名常居香港 RO 或未獲核准執行董事要求、將第 194 條罰款誤設為 HK$1,000 萬定額上限而忽略 3 倍利潤／避免損失條款、於 2022 年前誤按受規管活動數目而非勝任能力組別倍增 CPT（或未豁除第 7 類），或於 2022-01-01 後仍套用舊制 CPT（或讓新入行道德時數重複抵充 RO 監管合規時數）。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap571"
     }
   ]
 }
