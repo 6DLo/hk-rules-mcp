@@ -2835,6 +2835,33 @@
       "trap_en": "LLMs lump public-contract and tender bribery (Cap. 201 ss. 5 & 6) into the 7-year ceiling instead of 10 years on indictment under s. 12(1), treat s. 10 unexplained property payment orders as mandatory s. 12(1) restitution instead of discretionary s. 12(3) orders, claim AAN 2010 permits soliciting gifts within the HK$3,000/HK$1,500 caps, or assume AAN 2010 general permission shields corrupt bribery under s. 4.",
       "trap_zh": "大模型常誤將第 201 章第 5 及 6 條（公共合約及撤回投標賄賂）的循公訴最高監禁年期當作 7 年而非第 12(1) 條規定的 10 年、將第 10 條第 12(3) 條酌情命令混同為強制歸還、誤稱 2010 年公告容許索取 HK$3,000／HK$1,500 以內的禮物，或誤以為一般許可可免除第 4 條貪污賄賂罪責。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap201"
+    },
+    {
+      "id": "cap59_cap509_osh_penalties_2023",
+      "pillar": "employment",
+      "cap": "Cap. 59 / Cap. 509 / Cap. 282",
+      "effective": "2023-04-28",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap59_osh_penalties_eval",
+      "candidate_slugs": [
+        "hk_fiuo_penalty_2023_eval",
+        "hk_osho_9m_bar_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 59 FIUO & Cap. 509 OSH 2023 Penalty Overhaul, 9m Bar & Cap. 282 Reporting",
+      "title_zh": "第 59 章及第 509 章職安健 2023 罰則改革（9 個月檢控限期）及第 282 章工傷呈報",
+      "summary_en": "Evaluates Ord. No. 5 of 2023 (effective 2023-04-28, no retrospective effect) across Cap. 59 FIUO and Cap. 509 OSHO: employer general duty (HK$10M indictment, 0m non-wilful / 24m wilful, with mandatory turnover consideration vs HK$3M summary; pre-2023 HK$500k Cap. 59 / HK$200k Cap. 509), employee general duty (HK$150k vs pre-2023 HK$25k non-wilful / HK$50k wilful Cap. 59, HK$50k Cap. 509), improvement notice (HK$400k vs HK$200k, 12m), suspension notice (HK$1M + HK$100k/day vs HK$500k + HK$50k/day, 12m), 9-month vs 6-month summary prosecution bar, and Cap. 282 s. 15 reporting windows (7d fatal / 14d non-fatal, Form 2 vs Form 2B, Level 5 HK$50k).",
+      "summary_zh": "評估 2023 年第 5 號條例（2023-04-28 生效，無追溯力）於第 59 章及第 509 章之最高罰則：僱主一般責任（公訴 HK$1,000 萬，非故意 0 個月／故意 24 個月監禁，並須考慮營業額；簡易 HK$300 萬；舊制第 59 章 HK$50 萬／第 509 章 HK$20 萬）、僱員一般責任（HK$15 萬對舊制第 59 章非故意 HK$2.5 萬／故意 HK$5 萬、第 509 章 HK$5 萬）、敦促改善通知書（HK$40 萬對 HK$20 萬，12 個月）、暫時停工通知書（HK$100 萬加每日 HK$10 萬對 HK$50 萬加每日 HK$5 萬，12 個月）、9 個月對 6 個月簡易檢控限期及第 282 章第 15 條呈報限期（致命 7 日／非致命 14 日，表格 2／2B，第 5 級 HK$5 萬）。",
+      "trap_en": "LLMs cite stale pre-2023 caps (HK$500k/HK$200k), miss the 2023-04-28 non-retrospective cutoff, apply Cap. 59's HK$500k legacy cap to Cap. 509 (which was HK$200k), keep the 6-month summary prosecution bar post-2023, or confuse Form 2 (>3d incapacity / fatal) with Form 2B (<=3d).",
+      "trap_zh": "大模型常誤引 2023 年前舊罰則上限（HK$50 萬／HK$20 萬）、忽略 2023-04-28 無追溯力分界、將第 59 章舊制 HK$50 萬誤套用於第 509 章（舊制 HK$20 萬）、仍套用 6 個月簡易檢控限期，或混淆表格 2（逾 3 日／致命）與表格 2B（不逾 3 日）。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap59"
     }
   ]
 }

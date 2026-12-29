@@ -1,0 +1,370 @@
+{
+  "vectors": [
+    {
+      "id": "cap59_osh_synth_01_post2023_employer_gd_indictment",
+      "source_type": "clean_room_synthetic",
+      "summary": "A 2023-04-28 non-wilful Cap. 59 s. 6A(3) employer general duty offence prosecuted on indictment carries HK$10M fine only (0m imprisonment), mandatory turnover consideration, and no summary time bar.",
+      "tool": "hk_cap59_osh_penalties_eval",
+      "input": {
+        "ordinance": "cap59_fiuo",
+        "offence_category": "employer_general_duty",
+        "offence_date": "2023-04-28",
+        "prosecution_mode": "indictment",
+        "wilful_or_reckless": false,
+        "prosecution_commenced_date": "2026-06-01"
+      },
+      "expect": {
+        "regime_applied": "post_2023_overhaul_regime",
+        "statutory_citation": "Cap. 59 s. 6A(3)-(4)",
+        "effective_mode": "indictment",
+        "indictment_available": true,
+        "indictment_downgraded": false,
+        "max_fine_cents": 1000000000,
+        "max_imprisonment_months": 0,
+        "turnover_consideration_required": true,
+        "summary_limitation_months": 9,
+        "summary_prosecution_deadline": "2024-01-28",
+        "summary_time_bar_applies": false,
+        "prosecution_time_barred": false,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap59_osh_synth_02_post2023_cap509_employer_gd_summary_nonwilful",
+      "source_type": "clean_room_synthetic",
+      "summary": "A post-2023-04-28 Cap. 509 employer general duty summary non-wilful breach carries HK$3M max fine and 0 months imprisonment.",
+      "tool": "hk_cap59_osh_penalties_eval",
+      "input": {
+        "ordinance": "cap509_osho",
+        "offence_category": "employer_general_duty",
+        "offence_date": "2024-06-15",
+        "prosecution_mode": "summary",
+        "wilful_or_reckless": false
+      },
+      "expect": {
+        "regime_applied": "post_2023_overhaul_regime",
+        "statutory_citation": "Cap. 509 s. 6(3)-(4)",
+        "effective_mode": "summary",
+        "max_fine_cents": 300000000,
+        "max_imprisonment_months": 0,
+        "turnover_consideration_required": false,
+        "summary_limitation_months": 9,
+        "summary_prosecution_deadline": "2025-03-15",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap59_osh_synth_03_post2023_employer_gd_summary_wilful",
+      "source_type": "clean_room_synthetic",
+      "summary": "A post-2023-04-28 Cap. 59 employer general duty summary wilful breach carries HK$3M max fine and 6 months imprisonment.",
+      "tool": "hk_cap59_osh_penalties_eval",
+      "input": {
+        "ordinance": "cap59_fiuo",
+        "offence_category": "employer_general_duty",
+        "offence_date": "2024-06-15",
+        "prosecution_mode": "summary",
+        "wilful_or_reckless": true
+      },
+      "expect": {
+        "max_fine_cents": 300000000,
+        "max_imprisonment_months": 6,
+        "effective_mode": "summary",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap59_osh_synth_04_pre2023_cap59_indictment_downgraded",
+      "source_type": "clean_room_synthetic",
+      "summary": "A 2023-04-27 Cap. 59 employer general duty offence requesting indictment is downgraded to summary (HK$500k cap, 6m bar, no retrospective effect).",
+      "tool": "hk_cap59_osh_penalties_eval",
+      "input": {
+        "ordinance": "cap59_fiuo",
+        "offence_category": "employer_general_duty",
+        "offence_date": "2023-04-27",
+        "prosecution_mode": "indictment",
+        "wilful_or_reckless": true,
+        "prosecution_commenced_date": "2023-10-27"
+      },
+      "expect": {
+        "regime_applied": "pre_2023_legacy_regime",
+        "indictment_available": false,
+        "indictment_downgraded": true,
+        "effective_mode": "summary",
+        "max_fine_cents": 50000000,
+        "max_imprisonment_months": 6,
+        "turnover_consideration_required": false,
+        "summary_limitation_months": 6,
+        "summary_prosecution_deadline": "2023-10-27",
+        "summary_time_bar_applies": true,
+        "prosecution_time_barred": false,
+        "days_remaining_to_prosecute": 0,
+        "days_overdue_to_prosecute": 0,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap59_osh_synth_05_pre2023_cap509_employer_gd_200k",
+      "source_type": "clean_room_synthetic",
+      "summary": "A pre-2023-04-28 Cap. 509 employer general duty breach carries HK$200k (distinguished from Cap. 59 HK$500k).",
+      "tool": "hk_cap59_osh_penalties_eval",
+      "input": {
+        "ordinance": "cap509_osho",
+        "offence_category": "employer_general_duty",
+        "offence_date": "2023-01-15",
+        "prosecution_mode": "summary",
+        "wilful_or_reckless": false
+      },
+      "expect": {
+        "regime_applied": "pre_2023_legacy_regime",
+        "max_fine_cents": 20000000,
+        "max_imprisonment_months": 0,
+        "summary_limitation_months": 6,
+        "summary_prosecution_deadline": "2023-07-15",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap59_osh_synth_06_employee_gd_pre_vs_post_2023",
+      "source_type": "clean_room_synthetic",
+      "summary": "A pre-2023 non-wilful Cap. 59 s. 6B(2) employee general duty breach is summary only with Level 4 HK$25k max fine.",
+      "tool": "hk_cap59_osh_penalties_eval",
+      "input": {
+        "ordinance": "cap59_fiuo",
+        "offence_category": "employee_general_duty",
+        "offence_date": "2022-12-01",
+        "prosecution_mode": "indictment",
+        "wilful_or_reckless": false
+      },
+      "expect": {
+        "regime_applied": "pre_2023_legacy_regime",
+        "statutory_citation": "Cap. 59 s. 6B(2)-(3)",
+        "indictment_available": false,
+        "indictment_downgraded": true,
+        "effective_mode": "summary",
+        "max_fine_cents": 2500000,
+        "max_imprisonment_months": 0,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap59_osh_synth_07_post2023_cap509_employee_gd_wilful",
+      "source_type": "clean_room_synthetic",
+      "summary": "A post-2023 Cap. 509 employee general duty wilful breach carries HK$150k fine and 6m imprisonment, summary only.",
+      "tool": "hk_cap59_osh_penalties_eval",
+      "input": {
+        "ordinance": "cap509_osho",
+        "offence_category": "employee_general_duty",
+        "offence_date": "2024-02-01",
+        "prosecution_mode": "indictment",
+        "wilful_or_reckless": true
+      },
+      "expect": {
+        "regime_applied": "post_2023_overhaul_regime",
+        "statutory_citation": "Cap. 509 s. 8",
+        "indictment_available": false,
+        "indictment_downgraded": true,
+        "effective_mode": "summary",
+        "max_fine_cents": 15000000,
+        "max_imprisonment_months": 6,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap59_osh_synth_08_improvement_notice_post2023",
+      "source_type": "clean_room_synthetic",
+      "summary": "A post-2023 Cap. 509 s. 9(5) improvement notice breach carries HK$400k fine, 12m imprisonment, and zero daily continuing fine.",
+      "tool": "hk_cap59_osh_penalties_eval",
+      "input": {
+        "ordinance": "cap59_fiuo",
+        "offence_category": "improvement_notice",
+        "offence_date": "2024-05-01",
+        "continuing_breach_days": 10
+      },
+      "expect": {
+        "statutory_citation": "Cap. 509 s. 9(5)",
+        "max_fine_cents": 40000000,
+        "max_imprisonment_months": 12,
+        "daily_continuing_fine_cents": 0,
+        "continuing_fine_accrued_cents": 0,
+        "total_max_fine_cents": 40000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap59_osh_synth_09_suspension_notice_post2023_daily_fine",
+      "source_type": "clean_room_synthetic",
+      "summary": "A post-2023 Cap. 509 s. 10(6) suspension notice breach with 5 continuing days totals HK$1.5M (HK$1M + 5 * HK$100k/day) and 12m imprisonment.",
+      "tool": "hk_cap59_osh_penalties_eval",
+      "input": {
+        "ordinance": "cap509_osho",
+        "offence_category": "suspension_notice",
+        "offence_date": "2024-05-01",
+        "continuing_breach_days": 5
+      },
+      "expect": {
+        "statutory_citation": "Cap. 509 s. 10(6)",
+        "max_fine_cents": 100000000,
+        "max_imprisonment_months": 12,
+        "daily_continuing_fine_cents": 10000000,
+        "continuing_fine_accrued_cents": 50000000,
+        "total_max_fine_cents": 150000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap59_osh_synth_10_suspension_notice_pre2023_daily_fine",
+      "source_type": "clean_room_synthetic",
+      "summary": "A pre-2023 Cap. 509 s. 10(6) suspension notice breach with 3 continuing days totals HK$650k (HK$500k + 3 * HK$50k/day).",
+      "tool": "hk_cap59_osh_penalties_eval",
+      "input": {
+        "ordinance": "cap509_osho",
+        "offence_category": "suspension_notice",
+        "offence_date": "2023-03-01",
+        "continuing_breach_days": 3
+      },
+      "expect": {
+        "max_fine_cents": 50000000,
+        "daily_continuing_fine_cents": 5000000,
+        "continuing_fine_accrued_cents": 15000000,
+        "total_max_fine_cents": 65000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap59_osh_synth_11_9m_summary_bar_leap_clamping_overdue",
+      "source_type": "clean_room_synthetic",
+      "summary": "A 2023-05-31 summary offence clamps +9 months to leap day 2024-02-29; prosecution commenced 2024-03-01 is 1 day overdue.",
+      "tool": "hk_cap59_osh_penalties_eval",
+      "input": {
+        "ordinance": "cap59_fiuo",
+        "offence_category": "employer_general_duty",
+        "offence_date": "2023-05-31",
+        "prosecution_mode": "summary",
+        "prosecution_commenced_date": "2024-03-01"
+      },
+      "expect": {
+        "summary_limitation_months": 9,
+        "summary_prosecution_deadline": "2024-02-29",
+        "summary_time_bar_applies": true,
+        "prosecution_time_barred": true,
+        "days_remaining_to_prosecute": 0,
+        "days_overdue_to_prosecute": 1,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap59_osh_synth_12_6m_summary_bar_nonleap_clamping",
+      "source_type": "clean_room_synthetic",
+      "summary": "A 2022-08-31 pre-overhaul summary offence clamps +6 months to 2023-02-28.",
+      "tool": "hk_cap59_osh_penalties_eval",
+      "input": {
+        "ordinance": "cap509_osho",
+        "offence_category": "improvement_notice",
+        "offence_date": "2022-08-31",
+        "prosecution_commenced_date": "2023-02-20"
+      },
+      "expect": {
+        "summary_limitation_months": 6,
+        "summary_prosecution_deadline": "2023-02-28",
+        "prosecution_time_barred": false,
+        "days_remaining_to_prosecute": 8,
+        "days_overdue_to_prosecute": 0,
+        "max_fine_cents": 20000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap59_osh_synth_13_cap282_fatal_7d_late",
+      "source_type": "clean_room_synthetic",
+      "summary": "A fatal workplace accident on 2024-03-01 requires Form 2 within 7 days (deadline 2024-03-08); filing on 2024-03-09 is 1 day late with HK$50k Level 5 max fine.",
+      "tool": "hk_cap59_osh_penalties_eval",
+      "input": {
+        "ordinance": "cap59_fiuo",
+        "offence_category": "employer_general_duty",
+        "offence_date": "2024-03-01",
+        "accident_severity": "fatal",
+        "notice_filed_date": "2024-03-09"
+      },
+      "expect": {
+        "accident_date": "2024-03-01",
+        "cap282_window_days": 7,
+        "cap282_required_form": "Form 2",
+        "cap282_reporting_deadline": "2024-03-08",
+        "cap282_reporting_late": true,
+        "cap282_days_remaining": 0,
+        "cap282_days_overdue": 1,
+        "cap282_max_fine_cents": 5000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap59_osh_synth_14_cap282_nonfatal_le3d_form2b_ontime",
+      "source_type": "clean_room_synthetic",
+      "summary": "A non-fatal accident with <=3 days incapacity uses Form 2B within 14 days from accident_date.",
+      "tool": "hk_cap59_osh_penalties_eval",
+      "input": {
+        "ordinance": "cap509_osho",
+        "offence_category": "employer_general_duty",
+        "offence_date": "2024-03-01",
+        "accident_severity": "non_fatal_le_3_days",
+        "accident_date": "2024-03-05",
+        "notice_filed_date": "2024-03-19"
+      },
+      "expect": {
+        "accident_date": "2024-03-05",
+        "cap282_window_days": 14,
+        "cap282_required_form": "Form 2B",
+        "cap282_reporting_deadline": "2024-03-19",
+        "cap282_reporting_late": false,
+        "cap282_days_remaining": 0,
+        "cap282_days_overdue": 0,
+        "cap282_max_fine_cents": 5000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap59_osh_synth_15_post2023_employer_gd_indictment_wilful",
+      "source_type": "clean_room_synthetic",
+      "summary": "A post-2023-04-28 wilful Cap. 509 s. 6(4) employer general duty offence prosecuted on indictment carries HK$10M fine, 24m imprisonment, and mandatory turnover consideration.",
+      "tool": "hk_cap59_osh_penalties_eval",
+      "input": {
+        "ordinance": "cap509_osho",
+        "offence_category": "employer_general_duty",
+        "offence_date": "2024-06-15",
+        "prosecution_mode": "indictment",
+        "wilful_or_reckless": true
+      },
+      "expect": {
+        "regime_applied": "post_2023_overhaul_regime",
+        "statutory_citation": "Cap. 509 s. 6(3)-(4)",
+        "effective_mode": "indictment",
+        "max_fine_cents": 1000000000,
+        "max_imprisonment_months": 24,
+        "turnover_consideration_required": true,
+        "summary_time_bar_applies": false,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap59_osh_synth_16_pre2023_cap59_employee_gd_wilful",
+      "source_type": "clean_room_synthetic",
+      "summary": "A pre-2023 wilful Cap. 59 s. 6B(3) employee general duty breach carried Level 5 HK$50k fine and 6m imprisonment.",
+      "tool": "hk_cap59_osh_penalties_eval",
+      "input": {
+        "ordinance": "cap59_fiuo",
+        "offence_category": "employee_general_duty",
+        "offence_date": "2022-12-01",
+        "prosecution_mode": "summary",
+        "wilful_or_reckless": true
+      },
+      "expect": {
+        "regime_applied": "pre_2023_legacy_regime",
+        "statutory_citation": "Cap. 59 s. 6B(2)-(3)",
+        "effective_mode": "summary",
+        "max_fine_cents": 5000000,
+        "max_imprisonment_months": 6,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    }
+  ]
+}

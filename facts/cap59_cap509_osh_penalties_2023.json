@@ -1,0 +1,108 @@
+{
+  "dataset_id": "cap59_cap509_osh_penalties_2023",
+  "source_provider": "Hong Kong e-Legislation",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap59",
+  "secondary_urls": [
+    "https://www.elegislation.gov.hk/hk/cap509",
+    "https://www.elegislation.gov.hk/hk/cap282"
+  ],
+  "references": [
+    "Occupational Safety and Occupational Health Legislation (Miscellaneous Amendments) Ordinance 2023 (Ord. No. 5 of 2023), effective 2023-04-28 (no retrospective effect)",
+    "Cap. 59 s. 6A(3)-(4) proprietor general duty; s. 6B(2)-(3) employee general duty; s. 17A 9-month summary prosecution limit; ss. 20-21 turnover disclosure on indictment",
+    "Cap. 509 s. 6(3)-(4) employer general duty; s. 8 employee general duty; s. 9(5) improvement notice; s. 10(6) suspension notice & daily fine; s. 34A 9-month prosecution limit",
+    "Cap. 227 s. 26 default 6-month summary prosecution limit applicable prior to 2023-04-28",
+    "Cap. 282 s. 15(1A)(a)-(b) accident reporting deadlines (7d fatal / 14d non-fatal, Form 2 vs Form 2B at >3d incapacity) and Level 5 penalty (HK$50,000)"
+  ],
+  "retrieved_date": "2026-12-26",
+  "effective_date": "2023-04-28",
+  "ordinances": [
+    "cap59_fiuo",
+    "cap509_osho"
+  ],
+  "offence_categories": [
+    "employer_general_duty",
+    "employee_general_duty",
+    "improvement_notice",
+    "suspension_notice"
+  ],
+  "prosecution_modes": [
+    "summary",
+    "indictment"
+  ],
+  "accident_severities": [
+    "none",
+    "non_fatal_le_3_days",
+    "non_fatal_gt_3_days",
+    "fatal"
+  ],
+  "summary_limitation_months_pre_2023": 6,
+  "summary_limitation_months_post_2023": 9,
+  "max_continuing_breach_days": 3650,
+  "penalties_pre_2023": {
+    "employer_general_duty": {
+      "cap59_fiuo_summary_max_fine_cents": 50000000,
+      "cap509_osho_summary_max_fine_cents": 20000000,
+      "summary_non_wilful_imprisonment_months": 0,
+      "summary_wilful_imprisonment_months": 6,
+      "indictment_available": false
+    },
+    "employee_general_duty": {
+      "cap59_fiuo_non_wilful_summary_max_fine_cents": 2500000,
+      "cap59_fiuo_wilful_summary_max_fine_cents": 5000000,
+      "cap509_osho_summary_max_fine_cents": 5000000,
+      "summary_non_wilful_imprisonment_months": 0,
+      "summary_wilful_imprisonment_months": 6,
+      "indictment_available": false
+    },
+    "improvement_notice": {
+      "summary_max_fine_cents": 20000000,
+      "summary_imprisonment_months": 12,
+      "daily_continuing_fine_cents": 0,
+      "indictment_available": false
+    },
+    "suspension_notice": {
+      "summary_max_fine_cents": 50000000,
+      "summary_imprisonment_months": 12,
+      "daily_continuing_fine_cents": 5000000,
+      "indictment_available": false
+    }
+  },
+  "penalties_post_2023": {
+    "employer_general_duty": {
+      "summary_max_fine_cents": 300000000,
+      "summary_non_wilful_imprisonment_months": 0,
+      "summary_wilful_imprisonment_months": 6,
+      "indictment_available": true,
+      "indictment_max_fine_cents": 1000000000,
+      "indictment_non_wilful_imprisonment_months": 0,
+      "indictment_wilful_imprisonment_months": 24,
+      "indictment_turnover_consideration_required": true
+    },
+    "employee_general_duty": {
+      "summary_max_fine_cents": 15000000,
+      "summary_non_wilful_imprisonment_months": 0,
+      "summary_wilful_imprisonment_months": 6,
+      "indictment_available": false
+    },
+    "improvement_notice": {
+      "summary_max_fine_cents": 40000000,
+      "summary_imprisonment_months": 12,
+      "daily_continuing_fine_cents": 0,
+      "indictment_available": false
+    },
+    "suspension_notice": {
+      "summary_max_fine_cents": 100000000,
+      "summary_imprisonment_months": 12,
+      "daily_continuing_fine_cents": 10000000,
+      "indictment_available": false
+    }
+  },
+  "cap282_reporting": {
+    "fatal_window_days": 7,
+    "non_fatal_window_days": 14,
+    "incapacity_form2_threshold_days": 3,
+    "form_fatal_or_gt_3_days": "Form 2",
+    "form_le_3_days": "Form 2B",
+    "max_fine_level5_cents": 5000000
+  }
+}
