@@ -1,0 +1,8 @@
+{
+  "file": "facts/corridor_hk_sg_uk_employment_termination.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap57",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "bcf32de26b099e0a5db3c246d87fedf99ee17683d54b24f0fc843335e510bb8d",
+  "bytes": 2056
+}

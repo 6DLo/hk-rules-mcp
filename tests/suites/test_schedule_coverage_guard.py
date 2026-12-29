@@ -45,6 +45,7 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "cap615_vatp_licensing_custody.json": ("2027-03-31", "annual_review"),
     "cap619_competition_sme_gates.json": ("2027-03-31", "annual_review"),
     "corridor_dta_wht_bo.json": ("2027-03-31", "annual_review"),
+    "corridor_hk_sg_uk_employment_termination.json": ("2027-04-05", "annual_review"),
     "fdh_id407_statutory_package.json": ("2027-09-27", "annual_review"),
     "ha_income_asset_limits.json": ("2027-03-31", "annual_review"),
     "hkex_listing_eligibility_18c.json": ("2027-08-31", "finite_published_table"),
@@ -57,6 +58,19 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
 }
 
 TIER1 = "tier1_official_vectors"
+
+
+def _corridor_emp(date_iso: str) -> dict[str, Any]:
+    return {
+        "commencement_date": "2020-01-01",
+        "termination_date": date_iso,
+        "employee_dob": "1990-01-01",
+        "terminating_party": "employer",
+        "dismissal_reason": "redundancy",
+        "hk_termination_monthly_wage_cents": 2250000,
+        "hk_pre_transition_monthly_wage_cents": 2250000,
+        "uk_weekly_pay_pence": 90000,
+    }
 
 
 def _oala_wfa(date_iso: str) -> dict[str, Any]:
@@ -428,6 +442,13 @@ BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
         ("eligible", "matching_ratio_bps", "initial_payment_pct", "approved_grant_cents"),
     ),
     (
+        "hk_corridor_employment_termination_eval",
+        _corridor_emp,
+        "2027-04-05",
+        "2027-04-06",
+        ("uk", "comparison"),
+    ),
+    (
         "hk_oala_wfa_eval",
         _oala_wfa,
         "2027-03-31",
@@ -458,6 +479,7 @@ LAST_SCHEDULE_ROW: dict[str, tuple[str | None, str]] = {
     "ha_income_asset_limits.json": (None, "effective_date"),
     "cap57_leave_smw.json": ("smw_and_recording_cap_periods", "start_date"),
     "cap91_legal_aid_means.json": ("schedules", "effective_from"),
+    "corridor_hk_sg_uk_employment_termination.json": ("uk_week_pay_caps_gbp_pence", "effective_from"),
     "immd_eligible_universities.json": (None, "delisted_effective_date"),
 }
 

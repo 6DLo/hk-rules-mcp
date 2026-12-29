@@ -1,0 +1,503 @@
+{
+  "vectors": [
+    {
+      "id": "corridor_emp_synth_01_probation_first_month_under_26w_under_1m",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_employment_termination_eval",
+      "input": {
+        "commencement_date": "2026-06-01",
+        "termination_date": "2026-06-20",
+        "employee_dob": "1995-03-10",
+        "terminating_party": "employer",
+        "on_probation": true,
+        "has_continuous_contract": false,
+        "dismissal_reason": "redundancy",
+        "hk_termination_monthly_wage_cents": 2000000,
+        "uk_weekly_pay_pence": 80000
+      },
+      "expect": {
+        "rule_id": "corridor.hk_sg_uk.employment_termination",
+        "verification_tier": "tier3_lean4_proved",
+        "continuous_service_days": 20,
+        "complete_service_years": 0,
+        "schedule_coverage_complete": true
+      },
+      "expect_nested": {
+        "hk.notice.required_notice_length": 0,
+        "hk.notice.required_notice_unit": "days",
+        "hk.notice.section": "6(3)(a)",
+        "hk.severance_lsp.qualifying_service_met": false,
+        "hk.severance_lsp.payment_eligible": false,
+        "hk.severance_lsp.total_sp_lsp_cents": 0,
+        "hk.severance_lsp.net_employer_cash_payable_cents": 0,
+        "sg.required_notice_days": 1,
+        "sg.notice_section": "s.10(3)(a)",
+        "sg.retrenchment_eligible": false,
+        "uk.has_one_month_service": false,
+        "uk.statutory_notice_weeks": 0,
+        "uk.redundancy_eligible": false,
+        "uk.statutory_redundancy_pay_pence": 0
+      }
+    },
+    {
+      "id": "corridor_emp_synth_02_sg_181d_just_below_26w",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_employment_termination_eval",
+      "input": {
+        "commencement_date": "2026-01-01",
+        "termination_date": "2026-06-30",
+        "employee_dob": "1994-05-01",
+        "terminating_party": "employer",
+        "dismissal_reason": "redundancy",
+        "hk_termination_monthly_wage_cents": 2250000,
+        "uk_weekly_pay_pence": 60000
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "continuous_service_days": 181,
+        "complete_service_years": 0
+      },
+      "expect_nested": {
+        "sg.required_notice_days": 1,
+        "sg.notice_section": "s.10(3)(a)",
+        "uk.has_one_month_service": true,
+        "uk.statutory_notice_weeks": 1,
+        "uk.notice_section": "s.86(1)(a)",
+        "uk.redundancy_eligible": false
+      }
+    },
+    {
+      "id": "corridor_emp_synth_03_sg_182d_exact_26w_cliff",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_employment_termination_eval",
+      "input": {
+        "commencement_date": "2026-01-01",
+        "termination_date": "2026-07-01",
+        "employee_dob": "1994-05-01",
+        "terminating_party": "employer",
+        "dismissal_reason": "redundancy",
+        "hk_termination_monthly_wage_cents": 2250000,
+        "uk_weekly_pay_pence": 60000
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "continuous_service_days": 182,
+        "complete_service_years": 0
+      },
+      "expect_nested": {
+        "sg.required_notice_days": 7,
+        "sg.notice_section": "s.10(3)(b)",
+        "uk.statutory_notice_weeks": 1,
+        "sg.retrenchment_eligible": false,
+        "uk.redundancy_eligible": false
+      }
+    },
+    {
+      "id": "corridor_emp_synth_04_1y_364d_misses_2y_redundancy_cliff",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_employment_termination_eval",
+      "input": {
+        "commencement_date": "2024-07-01",
+        "termination_date": "2026-06-29",
+        "employee_dob": "1990-01-01",
+        "terminating_party": "employer",
+        "dismissal_reason": "redundancy",
+        "hk_termination_monthly_wage_cents": 2500000,
+        "hk_pre_transition_monthly_wage_cents": 2250000,
+        "uk_weekly_pay_pence": 80000
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "continuous_service_days": 729,
+        "complete_service_years": 1
+      },
+      "expect_nested": {
+        "hk.severance_lsp.qualifying_service_met": false,
+        "hk.severance_lsp.payment_eligible": false,
+        "hk.severance_lsp.total_sp_lsp_cents": 0,
+        "hk.severance_lsp.net_employer_cash_payable_cents": 0,
+        "sg.required_notice_days": 7,
+        "sg.notice_section": "s.10(3)(b)",
+        "sg.retrenchment_eligible": false,
+        "uk.statutory_notice_weeks": 1,
+        "uk.redundancy_eligible": false,
+        "uk.statutory_redundancy_pay_pence": 0
+      }
+    },
+    {
+      "id": "corridor_emp_synth_05_exact_2y_straddle_20250501_ermc_isolated",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_employment_termination_eval",
+      "input": {
+        "commencement_date": "2024-07-01",
+        "termination_date": "2026-06-30",
+        "employee_dob": "1990-01-01",
+        "terminating_party": "employer",
+        "dismissal_reason": "redundancy",
+        "hk_termination_monthly_wage_cents": 2500000,
+        "hk_pre_transition_monthly_wage_cents": 2250000,
+        "hk_employer_mandatory_mpf_cents": 3000000,
+        "uk_weekly_pay_pence": 80000
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "continuous_service_days": 730,
+        "complete_service_years": 2
+      },
+      "expect_nested": {
+        "hk.notice.required_notice_length": 1,
+        "hk.notice.required_notice_unit": "months",
+        "hk.severance_lsp.qualifying_service_met": true,
+        "hk.severance_lsp.total_sp_lsp_cents": 3000000,
+        "hk.severance_lsp.ermc_offset_cents": 1249315,
+        "hk.severance_lsp.net_employer_cash_payable_cents": 1750685,
+        "sg.required_notice_days": 14,
+        "sg.notice_section": "s.10(3)(c)",
+        "sg.retrenchment_eligible": true,
+        "sg.retrenchment_statute_prescribes_amount": false,
+        "uk.statutory_notice_weeks": 2,
+        "uk.notice_section": "s.86(1)(b)",
+        "uk.redundancy_eligible": true,
+        "uk.years_22_to_40": 2,
+        "uk.total_half_weeks": 4,
+        "uk.week_pay_cap_pence": 75100,
+        "uk.week_pay_cap_si_ref": "S.I. 2026/310",
+        "uk.statutory_redundancy_pay_pence": 150200
+      }
+    },
+    {
+      "id": "corridor_emp_synth_06_exact_5y_sg_4_weeks_uk_5_weeks",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_employment_termination_eval",
+      "input": {
+        "commencement_date": "2021-07-01",
+        "termination_date": "2026-06-30",
+        "employee_dob": "1988-06-01",
+        "terminating_party": "employer",
+        "dismissal_reason": "redundancy",
+        "hk_payment_type": "sp",
+        "hk_termination_monthly_wage_cents": 3000000,
+        "hk_pre_transition_monthly_wage_cents": 2250000,
+        "uk_weekly_pay_pence": 70000
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "complete_service_years": 5
+      },
+      "expect_nested": {
+        "hk.severance_lsp.payment_type": "sp",
+        "hk.severance_lsp.qualifying_service_met": true,
+        "hk.severance_lsp.payment_eligible": true,
+        "comparison.redundancy_eligibility.hk_redundancy_eligible": true,
+        "comparison.redundancy_eligibility.hk_lsp_eligible": false,
+        "sg.required_notice_days": 28,
+        "sg.notice_section": "s.10(3)(d)",
+        "sg.retrenchment_eligible": true,
+        "uk.statutory_notice_weeks": 5,
+        "uk.capped_weekly_pay_pence": 70000,
+        "uk.years_22_to_40": 5,
+        "uk.total_half_weeks": 10,
+        "uk.statutory_redundancy_pay_pence": 350000
+      }
+    },
+    {
+      "id": "corridor_emp_synth_07_uk_22y_capped_20y_mixed_age_41_and_22",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_employment_termination_eval",
+      "input": {
+        "commencement_date": "2004-06-01",
+        "termination_date": "2026-05-31",
+        "employee_dob": "1980-01-01",
+        "terminating_party": "employer",
+        "dismissal_reason": "redundancy",
+        "hk_termination_monthly_wage_cents": 4000000,
+        "hk_pre_transition_monthly_wage_cents": 4000000,
+        "uk_weekly_pay_pence": 120000
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "complete_service_years": 22
+      },
+      "expect_nested": {
+        "hk.severance_lsp.total_sp_lsp_cents": 33000000,
+        "sg.required_notice_days": 28,
+        "uk.statutory_notice_weeks": 12,
+        "uk.notice_section": "s.86(1)(c)",
+        "uk.reckonable_years": 20,
+        "uk.years_under_22": 0,
+        "uk.years_22_to_40": 15,
+        "uk.years_41_plus": 5,
+        "uk.total_half_weeks": 45,
+        "uk.week_pay_cap_pence": 75100,
+        "uk.statutory_redundancy_pay_pence": 1689750
+      }
+    },
+    {
+      "id": "corridor_emp_synth_08_uk_max_30_weeks_redundancy_cap_22530",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_employment_termination_eval",
+      "input": {
+        "commencement_date": "2000-06-01",
+        "termination_date": "2026-05-31",
+        "employee_dob": "1960-01-01",
+        "terminating_party": "employer",
+        "dismissal_reason": "redundancy",
+        "hk_termination_monthly_wage_cents": 5000000,
+        "hk_pre_transition_monthly_wage_cents": 5000000,
+        "uk_weekly_pay_pence": 150000
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "complete_service_years": 26
+      },
+      "expect_nested": {
+        "hk.severance_lsp.cap_390k_applied": false,
+        "hk.severance_lsp.total_sp_lsp_cents": 39000000,
+        "uk.statutory_notice_weeks": 12,
+        "uk.reckonable_years": 20,
+        "uk.years_41_plus": 20,
+        "uk.total_half_weeks": 60,
+        "uk.statutory_redundancy_pay_pence": 2253000
+      }
+    },
+    {
+      "id": "corridor_emp_synth_09_uk_under_22_band_half_week_per_year",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_employment_termination_eval",
+      "input": {
+        "commencement_date": "2024-06-01",
+        "termination_date": "2026-05-31",
+        "employee_dob": "2006-05-15",
+        "terminating_party": "employer",
+        "dismissal_reason": "redundancy",
+        "hk_termination_monthly_wage_cents": 1500000,
+        "hk_pre_transition_monthly_wage_cents": 1500000,
+        "uk_weekly_pay_pence": 40000
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "complete_service_years": 2
+      },
+      "expect_nested": {
+        "uk.years_under_22": 2,
+        "uk.years_22_to_40": 0,
+        "uk.years_41_plus": 0,
+        "uk.total_half_weeks": 2,
+        "uk.statutory_redundancy_pay_pence": 40000
+      }
+    },
+    {
+      "id": "corridor_emp_synth_10_employee_resignation_uk_1w_cap_no_redundancy",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_employment_termination_eval",
+      "input": {
+        "commencement_date": "2018-01-01",
+        "termination_date": "2026-06-30",
+        "employee_dob": "1985-04-01",
+        "terminating_party": "employee",
+        "dismissal_reason": "resignation",
+        "hk_termination_monthly_wage_cents": 2500000,
+        "hk_pre_transition_monthly_wage_cents": 2500000,
+        "uk_weekly_pay_pence": 90000,
+        "uk_contractual_notice_weeks": 0
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved"
+      },
+      "expect_nested": {
+        "sg.retrenchment_eligible": false,
+        "uk.statutory_notice_weeks": 1,
+        "uk.effective_notice_weeks": 1,
+        "uk.notice_basis": "statutory_floor_overrides_contract",
+        "uk.notice_section": "s.86(2)",
+        "uk.redundancy_eligible": false,
+        "uk.statutory_redundancy_pay_pence": 0
+      }
+    },
+    {
+      "id": "corridor_emp_synth_11_sg_contractual_override_uk_longer_contract",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_employment_termination_eval",
+      "input": {
+        "commencement_date": "2023-01-01",
+        "termination_date": "2026-06-30",
+        "employee_dob": "1991-01-01",
+        "terminating_party": "employer",
+        "dismissal_reason": "redundancy",
+        "agreed_notice_length": 60,
+        "agreed_notice_unit": "days",
+        "hk_termination_monthly_wage_cents": 2250000,
+        "hk_pre_transition_monthly_wage_cents": 2250000,
+        "sg_has_contractual_notice": true,
+        "sg_contractual_notice_days": 90,
+        "uk_weekly_pay_pence": 90000,
+        "uk_contractual_notice_weeks": 12
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved"
+      },
+      "expect_nested": {
+        "hk.notice.required_notice_length": 60,
+        "hk.notice.required_notice_unit": "days",
+        "hk.notice.notice_basis": "contract",
+        "sg.required_notice_days": 90,
+        "sg.notice_basis": "contract",
+        "sg.notice_section": "s.10(1)/(2)",
+        "uk.statutory_notice_weeks": 3,
+        "uk.effective_notice_weeks": 12,
+        "uk.notice_basis": "contract"
+      }
+    },
+    {
+      "id": "corridor_emp_synth_12_uk_cap_2025_si_348_719_gbp",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_employment_termination_eval",
+      "input": {
+        "commencement_date": "2023-04-06",
+        "termination_date": "2026-04-05",
+        "employee_dob": "1990-01-01",
+        "terminating_party": "employer",
+        "dismissal_reason": "redundancy",
+        "hk_termination_monthly_wage_cents": 2250000,
+        "hk_pre_transition_monthly_wage_cents": 2250000,
+        "uk_weekly_pay_pence": 90000
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "complete_service_years": 3
+      },
+      "expect_nested": {
+        "uk.week_pay_cap_si_ref": "S.I. 2025/348",
+        "uk.week_pay_cap_pence": 71900,
+        "uk.total_half_weeks": 6,
+        "uk.statutory_redundancy_pay_pence": 215700
+      }
+    },
+    {
+      "id": "corridor_emp_synth_13_uk_cap_2024_si_213_700_gbp",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_employment_termination_eval",
+      "input": {
+        "commencement_date": "2022-04-06",
+        "termination_date": "2025-04-05",
+        "employee_dob": "1990-01-01",
+        "terminating_party": "employer",
+        "dismissal_reason": "redundancy",
+        "hk_termination_monthly_wage_cents": 2250000,
+        "uk_weekly_pay_pence": 90000
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "complete_service_years": 3
+      },
+      "expect_nested": {
+        "uk.week_pay_cap_si_ref": "S.I. 2024/213",
+        "uk.week_pay_cap_pence": 70000,
+        "uk.statutory_redundancy_pay_pence": 210000
+      }
+    },
+    {
+      "id": "corridor_emp_synth_14_uk_cap_2023_si_318_643_gbp",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_employment_termination_eval",
+      "input": {
+        "commencement_date": "2021-04-06",
+        "termination_date": "2024-04-05",
+        "employee_dob": "1990-01-01",
+        "terminating_party": "employer",
+        "dismissal_reason": "redundancy",
+        "hk_termination_monthly_wage_cents": 2250000,
+        "uk_weekly_pay_pence": 90000
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "complete_service_years": 3
+      },
+      "expect_nested": {
+        "uk.week_pay_cap_si_ref": "S.I. 2023/318",
+        "uk.week_pay_cap_pence": 64300,
+        "uk.statutory_redundancy_pay_pence": 192900
+      }
+    },
+    {
+      "id": "corridor_emp_synth_15_out_of_coverage_2027_steps_down_to_tier1",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_employment_termination_eval",
+      "input": {
+        "commencement_date": "2025-05-01",
+        "termination_date": "2027-04-06",
+        "employee_dob": "1990-01-01",
+        "terminating_party": "employer",
+        "dismissal_reason": "redundancy",
+        "hk_termination_monthly_wage_cents": 2250000,
+        "uk_weekly_pay_pence": 90000
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "schedule_coverage_complete": false,
+        "lean_theorems": []
+      },
+      "expect_nested": {
+        "uk.week_pay_cap_pence": 75100
+      }
+    },
+    {
+      "id": "corridor_emp_synth_16_probation_cross_boundary_steps_down",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_employment_termination_eval",
+      "input": {
+        "commencement_date": "2026-06-01",
+        "notice_date": "2026-06-20",
+        "termination_date": "2026-07-05",
+        "employee_dob": "1995-03-10",
+        "terminating_party": "employer",
+        "on_probation": true,
+        "has_continuous_contract": true,
+        "dismissal_reason": "redundancy",
+        "hk_termination_monthly_wage_cents": 2000000,
+        "uk_weekly_pay_pence": 60000
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "lean_theorems": [],
+        "holiday_coverage_complete": true
+      },
+      "expect_nested": {
+        "hk.notice.required_notice_length": 7,
+        "hk.notice.required_notice_unit": "days",
+        "hk.notice.verification_tier": "tier1_official_vectors",
+        "hk.severance_lsp.total_sp_lsp_cents": 0,
+        "hk.severance_lsp.net_employer_cash_payable_cents": 0
+      }
+    },
+    {
+      "id": "corridor_emp_synth_17_2024_holiday_coverage_steps_down",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_corridor_employment_termination_eval",
+      "input": {
+        "commencement_date": "2024-01-01",
+        "notice_date": "2024-03-01",
+        "termination_date": "2024-03-15",
+        "employee_dob": "1994-05-01",
+        "terminating_party": "employer",
+        "on_probation": true,
+        "has_continuous_contract": true,
+        "dismissal_reason": "redundancy",
+        "hk_termination_monthly_wage_cents": 2000000,
+        "uk_weekly_pay_pence": 60000
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "lean_theorems": [],
+        "schedule_coverage_complete": true,
+        "holiday_coverage_complete": false
+      },
+      "expect_nested": {
+        "hk.notice.required_notice_length": 7,
+        "hk.notice.required_notice_unit": "days",
+        "hk.notice.holiday_coverage_complete": false,
+        "hk.notice.verification_tier": "tier1_official_vectors"
+      }
+    }
+  ]
+}

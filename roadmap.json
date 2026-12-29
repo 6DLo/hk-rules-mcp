@@ -3024,6 +3024,33 @@
         "hk_cap571t_levy_eval"
       ],
       "mcp_tool": "hk_cap571t_icf_eval"
+    },
+    {
+      "id": "corridor_hk_sg_uk_employment_termination",
+      "pillar": "employment",
+      "cap": "Cap. 57 / SG EA 1968 / UK ERA 1996",
+      "effective": "2026-04-06",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "HK-SG-UK Cross-Border Employment Termination Notice & Redundancy Corridor",
+      "title_zh": "香港、新加坡及英國跨境解僱通知期及法定遣散補償走廊",
+      "summary_en": "Delegates the HK leg directly to Cap. 57 notice (ss. 5-8A) and SP/LSP 1 May 2025 MPF-offset abolition rules, evaluates Singapore Employment Act 1968 notice ladder (s. 10(3), 1d-4w) and 2-year retrenchment eligibility (s. 45), and evaluates UK Employment Rights Act 1996 notice ladder (s. 86, 1w-12w), 2-year redundancy gate (s. 155), age-tiered 20-year formula (s. 162), and dated week's pay cap (s. 227(1), S.I. 2023/318-2026/310) in native minor units only.",
+      "summary_zh": "將香港部分直接委派予第 57 章通知期（第 5-8A 條）及 2025 年 5 月 1 日取消強積金對沖後遣散費／長期服務金規則，評估新加坡《僱傭法 1968》通知期階梯（第 10(3) 條，1 日至 4 星期）及 2 年裁員補償資格（第 45 條），並評估英國《1996 年僱傭權利法》通知期階梯（第 86 條，1 至 12 星期）、2 年裁員資格（第 155 條）、按年齡分層 20 年上限公式（第 162 條）及按日期劃分之每週工資上限（第 227(1) 條，S.I. 2023/318-2026/310），僅以原幣最小單位呈報。",
+      "trap_en": "LLMs apply HK Cap. 57 1-month default notice to SG (1d-4w ladder) or UK (1w-12w ladder), invent a mandatory statutory SG retrenchment formula under s. 45, apply stale UK week's pay caps instead of GBP 751 from 2026-04-06 (S.I. 2026/310), or skip the 20-year/age-41 backwards reckoning rule under ERA 1996 s. 162.",
+      "trap_zh": "大模型常將香港第 57 章 1 個月預設通知期套用於新加坡（1 日至 4 星期）或英國（1 至 12 星期）、虛構新加坡第 45 條法定裁員補償金額公式、沿用過時英國每週工資上限而非 2026-04-06 起之 751 英鎊（S.I. 2026/310），或忽略英國第 162 條倒推 20 年及 41 歲分層計算。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap57",
+      "candidate_slugs": [
+        "hk_sg_uk_employment_termination_eval",
+        "hk_corridor_employment_eval"
+      ],
+      "mcp_tool": "hk_corridor_employment_termination_eval"
     }
   ]
 }
