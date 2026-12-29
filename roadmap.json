@@ -2943,6 +2943,33 @@
       "trap_en": "LLMs treat HK$120,000 as inclusive (>=) instead of strict (>), apply Red Channel written declaration to departing travellers or airside transit, grant the HK$2,000 discharge to cargo or false-declaration offences, miss the 2018-08-01 HK$200 trade declaration cap or Cap. 318 clothing levy exception, or double late penalties at exactly HK$20,000.",
       "trap_zh": "大模型常將 HK$120,000 誤作包含等號（>=）、誤對離境或轉機旅客套用紅通道書面申報、將 HK$2,000 罰款寬免套用於貨物或虛假申報、遺漏 2018-08-01 起 HK$200 報關費上限或第 318 章成衣徵款不封頂規則，或於貨值剛好 HK$20,000 時誤加倍逾期罰款。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap629"
+    },
+    {
+      "id": "cap622_directors_loans_fair_dealing",
+      "pillar": "corporate",
+      "cap": "Cap. 622 Pt. 11 (legacy Cap. 32 s. 157HA)",
+      "effective": "2014-03-03",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap622_directors_loans_fair_dealing_eval",
+      "candidate_slugs": [
+        "hk_cap622_directors_loans_eval",
+        "hk_director_loan_s505_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 622 Part 11 Director Loans, s. 521/525 Loss of Office & s. 534 Service Contracts",
+      "title_zh": "第 622 章第 11 部董事貸款、第 521/525 條離職補償及第 534 條長期服務合約",
+      "summary_en": "Evaluates Cap. 622 Part 11 fair dealing by directors across the 2014-03-03 commencement cutoff (vs. legacy Cap. 32 s. 157HA): Division 2 ss. 500-505 (5% net assets or called-up share capital de minimis exemption; private vs. specified company scope), ss. 509-510 (10% total-exposure cap under s. 498 for home loans and leasing, removing legacy 80% property-value cap), Division 3 ss. 521/525/527 (HK$100,000 aggregate loss-of-office small-payment ceiling and trust/indemnity consequence), and Division 4 ss. 534-535 (>36-month guaranteed service contract approval gate and >6-month early-renewal aggregation).",
+      "summary_zh": "按 2014-03-03 生效日評估第 622 章第 11 部董事公平交易規則（對比舊制第 32 章第 157HA 條）：第 2 分部第 500-505 條（淨資產或已催繳股本 5% 小額豁免及私人與指明公司適用範圍）、第 509-510 條（第 498 條總風險承擔 10% 上限，取消舊制 80% 物業價值上限）、第 3 分部第 521/525/527 條（HK$100,000 離職補償小額豁免上限及信託／彌償民事後果）及第 4 分部第 534-535 條（逾 36 個月保證任期服務合約批准門檻及逾 6 個月提早續約合計規則）。",
+      "trap_en": "LLMs apply the repealed Cap. 32 s. 157HA 80% property-value cap to post-2014-03-03 Cap. 622 s. 509 home loans, treat Part 11 Div. 2 breaches as criminal offences under Cap. 622 (civil/voidable under s. 513 only), miss the s. 525 HK$100,000 aggregation across same-event payments, or overlook s. 534(4) early-renewal aggregation when renewing >6 months before expiry.",
+      "trap_zh": "大模型常將已廢除的第 32 章第 157HA 條 80% 物業價值上限套用於 2014-03-03 後的第 622 章第 509 條住宅貸款、誤稱新制第 2 分部違規屬刑事罪行（實為第 513 條民事可撤銷）、遺漏第 525 條就同一事件合計 HK$100,000 上限，或忽略第 534(4) 條於期滿逾 6 個月前續約之合併計算。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap622"
     }
   ]
 }

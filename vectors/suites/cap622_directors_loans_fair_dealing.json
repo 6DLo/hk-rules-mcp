@@ -1,0 +1,363 @@
+{
+  "vectors": [
+    {
+      "id": "cap622-p11-s505-exact-5pct-exempt",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 622 s. 505 (5% of net assets)",
+      "description": "Loan equal to exactly 5% of net assets (HK$500,000 on HK$10,000,000 net assets) is exempt.",
+      "tool": "hk_cap622_directors_loans_fair_dealing_eval",
+      "input": {
+        "mode": "director_loan_de_minimis_s505",
+        "transaction_date": "2026-06-01",
+        "company_type": "specified",
+        "transaction_kind": "loan",
+        "recipient_kind": "director",
+        "transaction_amount_cents": 30000000,
+        "existing_relevant_cents": 20000000,
+        "has_relevant_financial_statements": true,
+        "net_assets_cents": 1000000000,
+        "prior_member_approval": false
+      },
+      "expect": {
+        "regime": "cap622_current",
+        "max_exempt_cents": 50000000,
+        "aggregate_amount_cents": 50000000,
+        "within_exemption": true,
+        "member_approval_required": false,
+        "compliant": true,
+        "civil_consequence": "none",
+        "criminal_offence": false
+      }
+    },
+    {
+      "id": "cap622-p11-s505-over-5pct-by-1-cent",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 622 s. 505 & s. 513",
+      "description": "Aggregate loan 1 cent above 5% of net assets requires member approval; voidable under s. 513 (no criminal offence).",
+      "tool": "hk_cap622_directors_loans_fair_dealing_eval",
+      "input": {
+        "mode": "director_loan_de_minimis_s505",
+        "transaction_date": "2026-06-01",
+        "company_type": "specified",
+        "transaction_kind": "loan",
+        "recipient_kind": "director",
+        "transaction_amount_cents": 30000001,
+        "existing_relevant_cents": 20000000,
+        "has_relevant_financial_statements": true,
+        "net_assets_cents": 1000000000,
+        "prior_member_approval": false
+      },
+      "expect": {
+        "regime": "cap622_current",
+        "max_exempt_cents": 50000000,
+        "aggregate_amount_cents": 50000001,
+        "within_exemption": false,
+        "member_approval_required": true,
+        "compliant": false,
+        "civil_consequence": "voidable_s513",
+        "criminal_offence": false
+      }
+    },
+    {
+      "id": "cap622-p11-s505-called-up-capital-fallback",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 622 s. 505 (no financial statements yet)",
+      "description": "Newly incorporated company with no relevant financial statements uses 5% of called-up share capital.",
+      "tool": "hk_cap622_directors_loans_fair_dealing_eval",
+      "input": {
+        "mode": "director_loan_de_minimis_s505",
+        "transaction_date": "2026-06-01",
+        "company_type": "private",
+        "transaction_kind": "loan",
+        "recipient_kind": "controlled_body_corporate",
+        "transaction_amount_cents": 500000,
+        "has_relevant_financial_statements": false,
+        "called_up_share_capital_cents": 10000000,
+        "prior_member_approval": false
+      },
+      "expect": {
+        "reference_base_cents": 10000000,
+        "max_exempt_cents": 500000,
+        "within_exemption": true,
+        "compliant": true,
+        "civil_consequence": "none"
+      }
+    },
+    {
+      "id": "cap622-p11-s505-private-quasi-loan-outside-scope",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 622 ss. 500-503 (private vs specified)",
+      "description": "Private company quasi-loan to connected entity is outside ss. 501-503 even when exceeding 5%.",
+      "tool": "hk_cap622_directors_loans_fair_dealing_eval",
+      "input": {
+        "mode": "director_loan_de_minimis_s505",
+        "transaction_date": "2026-06-01",
+        "company_type": "private",
+        "transaction_kind": "quasi_loan",
+        "recipient_kind": "connected_entity",
+        "transaction_amount_cents": 90000000,
+        "has_relevant_financial_statements": true,
+        "net_assets_cents": 100000000,
+        "prior_member_approval": false
+      },
+      "expect": {
+        "prohibited_without_exception": false,
+        "within_exemption": false,
+        "member_approval_required": false,
+        "compliant": true,
+        "civil_consequence": "none"
+      }
+    },
+    {
+      "id": "cap622-p11-s505-specified-credit-tx-approved",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 622 s. 503 & s. 496",
+      "description": "Specified company credit transaction exceeding 5% with prior member approval is compliant.",
+      "tool": "hk_cap622_directors_loans_fair_dealing_eval",
+      "input": {
+        "mode": "director_loan_de_minimis_s505",
+        "transaction_date": "2026-06-01",
+        "company_type": "specified",
+        "transaction_kind": "credit_transaction",
+        "recipient_kind": "connected_entity",
+        "transaction_amount_cents": 60000000,
+        "has_relevant_financial_statements": true,
+        "net_assets_cents": 1000000000,
+        "prior_member_approval": true
+      },
+      "expect": {
+        "prohibited_without_exception": true,
+        "within_exemption": false,
+        "member_approval_required": true,
+        "compliant": true,
+        "civil_consequence": "none",
+        "criminal_offence": false
+      }
+    },
+    {
+      "id": "cap622-p11-s509-current-90pct-ltv-allowed-at-10pct-na",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 622 s. 509 (commenced 2014-03-03)",
+      "description": "On 2014-03-03, home loan at 90% LTV and exactly 10% of net assets is exempt (no 80% cap under Cap. 622).",
+      "tool": "hk_cap622_directors_loans_fair_dealing_eval",
+      "input": {
+        "mode": "home_loan_or_lease_s509_s510",
+        "transaction_date": "2014-03-03",
+        "company_type": "specified",
+        "exception_type": "home_loan_s509",
+        "transaction_amount_cents": 900000000,
+        "existing_relevant_cents": 100000000,
+        "has_relevant_financial_statements": true,
+        "net_assets_cents": 10000000000,
+        "property_value_cents": 1000000000,
+        "prior_member_approval": false
+      },
+      "expect": {
+        "regime": "cap622_current",
+        "threshold_bps": 1000,
+        "max_exempt_cents": 1000000000,
+        "property_value_cap_applies": false,
+        "within_property_value_cap": true,
+        "within_exemption": true,
+        "compliant": true,
+        "civil_consequence": "none",
+        "criminal_offence": false
+      }
+    },
+    {
+      "id": "cap622-p11-s509-legacy-fails-80pct-property-cap",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 32 s. 157HA (pre-2014-03-03)",
+      "description": "One day before Cap. 622 (2014-03-02), home loan at 80% + 1 cent of property value fails legacy 80% cap.",
+      "tool": "hk_cap622_directors_loans_fair_dealing_eval",
+      "input": {
+        "mode": "home_loan_or_lease_s509_s510",
+        "transaction_date": "2014-03-02",
+        "company_type": "specified",
+        "exception_type": "home_loan_s509",
+        "transaction_amount_cents": 800000001,
+        "existing_relevant_cents": 0,
+        "has_relevant_financial_statements": true,
+        "net_assets_cents": 50000000000,
+        "property_value_cents": 1000000000,
+        "prior_member_approval": false
+      },
+      "expect": {
+        "regime": "cap32_legacy",
+        "threshold_bps": 500,
+        "property_value_cap_applies": true,
+        "property_value_cap_cents": 800000000,
+        "within_property_value_cap": false,
+        "within_exemption": false,
+        "compliant": false,
+        "civil_consequence": "voidable_cap32_legacy",
+        "criminal_offence": true
+      }
+    },
+    {
+      "id": "cap622-p11-s510-leasing-over-10pct-voidable",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 622 s. 510 & s. 498",
+      "description": "Specified company leasing exposure 1 cent above 10% of net assets requires approval and is voidable.",
+      "tool": "hk_cap622_directors_loans_fair_dealing_eval",
+      "input": {
+        "mode": "home_loan_or_lease_s509_s510",
+        "transaction_date": "2026-06-01",
+        "company_type": "specified",
+        "exception_type": "leasing_s510",
+        "transaction_amount_cents": 100000001,
+        "has_relevant_financial_statements": true,
+        "net_assets_cents": 1000000000,
+        "prior_member_approval": false
+      },
+      "expect": {
+        "regime": "cap622_current",
+        "threshold_bps": 1000,
+        "max_exempt_cents": 100000000,
+        "within_exemption": false,
+        "member_approval_required": true,
+        "compliant": false,
+        "civil_consequence": "voidable_s513",
+        "criminal_offence": false
+      }
+    },
+    {
+      "id": "cap622-p11-s525-exact-100k-exempt",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 622 s. 521 & s. 525",
+      "description": "Aggregate loss-of-office payment of exactly HK$100,000 is exempt from member approval.",
+      "tool": "hk_cap622_directors_loans_fair_dealing_eval",
+      "input": {
+        "mode": "loss_of_office_s521_s525",
+        "transaction_date": "2026-06-01",
+        "transaction_amount_cents": 6000000,
+        "existing_relevant_cents": 4000000,
+        "prior_member_approval": false
+      },
+      "expect": {
+        "aggregate_amount_cents": 10000000,
+        "max_exempt_cents": 10000000,
+        "within_exemption": true,
+        "member_approval_required": false,
+        "compliant": true,
+        "civil_consequence": "none",
+        "criminal_offence": false
+      }
+    },
+    {
+      "id": "cap622-p11-s525-over-100k-trust-s527",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 622 s. 521, s. 525 & s. 527",
+      "description": "Aggregate loss-of-office payment of HK$100,000.01 without approval triggers s. 527 trust and indemnity.",
+      "tool": "hk_cap622_directors_loans_fair_dealing_eval",
+      "input": {
+        "mode": "loss_of_office_s521_s525",
+        "transaction_date": "2026-06-01",
+        "transaction_amount_cents": 6000001,
+        "existing_relevant_cents": 4000000,
+        "prior_member_approval": false
+      },
+      "expect": {
+        "aggregate_amount_cents": 10000001,
+        "max_exempt_cents": 10000000,
+        "within_exemption": false,
+        "member_approval_required": true,
+        "compliant": false,
+        "civil_consequence": "held_on_trust_and_indemnity_s527",
+        "criminal_offence": false
+      }
+    },
+    {
+      "id": "cap622-p11-s534-exact-36-months-exempt",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 622 s. 534(1)",
+      "description": "Service contract with guaranteed term of exactly 36 months does not require member approval.",
+      "tool": "hk_cap622_directors_loans_fair_dealing_eval",
+      "input": {
+        "mode": "service_contract_s534_s535",
+        "transaction_date": "2026-06-01",
+        "guaranteed_term_months": 36,
+        "is_further_contract": false,
+        "prior_member_approval": false
+      },
+      "expect": {
+        "early_renewal_aggregation_applied": false,
+        "effective_guaranteed_months": 36,
+        "max_exempt_months": 36,
+        "within_exemption": true,
+        "member_approval_required": false,
+        "compliant": true,
+        "civil_consequence": "none"
+      }
+    },
+    {
+      "id": "cap622-p11-s534-37-months-void-s535",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 622 s. 534(1) & s. 535",
+      "description": "Service contract with guaranteed term of 37 months without approval triggers s. 535 void/reasonable notice.",
+      "tool": "hk_cap622_directors_loans_fair_dealing_eval",
+      "input": {
+        "mode": "service_contract_s534_s535",
+        "transaction_date": "2026-06-01",
+        "guaranteed_term_months": 37,
+        "prior_member_approval": false
+      },
+      "expect": {
+        "effective_guaranteed_months": 37,
+        "within_exemption": false,
+        "member_approval_required": true,
+        "compliant": false,
+        "civil_consequence": "void_exceeding_term_reasonable_notice_s535",
+        "criminal_offence": false
+      }
+    },
+    {
+      "id": "cap622-p11-s534-early-renewal-7m-aggregates",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 622 s. 534(4)",
+      "description": "Further 30-month contract entered 7 months before expiry adds 7 unexpired months (= 37 months > 36).",
+      "tool": "hk_cap622_directors_loans_fair_dealing_eval",
+      "input": {
+        "mode": "service_contract_s534_s535",
+        "transaction_date": "2026-06-01",
+        "guaranteed_term_months": 30,
+        "is_further_contract": true,
+        "existing_unexpired_months": 7,
+        "months_before_expiry": 7,
+        "pursuant_to_existing_right": false,
+        "prior_member_approval": false
+      },
+      "expect": {
+        "early_renewal_aggregation_applied": true,
+        "effective_guaranteed_months": 37,
+        "within_exemption": false,
+        "compliant": false,
+        "civil_consequence": "void_exceeding_term_reasonable_notice_s535"
+      }
+    },
+    {
+      "id": "cap622-p11-s534-renewal-at-6m-does-not-aggregate",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 622 s. 534(4)",
+      "description": "Further 36-month contract entered exactly 6 months before expiry does not trigger early-renewal aggregation.",
+      "tool": "hk_cap622_directors_loans_fair_dealing_eval",
+      "input": {
+        "mode": "service_contract_s534_s535",
+        "transaction_date": "2026-06-01",
+        "guaranteed_term_months": 36,
+        "is_further_contract": true,
+        "existing_unexpired_months": 6,
+        "months_before_expiry": 6,
+        "pursuant_to_existing_right": false,
+        "prior_member_approval": false
+      },
+      "expect": {
+        "early_renewal_aggregation_applied": false,
+        "effective_guaranteed_months": 36,
+        "within_exemption": true,
+        "compliant": true,
+        "civil_consequence": "none"
+      }
+    }
+  ]
+}
