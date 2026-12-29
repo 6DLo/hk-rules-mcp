@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap629_cap60_cbni_trade_declarations.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap629",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "6623770e75ebac577dfb86d6b525dda6c54c1ba9d7a00759fab2848ea068ff21",
+  "bytes": 2705
+}

@@ -1,0 +1,21 @@
+{
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.cbni_cargo_and_false_decl_ineligible_for_discharge": "general_property",
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.cbni_discharge_iff_eligible_traveller_breach": "general_property",
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.cbni_offence_max_ceiling_exact": "general_property",
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.cbni_regime_routes_by_effective_date": "general_property",
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.cbni_threshold_strict_gt_120k": "general_property",
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.cbni_transit_exempt_from_declaration": "general_property",
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.cbni_young_person_accompanied_duty_on_adult": "general_property",
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.trade_ad_valorem_base_tier_exact": "general_property",
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.trade_ad_valorem_monotone": "general_property",
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.trade_clothing_levy_uncapped_exact": "general_property",
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.trade_deadline_rollover_ge_raw_and_unblocked": "general_property",
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.trade_food_import_flat_20_cents": "general_property",
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.trade_late_penalty_doubles_above_20k": "general_property",
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.trade_late_penalty_monotone_in_date_and_value": "general_property",
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.trade_on_time_zero_penalty": "general_property",
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.trade_post_2018_charge_capped_at_200": "general_property",
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.trade_pre_2018_charge_uncapped": "general_property",
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.trade_total_payable_conservation": "general_property",
+  "HKRules.Rules.Cap629.CbniTradeDeclarations.trade_zero_value_zero_charges": "general_property"
+}

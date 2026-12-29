@@ -2916,6 +2916,33 @@
       "trap_en": "LLMs treat Types 11-12 OTC derivatives as active licences, miss Type 13 commencement on 2024-10-02, omit the >=1 HK-resident RO or unapproved-ED gates, cap s. 194 fines at HK$10M ignoring the 3x profit/loss-avoided limb, multiply pre-2022 CPT per RA instead of per competence group (or fail to exclude Type 7), or apply pre-2022 CPT rules after 2022-01-01 (or let new-joiner ethics double-count as RO regulatory compliance hours).",
       "trap_zh": "大模型常將第 11–12 類場外衍生工具誤作已生效牌照、遺漏第 13 類於 2024-10-02 生效、忽略至少 1 名常居香港 RO 或未獲核准執行董事要求、將第 194 條罰款誤設為 HK$1,000 萬定額上限而忽略 3 倍利潤／避免損失條款、於 2022 年前誤按受規管活動數目而非勝任能力組別倍增 CPT（或未豁除第 7 類），或於 2022-01-01 後仍套用舊制 CPT（或讓新入行道德時數重複抵充 RO 監管合規時數）。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap571"
+    },
+    {
+      "id": "cap629_cap60_cbni_trade_declarations",
+      "pillar": "public_gates",
+      "cap": "Cap. 629 / Cap. 60E",
+      "effective": "2018-07-16",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cbni_trade_declaration_eval",
+      "candidate_slugs": [
+        "hk_cbni_declaration_eval",
+        "hk_trade_declaration_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 629 CBNI HK$120,000 Cash Declaration & Cap. 60E 14-Day Trade Declarations",
+      "title_zh": "第 629 章《實體貨幣及不記名可轉讓票據跨境流動條例》與第 60E 章報關規例",
+      "summary_en": "Evaluates Cap. 629 (effective 2018-07-16) strict > HK$120,000 CBNI declaration/disclosure gates across arrival, departure, cargo, and airside transit, young-person (< 16) accompanying-adult responsibility, s. 13 / Sch. 5 HK$2,000 first-time traveller discharge, and HK$500,000 / 24-month prosecution ceiling; plus Cap. 60E 14-day trade declarations with Cap. 1 s. 71(1)(b) rollover, reg. 8 ad valorem charge & HK$200 cap (effective 2018-08-01), Form 1A food flat HK$0.20, Cap. 318 clothing levy, and reg. 7(2) tiered late penalty ladder.",
+      "summary_zh": "計算第 629 章（2018-07-16 生效）超過 HK$120,000 現金類物品申報／披露門檻（涵蓋入境紅綠通道、離境應要求披露、貨物預報及禁區轉機豁免）、16 歲以下陪同成人責任、第 13 條 HK$2,000 首次寬免罰款及 HK$500,000／24 個月最高刑罰；並計算第 60E 章 14 日報關限期（第 1 章第 71(1)(b) 條順延）、第 8 條從價報關費及 HK$200 上限（2018-08-01 生效）、食品劃一 HK$0.20、第 318 章成衣徵款及第 7(2) 條逾期罰款階梯。",
+      "trap_en": "LLMs treat HK$120,000 as inclusive (>=) instead of strict (>), apply Red Channel written declaration to departing travellers or airside transit, grant the HK$2,000 discharge to cargo or false-declaration offences, miss the 2018-08-01 HK$200 trade declaration cap or Cap. 318 clothing levy exception, or double late penalties at exactly HK$20,000.",
+      "trap_zh": "大模型常將 HK$120,000 誤作包含等號（>=）、誤對離境或轉機旅客套用紅通道書面申報、將 HK$2,000 罰款寬免套用於貨物或虛假申報、遺漏 2018-08-01 起 HK$200 報關費上限或第 318 章成衣徵款不封頂規則，或於貨值剛好 HK$20,000 時誤加倍逾期罰款。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap629"
     }
   ]
 }
