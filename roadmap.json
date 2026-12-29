@@ -3078,6 +3078,33 @@
         "hk_cap480_cap487_limitation_eval"
       ],
       "mcp_tool": "hk_eoc_discrimination_claims_eval"
+    },
+    {
+      "id": "cap615_tcsp_dpms_licensing_gates",
+      "pillar": "public_gates",
+      "cap": "Cap. 615 Part 5A & Part 5C",
+      "effective": "2023-04-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "Cap. 615 Part 5A TCSP & Part 5C DPMS Registration and Cash Cliff Gates",
+      "title_zh": "第 615 章第 5A 部 TCSP 牌照及第 5C 部 DPMS 註冊與現金交易門檻",
+      "summary_en": "Evaluates Cap. 615 Part 5A TCSP (eff. 2018-03-01, s. 53ZQ 120-day transitional window to 2018-06-28) licensing gates (s. 53O 3-year validity, s. 53K >=60-day renewal window, s. 53W 1-month 'beginning on' change notification, s. 53F HK$100k/6m offence, s. 53Z HK$500k + HK$10k/day disciplinary cap) and Part 5C DPMS (eff. 2023-04-01, s. 53ZW transitional end 2023-12-31) Category A vs Category B gates (HK$120k cash cliff, s. 53ZUP/s. 53ZUQ Cat B 3-year/60-day renewal, s. 53ZVA 1-month 'beginning on' change notice, s. 53ZUE HK$100k/6m offence, s. 53ZVE vs s. 53ZVF HK$500k + HK$10k/day disciplinary cap).",
+      "summary_zh": "評估第 615 章第 5A 部信託或公司服務提供者（2018-03-01 生效，第 53ZQ 條 120 日過渡期至 2018-06-28）牌照門檻（第 53O 條 3 年有效期、第 53K 條屆滿前不少於 60 日續期、第 53W 條自變更當日起計 1 個月通知、第 53F 條無牌最高罰款 HK$100,000 及監禁 6 個月、第 53Z 條紀律處分上限 HK$500,000 加每日 HK$10,000），以及第 5C 部貴金屬及寶石交易商（2023-04-01 生效，第 53ZW 條過渡期至 2023-12-31）A 類與 B 類註冊門檻（HK$120,000 現金門檻、第 53ZUP／53ZUQ 條 B 類 3 年／60 日續期、第 53ZVA 條自變更當日起計 1 個月通知、第 53ZUE 條無註冊罪行及第 53ZVE／53ZVF 條紀律處分上限）。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs treat DPMS Category A as allowing cash transactions at or above HK$120,000, apply a 3-year expiry/60-day renewal cycle to Category A, miss s. 53ZQ/s. 53ZW deemed status and pending-application continuity (or exempt deemed registrants from Category B s. 53ZVA/s. 53ZVF duties), add 1 month without counting the change date as Day 1 under s. 53W/s. 53ZVA, or impose s. 53ZVF pecuniary penalties on Category A registrants instead of s. 53ZVE.",
+      "trap_zh": "大模型常誤認 DPMS A 類註冊可進行 HK$120,000 或以上現金交易、誤對 A 類套用 3 年有效期／60 日續期、忽略第 53ZQ／53ZW 條過渡期當作持牌／註冊及待決申請延續效力（或誤免除 B 類義務）、計算第 53W／53ZVA 條 1 個月通知時漏計變更當日為首日，或對 A 類誤套第 53ZVF 條罰款權力。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap615",
+      "candidate_slugs": [
+        "hk_tcsp_licence_eval",
+        "hk_dpms_cash_cliff_eval"
+      ],
+      "mcp_tool": "hk_cap615_tcsp_dpms_eval"
     }
   ]
 }
