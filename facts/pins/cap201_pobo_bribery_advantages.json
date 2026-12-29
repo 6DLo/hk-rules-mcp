@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap201_pobo_bribery_advantages.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap201",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "b29c5b2096c4f6794771207ff634139a3dbbe9950db6de0afb67211f3a57cdfc",
+  "bytes": 3491
+}

@@ -1,0 +1,99 @@
+{
+  "dataset_id": "cap201_pobo_bribery_advantages",
+  "source_provider": "Hong Kong e-Legislation",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap201",
+  "secondary_urls": [
+    "https://www.icac.org.hk/en/law/law/pobo/index.html",
+    "https://www.csb.gov.hk/english/admin/conduct/137.html"
+  ],
+  "references": [
+    "Cap. 201 s. 3 and s. 12(2): prescribed officer advantage offence HK$100,000 and 1 year plus repayment order",
+    "Cap. 201 ss. 4, 9 and s. 12(1): HK$500,000 and 7 years indictment; HK$100,000 (Level 6) and 3 years summary",
+    "Cap. 201 ss. 5, 6 and s. 12(1): HK$500,000 and 10 years indictment; HK$100,000 (Level 6) and 3 years summary",
+    "Cap. 201 s. 10 and s. 12(1)/(3): HK$1,000,000 and 10 years indictment; HK$500,000 and 3 years summary",
+    "Acceptance of Advantages (Chief Executive's Permission) Notice 2010 (G.N. 1967, effective 2010-04-09)"
+  ],
+  "retrieved_date": "2026-12-26",
+  "aan_2010_effective_date": "2010-04-09",
+  "first_allowed_date": "1900-01-01",
+  "last_allowed_date": "2100-12-31",
+  "max_amount_cents": 100000000000000,
+  "max_loan_repayment_days_input": 3650,
+  "penalties": {
+    "s3": {
+      "provision": "s. 12(2)",
+      "sector_scope": "prescribed_officer_s3",
+      "trial_mode_applies": false,
+      "summary_fine_cents": 10000000,
+      "summary_months": 12,
+      "indictment_fine_cents": 10000000,
+      "indictment_months": 12,
+      "restitution_kind": "mandatory_advantage"
+    },
+    "s4": {
+      "provision": "s. 12(1)",
+      "sector_scope": "public_sector_s4",
+      "trial_mode_applies": true,
+      "summary_fine_cents": 10000000,
+      "summary_months": 36,
+      "indictment_fine_cents": 50000000,
+      "indictment_months": 84,
+      "restitution_kind": "mandatory_advantage"
+    },
+    "s5": {
+      "provision": "s. 12(1)",
+      "sector_scope": "public_contracts_s5",
+      "trial_mode_applies": true,
+      "summary_fine_cents": 10000000,
+      "summary_months": 36,
+      "indictment_fine_cents": 50000000,
+      "indictment_months": 120,
+      "restitution_kind": "mandatory_advantage"
+    },
+    "s6": {
+      "provision": "s. 12(1)",
+      "sector_scope": "public_tenders_s6",
+      "trial_mode_applies": true,
+      "summary_fine_cents": 10000000,
+      "summary_months": 36,
+      "indictment_fine_cents": 50000000,
+      "indictment_months": 120,
+      "restitution_kind": "mandatory_advantage"
+    },
+    "s9": {
+      "provision": "s. 12(1)",
+      "sector_scope": "private_sector_agent_s9",
+      "trial_mode_applies": true,
+      "summary_fine_cents": 10000000,
+      "summary_months": 36,
+      "indictment_fine_cents": 50000000,
+      "indictment_months": 84,
+      "restitution_kind": "mandatory_advantage"
+    },
+    "s10": {
+      "provision": "s. 12(1) & s. 12(3)",
+      "sector_scope": "unexplained_property_s10",
+      "trial_mode_applies": true,
+      "summary_fine_cents": 50000000,
+      "summary_months": 36,
+      "indictment_fine_cents": 100000000,
+      "indictment_months": 120,
+      "restitution_kind": "s12_3_unexplained_order"
+    }
+  },
+  "restricted_categories": [
+    "gift",
+    "discount",
+    "loan_of_money",
+    "passage"
+  ],
+  "aan_2010_limits": {
+    "close_personal_friend_special_cents": 300000,
+    "close_personal_friend_other_cents": 50000,
+    "close_personal_friend_loan_cents": 300000,
+    "other_person_special_cents": 150000,
+    "other_person_other_cents": 25000,
+    "other_person_loan_cents": 150000,
+    "loan_repayment_max_days": 30
+  }
+}

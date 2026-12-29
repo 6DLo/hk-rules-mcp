@@ -2808,6 +2808,33 @@
       "trap_en": "LLMs treat 105% repurchase price or 20% placing discount as inclusive limits (both are strict inequalities), forget to exclude treasury shares from the 10%/20% mandate base, miss the post-2024-06-11 30-day post-resale moratorium under LR 10.06(3)(b), or allow partial disposal in the first 6 months of an MB LR 10.07 lock-up.",
       "trap_zh": "大模型常將 105% 購回價上限或 20% 配售折讓上限誤作包含邊界（兩者均為嚴格不等式）、忘記剔除庫存股份計算 10%/20% 授權基準、遺漏 2024-06-11 後第 10.06(3)(b) 條轉售後 30 日暫止期，或誤許控股股東於第 10.07 條首 6 個月內部分出售股份。",
       "source_hint": "https://en-rules.hkex.com.hk/rulebook/listing-rules-0"
+    },
+    {
+      "id": "cap201_pobo_bribery_advantages",
+      "pillar": "public_gates",
+      "cap": "Cap. 201 & AAN 2010",
+      "effective": "2010-04-09",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap201_pobo_eval",
+      "candidate_slugs": [
+        "hk_pobo_penalty_eval",
+        "hk_pobo_advantage_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 201 Prevention of Bribery Ordinance Ceilings & Acceptance of Advantages Notice 2010",
+      "title_zh": "第 201 章《防止賄賂條例》刑罰上限及 2010 年《接受利益（行政長官許可）公告》",
+      "summary_en": "Evaluates Cap. 201 (ss. 3, 4, 5, 6, 9, 10, 12) statutory penalty ceilings in integer HK cents and months (s. 3 / s. 12(2) HK$100k & 1y single ceiling; ss. 4 & 9 HK$500k & 7y indictment / HK$100k & 3y summary; ss. 5 & 6 HK$500k & 10y indictment / HK$100k & 3y summary; s. 10 HK$1M & 10y indictment / HK$500k & 3y summary plus s. 12(3) order) and Acceptance of Advantages (Chief Executive's Permission) Notice 2010 (G.N. 1967, effective 2010-04-09) general permission thresholds for prescribed officers (HK$3,000 / HK$1,500 special vs HK$500 / HK$250 other occasions, 30-day loans, solicitation bar, relation & public-terms rules, and corrupt-purpose s. 4 risk independence).",
+      "summary_zh": "以整數港仙及月數評估第 201 章（第 3、4、5、6、9、10、12 條）法定刑罰上限（第 3 條／第 12(2) 條單一上限 HK$100,000 及 1 年；第 4 及 9 條循公訴 HK$500,000 及 7 年／簡易程序 HK$100,000 及 3 年；第 5 及 6 條循公訴 HK$500,000 及 10 年／簡易程序 HK$100,000 及 3 年；第 10 條循公訴 HK$1,000,000 及 10 年／簡易程序 HK$500,000 及 3 年並附第 12(3) 條命令），以及 2010 年《接受利益（行政長官許可）公告》（G.N. 1967，2010-04-09 生效）對訂明人員的一般許可門檻（特別場合 HK$3,000／HK$1,500、其他場合 HK$500／HK$250、30 日貸款期限、禁止索取禮物或旅費、親屬與公眾條款規則及貪污意圖下第 4 條風險獨立性）。",
+      "trap_en": "LLMs lump public-contract and tender bribery (Cap. 201 ss. 5 & 6) into the 7-year ceiling instead of 10 years on indictment under s. 12(1), treat s. 10 unexplained property payment orders as mandatory s. 12(1) restitution instead of discretionary s. 12(3) orders, claim AAN 2010 permits soliciting gifts within the HK$3,000/HK$1,500 caps, or assume AAN 2010 general permission shields corrupt bribery under s. 4.",
+      "trap_zh": "大模型常誤將第 201 章第 5 及 6 條（公共合約及撤回投標賄賂）的循公訴最高監禁年期當作 7 年而非第 12(1) 條規定的 10 年、將第 10 條第 12(3) 條酌情命令混同為強制歸還、誤稱 2010 年公告容許索取 HK$3,000／HK$1,500 以內的禮物，或誤以為一般許可可免除第 4 條貪污賄賂罪責。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap201"
     }
   ]
 }
