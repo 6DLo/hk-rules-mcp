@@ -1,0 +1,11 @@
+{
+  "HKRules.Rules.SFC.ShortPositionReporting.cis_pre_2017_not_covered_and_flat_30m_post_2017": "general_property",
+  "HKRules.Rules.SFC.ShortPositionReporting.daily_1bd_deadline_strictly_earlier_than_weekly_2bd": "general_property",
+  "HKRules.Rules.SFC.ShortPositionReporting.daily_contingency_requires_24h_gazette_notice": "general_property",
+  "HKRules.Rules.SFC.ShortPositionReporting.net_short_value_nonneg_and_monotone_in_short": "general_property",
+  "HKRules.Rules.SFC.ShortPositionReporting.net_short_zero_when_long_covers_short": "general_property",
+  "HKRules.Rules.SFC.ShortPositionReporting.pct_threshold_iff_exact_cross_mult": "general_property",
+  "HKRules.Rules.SFC.ShortPositionReporting.reportable_implies_positive_net_short_value": "general_property",
+  "HKRules.Rules.SFC.ShortPositionReporting.specified_shares_lower_of_threshold_iff": "general_property",
+  "HKRules.Rules.SFC.ShortPositionReporting.spr_deadline_exact_business_day_accounting": "general_property"
+}

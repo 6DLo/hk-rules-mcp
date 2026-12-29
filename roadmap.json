@@ -2970,6 +2970,33 @@
       "trap_en": "LLMs apply the repealed Cap. 32 s. 157HA 80% property-value cap to post-2014-03-03 Cap. 622 s. 509 home loans, treat Part 11 Div. 2 breaches as criminal offences under Cap. 622 (civil/voidable under s. 513 only), miss the s. 525 HK$100,000 aggregation across same-event payments, or overlook s. 534(4) early-renewal aggregation when renewing >6 months before expiry.",
       "trap_zh": "大模型常將已廢除的第 32 章第 157HA 條 80% 物業價值上限套用於 2014-03-03 後的第 622 章第 509 條住宅貸款、誤稱新制第 2 分部違規屬刑事罪行（實為第 513 條民事可撤銷）、遺漏第 525 條就同一事件合計 HK$100,000 上限，或忽略第 534(4) 條於期滿逾 6 個月前續約之合併計算。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap622"
+    },
+    {
+      "id": "cap571aj_short_position_reporting",
+      "pillar": "securities",
+      "cap": "Cap. 571AJ & Cap. 571AH",
+      "effective": "2012-06-18",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 571AJ Short Position Reporting Thresholds & Weekly/Daily Deadlines",
+      "title_zh": "第 571AJ 章《證券及期貨（淡倉申報）規則》申報門檻及每週／每日申報期限",
+      "summary_en": "Evaluates Cap. 571AJ r. 3 net short position reporting triggers: lower of 0.02% of issued shares or HK$30M market value for specified shares (crossover at HK$150B market cap), and flat HK$30M for collective investment schemes (ETFs/REITs) from 2017-03-15. Models r. 4(2) 2-business-day weekly rollover over HK public holidays, r. 7 1-business-day contingency daily mode requiring >=24-hour Gazette notice, and Cap. 571AH penalty ceilings (HK$100,000 / 2 years indictment; HK$10,000 / 6 months summary).",
+      "summary_zh": "評估第 571AJ 章第 3 條淨淡倉申報觸發門檻：指明股份為已發行股份 0.02% 或 HK$3,000 萬市值兩者較低者（市值 HK$1,500 億交界），集體投資計劃（ETF／REIT）自 2017-03-15 起劃一 HK$3,000 萬。涵蓋第 4(2) 條 2 個營業日每週期限及香港公眾假期順延、第 7 條須提前不少於 24 小時刊憲之 1 個營業日應急每日模式，以及第 571AH 章最高罰則（循公訴 HK$100,000／2 年監禁；簡易程序 HK$10,000／6 個月監禁）。",
+      "trap_en": "LLMs apply the 0.02% market-cap test to ETFs/REITs (which use a flat HK$30M threshold from 2017-03-15), treat the 0.02% and HK$30M tests as higher-of rather than lower-of, or skip the 24-hour Gazette notice precondition for Cap. 571AJ r. 7 daily contingency reporting.",
+      "trap_zh": "大模型常對 ETF／REIT 誤用 0.02% 市值門檻（2017-03-15 起實為劃一 HK$3,000 萬）、將 0.02% 與 HK$3,000 萬誤作較高者而非較低者，或忽略第 7 條每日應急申報須提前 24 小時刊憲之前提。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap571AJ",
+      "candidate_slugs": [
+        "hk_short_position_reporting_eval",
+        "hk_short_position_eval"
+      ],
+      "mcp_tool": "hk_cap571aj_short_position_eval"
     }
   ]
 }
