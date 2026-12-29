@@ -3132,6 +3132,33 @@
         "hk_cap219_deed_formalities_eval"
       ],
       "mcp_tool": "hk_cap219_title_root_eval"
+    },
+    {
+      "id": "cap628_fi_resolution_lac_stay",
+      "pillar": "securities",
+      "cap": "Cap. 628, Cap. 628B & Cap. 628C",
+      "effective": "2017-07-07",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "Cap. 628 FIRO Resolution Stay, Cap. 628B LAC Rules & NCWOL RCT Review",
+      "title_zh": "第 628 章金融機構處置暫停權、第 628B 章吸收虧損能力規則及 NCWOL 補償覆核",
+      "summary_en": "Evaluates Cap. 628 FIRO (eff. 2017-07-07) s. 90(4)(b) temporary suspension of termination rights (expiry by end of 1st following business day with HK holiday and severe-weather rollover), Cap. 628B LAC Rules (eff. 2018-12-14; G-SIB TLAC floors 16%/6% eff. 2019-01-01 and 18%/6.75% eff. 2022-01-01; r. 26 internal LAC scalar 75%-90%/100%; Sch. 1 12-month and HK$2M debt gates), Cap. 628C contractual stay recognition (eff. 2021-08-27), and Part 6 NCWOL compensation with s. 107(3) 3-month (beginning on notice date) RCT review window.",
+      "summary_zh": "評估第 628 章《金融機構（處置機制）條例》（2017-07-07 生效）第 90(4)(b) 條暫停終止權（順延公眾假期及惡劣天氣至下一個營業日屆滿）、第 628B 章吸收虧損能力規則（2018-12-14 生效；G-SIB 下限 16%/6% 及 18%/6.75%；第 26 條內部純量 75%-90%/100%；附表 1 12 個月及 HK$200 萬門檻）、第 628C 章合約認可規則（2021-08-27 生效），以及第 6 部 NCWOL 補償及第 107(3) 條 3 個月（自通知日起計）審裁處覆核期。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs cite a 21-day window for Resolution Compensation Tribunal reviews instead of the statutory 3 months under Cap. 628 s. 107(3), apply G-SIB TLAC phase-2 18%/6.75% floors before 2022-01-01, confuse the 90% foreign-parent internal LAC scalar cap with the 100% HK-parent cap, or ignore HK public holiday and severe-weather rollover on the s. 90(4)(b) stay expiry.",
+      "trap_zh": "大模型常誤稱處置補償審裁處覆核期為 21 日（實為第 628 章第 107(3) 條所訂 3 個月）、於 2022-01-01 前誤套 G-SIB 第二階段 18%/6.75% 下限、混淆海外母公司 90% 與香港母公司 100% 的內部 LAC 純量上限，或忽略第 90(4)(b) 條暫停屆滿日的假期及惡劣天氣順延。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap628",
+      "candidate_slugs": [
+        "hk_cap628_firo_stay_eval",
+        "hk_cap628b_lac_eval"
+      ],
+      "mcp_tool": "hk_cap628_fi_resolution_eval"
     }
   ]
 }
