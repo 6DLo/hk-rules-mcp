@@ -1,0 +1,459 @@
+{
+  "vectors": [
+    {
+      "id": "cap571_mm_synth_01_insider_dealing_indictment",
+      "source_type": "clean_room_synthetic",
+      "summary": "Insider dealing on indictment with no prior proceeding permits single-track choice up to HK$10M fine, 10 years, and disgorgement.",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "dual_track_misconduct",
+        "event_date": "2026-06-01",
+        "offence_type": "insider_dealing",
+        "prior_proceeding": "none",
+        "conviction_mode": "indictment",
+        "estimated_gain_or_loss_avoided_cents": 250000000
+      },
+      "expect": {
+        "sfo_in_force": true,
+        "mmt_civil_track_exists": true,
+        "can_institute_mmt_civil": true,
+        "can_institute_criminal": true,
+        "dual_track_simultaneous_permitted": false,
+        "civil_section": "s.270",
+        "criminal_section": "s.291",
+        "max_criminal_fine_cents": 1000000000,
+        "max_imprisonment_months": 120,
+        "max_mmt_regulatory_fine_cents": 0,
+        "max_disgorgement_cents": 250000000,
+        "max_disqualification_years": 5,
+        "max_cold_shoulder_years": 5,
+        "penalty_section": "s.303(1)(a)",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap571_mm_synth_02_false_trading_summary",
+      "source_type": "clean_room_synthetic",
+      "summary": "False trading on summary conviction carries up to HK$1M fine and 3 years imprisonment under s. 303(1)(b).",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "dual_track_misconduct",
+        "event_date": "2026-06-01",
+        "offence_type": "false_trading",
+        "prior_proceeding": "none",
+        "conviction_mode": "summary",
+        "estimated_gain_or_loss_avoided_cents": 50000000
+      },
+      "expect": {
+        "civil_section": "s.274",
+        "criminal_section": "s.295",
+        "max_criminal_fine_cents": 100000000,
+        "max_imprisonment_months": 36,
+        "max_disgorgement_cents": 50000000,
+        "penalty_section": "s.303(1)(b)"
+      }
+    },
+    {
+      "id": "cap571_mm_synth_03_s283_bars_mmt_after_criminal",
+      "source_type": "clean_room_synthetic",
+      "summary": "Prior Part XIV criminal proceedings bar subsequent Part XIII MMT proceedings under s. 283.",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "dual_track_misconduct",
+        "event_date": "2025-10-15",
+        "offence_type": "price_rigging",
+        "prior_proceeding": "part_xiv_criminal",
+        "conviction_mode": "indictment",
+        "estimated_gain_or_loss_avoided_cents": 100000000
+      },
+      "expect": {
+        "s283_bars_mmt": true,
+        "s307_bars_criminal": false,
+        "double_jeopardy_bar_section": "s.283",
+        "can_institute_mmt_civil": false,
+        "can_institute_criminal": false,
+        "max_criminal_fine_cents": 0,
+        "max_disgorgement_cents": 0,
+        "penalty_section": null
+      }
+    },
+    {
+      "id": "cap571_mm_synth_04_s307_bars_criminal_after_mmt",
+      "source_type": "clean_room_synthetic",
+      "summary": "Prior Part XIII MMT proceedings bar subsequent Part XIV criminal prosecution under s. 307.",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "dual_track_misconduct",
+        "event_date": "2025-10-15",
+        "offence_type": "stock_market_manipulation",
+        "prior_proceeding": "part_xiii_mmt",
+        "conviction_mode": "indictment",
+        "estimated_gain_or_loss_avoided_cents": 300000000
+      },
+      "expect": {
+        "s283_bars_mmt": false,
+        "s307_bars_criminal": true,
+        "double_jeopardy_bar_section": "s.307",
+        "can_institute_mmt_civil": false,
+        "can_institute_criminal": false,
+        "max_imprisonment_months": 0,
+        "max_disqualification_years": 0
+      }
+    },
+    {
+      "id": "cap571_mm_synth_05_s300_criminal_only",
+      "source_type": "clean_room_synthetic",
+      "summary": "Fraudulent or deceptive devices under s. 300 have no Part XIII civil MMT counterpart.",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "dual_track_misconduct",
+        "event_date": "2026-01-10",
+        "offence_type": "fraudulent_deceptive_device",
+        "prior_proceeding": "none",
+        "conviction_mode": "indictment"
+      },
+      "expect": {
+        "mmt_civil_track_exists": false,
+        "can_institute_mmt_civil": false,
+        "can_institute_criminal": true,
+        "civil_section": null,
+        "criminal_section": "s.300",
+        "max_criminal_fine_cents": 1000000000,
+        "max_imprisonment_months": 120
+      }
+    },
+    {
+      "id": "cap571_mm_synth_06_pre_sfo_commencement",
+      "source_type": "clean_room_synthetic",
+      "summary": "Conduct on 2003-03-31 precedes Cap. 571 commencement on 2003-04-01.",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "dual_track_misconduct",
+        "event_date": "2003-03-31",
+        "offence_type": "disclosure_false_misleading_info"
+      },
+      "expect": {
+        "sfo_in_force": false,
+        "mmt_civil_track_exists": false,
+        "can_institute_mmt_civil": false,
+        "can_institute_criminal": false,
+        "max_criminal_fine_cents": 0,
+        "penalty_section": null
+      }
+    },
+    {
+      "id": "cap571_mm_synth_07_part_xiva_pre_2013",
+      "source_type": "clean_room_synthetic",
+      "summary": "Inside-information event on 2012-12-31 precedes Part XIVA effective date of 2013-01-01.",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "inside_info_part_xiva",
+        "event_date": "2012-12-31",
+        "is_inside_information": true,
+        "safe_harbour_claim": "none",
+        "respondent_role": "listed_corporation"
+      },
+      "expect": {
+        "part_xiva_in_force": false,
+        "s307b_disclosure_required": false,
+        "max_mmt_regulatory_fine_cents": 0,
+        "penalty_section": null
+      }
+    },
+    {
+      "id": "cap571_mm_synth_08_s307b_breach_listed_corp_8m",
+      "source_type": "clean_room_synthetic",
+      "summary": "Undisclosed inside information by listed corporation with no safe harbour exposes it to up to HK$8M fine under s. 307N(1)(d) with no personal disqualification.",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "inside_info_part_xiva",
+        "event_date": "2013-01-01",
+        "is_inside_information": true,
+        "safe_harbour_claim": "none",
+        "respondent_role": "listed_corporation"
+      },
+      "expect": {
+        "part_xiva_in_force": true,
+        "s307b_disclosure_required": true,
+        "regulatory_fine_eligible": true,
+        "max_mmt_regulatory_fine_cents": 800000000,
+        "max_disqualification_years": 0,
+        "max_cold_shoulder_years": 0,
+        "max_imprisonment_months": 0,
+        "penalty_section": "s.307N"
+      }
+    },
+    {
+      "id": "cap571_mm_synth_09_s307d_2_incomplete_proposal_valid",
+      "source_type": "clean_room_synthetic",
+      "summary": "Incomplete proposal safe harbour holds when both reasonable precautions and confidentiality are preserved.",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "inside_info_part_xiva",
+        "event_date": "2026-04-01",
+        "is_inside_information": true,
+        "safe_harbour_claim": "incomplete_proposal_s307d_2c_i",
+        "reasonable_precautions_taken": true,
+        "confidentiality_preserved": true,
+        "respondent_role": "director"
+      },
+      "expect": {
+        "safe_harbour_requires_confidentiality": true,
+        "safe_harbour_valid": true,
+        "safe_harbour_section": "s.307D(2)(c)(i)",
+        "s307b_disclosure_required": false,
+        "max_mmt_regulatory_fine_cents": 0,
+        "max_disqualification_years": 0
+      }
+    },
+    {
+      "id": "cap571_mm_synth_10_s307d_2_trade_secret_leaked",
+      "source_type": "clean_room_synthetic",
+      "summary": "Trade secret safe harbour collapses upon leak, exposing director to up to HK$8M fine and 5-year disqualification/cold-shoulder orders.",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "inside_info_part_xiva",
+        "event_date": "2026-04-01",
+        "is_inside_information": true,
+        "safe_harbour_claim": "trade_secret_s307d_2c_ii",
+        "reasonable_precautions_taken": true,
+        "confidentiality_preserved": false,
+        "respondent_role": "director"
+      },
+      "expect": {
+        "safe_harbour_requires_confidentiality": true,
+        "safe_harbour_valid": false,
+        "safe_harbour_section": null,
+        "s307b_disclosure_required": true,
+        "regulatory_fine_eligible": true,
+        "max_mmt_regulatory_fine_cents": 800000000,
+        "max_disqualification_years": 5,
+        "max_cold_shoulder_years": 5,
+        "penalty_section": "s.307N"
+      }
+    },
+    {
+      "id": "cap571_mm_synth_11_s307d_1_enactment_order_no_conf",
+      "source_type": "clean_room_synthetic",
+      "summary": "Statutory or court-order prohibition under s. 307D(1) applies independently of the s. 307D(2) confidentiality limbs.",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "inside_info_part_xiva",
+        "event_date": "2026-05-01",
+        "is_inside_information": true,
+        "safe_harbour_claim": "enactment_or_court_order_s307d_1",
+        "reasonable_precautions_taken": false,
+        "confidentiality_preserved": false,
+        "respondent_role": "chief_executive"
+      },
+      "expect": {
+        "safe_harbour_requires_confidentiality": false,
+        "safe_harbour_valid": true,
+        "safe_harbour_section": "s.307D(1)",
+        "s307b_disclosure_required": false,
+        "max_mmt_regulatory_fine_cents": 0
+      }
+    },
+    {
+      "id": "cap571_mm_synth_12_s307n_non_director_officer_no_fine",
+      "source_type": "clean_room_synthetic",
+      "summary": "Non-director, non-CE officer faces disqualification/cold-shoulder orders but is outside the s. 307N(1)(d) HK$8M regulatory fine scope.",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "inside_info_part_xiva",
+        "event_date": "2026-05-10",
+        "is_inside_information": true,
+        "safe_harbour_claim": "sfc_waiver_s307e",
+        "sfc_waiver_granted": false,
+        "respondent_role": "non_director_officer"
+      },
+      "expect": {
+        "safe_harbour_requires_confidentiality": true,
+        "safe_harbour_valid": false,
+        "s307b_disclosure_required": true,
+        "regulatory_fine_eligible": false,
+        "max_mmt_regulatory_fine_cents": 0,
+        "max_disqualification_years": 5,
+        "max_cold_shoulder_years": 5,
+        "penalty_section": "s.307N"
+      }
+    },
+    {
+      "id": "cap571_mm_synth_13_s170_naked_short_prohibited",
+      "source_type": "clean_room_synthetic",
+      "summary": "Uncovered short sale on a recognized stock market with no s. 170(3) exemption violates s. 170(1) with HK$100,000 / 2y penalty under s. 170(4).",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "short_selling_s170",
+        "event_date": "2026-06-15",
+        "on_recognized_stock_market": true,
+        "has_presently_exercisable_right": false,
+        "s170_exemption_claim": "none"
+      },
+      "expect": {
+        "sfo_in_force": true,
+        "s170_applies": true,
+        "s170_exempt": false,
+        "naked_short_sale_prohibited": true,
+        "max_criminal_fine_cents": 10000000,
+        "max_imprisonment_months": 24,
+        "penalty_section": "s.170(4)"
+      }
+    },
+    {
+      "id": "cap571_mm_synth_14_s170_covered_allowed",
+      "source_type": "clean_room_synthetic",
+      "summary": "Covered short sale backed by a presently exercisable unconditional right does not contravene s. 170(1).",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "short_selling_s170",
+        "event_date": "2026-06-15",
+        "on_recognized_stock_market": true,
+        "has_presently_exercisable_right": true,
+        "s170_exemption_claim": "none"
+      },
+      "expect": {
+        "s170_applies": true,
+        "naked_short_sale_prohibited": false,
+        "max_criminal_fine_cents": 0,
+        "max_imprisonment_months": 0,
+        "penalty_section": null
+      }
+    },
+    {
+      "id": "cap571_mm_synth_15_s170_3a_good_faith_exempt",
+      "source_type": "clean_room_synthetic",
+      "summary": "Good-faith belief exemption under s. 170(3)(a) removes s. 170(1) criminal prohibition.",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "short_selling_s170",
+        "event_date": "2026-06-15",
+        "on_recognized_stock_market": true,
+        "has_presently_exercisable_right": false,
+        "s170_exemption_claim": "good_faith_belief_s170_3a"
+      },
+      "expect": {
+        "s170_applies": true,
+        "s170_exempt": true,
+        "s170_exemption_section": "s.170(3)(a)",
+        "naked_short_sale_prohibited": false,
+        "max_criminal_fine_cents": 0,
+        "penalty_section": null
+      }
+    },
+    {
+      "id": "cap571_mm_synth_16_s170_otc_out_of_scope",
+      "source_type": "clean_room_synthetic",
+      "summary": "Off-exchange (OTC) sale is outside s. 170(1), which governs sales at or through a recognized stock market.",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "short_selling_s170",
+        "event_date": "2026-06-15",
+        "on_recognized_stock_market": false,
+        "has_presently_exercisable_right": false,
+        "s170_exemption_claim": "none"
+      },
+      "expect": {
+        "s170_applies": false,
+        "s170_exempt": false,
+        "naked_short_sale_prohibited": false,
+        "max_criminal_fine_cents": 0,
+        "max_imprisonment_months": 0,
+        "penalty_section": null
+      }
+    },
+    {
+      "id": "cap571_mm_synth_17_s307d_2c_iv_waiver_leaked",
+      "source_type": "clean_room_synthetic",
+      "summary": "SFC s. 307E(1) waiver under s. 307D(2)(c)(iv) collapses if s. 307D(2)(b) confidentiality is lost.",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "inside_info_part_xiva",
+        "event_date": "2026-06-20",
+        "is_inside_information": true,
+        "safe_harbour_claim": "sfc_waiver_s307e",
+        "reasonable_precautions_taken": true,
+        "confidentiality_preserved": false,
+        "sfc_waiver_granted": true,
+        "respondent_role": "listed_corporation"
+      },
+      "expect": {
+        "safe_harbour_requires_confidentiality": true,
+        "safe_harbour_valid": false,
+        "safe_harbour_section": null,
+        "s307b_disclosure_required": true,
+        "regulatory_fine_eligible": true,
+        "max_mmt_regulatory_fine_cents": 800000000,
+        "penalty_section": "s.307N"
+      }
+    },
+    {
+      "id": "cap571_mm_synth_18_s307d_2c_iv_waiver_valid",
+      "source_type": "clean_room_synthetic",
+      "summary": "SFC s. 307E(1) waiver under s. 307D(2)(c)(iv) holds when both precautions and confidentiality are preserved (s. 307E(2) conditions assumed complied with).",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "inside_info_part_xiva",
+        "event_date": "2026-06-20",
+        "is_inside_information": true,
+        "safe_harbour_claim": "sfc_waiver_s307e",
+        "reasonable_precautions_taken": true,
+        "confidentiality_preserved": true,
+        "sfc_waiver_granted": true,
+        "respondent_role": "director"
+      },
+      "expect": {
+        "safe_harbour_requires_confidentiality": true,
+        "safe_harbour_valid": true,
+        "safe_harbour_section": "s.307D(2)(c)(iv)/s.307E",
+        "s307b_disclosure_required": false,
+        "max_mmt_regulatory_fine_cents": 0,
+        "max_disqualification_years": 0
+      }
+    },
+    {
+      "id": "cap571_mm_synth_19_pre2015_s300_no_disgorgement",
+      "source_type": "clean_room_synthetic",
+      "summary": "Before Ord. No. 6 of 2014 Part 5 commenced on 2015-07-10 (L.N. 95 of 2015), criminal-only s. 300 had no criminal or MMT disgorgement power.",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "dual_track_misconduct",
+        "event_date": "2015-07-09",
+        "offence_type": "fraudulent_deceptive_device",
+        "prior_proceeding": "none",
+        "conviction_mode": "indictment",
+        "estimated_gain_or_loss_avoided_cents": 50000000
+      },
+      "expect": {
+        "sfo_in_force": true,
+        "mmt_civil_track_exists": false,
+        "can_institute_criminal": true,
+        "criminal_disgorgement_available": false,
+        "max_disgorgement_cents": 0,
+        "max_criminal_fine_cents": 1000000000
+      }
+    },
+    {
+      "id": "cap571_mm_synth_20_post2015_s300_disgorgement",
+      "source_type": "clean_room_synthetic",
+      "summary": "On or after 2015-07-10 (Ord. No. 6 of 2014 Part 5, L.N. 95 of 2015), s. 303(2) criminal disgorgement is available for s. 300.",
+      "tool": "hk_cap571_market_misconduct_eval",
+      "input": {
+        "mode": "dual_track_misconduct",
+        "event_date": "2015-07-10",
+        "offence_type": "fraudulent_deceptive_device",
+        "prior_proceeding": "none",
+        "conviction_mode": "indictment",
+        "estimated_gain_or_loss_avoided_cents": 50000000
+      },
+      "expect": {
+        "sfo_in_force": true,
+        "mmt_civil_track_exists": false,
+        "can_institute_criminal": true,
+        "criminal_disgorgement_available": true,
+        "max_disgorgement_cents": 50000000,
+        "max_criminal_fine_cents": 1000000000
+      }
+    }
+  ]
+}

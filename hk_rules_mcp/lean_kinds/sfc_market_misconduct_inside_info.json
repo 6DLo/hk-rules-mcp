@@ -1,0 +1,19 @@
+{
+  "HKRules.Rules.SFC.MarketMisconductInsideInfo.dual_track_simultaneous_never_permitted": "general_property",
+  "HKRules.Rules.SFC.MarketMisconductInsideInfo.part_xiva_pre_2013_not_in_force": "general_property",
+  "HKRules.Rules.SFC.MarketMisconductInsideInfo.pre_2015_s300_no_disgorgement": "general_property",
+  "HKRules.Rules.SFC.MarketMisconductInsideInfo.pre_sfo_commencement_bars_dual_track_and_s170": "general_property",
+  "HKRules.Rules.SFC.MarketMisconductInsideInfo.s170_naked_penalty_exact": "general_property",
+  "HKRules.Rules.SFC.MarketMisconductInsideInfo.s170_otc_or_covered_or_exempt_not_prohibited": "general_property",
+  "HKRules.Rules.SFC.MarketMisconductInsideInfo.s283_bars_mmt_after_criminal": "general_property",
+  "HKRules.Rules.SFC.MarketMisconductInsideInfo.s300_fraudulent_device_criminal_only": "general_property",
+  "HKRules.Rules.SFC.MarketMisconductInsideInfo.s303_disgorgement_capped_at_gain_and_no_mmt_fine": "general_property",
+  "HKRules.Rules.SFC.MarketMisconductInsideInfo.s303_indictment_strictly_exceeds_summary": "general_property",
+  "HKRules.Rules.SFC.MarketMisconductInsideInfo.s307_bars_criminal_after_mmt": "general_property",
+  "HKRules.Rules.SFC.MarketMisconductInsideInfo.s307d_1_enactment_order_independent_of_confidentiality": "general_property",
+  "HKRules.Rules.SFC.MarketMisconductInsideInfo.s307d_2_safe_harbour_requires_both_confidentiality_limbs": "general_property",
+  "HKRules.Rules.SFC.MarketMisconductInsideInfo.s307e_waiver_requires_grant": "general_property",
+  "HKRules.Rules.SFC.MarketMisconductInsideInfo.s307n_fine_never_exceeds_8m_and_zero_imprisonment": "general_property",
+  "HKRules.Rules.SFC.MarketMisconductInsideInfo.s307n_listed_corp_no_personal_disqualification_or_cold_shoulder": "general_property",
+  "HKRules.Rules.SFC.MarketMisconductInsideInfo.s307n_non_director_officer_exempt_from_regulatory_fine": "general_property"
+}
