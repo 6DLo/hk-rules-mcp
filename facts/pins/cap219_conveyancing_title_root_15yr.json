@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap219_conveyancing_title_root_15yr.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap219",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "3213bcff1e0b4ca3be12bb19569c6b50dc96aeaaa35fd91179d18396f9910180",
+  "bytes": 746
+}
