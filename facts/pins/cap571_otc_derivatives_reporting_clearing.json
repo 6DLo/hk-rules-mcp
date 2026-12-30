@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap571_otc_derivatives_reporting_clearing.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap571AN",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "16dca83ba5a4386e73610bca3903d6442f0251e1b373f0b42290f0076746dd01",
+  "bytes": 1495
+}

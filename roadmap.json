@@ -3294,6 +3294,33 @@
         "hk_s103_public_offer_eval",
         "hk_cap32_sch17_prospectus_eval"
       ]
+    },
+    {
+      "id": "cap571_otc_derivatives_reporting_clearing",
+      "pillar": "securities",
+      "cap": "Cap. 571AL / AN / AO",
+      "effective": "2025-09-29",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 571AL/AN/AO OTC Derivatives: T+2 Reporting, Rewrite, US$20B Clearing & TR Fees",
+      "title_zh": "第 571AL／AN／AO 章場外衍生工具：T+2 匯報、重寫、200 億美元結算及資料庫收費",
+      "summary_en": "Evaluates Cap. 571AL OTC reporting (Rule 3 US$30M exempt person with permanent loss on breach, T+2 business-day deadline, 3-month grace period, Rule 27 5-year post-maturity retention, and 2025-09-29 UTI/UPI/CDE/ISO 20022 rewrite), Cap. 571AN mandatory clearing (Rule 6 & Sch. 2 US$20B threshold over 3-month calculation windows with 7-month lag, US$14B 12-month exit notice, Rules 8/9/10 exemptions, T+1 CCP clearing, 5-year retention under SFO s. 101E), and Cap. 571AO TR fees (HK$4.50/txn/month, HK$1.5M annual cap removed 2017-07-01).",
+      "summary_zh": "評估第 571AL 章匯報規則（第 3 條 3,000 萬美元豁免人士門檻及永久失效、T+2 營業日限期、3 個月寬限期、第 27 條 5 年保存期及 2025-09-29 UTI/UPI/CDE/ISO 20022 重寫）、第 571AN 章結算規則（第 6 條及附表 2 的 200 億美元門檻、140 億美元 12 個月退出通知、第 8/9/10 條豁免及 T+1 結算）及第 571AO 章匯報收費（每宗每月 HK$4.50，2017-07-01 取消 HK$150 萬年度上限）。",
+      "trap_en": "LLMs confuse Cap. 571AL (Reporting), Cap. 571AN (Clearing), and Cap. 571AO (TR Fees), restore Rule 3 US$30M exempt status after a temporary dip, treat exact US$14B as exiting Cap. 571AN mandatory clearing without a notice, forget Rule 8 affiliate notice, or apply the removed HK$1.5M annual HKTR fee cap after 2017-07-01.",
+      "trap_zh": "大模型常混淆第 571AL 章（匯報）、第 571AN 章（結算）及第 571AO 章（收費）、誤以為跌破 3,000 萬美元後可重獲豁免、誤將剛好 140 億美元視為可退出結算、漏檢第 8 條聯屬公司通知，或於 2017-07-01 後仍套用已取消的 HK$150 萬收費上限。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap571AN",
+      "candidate_slugs": [
+        "hk_otc_derivatives_reporting_eval",
+        "hk_cap571an_clearing_eval"
+      ],
+      "mcp_tool": "hk_cap571_otc_derivatives_eval"
     }
   ]
 }

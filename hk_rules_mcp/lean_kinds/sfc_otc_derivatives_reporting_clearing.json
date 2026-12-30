@@ -1,0 +1,15 @@
+{
+  "HKRules.Rules.SFC.OtcDerivativesReportingClearing.clearing_deadline_t1_and_exempt_relief": "general_property",
+  "HKRules.Rules.SFC.OtcDerivativesReportingClearing.clearing_exemption_rules_r8_r9_r10": "general_property",
+  "HKRules.Rules.SFC.OtcDerivativesReportingClearing.clearing_exit_14b_12m_strict": "general_property",
+  "HKRules.Rules.SFC.OtcDerivativesReportingClearing.clearing_threshold_20b_and_sticky": "general_property",
+  "HKRules.Rules.SFC.OtcDerivativesReportingClearing.evalOtc_clearing_exit_strict": "general_property",
+  "HKRules.Rules.SFC.OtcDerivativesReportingClearing.evalOtc_reporting_exemption_permanent_loss": "general_property",
+  "HKRules.Rules.SFC.OtcDerivativesReportingClearing.evalOtc_tr_fee_capped_before_2017_07_01": "general_property",
+  "HKRules.Rules.SFC.OtcDerivativesReportingClearing.exempt_person_permanent_loss": "general_property",
+  "HKRules.Rules.SFC.OtcDerivativesReportingClearing.hktr_fee_regimes_and_cap_monotone": "general_property",
+  "HKRules.Rules.SFC.OtcDerivativesReportingClearing.reporting_deadline_t2_exact": "general_property",
+  "HKRules.Rules.SFC.OtcDerivativesReportingClearing.reporting_rewrite_cutoff_routing": "general_property",
+  "HKRules.Rules.SFC.OtcDerivativesReportingClearing.reporting_threshold_exact_boundary": "general_property",
+  "HKRules.Rules.SFC.OtcDerivativesReportingClearing.schedule2_prescribed_day_mapping": "general_property"
+}
