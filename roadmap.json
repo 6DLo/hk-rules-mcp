@@ -1797,6 +1797,33 @@
       ]
     },
     {
+      "id": "cap656_cap615_va_2026_updates",
+      "pillar": "securities",
+      "cap": "Cap. 656 / Cap. 615 (HKMA/SFC 2026 VA Circulars)",
+      "effective": "2026-05-27",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "2026 Relevant Stablecoins VATP Retail Exemption & SFC Dec 2026 VA Circular Gates",
+      "title_zh": "2026 合資格穩定幣零售豁免及證監會 2026 年 12 月虛擬資產通函",
+      "summary_en": "Effective-date routed gates for HKMA/SFC Joint Circular 26EC26 (2026-05-27, after 2026-04-10 HKMA Cap. 656 licences) exempting Relevant Stablecoins from 12-month track record and 2-index retail rules, SFC Dec 21, 2026 unauthorised VA withdrawal controls and orderly wind-down trigger, Dec 15/21, 2026 data breach and cybersecurity reporting SLAs (12h/24h/30d, never exempt), and Dec 23, 2026 VA exam routing (2-RO mandate, 6-month transition to 2027-06-23). Tracks the uncommenced Virtual Asset Services Legislation (Amendment) Bill 2026 (Types A-E) as watch metadata only.",
+      "summary_zh": "按生效日期路由金管局／證監會 2026-05-27 聯合通函 26EC26（繼 2026-04-10 首批穩定幣牌照）對合資格穩定幣之 12 個月業績及雙指數零售豁免、2026-12-21 未經授權虛擬資產提存控制及有序終止門檻、2026-12-15/21 資料外洩與網絡安全事件通報時限（12 小時／24 小時／30 日，不可豁免）及 2026-12-23 虛擬資產考試要求（兩名 RO 及 6 個月過渡期至 2027-06-23）。尚未生效之 2026 年虛擬資產服務法例修訂草案（A-E 類）僅作監察元數據，未硬編碼。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs apply the 26EC26 Relevant Stablecoin exemption before 2026-05-27 (or right after the 2026-04-10 licences), treat BCP activation or lack of service disruption as exempting SFC cyber incident reporting, miss the Dec 21 12h/24h/30d phased SLA, allow unverified third-party withdrawal controls without wind-down, or hardcode uncommenced 2026 Bill Type A-E licensing rules.",
+      "trap_zh": "大模型常於 2026-05-27 前（或 2026-04-10 發牌即）誤套 26EC26 豁免、誤以為啟動 BCP 或無服務中斷可免通報、遺漏 12/24 小時及 30 日通報時限、忽略第三方提存控制驗證或硬編碼未生效之 2026 草案 A-E 類牌照規則。",
+      "source_hint": "https://www.sfc.hk/en/Rules-and-standards/Virtual-assets",
+      "mcp_tool": "hk_cap656_cap615_va_2026_eval",
+      "candidate_slugs": [
+        "hk_relevant_stablecoin_exemption_eval",
+        "hk_va_cyber_circular_eval"
+      ]
+    },
+    {
       "id": "cap485_mpf_default_withdrawal",
       "pillar": "employment",
       "cap": "Cap. 485 ss. 15, 18 & 43B",

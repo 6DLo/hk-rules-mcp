@@ -1,0 +1,10 @@
+{
+  "HKRules.Rules.Securities.Va2026Updates.cyber_reporting_never_exempt_and_phased_sla": "general_property",
+  "HKRules.Rules.Securities.Va2026Updates.data_breach_and_withdrawal_containment_gates": "general_property",
+  "HKRules.Rules.Securities.Va2026Updates.relevant_stablecoin_exemption_cutoff_and_criteria": "general_property",
+  "HKRules.Rules.Securities.Va2026Updates.relevant_stablecoin_pi_only_vatp_and_ri_gates": "general_property",
+  "HKRules.Rules.Securities.Va2026Updates.va_exam_monotonic_in_ro_count": "general_property",
+  "HKRules.Rules.Securities.Va2026Updates.va_exam_two_ro_transition_and_new_applicant_gates": "general_property",
+  "HKRules.Rules.Securities.Va2026Updates.withdrawal_controls_wind_down_gate": "general_property",
+  "HKRules.Rules.Securities.Va2026Updates.withdrawal_third_party_verification_required": "general_property"
+}

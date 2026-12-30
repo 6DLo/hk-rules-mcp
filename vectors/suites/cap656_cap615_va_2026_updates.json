@@ -1,0 +1,368 @@
+{
+  "vectors": [
+    {
+      "id": "va2026-stablecoin-pre-first-licence-fails-std-retail",
+      "tool": "hk_cap656_cap615_va_2026_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "gate_mode": "relevant_stablecoin_exemption",
+        "assessment_date": "2026-04-09",
+        "is_cap656_specified_stablecoin": true,
+        "is_hkma_licensed_issuer": true,
+        "investor_class": "retail",
+        "track_record_months": 6,
+        "acceptable_index_count": 1,
+        "independent_index_provider_count": 1
+      },
+      "expect": {
+        "regime_stage": "pre_first_hkma_licence",
+        "in_force": false,
+        "is_relevant_stablecoin": false,
+        "exemption_active": false,
+        "track_record_exempt": false,
+        "two_indices_exempt": false,
+        "retail_liquidity_index_met": false,
+        "retail_access_permitted": false,
+        "exemption_reason": "pre_joint_circular_standard_criteria",
+        "va_bill_2026_parameters_hardcoded": false
+      }
+    },
+    {
+      "id": "va2026-stablecoin-post-licence-pre-joint-circular-still-standard",
+      "tool": "hk_cap656_cap615_va_2026_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "gate_mode": "relevant_stablecoin_exemption",
+        "assessment_date": "2026-05-26",
+        "is_cap656_specified_stablecoin": true,
+        "is_hkma_licensed_issuer": true,
+        "investor_class": "retail",
+        "track_record_months": 1,
+        "acceptable_index_count": 0,
+        "independent_index_provider_count": 0
+      },
+      "expect": {
+        "regime_stage": "post_first_licence_pre_joint_circular",
+        "in_force": false,
+        "is_relevant_stablecoin": true,
+        "exemption_active": false,
+        "track_record_exempt": false,
+        "two_indices_exempt": false,
+        "retail_access_permitted": false,
+        "exemption_reason": "pre_joint_circular_standard_criteria"
+      }
+    },
+    {
+      "id": "va2026-stablecoin-joint-circular-eff-date-exempt",
+      "tool": "hk_cap656_cap615_va_2026_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "gate_mode": "relevant_stablecoin_exemption",
+        "assessment_date": "2026-05-27",
+        "is_cap656_specified_stablecoin": true,
+        "is_hkma_licensed_issuer": true,
+        "investor_class": "retail",
+        "track_record_months": 0,
+        "acceptable_index_count": 0,
+        "independent_index_provider_count": 0,
+        "services_limited_to_relevant_stablecoins": true
+      },
+      "expect": {
+        "regime_stage": "relevant_stablecoin_exemption_in_force",
+        "in_force": true,
+        "is_relevant_stablecoin": true,
+        "exemption_active": true,
+        "track_record_exempt": true,
+        "two_indices_exempt": true,
+        "not_automatically_complex": true,
+        "knowledge_assessment_waivable": true,
+        "retail_liquidity_index_met": true,
+        "retail_access_permitted": true,
+        "exemption_reason": "relevant_stablecoin_exempt",
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "va2026-stablecoin-pi-only-vatp-needs-retail-review",
+      "tool": "hk_cap656_cap615_va_2026_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "gate_mode": "relevant_stablecoin_exemption",
+        "assessment_date": "2026-08-01",
+        "is_cap656_specified_stablecoin": true,
+        "is_hkma_licensed_issuer": true,
+        "investor_class": "retail",
+        "track_record_months": 2,
+        "acceptable_index_count": 0,
+        "independent_index_provider_count": 0,
+        "vatp_pi_only_condition": true,
+        "token_cleared_retail_review": false
+      },
+      "expect": {
+        "exemption_active": true,
+        "pi_only_vatp_partnership_permitted": false,
+        "retail_liquidity_index_met": true,
+        "retail_access_permitted": false,
+        "exemption_reason": "relevant_stablecoin_pi_vatp_needs_retail_review",
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "va2026-stablecoin-ri-needs-prior-hkma-consultation",
+      "tool": "hk_cap656_cap615_va_2026_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "gate_mode": "relevant_stablecoin_exemption",
+        "assessment_date": "2026-08-01",
+        "is_cap656_specified_stablecoin": true,
+        "is_hkma_licensed_issuer": true,
+        "investor_class": "retail",
+        "track_record_months": 2,
+        "acceptable_index_count": 0,
+        "independent_index_provider_count": 0,
+        "is_ri_or_ai_intermediary": true,
+        "prior_hkma_consultation_completed": false
+      },
+      "expect": {
+        "exemption_active": true,
+        "retail_access_permitted": false,
+        "exemption_reason": "relevant_stablecoin_needs_hkma_consultation",
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "va2026-stablecoin-non-relevant-fails-without-std-criteria",
+      "tool": "hk_cap656_cap615_va_2026_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "gate_mode": "relevant_stablecoin_exemption",
+        "assessment_date": "2026-08-01",
+        "is_cap656_specified_stablecoin": true,
+        "is_hkma_licensed_issuer": false,
+        "investor_class": "retail",
+        "track_record_months": 11,
+        "acceptable_index_count": 2,
+        "independent_index_provider_count": 2
+      },
+      "expect": {
+        "is_relevant_stablecoin": false,
+        "exemption_active": false,
+        "retail_liquidity_index_met": false,
+        "retail_access_permitted": false,
+        "exemption_reason": "non_relevant_stablecoin_standard_criteria",
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "va2026-withdrawal-all-controls-and-third-party-verified",
+      "tool": "hk_cap656_cap615_va_2026_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "gate_mode": "va_withdrawal_controls",
+        "assessment_date": "2026-12-21",
+        "end_to_end_process_safeguarded": true,
+        "least_privilege_credentials_enforced": true,
+        "wallet_whitelist_controls_enforced": true,
+        "automated_transfer_limits_enforced": true,
+        "independent_tx_verification_enforced": true,
+        "realtime_monitoring_and_freeze": true,
+        "uses_third_party_infra": true,
+        "third_party_controls_verified": true
+      },
+      "expect": {
+        "regime_stage": "withdrawal_circular_in_force",
+        "in_force": true,
+        "all_withdrawal_controls_met": true,
+        "failed_control_count": 0,
+        "orderly_wind_down_required": false,
+        "withdrawal_service_permitted": true,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "va2026-withdrawal-unverified-third-party-triggers-wind-down",
+      "tool": "hk_cap656_cap615_va_2026_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "gate_mode": "va_withdrawal_controls",
+        "assessment_date": "2026-12-21",
+        "end_to_end_process_safeguarded": true,
+        "least_privilege_credentials_enforced": true,
+        "wallet_whitelist_controls_enforced": true,
+        "automated_transfer_limits_enforced": true,
+        "independent_tx_verification_enforced": true,
+        "realtime_monitoring_and_freeze": true,
+        "uses_third_party_infra": true,
+        "third_party_controls_verified": false
+      },
+      "expect": {
+        "all_withdrawal_controls_met": false,
+        "failed_control_count": 1,
+        "orderly_wind_down_required": true,
+        "withdrawal_service_permitted": false,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "va2026-cyber-reporting-exact-sla-compliant-with-bcp",
+      "tool": "hk_cap656_cap615_va_2026_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "gate_mode": "cyber_incident_reporting",
+        "assessment_date": "2027-01-21",
+        "incident_kind": "cybersecurity_incident",
+        "incident_identified_date": "2026-12-21",
+        "initial_notice_submitted": true,
+        "initial_notice_hours": 12,
+        "wings_written_report_submitted": true,
+        "wings_written_report_hours": 24,
+        "final_report_submitted": true,
+        "final_report_days": 30,
+        "bcp_activated": true,
+        "no_service_disruption": true
+      },
+      "expect": {
+        "regime_stage": "dec2026_cyber_reporting_in_force",
+        "in_force": true,
+        "reporting_exempt": false,
+        "initial_notice_timely": true,
+        "written_report_timely": true,
+        "final_report_timely": true,
+        "reporting_compliant": true,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "va2026-cyber-reporting-data-breach-missing-client-notice",
+      "tool": "hk_cap656_cap615_va_2026_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "gate_mode": "cyber_incident_reporting",
+        "assessment_date": "2026-12-16",
+        "incident_kind": "client_data_breach",
+        "incident_identified_date": "2026-12-15",
+        "initial_notice_submitted": true,
+        "initial_notice_hours": 2,
+        "wings_written_report_submitted": false,
+        "final_report_submitted": false,
+        "affected_clients_notified_asap": false
+      },
+      "expect": {
+        "regime_stage": "data_breach_circular_in_force",
+        "in_force": true,
+        "reporting_exempt": false,
+        "initial_notice_timely": true,
+        "client_notice_compliant": false,
+        "reporting_compliant": false,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "va2026-cyber-reporting-unauthorised-withdrawal-channel-unsuspended",
+      "tool": "hk_cap656_cap615_va_2026_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "gate_mode": "cyber_incident_reporting",
+        "assessment_date": "2027-01-22",
+        "incident_kind": "unauthorised_va_withdrawal",
+        "incident_identified_date": "2026-12-22",
+        "initial_notice_submitted": true,
+        "initial_notice_hours": 13,
+        "wings_written_report_submitted": true,
+        "wings_written_report_hours": 24,
+        "final_report_submitted": true,
+        "final_report_days": 30,
+        "compromised_channel_suspended": false
+      },
+      "expect": {
+        "reporting_exempt": false,
+        "initial_notice_timely": false,
+        "written_report_timely": true,
+        "final_report_timely": true,
+        "channel_containment_compliant": false,
+        "reporting_compliant": false,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "va2026-exam-existing-firm-within-transition-window",
+      "tool": "hk_cap656_cap615_va_2026_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "gate_mode": "va_exam_routing",
+        "assessment_date": "2027-06-23",
+        "firm_status": "existing_approved",
+        "va_activity_role": "responsible_officer",
+        "exam_passed_ro_count": 1,
+        "individual_exam_passed": false,
+        "exam_pathway": "none",
+        "months_since_approval": 0
+      },
+      "expect": {
+        "regime_stage": "in_six_month_transition",
+        "in_force": true,
+        "required_ro_count": 2,
+        "in_transition_window": true,
+        "transition_deadline_date": "2027-06-23",
+        "two_ro_requirement_met": false,
+        "firm_ro_compliant_now": true,
+        "individual_exam_compliant": true,
+        "expedited_route_eligible": false,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "va2026-exam-existing-firm-past-transition-deadline-fails",
+      "tool": "hk_cap656_cap615_va_2026_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "gate_mode": "va_exam_routing",
+        "assessment_date": "2027-06-24",
+        "firm_status": "existing_approved",
+        "va_activity_role": "responsible_officer",
+        "exam_passed_ro_count": 1,
+        "individual_exam_passed": true,
+        "exam_pathway": "hksi_cvap_core",
+        "months_since_approval": 0
+      },
+      "expect": {
+        "regime_stage": "post_transition_deadline",
+        "in_force": true,
+        "required_ro_count": 2,
+        "in_transition_window": false,
+        "two_ro_requirement_met": false,
+        "firm_ro_compliant_now": false,
+        "individual_exam_compliant": true,
+        "expedited_route_eligible": false,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "va2026-exam-new-applicant-scaleup-month-7-needs-two-ros",
+      "tool": "hk_cap656_cap615_va_2026_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "gate_mode": "va_exam_routing",
+        "assessment_date": "2027-07-01",
+        "firm_status": "new_or_pending_applicant",
+        "va_activity_role": "licensed_representative",
+        "exam_passed_ro_count": 1,
+        "individual_exam_passed": true,
+        "exam_pathway": "hksi_va_foundational",
+        "months_since_approval": 7
+      },
+      "expect": {
+        "regime_stage": "new_applicant_post_scaleup",
+        "in_force": true,
+        "required_ro_count": 2,
+        "target_full_ro_count": 2,
+        "in_transition_window": false,
+        "transition_deadline_date": null,
+        "two_ro_requirement_met": false,
+        "firm_ro_compliant_now": false,
+        "individual_exam_compliant": true,
+        "overall_compliant": false
+      }
+    }
+  ]
+}

@@ -45,6 +45,7 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "cap57_sickness_maternity_paternity.json": ("2027-03-31", "annual_review"),
     "cap615_vatp_licensing_custody.json": ("2027-03-31", "annual_review"),
     "cap619_competition_sme_gates.json": ("2027-03-31", "annual_review"),
+    "cap656_cap615_va_2026_updates.json": ("2027-12-31", "annual_review"),
     "corridor_dta_wht_bo.json": ("2027-03-31", "annual_review"),
     "corridor_hk_sg_uk_employment_termination.json": ("2027-04-05", "annual_review"),
     "fdh_id407_statutory_package.json": ("2027-09-27", "annual_review"),
@@ -199,6 +200,19 @@ def _cap619(date_iso: str) -> dict[str, Any]:
     return {
         "conduct_date": date_iso,
         "undertaking_global_turnovers_cents": [5_000_000_000],
+    }
+
+
+def _cap656_va_2026(date_iso: str) -> dict[str, Any]:
+    return {
+        "gate_mode": "va_exam_routing",
+        "assessment_date": date_iso,
+        "firm_status": "existing_approved",
+        "va_activity_role": "responsible_officer",
+        "exam_passed_ro_count": 2,
+        "individual_exam_passed": True,
+        "exam_pathway": "hksi_cvap_core",
+        "months_since_approval": 0,
     }
 
 
@@ -442,6 +456,13 @@ BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
         ("fcr_excluded_by_sch1_s5", "scr_excluded_by_sch1_s6", "s93_max_pecuniary_penalty_cents"),
     ),
     (
+        "hk_cap656_cap615_va_2026_eval",
+        _cap656_va_2026,
+        "2027-12-31",
+        "2028-01-01",
+        ("required_ro_count", "two_ro_requirement_met", "firm_ro_compliant_now"),
+    ),
+    (
         "hk_corridor_dta_wht_eval",
         _corridor_dta,
         "2027-03-31",
@@ -549,6 +570,7 @@ HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
         "cap57_sickness_maternity_paternity.json",
         "cap615_vatp_licensing_custody.json",
         "cap619_competition_sme_gates.json",
+        "cap656_cap615_va_2026_updates.json",
         "corridor_dta_wht_bo.json",
         "fdh_id407_statutory_package.json",
         "hkex_ch18b_spac_de_spac_gates.json",
@@ -921,6 +943,7 @@ def test_compare_and_audit_draft_surface_cap91_coverage_gap() -> None:
         ("hk_sickness_parental_leave_eval", _cap57_leave, "2027-04-01", "daily_four_fifths_adw_cents"),
         ("hk_cap615_vatp_eval", _cap615_vatp, "2027-04-01", "required_compensation_cents"),
         ("hk_cap619_competition_eval", _cap619, "2027-04-01", "s93_max_pecuniary_penalty_cents"),
+        ("hk_cap656_cap615_va_2026_eval", _cap656_va_2026, "2028-01-01", "required_ro_count"),
         ("hk_corridor_dta_wht_eval", _corridor_dta, "2027-04-01", "lowest_total_corridor_tax_cents"),
         ("hk_sfc_takeovers_r26_eval", _sfc_r26, "2027-04-01", "post_collective_voting_shares"),
     ],
@@ -941,7 +964,7 @@ def test_compare_and_audit_draft_surface_harmonized_tool_coverage_gaps(
     )
     assert compare["verification_tier"] == TIER1
     assert compare["schedule_coverage_complete"] is False
-    assert compare["schedule_coverage_warning"].startswith(f"{first_gap} is after 2027-03-31")
+    assert compare["schedule_coverage_warning"].startswith(f"{first_gap} is after {direct['schedule_covered_until']}")
 
     audit = execute_tool(
         "hk_rules_audit_draft",
@@ -960,7 +983,7 @@ def test_compare_and_audit_draft_surface_harmonized_tool_coverage_gaps(
     assert audit["all_passed"] is True
     assert audit["verification_tier"] == TIER1
     assert audit["schedule_coverage_complete"] is False
-    assert audit["schedule_coverage_warning"].startswith(f"{first_gap} is after 2027-03-31")
+    assert audit["schedule_coverage_warning"].startswith(f"{first_gap} is after {direct['schedule_covered_until']}")
 
 
 def test_rest_receipt_carries_coverage_fields() -> None:
