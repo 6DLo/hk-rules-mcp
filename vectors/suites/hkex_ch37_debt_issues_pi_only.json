@@ -1,0 +1,436 @@
+{
+  "vectors": [
+    {
+      "id": "hkex-ch37-v01-pre-overhaul-corp-pass",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch37_debt_eval",
+      "description": "Pre-2020-11-01 corporate issuer meets HK$100M net assets and 2y audited accounts; no min issue size.",
+      "input": {
+        "listing_date": "2020-10-31",
+        "entity_type": "corporate",
+        "issue_structure": "standalone",
+        "issue_kind": "standard_listed",
+        "issue_size_cents": 5000000000,
+        "min_denomination_cents": 50000000,
+        "issuer_net_assets_cents": 10000000000,
+        "issuer_audited_years": 2,
+        "latest_audited_fy_end_date": "2019-12-31",
+        "freely_transferable": true,
+        "duly_authorized": true,
+        "professional_investors_only": true
+      },
+      "expect": {
+        "regime": "pre_2020_11_01",
+        "overhaul_2020_in_force": false,
+        "min_net_assets_cents": 10000000000,
+        "min_issue_size_cents": 0,
+        "issue_size_exempt": true,
+        "issue_size_met": true,
+        "eligible": true,
+        "eligibility_path": "financial_tests_standalone",
+        "failure_reasons": [],
+        "guarantor_wholly_owns_issuer": null,
+        "guarantee_37_08_met": null
+      }
+    },
+    {
+      "id": "hkex-ch37-v02-post-overhaul-corp-exact-pass",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch37_debt_eval",
+      "description": "Post-2020-11-01 corporate issuer exactly meets HK$1B net assets, HK$100M issue size, HK$500k denom, 2y audited.",
+      "input": {
+        "listing_date": "2020-11-01",
+        "entity_type": "corporate",
+        "issue_structure": "standalone",
+        "issue_kind": "standard_listed",
+        "issue_size_cents": 10000000000,
+        "min_denomination_cents": 50000000,
+        "issuer_net_assets_cents": 100000000000,
+        "issuer_audited_years": 2,
+        "latest_audited_fy_end_date": "2019-12-31",
+        "freely_transferable": true,
+        "duly_authorized": true,
+        "professional_investors_only": true
+      },
+      "expect": {
+        "regime": "post_2020_11_01",
+        "overhaul_2020_in_force": true,
+        "min_net_assets_cents": 100000000000,
+        "min_issue_size_cents": 10000000000,
+        "issue_size_exempt": false,
+        "issue_size_met": true,
+        "denomination_met": true,
+        "eligible": true,
+        "eligibility_path": "financial_tests_standalone",
+        "failure_reasons": []
+      }
+    },
+    {
+      "id": "hkex-ch37-v03-post-overhaul-corp-net-assets-short",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch37_debt_eval",
+      "description": "Post-overhaul corporate issuer 1 cent below HK$1B net assets fails MB LR 37.05.",
+      "input": {
+        "listing_date": "2020-11-01",
+        "entity_type": "corporate",
+        "issue_structure": "standalone",
+        "issue_kind": "standard_listed",
+        "issue_size_cents": 10000000000,
+        "min_denomination_cents": 50000000,
+        "issuer_net_assets_cents": 99999999999,
+        "issuer_audited_years": 2,
+        "freely_transferable": true,
+        "duly_authorized": true,
+        "professional_investors_only": true
+      },
+      "expect": {
+        "eligible": false,
+        "eligibility_path": "ineligible",
+        "issuer_net_assets_met": false,
+        "issuer_audited_years_met": true,
+        "failure_reasons": [
+          "issuer_net_assets_below_minimum"
+        ]
+      }
+    },
+    {
+      "id": "hkex-ch37-v04-post-overhaul-issue-size-short",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch37_debt_eval",
+      "description": "Post-overhaul standard listed issue 1 cent below HK$100M fails MB LR 37.09A.",
+      "input": {
+        "listing_date": "2026-06-15",
+        "entity_type": "corporate",
+        "issue_structure": "standalone",
+        "issue_kind": "standard_listed",
+        "issue_size_cents": 9999999999,
+        "min_denomination_cents": 50000000,
+        "issuer_net_assets_cents": 120000000000,
+        "issuer_audited_years": 3,
+        "freely_transferable": true,
+        "duly_authorized": true,
+        "professional_investors_only": true
+      },
+      "expect": {
+        "eligible": false,
+        "issue_size_exempt": false,
+        "issue_size_met": false,
+        "failure_reasons": [
+          "issue_size_below_minimum"
+        ]
+      }
+    },
+    {
+      "id": "hkex-ch37-v05-tap-issue-exempt",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch37_debt_eval",
+      "description": "Post-overhaul tap issue below HK$100M is exempt from MB LR 37.09A minimum issue size.",
+      "input": {
+        "listing_date": "2026-06-15",
+        "entity_type": "corporate",
+        "issue_structure": "standalone",
+        "issue_kind": "tap_issue",
+        "issue_size_cents": 2000000000,
+        "min_denomination_cents": 50000000,
+        "issuer_net_assets_cents": 120000000000,
+        "issuer_audited_years": 2,
+        "freely_transferable": true,
+        "duly_authorized": true,
+        "professional_investors_only": true
+      },
+      "expect": {
+        "min_issue_size_cents": 0,
+        "issue_size_exempt": true,
+        "issue_size_met": true,
+        "eligible": true,
+        "eligibility_path": "financial_tests_standalone"
+      }
+    },
+    {
+      "id": "hkex-ch37-v06-unlisted-mtn-drawdown-exempt",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch37_debt_eval",
+      "description": "Unlisted drawdown under listed MTN programme is exempt from MB LR 37.09A minimum issue size.",
+      "input": {
+        "listing_date": "2026-06-15",
+        "entity_type": "equity_listed_hkex",
+        "issue_structure": "standalone",
+        "issue_kind": "unlisted_mtn_drawdown",
+        "issue_size_cents": 100000000,
+        "min_denomination_cents": 50000000,
+        "freely_transferable": true,
+        "duly_authorized": true,
+        "professional_investors_only": true
+      },
+      "expect": {
+        "issuer_exempt_from_financial_tests": true,
+        "issuer_net_assets_met": null,
+        "issuer_audited_years_met": null,
+        "issue_size_exempt": true,
+        "issue_size_met": true,
+        "eligible": true,
+        "eligibility_path": "exempt_entity_standalone"
+      }
+    },
+    {
+      "id": "hkex-ch37-v07-denomination-below-500k",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch37_debt_eval",
+      "description": "Denomination 1 cent below HK$500k fails MB LR 37.09 even for sovereign State issuer.",
+      "input": {
+        "listing_date": "2026-06-15",
+        "entity_type": "state",
+        "issue_structure": "standalone",
+        "issue_kind": "standard_listed",
+        "issue_size_cents": 50000000000,
+        "min_denomination_cents": 49999999,
+        "freely_transferable": true,
+        "duly_authorized": true,
+        "professional_investors_only": true
+      },
+      "expect": {
+        "issuer_exempt_from_financial_tests": true,
+        "denomination_met": false,
+        "eligible": false,
+        "failure_reasons": [
+          "denomination_below_500k"
+        ]
+      }
+    },
+    {
+      "id": "hkex-ch37-v08-regional-state-corp-pre-exempt",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch37_debt_eval",
+      "description": "Regional State corporation was exempt from MB LR 37.05/37.06 before 2020-11-01.",
+      "input": {
+        "listing_date": "2020-10-31",
+        "entity_type": "regional_state_corp",
+        "issue_structure": "standalone",
+        "issue_kind": "standard_listed",
+        "issue_size_cents": 5000000000,
+        "min_denomination_cents": 50000000,
+        "freely_transferable": true,
+        "duly_authorized": true,
+        "professional_investors_only": true
+      },
+      "expect": {
+        "issuer_exempt_from_financial_tests": true,
+        "financial_tests_applicable": false,
+        "eligible": true,
+        "eligibility_path": "exempt_entity_standalone"
+      }
+    },
+    {
+      "id": "hkex-ch37-v09-regional-state-corp-post-nonexempt",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch37_debt_eval",
+      "description": "Regional State corporation on/after 2020-11-01 must meet HK$1B net assets and 2y audited accounts.",
+      "input": {
+        "listing_date": "2020-11-01",
+        "entity_type": "regional_state_corp",
+        "issue_structure": "standalone",
+        "issue_kind": "standard_listed",
+        "issue_size_cents": 10000000000,
+        "min_denomination_cents": 50000000,
+        "issuer_net_assets_cents": 50000000000,
+        "issuer_audited_years": 1,
+        "freely_transferable": true,
+        "duly_authorized": true,
+        "professional_investors_only": true
+      },
+      "expect": {
+        "issuer_exempt_from_financial_tests": false,
+        "financial_tests_applicable": true,
+        "eligible": false,
+        "failure_reasons": [
+          "issuer_net_assets_below_minimum",
+          "issuer_audited_years_below_minimum"
+        ]
+      }
+    },
+    {
+      "id": "hkex-ch37-v10-central-state-corp-exempt-post",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch37_debt_eval",
+      "description": "Central State corporation remains exempt post-2020-11-01.",
+      "input": {
+        "listing_date": "2026-06-15",
+        "entity_type": "central_state_corp",
+        "issue_structure": "standalone",
+        "issue_kind": "standard_listed",
+        "issue_size_cents": 10000000000,
+        "min_denomination_cents": 50000000,
+        "freely_transferable": true,
+        "duly_authorized": true,
+        "professional_investors_only": true
+      },
+      "expect": {
+        "issuer_exempt_from_financial_tests": true,
+        "eligible": true,
+        "eligibility_path": "exempt_entity_standalone"
+      }
+    },
+    {
+      "id": "hkex-ch37-v11-supranational-exempt",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch37_debt_eval",
+      "description": "Supranational issuer exempt from financial tests; still subject to HK$100M issue size post-2020.",
+      "input": {
+        "listing_date": "2026-06-15",
+        "entity_type": "supranational",
+        "issue_structure": "standalone",
+        "issue_kind": "standard_listed",
+        "issue_size_cents": 10000000000,
+        "min_denomination_cents": 100000000,
+        "freely_transferable": true,
+        "duly_authorized": true,
+        "professional_investors_only": true
+      },
+      "expect": {
+        "issuer_exempt_from_financial_tests": true,
+        "eligible": true,
+        "eligibility_path": "exempt_entity_standalone"
+      }
+    },
+    {
+      "id": "hkex-ch37-v12-abs-spv-cites-37-07",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch37_debt_eval",
+      "description": "ABS SPV exempt from 37.05/37.06 and cites MB LR 37.07.",
+      "input": {
+        "listing_date": "2026-06-15",
+        "entity_type": "abs_spv",
+        "issue_structure": "standalone",
+        "issue_kind": "standard_listed",
+        "issue_size_cents": 15000000000,
+        "min_denomination_cents": 50000000,
+        "freely_transferable": true,
+        "duly_authorized": true,
+        "professional_investors_only": true
+      },
+      "expect": {
+        "issuer_exempt_from_financial_tests": true,
+        "eligible": true,
+        "applied_rule_refs": [
+          "MB LR 37.05",
+          "MB LR 37.06",
+          "MB LR 37.07",
+          "MB LR 37.09",
+          "MB LR 37.09A",
+          "MB LR 37.10"
+        ]
+      }
+    },
+    {
+      "id": "hkex-ch37-v13-guaranteed-by-state-pass",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch37_debt_eval",
+      "description": "Wholly-owned corporate SPV unconditionally guaranteed by State qualifies under MB LR 37.08.",
+      "input": {
+        "listing_date": "2026-06-15",
+        "entity_type": "corporate",
+        "issue_structure": "guaranteed",
+        "issue_kind": "standard_listed",
+        "issue_size_cents": 30000000000,
+        "min_denomination_cents": 50000000,
+        "guarantor_entity_type": "state",
+        "guarantor_wholly_owns_issuer": true,
+        "guarantor_unconditional_guarantee": true,
+        "freely_transferable": true,
+        "duly_authorized": true,
+        "professional_investors_only": true
+      },
+      "expect": {
+        "issuer_net_assets_cents": null,
+        "issuer_net_assets_met": null,
+        "guarantor_exempt_from_financial_tests": true,
+        "guarantee_37_08_met": true,
+        "eligible": true,
+        "eligibility_path": "guaranteed_exempt_guarantor"
+      }
+    },
+    {
+      "id": "hkex-ch37-v14-guaranteed-by-corporate-pass",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch37_debt_eval",
+      "description": "Guaranteed issue with non-exempt corporate guarantor meeting HK$1B net assets and 2y audited accounts.",
+      "input": {
+        "listing_date": "2026-06-15",
+        "entity_type": "corporate",
+        "issue_structure": "guaranteed",
+        "issue_kind": "standard_listed",
+        "issue_size_cents": 10000000000,
+        "min_denomination_cents": 50000000,
+        "guarantor_entity_type": "corporate",
+        "guarantor_wholly_owns_issuer": true,
+        "guarantor_unconditional_guarantee": true,
+        "guarantor_net_assets_cents": 100000000000,
+        "guarantor_audited_years": 2,
+        "freely_transferable": true,
+        "duly_authorized": true,
+        "professional_investors_only": true
+      },
+      "expect": {
+        "guarantor_exempt_from_financial_tests": false,
+        "guarantor_net_assets_met": true,
+        "guarantor_audited_years_met": true,
+        "guarantee_37_08_met": true,
+        "eligible": true,
+        "eligibility_path": "guaranteed_financial_tests"
+      }
+    },
+    {
+      "id": "hkex-ch37-v15-guaranteed-not-wholly-owned-fail",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch37_debt_eval",
+      "description": "Guaranteed issue fails MB LR 37.08 if issuer is not wholly owned or guarantee not unconditional.",
+      "input": {
+        "listing_date": "2026-06-15",
+        "entity_type": "corporate",
+        "issue_structure": "guaranteed",
+        "issue_kind": "standard_listed",
+        "issue_size_cents": 20000000000,
+        "min_denomination_cents": 50000000,
+        "guarantor_entity_type": "hkex_listed_reit_recourse",
+        "guarantor_wholly_owns_issuer": false,
+        "guarantor_unconditional_guarantee": false,
+        "freely_transferable": true,
+        "duly_authorized": true,
+        "professional_investors_only": true
+      },
+      "expect": {
+        "guarantee_37_08_met": false,
+        "eligible": false,
+        "failure_reasons": [
+          "guarantor_not_wholly_owning",
+          "guarantee_not_unconditional"
+        ]
+      }
+    },
+    {
+      "id": "hkex-ch37-v16-non-pi-not-transferable-unauth",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch37_debt_eval",
+      "description": "Retail offering, transfer restriction, and missing authorization all fail deterministically.",
+      "input": {
+        "listing_date": "2026-06-15",
+        "entity_type": "central_state_corp",
+        "issue_structure": "standalone",
+        "issue_kind": "standard_listed",
+        "issue_size_cents": 10000000000,
+        "min_denomination_cents": 50000000,
+        "freely_transferable": false,
+        "duly_authorized": false,
+        "professional_investors_only": false
+      },
+      "expect": {
+        "eligible": false,
+        "failure_reasons": [
+          "not_professional_investors_only",
+          "not_freely_transferable",
+          "not_duly_authorized"
+        ]
+      }
+    }
+  ]
+}

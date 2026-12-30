@@ -1,0 +1,9 @@
+{
+  "file": "facts/hkex_ch37_debt_issues_pi_only.json",
+  "upstream_url": "https://www.hkex.com.hk/-/media/HKEX-Market/News/Market-Consultations/2016-Present/December-2019-Chapter-37-Debt-Issues/Conclusions-(Aug-2020)/cp201912cc.pdf",
+  "authority_class": "hk_regulator_nonstatutory",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-27",
+  "sha256": "54d24e95391970830a6a99d1102d527ba200a742b3bdd6dfaf86f7127cc571a1",
+  "bytes": 762
+}

@@ -1,0 +1,12 @@
+{
+  "HKRules.Rules.HKEX.Ch37DebtIssuesPiOnly.always_exempt_entities_exempt_across_regimes": "general_property",
+  "HKRules.Rules.HKEX.Ch37DebtIssuesPiOnly.denomination_below_500k_always_ineligible": "general_property",
+  "HKRules.Rules.HKEX.Ch37DebtIssuesPiOnly.eligible_iff_failure_reasons_empty": "general_property",
+  "HKRules.Rules.HKEX.Ch37DebtIssuesPiOnly.guaranteed_requires_wholly_owned_and_unconditional": "general_property",
+  "HKRules.Rules.HKEX.Ch37DebtIssuesPiOnly.ineligible_if_not_pi_or_transferable_or_authorized": "general_property",
+  "HKRules.Rules.HKEX.Ch37DebtIssuesPiOnly.post_overhaul_raises_min_net_assets_10x": "general_property",
+  "HKRules.Rules.HKEX.Ch37DebtIssuesPiOnly.post_overhaul_standard_enforces_100m_issue_size": "general_property",
+  "HKRules.Rules.HKEX.Ch37DebtIssuesPiOnly.pre_overhaul_has_zero_min_issue_size": "general_property",
+  "HKRules.Rules.HKEX.Ch37DebtIssuesPiOnly.regional_state_corp_exempt_iff_pre_overhaul": "general_property",
+  "HKRules.Rules.HKEX.Ch37DebtIssuesPiOnly.tap_and_unlisted_mtn_exempt_from_issue_size": "general_property"
+}

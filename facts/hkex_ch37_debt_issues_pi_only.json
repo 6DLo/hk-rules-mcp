@@ -1,0 +1,28 @@
+{
+  "overhaul_2020_cutoff": "2020-11-01",
+  "rule_refs": {
+    "net_assets": "MB LR 37.05",
+    "audited_accounts": "MB LR 37.06",
+    "abs_spv": "MB LR 37.07",
+    "guaranteed_issue": "MB LR 37.08",
+    "denomination": "MB LR 37.09",
+    "min_issue_size": "MB LR 37.09A",
+    "authorization": "MB LR 37.10"
+  },
+  "pre_2020_11_01": {
+    "min_net_assets_cents": 10000000000,
+    "min_issue_size_cents": 0,
+    "regional_state_corp_exempt": true
+  },
+  "post_2020_11_01": {
+    "min_net_assets_cents": 100000000000,
+    "min_issue_size_cents": 10000000000,
+    "regional_state_corp_exempt": false
+  },
+  "common": {
+    "min_denomination_cents": 50000000,
+    "min_audited_years": 2,
+    "max_amount_cents": 10000000000000000,
+    "max_audited_years": 100
+  }
+}

@@ -3402,6 +3402,33 @@
         "hk_despac_pipe_eval"
       ],
       "mcp_tool": "hk_hkex_ch18b_spac_eval"
+    },
+    {
+      "id": "hkex_ch37_debt_issues_pi_only",
+      "pillar": "securities",
+      "cap": "HKEX MB LR Ch. 37",
+      "effective": "2020-11-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "HKEX MB LR Ch. 37: Debt Issues to Professional Investors Only Eligibility Gates",
+      "title_zh": "港交所《主板上市規則》第 37 章：僅售予專業投資者的債務證券資格門檻",
+      "summary_en": "Evaluates HKEX Main Board Listing Rules Chapter 37 (rr. 37.03-37.10, r. 1.01) eligibility gates with 2020-11-01 overhaul cutoff routing: minimum net assets HK$100M pre-overhaul vs HK$1B post-overhaul (r. 37.05), 2-year audited accounts (r. 37.06), HK$500k minimum denomination and free transferability (r. 37.09), HK$100M minimum issue size post-overhaul excluding tap issues and unlisted issuances under a listed MTN programme (r. 37.09A), due authorization (r. 37.10), State / Supranational / central vs regional State corporation / HKEX-listed / ABS SPV (r. 37.07) / HKEX-listed REIT recourse exemptions (unlisted REITs use corporate), and r. 37.08 guaranteed issues.",
+      "summary_zh": "評估港交所《主板上市規則》第 37 章（第 37.03 至 37.10 條及第 1.01 條）資格門檻，並按 2020-11-01 改革生效日分流：最低資產淨值由 HK$1 億上調至 HK$10 億（第 37.05 條）、2 年經審計賬目（第 37.06 條）、HK$50 萬最低面額及可自由轉讓（第 37.09 條）、改革後 HK$1 億最低發行規模（增發及已上市中期票據計劃下的非上市發行獲豁免，第 37.09A 條）、正式授權（第 37.10 條）、國家／超國家機構／中央及地方國營機構／港交所上市公司／ABS SPV（第 37.07 條）／港交所上市房託豁免（非上市房託須符合第 37.05／37.06 條），以及第 37.08 條擔保發行規定。",
+      "trap_en": "LLMs apply the pre-2020 HK$100M net-assets threshold after 2020-11-01 (HK$1B under MB LR 37.05), omit the HK$100M minimum issue size (MB LR 37.09A) or wrongly apply it to tap issues and unlisted issuances under a listed MTN programme, or keep exempting regional State corporations after 2020-11-01.",
+      "trap_zh": "大模型常於 2020-11-01 後仍套用舊制 HK$1 億資產淨值門檻（第 37.05 條實為 HK$10 億）、遺漏 HK$1 億最低發行規模（第 37.09A 條）或誤將之套用於增發及非上市中期票據提款，或於改革後仍豁免地方國營機構。",
+      "source_hint": "https://www.hkex.com.hk/-/media/HKEX-Market/News/Market-Consultations/2016-Present/December-2019-Chapter-37-Debt-Issues/Conclusions-(Aug-2020)/cp201912cc.pdf",
+      "candidate_slugs": [
+        "hk_ch37_debt_eval",
+        "hk_hkex_debt_listing_eval"
+      ],
+      "mcp_tool": "hk_hkex_ch37_debt_eval"
     }
   ]
 }
