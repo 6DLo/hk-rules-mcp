@@ -3213,6 +3213,33 @@
         "hk_lcr_nsfr_eval"
       ],
       "mcp_tool": "hk_cap155q_banking_liquidity_eval"
+    },
+    {
+      "id": "cap155l_basel_capital_buffers",
+      "pillar": "securities",
+      "cap": "Cap. 155L",
+      "effective": "2025-01-01",
+      "status": "live",
+      "mcp_tool": "hk_cap155l_basel_capital_eval",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 155L Basel III Final (2025) Capital Ratios, Buffers, Table 1AA MDA & Output Floor",
+      "title_zh": "第 155L 章《巴塞爾協定三》最終改革（2025）資本充足比率、緩衝資本、表 1AA 分派限制及輸出下限",
+      "summary_en": "Evaluates Cap. 155L in exact integer arithmetic: s. 3B Pillar 1 minimums (4.5% CET1, 6.0% Tier 1, 8.0% Total), Part 1B buffer stack (s. 3M CCoB 0.625%/1.25%/1.875%/2.5% phase-in, ss. 3N-3R CCyB, ss. 3S-3V higher-of G-SIB/D-SIB HLA), s. 3G/s. 3J Table 1AA net CET1 ratio quartile and Maximum Distributable Amount (0%/20%/40%/60%/100%), and Part 11 ss. 356-358 output floor phase-in (50%/55%/60%/65%/70%/72.5% from 2025-01-01 to 2030-01-01).",
+      "summary_zh": "以精確整數運算評估第 155L 章：第 3B 條支柱一最低資本比率（CET1 4.5%、一級資本 6.0%、總資本 8.0%）、第 1B 部緩衝資本疊加（第 3M 條防護緩衝資本 0.625%／1.25%／1.875%／2.5% 分階段實施、第 3N-3R 條逆周期緩衝資本、第 3S-3V 條 G-SIB／D-SIB 較高虧損吸收能力緩衝資本）、第 3G／3J 條表 1AA 淨 CET1 比率四分位及最高可分派金額（0%／20%／40%／60%／100%），及第 11 部第 356-358 條輸出下限（2025-01-01 至 2030-01-01 由 50% 逐步增至 72.5%）。",
+      "trap_en": "LLMs sum G-SIB and D-SIB HLA buckets instead of taking the higher of the two under s. 3G, compute net CET1 ratio as CET1 minus 4.5% ignoring AT1/Tier 2 shortfalls, treat net CET1 equal to the buffer level as unrestricted (still quartile 4, 60% MDA), or apply the 72.5% output floor immediately in 2025 instead of the 50%-to-72.5% phase-in.",
+      "trap_zh": "大模型常將 G-SIB 與 D-SIB HLA 相加而非按第 3G 條取較高者、忽略 AT1／二級資本缺口而只以 CET1 減 4.5% 計算淨 CET1 比率、將恰好等於緩衝水平的比率誤作無限制（實屬第 4 四分位 60% 上限），或在 2025 年即直接套用 72.5% 最終輸出下限而非 50% 至 72.5% 分階段下限。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap155L",
+      "candidate_slugs": [
+        "hk_cap155l_basel_eval",
+        "hk_basel_output_floor_eval"
+      ]
     }
   ]
 }

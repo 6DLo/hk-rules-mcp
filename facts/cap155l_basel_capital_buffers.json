@@ -1,0 +1,61 @@
+{
+  "dataset_id": "hksar-cap155l-basel-capital-buffers",
+  "ordinance": "Banking (Capital) Rules (Cap. 155L ss. 3B, 3F-3V, Table 1AA; Part 11 ss. 356-358; L.N. 167 of 2023; L.N. 132 of 2024)",
+  "source_provider": "Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap155L",
+  "retrieved_date": "2026-12-26",
+  "s3b_commencement_date": "2015-01-01",
+  "ccob_phase_in_start_date": "2016-01-01",
+  "ccob_full_date": "2019-01-01",
+  "output_floor_commencement_date": "2025-01-01",
+  "output_floor_full_date": "2030-01-01",
+  "pillar1_min_bps": {
+    "cet1": 450,
+    "tier1": 600,
+    "total": 800
+  },
+  "ccob_schedule_tenth_bps": {
+    "2016": 625,
+    "2017": 1250,
+    "2018": 1875,
+    "2019_plus": 2500
+  },
+  "buffer_phase_in_pct": {
+    "2016": 25,
+    "2017": 50,
+    "2018": 75,
+    "2019_plus": 100
+  },
+  "ccyb_cap_tenth_bps": {
+    "2016": 625,
+    "2017": 1250,
+    "2018": 1875,
+    "2019_plus": 2500
+  },
+  "max_ccyb_bps": 250,
+  "max_ccyb_tenth_bps": 2500,
+  "hla_buckets_bps": {
+    "none": 0,
+    "bucket_1": 100,
+    "bucket_2": 150,
+    "bucket_3": 200,
+    "bucket_4": 250,
+    "bucket_5": 350
+  },
+  "table_1aa_max_distribution_pct": {
+    "pillar1_breach": 0,
+    "quartile_1": 0,
+    "quartile_2": 20,
+    "quartile_3": 40,
+    "quartile_4": 60,
+    "above_buffer_level": 100
+  },
+  "output_floor_phase_bps": {
+    "2025": 5000,
+    "2026": 5500,
+    "2027": 6000,
+    "2028": 6500,
+    "2029": 7000,
+    "2030_plus": 7250
+  }
+}
