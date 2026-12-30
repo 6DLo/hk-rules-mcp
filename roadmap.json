@@ -3321,6 +3321,33 @@
         "hk_cap571an_clearing_eval"
       ],
       "mcp_tool": "hk_cap571_otc_derivatives_eval"
+    },
+    {
+      "id": "hkex_ch13_results_blackout_deadlines",
+      "pillar": "securities",
+      "cap": "HKEX MB LR Ch. 13 & App. C3",
+      "effective": "2023-12-31",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "HKEX MB LR Ch. 13 Results, Annual/Interim Reports & App. C3 Blackout Periods",
+      "title_zh": "港交所主板上市規則第 13 章業績及報告期限與附錄 C3 禁售期",
+      "summary_en": "Evaluates HKEX Main Board periodic financial reporting deadlines (MB LR 13.49(1) 3m annual results, 13.46(1)/(2)(a) 4m annual report, 13.49(6) 2m interim results, 13.48(1) 3m interim report, and 13.50 suspension risk) with calendar month-end arithmetic, plus Appendix C3 (formerly Appendix 10, renumbered 2023-12-31) Model Code r. A.3 director dealing blackout windows (60d annual, 30d half-year/quarterly, shorter-window clamp, publication-day bar, and r. A.3(b) Exchange notice).",
+      "summary_zh": "評估港交所主板定期財務報告期限（13.49(1) 年度業績 3 個月、13.46(1)/(2)(a) 年報 4 個月、13.49(6) 中期業績 2 個月、13.48(1) 中期報告 3 個月及 13.50 停牌風險）並採月末日曆計算，以及附錄 C3（原附錄 10，2023-12-31 重新編號）標準守則 A.3 條董事禁售期（年度 60 日、中期/季度 30 日、較短期間及刊發日禁售與事前通知聯交所）。",
+      "trap_en": "LLMs add fixed 30-day months or naive day-clamping to 30 June + 2m (yielding 30 Aug instead of 31 Aug), swap annual (60d) and interim (30d) blackout lengths, omit the publication-day prohibition, ignore the shorter period-end clamp, or still cite Appendix 10 post-2023-12-31.",
+      "trap_zh": "大模型常以 30 天或機械截斷計算 6 月 30 日加 2 個月（誤算為 8 月 30 日而非 8 月 31 日）、混淆年度 60 日與中期 30 日禁售期、漏計刊發當日禁售、忽略較短期間上限，或於 2023-12-31 後仍引用附錄 10。",
+      "source_hint": "https://en-rules.hkex.com.hk/",
+      "candidate_slugs": [
+        "hk_hkex_ch13_results_deadline_eval",
+        "hk_hkex_app_c3_blackout_eval"
+      ],
+      "mcp_tool": "hk_hkex_ch13_results_blackout_eval"
     }
   ]
 }
