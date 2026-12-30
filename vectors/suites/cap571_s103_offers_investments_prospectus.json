@@ -1,0 +1,464 @@
+{
+  "vectors": [
+    {
+      "id": "cap571_s103_01_outside_hk_public_scope",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "s103_authorization_check",
+        "assessment_date": "2026-06-01",
+        "product_type": "collective_investment_scheme",
+        "exemption_basis": "none",
+        "intended_public_in_hk": false,
+        "continuing_offence_days": 10
+      },
+      "expect": {
+        "rule_id": "securities.cap571_s103_cap32_sch17",
+        "verification_tier": "tier3_lean4_proved",
+        "evaluation_mode": "s103_authorization_check",
+        "s103_triggered": false,
+        "s103_exempt_or_authorized": false,
+        "offence_committed": false,
+        "outcome_code": "outside_s103_public_scope",
+        "indictment_max_fine_cents": 0,
+        "summary_max_fine_cents": 0
+      }
+    },
+    {
+      "id": "cap571_s103_02_unauthorized_cis_public_offer",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "s103_authorization_check",
+        "assessment_date": "2026-06-01",
+        "product_type": "collective_investment_scheme",
+        "exemption_basis": "none",
+        "intended_public_in_hk": true,
+        "continuing_offence_days": 5
+      },
+      "expect": {
+        "s103_triggered": true,
+        "s103_exempt_or_authorized": false,
+        "offence_committed": true,
+        "outcome_code": "unauthorized_public_offer",
+        "indictment_max_fine_cents": 60000000,
+        "indictment_max_imprisonment_months": 36,
+        "summary_max_fine_cents": 15000000,
+        "summary_max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "cap571_s103_03_sfc_authorized_s105_structured_product",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "s103_authorization_check",
+        "assessment_date": "2026-06-01",
+        "product_type": "structured_product",
+        "exemption_basis": "sfc_authorized_s105",
+        "intended_public_in_hk": true,
+        "continuing_offence_days": 0
+      },
+      "expect": {
+        "s103_triggered": true,
+        "s103_exempt_or_authorized": true,
+        "offence_committed": false,
+        "outcome_code": "exempt_sfc_authorized_s105",
+        "indictment_max_fine_cents": 0
+      }
+    },
+    {
+      "id": "cap571_s103_04_pi_only_exempt_cis",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "s103_authorization_check",
+        "assessment_date": "2003-04-01",
+        "product_type": "collective_investment_scheme",
+        "exemption_basis": "pi_only_s103_3_k",
+        "intended_public_in_hk": true,
+        "continuing_offence_days": 0
+      },
+      "expect": {
+        "s103_triggered": true,
+        "s103_exempt_or_authorized": true,
+        "offence_committed": false,
+        "outcome_code": "exempt_pi_only_s103_3_k"
+      }
+    },
+    {
+      "id": "cap571_s103_05_pi_only_exempt_for_ria",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "s103_authorization_check",
+        "assessment_date": "2026-06-01",
+        "product_type": "regulated_investment_agreement",
+        "exemption_basis": "pi_only_s103_3_k",
+        "intended_public_in_hk": true,
+        "continuing_offence_days": 0
+      },
+      "expect": {
+        "s103_exempt_or_authorized": true,
+        "offence_committed": false,
+        "outcome_code": "exempt_pi_only_s103_3_k",
+        "indictment_max_fine_cents": 0,
+        "summary_max_fine_cents": 0
+      }
+    },
+    {
+      "id": "cap571_s103_06_outside_hk_only_exempt_structured_product",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "s103_authorization_check",
+        "assessment_date": "2026-06-01",
+        "product_type": "structured_product",
+        "exemption_basis": "outside_hk_only_s103_3_j",
+        "intended_public_in_hk": true,
+        "continuing_offence_days": 0
+      },
+      "expect": {
+        "s103_exempt_or_authorized": true,
+        "offence_committed": false,
+        "outcome_code": "exempt_outside_hk_only_s103_3_j"
+      }
+    },
+    {
+      "id": "cap571_s103_07_intermediary_s103_2_a_shares_exempt",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "s103_authorization_check",
+        "assessment_date": "2026-06-01",
+        "product_type": "shares_or_debentures",
+        "exemption_basis": "licensed_intermediary_s103_2_a",
+        "intended_public_in_hk": true,
+        "continuing_offence_days": 0
+      },
+      "expect": {
+        "s103_exempt_or_authorized": true,
+        "offence_committed": false,
+        "outcome_code": "exempt_intermediary_s103_2_a"
+      }
+    },
+    {
+      "id": "cap571_s103_08_intermediary_s103_2_a_rejected_for_structured_product",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "s103_authorization_check",
+        "assessment_date": "2026-06-01",
+        "product_type": "structured_product",
+        "exemption_basis": "licensed_intermediary_s103_2_a",
+        "intended_public_in_hk": true,
+        "continuing_offence_days": 2
+      },
+      "expect": {
+        "s103_exempt_or_authorized": false,
+        "offence_committed": true,
+        "outcome_code": "unauthorized_public_offer",
+        "indictment_max_fine_cents": 54000000,
+        "summary_max_fine_cents": 12000000
+      }
+    },
+    {
+      "id": "cap571_s103_09_sch17_before_cutoff_fails",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "sch17_safe_harbour_check",
+        "assessment_date": "2004-12-03",
+        "offer_date": "2004-12-02",
+        "product_type": "shares_or_debentures",
+        "prior_12m_same_class_offerees": 0,
+        "current_non_pi_offerees": 10,
+        "all_offerees_are_pi": false,
+        "min_denomination_cents": 50000000,
+        "prior_12m_same_class_consideration_cents": 0,
+        "current_offer_consideration_cents": 500000000,
+        "has_eighteenth_sch_part3_warning": true,
+        "continuing_offence_days": 0
+      },
+      "expect": {
+        "sch17_regime_active": false,
+        "prospectus_exempt": false,
+        "s103_2_ga_bridge_applies": false,
+        "matched_sch17_harbours": [],
+        "offence_committed": false,
+        "indictment_max_fine_cents": 0,
+        "statutory_refs": [
+          "Cap. 571 s.103(1)"
+        ],
+        "outcome_code": "sch17_before_2004_12_03"
+      }
+    },
+    {
+      "id": "cap571_s103_10_sch17_ineligible_cis_excluded",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "sch17_safe_harbour_check",
+        "assessment_date": "2026-06-01",
+        "offer_date": "2026-05-01",
+        "product_type": "collective_investment_scheme",
+        "prior_12m_same_class_offerees": 0,
+        "current_non_pi_offerees": 5,
+        "all_offerees_are_pi": false,
+        "min_denomination_cents": 100000000,
+        "prior_12m_same_class_consideration_cents": 0,
+        "current_offer_consideration_cents": 300000000,
+        "has_eighteenth_sch_part3_warning": true,
+        "continuing_offence_days": 0
+      },
+      "expect": {
+        "sch17_regime_active": true,
+        "prospectus_exempt": false,
+        "s103_2_ga_bridge_applies": false,
+        "matched_sch17_harbours": [],
+        "offence_committed": false,
+        "indictment_max_fine_cents": 0,
+        "outcome_code": "sch17_ineligible_product_type"
+      }
+    },
+    {
+      "id": "cap571_s103_11_sch17_pi_only_no_warning_needed",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "sch17_safe_harbour_check",
+        "assessment_date": "2026-06-01",
+        "offer_date": "2026-06-01",
+        "product_type": "shares_or_debentures",
+        "prior_12m_same_class_offerees": 60,
+        "current_non_pi_offerees": 0,
+        "all_offerees_are_pi": true,
+        "min_denomination_cents": 10000000,
+        "prior_12m_same_class_consideration_cents": 600000000,
+        "current_offer_consideration_cents": 100000000,
+        "has_eighteenth_sch_part3_warning": false,
+        "continuing_offence_days": 0
+      },
+      "expect": {
+        "sch17_regime_active": true,
+        "prospectus_exempt": true,
+        "s103_2_ga_bridge_applies": true,
+        "eighteenth_sch_warning_satisfied": false,
+        "matched_sch17_harbours": [
+          "pi_only_s1"
+        ],
+        "offence_committed": false,
+        "outcome_code": "sch17_safe_harbour_exempt"
+      }
+    },
+    {
+      "id": "cap571_s103_12_sch17_missing_warning_blocks_capped_harbours",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "sch17_safe_harbour_check",
+        "assessment_date": "2026-06-01",
+        "offer_date": "2026-06-01",
+        "product_type": "shares_or_debentures",
+        "prior_12m_same_class_offerees": 20,
+        "current_non_pi_offerees": 30,
+        "all_offerees_are_pi": false,
+        "min_denomination_cents": 50000000,
+        "prior_12m_same_class_consideration_cents": 200000000,
+        "current_offer_consideration_cents": 300000000,
+        "has_eighteenth_sch_part3_warning": false,
+        "continuing_offence_days": 1
+      },
+      "expect": {
+        "aggregated_non_pi_offerees_12m": 50,
+        "aggregated_consideration_12m_cents": 500000000,
+        "matched_sch17_harbours": [],
+        "prospectus_exempt": false,
+        "offence_committed": true,
+        "outcome_code": "sch17_warning_statement_missing",
+        "indictment_max_fine_cents": 52000000,
+        "summary_max_fine_cents": 11000000
+      }
+    },
+    {
+      "id": "cap571_s103_13_sch17_all_three_capped_harbours_at_exact_limits",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "sch17_safe_harbour_check",
+        "assessment_date": "2004-12-03",
+        "offer_date": "2004-12-03",
+        "product_type": "shares_or_debentures",
+        "prior_12m_same_class_offerees": 20,
+        "current_non_pi_offerees": 30,
+        "all_offerees_are_pi": false,
+        "min_denomination_cents": 50000000,
+        "prior_12m_same_class_consideration_cents": 200000000,
+        "current_offer_consideration_cents": 300000000,
+        "has_eighteenth_sch_part3_warning": true,
+        "continuing_offence_days": 0
+      },
+      "expect": {
+        "sch17_regime_active": true,
+        "aggregated_non_pi_offerees_12m": 50,
+        "aggregated_consideration_12m_cents": 500000000,
+        "matched_sch17_harbours": [
+          "max_50_offerees_s2",
+          "max_5m_consideration_s3",
+          "min_500k_denomination_s4"
+        ],
+        "prospectus_exempt": true,
+        "s103_2_ga_bridge_applies": true,
+        "offence_committed": false,
+        "outcome_code": "sch17_safe_harbour_exempt"
+      }
+    },
+    {
+      "id": "cap571_s103_14_sch17_aggregation_breach_no_harbour",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "sch17_safe_harbour_check",
+        "assessment_date": "2026-06-01",
+        "offer_date": "2026-06-01",
+        "product_type": "shares_or_debentures",
+        "prior_12m_same_class_offerees": 35,
+        "current_non_pi_offerees": 16,
+        "all_offerees_are_pi": false,
+        "min_denomination_cents": 49999999,
+        "prior_12m_same_class_consideration_cents": 300000000,
+        "current_offer_consideration_cents": 200000001,
+        "has_eighteenth_sch_part3_warning": true,
+        "continuing_offence_days": 0
+      },
+      "expect": {
+        "aggregated_non_pi_offerees_12m": 51,
+        "aggregated_consideration_12m_cents": 500000001,
+        "matched_sch17_harbours": [],
+        "prospectus_exempt": false,
+        "offence_committed": true,
+        "outcome_code": "sch17_no_harbour_matched"
+      }
+    },
+    {
+      "id": "cap571_s103_15_penalty_indictment_10_days",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "penalty_ceiling_calc",
+        "assessment_date": "2026-06-01",
+        "conviction_track": "indictment",
+        "continuing_offence_days": 10
+      },
+      "expect": {
+        "offence_committed": true,
+        "outcome_code": "penalty_indictment_s103_4_a",
+        "indictment_max_fine_cents": 70000000,
+        "summary_max_fine_cents": 20000000,
+        "selected_max_fine_cents": 70000000,
+        "selected_max_imprisonment_months": 36
+      }
+    },
+    {
+      "id": "cap571_s103_16_penalty_summary_10_days",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "penalty_ceiling_calc",
+        "assessment_date": "2026-06-01",
+        "conviction_track": "summary",
+        "continuing_offence_days": 10
+      },
+      "expect": {
+        "offence_committed": true,
+        "outcome_code": "penalty_summary_s103_4_b",
+        "indictment_max_fine_cents": 70000000,
+        "summary_max_fine_cents": 20000000,
+        "selected_max_fine_cents": 20000000,
+        "selected_max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "cap571_s103_17_sch17_zero_offerees_non_pi_not_matched",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "sch17_safe_harbour_check",
+        "assessment_date": "2026-06-01",
+        "offer_date": "2026-06-01",
+        "product_type": "shares_or_debentures",
+        "prior_12m_same_class_offerees": 0,
+        "current_non_pi_offerees": 0,
+        "all_offerees_are_pi": false,
+        "min_denomination_cents": 0,
+        "prior_12m_same_class_consideration_cents": 0,
+        "current_offer_consideration_cents": 0,
+        "has_eighteenth_sch_part3_warning": true,
+        "continuing_offence_days": 0
+      },
+      "expect": {
+        "aggregated_non_pi_offerees_12m": 0,
+        "aggregated_consideration_12m_cents": 0,
+        "matched_sch17_harbours": [],
+        "prospectus_exempt": false,
+        "s103_2_ga_bridge_applies": false,
+        "offence_committed": true,
+        "outcome_code": "sch17_no_harbour_matched"
+      }
+    },
+    {
+      "id": "cap571_s103_18_sch17_pi_only_with_warning_only_pi_s1",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "sch17_safe_harbour_check",
+        "assessment_date": "2026-06-01",
+        "offer_date": "2026-06-01",
+        "product_type": "shares_or_debentures",
+        "prior_12m_same_class_offerees": 10,
+        "current_non_pi_offerees": 0,
+        "all_offerees_are_pi": true,
+        "min_denomination_cents": 50000000,
+        "prior_12m_same_class_consideration_cents": 0,
+        "current_offer_consideration_cents": 100000000,
+        "has_eighteenth_sch_part3_warning": true,
+        "continuing_offence_days": 0
+      },
+      "expect": {
+        "aggregated_non_pi_offerees_12m": 10,
+        "eighteenth_sch_warning_satisfied": true,
+        "matched_sch17_harbours": [
+          "pi_only_s1"
+        ],
+        "statutory_refs": [
+          "Cap. 571 s.103(1)",
+          "Cap. 571 s.103(2)(ga)",
+          "Cap. 32 Sch. 17 Pt. 1 ss.1-4"
+        ],
+        "prospectus_exempt": true,
+        "s103_2_ga_bridge_applies": true,
+        "offence_committed": false,
+        "outcome_code": "sch17_safe_harbour_exempt"
+      }
+    },
+    {
+      "id": "cap571_s103_19_structured_product_on_2011_05_13_cutoff",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap571_s103_offers_prospectus_eval",
+      "input": {
+        "evaluation_mode": "s103_authorization_check",
+        "assessment_date": "2011-05-13",
+        "product_type": "structured_product",
+        "exemption_basis": "pi_only_s103_3_k",
+        "intended_public_in_hk": true,
+        "continuing_offence_days": 0
+      },
+      "expect": {
+        "s103_triggered": true,
+        "s103_exempt_or_authorized": true,
+        "offence_committed": false,
+        "outcome_code": "exempt_pi_only_s103_3_k"
+      }
+    }
+  ]
+}

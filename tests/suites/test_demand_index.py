@@ -122,16 +122,36 @@ def test_demand_index_pillar_isolation_and_top_n_boundaries() -> None:
             "hk_rules_demand_index",
             {"pillar": "securities", "top_n": 25, "include_live": True},
         )
-        sec_live_by_id = {r["chapter_id"]: r for r in sec_live_res["roadmap_demand_ranking"]}
-        assert sec_live_by_id["hkex_ch14a_connected"]["status"] == "live"
-        assert sec_live_by_id["hkex_ch14a_connected"]["observed_unfulfilled_calls"] == 3
-        assert sec_live_by_id["cap571n_sfc_frr"]["status"] == "live"
-        assert sec_live_by_id["cap571d_pi_private_placement"]["status"] == "live"
-        assert sec_live_by_id["sfc_takeovers_r26"]["status"] == "live"
-        assert sec_live_by_id["cap571_part_xv_doi"]["status"] == "live"
-        assert sec_live_by_id["cap656_stablecoin_frs"]["status"] == "live"
-        assert sec_live_by_id["hkex_public_float_2026"]["status"] == "live"
-        assert sec_live_by_id["hkex_listing_eligibility_18c"]["status"] == "live"
+        sec_ranking = sec_live_res["roadmap_demand_ranking"]
+        assert len(sec_ranking) == 25
+        assert all(r["pillar"] == "securities" and r["status"] == "live" for r in sec_ranking)
+        assert sec_ranking[0]["chapter_id"] == "hkex_ch14a_connected"
+        assert sec_ranking[0]["observed_unfulfilled_calls"] == 3
+
+        roadmap_doc = json.loads((Path(__file__).resolve().parents[2] / "roadmap.json").read_text(encoding="utf-8"))
+        roadmap_by_id = {m["id"]: m for m in roadmap_doc["modules"]}
+        live_sec_ids = [
+            m["id"]
+            for m in roadmap_doc["modules"]
+            if m.get("pillar") == "securities" and m.get("status") == "live"
+        ]
+        expected_top25 = ["hkex_ch14a_connected"] + sorted(
+            cid for cid in live_sec_ids if cid != "hkex_ch14a_connected"
+        )[:24]
+        assert [r["chapter_id"] for r in sec_ranking] == expected_top25
+        assert "cap571_s103_offers_investments_prospectus" in expected_top25
+        for cid in (
+            "hkex_ch14a_connected",
+            "cap571n_sfc_frr",
+            "cap571d_pi_private_placement",
+            "sfc_takeovers_r26",
+            "cap571_part_xv_doi",
+            "cap656_stablecoin_frs",
+            "hkex_public_float_2026",
+            "hkex_listing_eligibility_18c",
+        ):
+            assert roadmap_by_id[cid]["pillar"] == "securities"
+            assert roadmap_by_id[cid]["status"] == "live"
         assert sec_res["live_window"]["unmapped_unknown_calls"] == 29
         assert sec_res["live_window"]["unmapped_unknown_slugs"] == []
 

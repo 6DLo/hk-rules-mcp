@@ -3267,6 +3267,33 @@
         "hk_client_money_segregation_eval",
         "hk_cap571h_repledge_eval"
       ]
+    },
+    {
+      "id": "cap571_s103_offers_investments_prospectus",
+      "pillar": "securities",
+      "cap": "Cap. 571 s. 103 / Cap. 32 Sch. 17",
+      "effective": "2004-12-03",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "Cap. 571 s. 103 Public-Offer Prohibition & Cap. 32 Sch. 17 Prospectus Exemptions",
+      "title_zh": "第 571 章第 103 條公開投資要約禁令及第 32 章附表 17 招股章程豁免",
+      "summary_en": "Evaluates Cap. 571 s.103(1) unauthorized investment-offer ban, s.105 authorization, s.103(3)(k) PI-only, s.103(3)(j) outside-HK-only, s.103(2)(a) Type 1/4/6 intermediary exemption (securities only), s.103(4) indictment/summary penalty ceilings with daily default fines, and Cap. 32 Seventeenth Schedule Pt. 1 ss.1-4 safe harbours (commenced 2004-12-03; bridged via s.103(2)(ga)) with 12-month aggregation and Eighteenth Schedule Pt. 3 warning gate.",
+      "summary_zh": "評估第 571 章第 103(1) 條未經授權投資要約禁令、第 105 條認可、第 103(3)(k) 條專業投資者豁免、第 103(3)(j) 條僅限香港以外人士豁免、第 103(2)(a) 條第 1/4/6 類中介人證券豁免、第 103(4) 條公訴／簡易程序最高罰則及按日罰款，以及第 32 章附表 17 第 1 部第 1 至 4 條安全港（2004-12-03 生效，經 s.103(2)(ga) 銜接）與附表 18 第 3 部警告聲明門檻。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs apply s.103(2)(a) intermediary exemptions to unlisted structured products or CIS, apply Cap. 32 Sch. 17 safe harbours to non-corporate investments, omit the Cap. 32 Eighteenth Schedule Pt. 3 warning on ss.2-4 offers (or wrongly require it for s.1 PI-only), ignore 12-month same-class aggregation, or confuse indictment (HK$500k + HK$20k/day, 3y) and summary Level 6 (HK$100k + HK$10k/day, 6m) ceilings.",
+      "trap_zh": "大模型常誤將第 103(2)(a) 條中介人豁免適用於非上市結構性產品或集體投資計劃、將第 32 章附表 17 安全港套用於非公司股份／債權證、遺漏附表 18 第 3 部警告聲明（或誤將其套用於第 1 條專業投資者豁免）、忽略 12 個月同類要約合計規則，或混淆公訴（HK$500k＋每日 HK$20k，3 年）與簡易程序第六級罰款（HK$100k＋每日 HK$10k，6 個月）。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap571",
+      "mcp_tool": "hk_cap571_s103_offers_prospectus_eval",
+      "candidate_slugs": [
+        "hk_s103_public_offer_eval",
+        "hk_cap32_sch17_prospectus_eval"
+      ]
     }
   ]
 }
