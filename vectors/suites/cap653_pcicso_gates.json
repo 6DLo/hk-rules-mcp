@@ -1,0 +1,455 @@
+{
+  "vectors": [
+    {
+      "id": "cap653_pre_commencement_20251231",
+      "tool": "hk_cap653_pcicso_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-commencement query on 2025-12-31 (one day before 2026-01-01 commencement) returns pre_commencement with null compliance fields.",
+      "input": {
+        "mode": "designation_and_governance",
+        "assessment_date": "2025-12-31",
+        "sector": "energy",
+        "is_designated_operator": true,
+        "designation_date": "2025-12-01",
+        "has_hk_office": true,
+        "has_security_management_unit": true,
+        "unit_supervised_by_employee": true
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "statute_in_force": false,
+        "regime_applied": "pre_commencement",
+        "in_scope": false,
+        "in_schedule1_sector": true,
+        "office_address_notify_due_date": null,
+        "security_plan_due_date": null,
+        "local_unit_compliant": null,
+        "overall_compliant": null
+      }
+    },
+    {
+      "id": "cap653_commencement_day_compliant_governance",
+      "tool": "hk_cap653_pcicso_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Commencement day 2026-01-01 designated energy operator with HK office and employee-supervised security unit.",
+      "input": {
+        "mode": "designation_and_governance",
+        "assessment_date": "2026-01-01",
+        "sector": "energy",
+        "is_designated_operator": true,
+        "designation_date": "2026-01-01",
+        "has_hk_office": true,
+        "has_security_management_unit": true,
+        "unit_supervised_by_employee": true
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "statute_in_force": true,
+        "regime_applied": "designated_operator_in_scope",
+        "in_scope": true,
+        "office_address_notify_due_date": "2026-02-01",
+        "security_plan_due_date": "2026-04-01",
+        "emergency_response_plan_due_date": "2026-04-01",
+        "local_unit_compliant": true,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap653_governance_outsourced_supervisor_fails",
+      "tool": "hk_cap653_pcicso_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Banking operator with unit present but outsourced non-employee supervisor fails s. 21.",
+      "input": {
+        "mode": "designation_and_governance",
+        "assessment_date": "2026-03-15",
+        "sector": "banking_and_financial_services",
+        "is_designated_operator": true,
+        "designation_date": "2026-01-31",
+        "has_hk_office": true,
+        "has_security_management_unit": true,
+        "unit_supervised_by_employee": false
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "in_scope": true,
+        "office_address_notify_due_date": "2026-02-28",
+        "security_plan_due_date": "2026-04-30",
+        "local_unit_compliant": false,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap653_governance_cat2_non_schedule1_in_scope",
+      "tool": "hk_cap653_pcicso_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Category 2 designated operator outside Schedule 1 eight sectors is still in scope under Cap. 653.",
+      "input": {
+        "mode": "designation_and_governance",
+        "assessment_date": "2026-06-01",
+        "sector": "non_schedule1_other",
+        "is_designated_operator": true,
+        "designation_date": "2026-02-01",
+        "has_hk_office": false,
+        "has_security_management_unit": false,
+        "unit_supervised_by_employee": false
+      },
+      "expect": {
+        "ok": true,
+        "statute_in_force": true,
+        "in_schedule1_sector": false,
+        "in_scope": true,
+        "regime_applied": "designated_operator_in_scope",
+        "office_address_notify_due_date": "2026-03-01",
+        "security_plan_due_date": "2026-05-01",
+        "local_unit_compliant": false,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap653_governance_non_designated_operator",
+      "tool": "hk_cap653_pcicso_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Undesignated healthcare entity is outside CIO obligations.",
+      "input": {
+        "mode": "designation_and_governance",
+        "assessment_date": "2026-06-01",
+        "sector": "healthcare_services",
+        "is_designated_operator": false
+      },
+      "expect": {
+        "ok": true,
+        "statute_in_force": true,
+        "in_schedule1_sector": true,
+        "is_designated_operator": false,
+        "in_scope": false,
+        "regime_applied": "out_of_scope",
+        "designation_date": null,
+        "overall_compliant": null
+      }
+    },
+    {
+      "id": "cap653_assurance_initial_on_time_exact",
+      "tool": "hk_cap653_pcicso_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Exactly 12 months from designation: risk assessment due date inclusive (not overdue), audit due at 24 months.",
+      "input": {
+        "mode": "periodic_assurance",
+        "assessment_date": "2027-01-01",
+        "sector": "information_technology",
+        "is_designated_operator": true,
+        "designation_date": "2026-01-01"
+      },
+      "expect": {
+        "ok": true,
+        "in_scope": true,
+        "risk_assessment_due_date": "2027-01-01",
+        "risk_assessment_overdue": false,
+        "risk_assessment_report_due_date": "2027-04-01",
+        "risk_assessment_report_overdue": false,
+        "annual_cadence_compliant": true,
+        "security_audit_due_date": "2028-01-01",
+        "security_audit_overdue": false,
+        "security_audit_report_due_date": "2028-04-01",
+        "security_audit_report_overdue": false,
+        "biennial_cadence_compliant": true,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap653_assurance_ra_overdue_1day",
+      "tool": "hk_cap653_pcicso_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "One day past 12-month risk assessment due date flags annual cadence overdue while biennial audit remains on time.",
+      "input": {
+        "mode": "periodic_assurance",
+        "assessment_date": "2027-01-02",
+        "sector": "air_transport",
+        "is_designated_operator": true,
+        "designation_date": "2026-01-01"
+      },
+      "expect": {
+        "ok": true,
+        "risk_assessment_overdue": true,
+        "annual_cadence_compliant": false,
+        "security_audit_overdue": false,
+        "biennial_cadence_compliant": true,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap653_assurance_ra_report_late_and_audit_overdue",
+      "tool": "hk_cap653_pcicso_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cycle 1 risk assessment report filed 1 day after period expiry + 3m (2027-04-01), next RA and biennial audit overdue on 2028-01-02.",
+      "input": {
+        "mode": "periodic_assurance",
+        "assessment_date": "2028-01-02",
+        "sector": "maritime_transport",
+        "is_designated_operator": true,
+        "designation_date": "2026-01-01",
+        "last_risk_assessment_date": "2026-11-15",
+        "last_risk_assessment_report_date": "2027-04-02"
+      },
+      "expect": {
+        "ok": true,
+        "risk_assessment_due_date": "2028-01-01",
+        "risk_assessment_overdue": true,
+        "risk_assessment_report_due_date": "2027-04-01",
+        "risk_assessment_report_overdue": true,
+        "annual_cadence_compliant": false,
+        "security_audit_due_date": "2028-01-01",
+        "security_audit_overdue": true,
+        "biennial_cadence_compliant": false,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap653_assurance_early_ra_report_on_time_period_expiry",
+      "tool": "hk_cap653_pcicso_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 24(1)(b)(i): early risk assessment completed 2026-11-15 with report filed 2027-03-01 (>3m after completion) is ON TIME because period expiry + 3m is 2027-04-01.",
+      "input": {
+        "mode": "periodic_assurance",
+        "assessment_date": "2027-05-01",
+        "sector": "energy",
+        "is_designated_operator": true,
+        "designation_date": "2026-01-01",
+        "last_risk_assessment_date": "2026-11-15",
+        "last_risk_assessment_report_date": "2027-03-01"
+      },
+      "expect": {
+        "ok": true,
+        "risk_assessment_due_date": "2028-01-01",
+        "risk_assessment_overdue": false,
+        "risk_assessment_report_due_date": "2027-04-01",
+        "risk_assessment_report_overdue": false,
+        "annual_cadence_compliant": true,
+        "security_audit_due_date": "2028-01-01",
+        "security_audit_overdue": false,
+        "biennial_cadence_compliant": true,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap653_incident_core_disruption_12h_exact",
+      "tool": "hk_cap653_pcicso_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Core-function disrupting incident at exactly 12 hours without initial notice is still on time.",
+      "input": {
+        "mode": "incident_reporting",
+        "assessment_date": "2026-05-01",
+        "sector": "land_transport",
+        "is_designated_operator": true,
+        "core_function_disrupted": true,
+        "hours_since_awareness": 12,
+        "initial_notice_submitted": false,
+        "initial_notice_in_specified_form": false,
+        "written_report_submitted": false
+      },
+      "expect": {
+        "ok": true,
+        "in_scope": true,
+        "initial_notify_deadline_hours": 12,
+        "initial_notify_overdue": false,
+        "written_followup_required": false,
+        "written_followup_deadline_hours": null,
+        "written_followup_overdue": false,
+        "written_report_deadline_days": 14,
+        "written_report_deadline_hours": 336,
+        "written_report_overdue": false,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap653_incident_core_disruption_13h_overdue",
+      "tool": "hk_cap653_pcicso_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Core-function disrupting incident at 13 hours without initial notice breaches Sch. 6 item 1(a).",
+      "input": {
+        "mode": "incident_reporting",
+        "assessment_date": "2026-05-01",
+        "sector": "telecommunications_and_broadcasting",
+        "is_designated_operator": true,
+        "core_function_disrupted": true,
+        "hours_since_awareness": 13,
+        "initial_notice_submitted": false,
+        "initial_notice_in_specified_form": false,
+        "written_report_submitted": false
+      },
+      "expect": {
+        "ok": true,
+        "initial_notify_deadline_hours": 12,
+        "initial_notify_overdue": true,
+        "written_report_overdue": false,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap653_incident_nonform_followup_overdue",
+      "tool": "hk_cap653_pcicso_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Preliminary non-form notice submitted, but written follow-up overdue at 49 hours (s. 28(3), Sch. 6 item 2).",
+      "input": {
+        "mode": "incident_reporting",
+        "assessment_date": "2026-05-05",
+        "sector": "energy",
+        "is_designated_operator": true,
+        "core_function_disrupted": false,
+        "hours_since_awareness": 60,
+        "initial_notice_submitted": true,
+        "initial_notice_in_specified_form": false,
+        "hours_since_preliminary_notice": 49,
+        "written_followup_submitted": false,
+        "written_report_submitted": false
+      },
+      "expect": {
+        "ok": true,
+        "initial_notify_deadline_hours": 48,
+        "initial_notify_overdue": false,
+        "written_followup_required": true,
+        "written_followup_deadline_hours": 48,
+        "written_followup_overdue": true,
+        "written_report_overdue": false,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap653_incident_14d_report_overdue_337h",
+      "tool": "hk_cap653_pcicso_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Initial notice submitted in specified form, but full written report missing at 337 hours (14d + 1h).",
+      "input": {
+        "mode": "incident_reporting",
+        "assessment_date": "2026-05-20",
+        "sector": "banking_and_financial_services",
+        "is_designated_operator": true,
+        "core_function_disrupted": false,
+        "hours_since_awareness": 337,
+        "initial_notice_submitted": true,
+        "initial_notice_in_specified_form": true,
+        "written_report_submitted": false
+      },
+      "expect": {
+        "ok": true,
+        "initial_notify_overdue": false,
+        "written_followup_required": false,
+        "written_followup_overdue": false,
+        "written_report_deadline_days": 14,
+        "written_report_deadline_hours": 336,
+        "written_report_overdue": true,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap653_penalty_s18_indictment_daily_stack",
+      "tool": "hk_cap653_pcicso_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 653 s. 18 high-tier offence on indictment with 5 continuing default days: HK$5,000,000 + 5 * HK$100,000 = HK$5,500,000.",
+      "input": {
+        "mode": "penalty_ceiling",
+        "assessment_date": "2026-06-01",
+        "sector": "energy",
+        "is_designated_operator": true,
+        "offence_category": "s18_info_notice_noncompliance",
+        "prosecution_track": "indictment",
+        "continuing_default_days": 5
+      },
+      "expect": {
+        "ok": true,
+        "in_scope": true,
+        "penalty_tier": "high_tier_operator",
+        "statutory_citation": "Cap. 653 s. 18(2)(a)",
+        "applies_to_non_operator": true,
+        "has_daily_default_fine": true,
+        "base_max_fine_cents": 500000000,
+        "daily_max_fine_cents": 10000000,
+        "total_max_fine_cents": 550000000,
+        "max_imprisonment_months": 0
+      }
+    },
+    {
+      "id": "cap653_penalty_s18_non_operator_indictment",
+      "tool": "hk_cap653_pcicso_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 653 s. 18(2)(b) non-CI operator failing information notice on indictment with 2 default days: HK$500,000 + 2 * HK$50,000 = HK$600,000.",
+      "input": {
+        "mode": "penalty_ceiling",
+        "assessment_date": "2026-06-01",
+        "sector": "non_schedule1_other",
+        "is_designated_operator": false,
+        "offence_category": "s18_info_notice_noncompliance",
+        "prosecution_track": "indictment",
+        "continuing_default_days": 2
+      },
+      "expect": {
+        "ok": true,
+        "in_scope": true,
+        "regime_applied": "s18_non_operator_info_notice",
+        "penalty_tier": "s18_non_operator",
+        "statutory_citation": "Cap. 653 s. 18(2)(b)",
+        "applies_to_non_operator": true,
+        "has_daily_default_fine": true,
+        "base_max_fine_cents": 50000000,
+        "daily_max_fine_cents": 5000000,
+        "total_max_fine_cents": 60000000,
+        "max_imprisonment_months": 0
+      }
+    },
+    {
+      "id": "cap653_penalty_s28_indictment_no_daily",
+      "tool": "hk_cap653_pcicso_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 653 s. 28 incident notification offence on indictment: HK$5,000,000 max with zero daily continuing fine.",
+      "input": {
+        "mode": "penalty_ceiling",
+        "assessment_date": "2026-06-01",
+        "sector": "information_technology",
+        "is_designated_operator": true,
+        "offence_category": "s28_incident_notification",
+        "prosecution_track": "indictment",
+        "continuing_default_days": 10
+      },
+      "expect": {
+        "ok": true,
+        "penalty_tier": "high_tier_operator",
+        "statutory_citation": "Cap. 653 s. 28",
+        "has_daily_default_fine": false,
+        "base_max_fine_cents": 500000000,
+        "daily_max_fine_cents": 0,
+        "total_max_fine_cents": 500000000,
+        "max_imprisonment_months": 0
+      }
+    },
+    {
+      "id": "cap653_penalty_s58_non_operator_indictment",
+      "tool": "hk_cap653_pcicso_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 653 s. 58 confidentiality breach applies even to non-CI operator outside Schedule 1: HK$1,000,000 + 24 months.",
+      "input": {
+        "mode": "penalty_ceiling",
+        "assessment_date": "2026-06-01",
+        "sector": "non_schedule1_other",
+        "is_designated_operator": false,
+        "offence_category": "s58_confidentiality_disclosure",
+        "prosecution_track": "indictment",
+        "continuing_default_days": 3
+      },
+      "expect": {
+        "ok": true,
+        "in_scope": true,
+        "regime_applied": "s58_general_confidentiality",
+        "penalty_tier": "confidentiality_s58",
+        "statutory_citation": "Cap. 653 s. 58",
+        "applies_to_non_operator": true,
+        "has_daily_default_fine": false,
+        "base_max_fine_cents": 100000000,
+        "daily_max_fine_cents": 0,
+        "total_max_fine_cents": 100000000,
+        "max_imprisonment_months": 24
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "dataset_id": "hksar-cap653-pcicso-gates",
+  "ordinance": "Cap. 653 (ss. 1, 18-28, 57-58; Sch. 1, Sch. 3-6; Ord. No. 4 of 2025; L.N. 144 of 2025)",
+  "source_provider": "Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap653",
+  "retrieved_date": "2026-12-26",
+  "commencement_date": "2026-01-01",
+  "schedule1_sectors": [
+    "energy",
+    "information_technology",
+    "banking_and_financial_services",
+    "air_transport",
+    "land_transport",
+    "maritime_transport",
+    "healthcare_services",
+    "telecommunications_and_broadcasting"
+  ],
+  "cadences": {
+    "office_and_changes_notify_months": 1,
+    "security_plan_submit_months": 3,
+    "risk_assessment_interval_months": 12,
+    "risk_assessment_report_submit_months": 3,
+    "security_audit_interval_months": 24,
+    "security_audit_report_submit_months": 3
+  },
+  "incident_reporting": {
+    "core_disruption_notify_hours": 12,
+    "other_incident_notify_hours": 48,
+    "written_followup_notify_hours": 48,
+    "written_report_days": 14
+  },
+  "penalties": {
+    "high_tier_summary_max_fine_cents": 300000000,
+    "high_tier_summary_daily_fine_cents": 6000000,
+    "high_tier_indictment_max_fine_cents": 500000000,
+    "high_tier_indictment_daily_fine_cents": 10000000,
+    "standard_tier_summary_max_fine_cents": 30000000,
+    "standard_tier_summary_daily_fine_cents": 3000000,
+    "standard_tier_indictment_max_fine_cents": 50000000,
+    "standard_tier_indictment_daily_fine_cents": 5000000,
+    "confidentiality_summary_max_fine_cents": 10000000,
+    "confidentiality_summary_max_imprisonment_months": 6,
+    "confidentiality_indictment_max_fine_cents": 100000000,
+    "confidentiality_indictment_max_imprisonment_months": 24
+  }
+}

@@ -79,6 +79,7 @@ CANDIDATE_SLUGS_BY_CHAPTER: dict[str, tuple[str, ...]] = {
     "hkex_public_float_2026": ('hk_listing_public_float_eval', 'hk_public_float_shortfall_eval'),
     "hkpc_bud_grant_sunset_gates": ('hk_bud_fund_easy_bud_eval', 'hk_tvp_emf_grant_eval'),
     "cap652_cispo_payment_security": ('hk_construction_security_of_payment_eval', 'hk_cispo_adjudication_eval'),
+    "cap653_pcicso_gates": ("hk_pcicso_eval", "hk_cap653_critical_infra_eval"),
     "sfc_takeovers_r26": ("hk_takeovers_code_eval", "hk_mandatory_offer_eval"),
     "cap571_part_xv_doi": ("hk_disclosure_of_interests_eval", "hk_sfo_part15_eval"),
     "cap112_rd_patent_box": ("hk_rd_deduction_eval", "hk_patent_box_eval"),

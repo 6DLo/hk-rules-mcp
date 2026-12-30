@@ -2013,6 +2013,33 @@
       ]
     },
     {
+      "id": "cap653_pcicso_gates",
+      "pillar": "public_gates",
+      "cap": "Cap. 653 (ss. 1, 18-28, 57-58; Sch. 1, Sch. 3-6)",
+      "effective": "2026-01-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "Cap. 653 Critical Infrastructures (Computer Systems) / PCICSO Gates",
+      "title_zh": "第 653 章《保護關鍵基礎設施（電腦系統）條例》合規門檻",
+      "summary_en": "Evaluates Cap. 653 (eff. 2026-01-01, Ord. No. 4 of 2025, L.N. 144 of 2025) commencement routing, Schedule 1 eight essential sectors and Category 1/2 designated operator scope, Category 1 HK office & employee-supervised security management unit (ss. 19, 21), Category 2 security management plan (s. 23, 3m), annual risk assessment (12m + 3m report after period expiry, s. 24) and biennial independent audit (24m + 3m report after period expiry, s. 25), Category 3 emergency response plan (s. 27, 3m) and incident reporting deadlines (12h core disruption, 48h other/non-form follow-up, 14d/336h written report under s. 28 & Sch. 6), and integer HK-cent penalty ceilings up to HK$5,000,000 + HK$100,000/day (ss. 18(2)(a), 20, 26, 28), s. 18(2)(b) non-operator lower tier (HK$500,000 + HK$50,000/day indictment; HK$300,000 + HK$30,000/day summary), and s. 58 confidentiality (HK$1,000,000 / 24m indictment; Level 6 HK$100,000 / 6m summary).",
+      "summary_zh": "評估第 653 章（2026 年 1 月 1 日生效，2025 年第 4 號條例，2025 年第 144 號法律公告）生效日路由、附表 1 八大必要界別及第 1／2 類指定營辦者範圍、第 1 類香港辦事處及僱員監督之安全管理單位（第 19、21 條）、第 2 類安全管理計劃（第 23 條，3 個月）、每年風險評估（12 個月及屆滿後 3 個月報告，第 24 條）及每兩年獨立審計（24 個月及屆滿後 3 個月報告，第 25 條）、第 3 類應急計劃（第 27 條，3 個月）及事故通報期限（核心中斷 12 小時、其他及補交書面 48 小時、書面報告 14 日／336 小時，第 28 條及附表 6），以及最高 HK$5,000,000 加每日 HK$100,000 罰款上限（第 18(2)(a)、20、26、28 條）、第 18(2)(b) 條非營辦者較低級別（公訴 HK$500,000 加每日 HK$50,000；簡易 HK$300,000 加每日 HK$30,000）及第 58 條保密罪行（公訴 HK$1,000,000 及 24 個月；簡易 第 6 級 HK$100,000 及 6 個月）。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs apply Cap. 653 before its 2026-01-01 commencement, allow an outsourced third-party consultant to supervise the s. 21 security management unit instead of an employee, confuse the 12-hour core-disruption deadline with 48-hour general notices or omit the 14-day written report, attach daily continuing fines to s. 26/s. 28/s. 58, or restrict s. 58 confidentiality offences to designated operators only.",
+      "trap_zh": "大模型常於 2026 年 1 月 1 日生效前誤套第 653 章、誤認可由外判顧問監督第 21 條安全管理單位、混淆 12 小時核心中斷與 48 小時一般通報或漏計 14 日書面報告、對第 26／28／58 條誤加每日罰款，或誤以為第 58 條保密罪行僅適用於指定營辦者。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap653",
+      "mcp_tool": "hk_cap653_pcicso_eval",
+      "candidate_slugs": [
+        "hk_pcicso_eval",
+        "hk_cap653_critical_infra_eval"
+      ]
+    },
+    {
       "id": "cap615_amlo_cdd_gates",
       "pillar": "public_gates",
       "cap": "Cap. 615 Sch. 2 & Pt. 5B",

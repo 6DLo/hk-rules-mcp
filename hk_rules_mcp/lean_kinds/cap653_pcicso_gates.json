@@ -1,0 +1,12 @@
+{
+  "HKRules.Rules.Cap653.PcicsoGates.add_calendar_months_valid_and_clamped": "general_property",
+  "HKRules.Rules.Cap653.PcicsoGates.commencement_routing_before_and_on_20260101": "general_property",
+  "HKRules.Rules.Cap653.PcicsoGates.incident_followup_and_14d_report_boundaries": "general_property",
+  "HKRules.Rules.Cap653.PcicsoGates.incident_initial_deadline_12h_or_48h": "general_property",
+  "HKRules.Rules.Cap653.PcicsoGates.indictment_dominates_summary_and_high_dominates_standard": "general_property",
+  "HKRules.Rules.Cap653.PcicsoGates.local_unit_requires_unit_and_employee_supervisor": "general_property",
+  "HKRules.Rules.Cap653.PcicsoGates.penalty_total_exact_and_monotone_in_days": "general_property",
+  "HKRules.Rules.Cap653.PcicsoGates.periodic_assurance_interval_boundaries": "general_property",
+  "HKRules.Rules.Cap653.PcicsoGates.s58_confidentiality_applies_to_non_operators": "general_property",
+  "HKRules.Rules.Cap653.PcicsoGates.schedule1_sector_count_and_scope_iff": "general_property"
+}
