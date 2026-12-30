@@ -48,13 +48,19 @@ jobs:
           python-version: "3.12"
           cache: pip
 
-      - name: Cache elan and Lean build artifacts
+      - name: Cache elan Lean toolchain
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ~/.elan
-            .lake
-          key: ${{ runner.os }}-lean-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}
+          path: ~/.elan
+          key: ${{ runner.os }}-elan-${{ hashFiles('lean-toolchain') }}
+
+      - name: Cache Lake build artifacts
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lake
+          key: ${{ runner.os }}-lake-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-${{ hashFiles('HKRules.lean', 'HKRules/**/*.lean', 'scripts/lean_audit.py') }}
+          restore-keys: |
+            ${{ runner.os }}-lake-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-
 
       - name: Install elan (SHA-256 verified) and pinned Lean toolchain
         run: |
@@ -74,7 +80,7 @@ jobs:
           pip install --no-cache-dir --no-build-isolation --no-deps -e .
 
       - name: Run full Lean 4 kernel + Python differential parity checks
-        run: bash scripts/check.sh
+        run: bash scripts/check.sh --lean-only
 
   container-smoke:
     name: Container Non-Root & HTTP Smoke Test

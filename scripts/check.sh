@@ -6,9 +6,21 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_DIR"
 
 FAST_ONLY=0
-if [ "${1:-}" = "--fast" ]; then
-  FAST_ONLY=1
-fi
+LEAN_ONLY=0
+case "${1:-}" in
+  "")
+    ;;
+  --fast)
+    FAST_ONLY=1
+    ;;
+  --lean-only)
+    LEAN_ONLY=1
+    ;;
+  *)
+    echo "Usage: bash scripts/check.sh [--fast|--lean-only]" >&2
+    exit 2
+    ;;
+esac
 
 if command -v python3 >/dev/null 2>&1 && python3 -c "import sys" >/dev/null 2>&1; then
   PYTHON="python3"
@@ -57,18 +69,31 @@ else
   echo "[1/4] --fast mode: skipping Lean 4 build (running zero-Lean Python engine gates)..."
 fi
 
-echo "[2/4] Static GitHub Pages, llms.txt, MCP Registry server.json & 10-Prompt Benchmark check..."
-"$PYTHON" scripts/lean_audit.py --source --checks --kinds
-"$PYTHON" scripts/check_roadmap_drift.py
-"$PYTHON" scripts/emit_pages.py --check
-"$PYTHON" scripts/stamp_registry_url.py --check
-"$PYTHON" benchmarks/run_trap_benchmark.py --verify-ground-truth
+if [ "$LEAN_ONLY" -eq 0 ]; then
+  echo "[2/4] Static GitHub Pages, llms.txt, MCP Registry server.json & 10-Prompt Benchmark check..."
+  "$PYTHON" scripts/lean_audit.py --source --checks --kinds
+  "$PYTHON" scripts/check_roadmap_drift.py
+  "$PYTHON" scripts/emit_pages.py --check
+  "$PYTHON" scripts/stamp_registry_url.py --check
+  "$PYTHON" benchmarks/run_trap_benchmark.py --verify-ground-truth
 
-echo "[3/4] Zero-float AST audit, SHA-256 fact lock, telemetry PII check, rate limit & MCP E2E..."
-"$PYTHON" -m pytest -q tests/test_mcp_e2e.py tests/test_pages_parity.py tests/test_distribution.py tests/suites
+  echo "[3/4] Zero-float AST audit, SHA-256 fact lock, telemetry PII check, rate limit & MCP E2E..."
+  "$PYTHON" -m pytest -q tests/test_mcp_e2e.py tests/test_pages_parity.py tests/test_distribution.py tests/suites
+else
+  echo "[2/4] --lean-only mode: skipping static checks (covered by fast-python-gates)..."
+  echo "[3/4] Running all Lean-backed suite parity tests (HK_RULES_REQUIRE_LEAN=1)..."
+  "$PYTHON" -m pytest -q \
+    tests/suites/test_*_lean_parity.py \
+    tests/suites/test_lean_parity_tool_level.py \
+    tests/suites/test_lean_cli_coverage_and_fuzz.py \
+    tests/suites/test_cap112_salaries_joint_qdap.py \
+    tests/suites/test_cap615_amlo_cdd_gates.py \
+    tests/suites/test_cap622_sch3_reporting_exemption.py \
+    tests/suites/test_hkex_ch14_notifiable.py
+fi
 
 echo "[4/4] Python-vs-Lean differential parity check..."
 "$PYTHON" -m pytest -q tests/test_lean_parity.py
 
 T1="$("$PYTHON" -c 'import time; print(time.monotonic())')"
-"$PYTHON" -c "print(f'ALL GATES PASSED in {float($T1) - float($T0):.2f}s (fast_only={$FAST_ONLY})')"
+"$PYTHON" -c "print(f'ALL GATES PASSED in {float($T1) - float($T0):.2f}s (fast_only={$FAST_ONLY}, lean_only={$LEAN_ONLY})')"

@@ -26,6 +26,7 @@ Kernel check (needs the compiled library, run by full `scripts/check.sh`):
 from __future__ import annotations
 
 import argparse
+from functools import lru_cache
 import json
 import re
 import sys
@@ -85,6 +86,7 @@ def _lean_char_literal_width(text: str, i: int) -> int:
     return 0
 
 
+@lru_cache(maxsize=512)
 def _strip_comments_impl(text: str, strip_strings: bool) -> str:
     """Blank out Lean comments (`--`, nested `/- -/`) and optionally string/char literals."""
     out: list[str] = []

@@ -347,43 +347,39 @@ structure TradeResult where
   totalPayableCents : Nat
   deriving Repr, DecidableEq
 
+@[irreducible] private def rolloverTradeDeadline (hols weath : List Nat) (rawDay : Nat) : Nat × Nat :=
+  match rolloverDayNum hols weath 366 rawDay with
+  | some p => p
+  | none => (rawDay, 0)
+
 def evalTrade (inp : TradeInput) : TradeResult :=
   let capInForce := decide (inp.movementDate.toKey ≥ cap60eCapEffectiveDate.toKey)
   let chargeRegime := if capInForce then "post_2018_capped_200" else "pre_2018_uncapped"
   let uncapped := uncappedTradeChargeCents inp.declarationType inp.goodsValueCents
-  let (tradeCharge, capApplied) := applyTradeCap capInForce inp.declarationType uncapped
+  let tradePair := applyTradeCap capInForce inp.declarationType uncapped
   let levy := clothingLevyCentsOf inp.declarationType inp.goodsValueCents
   let rawDay := toDayNum inp.movementDate + tradeDeadlineDays
   let rawDeadline := fromDayNum rawDay
   let holDays := inp.holidays.map toDayNum
   let weathDays := inp.severeWeatherDays.map toDayNum
-  let (effDay, steps) :=
-    match rolloverDayNum holDays weathDays 366 rawDay with
-    | some p => p
-    | none => (rawDay, 0)
-  let effDeadline := fromDayNum effDay
+  let effPair := rolloverTradeDeadline holDays weathDays rawDay
+  let effDeadline := fromDayNum effPair.1
   let lodgeDay := toDayNum inp.lodgementDate
   let rawOneM14Day := toDayNum (addDays (addMonthsClamped inp.movementDate 1) tradeDeadlineDays)
   let rawTwoM14Day := toDayNum (addDays (addMonthsClamped inp.movementDate 2) tradeDeadlineDays)
-  let (oneM14Day, _) :=
-    match rolloverDayNum holDays weathDays 366 rawOneM14Day with
-    | some p => p
-    | none => (rawOneM14Day, 0)
-  let (twoM14Day, _) :=
-    match rolloverDayNum holDays weathDays 366 rawTwoM14Day with
-    | some p => p
-    | none => (rawTwoM14Day, 0)
-  let oneM14 := fromDayNum oneM14Day
-  let twoM14 := fromDayNum twoM14Day
-  let onTime := decide (lodgeDay ≤ effDay)
-  let daysLate := if onTime then 0 else lodgeDay - effDay
+  let oneM14Pair := rolloverTradeDeadline holDays weathDays rawOneM14Day
+  let twoM14Pair := rolloverTradeDeadline holDays weathDays rawTwoM14Day
+  let oneM14 := fromDayNum oneM14Pair.1
+  let twoM14 := fromDayNum twoM14Pair.1
+  let onTime := decide (lodgeDay ≤ effPair.1)
+  let daysLate := if onTime then 0 else lodgeDay - effPair.1
   let highVal := decide (inp.goodsValueCents > tradeLateValueThresholdCents)
-  let (tierNum, tierSlug) :=
+  let tierPair :=
     if onTime then (0, "on_time")
-    else if lodgeDay ≤ oneM14Day then (1, "within_1m_14d")
-    else if lodgeDay ≤ twoM14Day then (2, "within_2m_14d")
+    else if lodgeDay ≤ oneM14Pair.1 then (1, "within_1m_14d")
+    else if lodgeDay ≤ twoM14Pair.1 then (2, "within_2m_14d")
     else (3, "over_2m_14d")
-  let latePen := latePenaltyForTier tierNum highVal
+  let latePen := latePenaltyForTier tierPair.1 highVal
   {
     chargeRegime := chargeRegime
     movementDate := inp.movementDate
@@ -392,19 +388,19 @@ def evalTrade (inp : TradeInput) : TradeResult :=
     goodsValueCents := inp.goodsValueCents
     rawDeadline := rawDeadline
     effectiveDeadline := effDeadline
-    rolloverDays := steps
+    rolloverDays := effPair.2
     oneMonth14dBoundary := oneM14
     twoMonths14dBoundary := twoM14
     isOnTime := onTime
     daysLatePastEffectiveDeadline := daysLate
     highValuePenaltyBand := highVal
-    latePenaltyTier := tierSlug
+    latePenaltyTier := tierPair.2
     uncappedTradeChargeCents := uncapped
-    tradeDeclarationChargeCents := tradeCharge
-    cap200Applied := capApplied
+    tradeDeclarationChargeCents := tradePair.1
+    cap200Applied := tradePair.2
     clothingLevyCents := levy
     latePenaltyCents := latePen
-    totalPayableCents := tradeCharge + levy + latePen
+    totalPayableCents := tradePair.1 + levy + latePen
   }
 
 /-! ## General-Property Theorems -/
@@ -607,7 +603,7 @@ theorem trade_deadline_rollover_ge_raw_and_unblocked (inp : TradeInput)
   obtain ⟨hle, _, hnb⟩ :=
     rolloverDayNum_ge_and_unblocked (inp.holidays.map toDayNum) (inp.severeWeatherDays.map toDayNum)
       366 (toDayNum inp.movementDate + tradeDeadlineDays) effDay steps hRoll
-  simp only [evalTrade, hRoll]
+  simp only [evalTrade, rolloverTradeDeadline, hRoll]
   exact ⟨trivial, trivial, hle, hnb⟩
 
 theorem trade_on_time_zero_penalty (inp : TradeInput)
