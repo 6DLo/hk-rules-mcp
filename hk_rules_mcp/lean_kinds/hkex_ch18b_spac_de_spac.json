@@ -1,0 +1,13 @@
+{
+  "HKRules.Rules.HKEX.Ch18bSpacDeSpac.add_months_clamped_preserves_calendar_validity": "general_property",
+  "HKRules.Rules.HKEX.Ch18bSpacDeSpac.despac_extension_requires_both_approvals": "general_property",
+  "HKRules.Rules.HKEX.Ch18bSpacDeSpac.despac_return_funds_iff_suspension": "general_property",
+  "HKRules.Rules.HKEX.Ch18bSpacDeSpac.pipe_post_window_steps_down_tier": "general_property",
+  "HKRules.Rules.HKEX.Ch18bSpacDeSpac.pipe_temp_mod_cap_exact_hk500m": "general_property",
+  "HKRules.Rules.HKEX.Ch18bSpacDeSpac.pipe_temp_mod_le_baseline_required": "general_property",
+  "HKRules.Rules.HKEX.Ch18bSpacDeSpac.pipe_tier_bps_antitone_in_nv": "general_property",
+  "HKRules.Rules.HKEX.Ch18bSpacDeSpac.spac_ipo_proceeds_monotone": "general_property",
+  "HKRules.Rules.HKEX.Ch18bSpacDeSpac.spac_open_market_pi_requires_institutional_share": "general_property",
+  "HKRules.Rules.HKEX.Ch18bSpacDeSpac.spac_promoter_cap_implies_combined_cap_when_no_earnout": "general_property",
+  "HKRules.Rules.HKEX.Ch18bSpacDeSpac.spac_warrant_dilution_cap_antitone": "general_property"
+}

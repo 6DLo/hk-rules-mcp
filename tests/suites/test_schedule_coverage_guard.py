@@ -48,6 +48,7 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "corridor_hk_sg_uk_employment_termination.json": ("2027-04-05", "annual_review"),
     "fdh_id407_statutory_package.json": ("2027-09-27", "annual_review"),
     "ha_income_asset_limits.json": ("2027-03-31", "annual_review"),
+    "hkex_ch18b_spac_de_spac_gates.json": ("2027-08-31", "finite_published_table"),
     "hkex_listing_eligibility_18c.json": ("2027-08-31", "finite_published_table"),
     "hkpc_bud_grant_sunset_gates.json": ("2027-03-31", "annual_review"),
     "cap57_leave_smw.json": ("2027-04-30", "annual_review"),
@@ -256,6 +257,19 @@ def _hkpc_bud(date_iso: str) -> dict[str, Any]:
     }
 
 
+def _hkex_ch18b_pipe(date_iso: str) -> dict[str, Any]:
+    return {
+        "mode": "de_spac_pipe",
+        "evaluation_date": date_iso,
+        "ipo_gross_proceeds_cents": 100_000_000_000,
+        "target_fair_market_value_cents": 80_000_000_000,
+        "target_negotiated_value_cents": 100_000_000_000,
+        "independent_pipe_cents": 25_000_000_000,
+        "sophisticated_pipe_cents": 12_500_000_000,
+        "sophisticated_investors_count": 3,
+    }
+
+
 def _hkex_18c(date_iso: str) -> dict[str, Any]:
     return {
         "route": "ch18c_commercial",
@@ -428,6 +442,23 @@ BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
         ("raw_mgo_triggered", "mandatory_offer_required", "trigger_limb"),
     ),
     (
+        "hk_hkex_ch18b_spac_eval",
+        _hkex_ch18b_pipe,
+        "2027-08-31",
+        "2027-09-01",
+        (
+            "negotiated_value_tier",
+            "required_pipe_bps",
+            "pct_required_pipe_cents",
+            "effective_required_pipe_cents",
+            "meets_target_fmv_80pct",
+            "meets_independent_pipe_min",
+            "meets_sophisticated_share_50pct",
+            "meets_sophisticated_count_3",
+            "mode_compliant",
+        ),
+    ),
+    (
         "hk_hkex_listing_eligibility_eval",
         _hkex_18c,
         "2027-08-31",
@@ -498,6 +529,7 @@ HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
         "cap619_competition_sme_gates.json",
         "corridor_dta_wht_bo.json",
         "fdh_id407_statutory_package.json",
+        "hkex_ch18b_spac_de_spac_gates.json",
         "hkex_listing_eligibility_18c.json",
         "hkpc_bud_grant_sunset_gates.json",
         "sfc_takeovers_r26.json",

@@ -3375,6 +3375,33 @@
         "hk_share_award_vesting_eval"
       ],
       "mcp_tool": "hk_hkex_ch17_share_schemes_eval"
+    },
+    {
+      "id": "hkex_ch18b_spac_de_spac_gates",
+      "pillar": "securities",
+      "cap": "HKEX MB LR Ch. 18B",
+      "effective": "2022-01-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "HKEX MB LR Ch. 18B SPAC Fundraising, De-SPAC Deadlines & PIPE Gates",
+      "title_zh": "香港交易所《上市規則》第 18B 章特殊目的收購公司（SPAC）募資、併購期限及獨立投資門檻",
+      "summary_en": "Evaluates HKEX MB LR Ch. 18B across spac_ipo (HK$1B minimum gross proceeds, HK$10 share issue price, 100% ring-fenced escrow, >=75 professional investors / >=20 institutional holding >=75%, 20% promoter / 30% combined earn-out / 50% warrant dilution caps, 10% promoter warrant price floor), de_spac_deadlines (24m announcement, 36m completion, up to +6m extension requiring both independent ordinary resolution and HKEX approval, trading suspension and 1m fund return), and de_spac_pipe (80% target FMV, 25%/15%/10%/7.5% independent PIPE tiers, 2024-09-01 to 2027-08-31 joint SFC/HKEX HK$500M cap, >=50% from >=3 sophisticated investors).",
+      "summary_zh": "評估港交所主板《上市規則》第 18B 章三大模式：spac_ipo（至少 HK$10 億集資額、每股至少 HK$10、100% 獨立託管、至少 75 名專業投資者及 20 名機構投資者持倉至少 75%、發起人股份 20%／連同提成權 30%／權證稀釋 50% 上限、發起人權證發行價至少 10%）、de_spac_deadlines（24 個月公布及 36 個月完成期限、雙重批准最多延期 6 個月、停牌及 1 個月內退回資金）及 de_spac_pipe（目標估值至少 80%、25%/15%/10%/7.5% 獨立第三方投資梯級、2024-09-01 至 2027-08-31 臨時 HK$5 億上限及至少 3 名資深投資者佔至少 50%）。",
+      "trap_en": "LLMs miss the 2024-09-01 to 2027-08-31 joint SFC/HKEX temporary HK$500M cap on Rule 18B.41 independent PIPE investments, apply the 6-month deadline extension with only shareholder approval (ignoring HKEX discretion under Rule 18B.72), or confuse the 20% promoter share cap with the 30% combined earn-out ceiling under Note 1 to Rule 18B.29(1).",
+      "trap_zh": "大模型常忽略 2024-09-01 至 2027-08-31 期間證監會與港交所對第 18B.41 條獨立投資設定之臨時 HK$5 億上限、誤以為 6 個月延期僅需股東批准（忽略第 18B.72 條港交所酌情權），或混淆第 18B.29(1) 條發起人股份 20% 上限與連同提成權 30% 總上限。",
+      "source_hint": "https://en-rules.hkex.com.hk/",
+      "candidate_slugs": [
+        "hk_spac_ipo_eval",
+        "hk_despac_pipe_eval"
+      ],
+      "mcp_tool": "hk_hkex_ch18b_spac_eval"
     }
   ]
 }

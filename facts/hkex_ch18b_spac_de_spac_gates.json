@@ -1,0 +1,46 @@
+{
+  "module": "hkex_ch18b_spac_de_spac_gates",
+  "rule_ref": "HKEX MB LR Ch. 18B (18B.05, 18B.07-08, 18B.16, 18B.23, 18B.29-30, 18B.39, 18B.41-42, 18B.69-74)",
+  "retrieved_date": "2026-12-26",
+  "coverage_kind": "finite_published_table",
+  "covered_until": "2027-08-31",
+  "bps_scale": 10000,
+  "cutoffs": {
+    "ch18b_effective_date": "2022-01-01",
+    "pipe_temp_mod_start_date": "2024-09-01",
+    "pipe_temp_mod_end_date": "2027-08-31"
+  },
+  "spac_ipo": {
+    "min_gross_proceeds_cents": 100000000000,
+    "min_share_issue_price_cents": 1000,
+    "min_professional_investors": 75,
+    "min_institutional_pi": 20,
+    "min_institutional_pi_holding_bps": 7500,
+    "max_promoter_shares_bps": 2000,
+    "max_promoter_combined_earnout_bps": 3000,
+    "max_warrant_dilution_bps": 5000,
+    "min_promoter_warrant_price_bps": 1000
+  },
+  "de_spac_deadlines": {
+    "announcement_months": 24,
+    "completion_months": 36,
+    "max_extension_months": 6,
+    "return_of_funds_months": 1
+  },
+  "de_spac_pipe": {
+    "min_target_fmv_bps": 8000,
+    "temp_mod_cap_cents": 50000000000,
+    "sophisticated_min_share_bps": 5000,
+    "sophisticated_min_investors": 3,
+    "sophisticated_min_aum_hkd_cents": 800000000000,
+    "tiers": {
+      "lt_2b_cutoff_cents": 200000000000,
+      "lt_2b_bps": 2500,
+      "lt_5b_cutoff_cents": 500000000000,
+      "lt_5b_bps": 1500,
+      "lt_7b_cutoff_cents": 700000000000,
+      "lt_7b_bps": 1000,
+      "gte_7b_bps": 750
+    }
+  }
+}
