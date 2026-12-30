@@ -1,0 +1,31 @@
+{
+  "dataset_id": "hksar-cap155-ord12-2026-two-tier-banking-reform",
+  "ordinance": "Banking Ordinance (Cap. 155 Sch. 7 para. 6, ss. 12, 14, Part IVA ss. 21A-21J) as amended by Ord. No. 12 of 2026 Part 5",
+  "source_provider": "Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap155",
+  "secondary_upstream_url": "https://www.gld.gov.hk/egazette/",
+  "retrieved_date": "2026-12-26",
+  "passed_date": "2026-11-18",
+  "gazetted_date": "2026-11-27",
+  "reform_commencement_date": "2027-01-01",
+  "dtc_sunset_date": "2032-01-01",
+  "legacy_tier_count": 3,
+  "two_tier_count": 2,
+  "institution_tiers": {
+    "licensed_bank": {
+      "min_paid_up_capital_cents": 30000000000,
+      "min_deposit_cents": 0,
+      "min_maturity_months": 0
+    },
+    "restricted_licence_bank": {
+      "min_paid_up_capital_cents": 10000000000,
+      "min_deposit_cents": 50000000,
+      "min_maturity_months": 0
+    },
+    "deposit_taking_company": {
+      "min_paid_up_capital_cents": 2500000000,
+      "min_deposit_cents": 10000000,
+      "min_maturity_months": 3
+    }
+  }
+}

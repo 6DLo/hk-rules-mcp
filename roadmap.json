@@ -3537,6 +3537,33 @@
         "hk_reit_stamp_duty_waiver_eval"
       ],
       "mcp_tool": "hk_cap117_s45_reit_relief_eval"
+    },
+    {
+      "id": "cap155_two_tier_banking_reform",
+      "pillar": "securities",
+      "cap": "Cap. 155 Part IVA ss. 21A-21J (Ord. No. 12 of 2026 Part 5)",
+      "effective": "2027-01-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap155_two_tier_banking_eval",
+      "candidate_slugs": [
+        "hk_cap155_two_tier_eval",
+        "hk_dtc_to_rlb_conversion_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 155 Ord. No. 12 of 2026 Two-Tier Banking Reform (DTC-to-RLB Merger, 2027-2032)",
+      "title_zh": "第 155 章《2026 年銀行業法例（雜項修訂）條例》兩級銀行體制改革（2027 至 2032 年）",
+      "summary_en": "Evaluates Ord. No. 12 of 2026 Part 5 (inserting Cap. 155 Part IVA ss. 21A-21J) across three date-routed regimes: pre-2027-01-01 legacy 3-tier system, 2027-01-01 to 2031-12-31 transitional window, and post-2032-01-01 2-tier system. Checks Sch. 7 para. 6 capital floors (LB HK$300M, RLB HK$100M, DTC HK$25M), s. 21B streamlined DTC-to-RLB conversion eligibility, s. 21J automatic revocation of unconverted DTCs on 2032-01-01, and ss. 21D-21E legacy pre-transition deposit grandfathering (HK$100k / 3m; renewals below HK$500k must mature before 2032-01-01; s. 21F supplementary) and s. 21G designated suspense account handling.",
+      "summary_zh": "評估《2026 年銀行業法例（雜項修訂）條例》（2026 年第 12 號條例）第 5 部（增訂第 155 章第 IVA 部第 21A 至 21J 條）之三個生效日期制度：2027-01-01 前舊有三級制、2027-01-01 至 2031-12-31 過渡期及 2032-01-01 起兩級制。核驗附表 7 第 6 段資本下限（持牌銀行 HK$3 億、有限制牌照銀行 HK$1 億、接受存款公司 HK$2,500 萬）、第 21B 條簡化轉制資格、第 21J 條於 2032-01-01 自動撤銷未轉制接受存款公司，以及第 21D 至 21G 條原有存款祖父條款（HK$10 萬／3 個月，續期須於 2032-01-01 前到期）及指定暫記帳戶處理。",
+      "trap_en": "LLMs apply the 2-tier abolition immediately on 2027-01-01 instead of the 5-year transition ending 2032-01-01, allow legacy DTC renewals maturing on or after 2032-01-01, forget that s. 21B requires HK$100M capital and non-suspended status with timely notice, or treat uncontacted legacy deposits in a s. 21G designated suspense account as breaching the RLB HK$500k floor.",
+      "trap_zh": "大模型常於 2027-01-01 即時取消接受存款公司級別而非保留至 2032-01-01 的五年過渡期、容許原有存款續期至 2032-01-01 或之後到期、遺漏第 21B 條要求 HK$1 億資本、未遭暫停及及時書面通知，或誤將第 21F 至 21G 條指定暫記帳戶內的舊有存款視為違反有限制牌照銀行 HK$50 萬門檻。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap155"
     }
   ]
 }

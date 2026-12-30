@@ -1,0 +1,11 @@
+{
+  "HKRules.Rules.Banking.TwoTierReform.cap155_deposit_tier_and_grandfathering_gates": "general_property",
+  "HKRules.Rules.Banking.TwoTierReform.cap155_paid_up_capital_monotonic": "general_property",
+  "HKRules.Rules.Banking.TwoTierReform.cap155_renewal_past_sunset_always_barred": "general_property",
+  "HKRules.Rules.Banking.TwoTierReform.cap155_rlb_500k_always_standard_floor": "general_property",
+  "HKRules.Rules.Banking.TwoTierReform.cap155_s21b_dtc_conversion_eligibility_exact": "general_property",
+  "HKRules.Rules.Banking.TwoTierReform.cap155_s21j_dtc_auto_revocation_post_sunset": "general_property",
+  "HKRules.Rules.Banking.TwoTierReform.cap155_sch7_capital_floor_and_shortfall_exact": "general_property",
+  "HKRules.Rules.Banking.TwoTierReform.cap155_suspense_account_preserves_compliance": "general_property",
+  "HKRules.Rules.Banking.TwoTierReform.cap155_two_tier_effective_date_routing": "general_property"
+}
