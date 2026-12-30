@@ -1,0 +1,22 @@
+{
+  "module": "hkex_ch17_share_schemes_2023",
+  "rule_ref": "HKEX MB LR 17.01, 17.03B, 17.03C, 17.03D, 17.03F, 17.04, 17.06A-17.06B",
+  "effective_date_ch17_2023": "2023-01-01",
+  "effective_date_treasury_shares": "2024-06-11",
+  "bps_scale": 10000,
+  "scheme_mandate": {
+    "limit_bps": 1000,
+    "refresh_interval_years": 3
+  },
+  "individual_limits": {
+    "general_12m_bps": 100,
+    "connected_12m_bps": 10,
+    "legacy_pre_2023_hkd_cents": 500000000
+  },
+  "vesting": {
+    "min_months": 12
+  },
+  "secondary_urls": [
+    "https://www.hkex.com.hk/News/Regulatory-Announcements/2024/240412news?sc_lang=en"
+  ]
+}

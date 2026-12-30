@@ -1,0 +1,9 @@
+{
+  "file": "facts/hkex_ch17_share_schemes_2023.json",
+  "upstream_url": "https://www.hkex.com.hk/-/media/HKEX-Market/News/Market-Consultations/2016-Present/October-2021-Share-Schemes/Conclusions-(July-2022)/cp202110cc.pdf",
+  "authority_class": "hk_regulator_nonstatutory",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-27",
+  "sha256": "fe7c086404622d6b31ed72a0141b17a3c282a475e49c595443665bb8b67175eb",
+  "bytes": 618
+}
