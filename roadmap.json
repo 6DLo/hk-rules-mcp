@@ -3456,6 +3456,33 @@
         "hk_cap622_accounting_records_eval"
       ],
       "mcp_tool": "hk_cap622_directors_dq_books_eval"
+    },
+    {
+      "id": "cap117_s45_reit_relief_2026",
+      "pillar": "property",
+      "cap": "Cap. 117 s. 45 / REIT proposal",
+      "effective": "2026-02-25",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 117 s. 45 Intra-Group Relief (Bill 3 2026) & Proposed REIT Listing Stamp Duty Waiver",
+      "title_zh": "第 117 章第 45 條集團內部豁免（2026 年第 3 號條例草案）及擬議 REIT 上市印花稅豁免",
+      "summary_en": "Evaluates Cap. 117 s. 45 intra-group stamp duty relief routing pre-2026-02-25 enacted 90% issued-share-capital rules against the Stamp Duty (Amendment) (No. 3) Bill 2026 retrospective 75% associating-interest regime (separate legal personality, beneficial interest or voting rights, 2-year clawback, 30-day adjudication and cessation notice, s. 45(7) Level 2 HK$5,000 fine), plus the proposed REIT non-residential stamp duty waiver per LC Paper CB(1)1365/2026(06) (not yet enacted; prospective SEHK listing, >=95% SPV non-residential share, residential exclusion, 6-month listing deadline, 2-year holding/listing clawback). Cap. 112 UFE funds-of-one, digital assets, precious metals and commodities are already covered by cap112_ufe_2026 (hk_ufe_fund_eval).",
+      "summary_zh": "評估第 117 章第 45 條集團內部印花稅豁免（2026-02-25 前已制定 90% 已發行股本規則，及《2026 年印花稅（修訂）（第 3 號）條例草案》擬追溯至 2026-02-25 的 75% 關聯權益制度、2 年追繳期、30 日評定及終止關聯通知、第 2 級 HK$5,000 罰款上限），以及立法會文件 CB(1)1365/2026(06) 擬議 REIT 非住宅物業印花稅豁免（尚未立法；SPV 非住宅資產 >=95%、6 個月上市限期、2 年持有及上市追繳期）。第 112 章 UFE 單一投資者基金、數碼資產、貴金屬及商品已由 cap112_ufe_2026（hk_ufe_fund_eval）涵蓋。",
+      "trap_en": "LLMs treat the 75% Cap. 117 s. 45 threshold or the proposed REIT non-residential waiver as already enacted law, allow non-share-capital LLPs relief on pre-2026-02-25 instruments (blocked by legacy issued-share-capital rules), omit the s. 45(5A) 2-year clawback and 30-day notification deadline, or include residential properties inside the proposed REIT waiver.",
+      "trap_zh": "大模型常誤將 75% 集團內部豁免或 REIT 印花稅豁免視為已制定法例、對 2026-02-25 前無股本 LLP 誤批豁免、漏計 s. 45(5A) 2 年追繳及 30 日通知期，或將住宅物業納入擬議 REIT 豁免。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap117",
+      "candidate_slugs": [
+        "hk_cap117_s45_eval",
+        "hk_reit_stamp_duty_waiver_eval"
+      ],
+      "mcp_tool": "hk_cap117_s45_reit_relief_eval"
     }
   ]
 }

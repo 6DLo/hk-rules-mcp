@@ -36,6 +36,7 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "cap112_rd_patent_box.json": ("2027-03-31", "annual_review"),
     "cap310_br.json": ("2027-03-31", "finite_published_table"),
     "cap116_rates.json": ("2027-03-31", "finite_published_table"),
+    "cap117_s45_reit_relief_2026.json": ("2027-06-30", "annual_review"),
     "cap123_mbis_mwis_cap572.json": ("2027-03-31", "annual_review"),
     "cap192_maintenance_enforcement.json": ("2027-03-31", "finite_published_table"),
     "cap330_frt_ev.json": ("2028-03-31", "finite_published_table"),
@@ -249,6 +250,19 @@ def _sfc_r26(date_iso: str) -> dict[str, Any]:
     }
 
 
+def _cap117_s45_reit(date_iso: str) -> dict[str, Any]:
+    return {
+        "mode": "s45_intra_group",
+        "execution_date": date_iso,
+        "stamp_duty_payable_cents": 100_000_000,
+        "has_issued_share_capital": True,
+        "has_separate_legal_personality": True,
+        "issued_share_capital_bps": 10000,
+        "beneficial_interest_bps": 10000,
+        "no_third_party_arrangement": True,
+    }
+
+
 def _hkpc_bud(date_iso: str) -> dict[str, Any]:
     return {
         "programme": "bud_general",
@@ -325,6 +339,13 @@ def _maintenance(last_day_of_interest: str) -> dict[str, Any]:
 
 BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
     ("hk_customs_duty_eval", _customs_duty, "2027-01-31", "2027-02-01", ("duty_cents", "duty_by_goods_cents")),
+    (
+        "hk_cap117_s45_reit_relief_eval",
+        _cap117_s45_reit,
+        "2027-06-30",
+        "2027-07-01",
+        ("statutory_duty_relieved_cents", "statutory_duty_due_cents", "projected_duty_relieved_cents", "projected_duty_due_cents"),
+    ),
     (
         "hk_building_safety_eval",
         lambda notice_date: {"mode": "notice", "notice_kind": "building_common_parts", "notice_date": notice_date},
@@ -519,6 +540,7 @@ HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
     {
         "cap109_dutiable_commodities.json",
         "cap112_rd_patent_box.json",
+        "cap117_s45_reit_relief_2026.json",
         "cap123_mbis_mwis_cap572.json",
         "cap192_maintenance_enforcement.json",
         "cap330_frt_ev.json",
