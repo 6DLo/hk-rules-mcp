@@ -1,0 +1,13 @@
+{
+  "HKRules.Rules.SFC.Cap571iCap571hClientAssets.all_gates_passed_iff_empty_deficiencies": "general_property",
+  "HKRules.Rules.SFC.Cap571iCap571hClientAssets.calendar_days_between_self": "general_property",
+  "HKRules.Rules.SFC.Cap571iCap571hClientAssets.cap571h_safe_custody_deposit_required": "general_property",
+  "HKRules.Rules.SFC.Cap571iCap571hClientAssets.cap571i_non_client_and_notice_deadline_exact_1bd": "general_property",
+  "HKRules.Rules.SFC.Cap571iCap571hClientAssets.cap571i_segregation_deadline_exact_1bd_unless_2bd_exempt": "general_property",
+  "HKRules.Rules.SFC.Cap571iCap571hClientAssets.fraud_penalty_strictly_dominates_non_fraud": "general_property",
+  "HKRules.Rules.SFC.Cap571iCap571hClientAssets.penalty_zero_when_compliant": "general_property",
+  "HKRules.Rules.SFC.Cap571iCap571hClientAssets.repledging_cap_effective_date_routing": "general_property",
+  "HKRules.Rules.SFC.Cap571iCap571hClientAssets.repledging_excess_zero_when_within_cap": "general_property",
+  "HKRules.Rules.SFC.Cap571iCap571hClientAssets.standing_authority_12m_cap_non_pi_only": "general_property",
+  "HKRules.Rules.SFC.Cap571iCap571hClientAssets.standing_authority_deemed_renewal_gates": "general_property"
+}

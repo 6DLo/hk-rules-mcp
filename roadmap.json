@@ -3240,6 +3240,33 @@
         "hk_cap155l_basel_eval",
         "hk_basel_output_floor_eval"
       ]
+    },
+    {
+      "id": "cap571i_cap571h_client_money_securities",
+      "pillar": "securities",
+      "cap": "Cap. 571I / Cap. 571H",
+      "effective": "2007-10-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "Cap. 571I Client Money & Cap. 571H Client Securities Segregation, Standing Authority & Repledging Gates",
+      "title_zh": "第 571I 章客戶款項及第 571H 章客戶證券隔離、常設授權及再質押上限門檻",
+      "summary_en": "Evaluates Cap. 571I client money gates (s.4(4) 1-BD segregation, s.4(3)(a)(ii) 2-BD settlement/margin exemption, s.10 1-BD non-client money removal, s.11 1-BD SFC notice, s.12 penalties), Cap. 571H s.5 safe-custody deposit (as soon as reasonably practicable), standing authority rules (Cap. 571I s.8 / Cap. 571H s.4 12-month non-PI cap with PI exemption, 14-day pre-expiry reminder, non-objection, 7-day post-expiry confirmation), and Cap. 571H s.8A margin collateral repledging cap (effective-date-routed 2006-10-01 transitional 180% to 2007-10-01 permanent 140%, s.8A(3) next-BD cure window, s.12 1-BD notice, s.13 penalties).",
+      "summary_zh": "評估第 571I 章客戶款項門檻（s.4(4) 1 個營業日隔離、s.4(3)(a)(ii) 2 個營業日交收／保證金豁免、s.10 1 個營業日轉走非客戶款項、s.11 1 個營業日通知證監會、s.12 罰則）、第 571H 章 s.5 妥善保管（在合理切實可行範圍內盡快存入）、常設授權規定（第 571I 章 s.8／第 571H 章 s.4 非專業投資者 12 個月上限、專業投資者豁免、屆滿前 14 日提醒、無反對、屆滿後 7 日確認）及第 571H 章 s.8A 保證金抵押品再質押上限（按生效日切換 2006-10-01 過渡期 180% 至 2007-10-01 永久 140%、s.8A(3) 翌營業日糾正期限、s.12 1 個營業日通知、s.13 罰則）。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs cite the pre-SFO 4-BD segregation grace window repealed on 2003-04-01, confuse Cap. 571I s.4(4)'s strict 1-BD rule with Cap. 571H s.5's 'as soon as reasonably practicable' standard, apply the 12-month standing-authority cap to professional investors, or ignore the 2006-10-01 transitional 180% repledging limit and s.8A(3) next-BD cure window.",
+      "trap_zh": "大模型常誤引已於 2003-04-01 廢止的舊制 4 個營業日隔離寬限期、混淆第 571I 章 s.4(4) 嚴格 1 個營業日與第 571H 章 s.5「在合理切實可行範圍內盡快」標準、誤對專業投資者套用 12 個月常設授權上限，或忽略 2006-10-01 過渡期 180% 再質押上限及 s.8A(3) 翌營業日糾正窗口。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap571I",
+      "mcp_tool": "hk_cap571i_cap571h_client_assets_eval",
+      "candidate_slugs": [
+        "hk_client_money_segregation_eval",
+        "hk_cap571h_repledge_eval"
+      ]
     }
   ]
 }
