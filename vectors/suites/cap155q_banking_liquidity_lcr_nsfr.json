@@ -1,0 +1,353 @@
+{
+  "vectors": [
+    {
+      "id": "cap155q-01-pre-commencement-cat1",
+      "tool": "hk_cap155q_banking_liquidity_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2014-12-31",
+        "ai_category": "category_1"
+      },
+      "expect": {
+        "cap155q_in_force": false,
+        "part3a_in_force": false,
+        "regime_applied": "pre_cap155q",
+        "lcr_active": false,
+        "nsfr_active": false,
+        "overall_compliant": true,
+        "immediate_ma_notification_r14_required": false
+      }
+    },
+    {
+      "id": "cap155q-02-cat1-2015-lcr-60-exact",
+      "tool": "hk_cap155q_banking_liquidity_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2015-01-01",
+        "ai_category": "category_1",
+        "hqla_cents": 60000000000,
+        "net_cash_outflows_cents": 100000000000
+      },
+      "expect": {
+        "cap155q_in_force": true,
+        "part3a_in_force": false,
+        "regime_applied": "cap155q_2015_lcr60",
+        "lcr_min_bps": 6000,
+        "lcr_ratio_bps": 6000,
+        "lcr_meets_floor": true,
+        "nsfr_active": false,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap155q-03-cat1-2016-lcr-70-shortfall-one-cent",
+      "tool": "hk_cap155q_banking_liquidity_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2016-06-15",
+        "ai_category": "category_1",
+        "hqla_cents": 69999999999,
+        "net_cash_outflows_cents": 100000000000
+      },
+      "expect": {
+        "regime_applied": "cap155q_2016_lcr70",
+        "lcr_min_bps": 7000,
+        "lcr_ratio_bps": 6999,
+        "lcr_meets_floor": false,
+        "lcr_shortfall_cents": 1,
+        "lcr_rule4_breach": true,
+        "lcr_r14_notification_required": true,
+        "immediate_ma_notification_r14_required": true,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap155q-04-cat1-2017-lcr-80-r5-notice",
+      "tool": "hk_cap155q_banking_liquidity_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2017-12-31",
+        "ai_category": "category_1",
+        "hqla_cents": 85000000000,
+        "net_cash_outflows_cents": 100000000000,
+        "anticipated_lcr_shortfall_r5": true
+      },
+      "expect": {
+        "regime_applied": "cap155q_2017_lcr80",
+        "lcr_min_bps": 8000,
+        "lcr_meets_floor": true,
+        "lcr_r5_notification_required": true,
+        "immediate_ma_notification_r14_required": false,
+        "any_ma_notification_required": true,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap155q-05-cat1-2018-lcr90-nsfr100-pass",
+      "tool": "hk_cap155q_banking_liquidity_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2018-01-01",
+        "ai_category": "category_1",
+        "hqla_cents": 90000000000,
+        "net_cash_outflows_cents": 100000000000,
+        "asf_cents": 500000000000,
+        "rsf_cents": 500000000000
+      },
+      "expect": {
+        "part3a_in_force": true,
+        "regime_applied": "cap155q_2018_lcr90_nsfr_cfr50",
+        "lcr_min_bps": 9000,
+        "nsfr_active": true,
+        "nsfr_min_bps": 10000,
+        "nsfr_meets_floor": true,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap155q-06-cat1-2019-r6-monetization-carveout",
+      "tool": "hk_cap155q_banking_liquidity_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2019-01-01",
+        "ai_category": "category_1",
+        "hqla_cents": 92000000000,
+        "net_cash_outflows_cents": 100000000000,
+        "is_monetizing_hqla_r6": true,
+        "asf_cents": 105000000000,
+        "rsf_cents": 100000000000
+      },
+      "expect": {
+        "regime_applied": "cap155q_2019_full_lcr100_nsfr100_cfr75",
+        "lcr_min_bps": 10000,
+        "lcr_meets_floor": false,
+        "lcr_rule4_breach": false,
+        "lcr_monetization_r6_event": true,
+        "lcr_r14_notification_required": true,
+        "immediate_ma_notification_r14_required": true,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap155q-07-cat1-nsfr-r8b-day30-active",
+      "tool": "hk_cap155q_banking_liquidity_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2026-03-31",
+        "ai_category": "category_1",
+        "hqla_cents": 120000000000,
+        "net_cash_outflows_cents": 100000000000,
+        "asf_cents": 90000000000,
+        "rsf_cents": 100000000000,
+        "no_nsfr_shortfall_prior_12m": true,
+        "nsfr_first_shortfall_date": "2026-03-01"
+      },
+      "expect": {
+        "nsfr_ratio_bps": 9000,
+        "nsfr_meets_floor": false,
+        "nsfr_meets_90pct_floor": true,
+        "nsfr_days_since_first_shortfall": 30,
+        "nsfr_r8b_self_rectification_active": true,
+        "nsfr_r8c_notification_required": true,
+        "nsfr_rule8a_breach": false,
+        "nsfr_r14_notification_required": false,
+        "immediate_ma_notification_r14_required": false,
+        "any_ma_notification_required": true,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap155q-08-cat1-nsfr-r8b-day31-expired",
+      "tool": "hk_cap155q_banking_liquidity_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2026-04-01",
+        "ai_category": "category_1",
+        "hqla_cents": 120000000000,
+        "net_cash_outflows_cents": 100000000000,
+        "asf_cents": 95000000000,
+        "rsf_cents": 100000000000,
+        "no_nsfr_shortfall_prior_12m": true,
+        "nsfr_first_shortfall_date": "2026-03-01"
+      },
+      "expect": {
+        "nsfr_days_since_first_shortfall": 31,
+        "nsfr_r8b_self_rectification_active": false,
+        "nsfr_r8c_notification_required": false,
+        "nsfr_rule8a_breach": true,
+        "nsfr_r14_notification_required": true,
+        "immediate_ma_notification_r14_required": true,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap155q-09-cat1-nsfr-below-90pct-no-r8b",
+      "tool": "hk_cap155q_banking_liquidity_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2026-03-05",
+        "ai_category": "category_1",
+        "hqla_cents": 120000000000,
+        "net_cash_outflows_cents": 100000000000,
+        "asf_cents": 89999999999,
+        "rsf_cents": 100000000000,
+        "no_nsfr_shortfall_prior_12m": true,
+        "nsfr_first_shortfall_date": "2026-03-01"
+      },
+      "expect": {
+        "nsfr_ratio_bps": 8999,
+        "nsfr_meets_90pct_floor": false,
+        "nsfr_r8b_self_rectification_active": false,
+        "nsfr_rule8a_breach": true,
+        "nsfr_r14_notification_required": true,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap155q-10-cat1-nsfr-prior-shortfall-no-r8b",
+      "tool": "hk_cap155q_banking_liquidity_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2026-03-02",
+        "ai_category": "category_1",
+        "hqla_cents": 120000000000,
+        "net_cash_outflows_cents": 100000000000,
+        "asf_cents": 95000000000,
+        "rsf_cents": 100000000000,
+        "no_nsfr_shortfall_prior_12m": false,
+        "nsfr_first_shortfall_date": "2026-03-01"
+      },
+      "expect": {
+        "nsfr_meets_90pct_floor": true,
+        "nsfr_r8b_self_rectification_active": false,
+        "nsfr_rule8a_breach": true,
+        "nsfr_r14_notification_required": true,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap155q-11-cat2-lmr-25-exact-pass",
+      "tool": "hk_cap155q_banking_liquidity_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2026-06-01",
+        "ai_category": "category_2",
+        "liquefiable_assets_cents": 25000000000,
+        "qualifying_liabilities_cents": 100000000000
+      },
+      "expect": {
+        "lcr_active": false,
+        "nsfr_active": false,
+        "lmr_active": true,
+        "cfr_active": false,
+        "lmr_min_bps": 2500,
+        "lmr_ratio_bps": 2500,
+        "lmr_meets_floor": true,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap155q-12-cat2-lmr-breach-and-r8-notice",
+      "tool": "hk_cap155q_banking_liquidity_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2026-06-01",
+        "ai_category": "category_2",
+        "liquefiable_assets_cents": 24999999999,
+        "qualifying_liabilities_cents": 100000000000,
+        "anticipated_lmr_shortfall_r8": true
+      },
+      "expect": {
+        "lmr_ratio_bps": 2499,
+        "lmr_meets_floor": false,
+        "lmr_shortfall_cents": 1,
+        "lmr_rule7_breach": true,
+        "lmr_r8_notification_required": true,
+        "lmr_r14_notification_required": true,
+        "immediate_ma_notification_r14_required": true,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap155q-13-cat2a-2017-no-cfr-yet",
+      "tool": "hk_cap155q_banking_liquidity_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2017-12-31",
+        "ai_category": "category_2a",
+        "liquefiable_assets_cents": 30000000000,
+        "qualifying_liabilities_cents": 100000000000
+      },
+      "expect": {
+        "lmr_active": true,
+        "cfr_active": false,
+        "cfr_min_bps": 0,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap155q-14-cat2a-2018-cfr-50-exact",
+      "tool": "hk_cap155q_banking_liquidity_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2018-06-30",
+        "ai_category": "category_2a",
+        "liquefiable_assets_cents": 30000000000,
+        "qualifying_liabilities_cents": 100000000000,
+        "core_funding_available_cents": 50000000000,
+        "core_funding_required_cents": 100000000000
+      },
+      "expect": {
+        "lmr_active": true,
+        "cfr_active": true,
+        "cfr_min_bps": 5000,
+        "cfr_ratio_bps": 5000,
+        "cfr_meets_floor": true,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap155q-15-cat2a-2019-cfr-75-breach",
+      "tool": "hk_cap155q_banking_liquidity_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2019-01-01",
+        "ai_category": "category_2a",
+        "liquefiable_assets_cents": 30000000000,
+        "qualifying_liabilities_cents": 100000000000,
+        "core_funding_available_cents": 74999999999,
+        "core_funding_required_cents": 100000000000
+      },
+      "expect": {
+        "cfr_min_bps": 7500,
+        "cfr_ratio_bps": 7499,
+        "cfr_meets_floor": false,
+        "cfr_shortfall_cents": 1,
+        "cfr_rule8d_breach": true,
+        "cfr_r14_notification_required": true,
+        "immediate_ma_notification_r14_required": true,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap155q-16-cat1-large-ai-balance-sheet-1e17",
+      "tool": "hk_cap155q_banking_liquidity_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2026-12-26",
+        "ai_category": "category_1",
+        "hqla_cents": 120000000000000000,
+        "net_cash_outflows_cents": 100000000000000000,
+        "asf_cents": 100000000000000000,
+        "rsf_cents": 100000000000000000
+      },
+      "expect": {
+        "lcr_ratio_bps": 12000,
+        "lcr_meets_floor": true,
+        "nsfr_ratio_bps": 10000,
+        "nsfr_meets_floor": true,
+        "overall_compliant": true
+      }
+    }
+  ]
+}

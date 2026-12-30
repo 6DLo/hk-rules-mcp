@@ -3186,6 +3186,33 @@
       "trap_en": "LLMs miss the HK$500k/24m repeat tier or HK$1k/day continuing fine, apply Cap. 424C phthalate/identification rules before 2014-07-01 or Cap. 456A bilingual warnings before 1998-04-01, apply Class 2 phthalates to non-mouthable parts, or round concentrations with floor ppm and falsely pass 1001/1000001.",
       "trap_zh": "大模型常遺漏其後定罪 HK$500,000／24 個月及每日 HK$1,000 持續罰款、於 2014-07-01 前誤套第 424C 章塑化劑及標記規定或於 1998-04-01 前誤套第 456A 章雙語警告、對不可放入口中部件誤套第 2 類塑化劑，或以捨去法 ppm 誤判 1001/1000001 達標。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap456"
+    },
+    {
+      "id": "cap155q_banking_liquidity_lcr_nsfr",
+      "pillar": "securities",
+      "cap": "Cap. 155Q / Cap. 155 ss. 97H-97I",
+      "effective": "2015-01-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 155Q Banking Liquidity Rules LCR, NSFR, LMR & CFR Gates",
+      "title_zh": "第 155Q 章《銀行業（流動性）規則》LCR、NSFR、LMR 及 CFR 門檻",
+      "summary_en": "Evaluates Cap. 155Q (L.N. 176 of 2017) liquidity standards in exact integer bps cross-multiplication: Category 1 LCR phase-in (60%->100%, 2015-2019; rr. 4-6), NSFR 100% (eff. 2018-01-01; r. 8A, r. 8B 30-day self-rectification for [90%, 100%), r. 8C notice), Category 2/2A LMR 25% (rr. 7-8), Category 2A CFR phase-in (50% in 2018, 75% from 2019; r. 8D), and r. 14 immediate MA notification triggers.",
+      "summary_zh": "以整數基點交叉相乘評估第 155Q 章《銀行業（流動性）規則》（2017 年第 176 號法律公告）：第 1 類機構 LCR 分階段（60%→100%，2015-2019；規則 4-6）、NSFR 100%（2018-01-01 生效；規則 8A、8B 30 日自我糾正及 8C 通知）、第 2/2A 類 LMR 25%（規則 7-8）、第 2A 類 CFR 分階段（2018 年 50%、2019 年起 75%；規則 8D）及規則 14 即時通知金融管理專員觸發條件。",
+      "trap_en": "LLMs apply 100% LCR or 75% CFR before 2019, miss the 2018-01-01 NSFR/CFR commencement, treat Rule 6 HQLA monetization as a Rule 4 breach (or omit its Rule 14 immediate notification), or miss the Rule 8B 30-day NSFR self-rectification limits ([90%, 100%) and clean 12-month history).",
+      "trap_zh": "大模型常於 2019 年前誤套 100% LCR 或 75% CFR、忽略 NSFR/CFR 於 2018-01-01 始生效、誤將規則 6 變現優質流動資產當作違反規則 4（或遺漏規則 14 即時通知），或忽略規則 8B NSFR 30 日自我糾正條件（90%-100% 及過去 12 個月無短缺）。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap155Q",
+      "candidate_slugs": [
+        "hk_cap155q_liquidity_eval",
+        "hk_lcr_nsfr_eval"
+      ],
+      "mcp_tool": "hk_cap155q_banking_liquidity_eval"
     }
   ]
 }

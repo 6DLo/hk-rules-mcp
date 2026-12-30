@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap155q_banking_liquidity_lcr_nsfr.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap155Q",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "fe76d8fc23a8f46d3174733d3e963433118e503dd2317358a9dcc4e200287620",
+  "bytes": 872
+}
