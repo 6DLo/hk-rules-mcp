@@ -3429,6 +3429,33 @@
         "hk_hkex_debt_listing_eval"
       ],
       "mcp_tool": "hk_hkex_ch37_debt_eval"
+    },
+    {
+      "id": "cap622_directors_disqualification_books",
+      "pillar": "corporate",
+      "cap": "Cap. 32 Pt. IVA & Cap. 622 Pt. 9",
+      "effective": "2014-03-03",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 32 Part IVA Director Disqualification & Cap. 622 Part 9 Accounting Records",
+      "title_zh": "《公司（清盤及雜項條文）條例》第 IVA 部取消董事資格及《公司條例》第 9 部會計紀錄",
+      "summary_en": "Evaluates Cap. 32 Part IVA disqualification period ceilings (s. 168E(3) CFI 15y / District Court 10y / Magistrate 5y, s. 168F persistent default 3+ in 5y max 5y, s. 168G/168J/168L max 15y, s. 168H(2) 1y-15y, s. 168I(2)(a) 4y application limit, s. 168M/Sch. 12 contravention & s. 168O personal liability) and Cap. 622 Part 9 accounting records (s. 373 keeping, s. 374 6-month overseas returns, s. 377 7-year preservation after FY end, HK$300,000 fine & 12m wilful imprisonment ceiling, statutory defence barred on wilful default).",
+      "summary_zh": "評估第 32 章第 IVA 部取消董事資格年期上限（第 168E(3) 條原訟庭 15 年／區域法院 10 年／裁判官 5 年、第 168F 條 5 年內 3 次或以上違例最高 5 年、第 168G/168J/168L 條最高 15 年、第 168H(2) 條 1 至 15 年、第 168I(2)(a) 條 4 年申請期限、第 168M 條及第 12 附表罰則及第 168O 條個人債務責任）及第 622 章第 9 部會計紀錄（第 373 條備存、第 374 條境外 6 個月報表、第 377 條財年結束後保留 7 年、HK$300,000 罰款及蓄意違例 12 個月監禁上限）。",
+      "trap_en": "LLMs quote a blanket 15-year disqualification cap ignoring s. 168E(3) District Court (10y) / Magistrate (5y) and s. 168F (5y) ceilings, omit s. 168H's 1-year minimum, mislabel s. 168K as a summary-conviction rule rather than unfitness matters (Sch. 15), or allow the competent-person defence on wilful Cap. 622 ss. 373/374/377 defaults.",
+      "trap_zh": "大模型常一概套用 15 年取消資格上限而忽略第 168E(3) 條區域法院（10 年）及裁判官（5 年）和第 168F 條（5 年）上限、遺漏第 168H 條 1 年下限、誤把第 168K 條當作簡易定罪條款而非不適任因素（第 15 附表），或在蓄意違例時仍准用第 373/374/377 條法定免責辯護。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap32",
+      "candidate_slugs": [
+        "hk_cap32_disqualification_eval",
+        "hk_cap622_accounting_records_eval"
+      ],
+      "mcp_tool": "hk_cap622_directors_dq_books_eval"
     }
   ]
 }

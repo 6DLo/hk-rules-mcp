@@ -1,0 +1,12 @@
+{
+  "HKRules.Rules.Cap622.DirectorsDisqualificationBooks.accounting_penalty_non_wilful_defence_clears": "kernel_checked_example",
+  "HKRules.Rules.Cap622.DirectorsDisqualificationBooks.accounting_penalty_wilful_blocks_defence": "general_property",
+  "HKRules.Rules.Cap622.DirectorsDisqualificationBooks.s168e_court_tier_ceiling_order": "kernel_checked_example",
+  "HKRules.Rules.Cap622.DirectorsDisqualificationBooks.s168f_persistent_default_threshold_and_monotone": "general_property",
+  "HKRules.Rules.Cap622.DirectorsDisqualificationBooks.s168f_window_count_conservation": "general_property",
+  "HKRules.Rules.Cap622.DirectorsDisqualificationBooks.s168h_minimum_one_year_and_bounds": "general_property",
+  "HKRules.Rules.Cap622.DirectorsDisqualificationBooks.s168i_four_year_application_gate": "general_property",
+  "HKRules.Rules.Cap622.DirectorsDisqualificationBooks.s168m_contravention_penalty_hierarchy": "general_property",
+  "HKRules.Rules.Cap622.DirectorsDisqualificationBooks.s374_overseas_six_month_boundary": "general_property",
+  "HKRules.Rules.Cap622.DirectorsDisqualificationBooks.s377_retention_shortfall_zero_iff_after_end": "general_property"
+}

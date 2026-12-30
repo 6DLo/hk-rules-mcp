@@ -1,0 +1,303 @@
+{
+  "vectors": [
+    {
+      "id": "cap622_dqb_s168e_cfi_within",
+      "tool": "hk_cap622_directors_dq_books_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "disqualification_ceiling",
+        "governing_date": "2026-06-01",
+        "disqualification_ground": "s168e_indictable_offence",
+        "court_tier": "court_of_first_instance",
+        "proposed_period_months": 180
+      },
+      "expect": {
+        "ok": true,
+        "min_period_months": 0,
+        "max_period_months": 180,
+        "max_period_years": 15,
+        "period_within_statutory_range": true,
+        "period_below_minimum": false,
+        "period_exceeds_ceiling": false,
+        "statutory_citation": "Cap. 32 s. 168E(3)(a)"
+      }
+    },
+    {
+      "id": "cap622_dqb_s168e_dc_exceeds",
+      "tool": "hk_cap622_directors_dq_books_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "disqualification_ceiling",
+        "governing_date": "2026-06-01",
+        "disqualification_ground": "s168e_indictable_offence",
+        "court_tier": "district_court",
+        "proposed_period_months": 121
+      },
+      "expect": {
+        "ok": true,
+        "min_period_months": 0,
+        "max_period_months": 120,
+        "max_period_years": 10,
+        "period_within_statutory_range": false,
+        "period_exceeds_ceiling": true,
+        "statutory_citation": "Cap. 32 s. 168E(3)(b)"
+      }
+    },
+    {
+      "id": "cap622_dqb_s168e_magistrate_exact",
+      "tool": "hk_cap622_directors_dq_books_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "disqualification_ceiling",
+        "governing_date": "2026-06-01",
+        "disqualification_ground": "s168e_indictable_offence",
+        "court_tier": "magistrate",
+        "proposed_period_months": 60
+      },
+      "expect": {
+        "ok": true,
+        "max_period_months": 60,
+        "max_period_years": 5,
+        "period_within_statutory_range": true,
+        "statutory_citation": "Cap. 32 s. 168E(3)(c)"
+      }
+    },
+    {
+      "id": "cap622_dqb_s168h_below_1y_floor",
+      "tool": "hk_cap622_directors_dq_books_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "disqualification_ceiling",
+        "governing_date": "2026-06-01",
+        "disqualification_ground": "s168h_unfit_insolvent",
+        "proposed_period_months": 11
+      },
+      "expect": {
+        "ok": true,
+        "min_period_months": 12,
+        "max_period_months": 180,
+        "period_within_statutory_range": false,
+        "period_below_minimum": true,
+        "period_exceeds_ceiling": false
+      }
+    },
+    {
+      "id": "cap622_dqb_s168h_s168i_time_barred_no_leave",
+      "tool": "hk_cap622_directors_dq_books_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "disqualification_ceiling",
+        "governing_date": "2026-06-01",
+        "disqualification_ground": "s168h_unfit_insolvent",
+        "proposed_period_months": 48,
+        "winding_up_commencement_date": "2021-06-01",
+        "application_date": "2025-06-02",
+        "court_leave_granted": false
+      },
+      "expect": {
+        "ok": true,
+        "period_within_statutory_range": true,
+        "application_deadline_date": "2025-05-31",
+        "application_within_time": false,
+        "court_leave_granted": false,
+        "application_may_proceed": false
+      }
+    },
+    {
+      "id": "cap622_dqb_s168h_s168i_late_with_leave",
+      "tool": "hk_cap622_directors_dq_books_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "disqualification_ceiling",
+        "governing_date": "2026-06-01",
+        "disqualification_ground": "s168h_unfit_insolvent",
+        "winding_up_commencement_date": "2020-02-29",
+        "application_date": "2024-03-01",
+        "court_leave_granted": true
+      },
+      "expect": {
+        "ok": true,
+        "application_deadline_date": "2024-02-28",
+        "application_within_time": false,
+        "court_leave_granted": true,
+        "application_may_proceed": true
+      }
+    },
+    {
+      "id": "cap622_dqb_s168g_fraud_winding_up",
+      "tool": "hk_cap622_directors_dq_books_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "disqualification_ceiling",
+        "governing_date": "2026-06-01",
+        "disqualification_ground": "s168g_fraud_winding_up",
+        "proposed_period_months": 120
+      },
+      "expect": {
+        "ok": true,
+        "min_period_months": 0,
+        "max_period_months": 180,
+        "period_within_statutory_range": true,
+        "statutory_citation": "Cap. 32 s. 168G"
+      }
+    },
+    {
+      "id": "cap622_dqb_s168f_two_in_window_not_triggered",
+      "tool": "hk_cap622_directors_dq_books_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "persistent_default_trigger",
+        "governing_date": "2026-06-15",
+        "default_dates": [
+          "2021-06-15",
+          "2023-01-10",
+          "2025-11-20"
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "lookback_start_date": "2021-06-16",
+        "defaults_within_window": 2,
+        "defaults_outside_window": 1,
+        "persistent_default_triggered": false,
+        "max_period_months": 60
+      }
+    },
+    {
+      "id": "cap622_dqb_s168f_three_in_window_triggered",
+      "tool": "hk_cap622_directors_dq_books_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "persistent_default_trigger",
+        "governing_date": "2026-06-15",
+        "default_dates": [
+          "2021-06-16",
+          "2023-04-01",
+          "2026-06-15"
+        ],
+        "proposed_period_months": 61
+      },
+      "expect": {
+        "ok": true,
+        "lookback_start_date": "2021-06-16",
+        "defaults_within_window": 3,
+        "defaults_outside_window": 0,
+        "persistent_default_triggered": true,
+        "period_within_statutory_range": false,
+        "period_exceeds_ceiling": true
+      }
+    },
+    {
+      "id": "cap622_dqb_s168m_indictment_without_leave",
+      "tool": "hk_cap622_directors_dq_books_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "dq_contravention_penalty",
+        "governing_date": "2026-06-15",
+        "prosecution_mode": "indictment",
+        "acting_without_leave": true,
+        "relevant_debts_cents": 50000000
+      },
+      "expect": {
+        "ok": true,
+        "offence_committed": true,
+        "max_fine_cents": 10000000,
+        "max_imprisonment_months": 24,
+        "personal_liability_triggered": true,
+        "personal_debt_liability_cents": 50000000
+      }
+    },
+    {
+      "id": "cap622_dqb_s168m_summary_with_leave",
+      "tool": "hk_cap622_directors_dq_books_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "dq_contravention_penalty",
+        "governing_date": "2026-06-15",
+        "prosecution_mode": "summary",
+        "acting_without_leave": false,
+        "relevant_debts_cents": 50000000
+      },
+      "expect": {
+        "ok": true,
+        "offence_committed": false,
+        "statutory_max_fine_cents": 2500000,
+        "statutory_max_imprisonment_months": 6,
+        "max_fine_cents": 0,
+        "max_imprisonment_months": 0,
+        "personal_liability_triggered": false,
+        "personal_debt_liability_cents": 0
+      }
+    },
+    {
+      "id": "cap622_dqb_s377_early_disposal_wilful",
+      "tool": "hk_cap622_directors_dq_books_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "accounting_records",
+        "governing_date": "2028-01-10",
+        "records_obligation": "s377_preservation_7y",
+        "fy_end_date": "2020-12-31",
+        "disposal_date": "2027-12-31",
+        "wilful_default": true,
+        "competent_person_defence": true
+      },
+      "expect": {
+        "ok": true,
+        "retention_end_date": "2027-12-31",
+        "earliest_lawful_disposal_date": "2028-01-01",
+        "retention_shortfall_days": 1,
+        "obligation_compliant": false,
+        "statutory_defence_available": false,
+        "statutory_defence_applied": false,
+        "offence_committed": true,
+        "max_fine_cents": 30000000,
+        "max_imprisonment_months": 12
+      }
+    },
+    {
+      "id": "cap622_dqb_s377_lawful_disposal_after_7y",
+      "tool": "hk_cap622_directors_dq_books_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "accounting_records",
+        "governing_date": "2028-01-10",
+        "records_obligation": "s377_preservation_7y",
+        "fy_end_date": "2020-12-31",
+        "disposal_date": "2028-01-01",
+        "wilful_default": false
+      },
+      "expect": {
+        "ok": true,
+        "retention_shortfall_days": 0,
+        "obligation_compliant": true,
+        "offence_committed": false,
+        "max_fine_cents": 0,
+        "max_imprisonment_months": 0
+      }
+    },
+    {
+      "id": "cap622_dqb_s374_overseas_7m_nonwilful_defence",
+      "tool": "hk_cap622_directors_dq_books_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "accounting_records",
+        "governing_date": "2026-06-15",
+        "records_obligation": "s374_location_overseas",
+        "months_between_hk_returns": 7,
+        "wilful_default": false,
+        "competent_person_defence": true
+      },
+      "expect": {
+        "ok": true,
+        "max_return_interval_months": 6,
+        "obligation_compliant": false,
+        "statutory_defence_available": true,
+        "statutory_defence_applied": true,
+        "offence_committed": false,
+        "max_fine_cents": 0,
+        "max_imprisonment_months": 0
+      }
+    }
+  ]
+}
