@@ -1,0 +1,406 @@
+{
+  "vectors": [
+    {
+      "id": "cap456_001_first_conviction_no_warning",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap456_cap424_safety_eval",
+      "input": {
+        "assessment_date": "2026-05-01",
+        "regime": "consumer_goods_cap456",
+        "is_repeat_conviction": false,
+        "has_safety_warning": false
+      },
+      "expect": {
+        "ordinance_cap": "Cap. 456",
+        "regime_in_force": true,
+        "bilingual_regulation_in_force": true,
+        "cap424c_in_force": false,
+        "penalty_section_cite": "Cap. 456 s. 28",
+        "base_max_fine_cents": 10000000,
+        "max_imprisonment_months": 12,
+        "continuing_offence_days": 0,
+        "daily_fine_rate_cents": 100000,
+        "continuing_fine_cents": 0,
+        "total_max_fine_cents": 10000000,
+        "bilingual_warning_compliant": null,
+        "breaches_detected": [],
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap456_002_repeat_conviction_with_continuing_days",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap456_cap424_safety_eval",
+      "input": {
+        "assessment_date": "2026-05-10",
+        "regime": "consumer_goods_cap456",
+        "is_repeat_conviction": true,
+        "continuing_offence_days": 15,
+        "has_safety_warning": false
+      },
+      "expect": {
+        "base_max_fine_cents": 50000000,
+        "max_imprisonment_months": 24,
+        "continuing_offence_days": 15,
+        "daily_fine_rate_cents": 100000,
+        "continuing_fine_cents": 1500000,
+        "total_max_fine_cents": 51500000,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap456_003_pre_commencement_zero_penalties",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap456_cap424_safety_eval",
+      "input": {
+        "assessment_date": "1995-10-19",
+        "regime": "consumer_goods_cap456",
+        "is_repeat_conviction": true,
+        "continuing_offence_days": 5,
+        "has_safety_warning": true,
+        "warning_has_english": true,
+        "warning_has_chinese": false,
+        "warning_legible_conspicuous": true
+      },
+      "expect": {
+        "regime_in_force": false,
+        "bilingual_regulation_in_force": false,
+        "base_max_fine_cents": 0,
+        "max_imprisonment_months": 0,
+        "daily_fine_rate_cents": 0,
+        "continuing_fine_cents": 0,
+        "total_max_fine_cents": 0,
+        "bilingual_warning_compliant": null,
+        "breaches_detected": [],
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap456a_004_bilingual_warning_commencement_cliff",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap456_cap424_safety_eval",
+      "input": {
+        "assessment_date": "1998-04-01",
+        "regime": "consumer_goods_cap456",
+        "is_repeat_conviction": false,
+        "has_safety_warning": true,
+        "warning_has_english": true,
+        "warning_has_chinese": false,
+        "warning_legible_conspicuous": true
+      },
+      "expect": {
+        "regime_in_force": true,
+        "bilingual_regulation_in_force": true,
+        "warning_section_cite": "Cap. 456A s. 2",
+        "bilingual_warning_compliant": false,
+        "breaches_detected": ["bilingual_warning_noncompliant"],
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap456a_005_bilingual_warning_compliant",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap456_cap424_safety_eval",
+      "input": {
+        "assessment_date": "2026-06-01",
+        "regime": "consumer_goods_cap456",
+        "is_repeat_conviction": false,
+        "has_safety_warning": true,
+        "warning_has_english": true,
+        "warning_has_chinese": true,
+        "warning_legible_conspicuous": true
+      },
+      "expect": {
+        "warning_section_cite": "Cap. 456A s. 2",
+        "bilingual_warning_compliant": true,
+        "breaches_detected": [],
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap456_006_prohibition_notice_14day_appeal_timely",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap456_cap424_safety_eval",
+      "input": {
+        "assessment_date": "2026-03-20",
+        "regime": "consumer_goods_cap456",
+        "is_repeat_conviction": false,
+        "has_safety_warning": false,
+        "notice_type": "prohibition_notice",
+        "notice_date": "2026-03-02",
+        "appeal_filing_date": "2026-03-16",
+        "prohibition_duration_months": 6
+      },
+      "expect": {
+        "notice_section_cite": "Cap. 456 s. 8",
+        "appeal_section_cite": "Cap. 456 s. 13",
+        "appeal_deadline": "2026-03-16",
+        "appeal_timely": true,
+        "prohibition_exceeds_6m_cap": false,
+        "breaches_detected": [],
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap456_007_recall_notice_appeal_late_and_leap_year",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap456_cap424_safety_eval",
+      "input": {
+        "assessment_date": "2024-03-20",
+        "regime": "consumer_goods_cap456",
+        "is_repeat_conviction": false,
+        "has_safety_warning": false,
+        "notice_type": "recall_notice",
+        "notice_date": "2024-02-20",
+        "appeal_filing_date": "2024-03-06"
+      },
+      "expect": {
+        "notice_section_cite": "Cap. 456 s. 9",
+        "appeal_section_cite": "Cap. 456 s. 13",
+        "appeal_deadline": "2024-03-05",
+        "appeal_timely": false,
+        "breaches_detected": ["appeal_out_of_time"],
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap424_008_toy_pre_2014_cap424c_inactive",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap456_cap424_safety_eval",
+      "input": {
+        "assessment_date": "2014-06-30",
+        "regime": "toy_cap424",
+        "is_repeat_conviction": false,
+        "has_safety_warning": true,
+        "warning_has_english": true,
+        "warning_has_chinese": false,
+        "warning_legible_conspicuous": true,
+        "has_identification_marking": false,
+        "plasticized_material_weight_mg": 10000,
+        "class1_phthalate_weight_mg": 50
+      },
+      "expect": {
+        "ordinance_cap": "Cap. 424",
+        "regime_in_force": true,
+        "bilingual_regulation_in_force": true,
+        "cap424c_in_force": false,
+        "warning_section_cite": "Cap. 424B (repealed 2014-07-01)",
+        "bilingual_warning_compliant": false,
+        "identification_section_cite": "Cap. 424B (repealed 2014-07-01)",
+        "identification_marking_compliant": false,
+        "class1_phthalate_applicable": false,
+        "class1_phthalate_exceeds_cap": null,
+        "breaches_detected": [
+          "bilingual_warning_noncompliant",
+          "identification_marking_missing"
+        ],
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap424c_009_toy_exact_0_1_pct_boundary_compliant",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap456_cap424_safety_eval",
+      "input": {
+        "assessment_date": "2014-07-01",
+        "regime": "toy_cap424",
+        "is_repeat_conviction": false,
+        "has_safety_warning": true,
+        "warning_has_english": true,
+        "warning_has_chinese": true,
+        "warning_legible_conspicuous": true,
+        "has_identification_marking": true,
+        "identification_has_hk_address": true,
+        "plasticized_material_weight_mg": 100000,
+        "class1_phthalate_weight_mg": 100,
+        "class2_phthalate_weight_mg": 100,
+        "can_be_mouthed": true
+      },
+      "expect": {
+        "cap424c_in_force": true,
+        "warning_section_cite": "Cap. 424C s. 6",
+        "identification_section_cite": "Cap. 424C s. 5",
+        "bilingual_warning_compliant": true,
+        "identification_marking_compliant": true,
+        "class1_phthalate_applicable": true,
+        "class1_phthalate_ppm": 1000,
+        "class1_phthalate_exceeds_cap": false,
+        "class2_phthalate_applicable": true,
+        "class2_phthalate_ppm": 1000,
+        "class2_phthalate_exceeds_cap": false,
+        "breaches_detected": [],
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap424c_010_toy_floor_ppm_trap_caught_by_cross_mult",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap456_cap424_safety_eval",
+      "input": {
+        "assessment_date": "2026-01-10",
+        "regime": "toy_cap424",
+        "is_repeat_conviction": false,
+        "has_safety_warning": false,
+        "plasticized_material_weight_mg": 1000001,
+        "class1_phthalate_weight_mg": 1001
+      },
+      "expect": {
+        "class1_phthalate_applicable": true,
+        "class1_phthalate_ppm": 1000,
+        "class1_phthalate_exceeds_cap": true,
+        "breaches_detected": ["class1_phthalate_over_0_1_pct"],
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap424c_011_toy_class2_non_mouthable_not_applicable",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap456_cap424_safety_eval",
+      "input": {
+        "assessment_date": "2026-02-01",
+        "regime": "toy_cap424",
+        "is_repeat_conviction": false,
+        "has_safety_warning": false,
+        "plasticized_material_weight_mg": 10000,
+        "class1_phthalate_weight_mg": 5,
+        "class2_phthalate_weight_mg": 500,
+        "can_be_mouthed": false
+      },
+      "expect": {
+        "class1_phthalate_applicable": true,
+        "class1_phthalate_exceeds_cap": false,
+        "class2_phthalate_applicable": false,
+        "class2_phthalate_ppm": null,
+        "class2_phthalate_exceeds_cap": null,
+        "breaches_detected": [],
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap424c_012_childrens_product_under4_class2_breach_and_id_missing_hk",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap456_cap424_safety_eval",
+      "input": {
+        "assessment_date": "2026-04-15",
+        "regime": "childrens_product_cap424",
+        "is_repeat_conviction": true,
+        "has_safety_warning": true,
+        "warning_has_english": true,
+        "warning_has_chinese": true,
+        "warning_legible_conspicuous": false,
+        "has_identification_marking": true,
+        "identification_has_hk_address": false,
+        "child_under_4_designated_product": true,
+        "plasticized_material_weight_mg": 50000,
+        "class1_phthalate_weight_mg": 40,
+        "class2_phthalate_weight_mg": 51,
+        "can_be_mouthed": true
+      },
+      "expect": {
+        "warning_section_cite": "Cap. 424C s. 11",
+        "identification_section_cite": "Cap. 424C s. 10",
+        "bilingual_warning_compliant": false,
+        "identification_marking_compliant": false,
+        "class1_phthalate_exceeds_cap": false,
+        "class2_phthalate_ppm": 1020,
+        "class2_phthalate_exceeds_cap": true,
+        "breaches_detected": [
+          "bilingual_warning_noncompliant",
+          "identification_marking_missing_hk_address",
+          "class2_phthalate_over_0_1_pct"
+        ],
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap424_013_childrens_product_not_under4_exempt_phthalates",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap456_cap424_safety_eval",
+      "input": {
+        "assessment_date": "2026-04-15",
+        "regime": "childrens_product_cap424",
+        "is_repeat_conviction": false,
+        "has_safety_warning": false,
+        "child_under_4_designated_product": false,
+        "plasticized_material_weight_mg": 50000,
+        "class1_phthalate_weight_mg": 500,
+        "class2_phthalate_weight_mg": 500,
+        "can_be_mouthed": true
+      },
+      "expect": {
+        "class1_phthalate_applicable": false,
+        "class2_phthalate_applicable": false,
+        "class1_phthalate_exceeds_cap": null,
+        "class2_phthalate_exceeds_cap": null,
+        "breaches_detected": [],
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap424_014_prohibition_notice_exceeds_6m_cap",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap456_cap424_safety_eval",
+      "input": {
+        "assessment_date": "2026-07-10",
+        "regime": "toy_cap424",
+        "is_repeat_conviction": false,
+        "has_safety_warning": false,
+        "notice_type": "prohibition_notice",
+        "notice_date": "2026-07-01",
+        "prohibition_duration_months": 7
+      },
+      "expect": {
+        "notice_section_cite": "Cap. 424 s. 11",
+        "appeal_section_cite": "Cap. 424 s. 14",
+        "appeal_deadline": "2026-07-15",
+        "prohibition_exceeds_6m_cap": true,
+        "breaches_detected": ["prohibition_duration_over_6m"],
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap456_015_appeal_sunday_rollover_cap1_s71b",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap456_cap424_safety_eval",
+      "input": {
+        "assessment_date": "2026-03-16",
+        "regime": "consumer_goods_cap456",
+        "is_repeat_conviction": false,
+        "has_safety_warning": false,
+        "notice_type": "prohibition_notice",
+        "notice_date": "2026-03-01",
+        "appeal_filing_date": "2026-03-16"
+      },
+      "expect": {
+        "appeal_deadline": "2026-03-16",
+        "appeal_timely": true,
+        "holiday_coverage_complete": true,
+        "verification_tier": "tier3_lean4_proved",
+        "breaches_detected": [],
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap456_016_appeal_christmas_holiday_sunday_rollover",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap456_cap424_safety_eval",
+      "input": {
+        "assessment_date": "2026-12-28",
+        "regime": "consumer_goods_cap456",
+        "is_repeat_conviction": false,
+        "has_safety_warning": false,
+        "notice_type": "recall_notice",
+        "notice_date": "2026-12-11",
+        "appeal_filing_date": "2026-12-28"
+      },
+      "expect": {
+        "appeal_deadline": "2026-12-28",
+        "appeal_timely": true,
+        "holiday_coverage_complete": true,
+        "verification_tier": "tier3_lean4_proved",
+        "breaches_detected": [],
+        "overall_compliant": true
+      }
+    }
+  ]
+}

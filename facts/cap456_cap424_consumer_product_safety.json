@@ -1,0 +1,91 @@
+{
+  "dataset_id": "hksar-cap456-cap424-consumer-product-safety",
+  "ordinance": "Cap. 456 ss. 4, 6-9, 13, 28; Cap. 456A ss. 2-3; Cap. 424 ss. 3, 5, 8, 10-12, 14, 31; Cap. 424B (repealed 2014-07-01); Cap. 424C ss. 5-15",
+  "source_provider": "Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap456",
+  "secondary_urls": [
+    "https://www.elegislation.gov.hk/hk/cap456A",
+    "https://www.elegislation.gov.hk/hk/cap424",
+    "https://www.elegislation.gov.hk/hk/cap424C"
+  ],
+  "retrieved_date": "2026-12-26",
+  "cap456_commencement_date": "1995-10-20",
+  "cap456a_commencement_date": "1998-04-01",
+  "cap424_commencement_date": "1993-07-01",
+  "cap424b_commencement_date": "1998-04-01",
+  "cap424c_commencement_date": "2014-07-01",
+  "first_conviction_max_fine_cents": 10000000,
+  "first_conviction_max_imprisonment_months": 12,
+  "repeat_conviction_max_fine_cents": 50000000,
+  "repeat_conviction_max_imprisonment_months": 24,
+  "continuing_offence_daily_fine_cents": 100000,
+  "appeal_window_days": 14,
+  "prohibition_notice_max_months": 6,
+  "phthalate_cap_ppm": 1000,
+  "phthalate_cap_denominator": 1000,
+  "class1_phthalates": [
+    "BBP",
+    "DBP",
+    "DEHP"
+  ],
+  "class2_phthalates": [
+    "DIDP",
+    "DINP",
+    "DNOP"
+  ],
+  "regimes": [
+    "consumer_goods_cap456",
+    "toy_cap424",
+    "childrens_product_cap424"
+  ],
+  "notice_types": [
+    "none",
+    "notice_to_warn",
+    "prohibition_notice",
+    "recall_notice"
+  ],
+  "penalty_section_cites": {
+    "consumer_goods_cap456": "Cap. 456 s. 28",
+    "toy_cap424": "Cap. 424 s. 31(1)-(2)",
+    "childrens_product_cap424": "Cap. 424 s. 31(1)-(2)"
+  },
+  "warning_section_cites": {
+    "consumer_goods_cap456": "Cap. 456A s. 2",
+    "toy_cap424": "Cap. 424C s. 6",
+    "childrens_product_cap424": "Cap. 424C s. 11"
+  },
+  "warning_section_cites_cap424b": {
+    "toy_cap424": "Cap. 424B (repealed 2014-07-01)",
+    "childrens_product_cap424": "Cap. 424B (repealed 2014-07-01)"
+  },
+  "identification_section_cites": {
+    "toy_cap424": "Cap. 424C s. 5",
+    "childrens_product_cap424": "Cap. 424C s. 10"
+  },
+  "identification_section_cites_cap424b": {
+    "toy_cap424": "Cap. 424B (repealed 2014-07-01)",
+    "childrens_product_cap424": "Cap. 424B (repealed 2014-07-01)"
+  },
+  "appeal_section_cites": {
+    "consumer_goods_cap456": "Cap. 456 s. 13",
+    "toy_cap424": "Cap. 424 s. 14",
+    "childrens_product_cap424": "Cap. 424 s. 14"
+  },
+  "notice_section_cites": {
+    "consumer_goods_cap456": {
+      "notice_to_warn": "Cap. 456 s. 7",
+      "prohibition_notice": "Cap. 456 s. 8",
+      "recall_notice": "Cap. 456 s. 9"
+    },
+    "toy_cap424": {
+      "notice_to_warn": "Cap. 424 s. 10",
+      "prohibition_notice": "Cap. 424 s. 11",
+      "recall_notice": "Cap. 424 s. 12"
+    },
+    "childrens_product_cap424": {
+      "notice_to_warn": "Cap. 424 s. 10",
+      "prohibition_notice": "Cap. 424 s. 11",
+      "recall_notice": "Cap. 424 s. 12"
+    }
+  }
+}

@@ -3159,6 +3159,33 @@
         "hk_cap628b_lac_eval"
       ],
       "mcp_tool": "hk_cap628_fi_resolution_eval"
+    },
+    {
+      "id": "cap456_cap424_consumer_product_safety",
+      "pillar": "public_gates",
+      "cap": "Cap. 456/456A & Cap. 424/424C",
+      "effective": "2014-07-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap456_cap424_safety_eval",
+      "candidate_slugs": [
+        "hk_consumer_goods_safety_eval",
+        "hk_cap424_phthalate_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 456 Consumer Goods & Cap. 424 Toys/Children's Products Safety Gates",
+      "title_zh": "第 456 章消費品安全及第 424 章玩具及兒童產品安全門檻",
+      "summary_en": "Evaluates Cap. 456 s. 28 and Cap. 424 s. 31(1)-(2) penalties (HK$100k/12m first vs HK$500k/24m repeat + HK$1k/day continuing offence), enforcement notice citations (notice to warn, prohibition notice 6-month cap, recall notice), 14-day Appeal Board notice deadlines (Cap. 456 s. 13; Cap. 424 s. 14), bilingual English and Chinese warning gates (Cap. 456A s. 2 eff. 1998-04-01; Cap. 424C ss. 6, 11 eff. 2014-07-01), Cap. 424C identification marking with local HK address (ss. 5, 10), and exact integer 0.1% (1/1000) Class 1 (BBP/DBP/DEHP) and Class 2 (DIDP/DINP/DNOP mouthable) phthalate concentration caps. Routes historical Cap. 424B (1998-04-01..2014-06-30) labelling/marking separately from Cap. 424C (2014-07-01) phthalates and notes Cap. 1 s. 71(1)(b) rollover on the 14-day appeal deadline.",
+      "summary_zh": "評估第 456 章第 28 條及第 424 章第 31(1)-(2) 條罰則（首次罰款 HK$100,000／監禁 12 個月；其後 HK$500,000／24 個月；持續罪行每日 HK$1,000）、執法通知書（警告、禁制上限 6 個月、收回）、14 日上訴通知限期（第 456 章第 13 條；第 424 章第 14 條）、中英文雙語警告規定（第 456A 章自 1998-04-01 生效；第 424C 章自 2014-07-01 生效）、識別標記及香港地址規定，以及精確整數 0.1%（1/1000）第 1 及第 2 類塑化劑含量上限。 另行區分第 424B 章（1998-04-01 至 2014-06-30）雙語警告及識別標記與第 424C 章（2014-07-01 起）鄰苯二甲酸酯上限，並註明 14 日上訴期須核查第 1 章第 71(1)(b) 條順延。",
+      "trap_en": "LLMs miss the HK$500k/24m repeat tier or HK$1k/day continuing fine, apply Cap. 424C phthalate/identification rules before 2014-07-01 or Cap. 456A bilingual warnings before 1998-04-01, apply Class 2 phthalates to non-mouthable parts, or round concentrations with floor ppm and falsely pass 1001/1000001.",
+      "trap_zh": "大模型常遺漏其後定罪 HK$500,000／24 個月及每日 HK$1,000 持續罰款、於 2014-07-01 前誤套第 424C 章塑化劑及標記規定或於 1998-04-01 前誤套第 456A 章雙語警告、對不可放入口中部件誤套第 2 類塑化劑，或以捨去法 ppm 誤判 1001/1000001 達標。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap456"
     }
   ]
 }

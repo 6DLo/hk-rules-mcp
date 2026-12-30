@@ -1,0 +1,16 @@
+{
+  "HKRules.Rules.Cap456.ConsumerProductSafety.evalSafety_appeal_timely_iff_le_deadline": "general_property",
+  "HKRules.Rules.Cap456.ConsumerProductSafety.evalSafety_bilingual_warning_iff_both_and_legible": "general_property",
+  "HKRules.Rules.Cap456.ConsumerProductSafety.evalSafety_class2_requires_class1_applicable": "general_property",
+  "HKRules.Rules.Cap456.ConsumerProductSafety.evalSafety_continuing_fine_exact_and_monotone": "general_property",
+  "HKRules.Rules.Cap456.ConsumerProductSafety.evalSafety_identification_marking_exact": "general_property",
+  "HKRules.Rules.Cap456.ConsumerProductSafety.evalSafety_no_warning_no_warning_breach": "general_property",
+  "HKRules.Rules.Cap456.ConsumerProductSafety.evalSafety_not_in_force_zeroes_penalties": "general_property",
+  "HKRules.Rules.Cap456.ConsumerProductSafety.evalSafety_overall_compliant_iff_no_breaches": "general_property",
+  "HKRules.Rules.Cap456.ConsumerProductSafety.evalSafety_phthalate_cap_cross_mult_exact": "general_property",
+  "HKRules.Rules.Cap456.ConsumerProductSafety.evalSafety_phthalate_cap_monotone": "general_property",
+  "HKRules.Rules.Cap456.ConsumerProductSafety.evalSafety_phthalate_no_floor_ppm_trap": "general_property",
+  "HKRules.Rules.Cap456.ConsumerProductSafety.evalSafety_pre_2014_cap424c_inactive": "general_property",
+  "HKRules.Rules.Cap456.ConsumerProductSafety.evalSafety_prohibition_exceeds_6m_iff_gt_6": "general_property",
+  "HKRules.Rules.Cap456.ConsumerProductSafety.evalSafety_repeat_strictly_dominates_first": "general_property"
+}
