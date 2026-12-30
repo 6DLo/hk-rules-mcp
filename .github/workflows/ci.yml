@@ -25,12 +25,16 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-          cache: pip
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: "requirements*.lock"
 
       - name: Install Python dependencies
         run: |
-          pip install --no-cache-dir --require-hashes --no-deps -r requirements.lock -r requirements-dev.lock
-          pip install --no-cache-dir --no-build-isolation --no-deps -e .
+          uv pip install --system --require-hashes --no-deps -r requirements.lock -r requirements-dev.lock
+          uv pip install --system --no-build-isolation --no-deps -e .
 
       - name: Run zero-Lean fast integrity checks
         run: bash scripts/check.sh --fast
@@ -46,7 +50,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-          cache: pip
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: "requirements*.lock"
 
       - name: Cache elan Lean toolchain
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -54,8 +62,9 @@ jobs:
           path: ~/.elan
           key: ${{ runner.os }}-elan-${{ hashFiles('lean-toolchain') }}
 
-      - name: Cache Lake build artifacts
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore Lake build artifacts
+        id: lake-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .lake
           key: ${{ runner.os }}-lake-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-${{ hashFiles('HKRules.lean', 'HKRules/**/*.lean', 'scripts/lean_audit.py') }}
@@ -76,11 +85,18 @@ jobs:
 
       - name: Install Python dependencies
         run: |
-          pip install --no-cache-dir --require-hashes --no-deps -r requirements.lock -r requirements-dev.lock
-          pip install --no-cache-dir --no-build-isolation --no-deps -e .
+          uv pip install --system --require-hashes --no-deps -r requirements.lock -r requirements-dev.lock
+          uv pip install --system --no-build-isolation --no-deps -e .
 
       - name: Run full Lean 4 kernel + Python differential parity checks
         run: bash scripts/check.sh --lean-only
+
+      - name: Save Lake build artifacts (main push only)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.lake-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lake
+          key: ${{ runner.os }}-lake-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-${{ hashFiles('HKRules.lean', 'HKRules/**/*.lean', 'scripts/lean_audit.py') }}
 
   container-smoke:
     name: Container Non-Root & HTTP Smoke Test

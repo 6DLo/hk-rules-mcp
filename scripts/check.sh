@@ -38,6 +38,11 @@ fi
 
 T0="$("$PYTHON" -c 'import time; print(time.monotonic())')"
 
+PYTEST_PAR=()
+if "$PYTHON" -c "import xdist" >/dev/null 2>&1; then
+  PYTEST_PAR=(-n auto --dist worksteal)
+fi
+
 if [ "$FAST_ONLY" -eq 0 ]; then
   echo "[1/4] Lean 4.36.0 kernel build & axiom audit..."
   "$PYTHON" scripts/lean_audit.py --source --emit-generated
@@ -78,11 +83,13 @@ if [ "$LEAN_ONLY" -eq 0 ]; then
   "$PYTHON" benchmarks/run_trap_benchmark.py --verify-ground-truth
 
   echo "[3/4] Zero-float AST audit, SHA-256 fact lock, telemetry PII check, rate limit & MCP E2E..."
-  "$PYTHON" -m pytest -q tests/test_mcp_e2e.py tests/test_pages_parity.py tests/test_distribution.py tests/suites
+  "$PYTHON" -m pytest -q ${PYTEST_PAR[@]+"${PYTEST_PAR[@]}"} tests/test_mcp_e2e.py tests/test_pages_parity.py tests/test_distribution.py tests/suites tests/test_lean_parity.py
+  echo "[4/4] Python-vs-Lean differential parity check (folded into [3/4])."
 else
   echo "[2/4] --lean-only mode: skipping static checks (covered by fast-python-gates)..."
   echo "[3/4] Running all Lean-backed suite parity tests (HK_RULES_REQUIRE_LEAN=1)..."
-  "$PYTHON" -m pytest -q \
+  "$PYTHON" -m pytest -q ${PYTEST_PAR[@]+"${PYTEST_PAR[@]}"} \
+    tests/test_lean_parity.py \
     tests/suites/test_*_lean_parity.py \
     tests/suites/test_lean_parity_tool_level.py \
     tests/suites/test_lean_cli_coverage_and_fuzz.py \
@@ -90,10 +97,8 @@ else
     tests/suites/test_cap615_amlo_cdd_gates.py \
     tests/suites/test_cap622_sch3_reporting_exemption.py \
     tests/suites/test_hkex_ch14_notifiable.py
+  echo "[4/4] Python-vs-Lean differential parity check (folded into [3/4])."
 fi
-
-echo "[4/4] Python-vs-Lean differential parity check..."
-"$PYTHON" -m pytest -q tests/test_lean_parity.py
 
 T1="$("$PYTHON" -c 'import time; print(time.monotonic())')"
 "$PYTHON" -c "print(f'ALL GATES PASSED in {float($T1) - float($T0):.2f}s (fast_only={$FAST_ONLY}, lean_only={$LEAN_ONLY})')"

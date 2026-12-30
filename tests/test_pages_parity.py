@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import hashlib
 import json
 import re
@@ -21,6 +22,11 @@ from scripts.emit_pages import _replace_marker, build_outputs, build_tax_scenari
 from hk_rules_mcp.mcp_server import MAX_WEATHER_DATES, execute_tool  # noqa: E402
 
 
+@functools.lru_cache(maxsize=1)
+def _cached_outputs() -> dict[str, str]:
+    return build_outputs()
+
+
 def test_emit_pages_zero_drift_and_clean_terminology() -> None:
     proc = subprocess.run(
         [sys.executable, str(REPO_ROOT / "scripts" / "emit_pages.py"), "--check"],
@@ -31,7 +37,7 @@ def test_emit_pages_zero_drift_and_clean_terminology() -> None:
     )
     assert "PASS: docs/" in proc.stdout
 
-    outputs = build_outputs()
+    outputs = _cached_outputs()
     validate_compiled_outputs(outputs)
 
     index_html = outputs["index.html"]
@@ -86,7 +92,7 @@ def test_browser_js_bigint_matches_python_engine_across_all_5_tools(tmp_path: Pa
     if not node_bin:
         return
 
-    verifier_js = build_outputs()["verifier.js"]
+    verifier_js = _cached_outputs()["verifier.js"]
     verifier_tmp = tmp_path / "verifier.js"
     verifier_tmp.write_text(verifier_js, encoding="utf-8")
     subprocess.run([node_bin, "--check", str(verifier_tmp)], check=True, timeout=10)
@@ -142,7 +148,7 @@ def _stamp_links(queries: list[str]) -> list[dict]:
     node_bin = shutil.which("node")
     if not node_bin:
         pytest.skip("JavaScript runtime unavailable")
-    script = build_outputs()["verifier.js"].split('\ndocument.getElementById("lang-en").addEventListener', 1)[0]
+    script = _cached_outputs()["verifier.js"].split('\ndocument.getElementById("lang-en").addEventListener', 1)[0]
     harness = script + "\nconst queries = " + json.dumps(queries) + r""";
 // Standalone JS shells lack URLSearchParams. These fixtures use unique, URL-safe keys and values.
 if (typeof URLSearchParams === "undefined") {
@@ -247,7 +253,7 @@ def _render_receipts(cases: list[dict[str, str]]) -> list[dict]:
     node_bin = shutil.which("node")
     if not node_bin:
         pytest.skip("JavaScript runtime unavailable")
-    script = build_outputs()["verifier.js"].split('\ndocument.getElementById("lang-en").addEventListener', 1)[0]
+    script = _cached_outputs()["verifier.js"].split('\ndocument.getElementById("lang-en").addEventListener', 1)[0]
     harness = script + "\nconst cases = " + json.dumps(cases) + r""";
 if (typeof URLSearchParams === "undefined") {
   globalThis.URLSearchParams = class extends Map {
@@ -407,7 +413,7 @@ def test_tax_reference_links_and_browser_receipts() -> None:
     node_bin = shutil.which("node")
     if not node_bin:
         pytest.skip("JavaScript runtime unavailable")
-    script = build_outputs()["verifier.js"].split("\nlet activeTool =", 1)[0]
+    script = _cached_outputs()["verifier.js"].split("\nlet activeTool =", 1)[0]
     harness = script + "\nconst calls = " + json.dumps(calls) + """;
 process.stdout.write(JSON.stringify({
   examples: calls.map(args => evalTaxReceipt(...args)),
