@@ -1,0 +1,38 @@
+{
+  "dataset_id": "sfc-cap615-part5b-vatp-licensing-custody",
+  "rule_ref": "Cap. 615 Pt. 5B ss.53ZRD-53ZRE, 53ZRK (app), Sch. 3G; SFC VATP Guidelines paras 6.1-6.3, 7.7-7.8, 10.6, 10.22; SFC 2025-11-03 circular",
+  "source_provider": "Securities and Futures Commission (Hong Kong) and DoJ e-Legislation",
+  "upstream_url": "https://www.sfc.hk/en/Rules-and-standards/Virtual-assets",
+  "retrieved_date": "2026-12-26",
+  "covered_until": "2027-03-31",
+  "coverage_kind": "annual_review",
+  "commencement_date": "2023-06-01",
+  "transitional_window_end_date": "2024-05-31",
+  "sch3g_deemed_licensed_date": "2024-06-01",
+  "pi_track_record_waiver_date": "2025-11-03",
+  "bps_denominator": 10000,
+  "min_paid_up_capital_cents": 500000000,
+  "min_liquid_capital_floor_cents": 300000000,
+  "operating_expense_reserve_months": 12,
+  "min_cold_storage_bps": 9800,
+  "max_hot_storage_bps": 200,
+  "comp_cold_storage_bps": 5000,
+  "comp_hot_storage_bps": 10000,
+  "retail_min_track_record_months": 12,
+  "retail_min_acceptable_indices": 2,
+  "retail_min_independent_providers": 2,
+  "investor_classes": [
+    "retail",
+    "professional_investor"
+  ],
+  "penalties": {
+    "summary_max_fine_cents": 50000000,
+    "summary_max_imprisonment_months": 24,
+    "summary_daily_fine_cents": 1000000,
+    "indictment_max_fine_cents": 500000000,
+    "indictment_max_imprisonment_months": 84,
+    "indictment_daily_fine_cents": 10000000,
+    "advertising_max_fine_cents": 5000000,
+    "advertising_max_imprisonment_months": 6
+  }
+}

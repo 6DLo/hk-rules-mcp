@@ -1,0 +1,25 @@
+{
+  "dataset_id": "hksar-cap155q-banking-liquidity-lcr-nsfr",
+  "ordinance": "Banking (Liquidity) Rules (Cap. 155Q Parts 2, 3, 3A, 6) and Banking Ordinance (Cap. 155 ss. 97H, 97I); L.N. 176 of 2017",
+  "source_provider": "Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap155Q",
+  "secondary_upstream_url": "https://www.elegislation.gov.hk/hk/cap155",
+  "retrieved_date": "2026-12-26",
+  "cap155q_commencement_date": "2015-01-01",
+  "part3a_nsfr_cfr_commencement_date": "2018-01-01",
+  "lcr_phase_in_bps": {
+    "2015": 6000,
+    "2016": 7000,
+    "2017": 8000,
+    "2018": 9000,
+    "2019_onwards": 10000
+  },
+  "lmr_min_bps": 2500,
+  "nsfr_min_bps": 10000,
+  "nsfr_self_rectification_floor_bps": 9000,
+  "nsfr_self_rectification_days": 30,
+  "cfr_phase_in_bps": {
+    "2018": 5000,
+    "2019_onwards": 7500
+  }
+}

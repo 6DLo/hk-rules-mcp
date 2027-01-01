@@ -1,0 +1,37 @@
+{
+  "dataset_id": "hksar-cap112-iba-cba-losses-donations",
+  "ordinance": "Inland Revenue Ordinance (Cap. 112) ss. 33A-36, 16D, 26C, 19C & 61B",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation) & Inland Revenue Department",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap112",
+  "ird_guidance_url": "https://www.ird.gov.hk/eng/tax/bus_pft.htm",
+  "retrieved_date": "2026-12-26",
+  "commencement_dates": {
+    "building_allowance_limit_abolition": "2024-04-01",
+    "donation_cap_25pct": "2003-04-01",
+    "donation_cap_35pct": "2008-04-01"
+  },
+  "commencement_ya_end_years": {
+    "building_allowance_limit_abolition": 2025,
+    "donation_cap_25pct": 2004,
+    "donation_cap_35pct": 2009
+  },
+  "rates_denominator_bps": 10000,
+  "building_allowances": {
+    "iba_initial_rate_bps": 2000,
+    "iba_pre1965_initial_rate_bps": 1000,
+    "iba_annual_rate_bps": 400,
+    "iba_pre1965_annual_rate_bps": 200,
+    "iba_legacy_time_limit_years": 25,
+    "iba_pre1965_legacy_time_limit_years": 50,
+    "cba_initial_rate_bps": 0,
+    "cba_annual_rate_bps": 400,
+    "cba_legacy_time_limit_years": 25,
+    "second_hand_post2024_annual_rate_bps": 400
+  },
+  "charitable_donations": {
+    "min_aggregate_cents": 10000,
+    "cap_pre_2003_bps": 1000,
+    "cap_2003_to_2007_bps": 2500,
+    "cap_from_2008_bps": 3500
+  }
+}

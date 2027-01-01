@@ -1,6 +1,6 @@
 # AGENTS.md — Coding-Agent & Contributor Contract
 
-Standalone machine contract for coding agents (`Claude Code`, `Codex`, `Cursor`, `Gemini`) working in `hk-rules-mcp` (`99` live MCP tools: `12` core in `hk_rules_mcp/mcp_server.py` + `87` auto-discovered plugin tools across `86` modules in `hk_rules_mcp/rules/*.py`). See [NOTICE](./NOTICE) for MIT scope vs. upstream IP boundaries and [CONTRIBUTING.md](./CONTRIBUTING.md) for human walkthroughs.
+Standalone machine contract for coding agents (`Claude Code`, `Codex`, `Cursor`, `Gemini`) working in `hk-rules-mcp` (`132` live MCP tools: `12` core in `hk_rules_mcp/mcp_server.py` + `120` auto-discovered plugin tools across `119` modules in `hk_rules_mcp/rules/*.py`). See [NOTICE](./NOTICE) for MIT scope vs. upstream IP boundaries and [CONTRIBUTING.md](./CONTRIBUTING.md) for human walkthroughs.
 
 ## 1. File Boundaries for New Rules (Conflict-Free Plugin Architecture)
 
@@ -32,8 +32,8 @@ Standalone machine contract for coding agents (`Claude Code`, `Codex`, `Cursor`,
 - **4-Stage Verification Gate (`bash scripts/check.sh [--fast]`)**:
   - `[1/4]` `lean_audit.py --emit-generated` + `lake build HKRules HKRulesRegistry hk-rules` + `ChecksGen.lean` axiom allowlist audit (skipped in `--fast`).
   - `[2/4]` `emit_pages.py --check`, `stamp_registry_url.py --check`, `run_trap_benchmark.py --verify-ground-truth`.
-  - `[3/4]` `pytest` across `test_mcp_e2e.py`, `test_pages_parity.py`, `test_distribution.py`, and `tests/suites`.
-  - `[4/4]` `pytest tests/test_lean_parity.py` (enforced via `HK_RULES_REQUIRE_LEAN=1` in full mode).
+  - `[3/4]` `pytest` (with `pytest-xdist` `-n auto --dist worksteal` when installed) across `test_mcp_e2e.py`, `test_pages_parity.py`, `test_distribution.py`, `tests/suites`, and `tests/test_lean_parity.py` (enforced via `HK_RULES_REQUIRE_LEAN=1` in full / `--lean-only` mode).
+  - `[4/4]` `tests/test_lean_parity.py` differential parity check (folded into `[3/4]` so one worker pool schedules all suites together).
 
 ## 4. Clean-Room Copyright & Multi-Authority Sourcing Contract
 

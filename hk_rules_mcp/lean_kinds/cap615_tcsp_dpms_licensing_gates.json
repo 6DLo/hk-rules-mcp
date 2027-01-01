@@ -1,0 +1,12 @@
+{
+  "HKRules.Rules.Cap615.TcspDpmsLicensingGates.cap615_change_notification_one_month_deadline": "general_property",
+  "HKRules.Rules.Cap615.TcspDpmsLicensingGates.cap615_disciplinary_penalty_ceilings": "general_property",
+  "HKRules.Rules.Cap615.TcspDpmsLicensingGates.cap615_dpms_cat_a_vs_cat_b_renewal_and_expiry": "general_property",
+  "HKRules.Rules.Cap615.TcspDpmsLicensingGates.cap615_dpms_commencement_and_transitional_window": "general_property",
+  "HKRules.Rules.Cap615.TcspDpmsLicensingGates.cap615_dpms_hk120k_cash_cat_b_cliff": "general_property",
+  "HKRules.Rules.Cap615.TcspDpmsLicensingGates.cap615_dpms_transaction_amount_monotonic": "general_property",
+  "HKRules.Rules.Cap615.TcspDpmsLicensingGates.cap615_overall_compliant_iff_all_gates": "general_property",
+  "HKRules.Rules.Cap615.TcspDpmsLicensingGates.cap615_tcsp_commencement_cutoff_2018_03_01": "general_property",
+  "HKRules.Rules.Cap615.TcspDpmsLicensingGates.cap615_tcsp_validity_and_renewal_gates": "general_property",
+  "HKRules.Rules.Cap615.TcspDpmsLicensingGates.cap615_unlicensed_penalty_exact_level6": "general_property"
+}

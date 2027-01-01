@@ -1,0 +1,14 @@
+{
+  "HKRules.Rules.Litigation.MainlandMatrimonial.addDays_valid_calendar": "general_property",
+  "HKRules.Rules.Litigation.MainlandMatrimonial.addMonthsClamped_valid_calendar": "general_property",
+  "HKRules.Rules.Litigation.MainlandMatrimonial.days_remaining_zero_when_expired_or_unset": "general_property",
+  "HKRules.Rules.Litigation.MainlandMatrimonial.eligible_requires_commencement_and_effectiveness": "general_property",
+  "HKRules.Rules.Litigation.MainlandMatrimonial.enforceable_maintenance_le_and_zero_unless_ready": "general_property",
+  "HKRules.Rules.Litigation.MainlandMatrimonial.nextDay_valid_calendar": "general_property",
+  "HKRules.Rules.Litigation.MainlandMatrimonial.parallel_bar_carves_out_cap192_part_iia": "general_property",
+  "HKRules.Rules.Litigation.MainlandMatrimonial.past_2yr_window_requires_leave": "general_property",
+  "HKRules.Rules.Litigation.MainlandMatrimonial.ready_requires_eligible_unblocked_and_expired": "general_property",
+  "HKRules.Rules.Litigation.MainlandMatrimonial.reapplication_bar_iff_part3_set_aside": "general_property",
+  "HKRules.Rules.Litigation.MainlandMatrimonial.toOrdinal_nextDay_succ": "general_property",
+  "HKRules.Rules.Litigation.MainlandMatrimonial.two_yr_window_applies_iff_care_or_maintenance": "general_property"
+}

@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap622_directors_disqualification_books.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap32",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-27",
+  "sha256": "e0e0f66cc71ed23a33888b4d3d17a81f60f462fb41ecd8a77731a481bf7e49c9",
+  "bytes": 1459
+}

@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap571_sfc_cpt_guidelines.json",
+  "upstream_url": "https://www.sfc.hk/en/Rules-and-standards/Codes-and-guidelines/Guidelines",
+  "authority_class": "hk_regulator_nonstatutory",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "165c43015727a7fa4d7041e2707924839fa2e0e4642219eee18f2301b84a4738",
+  "bytes": 1058
+}

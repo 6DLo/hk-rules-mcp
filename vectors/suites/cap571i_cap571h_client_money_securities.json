@@ -1,0 +1,422 @@
+{
+  "vectors": [
+    {
+      "id": "cap571i-money-receipt-1bd-pass",
+      "tool": "hk_cap571i_cap571h_client_assets_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "evaluation_mode": "cap571i_client_money",
+        "money_event_type": "receipt_segregation",
+        "event_date": "2026-06-01",
+        "action_date": "2026-06-02",
+        "business_days_elapsed": 1,
+        "settlement_or_margin_due_within_2bd": false,
+        "intent_to_defraud": false
+      },
+      "expect": {
+        "section_ref": "Cap. 571I s. 4(4)",
+        "deadline_business_days": 1,
+        "segregation_exempt": false,
+        "all_gates_passed": true,
+        "deficiencies": [],
+        "penalty_indictable_fine_hkd": 0
+      }
+    },
+    {
+      "id": "cap571i-money-receipt-2bd-late-std-penalty",
+      "tool": "hk_cap571i_cap571h_client_assets_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "evaluation_mode": "cap571i_client_money",
+        "money_event_type": "receipt_segregation",
+        "event_date": "2026-06-01",
+        "action_date": "2026-06-03",
+        "business_days_elapsed": 2,
+        "settlement_or_margin_due_within_2bd": false,
+        "intent_to_defraud": false
+      },
+      "expect": {
+        "all_gates_passed": false,
+        "deficiencies": ["cap571i_s4_segregation_deadline_exceeded"],
+        "sfc_notice_deadline_business_days": 1,
+        "penalty_section": "Cap. 571I s. 12(1)",
+        "penalty_indictable_fine_hkd": 200000,
+        "penalty_indictable_imprisonment_months": 24,
+        "penalty_summary_fine_hkd": 100000,
+        "penalty_summary_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "cap571i-money-receipt-2bd-settlement-exempt",
+      "tool": "hk_cap571i_cap571h_client_assets_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "evaluation_mode": "cap571i_client_money",
+        "money_event_type": "receipt_segregation",
+        "event_date": "2026-06-01",
+        "action_date": "2026-06-03",
+        "business_days_elapsed": 2,
+        "settlement_or_margin_due_within_2bd": true,
+        "intent_to_defraud": false
+      },
+      "expect": {
+        "section_ref": "Cap. 571I s. 4(3)(a)(ii)",
+        "deadline_business_days": 2,
+        "segregation_exempt": true,
+        "all_gates_passed": true,
+        "deficiencies": [],
+        "penalty_indictable_fine_hkd": 0
+      }
+    },
+    {
+      "id": "cap571i-money-receipt-fraud-penalty",
+      "tool": "hk_cap571i_cap571h_client_assets_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "evaluation_mode": "cap571i_client_money",
+        "money_event_type": "receipt_segregation",
+        "event_date": "2026-06-01",
+        "action_date": "2026-06-05",
+        "business_days_elapsed": 4,
+        "settlement_or_margin_due_within_2bd": false,
+        "intent_to_defraud": true
+      },
+      "expect": {
+        "all_gates_passed": false,
+        "penalty_section": "Cap. 571I s. 12(2)",
+        "penalty_indictable_fine_hkd": 1000000,
+        "penalty_indictable_imprisonment_months": 84,
+        "penalty_summary_fine_hkd": 500000,
+        "penalty_summary_imprisonment_months": 12
+      }
+    },
+    {
+      "id": "cap571i-non-client-money-overdue-level3",
+      "tool": "hk_cap571i_cap571h_client_assets_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "evaluation_mode": "cap571i_client_money",
+        "money_event_type": "non_client_money_removal",
+        "event_date": "2026-06-01",
+        "action_date": "2026-06-03",
+        "business_days_elapsed": 2,
+        "intent_to_defraud": false
+      },
+      "expect": {
+        "section_ref": "Cap. 571I s. 10",
+        "deadline_business_days": 1,
+        "all_gates_passed": false,
+        "deficiencies": ["cap571i_s10_non_client_money_removal_overdue"],
+        "penalty_section": "Cap. 571I s. 12(3)",
+        "penalty_indictable_fine_hkd": 0,
+        "penalty_summary_fine_hkd": 10000
+      }
+    },
+    {
+      "id": "cap571i-sfc-notice-overdue-fraud-level6",
+      "tool": "hk_cap571i_cap571h_client_assets_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "evaluation_mode": "cap571i_client_money",
+        "money_event_type": "non_compliance_notice",
+        "event_date": "2026-06-01",
+        "action_date": "2026-06-04",
+        "business_days_elapsed": 3,
+        "intent_to_defraud": true
+      },
+      "expect": {
+        "section_ref": "Cap. 571I s. 11",
+        "all_gates_passed": false,
+        "deficiencies": ["cap571i_s11_sfc_notice_overdue"],
+        "sfc_notice_deadline_business_days": 1,
+        "penalty_section": "Cap. 571I s. 12(4)",
+        "penalty_indictable_fine_hkd": 0,
+        "penalty_summary_fine_hkd": 100000
+      }
+    },
+    {
+      "id": "cap571h-safe-custody-deposited-prompt",
+      "tool": "hk_cap571i_cap571h_client_assets_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "evaluation_mode": "cap571h_safe_custody",
+        "event_date": "2026-06-01",
+        "action_date": "2026-06-02",
+        "deposited_in_safe_custody": true,
+        "business_days_elapsed": 1,
+        "intent_to_defraud": false
+      },
+      "expect": {
+        "deposited_in_safe_custody": true,
+        "promptness_review_required": false,
+        "all_gates_passed": true,
+        "deficiencies": [],
+        "penalty_indictable_fine_hkd": 0
+      }
+    },
+    {
+      "id": "cap571h-safe-custody-not-deposited-fraud",
+      "tool": "hk_cap571i_cap571h_client_assets_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "evaluation_mode": "cap571h_safe_custody",
+        "event_date": "2026-06-01",
+        "action_date": "2026-06-04",
+        "deposited_in_safe_custody": false,
+        "business_days_elapsed": 3,
+        "intent_to_defraud": true
+      },
+      "expect": {
+        "deposited_in_safe_custody": false,
+        "sfc_notice_deadline_business_days": 1,
+        "all_gates_passed": false,
+        "deficiencies": ["cap571h_s5_not_deposited_in_safe_custody"],
+        "penalty_section": "Cap. 571H s. 13(4)",
+        "penalty_indictable_fine_hkd": 1000000,
+        "penalty_indictable_imprisonment_months": 84
+      }
+    },
+    {
+      "id": "cap571i-standing-authority-non-pi-exact-12m-pass",
+      "tool": "hk_cap571i_cap571h_client_assets_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "evaluation_mode": "standing_authority",
+        "authority_regime": "cap571i_client_money",
+        "is_professional_investor": false,
+        "authority_start_date": "2026-01-15",
+        "authority_expiry_date": "2027-01-15",
+        "is_deemed_renewal": false,
+        "intent_to_defraud": false
+      },
+      "expect": {
+        "section_ref": "Cap. 571I s. 8",
+        "duration_calendar_days": 365,
+        "max_months_cap_applicable": true,
+        "max_months_cap": 12,
+        "exceeds_12_month_cap": false,
+        "all_gates_passed": true,
+        "deficiencies": []
+      }
+    },
+    {
+      "id": "cap571h-standing-authority-non-pi-leap-year-over-12m",
+      "tool": "hk_cap571i_cap571h_client_assets_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "evaluation_mode": "standing_authority",
+        "authority_regime": "cap571h_client_securities",
+        "is_professional_investor": false,
+        "authority_start_date": "2024-02-29",
+        "authority_expiry_date": "2025-03-01",
+        "is_deemed_renewal": false,
+        "intent_to_defraud": false
+      },
+      "expect": {
+        "section_ref": "Cap. 571H s. 4",
+        "duration_calendar_days": 366,
+        "exceeds_12_month_cap": true,
+        "all_gates_passed": false,
+        "deficiencies": ["standing_authority_exceeds_12_month_cap"],
+        "penalty_section": "none",
+        "penalty_indictable_fine_hkd": 0,
+        "penalty_summary_fine_hkd": 0
+      }
+    },
+    {
+      "id": "cap571h-standing-authority-pi-24m-exempt",
+      "tool": "hk_cap571i_cap571h_client_assets_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "evaluation_mode": "standing_authority",
+        "authority_regime": "cap571h_client_securities",
+        "is_professional_investor": true,
+        "authority_start_date": "2026-01-01",
+        "authority_expiry_date": "2028-01-01",
+        "is_deemed_renewal": false,
+        "intent_to_defraud": false
+      },
+      "expect": {
+        "max_months_cap_applicable": false,
+        "max_months_cap": 0,
+        "exceeds_12_month_cap": false,
+        "all_gates_passed": true,
+        "deficiencies": []
+      }
+    },
+    {
+      "id": "cap571h-standing-authority-deemed-renewal-exact-pass",
+      "tool": "hk_cap571i_cap571h_client_assets_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "evaluation_mode": "standing_authority",
+        "authority_regime": "cap571h_client_securities",
+        "is_professional_investor": false,
+        "authority_start_date": "2026-01-01",
+        "authority_expiry_date": "2027-01-01",
+        "is_deemed_renewal": true,
+        "reminder_notice_days_before_expiry": 14,
+        "client_objected_before_expiry": false,
+        "confirmation_sent_days_after_expiry": 7,
+        "intent_to_defraud": false
+      },
+      "expect": {
+        "all_gates_passed": true,
+        "deficiencies": [],
+        "penalty_indictable_fine_hkd": 0
+      }
+    },
+    {
+      "id": "cap571i-standing-authority-deemed-renewal-late-reminder-objected",
+      "tool": "hk_cap571i_cap571h_client_assets_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "evaluation_mode": "standing_authority",
+        "authority_regime": "cap571i_client_money",
+        "is_professional_investor": false,
+        "authority_start_date": "2026-01-01",
+        "authority_expiry_date": "2027-01-01",
+        "is_deemed_renewal": true,
+        "reminder_notice_days_before_expiry": 13,
+        "client_objected_before_expiry": true,
+        "confirmation_sent_days_after_expiry": 8,
+        "intent_to_defraud": false
+      },
+      "expect": {
+        "all_gates_passed": false,
+        "deficiencies": [
+          "standing_authority_reminder_less_than_14_days",
+          "standing_authority_client_objected",
+          "standing_authority_confirmation_exceeds_7_days"
+        ],
+        "penalty_section": "none",
+        "penalty_indictable_fine_hkd": 0,
+        "penalty_summary_fine_hkd": 0
+      }
+    },
+    {
+      "id": "cap571h-repledge-pre-s8a-no-cap",
+      "tool": "hk_cap571i_cap571h_client_assets_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "evaluation_mode": "cap571h_repledging_limit",
+        "assessment_date": "2006-09-30",
+        "intermediary_licensed_before_2006_10_01": true,
+        "aggregate_repledged_value_cents": 25000000,
+        "aggregate_margin_loans_cents": 10000000,
+        "cure_business_days_elapsed": 5,
+        "intent_to_defraud": false
+      },
+      "expect": {
+        "repledging_regime": "pre_section_8a_no_statutory_cap",
+        "limit_applies": false,
+        "repledging_cap_pct": 0,
+        "repledging_cap_exceeded": false,
+        "excess_repledged_value_cents": 0,
+        "all_gates_passed": true
+      }
+    },
+    {
+      "id": "cap571h-repledge-transitional-180-pass",
+      "tool": "hk_cap571i_cap571h_client_assets_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "evaluation_mode": "cap571h_repledging_limit",
+        "assessment_date": "2007-03-15",
+        "intermediary_licensed_before_2006_10_01": true,
+        "aggregate_repledged_value_cents": 18000000,
+        "aggregate_margin_loans_cents": 10000000,
+        "cure_business_days_elapsed": 0,
+        "intent_to_defraud": false
+      },
+      "expect": {
+        "repledging_regime": "transitional_180_pct",
+        "limit_applies": true,
+        "repledging_cap_pct": 180,
+        "max_repledged_value_cents": 18000000,
+        "repledging_cap_exceeded": false,
+        "all_gates_passed": true
+      }
+    },
+    {
+      "id": "cap571h-repledge-permanent-140-uncured-breach",
+      "tool": "hk_cap571i_cap571h_client_assets_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "evaluation_mode": "cap571h_repledging_limit",
+        "assessment_date": "2026-06-01",
+        "intermediary_licensed_before_2006_10_01": false,
+        "aggregate_repledged_value_cents": 14000001,
+        "aggregate_margin_loans_cents": 10000000,
+        "cure_business_days_elapsed": 2,
+        "intent_to_defraud": false
+      },
+      "expect": {
+        "repledging_regime": "permanent_140_pct",
+        "limit_applies": true,
+        "repledging_cap_pct": 140,
+        "max_repledged_value_cents": 14000000,
+        "repledging_cap_exceeded": true,
+        "excess_repledged_value_cents": 1,
+        "within_next_bd_cure_window": false,
+        "uncured_s8a_breach": true,
+        "sfc_notice_deadline_business_days": 1,
+        "reporting_breach_max_fine_hkd": 10000,
+        "all_gates_passed": false,
+        "deficiencies": ["cap571h_s8a_uncured_excess_repledge"],
+        "penalty_section": "Cap. 571H s. 13(3)",
+        "penalty_indictable_fine_hkd": 200000
+      }
+    },
+    {
+      "id": "cap571h-standing-authority-confirmation-overdue-level3",
+      "tool": "hk_cap571i_cap571h_client_assets_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "evaluation_mode": "standing_authority",
+        "authority_regime": "cap571h_client_securities",
+        "is_professional_investor": false,
+        "authority_start_date": "2026-01-01",
+        "authority_expiry_date": "2027-01-01",
+        "is_deemed_renewal": true,
+        "reminder_notice_days_before_expiry": 14,
+        "client_objected_before_expiry": false,
+        "confirmation_sent_days_after_expiry": 8,
+        "intent_to_defraud": false
+      },
+      "expect": {
+        "section_ref": "Cap. 571H s. 4",
+        "all_gates_passed": false,
+        "deficiencies": ["standing_authority_confirmation_exceeds_7_days"],
+        "penalty_section": "Cap. 571H s. 13(1)",
+        "penalty_indictable_fine_hkd": 0,
+        "penalty_summary_fine_hkd": 10000
+      }
+    },
+    {
+      "id": "cap571h-standing-authority-confirmation-overdue-fraud-level6",
+      "tool": "hk_cap571i_cap571h_client_assets_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "evaluation_mode": "standing_authority",
+        "authority_regime": "cap571h_client_securities",
+        "is_professional_investor": false,
+        "authority_start_date": "2026-01-01",
+        "authority_expiry_date": "2027-01-01",
+        "is_deemed_renewal": true,
+        "reminder_notice_days_before_expiry": 14,
+        "client_objected_before_expiry": false,
+        "confirmation_sent_days_after_expiry": 8,
+        "intent_to_defraud": true
+      },
+      "expect": {
+        "section_ref": "Cap. 571H s. 4",
+        "all_gates_passed": false,
+        "deficiencies": ["standing_authority_confirmation_exceeds_7_days"],
+        "penalty_section": "Cap. 571H s. 13(2)",
+        "penalty_indictable_fine_hkd": 0,
+        "penalty_summary_fine_hkd": 100000
+      }
+    }
+  ]
+}

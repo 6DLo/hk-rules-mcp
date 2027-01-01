@@ -1,0 +1,346 @@
+{
+  "vectors": [
+    {
+      "id": "cap629_pre_2018_no_duty",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cbni_trade_declaration_eval",
+      "input": {
+        "mode": "cbni_cap629",
+        "crossing_date": "2018-07-15",
+        "crossing_mode": "arrival_control_point",
+        "total_cbni_cents": 20000000,
+        "declared_or_disclosed": false
+      },
+      "expect": {
+        "regime_applied": "pre_2018_no_cap629",
+        "declaration_required": false,
+        "offence_triggered": false,
+        "max_fine_cents": 0
+      }
+    },
+    {
+      "id": "cap629_exact_120k_green_channel",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cbni_trade_declaration_eval",
+      "input": {
+        "mode": "cbni_cap629",
+        "crossing_date": "2018-07-16",
+        "crossing_mode": "arrival_control_point",
+        "total_cbni_cents": 12000000,
+        "declared_or_disclosed": false
+      },
+      "expect": {
+        "regime_applied": "post_2018_cap629",
+        "exceeds_threshold": false,
+        "declaration_required": false,
+        "channel_required": "green_channel_no_declaration",
+        "offence_triggered": false
+      }
+    },
+    {
+      "id": "cap629_120k_plus_1c_first_time_discharge",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cbni_trade_declaration_eval",
+      "input": {
+        "mode": "cbni_cap629",
+        "crossing_date": "2026-06-01",
+        "crossing_mode": "arrival_control_point",
+        "total_cbni_cents": 12000001,
+        "declared_or_disclosed": false,
+        "is_first_time_cbni_breach": true,
+        "no_prior_ml_tf_conviction": true,
+        "suspected_crime_or_terrorist_property": false
+      },
+      "expect": {
+        "exceeds_threshold": true,
+        "declaration_required": true,
+        "channel_required": "red_channel_written_declaration",
+        "offence_triggered": true,
+        "s13_discharge_eligible": true,
+        "fixed_discharge_amount_cents": 200000,
+        "max_fine_cents": 50000000,
+        "max_imprisonment_months": 24
+      }
+    },
+    {
+      "id": "cap629_repeat_offender_prosecution_ceiling",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cbni_trade_declaration_eval",
+      "input": {
+        "mode": "cbni_cap629",
+        "crossing_date": "2026-06-01",
+        "crossing_mode": "arrival_control_point",
+        "total_cbni_cents": 25000000,
+        "declared_or_disclosed": false,
+        "is_first_time_cbni_breach": false
+      },
+      "expect": {
+        "offence_triggered": true,
+        "s13_discharge_eligible": false,
+        "fixed_discharge_amount_cents": 0,
+        "max_fine_cents": 50000000,
+        "max_imprisonment_months": 24
+      }
+    },
+    {
+      "id": "cap629_false_declaration_ineligible",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cbni_trade_declaration_eval",
+      "input": {
+        "mode": "cbni_cap629",
+        "crossing_date": "2026-06-01",
+        "crossing_mode": "arrival_control_point",
+        "total_cbni_cents": 30000000,
+        "declared_or_disclosed": true,
+        "made_false_declaration": true
+      },
+      "expect": {
+        "offence_triggered": true,
+        "s13_discharge_eligible": false,
+        "fixed_discharge_amount_cents": 0,
+        "max_fine_cents": 50000000
+      }
+    },
+    {
+      "id": "cap629_departure_on_request_vs_not_requested",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cbni_trade_declaration_eval",
+      "input": {
+        "mode": "cbni_cap629",
+        "crossing_date": "2026-06-01",
+        "crossing_mode": "departure_control_point",
+        "total_cbni_cents": 15000000,
+        "customs_officer_requested_disclosure": false,
+        "declared_or_disclosed": false
+      },
+      "expect": {
+        "exceeds_threshold": true,
+        "declaration_required": false,
+        "channel_required": "upon_request_disclosure",
+        "offence_triggered": false
+      }
+    },
+    {
+      "id": "cap629_cargo_import_no_discharge",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cbni_trade_declaration_eval",
+      "input": {
+        "mode": "cbni_cap629",
+        "crossing_date": "2026-06-01",
+        "crossing_mode": "cargo_import",
+        "total_cbni_cents": 50000000,
+        "declared_or_disclosed": false
+      },
+      "expect": {
+        "declaration_required": true,
+        "channel_required": "cargo_advance_declaration",
+        "responsible_party": "importer_or_exporter",
+        "offence_triggered": true,
+        "s13_discharge_eligible": false,
+        "fixed_discharge_amount_cents": 0
+      }
+    },
+    {
+      "id": "cap629_young_person_accompanied_adult_duty",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cbni_trade_declaration_eval",
+      "input": {
+        "mode": "cbni_cap629",
+        "crossing_date": "2026-06-01",
+        "crossing_mode": "arrival_control_point",
+        "total_cbni_cents": 15000000,
+        "traveller_age_years": 15,
+        "accompanied_by_adult": true,
+        "declared_or_disclosed": true
+      },
+      "expect": {
+        "is_young_person": true,
+        "responsible_party": "accompanying_adult",
+        "offence_triggered": false
+      }
+    },
+    {
+      "id": "cap629_airside_transit_exempt",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cbni_trade_declaration_eval",
+      "input": {
+        "mode": "cbni_cap629",
+        "crossing_date": "2026-06-01",
+        "crossing_mode": "transit_air_no_immigration",
+        "total_cbni_cents": 80000000,
+        "declared_or_disclosed": false
+      },
+      "expect": {
+        "declaration_required": false,
+        "channel_required": "exempt_airside_transit",
+        "offence_triggered": false
+      }
+    },
+    {
+      "id": "cap60e_base_tier_46k_on_time",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cbni_trade_declaration_eval",
+      "input": {
+        "mode": "trade_cap60e",
+        "movement_date": "2026-06-01",
+        "lodgement_date": "2026-06-15",
+        "declaration_type": "non_food_import",
+        "goods_value_cents": 4600000
+      },
+      "expect": {
+        "is_on_time": true,
+        "trade_declaration_charge_cents": 20,
+        "late_penalty_cents": 0,
+        "total_payable_cents": 20
+      }
+    },
+    {
+      "id": "cap60e_46k_plus_1c_round_up_40c",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cbni_trade_declaration_eval",
+      "input": {
+        "mode": "trade_cap60e",
+        "movement_date": "2026-06-01",
+        "lodgement_date": "2026-06-10",
+        "declaration_type": "export_general",
+        "goods_value_cents": 4600001
+      },
+      "expect": {
+        "trade_declaration_charge_cents": 40,
+        "cap_200_applied": false,
+        "total_payable_cents": 40
+      }
+    },
+    {
+      "id": "cap60e_food_import_flat_20c",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cbni_trade_declaration_eval",
+      "input": {
+        "mode": "trade_cap60e",
+        "movement_date": "2026-06-01",
+        "lodgement_date": "2026-06-10",
+        "declaration_type": "food_import",
+        "goods_value_cents": 500000000
+      },
+      "expect": {
+        "uncapped_trade_charge_cents": 20,
+        "trade_declaration_charge_cents": 20,
+        "cap_200_applied": false,
+        "clothing_levy_cents": 0
+      }
+    },
+    {
+      "id": "cap60e_pre_2018_uncapped_high_value",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cbni_trade_declaration_eval",
+      "input": {
+        "mode": "trade_cap60e",
+        "movement_date": "2018-07-31",
+        "lodgement_date": "2018-08-05",
+        "declaration_type": "non_food_import",
+        "goods_value_cents": 164400001
+      },
+      "expect": {
+        "charge_regime": "pre_2018_uncapped",
+        "uncapped_trade_charge_cents": 20010,
+        "trade_declaration_charge_cents": 20010,
+        "cap_200_applied": false
+      }
+    },
+    {
+      "id": "cap60e_post_2018_capped_at_200",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cbni_trade_declaration_eval",
+      "input": {
+        "mode": "trade_cap60e",
+        "movement_date": "2018-08-01",
+        "lodgement_date": "2018-08-10",
+        "declaration_type": "non_food_import",
+        "goods_value_cents": 164400001
+      },
+      "expect": {
+        "charge_regime": "post_2018_capped_200",
+        "uncapped_trade_charge_cents": 20010,
+        "trade_declaration_charge_cents": 20000,
+        "cap_200_applied": true
+      }
+    },
+    {
+      "id": "cap60e_clothing_levy_uncapped_plus_cap",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cbni_trade_declaration_eval",
+      "input": {
+        "mode": "trade_cap60e",
+        "movement_date": "2026-06-01",
+        "lodgement_date": "2026-06-10",
+        "declaration_type": "domestic_export_clothing_footwear",
+        "goods_value_cents": 200000000
+      },
+      "expect": {
+        "trade_declaration_charge_cents": 20000,
+        "cap_200_applied": true,
+        "clothing_levy_cents": 60000,
+        "late_penalty_cents": 0,
+        "total_payable_cents": 80000
+      }
+    },
+    {
+      "id": "cap60e_sunday_holiday_rollover_on_time",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cbni_trade_declaration_eval",
+      "input": {
+        "mode": "trade_cap60e",
+        "movement_date": "2026-06-14",
+        "lodgement_date": "2026-06-30",
+        "declaration_type": "re_export",
+        "goods_value_cents": 3000000,
+        "holidays": ["2026-06-29"]
+      },
+      "expect": {
+        "raw_deadline": "2026-06-28",
+        "effective_deadline": "2026-06-30",
+        "rollover_days": 2,
+        "is_on_time": true,
+        "late_penalty_cents": 0
+      }
+    },
+    {
+      "id": "cap60e_late_exact_20k_over_2m_14d",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cbni_trade_declaration_eval",
+      "input": {
+        "mode": "trade_cap60e",
+        "movement_date": "2026-01-10",
+        "lodgement_date": "2026-03-25",
+        "declaration_type": "non_food_import",
+        "goods_value_cents": 2000000
+      },
+      "expect": {
+        "is_on_time": false,
+        "high_value_penalty_band": false,
+        "late_penalty_tier": "over_2m_14d",
+        "late_penalty_cents": 10000,
+        "total_payable_cents": 10020
+      }
+    },
+    {
+      "id": "cap60e_late_above_20k_doubles_over_2m_14d",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cbni_trade_declaration_eval",
+      "input": {
+        "mode": "trade_cap60e",
+        "movement_date": "2026-01-10",
+        "lodgement_date": "2026-03-25",
+        "declaration_type": "non_food_import",
+        "goods_value_cents": 2000001
+      },
+      "expect": {
+        "is_on_time": false,
+        "high_value_penalty_band": true,
+        "late_penalty_tier": "over_2m_14d",
+        "late_penalty_cents": 20000,
+        "total_payable_cents": 20020
+      }
+    }
+  ]
+}

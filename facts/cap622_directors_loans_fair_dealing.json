@@ -1,0 +1,54 @@
+{
+  "dataset_id": "hksar-cap622-directors-loans-fair-dealing",
+  "module": "cap622_directors_loans_fair_dealing",
+  "ordinance": "Companies Ordinance (Cap. 622) Part 11 ss. 491-535; predecessor Cap. 32 s. 157HA",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation) & Companies Registry",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap622",
+  "retrieved_date": "2026-12-26",
+  "cutoffs": {
+    "cap622_part11_fair_dealing_commencement": "2014-03-03"
+  },
+  "director_loan_de_minimis_s505": {
+    "sections": "Cap. 622 ss. 500-505, 513-514",
+    "legacy_sections": "Cap. 32 ss. 157H-157HA (pre-2014-03-03)",
+    "threshold_bps": 500,
+    "threshold_pct": 5,
+    "denominator_bps": 10000,
+    "legacy_threshold_bps": 500,
+    "legacy_threshold_pct": 5,
+    "civil_consequence_current": "voidable_s513",
+    "civil_consequence_legacy": "voidable_cap32_legacy",
+    "criminal_offence_current": false,
+    "criminal_offence_legacy": true
+  },
+  "home_loan_or_lease_s509_s510": {
+    "home_loan_section_current": "Cap. 622 s. 509 (with s. 498 total exposure)",
+    "home_loan_section_legacy": "Cap. 32 s. 157HA (pre-2014-03-03)",
+    "leasing_section_current": "Cap. 622 s. 510 (with s. 498 total exposure)",
+    "leasing_section_legacy": "Cap. 32 s. 157HA (pre-2014-03-03)",
+    "current_net_assets_cap_bps": 1000,
+    "current_net_assets_cap_pct": 10,
+    "legacy_net_assets_cap_bps": 500,
+    "legacy_net_assets_cap_pct": 5,
+    "legacy_home_loan_property_value_cap_bps": 8000,
+    "current_home_loan_property_value_cap_applies": false,
+    "denominator_bps": 10000,
+    "civil_consequence_current": "voidable_s513",
+    "civil_consequence_legacy": "voidable_cap32_legacy",
+    "criminal_offence_current": false,
+    "criminal_offence_legacy": true
+  },
+  "loss_of_office_s521_s525": {
+    "sections": "Cap. 622 ss. 518, 521, 525, 527",
+    "small_payment_exemption_cents": 10000000,
+    "civil_consequence": "held_on_trust_and_indemnity_s527",
+    "criminal_offence": false
+  },
+  "service_contract_s534_s535": {
+    "sections": "Cap. 622 ss. 532, 534, 535",
+    "max_guaranteed_term_months": 36,
+    "early_renewal_threshold_months": 6,
+    "civil_consequence": "void_exceeding_term_reasonable_notice_s535",
+    "criminal_offence": false
+  }
+}

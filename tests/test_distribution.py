@@ -374,7 +374,7 @@ def test_release_workflow_supply_chain_pins_and_readme_marker() -> None:
 
     uses_targets = re.findall(r"^\s*-?\s*uses:\s*([^\s#]+)", wf_text, re.MULTILINE)
     assert len(uses_targets) >= 5
-    sha_pin_re = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}$")
+    sha_pin_re = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}$")
     for target in uses_targets:
         assert sha_pin_re.match(target), f"Unpinned GitHub Action in release.yml: {target!r}"
 
@@ -445,7 +445,7 @@ def test_all_workflows_hardened_and_dependabot_configured() -> None:
     workflows_dir = REPO_ROOT / ".github" / "workflows"
     wf_files = sorted(workflows_dir.glob("*.yml"))
     assert len(wf_files) >= 5
-    sha_pin_re = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}$")
+    sha_pin_re = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}$")
 
     for wf_path in wf_files:
         text = wf_path.read_text(encoding="utf-8")

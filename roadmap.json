@@ -1612,6 +1612,33 @@
       "mcp_tool": "hk_pdpo_compliance_eval"
     },
     {
+      "id": "corridor_hk_sg_uk_privacy",
+      "pillar": "public_gates",
+      "cap": "Cap. 486 / SG PDPA Pt. 6A & s. 48J / UK GDPR Arts. 12, 33, 34, 83",
+      "effective": "2022-10-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "HK + SG + UK Cross-Border Data Breach & Privacy Penalty Corridor",
+      "title_zh": "香港、新加坡及英國跨境資料外洩通報與私隱罰款上限走廊",
+      "summary_en": "Delegates the HK leg to Tier 3 Cap. 486 PDPO and reconciles HK voluntary breach notice and 40-day DAR against SG PDPA 3-day mandatory notice (>=500 affected or significant harm), 30-day access, and max(S$1M, 10% SG turnover) cap, plus UK GDPR 72-hour ICO notice, 1-month (+2m complex) DSAR, and max(GBP 17.5M, 4% global turnover) higher / max(GBP 8.7M, 2%) standard fines.",
+      "summary_zh": "串接香港第 486 章《私隱條例》三級驗證引擎，比對香港自願通報及 40 日查閱要求、新加坡 PDPA 3 日強制通報（500 人或嚴重損害）、30 日查閱及 S$1M／當地營業額 10% 罰款上限，以及英國 GDPR 72 小時 ICO 通報、1 個月（可延長 2 個月）查閱及最高 GBP 17.5M／全球營業額 4% 罰款上限。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs assume HK Cap. 486 mandates a 72-hour breach notice, conflate SG PDPC scale-only notification (>=500) with mandatory individual notice, apply SG's 10% turnover cap before 2022-10-01, or fabricate FX conversions across HKD/SGD/GBP penalty caps.",
+      "trap_zh": "大模型常誤以為香港第 486 章設強制 72 小時通報、混淆新加坡 500 人門檻與必須通知受影響個人之條件、於 2022 年 10 月前誤套新加坡 10% 營業額罰款上限，或憑空換算港元、坡元及英鎊罰款。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap486",
+      "mcp_tool": "hk_corridor_privacy_breach_eval",
+      "candidate_slugs": [
+        "hk_sg_uk_privacy_corridor_eval",
+        "hk_data_breach_corridor_eval"
+      ]
+    },
+    {
       "id": "cap192_maintenance_enforcement",
       "pillar": "public_gates",
       "cap": "Cap. 192 ss. 10, 12, 28–28AB & Cap. 13A",
@@ -1767,6 +1794,33 @@
       "candidate_slugs": [
         "hk_cap656_stablecoin_eval",
         "hk_hkma_stablecoin_issuer_eval"
+      ]
+    },
+    {
+      "id": "cap656_cap615_va_2026_updates",
+      "pillar": "securities",
+      "cap": "Cap. 656 / Cap. 615 (HKMA/SFC 2026 VA Circulars)",
+      "effective": "2026-05-27",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "2026 Relevant Stablecoins VATP Retail Exemption & SFC Dec 2026 VA Circular Gates",
+      "title_zh": "2026 合資格穩定幣零售豁免及證監會 2026 年 12 月虛擬資產通函",
+      "summary_en": "Effective-date routed gates for HKMA/SFC Joint Circular 26EC26 (2026-05-27, after 2026-04-10 HKMA Cap. 656 licences) exempting Relevant Stablecoins from 12-month track record and 2-index retail rules, SFC Dec 21, 2026 unauthorised VA withdrawal controls and orderly wind-down trigger, Dec 15/21, 2026 data breach and cybersecurity reporting SLAs (12h/24h/30d, never exempt), and Dec 23, 2026 VA exam routing (2-RO mandate, 6-month transition to 2027-06-23). Tracks the uncommenced Virtual Asset Services Legislation (Amendment) Bill 2026 (Types A-E) as watch metadata only.",
+      "summary_zh": "按生效日期路由金管局／證監會 2026-05-27 聯合通函 26EC26（繼 2026-04-10 首批穩定幣牌照）對合資格穩定幣之 12 個月業績及雙指數零售豁免、2026-12-21 未經授權虛擬資產提存控制及有序終止門檻、2026-12-15/21 資料外洩與網絡安全事件通報時限（12 小時／24 小時／30 日，不可豁免）及 2026-12-23 虛擬資產考試要求（兩名 RO 及 6 個月過渡期至 2027-06-23）。尚未生效之 2026 年虛擬資產服務法例修訂草案（A-E 類）僅作監察元數據，未硬編碼。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs apply the 26EC26 Relevant Stablecoin exemption before 2026-05-27 (or right after the 2026-04-10 licences), treat BCP activation or lack of service disruption as exempting SFC cyber incident reporting, miss the Dec 21 12h/24h/30d phased SLA, allow unverified third-party withdrawal controls without wind-down, or hardcode uncommenced 2026 Bill Type A-E licensing rules.",
+      "trap_zh": "大模型常於 2026-05-27 前（或 2026-04-10 發牌即）誤套 26EC26 豁免、誤以為啟動 BCP 或無服務中斷可免通報、遺漏 12/24 小時及 30 日通報時限、忽略第三方提存控制驗證或硬編碼未生效之 2026 草案 A-E 類牌照規則。",
+      "source_hint": "https://www.sfc.hk/en/Rules-and-standards/Virtual-assets",
+      "mcp_tool": "hk_cap656_cap615_va_2026_eval",
+      "candidate_slugs": [
+        "hk_relevant_stablecoin_exemption_eval",
+        "hk_va_cyber_circular_eval"
       ]
     },
     {
@@ -1956,6 +2010,33 @@
       "candidate_slugs": [
         "hk_construction_security_of_payment_eval",
         "hk_cispo_adjudication_eval"
+      ]
+    },
+    {
+      "id": "cap653_pcicso_gates",
+      "pillar": "public_gates",
+      "cap": "Cap. 653 (ss. 1, 18-28, 57-58; Sch. 1, Sch. 3-6)",
+      "effective": "2026-01-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "Cap. 653 Critical Infrastructures (Computer Systems) / PCICSO Gates",
+      "title_zh": "第 653 章《保護關鍵基礎設施（電腦系統）條例》合規門檻",
+      "summary_en": "Evaluates Cap. 653 (eff. 2026-01-01, Ord. No. 4 of 2025, L.N. 144 of 2025) commencement routing, Schedule 1 eight essential sectors and Category 1/2 designated operator scope, Category 1 HK office & employee-supervised security management unit (ss. 19, 21), Category 2 security management plan (s. 23, 3m), annual risk assessment (12m + 3m report after period expiry, s. 24) and biennial independent audit (24m + 3m report after period expiry, s. 25), Category 3 emergency response plan (s. 27, 3m) and incident reporting deadlines (12h core disruption, 48h other/non-form follow-up, 14d/336h written report under s. 28 & Sch. 6), and integer HK-cent penalty ceilings up to HK$5,000,000 + HK$100,000/day (ss. 18(2)(a), 20, 26, 28), s. 18(2)(b) non-operator lower tier (HK$500,000 + HK$50,000/day indictment; HK$300,000 + HK$30,000/day summary), and s. 58 confidentiality (HK$1,000,000 / 24m indictment; Level 6 HK$100,000 / 6m summary).",
+      "summary_zh": "評估第 653 章（2026 年 1 月 1 日生效，2025 年第 4 號條例，2025 年第 144 號法律公告）生效日路由、附表 1 八大必要界別及第 1／2 類指定營辦者範圍、第 1 類香港辦事處及僱員監督之安全管理單位（第 19、21 條）、第 2 類安全管理計劃（第 23 條，3 個月）、每年風險評估（12 個月及屆滿後 3 個月報告，第 24 條）及每兩年獨立審計（24 個月及屆滿後 3 個月報告，第 25 條）、第 3 類應急計劃（第 27 條，3 個月）及事故通報期限（核心中斷 12 小時、其他及補交書面 48 小時、書面報告 14 日／336 小時，第 28 條及附表 6），以及最高 HK$5,000,000 加每日 HK$100,000 罰款上限（第 18(2)(a)、20、26、28 條）、第 18(2)(b) 條非營辦者較低級別（公訴 HK$500,000 加每日 HK$50,000；簡易 HK$300,000 加每日 HK$30,000）及第 58 條保密罪行（公訴 HK$1,000,000 及 24 個月；簡易 第 6 級 HK$100,000 及 6 個月）。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs apply Cap. 653 before its 2026-01-01 commencement, allow an outsourced third-party consultant to supervise the s. 21 security management unit instead of an employee, confuse the 12-hour core-disruption deadline with 48-hour general notices or omit the 14-day written report, attach daily continuing fines to s. 26/s. 28/s. 58, or restrict s. 58 confidentiality offences to designated operators only.",
+      "trap_zh": "大模型常於 2026 年 1 月 1 日生效前誤套第 653 章、誤認可由外判顧問監督第 21 條安全管理單位、混淆 12 小時核心中斷與 48 小時一般通報或漏計 14 日書面報告、對第 26／28／58 條誤加每日罰款，或誤以為第 58 條保密罪行僅適用於指定營辦者。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap653",
+      "mcp_tool": "hk_cap653_pcicso_eval",
+      "candidate_slugs": [
+        "hk_pcicso_eval",
+        "hk_cap653_critical_infra_eval"
       ]
     },
     {
@@ -2672,6 +2753,817 @@
         "hk_cap553_exclusions_eval"
       ],
       "mcp_tool": "hk_cap553_eto_esignature_eval"
+    },
+    {
+      "id": "cap112_iba_cba_losses_donations",
+      "pillar": "tax",
+      "cap": "Cap. 112 ss. 33A-36, 16D, 26C, 19C & 61B",
+      "effective": "2024-04-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap112_iba_cba_losses_eval",
+      "candidate_slugs": [
+        "hk_iba_cba_eval",
+        "hk_charitable_donations_eval",
+        "hk_tax_loss_s19c_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 112 IBA/CBA Building Allowances (2024/25 Limit Removal), Charitable Donations & s. 19C Tax Losses",
+      "title_zh": "第 112 章工業及商業建築物免稅額（2024/25 取消申索年期上限）、認可慈善捐款及第 19C 條稅務虧損",
+      "summary_en": "Evaluates Cap. 112 ss. 33A-36 Industrial and Commercial Building Allowances (routed by HK Year of Assessment from basis period end date; IBA 20% initial from YA 1965/66 or 10% pre-1965/66 + 4% annual or legacy 2% pre-1965/66; CBA 4% annual; second-hand residue-after-sale base; YA 2024/25 abolition of 25y/50y claiming limits; s. 35 balancing allowance/charge capped at prior allowances granted with no IA/AA on disposal), s. 16D/s. 26C approved charitable donations (HK$100 aggregate floor, 10%/25%/35% YA cap routing, no carry-forward), and ss. 19C/61B indefinite trade loss carry-forward (no group loss relief; s. 61B disallowed set-off flag preserving unutilised losses).",
+      "summary_zh": "評估第 112 章第 33A 至 36 條工業及商業建築物免稅額（按評稅基期結束日所屬香港課稅年度路由；工業建築物 1965/66 起 20% 或之前 10% 初期免稅額加 4% 或 1965/66 前舊制 2% 年免稅額；商業建築物 4% 年免稅額；二手物業按售後餘額計算；2024/25 課稅年度起取消 25 年／50 年申索年期上限；第 35 條結餘調整以過往免稅額為上限且出售年度不批初期／年免稅額）、第 16D/26C 條認可慈善捐款（HK$100 下限、10%/25%/35% 課稅年度上限及不可結轉），以及第 19C/61B 條無限期業務虧損結轉（無集團虧損寬免；第 61B 條拒予抵銷並保留未動用虧損）。",
+      "trap_en": "LLMs route YA-effective amendments by basis period start date instead of Year of Assessment, apply 20% IA to pre-1965/66 IBA (it was 10%), base second-hand allowances on original cost instead of residue after sale, keep enforcing repealed 25y/50y limits in YA 2024/25+, or erase unutilised losses under s. 61B.",
+      "trap_zh": "大模型常以評稅基期開始日而非課稅年度路由修訂、對 1965/66 前工業建築物誤用 20% 初期免稅額（實為 10%）、以原建造成本而非售後餘額計算二手物業免稅額、於 2024/25 起仍套用 25 年／50 年上限，或於第 61B 條下誤刪未動用虧損餘額。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap112"
+    },
+    {
+      "id": "cap639_mainland_matrimonial_enforcement",
+      "pillar": "public_gates",
+      "cap": "Cap. 639 & Cap. 639A",
+      "effective": "2022-02-15",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap639_mainland_matrimonial_eval",
+      "candidate_slugs": [
+        "hk_cap639_eval",
+        "hk_mainland_divorce_recognition_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 639 Mainland Judgments in Matrimonial and Family Cases Reciprocal Recognition & Enforcement",
+      "title_zh": "第 639 章《內地婚姻家庭案件判決（相互承認及強制執行）條例》承認及強制執行門檻",
+      "summary_en": "Evaluates Cap. 639 (eff. 2022-02-15) District Court registration/recognition gates (distinct from CFI under Cap. 645): care-related (Sch. 2 Part 1), status-related (Sch. 2 Part 2), maintenance-related (Sch. 2 Part 3) orders and Mainland divorce certificates (Part 3 ss. 29-34), 2-year non-compliance window (s. 9), court-specified setting-aside window (configurable 14-day default convention; ss. 14-16 / 31-33, 9 vs. 3 grounds), s. 16(2) child best-interests flag, s. 27 parallel-proceedings bar (Cap. 192 Part IIA carve-out), s. 28 common-law recovery bar, and s. 34 re-application bar.",
+      "summary_zh": "評估第 639 章（2022-02-15 生效）區域法院登記／承認門檻（有別於第 645 章原訟法庭）：看顧相關（附表 2 第 1 部）、狀況相關（第 2 部）、贍養相關（第 3 部）命令及內地離婚證（第 3 部第 29–34 條）、兩年不遵從限期（第 9 條）、法庭指明撤銷期限（可配置預設 14 日；第 14–16／31–33 條，9 項對 3 項理由）、第 16(2) 條未成年人最佳利益考慮、第 27 條平行訴訟限制（豁免第 192 章第 IIA 部）、第 28 條普通法追討限制及第 34 條禁止重複申請。",
+      "trap_en": "LLMs route Cap. 639 family judgments to the Court of First Instance (confusing it with Cap. 645), apply a 2-year limit to status-related orders or divorce certificates, treat day 14 of the setting-aside window as already expired, or forget the Cap. 192 Part IIA carve-out from s. 27.",
+      "trap_zh": "大模型常誤將第 639 章家事判決送往原訟法庭（與第 645 章混淆）、誤對狀況相關命令或離婚證套用兩年限期、誤將撤銷期第 14 日視為已屆滿，或忽略第 27 條對第 192 章第 IIA 部申請之豁免。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap639"
+    },
+    {
+      "id": "cap615_vatp_licensing_custody",
+      "pillar": "securities",
+      "cap": "Cap. 615 Part 5B & SFC VATP Guidelines",
+      "effective": "2023-06-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap615_vatp_eval",
+      "candidate_slugs": [
+        "hk_vatp_licensing_eval",
+        "hk_sfc_vatp_custody_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 615 Part 5B SFC VATP Licensing, 98% Cold Storage & Retail Token Admission Gates",
+      "title_zh": "第 615 章第 5B 部證監會虛擬資產交易平台發牌、98% 冷儲存及零售代幣納入閘門",
+      "summary_en": "Evaluates Cap. 615 Part 5B (ss. 53ZRD-53ZRE, 53ZRK application, Sch. 3G deeming from 2024-06-01; eff. 2023-06-01; transitional window ended 2024-05-31) and SFC VATP Guidelines (paras 6.1-6.3, 7.7-7.8, 10.6, 10.22; 2025-11-03 PI waiver): HK$5M paid-up capital, HK$3M liquid capital floor vs variable RLC, 12-month operating-expense liquid-asset reserve, >= 98% cold storage / <= 2% hot storage split, 50% cold + 100% hot compensation backing, non-security large-cap retail token admission (>= 12m track record, >= 2 acceptable indices from >= 2 independent providers), and ss. 53ZRD/53ZRE penalties.",
+      "summary_zh": "評估第 615 章第 5B 部（第 53ZRD 至 53ZRE 條、第 53ZRK 條申請、附表 3G 2024-06-01 起視作持牌；2023-06-01 生效；過渡期至 2024-05-31）及證監會虛擬資產交易平台指引（第 6.1-6.3、7.7-7.8、10.6、10.22 段及 2025-11-03 專業投資者豁免通函）：HK$500 萬繳足股本、HK$300 萬速動資金下限或變動速動資金要求、12 個月營運開支流動資產儲備、最少 98% 冷儲存及最多 2% 熱儲存比例、50% 冷儲存加 100% 熱儲存補償安排、非證券大型零售代幣納入要求（最少 12 個月紀錄及最少兩個獨立供應商之合資格指數），以及第 53ZRD/53ZRE 條刑罰上限。",
+      "trap_en": "LLMs retain the retired 100% cold-storage insurance proposal instead of the final 50% cold + 100% hot compensation rule, miss the 2024-05-31 end of the transitional window, or drop the 2 independent index providers requirement for retail tokens.",
+      "trap_zh": "大模型常誤用已撤回的 100% 冷儲存保險方案而非最終 50% 冷加 100% 熱補償規定、忽略過渡期已於 2024-05-31 結束，或遺漏零售代幣須獲最少兩個獨立指數供應商納入之要求。",
+      "source_hint": "https://www.sfc.hk/en/Rules-and-standards/Virtual-assets"
+    },
+    {
+      "id": "hkex_equity_mandates_treasury_2024",
+      "pillar": "securities",
+      "cap": "MB LR 10.06, 10.07 & 13.36",
+      "effective": "2024-06-11",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_hkex_equity_mandates_eval",
+      "candidate_slugs": [
+        "hk_treasury_shares_eval",
+        "hk_ipo_lockup_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "HKEX MB LR 10.06/10.07/13.36 Equity Mandates, 2024 Treasury Shares & IPO Lock-Up",
+      "title_zh": "港交所主板上市規則 10.06/10.07/13.36 購回與發行授權、2024 庫存股份及 IPO 禁售期",
+      "summary_en": "Evaluates HKEX MB LR 10.06, 10.07 and 13.36 with 2024-06-11 treasury shares routing: pre-reform mandatory cancellation vs. post-reform treasury-share option, 10% buy-back and 20% general issue/resale mandates (ex-treasury base), strict <105% 5-day avg repurchase price cap (10.06(2)(a)), strict <20% placing/resale discount cap vs. higher benchmark price (13.36(5)/(5A)), 30-day post-repurchase and post-resale moratoriums (10.06(3)), and controlling shareholder IPO lock-up (10.07: 6m full ban + 6m >=30% control retention).",
+      "summary_zh": "評估港交所主板上市規則 10.06、10.07 及 13.36 暨 2024-06-11 庫存股份機制：新制前後強制註銷與庫存股份選項、10% 購回授權及 20% 一般發行／轉售授權（剔除庫存股份基準）、嚴格低於 5 日均價 105% 購回價上限（10.06(2)(a)）、嚴格少於基準價 20% 配售／轉售折讓上限（13.36(5)/(5A)）、購回後及轉售後 30 日暫止期（10.06(3)），以及控股股東 IPO 禁售期（10.07：首 6 個月全面禁止出售、次 6 個月須維持 >=30% 控制權）。",
+      "trap_en": "LLMs treat 105% repurchase price or 20% placing discount as inclusive limits (both are strict inequalities), forget to exclude treasury shares from the 10%/20% mandate base, miss the post-2024-06-11 30-day post-resale moratorium under LR 10.06(3)(b), or allow partial disposal in the first 6 months of an MB LR 10.07 lock-up.",
+      "trap_zh": "大模型常將 105% 購回價上限或 20% 配售折讓上限誤作包含邊界（兩者均為嚴格不等式）、忘記剔除庫存股份計算 10%/20% 授權基準、遺漏 2024-06-11 後第 10.06(3)(b) 條轉售後 30 日暫止期，或誤許控股股東於第 10.07 條首 6 個月內部分出售股份。",
+      "source_hint": "https://en-rules.hkex.com.hk/rulebook/listing-rules-0"
+    },
+    {
+      "id": "cap201_pobo_bribery_advantages",
+      "pillar": "public_gates",
+      "cap": "Cap. 201 & AAN 2010",
+      "effective": "2010-04-09",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap201_pobo_eval",
+      "candidate_slugs": [
+        "hk_pobo_penalty_eval",
+        "hk_pobo_advantage_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 201 Prevention of Bribery Ordinance Ceilings & Acceptance of Advantages Notice 2010",
+      "title_zh": "第 201 章《防止賄賂條例》刑罰上限及 2010 年《接受利益（行政長官許可）公告》",
+      "summary_en": "Evaluates Cap. 201 (ss. 3, 4, 5, 6, 9, 10, 12) statutory penalty ceilings in integer HK cents and months (s. 3 / s. 12(2) HK$100k & 1y single ceiling; ss. 4 & 9 HK$500k & 7y indictment / HK$100k & 3y summary; ss. 5 & 6 HK$500k & 10y indictment / HK$100k & 3y summary; s. 10 HK$1M & 10y indictment / HK$500k & 3y summary plus s. 12(3) order) and Acceptance of Advantages (Chief Executive's Permission) Notice 2010 (G.N. 1967, effective 2010-04-09) general permission thresholds for prescribed officers (HK$3,000 / HK$1,500 special vs HK$500 / HK$250 other occasions, 30-day loans, solicitation bar, relation & public-terms rules, and corrupt-purpose s. 4 risk independence).",
+      "summary_zh": "以整數港仙及月數評估第 201 章（第 3、4、5、6、9、10、12 條）法定刑罰上限（第 3 條／第 12(2) 條單一上限 HK$100,000 及 1 年；第 4 及 9 條循公訴 HK$500,000 及 7 年／簡易程序 HK$100,000 及 3 年；第 5 及 6 條循公訴 HK$500,000 及 10 年／簡易程序 HK$100,000 及 3 年；第 10 條循公訴 HK$1,000,000 及 10 年／簡易程序 HK$500,000 及 3 年並附第 12(3) 條命令），以及 2010 年《接受利益（行政長官許可）公告》（G.N. 1967，2010-04-09 生效）對訂明人員的一般許可門檻（特別場合 HK$3,000／HK$1,500、其他場合 HK$500／HK$250、30 日貸款期限、禁止索取禮物或旅費、親屬與公眾條款規則及貪污意圖下第 4 條風險獨立性）。",
+      "trap_en": "LLMs lump public-contract and tender bribery (Cap. 201 ss. 5 & 6) into the 7-year ceiling instead of 10 years on indictment under s. 12(1), treat s. 10 unexplained property payment orders as mandatory s. 12(1) restitution instead of discretionary s. 12(3) orders, claim AAN 2010 permits soliciting gifts within the HK$3,000/HK$1,500 caps, or assume AAN 2010 general permission shields corrupt bribery under s. 4.",
+      "trap_zh": "大模型常誤將第 201 章第 5 及 6 條（公共合約及撤回投標賄賂）的循公訴最高監禁年期當作 7 年而非第 12(1) 條規定的 10 年、將第 10 條第 12(3) 條酌情命令混同為強制歸還、誤稱 2010 年公告容許索取 HK$3,000／HK$1,500 以內的禮物，或誤以為一般許可可免除第 4 條貪污賄賂罪責。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap201"
+    },
+    {
+      "id": "cap59_cap509_osh_penalties_2023",
+      "pillar": "employment",
+      "cap": "Cap. 59 / Cap. 509 / Cap. 282",
+      "effective": "2023-04-28",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap59_osh_penalties_eval",
+      "candidate_slugs": [
+        "hk_fiuo_penalty_2023_eval",
+        "hk_osho_9m_bar_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 59 FIUO & Cap. 509 OSH 2023 Penalty Overhaul, 9m Bar & Cap. 282 Reporting",
+      "title_zh": "第 59 章及第 509 章職安健 2023 罰則改革（9 個月檢控限期）及第 282 章工傷呈報",
+      "summary_en": "Evaluates Ord. No. 5 of 2023 (effective 2023-04-28, no retrospective effect) across Cap. 59 FIUO and Cap. 509 OSHO: employer general duty (HK$10M indictment, 0m non-wilful / 24m wilful, with mandatory turnover consideration vs HK$3M summary; pre-2023 HK$500k Cap. 59 / HK$200k Cap. 509), employee general duty (HK$150k vs pre-2023 HK$25k non-wilful / HK$50k wilful Cap. 59, HK$50k Cap. 509), improvement notice (HK$400k vs HK$200k, 12m), suspension notice (HK$1M + HK$100k/day vs HK$500k + HK$50k/day, 12m), 9-month vs 6-month summary prosecution bar, and Cap. 282 s. 15 reporting windows (7d fatal / 14d non-fatal, Form 2 vs Form 2B, Level 5 HK$50k).",
+      "summary_zh": "評估 2023 年第 5 號條例（2023-04-28 生效，無追溯力）於第 59 章及第 509 章之最高罰則：僱主一般責任（公訴 HK$1,000 萬，非故意 0 個月／故意 24 個月監禁，並須考慮營業額；簡易 HK$300 萬；舊制第 59 章 HK$50 萬／第 509 章 HK$20 萬）、僱員一般責任（HK$15 萬對舊制第 59 章非故意 HK$2.5 萬／故意 HK$5 萬、第 509 章 HK$5 萬）、敦促改善通知書（HK$40 萬對 HK$20 萬，12 個月）、暫時停工通知書（HK$100 萬加每日 HK$10 萬對 HK$50 萬加每日 HK$5 萬，12 個月）、9 個月對 6 個月簡易檢控限期及第 282 章第 15 條呈報限期（致命 7 日／非致命 14 日，表格 2／2B，第 5 級 HK$5 萬）。",
+      "trap_en": "LLMs cite stale pre-2023 caps (HK$500k/HK$200k), miss the 2023-04-28 non-retrospective cutoff, apply Cap. 59's HK$500k legacy cap to Cap. 509 (which was HK$200k), keep the 6-month summary prosecution bar post-2023, or confuse Form 2 (>3d incapacity / fatal) with Form 2B (<=3d).",
+      "trap_zh": "大模型常誤引 2023 年前舊罰則上限（HK$50 萬／HK$20 萬）、忽略 2023-04-28 無追溯力分界、將第 59 章舊制 HK$50 萬誤套用於第 509 章（舊制 HK$20 萬）、仍套用 6 個月簡易檢控限期，或混淆表格 2（逾 3 日／致命）與表格 2B（不逾 3 日）。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap59"
+    },
+    {
+      "id": "cap571_market_misconduct_inside_info",
+      "pillar": "securities",
+      "cap": "Cap. 571 (Parts XIII, XIV, XIVA & s. 170)",
+      "effective": "2013-01-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap571_market_misconduct_eval",
+      "candidate_slugs": [
+        "hk_market_misconduct_mmt_eval",
+        "hk_s307b_inside_info_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 571 Market Misconduct (Parts XIII/XIV), s. 307B Inside Information & s. 170 Short Selling",
+      "title_zh": "第 571 章市場失當行為（第 XIII/XIV 部）、第 307B 條內幕消息及第 170 條賣空",
+      "summary_en": "Evaluates Cap. 571 Parts XIII & XIV dual-track Market Misconduct Tribunal (civil) vs. criminal prosecution (ss. 270/291, 274-278/295-299, criminal-only s. 300), s. 303(1)(a)/(b) penalty ceilings (HK$10M/10y indictment, HK$1M/3y summary), s. 303(2) criminal disgorgement (eff. 2015-07-10, Ord. No. 6 of 2014 Part 5, L.N. 95 of 2015), and s. 283 / s. 307 double-jeopardy bars; Part XIVA inside-information disclosure (s. 307B, eff. 2013-01-01), s. 307D(1) & s. 307D(2)(c)(i)-(iv) (incl. s. 307E waiver) safe harbours, and s. 307N HK$8M regulatory fine ceiling (excluding non-director/non-CE officers); and s. 170 naked short-selling ban, s. 170(3)(a)/(e) exemptions, and s. 170(4) Level 6 (HK$100,000) / 2y penalty.",
+      "summary_zh": "評估第 571 章第 XIII 及 XIV 部雙軌市場失當行為審裁處（民事）與刑事檢控（第 270/291、274-278/295-299 條及純刑事第 300 條）、第 303(1)(a)/(b) 條刑罰上限（公訴 HK$1,000 萬／10 年；簡易程序 HK$100 萬／3 年）、第 303(2) 條刑事交出所得命令（2015-07-10 起生效，2014 年第 6 號條例第 5 部，2015 年第 95 號法律公告）及第 283/307 條免受雙重檢控限制；第 XIVA 部內幕消息披露（第 307B 條，2013-01-01 生效）、第 307D(1) 及第 307D(2)(c)(i)-(iv) 條（含第 307E 條豁免）安全港及第 307N 條 HK$800 萬規管罰款上限（不含非董事／行政總裁高級人員）；以及第 170 條無擔保賣空禁令、第 170(3)(a)/(e) 條豁免及第 170(4) 條第 6 級罰款（HK$100,000）／監禁 2 年。",
+      "trap_en": "LLMs treat MMT and criminal prosecution as usable simultaneously (ignoring s. 283 / s. 307 bars), claim s. 300 has a Part XIII civil counterpart, apply Part XIVA before 2013-01-01, treat s. 307D(2) safe harbours as surviving a leak, impose the s. 307N(1)(d) HK$8M fine on non-director/non-CE officers, or apply s. 170 to OTC sales.",
+      "trap_zh": "大模型常誤稱可同時展開審裁處民事及刑事程序（忽略第 283/307 條禁止規定）、誤指第 300 條設有第 XIII 部民事對應條文、將第 XIVA 部追溯至 2013-01-01 前、誤指安全港於洩密後仍有效、對非董事或行政總裁高級人員施加第 307N(1)(d) 條 HK$800 萬罰款，或將第 170 條套用於場外交易。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap571"
+    },
+    {
+      "id": "cap571_sfc_licensing_cpt_ro",
+      "pillar": "securities",
+      "cap": "Cap. 571 Part V",
+      "effective": "2024-10-02",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap571_licensing_cpt_ro_eval",
+      "candidate_slugs": [
+        "hk_sfc_licensing_eval",
+        "hk_cap571_ro_cpt_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 571 Part V SFC Licensing, Type 13 Depositary (2024-10-02), RO Gates, s. 194 & CPT",
+      "title_zh": "第 571 章第 V 部證監會發牌、第 13 類存管人（2024-10-02）、負責人員門檻、第 194 條及 CPT",
+      "summary_en": "Routes Cap. 571 Schedule 5 regulated activities across commencement dates (RA 1-9: 2003-04-01, RA 10: 2011-06-01, RA 13 depositary: 2024-10-02, RA 11-12 not yet commenced), checks ss. 114-115 licensing and active-marketing breaches, enforces s. 125 RO gates (>=2 ROs, >=1 ED, zero unapproved EDs) plus SFC Licensing Handbook >=1 HK-resident RO policy, computes s. 194(2)/s. 196(2) pecuniary penalty ceiling max(HK$10M, 3x profit gained or loss avoided), and evaluates non-statutory SFC CPT hours (pre-2022 5h/competence-group excl. Type 7 vs. post-2022 10h LR / 12h RO with ethics, regulatory compliance, and new-joiner sub-hours).",
+      "summary_zh": "按生效日分流第 571 章附表 5 受規管活動（第 1–9 類：2003-04-01、第 10 類：2011-06-01、第 13 類存管人：2024-10-02、第 11–12 類尚未生效），檢核第 114–115 條無牌經營及積極推廣違規、第 125 條負責人員門檻（最少 2 名 RO、1 名執行董事、零名未獲核准執行董事）及證監會手冊最少 1 名常居香港 RO 政策，計算第 194(2)/196(2) 條最高罰款上限 max(HK$1,000 萬, 3 倍獲利或避免損失)，並評估非屬法例之證監會持續專業培訓（CPT）時數（2022 年前每勝任能力組別 5 小時、豁除第 7 類；2022 年起 LR 10 小時／RO 12 小時，含道德、監管合規及新入行要求）。",
+      "trap_en": "LLMs treat Types 11-12 OTC derivatives as active licences, miss Type 13 commencement on 2024-10-02, omit the >=1 HK-resident RO or unapproved-ED gates, cap s. 194 fines at HK$10M ignoring the 3x profit/loss-avoided limb, multiply pre-2022 CPT per RA instead of per competence group (or fail to exclude Type 7), or apply pre-2022 CPT rules after 2022-01-01 (or let new-joiner ethics double-count as RO regulatory compliance hours).",
+      "trap_zh": "大模型常將第 11–12 類場外衍生工具誤作已生效牌照、遺漏第 13 類於 2024-10-02 生效、忽略至少 1 名常居香港 RO 或未獲核准執行董事要求、將第 194 條罰款誤設為 HK$1,000 萬定額上限而忽略 3 倍利潤／避免損失條款、於 2022 年前誤按受規管活動數目而非勝任能力組別倍增 CPT（或未豁除第 7 類），或於 2022-01-01 後仍套用舊制 CPT（或讓新入行道德時數重複抵充 RO 監管合規時數）。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap571"
+    },
+    {
+      "id": "cap629_cap60_cbni_trade_declarations",
+      "pillar": "public_gates",
+      "cap": "Cap. 629 / Cap. 60E",
+      "effective": "2018-07-16",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cbni_trade_declaration_eval",
+      "candidate_slugs": [
+        "hk_cbni_declaration_eval",
+        "hk_trade_declaration_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 629 CBNI HK$120,000 Cash Declaration & Cap. 60E 14-Day Trade Declarations",
+      "title_zh": "第 629 章《實體貨幣及不記名可轉讓票據跨境流動條例》與第 60E 章報關規例",
+      "summary_en": "Evaluates Cap. 629 (effective 2018-07-16) strict > HK$120,000 CBNI declaration/disclosure gates across arrival, departure, cargo, and airside transit, young-person (< 16) accompanying-adult responsibility, s. 13 / Sch. 5 HK$2,000 first-time traveller discharge, and HK$500,000 / 24-month prosecution ceiling; plus Cap. 60E 14-day trade declarations with Cap. 1 s. 71(1)(b) rollover, reg. 8 ad valorem charge & HK$200 cap (effective 2018-08-01), Form 1A food flat HK$0.20, Cap. 318 clothing levy, and reg. 7(2) tiered late penalty ladder.",
+      "summary_zh": "計算第 629 章（2018-07-16 生效）超過 HK$120,000 現金類物品申報／披露門檻（涵蓋入境紅綠通道、離境應要求披露、貨物預報及禁區轉機豁免）、16 歲以下陪同成人責任、第 13 條 HK$2,000 首次寬免罰款及 HK$500,000／24 個月最高刑罰；並計算第 60E 章 14 日報關限期（第 1 章第 71(1)(b) 條順延）、第 8 條從價報關費及 HK$200 上限（2018-08-01 生效）、食品劃一 HK$0.20、第 318 章成衣徵款及第 7(2) 條逾期罰款階梯。",
+      "trap_en": "LLMs treat HK$120,000 as inclusive (>=) instead of strict (>), apply Red Channel written declaration to departing travellers or airside transit, grant the HK$2,000 discharge to cargo or false-declaration offences, miss the 2018-08-01 HK$200 trade declaration cap or Cap. 318 clothing levy exception, or double late penalties at exactly HK$20,000.",
+      "trap_zh": "大模型常將 HK$120,000 誤作包含等號（>=）、誤對離境或轉機旅客套用紅通道書面申報、將 HK$2,000 罰款寬免套用於貨物或虛假申報、遺漏 2018-08-01 起 HK$200 報關費上限或第 318 章成衣徵款不封頂規則，或於貨值剛好 HK$20,000 時誤加倍逾期罰款。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap629"
+    },
+    {
+      "id": "cap622_directors_loans_fair_dealing",
+      "pillar": "corporate",
+      "cap": "Cap. 622 Pt. 11 (legacy Cap. 32 s. 157HA)",
+      "effective": "2014-03-03",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap622_directors_loans_fair_dealing_eval",
+      "candidate_slugs": [
+        "hk_cap622_directors_loans_eval",
+        "hk_director_loan_s505_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 622 Part 11 Director Loans, s. 521/525 Loss of Office & s. 534 Service Contracts",
+      "title_zh": "第 622 章第 11 部董事貸款、第 521/525 條離職補償及第 534 條長期服務合約",
+      "summary_en": "Evaluates Cap. 622 Part 11 fair dealing by directors across the 2014-03-03 commencement cutoff (vs. legacy Cap. 32 s. 157HA): Division 2 ss. 500-505 (5% net assets or called-up share capital de minimis exemption; private vs. specified company scope), ss. 509-510 (10% total-exposure cap under s. 498 for home loans and leasing, removing legacy 80% property-value cap), Division 3 ss. 521/525/527 (HK$100,000 aggregate loss-of-office small-payment ceiling and trust/indemnity consequence), and Division 4 ss. 534-535 (>36-month guaranteed service contract approval gate and >6-month early-renewal aggregation).",
+      "summary_zh": "按 2014-03-03 生效日評估第 622 章第 11 部董事公平交易規則（對比舊制第 32 章第 157HA 條）：第 2 分部第 500-505 條（淨資產或已催繳股本 5% 小額豁免及私人與指明公司適用範圍）、第 509-510 條（第 498 條總風險承擔 10% 上限，取消舊制 80% 物業價值上限）、第 3 分部第 521/525/527 條（HK$100,000 離職補償小額豁免上限及信託／彌償民事後果）及第 4 分部第 534-535 條（逾 36 個月保證任期服務合約批准門檻及逾 6 個月提早續約合計規則）。",
+      "trap_en": "LLMs apply the repealed Cap. 32 s. 157HA 80% property-value cap to post-2014-03-03 Cap. 622 s. 509 home loans, treat Part 11 Div. 2 breaches as criminal offences under Cap. 622 (civil/voidable under s. 513 only), miss the s. 525 HK$100,000 aggregation across same-event payments, or overlook s. 534(4) early-renewal aggregation when renewing >6 months before expiry.",
+      "trap_zh": "大模型常將已廢除的第 32 章第 157HA 條 80% 物業價值上限套用於 2014-03-03 後的第 622 章第 509 條住宅貸款、誤稱新制第 2 分部違規屬刑事罪行（實為第 513 條民事可撤銷）、遺漏第 525 條就同一事件合計 HK$100,000 上限，或忽略第 534(4) 條於期滿逾 6 個月前續約之合併計算。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap622"
+    },
+    {
+      "id": "cap571aj_short_position_reporting",
+      "pillar": "securities",
+      "cap": "Cap. 571AJ & Cap. 571AH",
+      "effective": "2012-06-18",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 571AJ Short Position Reporting Thresholds & Weekly/Daily Deadlines",
+      "title_zh": "第 571AJ 章《證券及期貨（淡倉申報）規則》申報門檻及每週／每日申報期限",
+      "summary_en": "Evaluates Cap. 571AJ r. 3 net short position reporting triggers: lower of 0.02% of issued shares or HK$30M market value for specified shares (crossover at HK$150B market cap), and flat HK$30M for collective investment schemes (ETFs/REITs) from 2017-03-15. Models r. 4(2) 2-business-day weekly rollover over HK public holidays, r. 7 1-business-day contingency daily mode requiring >=24-hour Gazette notice, and Cap. 571AH penalty ceilings (HK$100,000 / 2 years indictment; HK$10,000 / 6 months summary).",
+      "summary_zh": "評估第 571AJ 章第 3 條淨淡倉申報觸發門檻：指明股份為已發行股份 0.02% 或 HK$3,000 萬市值兩者較低者（市值 HK$1,500 億交界），集體投資計劃（ETF／REIT）自 2017-03-15 起劃一 HK$3,000 萬。涵蓋第 4(2) 條 2 個營業日每週期限及香港公眾假期順延、第 7 條須提前不少於 24 小時刊憲之 1 個營業日應急每日模式，以及第 571AH 章最高罰則（循公訴 HK$100,000／2 年監禁；簡易程序 HK$10,000／6 個月監禁）。",
+      "trap_en": "LLMs apply the 0.02% market-cap test to ETFs/REITs (which use a flat HK$30M threshold from 2017-03-15), treat the 0.02% and HK$30M tests as higher-of rather than lower-of, or skip the 24-hour Gazette notice precondition for Cap. 571AJ r. 7 daily contingency reporting.",
+      "trap_zh": "大模型常對 ETF／REIT 誤用 0.02% 市值門檻（2017-03-15 起實為劃一 HK$3,000 萬）、將 0.02% 與 HK$3,000 萬誤作較高者而非較低者，或忽略第 7 條每日應急申報須提前 24 小時刊憲之前提。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap571AJ",
+      "candidate_slugs": [
+        "hk_short_position_reporting_eval",
+        "hk_short_position_eval"
+      ],
+      "mcp_tool": "hk_cap571aj_short_position_eval"
+    },
+    {
+      "id": "cap571t_icf_compensation_levy",
+      "pillar": "securities",
+      "cap": "Cap. 571T, 571AC & 571AB",
+      "effective": "2020-01-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 571T / 571AC / 571AB Investor Compensation Fund Caps, Stock Connect & Levy Triggers",
+      "title_zh": "第 571T／571AC／571AB 章投資者賠償基金賠償上限、滬深港通及徵費觸發機制",
+      "summary_en": "Evaluates Cap. 571AC ss. 3(1)-(2) per-claimant Investor Compensation Fund caps (HK$150,000 pre-2020 vs HK$500,000 from 2020-01-01 separately for securities and futures), Cap. 571T s. 2 qualifying-client exclusions and Stock Connect Northbound coverage, ss. 3(2) & 4(3)-(4) 3-month notice / 6-month awareness claim windows, and Cap. 571AB ss. 2A, 4, 9-11 & 25-27 levy rates and strict >HK$3B / <HK$2B (pre-2020: >HK$1.4B / <HK$1B) NAV triggers.",
+      "summary_zh": "評估第 571AC 章第 3(1)-(2) 條每名申索人賠償上限（2020 年前港幣 15 萬元、2020 年 1 月 1 日起港幣 50 萬元，證券及期貨分開計算）、第 571T 章第 2 條合資格客戶豁除及滬深港通北向涵蓋範圍、第 3(2) 及 4(3)-(4) 條 3 個月公告／6 個月知悉申索期限，以及第 571AB 章徵費率及嚴格 >30 億／<20 億（2020 年前 >14 億／<10 億）淨資產值暫停與恢復觸發門檻。",
+      "trap_en": "LLMs treat the HK$500,000 cap as combined rather than separate per asset class under Cap. 571AC ss. 3(1)-(2), assume Southbound Stock Connect is covered, apply post-2020 thresholds before 2020-01-01, or overlook that Cap. 571AB s. 27 keeps the 2005 exemption active until a s. 26 termination notice takes effect.",
+      "trap_zh": "大模型常誤將港幣 50 萬元上限視為證券與期貨合併上限而非第 571AC 章第 3(1)-(2) 條分開計算、誤以為港股通南向交易受保障、在 2020 年 1 月 1 日前誤用新門檻，或忽略第 571AB 章第 27 條規定 2005 年豁免公告須待第 26 條終止公告生效後方告終止。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap571T",
+      "candidate_slugs": [
+        "hk_icf_compensation_eval",
+        "hk_cap571t_levy_eval"
+      ],
+      "mcp_tool": "hk_cap571t_icf_eval"
+    },
+    {
+      "id": "corridor_hk_sg_uk_employment_termination",
+      "pillar": "employment",
+      "cap": "Cap. 57 / SG EA 1968 / UK ERA 1996",
+      "effective": "2026-04-06",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "HK-SG-UK Cross-Border Employment Termination Notice & Redundancy Corridor",
+      "title_zh": "香港、新加坡及英國跨境解僱通知期及法定遣散補償走廊",
+      "summary_en": "Delegates the HK leg directly to Cap. 57 notice (ss. 5-8A) and SP/LSP 1 May 2025 MPF-offset abolition rules, evaluates Singapore Employment Act 1968 notice ladder (s. 10(3), 1d-4w) and 2-year retrenchment eligibility (s. 45), and evaluates UK Employment Rights Act 1996 notice ladder (s. 86, 1w-12w), 2-year redundancy gate (s. 155), age-tiered 20-year formula (s. 162), and dated week's pay cap (s. 227(1), S.I. 2023/318-2026/310) in native minor units only.",
+      "summary_zh": "將香港部分直接委派予第 57 章通知期（第 5-8A 條）及 2025 年 5 月 1 日取消強積金對沖後遣散費／長期服務金規則，評估新加坡《僱傭法 1968》通知期階梯（第 10(3) 條，1 日至 4 星期）及 2 年裁員補償資格（第 45 條），並評估英國《1996 年僱傭權利法》通知期階梯（第 86 條，1 至 12 星期）、2 年裁員資格（第 155 條）、按年齡分層 20 年上限公式（第 162 條）及按日期劃分之每週工資上限（第 227(1) 條，S.I. 2023/318-2026/310），僅以原幣最小單位呈報。",
+      "trap_en": "LLMs apply HK Cap. 57 1-month default notice to SG (1d-4w ladder) or UK (1w-12w ladder), invent a mandatory statutory SG retrenchment formula under s. 45, apply stale UK week's pay caps instead of GBP 751 from 2026-04-06 (S.I. 2026/310), or skip the 20-year/age-41 backwards reckoning rule under ERA 1996 s. 162.",
+      "trap_zh": "大模型常將香港第 57 章 1 個月預設通知期套用於新加坡（1 日至 4 星期）或英國（1 至 12 星期）、虛構新加坡第 45 條法定裁員補償金額公式、沿用過時英國每週工資上限而非 2026-04-06 起之 751 英鎊（S.I. 2026/310），或忽略英國第 162 條倒推 20 年及 41 歲分層計算。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap57",
+      "candidate_slugs": [
+        "hk_sg_uk_employment_termination_eval",
+        "hk_corridor_employment_eval"
+      ],
+      "mcp_tool": "hk_corridor_employment_termination_eval"
+    },
+    {
+      "id": "cap480_cap487_eoc_discrimination_claims",
+      "pillar": "employment",
+      "cap": "Cap. 480, Cap. 487, Cap. 527 & Cap. 602",
+      "effective": "2021-06-19",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "Cap. 480/487/527/602 EOC Discrimination Clocks, Exemptions & Vicarious Liability",
+      "title_zh": "第 480/487/527/602 章平機會反歧視時限、豁免與轉承責任抗辯",
+      "summary_en": "Evaluates SDO (Cap. 480), DDO (Cap. 487), FSDO (Cap. 527), and RDO (Cap. 602) employment-field commencement and 2020-06-19/2021-06-19 amendment cutoffs, the expired 2011-07-17 RDO 5-employee grace period (Cap. 602 s. 10(3)/(8), 3 years from 2008-07-17 assent), statutory exemptions, 12-month EOC complaint window, 24-month District Court limitation with continuing-act end-date and EOC conciliation disregard tolling, and 4-pillar reasonably-practicable-steps vicarious liability defence.",
+      "summary_zh": "評估《性別歧視條例》（第 480 章）、《殘疾歧視條例》（第 487 章）、《家庭崗位歧視條例》（第 527 章）及《種族歧視條例》（第 602 章）之僱傭範疇生效日、2020-06-19/2021-06-19 修訂分界、已於 2011-07-17 屆滿的第 602 章 5 人過渡寬限（自 2008-07-17 簽署起計 3 年）、法定豁免、平機會 12 個月投訴期、區域法院 24 個月時效（含持續作為及平機會調解停鐘計算），以及轉承責任合理可行步驟抗辯門檻。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs omit EOC conciliation disregard tolling under s. 86(2A)/s. 82(2A)/s. 64(3)/s. 80(3), treat the expired RDO 5-employee grace period (ended 2011-07-17, 3 years from 2008-07-17 assent) as permanent, apply harassment/vilification coverage to FSDO Cap. 527, apply breastfeeding protection before 2021-06-19, or treat GOQ/inherent requirements as excusing harassment or vilification.",
+      "trap_zh": "大模型常忽略平機會調解期間不計入區域法院 24 個月時效（s. 86(2A)/82(2A)/64(3)/80(3)）、誤以為第 602 章 5 人豁免仍有效、誤將騷擾或中傷套用至第 527 章、於 2021-06-19 前套用餵哺母乳保障，或誤以為真實職業資格可豁免騷擾或中傷。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap480",
+      "candidate_slugs": [
+        "hk_eoc_discrimination_eval",
+        "hk_cap480_cap487_limitation_eval"
+      ],
+      "mcp_tool": "hk_eoc_discrimination_claims_eval"
+    },
+    {
+      "id": "cap615_tcsp_dpms_licensing_gates",
+      "pillar": "public_gates",
+      "cap": "Cap. 615 Part 5A & Part 5C",
+      "effective": "2023-04-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "Cap. 615 Part 5A TCSP & Part 5C DPMS Registration and Cash Cliff Gates",
+      "title_zh": "第 615 章第 5A 部 TCSP 牌照及第 5C 部 DPMS 註冊與現金交易門檻",
+      "summary_en": "Evaluates Cap. 615 Part 5A TCSP (eff. 2018-03-01, s. 53ZQ 120-day transitional window to 2018-06-28) licensing gates (s. 53O 3-year validity, s. 53K >=60-day renewal window, s. 53W 1-month 'beginning on' change notification, s. 53F HK$100k/6m offence, s. 53Z HK$500k + HK$10k/day disciplinary cap) and Part 5C DPMS (eff. 2023-04-01, s. 53ZW transitional end 2023-12-31) Category A vs Category B gates (HK$120k cash cliff, s. 53ZUP/s. 53ZUQ Cat B 3-year/60-day renewal, s. 53ZVA 1-month 'beginning on' change notice, s. 53ZUE HK$100k/6m offence, s. 53ZVE vs s. 53ZVF HK$500k + HK$10k/day disciplinary cap).",
+      "summary_zh": "評估第 615 章第 5A 部信託或公司服務提供者（2018-03-01 生效，第 53ZQ 條 120 日過渡期至 2018-06-28）牌照門檻（第 53O 條 3 年有效期、第 53K 條屆滿前不少於 60 日續期、第 53W 條自變更當日起計 1 個月通知、第 53F 條無牌最高罰款 HK$100,000 及監禁 6 個月、第 53Z 條紀律處分上限 HK$500,000 加每日 HK$10,000），以及第 5C 部貴金屬及寶石交易商（2023-04-01 生效，第 53ZW 條過渡期至 2023-12-31）A 類與 B 類註冊門檻（HK$120,000 現金門檻、第 53ZUP／53ZUQ 條 B 類 3 年／60 日續期、第 53ZVA 條自變更當日起計 1 個月通知、第 53ZUE 條無註冊罪行及第 53ZVE／53ZVF 條紀律處分上限）。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs treat DPMS Category A as allowing cash transactions at or above HK$120,000, apply a 3-year expiry/60-day renewal cycle to Category A, miss s. 53ZQ/s. 53ZW deemed status and pending-application continuity (or exempt deemed registrants from Category B s. 53ZVA/s. 53ZVF duties), add 1 month without counting the change date as Day 1 under s. 53W/s. 53ZVA, or impose s. 53ZVF pecuniary penalties on Category A registrants instead of s. 53ZVE.",
+      "trap_zh": "大模型常誤認 DPMS A 類註冊可進行 HK$120,000 或以上現金交易、誤對 A 類套用 3 年有效期／60 日續期、忽略第 53ZQ／53ZW 條過渡期當作持牌／註冊及待決申請延續效力（或誤免除 B 類義務）、計算第 53W／53ZVA 條 1 個月通知時漏計變更當日為首日，或對 A 類誤套第 53ZVF 條罰款權力。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap615",
+      "candidate_slugs": [
+        "hk_tcsp_licence_eval",
+        "hk_dpms_cash_cliff_eval"
+      ],
+      "mcp_tool": "hk_cap615_tcsp_dpms_eval"
+    },
+    {
+      "id": "cap219_conveyancing_title_root_15yr",
+      "pillar": "property",
+      "cap": "Cap. 219",
+      "effective": "1988-06-03",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "Cap. 219 Conveyancing 15-Year Good Root of Title, Deed Formalities & Execution Presumptions",
+      "title_zh": "第 219 章《物業轉易及財產條例》15 年妥善業權根源、契據手續及簽立推定",
+      "summary_en": "Evaluates Cap. 219 s. 13 proof of title (25-year regime from 1984-11-01; 15-year good root of title from 1988-06-03, including young Government lease ultimate root), s. 3(1)-(2) written land-contract bar and equitable part-performance / court-sale saving, s. 6(2) parol short-lease saving, non-contract s. 4(2) dispositions not requiring s. 3(1) writing, s. 4(1)-(2) deed requirement vs <=36-month short-lease carve-out and statutory exemptions, and ss. 23/23A (eff. 2003-05-09; s. 23A limited to sale-contract deeds, assignment_legal_estate) rebuttable and 15-year conclusive corporate execution presumptions.",
+      "summary_zh": "評估第 219 章第 13 條業權證明（1984-11-01 起 25 年；1988-06-03 起 15 年妥善業權根源，含不足 15 年政府租契）、第 3(1)-(2) 條土地合約書面規定及部分履行／法院售賣例外、第 6(2) 條口頭短期租契保留、非合約第 4(2) 條處置毋須第 3(1) 條書面規定、第 4(1)-(2) 條契據要求與 36 個月以下租契及其他法定豁免，以及第 23/23A 條（2003-05-09 生效；第 23A 條只適用於售賣合約契據 assignment_legal_estate）可推翻及 15 年不可推翻法團簽立推定。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs apply the 15-year s. 13 period before 1988-06-03, accept confirmatory assignments or assents as standalone roots, omit the no-premium or best-rent limb of the s. 4(2)(d) 3-year lease carve-out, or treat the s. 23A(2) 15-year corporate execution presumption as rebuttable by contrary proof.",
+      "trap_zh": "大模型常於 1988-06-03 前誤用 15 年業權期、將確認轉讓契或授權移轉書當作獨立妥善業權根源、漏查第 4(2)(d) 條三年租契豁免的無地價／最佳租金條件，或誤將第 23A(2) 條 15 年法團簽立推定當作可被相反證據推翻。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap219",
+      "candidate_slugs": [
+        "hk_cap219_good_root_eval",
+        "hk_cap219_deed_formalities_eval"
+      ],
+      "mcp_tool": "hk_cap219_title_root_eval"
+    },
+    {
+      "id": "cap628_fi_resolution_lac_stay",
+      "pillar": "securities",
+      "cap": "Cap. 628, Cap. 628B & Cap. 628C",
+      "effective": "2017-07-07",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "Cap. 628 FIRO Resolution Stay, Cap. 628B LAC Rules & NCWOL RCT Review",
+      "title_zh": "第 628 章金融機構處置暫停權、第 628B 章吸收虧損能力規則及 NCWOL 補償覆核",
+      "summary_en": "Evaluates Cap. 628 FIRO (eff. 2017-07-07) s. 90(4)(b) temporary suspension of termination rights (expiry by end of 1st following business day with HK holiday and severe-weather rollover), Cap. 628B LAC Rules (eff. 2018-12-14; G-SIB TLAC floors 16%/6% eff. 2019-01-01 and 18%/6.75% eff. 2022-01-01; r. 26 internal LAC scalar 75%-90%/100%; Sch. 1 12-month and HK$2M debt gates), Cap. 628C contractual stay recognition (eff. 2021-08-27), and Part 6 NCWOL compensation with s. 107(3) 3-month (beginning on notice date) RCT review window.",
+      "summary_zh": "評估第 628 章《金融機構（處置機制）條例》（2017-07-07 生效）第 90(4)(b) 條暫停終止權（順延公眾假期及惡劣天氣至下一個營業日屆滿）、第 628B 章吸收虧損能力規則（2018-12-14 生效；G-SIB 下限 16%/6% 及 18%/6.75%；第 26 條內部純量 75%-90%/100%；附表 1 12 個月及 HK$200 萬門檻）、第 628C 章合約認可規則（2021-08-27 生效），以及第 6 部 NCWOL 補償及第 107(3) 條 3 個月（自通知日起計）審裁處覆核期。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs cite a 21-day window for Resolution Compensation Tribunal reviews instead of the statutory 3 months under Cap. 628 s. 107(3), apply G-SIB TLAC phase-2 18%/6.75% floors before 2022-01-01, confuse the 90% foreign-parent internal LAC scalar cap with the 100% HK-parent cap, or ignore HK public holiday and severe-weather rollover on the s. 90(4)(b) stay expiry.",
+      "trap_zh": "大模型常誤稱處置補償審裁處覆核期為 21 日（實為第 628 章第 107(3) 條所訂 3 個月）、於 2022-01-01 前誤套 G-SIB 第二階段 18%/6.75% 下限、混淆海外母公司 90% 與香港母公司 100% 的內部 LAC 純量上限，或忽略第 90(4)(b) 條暫停屆滿日的假期及惡劣天氣順延。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap628",
+      "candidate_slugs": [
+        "hk_cap628_firo_stay_eval",
+        "hk_cap628b_lac_eval"
+      ],
+      "mcp_tool": "hk_cap628_fi_resolution_eval"
+    },
+    {
+      "id": "cap456_cap424_consumer_product_safety",
+      "pillar": "public_gates",
+      "cap": "Cap. 456/456A & Cap. 424/424C",
+      "effective": "2014-07-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap456_cap424_safety_eval",
+      "candidate_slugs": [
+        "hk_consumer_goods_safety_eval",
+        "hk_cap424_phthalate_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 456 Consumer Goods & Cap. 424 Toys/Children's Products Safety Gates",
+      "title_zh": "第 456 章消費品安全及第 424 章玩具及兒童產品安全門檻",
+      "summary_en": "Evaluates Cap. 456 s. 28 and Cap. 424 s. 31(1)-(2) penalties (HK$100k/12m first vs HK$500k/24m repeat + HK$1k/day continuing offence), enforcement notice citations (notice to warn, prohibition notice 6-month cap, recall notice), 14-day Appeal Board notice deadlines (Cap. 456 s. 13; Cap. 424 s. 14), bilingual English and Chinese warning gates (Cap. 456A s. 2 eff. 1998-04-01; Cap. 424C ss. 6, 11 eff. 2014-07-01), Cap. 424C identification marking with local HK address (ss. 5, 10), and exact integer 0.1% (1/1000) Class 1 (BBP/DBP/DEHP) and Class 2 (DIDP/DINP/DNOP mouthable) phthalate concentration caps. Routes historical Cap. 424B (1998-04-01..2014-06-30) labelling/marking separately from Cap. 424C (2014-07-01) phthalates and notes Cap. 1 s. 71(1)(b) rollover on the 14-day appeal deadline.",
+      "summary_zh": "評估第 456 章第 28 條及第 424 章第 31(1)-(2) 條罰則（首次罰款 HK$100,000／監禁 12 個月；其後 HK$500,000／24 個月；持續罪行每日 HK$1,000）、執法通知書（警告、禁制上限 6 個月、收回）、14 日上訴通知限期（第 456 章第 13 條；第 424 章第 14 條）、中英文雙語警告規定（第 456A 章自 1998-04-01 生效；第 424C 章自 2014-07-01 生效）、識別標記及香港地址規定，以及精確整數 0.1%（1/1000）第 1 及第 2 類塑化劑含量上限。 另行區分第 424B 章（1998-04-01 至 2014-06-30）雙語警告及識別標記與第 424C 章（2014-07-01 起）鄰苯二甲酸酯上限，並註明 14 日上訴期須核查第 1 章第 71(1)(b) 條順延。",
+      "trap_en": "LLMs miss the HK$500k/24m repeat tier or HK$1k/day continuing fine, apply Cap. 424C phthalate/identification rules before 2014-07-01 or Cap. 456A bilingual warnings before 1998-04-01, apply Class 2 phthalates to non-mouthable parts, or round concentrations with floor ppm and falsely pass 1001/1000001.",
+      "trap_zh": "大模型常遺漏其後定罪 HK$500,000／24 個月及每日 HK$1,000 持續罰款、於 2014-07-01 前誤套第 424C 章塑化劑及標記規定或於 1998-04-01 前誤套第 456A 章雙語警告、對不可放入口中部件誤套第 2 類塑化劑，或以捨去法 ppm 誤判 1001/1000001 達標。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap456"
+    },
+    {
+      "id": "cap155q_banking_liquidity_lcr_nsfr",
+      "pillar": "securities",
+      "cap": "Cap. 155Q / Cap. 155 ss. 97H-97I",
+      "effective": "2015-01-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 155Q Banking Liquidity Rules LCR, NSFR, LMR & CFR Gates",
+      "title_zh": "第 155Q 章《銀行業（流動性）規則》LCR、NSFR、LMR 及 CFR 門檻",
+      "summary_en": "Evaluates Cap. 155Q (L.N. 176 of 2017) liquidity standards in exact integer bps cross-multiplication: Category 1 LCR phase-in (60%->100%, 2015-2019; rr. 4-6), NSFR 100% (eff. 2018-01-01; r. 8A, r. 8B 30-day self-rectification for [90%, 100%), r. 8C notice), Category 2/2A LMR 25% (rr. 7-8), Category 2A CFR phase-in (50% in 2018, 75% from 2019; r. 8D), and r. 14 immediate MA notification triggers.",
+      "summary_zh": "以整數基點交叉相乘評估第 155Q 章《銀行業（流動性）規則》（2017 年第 176 號法律公告）：第 1 類機構 LCR 分階段（60%→100%，2015-2019；規則 4-6）、NSFR 100%（2018-01-01 生效；規則 8A、8B 30 日自我糾正及 8C 通知）、第 2/2A 類 LMR 25%（規則 7-8）、第 2A 類 CFR 分階段（2018 年 50%、2019 年起 75%；規則 8D）及規則 14 即時通知金融管理專員觸發條件。",
+      "trap_en": "LLMs apply 100% LCR or 75% CFR before 2019, miss the 2018-01-01 NSFR/CFR commencement, treat Rule 6 HQLA monetization as a Rule 4 breach (or omit its Rule 14 immediate notification), or miss the Rule 8B 30-day NSFR self-rectification limits ([90%, 100%) and clean 12-month history).",
+      "trap_zh": "大模型常於 2019 年前誤套 100% LCR 或 75% CFR、忽略 NSFR/CFR 於 2018-01-01 始生效、誤將規則 6 變現優質流動資產當作違反規則 4（或遺漏規則 14 即時通知），或忽略規則 8B NSFR 30 日自我糾正條件（90%-100% 及過去 12 個月無短缺）。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap155Q",
+      "candidate_slugs": [
+        "hk_cap155q_liquidity_eval",
+        "hk_lcr_nsfr_eval"
+      ],
+      "mcp_tool": "hk_cap155q_banking_liquidity_eval"
+    },
+    {
+      "id": "cap155l_basel_capital_buffers",
+      "pillar": "securities",
+      "cap": "Cap. 155L",
+      "effective": "2025-01-01",
+      "status": "live",
+      "mcp_tool": "hk_cap155l_basel_capital_eval",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 155L Basel III Final (2025) Capital Ratios, Buffers, Table 1AA MDA & Output Floor",
+      "title_zh": "第 155L 章《巴塞爾協定三》最終改革（2025）資本充足比率、緩衝資本、表 1AA 分派限制及輸出下限",
+      "summary_en": "Evaluates Cap. 155L in exact integer arithmetic: s. 3B Pillar 1 minimums (4.5% CET1, 6.0% Tier 1, 8.0% Total), Part 1B buffer stack (s. 3M CCoB 0.625%/1.25%/1.875%/2.5% phase-in, ss. 3N-3R CCyB, ss. 3S-3V higher-of G-SIB/D-SIB HLA), s. 3G/s. 3J Table 1AA net CET1 ratio quartile and Maximum Distributable Amount (0%/20%/40%/60%/100%), and Part 11 ss. 356-358 output floor phase-in (50%/55%/60%/65%/70%/72.5% from 2025-01-01 to 2030-01-01).",
+      "summary_zh": "以精確整數運算評估第 155L 章：第 3B 條支柱一最低資本比率（CET1 4.5%、一級資本 6.0%、總資本 8.0%）、第 1B 部緩衝資本疊加（第 3M 條防護緩衝資本 0.625%／1.25%／1.875%／2.5% 分階段實施、第 3N-3R 條逆周期緩衝資本、第 3S-3V 條 G-SIB／D-SIB 較高虧損吸收能力緩衝資本）、第 3G／3J 條表 1AA 淨 CET1 比率四分位及最高可分派金額（0%／20%／40%／60%／100%），及第 11 部第 356-358 條輸出下限（2025-01-01 至 2030-01-01 由 50% 逐步增至 72.5%）。",
+      "trap_en": "LLMs sum G-SIB and D-SIB HLA buckets instead of taking the higher of the two under s. 3G, compute net CET1 ratio as CET1 minus 4.5% ignoring AT1/Tier 2 shortfalls, treat net CET1 equal to the buffer level as unrestricted (still quartile 4, 60% MDA), or apply the 72.5% output floor immediately in 2025 instead of the 50%-to-72.5% phase-in.",
+      "trap_zh": "大模型常將 G-SIB 與 D-SIB HLA 相加而非按第 3G 條取較高者、忽略 AT1／二級資本缺口而只以 CET1 減 4.5% 計算淨 CET1 比率、將恰好等於緩衝水平的比率誤作無限制（實屬第 4 四分位 60% 上限），或在 2025 年即直接套用 72.5% 最終輸出下限而非 50% 至 72.5% 分階段下限。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap155L",
+      "candidate_slugs": [
+        "hk_cap155l_basel_eval",
+        "hk_basel_output_floor_eval"
+      ]
+    },
+    {
+      "id": "cap571i_cap571h_client_money_securities",
+      "pillar": "securities",
+      "cap": "Cap. 571I / Cap. 571H",
+      "effective": "2007-10-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "Cap. 571I Client Money & Cap. 571H Client Securities Segregation, Standing Authority & Repledging Gates",
+      "title_zh": "第 571I 章客戶款項及第 571H 章客戶證券隔離、常設授權及再質押上限門檻",
+      "summary_en": "Evaluates Cap. 571I client money gates (s.4(4) 1-BD segregation, s.4(3)(a)(ii) 2-BD settlement/margin exemption, s.10 1-BD non-client money removal, s.11 1-BD SFC notice, s.12 penalties), Cap. 571H s.5 safe-custody deposit (as soon as reasonably practicable), standing authority rules (Cap. 571I s.8 / Cap. 571H s.4 12-month non-PI cap with PI exemption, 14-day pre-expiry reminder, non-objection, 7-day post-expiry confirmation), and Cap. 571H s.8A margin collateral repledging cap (effective-date-routed 2006-10-01 transitional 180% to 2007-10-01 permanent 140%, s.8A(3) next-BD cure window, s.12 1-BD notice, s.13 penalties).",
+      "summary_zh": "評估第 571I 章客戶款項門檻（s.4(4) 1 個營業日隔離、s.4(3)(a)(ii) 2 個營業日交收／保證金豁免、s.10 1 個營業日轉走非客戶款項、s.11 1 個營業日通知證監會、s.12 罰則）、第 571H 章 s.5 妥善保管（在合理切實可行範圍內盡快存入）、常設授權規定（第 571I 章 s.8／第 571H 章 s.4 非專業投資者 12 個月上限、專業投資者豁免、屆滿前 14 日提醒、無反對、屆滿後 7 日確認）及第 571H 章 s.8A 保證金抵押品再質押上限（按生效日切換 2006-10-01 過渡期 180% 至 2007-10-01 永久 140%、s.8A(3) 翌營業日糾正期限、s.12 1 個營業日通知、s.13 罰則）。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs cite the pre-SFO 4-BD segregation grace window repealed on 2003-04-01, confuse Cap. 571I s.4(4)'s strict 1-BD rule with Cap. 571H s.5's 'as soon as reasonably practicable' standard, apply the 12-month standing-authority cap to professional investors, or ignore the 2006-10-01 transitional 180% repledging limit and s.8A(3) next-BD cure window.",
+      "trap_zh": "大模型常誤引已於 2003-04-01 廢止的舊制 4 個營業日隔離寬限期、混淆第 571I 章 s.4(4) 嚴格 1 個營業日與第 571H 章 s.5「在合理切實可行範圍內盡快」標準、誤對專業投資者套用 12 個月常設授權上限，或忽略 2006-10-01 過渡期 180% 再質押上限及 s.8A(3) 翌營業日糾正窗口。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap571I",
+      "mcp_tool": "hk_cap571i_cap571h_client_assets_eval",
+      "candidate_slugs": [
+        "hk_client_money_segregation_eval",
+        "hk_cap571h_repledge_eval"
+      ]
+    },
+    {
+      "id": "cap571_s103_offers_investments_prospectus",
+      "pillar": "securities",
+      "cap": "Cap. 571 s. 103 / Cap. 32 Sch. 17",
+      "effective": "2004-12-03",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "title_en": "Cap. 571 s. 103 Public-Offer Prohibition & Cap. 32 Sch. 17 Prospectus Exemptions",
+      "title_zh": "第 571 章第 103 條公開投資要約禁令及第 32 章附表 17 招股章程豁免",
+      "summary_en": "Evaluates Cap. 571 s.103(1) unauthorized investment-offer ban, s.105 authorization, s.103(3)(k) PI-only, s.103(3)(j) outside-HK-only, s.103(2)(a) Type 1/4/6 intermediary exemption (securities only), s.103(4) indictment/summary penalty ceilings with daily default fines, and Cap. 32 Seventeenth Schedule Pt. 1 ss.1-4 safe harbours (commenced 2004-12-03; bridged via s.103(2)(ga)) with 12-month aggregation and Eighteenth Schedule Pt. 3 warning gate.",
+      "summary_zh": "評估第 571 章第 103(1) 條未經授權投資要約禁令、第 105 條認可、第 103(3)(k) 條專業投資者豁免、第 103(3)(j) 條僅限香港以外人士豁免、第 103(2)(a) 條第 1/4/6 類中介人證券豁免、第 103(4) 條公訴／簡易程序最高罰則及按日罰款，以及第 32 章附表 17 第 1 部第 1 至 4 條安全港（2004-12-03 生效，經 s.103(2)(ga) 銜接）與附表 18 第 3 部警告聲明門檻。",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "trap_en": "LLMs apply s.103(2)(a) intermediary exemptions to unlisted structured products or CIS, apply Cap. 32 Sch. 17 safe harbours to non-corporate investments, omit the Cap. 32 Eighteenth Schedule Pt. 3 warning on ss.2-4 offers (or wrongly require it for s.1 PI-only), ignore 12-month same-class aggregation, or confuse indictment (HK$500k + HK$20k/day, 3y) and summary Level 6 (HK$100k + HK$10k/day, 6m) ceilings.",
+      "trap_zh": "大模型常誤將第 103(2)(a) 條中介人豁免適用於非上市結構性產品或集體投資計劃、將第 32 章附表 17 安全港套用於非公司股份／債權證、遺漏附表 18 第 3 部警告聲明（或誤將其套用於第 1 條專業投資者豁免）、忽略 12 個月同類要約合計規則，或混淆公訴（HK$500k＋每日 HK$20k，3 年）與簡易程序第六級罰款（HK$100k＋每日 HK$10k，6 個月）。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap571",
+      "mcp_tool": "hk_cap571_s103_offers_prospectus_eval",
+      "candidate_slugs": [
+        "hk_s103_public_offer_eval",
+        "hk_cap32_sch17_prospectus_eval"
+      ]
+    },
+    {
+      "id": "cap571_otc_derivatives_reporting_clearing",
+      "pillar": "securities",
+      "cap": "Cap. 571AL / AN / AO",
+      "effective": "2025-09-29",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 571AL/AN/AO OTC Derivatives: T+2 Reporting, Rewrite, US$20B Clearing & TR Fees",
+      "title_zh": "第 571AL／AN／AO 章場外衍生工具：T+2 匯報、重寫、200 億美元結算及資料庫收費",
+      "summary_en": "Evaluates Cap. 571AL OTC reporting (Rule 3 US$30M exempt person with permanent loss on breach, T+2 business-day deadline, 3-month grace period, Rule 27 5-year post-maturity retention, and 2025-09-29 UTI/UPI/CDE/ISO 20022 rewrite), Cap. 571AN mandatory clearing (Rule 6 & Sch. 2 US$20B threshold over 3-month calculation windows with 7-month lag, US$14B 12-month exit notice, Rules 8/9/10 exemptions, T+1 CCP clearing, 5-year retention under SFO s. 101E), and Cap. 571AO TR fees (HK$4.50/txn/month, HK$1.5M annual cap removed 2017-07-01).",
+      "summary_zh": "評估第 571AL 章匯報規則（第 3 條 3,000 萬美元豁免人士門檻及永久失效、T+2 營業日限期、3 個月寬限期、第 27 條 5 年保存期及 2025-09-29 UTI/UPI/CDE/ISO 20022 重寫）、第 571AN 章結算規則（第 6 條及附表 2 的 200 億美元門檻、140 億美元 12 個月退出通知、第 8/9/10 條豁免及 T+1 結算）及第 571AO 章匯報收費（每宗每月 HK$4.50，2017-07-01 取消 HK$150 萬年度上限）。",
+      "trap_en": "LLMs confuse Cap. 571AL (Reporting), Cap. 571AN (Clearing), and Cap. 571AO (TR Fees), restore Rule 3 US$30M exempt status after a temporary dip, treat exact US$14B as exiting Cap. 571AN mandatory clearing without a notice, forget Rule 8 affiliate notice, or apply the removed HK$1.5M annual HKTR fee cap after 2017-07-01.",
+      "trap_zh": "大模型常混淆第 571AL 章（匯報）、第 571AN 章（結算）及第 571AO 章（收費）、誤以為跌破 3,000 萬美元後可重獲豁免、誤將剛好 140 億美元視為可退出結算、漏檢第 8 條聯屬公司通知，或於 2017-07-01 後仍套用已取消的 HK$150 萬收費上限。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap571AN",
+      "candidate_slugs": [
+        "hk_otc_derivatives_reporting_eval",
+        "hk_cap571an_clearing_eval"
+      ],
+      "mcp_tool": "hk_cap571_otc_derivatives_eval"
+    },
+    {
+      "id": "hkex_ch13_results_blackout_deadlines",
+      "pillar": "securities",
+      "cap": "HKEX MB LR Ch. 13 & App. C3",
+      "effective": "2023-12-31",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "HKEX MB LR Ch. 13 Results, Annual/Interim Reports & App. C3 Blackout Periods",
+      "title_zh": "港交所主板上市規則第 13 章業績及報告期限與附錄 C3 禁售期",
+      "summary_en": "Evaluates HKEX Main Board periodic financial reporting deadlines (MB LR 13.49(1) 3m annual results, 13.46(1)/(2)(a) 4m annual report, 13.49(6) 2m interim results, 13.48(1) 3m interim report, and 13.50 suspension risk) with calendar month-end arithmetic, plus Appendix C3 (formerly Appendix 10, renumbered 2023-12-31) Model Code r. A.3 director dealing blackout windows (60d annual, 30d half-year/quarterly, shorter-window clamp, publication-day bar, and r. A.3(b) Exchange notice).",
+      "summary_zh": "評估港交所主板定期財務報告期限（13.49(1) 年度業績 3 個月、13.46(1)/(2)(a) 年報 4 個月、13.49(6) 中期業績 2 個月、13.48(1) 中期報告 3 個月及 13.50 停牌風險）並採月末日曆計算，以及附錄 C3（原附錄 10，2023-12-31 重新編號）標準守則 A.3 條董事禁售期（年度 60 日、中期/季度 30 日、較短期間及刊發日禁售與事前通知聯交所）。",
+      "trap_en": "LLMs add fixed 30-day months or naive day-clamping to 30 June + 2m (yielding 30 Aug instead of 31 Aug), swap annual (60d) and interim (30d) blackout lengths, omit the publication-day prohibition, ignore the shorter period-end clamp, or still cite Appendix 10 post-2023-12-31.",
+      "trap_zh": "大模型常以 30 天或機械截斷計算 6 月 30 日加 2 個月（誤算為 8 月 30 日而非 8 月 31 日）、混淆年度 60 日與中期 30 日禁售期、漏計刊發當日禁售、忽略較短期間上限，或於 2023-12-31 後仍引用附錄 10。",
+      "source_hint": "https://en-rules.hkex.com.hk/",
+      "candidate_slugs": [
+        "hk_hkex_ch13_results_deadline_eval",
+        "hk_hkex_app_c3_blackout_eval"
+      ],
+      "mcp_tool": "hk_hkex_ch13_results_blackout_eval"
+    },
+    {
+      "id": "hkex_ch17_share_schemes_2023",
+      "pillar": "securities",
+      "cap": "HKEX MB LR Ch. 17 (eff. 2023-01-01)",
+      "effective": "2023-01-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "HKEX MB LR Ch. 17 (eff. 2023-01-01) Share Scheme Mandate, Vesting & Grant Caps",
+      "title_zh": "港交所主板上市規則第17章（2023-01-01生效）股份計劃授權、歸屬期及授出上限",
+      "summary_en": "Evaluates HKEX Main Board Listing Rules Ch. 17 share scheme limits across 4 modes: 10% scheme mandate limit, service provider sublimit & 3-year refreshment cycle (MB LR 17.03B-17.03C), 1% individual 12-month cap (17.03D), 0.1% connected participant caps, removal of legacy HK$5M de minimis on 2023-01-01 & 0.1% named disclosure (17.04, 17.06A-B), 12-month minimum vesting period & employee-only exceptions (17.03F), and 2024-06-11 treasury share denominator exclusion.",
+      "summary_zh": "評估港交所主板上市規則第17章股份計劃限額（四個模式）：10%計劃授權上限、服務提供者分項限額及3年更新週期（17.03B-17.03C）、1%個人12個月上限（17.03D）、0.1%關連人士上限及2023-01-01取消舊有HK$500萬豁免（17.04、17.06A-B）、12個月最低歸屬期及僱員專屬例外（17.03F），以及2024-06-11庫存股分母扣除規則。",
+      "trap_en": "LLMs still apply the repealed pre-2023 HK$5M de minimis exemption to INED or substantial shareholder grants above 0.1%, allow non-employee service providers to use shorter-than-12-month vesting exceptions under MB LR 17.03F, apply the 0.1% MB LR 17.04(2) trigger to executive director share options instead of share awards, or forget treasury share exclusion after 2024-06-11.",
+      "trap_zh": "大模型常誤將2023年前已廢除的HK$500萬豁免套用於獨立非執行董事或主要股東逾0.1%的授出、誤允服務提供者使用短於12個月的歸屬例外、誤將17.04(2)的0.1%門檻套用於執行董事購股權而非股份獎勵，或漏扣2024-06-11後的庫存股。",
+      "source_hint": "https://www.hkex.com.hk/-/media/HKEX-Market/News/Market-Consultations/2016-Present/October-2021-Share-Schemes/Conclusions-(July-2022)/cp202110cc.pdf",
+      "candidate_slugs": [
+        "hk_ch17_share_scheme_eval",
+        "hk_share_award_vesting_eval"
+      ],
+      "mcp_tool": "hk_hkex_ch17_share_schemes_eval"
+    },
+    {
+      "id": "hkex_ch18b_spac_de_spac_gates",
+      "pillar": "securities",
+      "cap": "HKEX MB LR Ch. 18B",
+      "effective": "2022-01-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "HKEX MB LR Ch. 18B SPAC Fundraising, De-SPAC Deadlines & PIPE Gates",
+      "title_zh": "香港交易所《上市規則》第 18B 章特殊目的收購公司（SPAC）募資、併購期限及獨立投資門檻",
+      "summary_en": "Evaluates HKEX MB LR Ch. 18B across spac_ipo (HK$1B minimum gross proceeds, HK$10 share issue price, 100% ring-fenced escrow, >=75 professional investors / >=20 institutional holding >=75%, 20% promoter / 30% combined earn-out / 50% warrant dilution caps, 10% promoter warrant price floor), de_spac_deadlines (24m announcement, 36m completion, up to +6m extension requiring both independent ordinary resolution and HKEX approval, trading suspension and 1m fund return), and de_spac_pipe (80% target FMV, 25%/15%/10%/7.5% independent PIPE tiers, 2024-09-01 to 2027-08-31 joint SFC/HKEX HK$500M cap, >=50% from >=3 sophisticated investors).",
+      "summary_zh": "評估港交所主板《上市規則》第 18B 章三大模式：spac_ipo（至少 HK$10 億集資額、每股至少 HK$10、100% 獨立託管、至少 75 名專業投資者及 20 名機構投資者持倉至少 75%、發起人股份 20%／連同提成權 30%／權證稀釋 50% 上限、發起人權證發行價至少 10%）、de_spac_deadlines（24 個月公布及 36 個月完成期限、雙重批准最多延期 6 個月、停牌及 1 個月內退回資金）及 de_spac_pipe（目標估值至少 80%、25%/15%/10%/7.5% 獨立第三方投資梯級、2024-09-01 至 2027-08-31 臨時 HK$5 億上限及至少 3 名資深投資者佔至少 50%）。",
+      "trap_en": "LLMs miss the 2024-09-01 to 2027-08-31 joint SFC/HKEX temporary HK$500M cap on Rule 18B.41 independent PIPE investments, apply the 6-month deadline extension with only shareholder approval (ignoring HKEX discretion under Rule 18B.72), or confuse the 20% promoter share cap with the 30% combined earn-out ceiling under Note 1 to Rule 18B.29(1).",
+      "trap_zh": "大模型常忽略 2024-09-01 至 2027-08-31 期間證監會與港交所對第 18B.41 條獨立投資設定之臨時 HK$5 億上限、誤以為 6 個月延期僅需股東批准（忽略第 18B.72 條港交所酌情權），或混淆第 18B.29(1) 條發起人股份 20% 上限與連同提成權 30% 總上限。",
+      "source_hint": "https://en-rules.hkex.com.hk/",
+      "candidate_slugs": [
+        "hk_spac_ipo_eval",
+        "hk_despac_pipe_eval"
+      ],
+      "mcp_tool": "hk_hkex_ch18b_spac_eval"
+    },
+    {
+      "id": "hkex_ch37_debt_issues_pi_only",
+      "pillar": "securities",
+      "cap": "HKEX MB LR Ch. 37",
+      "effective": "2020-11-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "HKEX MB LR Ch. 37: Debt Issues to Professional Investors Only Eligibility Gates",
+      "title_zh": "港交所《主板上市規則》第 37 章：僅售予專業投資者的債務證券資格門檻",
+      "summary_en": "Evaluates HKEX Main Board Listing Rules Chapter 37 (rr. 37.03-37.10, r. 1.01) eligibility gates with 2020-11-01 overhaul cutoff routing: minimum net assets HK$100M pre-overhaul vs HK$1B post-overhaul (r. 37.05), 2-year audited accounts (r. 37.06), HK$500k minimum denomination and free transferability (r. 37.09), HK$100M minimum issue size post-overhaul excluding tap issues and unlisted issuances under a listed MTN programme (r. 37.09A), due authorization (r. 37.10), State / Supranational / central vs regional State corporation / HKEX-listed / ABS SPV (r. 37.07) / HKEX-listed REIT recourse exemptions (unlisted REITs use corporate), and r. 37.08 guaranteed issues.",
+      "summary_zh": "評估港交所《主板上市規則》第 37 章（第 37.03 至 37.10 條及第 1.01 條）資格門檻，並按 2020-11-01 改革生效日分流：最低資產淨值由 HK$1 億上調至 HK$10 億（第 37.05 條）、2 年經審計賬目（第 37.06 條）、HK$50 萬最低面額及可自由轉讓（第 37.09 條）、改革後 HK$1 億最低發行規模（增發及已上市中期票據計劃下的非上市發行獲豁免，第 37.09A 條）、正式授權（第 37.10 條）、國家／超國家機構／中央及地方國營機構／港交所上市公司／ABS SPV（第 37.07 條）／港交所上市房託豁免（非上市房託須符合第 37.05／37.06 條），以及第 37.08 條擔保發行規定。",
+      "trap_en": "LLMs apply the pre-2020 HK$100M net-assets threshold after 2020-11-01 (HK$1B under MB LR 37.05), omit the HK$100M minimum issue size (MB LR 37.09A) or wrongly apply it to tap issues and unlisted issuances under a listed MTN programme, or keep exempting regional State corporations after 2020-11-01.",
+      "trap_zh": "大模型常於 2020-11-01 後仍套用舊制 HK$1 億資產淨值門檻（第 37.05 條實為 HK$10 億）、遺漏 HK$1 億最低發行規模（第 37.09A 條）或誤將之套用於增發及非上市中期票據提款，或於改革後仍豁免地方國營機構。",
+      "source_hint": "https://www.hkex.com.hk/-/media/HKEX-Market/News/Market-Consultations/2016-Present/December-2019-Chapter-37-Debt-Issues/Conclusions-(Aug-2020)/cp201912cc.pdf",
+      "candidate_slugs": [
+        "hk_ch37_debt_eval",
+        "hk_hkex_debt_listing_eval"
+      ],
+      "mcp_tool": "hk_hkex_ch37_debt_eval"
+    },
+    {
+      "id": "cap622_directors_disqualification_books",
+      "pillar": "corporate",
+      "cap": "Cap. 32 Pt. IVA & Cap. 622 Pt. 9",
+      "effective": "2014-03-03",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 32 Part IVA Director Disqualification & Cap. 622 Part 9 Accounting Records",
+      "title_zh": "《公司（清盤及雜項條文）條例》第 IVA 部取消董事資格及《公司條例》第 9 部會計紀錄",
+      "summary_en": "Evaluates Cap. 32 Part IVA disqualification period ceilings (s. 168E(3) CFI 15y / District Court 10y / Magistrate 5y, s. 168F persistent default 3+ in 5y max 5y, s. 168G/168J/168L max 15y, s. 168H(2) 1y-15y, s. 168I(2)(a) 4y application limit, s. 168M/Sch. 12 contravention & s. 168O personal liability) and Cap. 622 Part 9 accounting records (s. 373 keeping, s. 374 6-month overseas returns, s. 377 7-year preservation after FY end, HK$300,000 fine & 12m wilful imprisonment ceiling, statutory defence barred on wilful default).",
+      "summary_zh": "評估第 32 章第 IVA 部取消董事資格年期上限（第 168E(3) 條原訟庭 15 年／區域法院 10 年／裁判官 5 年、第 168F 條 5 年內 3 次或以上違例最高 5 年、第 168G/168J/168L 條最高 15 年、第 168H(2) 條 1 至 15 年、第 168I(2)(a) 條 4 年申請期限、第 168M 條及第 12 附表罰則及第 168O 條個人債務責任）及第 622 章第 9 部會計紀錄（第 373 條備存、第 374 條境外 6 個月報表、第 377 條財年結束後保留 7 年、HK$300,000 罰款及蓄意違例 12 個月監禁上限）。",
+      "trap_en": "LLMs quote a blanket 15-year disqualification cap ignoring s. 168E(3) District Court (10y) / Magistrate (5y) and s. 168F (5y) ceilings, omit s. 168H's 1-year minimum, mislabel s. 168K as a summary-conviction rule rather than unfitness matters (Sch. 15), or allow the competent-person defence on wilful Cap. 622 ss. 373/374/377 defaults.",
+      "trap_zh": "大模型常一概套用 15 年取消資格上限而忽略第 168E(3) 條區域法院（10 年）及裁判官（5 年）和第 168F 條（5 年）上限、遺漏第 168H 條 1 年下限、誤把第 168K 條當作簡易定罪條款而非不適任因素（第 15 附表），或在蓄意違例時仍准用第 373/374/377 條法定免責辯護。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap32",
+      "candidate_slugs": [
+        "hk_cap32_disqualification_eval",
+        "hk_cap622_accounting_records_eval"
+      ],
+      "mcp_tool": "hk_cap622_directors_dq_books_eval"
+    },
+    {
+      "id": "cap117_s45_reit_relief_2026",
+      "pillar": "property",
+      "cap": "Cap. 117 s. 45 / REIT proposal",
+      "effective": "2026-02-25",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 117 s. 45 Intra-Group Relief (Bill 3 2026) & Proposed REIT Listing Stamp Duty Waiver",
+      "title_zh": "第 117 章第 45 條集團內部豁免（2026 年第 3 號條例草案）及擬議 REIT 上市印花稅豁免",
+      "summary_en": "Evaluates Cap. 117 s. 45 intra-group stamp duty relief routing pre-2026-02-25 enacted 90% issued-share-capital rules against the Stamp Duty (Amendment) (No. 3) Bill 2026 retrospective 75% associating-interest regime (separate legal personality, beneficial interest or voting rights, 2-year clawback, 30-day adjudication and cessation notice, s. 45(7) Level 2 HK$5,000 fine), plus the proposed REIT non-residential stamp duty waiver per LC Paper CB(1)1365/2026(06) (not yet enacted; prospective SEHK listing, >=95% SPV non-residential share, residential exclusion, 6-month listing deadline, 2-year holding/listing clawback). Cap. 112 UFE funds-of-one, digital assets, precious metals and commodities are already covered by cap112_ufe_2026 (hk_ufe_fund_eval).",
+      "summary_zh": "評估第 117 章第 45 條集團內部印花稅豁免（2026-02-25 前已制定 90% 已發行股本規則，及《2026 年印花稅（修訂）（第 3 號）條例草案》擬追溯至 2026-02-25 的 75% 關聯權益制度、2 年追繳期、30 日評定及終止關聯通知、第 2 級 HK$5,000 罰款上限），以及立法會文件 CB(1)1365/2026(06) 擬議 REIT 非住宅物業印花稅豁免（尚未立法；SPV 非住宅資產 >=95%、6 個月上市限期、2 年持有及上市追繳期）。第 112 章 UFE 單一投資者基金、數碼資產、貴金屬及商品已由 cap112_ufe_2026（hk_ufe_fund_eval）涵蓋。",
+      "trap_en": "LLMs treat the 75% Cap. 117 s. 45 threshold or the proposed REIT non-residential waiver as already enacted law, allow non-share-capital LLPs relief on pre-2026-02-25 instruments (blocked by legacy issued-share-capital rules), omit the s. 45(5A) 2-year clawback and 30-day notification deadline, or include residential properties inside the proposed REIT waiver.",
+      "trap_zh": "大模型常誤將 75% 集團內部豁免或 REIT 印花稅豁免視為已制定法例、對 2026-02-25 前無股本 LLP 誤批豁免、漏計 s. 45(5A) 2 年追繳及 30 日通知期，或將住宅物業納入擬議 REIT 豁免。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap117",
+      "candidate_slugs": [
+        "hk_cap117_s45_eval",
+        "hk_reit_stamp_duty_waiver_eval"
+      ],
+      "mcp_tool": "hk_cap117_s45_reit_relief_eval"
+    },
+    {
+      "id": "cap155_two_tier_banking_reform",
+      "pillar": "securities",
+      "cap": "Cap. 155 Part IVA ss. 21A-21J (Ord. No. 12 of 2026 Part 5)",
+      "effective": "2027-01-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap155_two_tier_banking_eval",
+      "candidate_slugs": [
+        "hk_cap155_two_tier_eval",
+        "hk_dtc_to_rlb_conversion_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 155 Ord. No. 12 of 2026 Two-Tier Banking Reform (DTC-to-RLB Merger, 2027-2032)",
+      "title_zh": "第 155 章《2026 年銀行業法例（雜項修訂）條例》兩級銀行體制改革（2027 至 2032 年）",
+      "summary_en": "Evaluates Ord. No. 12 of 2026 Part 5 (inserting Cap. 155 Part IVA ss. 21A-21J) across three date-routed regimes: pre-2027-01-01 legacy 3-tier system, 2027-01-01 to 2031-12-31 transitional window, and post-2032-01-01 2-tier system. Checks Sch. 7 para. 6 capital floors (LB HK$300M, RLB HK$100M, DTC HK$25M), s. 21B streamlined DTC-to-RLB conversion eligibility, s. 21J automatic revocation of unconverted DTCs on 2032-01-01, and ss. 21D-21E legacy pre-transition deposit grandfathering (HK$100k / 3m; renewals below HK$500k must mature before 2032-01-01; s. 21F supplementary) and s. 21G designated suspense account handling.",
+      "summary_zh": "評估《2026 年銀行業法例（雜項修訂）條例》（2026 年第 12 號條例）第 5 部（增訂第 155 章第 IVA 部第 21A 至 21J 條）之三個生效日期制度：2027-01-01 前舊有三級制、2027-01-01 至 2031-12-31 過渡期及 2032-01-01 起兩級制。核驗附表 7 第 6 段資本下限（持牌銀行 HK$3 億、有限制牌照銀行 HK$1 億、接受存款公司 HK$2,500 萬）、第 21B 條簡化轉制資格、第 21J 條於 2032-01-01 自動撤銷未轉制接受存款公司，以及第 21D 至 21G 條原有存款祖父條款（HK$10 萬／3 個月，續期須於 2032-01-01 前到期）及指定暫記帳戶處理。",
+      "trap_en": "LLMs apply the 2-tier abolition immediately on 2027-01-01 instead of the 5-year transition ending 2032-01-01, allow legacy DTC renewals maturing on or after 2032-01-01, forget that s. 21B requires HK$100M capital and non-suspended status with timely notice, or treat uncontacted legacy deposits in a s. 21G designated suspense account as breaching the RLB HK$500k floor.",
+      "trap_zh": "大模型常於 2027-01-01 即時取消接受存款公司級別而非保留至 2032-01-01 的五年過渡期、容許原有存款續期至 2032-01-01 或之後到期、遺漏第 21B 條要求 HK$1 億資本、未遭暫停及及時書面通知，或誤將第 21F 至 21G 條指定暫記帳戶內的舊有存款視為違反有限制牌照銀行 HK$50 萬門檻。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap155"
     },
     {
       "id": "cap4a_judgment_execution",

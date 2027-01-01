@@ -1,0 +1,326 @@
+{
+  "vectors": [
+    {
+      "id": "cap112_iba_new_construction_20pct_plus_4pct",
+      "tool": "hk_cap112_iba_cba_losses_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "New industrial building (s. 34) in YA 2025/26 (end 2026-03-31) receives 20% initial allowance plus 4% annual allowance, conserving residue.",
+      "input": {
+        "basis_period_end_date": "2026-03-31",
+        "building_type": "iba",
+        "is_new_construction": true,
+        "first_used_before_1965_66": false,
+        "years_since_first_use": 0,
+        "qualifying_cost_cents": 1000000000,
+        "residue_before_cents": 1000000000
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "ird.cap112.iba_cba_losses_donations",
+        "verification_tier": "tier3_lean4_proved",
+        "year_of_assessment_end_year": 2026,
+        "year_of_assessment": "2025/26",
+        "building_limit_abolished": true,
+        "time_limit_blocked": false,
+        "initial_rate_bps": 2000,
+        "annual_rate_bps": 400,
+        "initial_allowance_cents": 200000000,
+        "annual_allowance_cents": 40000000,
+        "total_building_allowance_cents": 240000000,
+        "residue_after_cents": 760000000,
+        "balancing_allowance_cents": 0,
+        "balancing_charge_cents": 0
+      }
+    },
+    {
+      "id": "cap112_cba_pre2024_blocked_at_25y",
+      "tool": "hk_cap112_iba_cba_losses_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Commercial building aged 25 years in YA 2023/24 (end 2024-03-31, pre-abolition) is blocked from claiming annual allowance.",
+      "input": {
+        "basis_period_end_date": "2024-03-31",
+        "building_type": "cba",
+        "is_new_construction": true,
+        "years_since_first_use": 25,
+        "qualifying_cost_cents": 1000000000,
+        "residue_before_cents": 500000000
+      },
+      "expect": {
+        "year_of_assessment": "2023/24",
+        "building_limit_abolished": false,
+        "legacy_time_limit_years": 25,
+        "time_limit_blocked": true,
+        "initial_rate_bps": 0,
+        "initial_allowance_cents": 0,
+        "annual_allowance_cents": 0,
+        "residue_after_cents": 500000000
+      }
+    },
+    {
+      "id": "cap112_cba_dec31_ya_2024_25_limit_abolished",
+      "tool": "hk_cap112_iba_cba_losses_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Dec 31 year-end 2024-12-31 is YA 2024/25, so a 25-year-old commercial building benefits from time-limit abolition.",
+      "input": {
+        "basis_period_end_date": "2024-12-31",
+        "building_type": "cba",
+        "years_since_first_use": 25,
+        "qualifying_cost_cents": 1000000000,
+        "residue_before_cents": 500000000
+      },
+      "expect": {
+        "year_of_assessment_end_year": 2025,
+        "year_of_assessment": "2024/25",
+        "building_limit_abolished": true,
+        "time_limit_blocked": false,
+        "initial_rate_bps": 0,
+        "annual_rate_bps": 400,
+        "annual_allowance_cents": 40000000,
+        "residue_after_cents": 460000000
+      }
+    },
+    {
+      "id": "cap112_second_hand_post2024_uses_residue_after_sale",
+      "tool": "hk_cap112_iba_cba_losses_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Second-hand commercial building acquired in YA 2024/25+ receives 4% of residue immediately after sale (not original cost).",
+      "input": {
+        "basis_period_end_date": "2024-12-31",
+        "building_type": "cba",
+        "is_new_construction": true,
+        "is_second_hand_acquisition": true,
+        "years_since_first_use": 30,
+        "qualifying_cost_cents": 2000000000,
+        "residue_after_sale_cents": 500000000,
+        "residue_before_cents": 500000000
+      },
+      "expect": {
+        "year_of_assessment": "2024/25",
+        "building_limit_abolished": true,
+        "initial_rate_bps": 0,
+        "initial_allowance_cents": 0,
+        "annual_allowance_base_cents": 500000000,
+        "annual_rate_bps": 400,
+        "annual_allowance_cents": 20000000,
+        "residue_after_cents": 480000000
+      }
+    },
+    {
+      "id": "cap112_iba_pre1965_legacy_10pct_ia_and_50y_blocked",
+      "tool": "hk_cap112_iba_cba_losses_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Pre-1965/66 industrial building uses legacy 10% IA (when constructed/not disposed), 2% AA, and 50-year limit in YA 2023/24.",
+      "input": {
+        "basis_period_end_date": "2024-03-31",
+        "building_type": "iba",
+        "is_new_construction": true,
+        "first_used_before_1965_66": true,
+        "years_since_first_use": 50,
+        "qualifying_cost_cents": 500000000,
+        "residue_before_cents": 100000000
+      },
+      "expect": {
+        "year_of_assessment": "2023/24",
+        "building_limit_abolished": false,
+        "legacy_time_limit_years": 50,
+        "initial_rate_bps": 1000,
+        "initial_allowance_cents": 50000000,
+        "annual_rate_bps": 200,
+        "time_limit_blocked": true,
+        "annual_allowance_cents": 0,
+        "residue_after_cents": 50000000
+      }
+    },
+    {
+      "id": "cap112_iba_pre1965_post2024_receives_2pct",
+      "tool": "hk_cap112_iba_cba_losses_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Pre-1965/66 industrial building aged 60 years in YA 2024/25 continues receiving 2% annual allowance after abolition.",
+      "input": {
+        "basis_period_end_date": "2025-03-31",
+        "building_type": "iba",
+        "first_used_before_1965_66": true,
+        "years_since_first_use": 60,
+        "qualifying_cost_cents": 500000000,
+        "residue_before_cents": 100000000
+      },
+      "expect": {
+        "year_of_assessment": "2024/25",
+        "building_limit_abolished": true,
+        "annual_rate_bps": 200,
+        "time_limit_blocked": false,
+        "annual_allowance_cents": 10000000,
+        "residue_after_cents": 90000000
+      }
+    },
+    {
+      "id": "cap112_s35_disposal_balancing_charge_capped",
+      "tool": "hk_cap112_iba_cba_losses_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Building disposed in same year grants no IA/AA, and s. 35 balancing charge is strictly capped at prior allowances granted.",
+      "input": {
+        "basis_period_end_date": "2024-03-31",
+        "building_type": "iba",
+        "is_new_construction": true,
+        "is_disposed": true,
+        "years_since_first_use": 30,
+        "qualifying_cost_cents": 1000000000,
+        "residue_before_cents": 600000000,
+        "prior_allowances_granted_cents": 400000000,
+        "disposal_proceeds_cents": 1500000000
+      },
+      "expect": {
+        "time_limit_blocked": false,
+        "initial_rate_bps": 0,
+        "initial_allowance_cents": 0,
+        "annual_allowance_cents": 0,
+        "balancing_allowance_cents": 0,
+        "balancing_charge_cents": 400000000,
+        "residue_after_cents": 0
+      }
+    },
+    {
+      "id": "cap112_s35_disposal_balancing_allowance",
+      "tool": "hk_cap112_iba_cba_losses_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Building sold below residue of expenditure yields a s. 35 balancing allowance with zero balancing charge.",
+      "input": {
+        "basis_period_end_date": "2026-03-31",
+        "building_type": "cba",
+        "is_disposed": true,
+        "residue_before_cents": 500000000,
+        "prior_allowances_granted_cents": 200000000,
+        "disposal_proceeds_cents": 320000000
+      },
+      "expect": {
+        "annual_allowance_cents": 0,
+        "balancing_allowance_cents": 180000000,
+        "balancing_charge_cents": 0,
+        "residue_after_cents": 0
+      }
+    },
+    {
+      "id": "cap112_donation_below_hk100_floor",
+      "tool": "hk_cap112_iba_cba_losses_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Approved charitable donations of HK$99.99 (9,999 cents) fail the HK$100 aggregate floor under ss. 16D/26C.",
+      "input": {
+        "basis_period_end_date": "2026-03-31",
+        "assessable_profits_before_donations_cents": 100000000,
+        "charitable_donations_cents": 9999
+      },
+      "expect": {
+        "donation_cap_bps": 3500,
+        "donation_floor_met": false,
+        "deductible_donation_cents": 0,
+        "excess_donation_non_deductible_cents": 9999,
+        "donation_carry_forward_allowed": false,
+        "net_profits_after_donations_cents": 100000000
+      }
+    },
+    {
+      "id": "cap112_donation_dec31_ya_2008_09_35pct_cap",
+      "tool": "hk_cap112_iba_cba_losses_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Dec 31 year-end 2008-12-31 is YA 2008/09, routing charitable donation ceiling to 35%; excess cannot carry forward.",
+      "input": {
+        "basis_period_end_date": "2008-12-31",
+        "assessable_profits_before_donations_cents": 100000000,
+        "charitable_donations_cents": 50000000
+      },
+      "expect": {
+        "year_of_assessment": "2008/09",
+        "donation_cap_bps": 3500,
+        "donation_floor_met": true,
+        "donation_cap_cents": 35000000,
+        "deductible_donation_cents": 35000000,
+        "excess_donation_non_deductible_cents": 15000000,
+        "donation_carry_forward_allowed": false,
+        "net_profits_after_donations_cents": 65000000
+      }
+    },
+    {
+      "id": "cap112_donation_dec31_ya_2003_04_25pct_cap",
+      "tool": "hk_cap112_iba_cba_losses_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Dec 31 year-end 2003-12-31 is YA 2003/04, routing charitable donation ceiling to 25% under ss. 16D/26C.",
+      "input": {
+        "basis_period_end_date": "2003-12-31",
+        "assessable_profits_before_donations_cents": 100000000,
+        "charitable_donations_cents": 30000000
+      },
+      "expect": {
+        "year_of_assessment": "2003/04",
+        "donation_cap_bps": 2500,
+        "donation_cap_cents": 25000000,
+        "deductible_donation_cents": 25000000,
+        "excess_donation_non_deductible_cents": 5000000
+      }
+    },
+    {
+      "id": "cap112_donation_pre2003_10pct_cap",
+      "tool": "hk_cap112_iba_cba_losses_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Period ending 2003-03-31 is YA 2002/03, routing charitable donation ceiling to legacy 10% cap.",
+      "input": {
+        "basis_period_end_date": "2003-03-31",
+        "assessable_profits_before_donations_cents": 100000000,
+        "charitable_donations_cents": 20000000
+      },
+      "expect": {
+        "year_of_assessment": "2002/03",
+        "donation_cap_bps": 1000,
+        "donation_cap_cents": 10000000,
+        "deductible_donation_cents": 10000000,
+        "excess_donation_non_deductible_cents": 10000000
+      }
+    },
+    {
+      "id": "cap112_s19c_loss_offset_no_group_relief",
+      "tool": "hk_cap112_iba_cba_losses_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "Normal s. 19C brought-forward trade loss offsets post-donation profits indefinitely with no group loss relief.",
+      "input": {
+        "basis_period_end_date": "2026-03-31",
+        "assessable_profits_before_donations_cents": 100000000,
+        "charitable_donations_cents": 20000000,
+        "brought_forward_loss_cents": 120000000,
+        "current_year_loss_cents": 0,
+        "shareholding_change_dominant_tax_purpose": false
+      },
+      "expect": {
+        "deductible_donation_cents": 20000000,
+        "net_profits_after_donations_cents": 80000000,
+        "s61b_anti_avoidance_flagged": false,
+        "s61b_disallowed_setoff_pending": false,
+        "loss_set_off_cents": 80000000,
+        "net_chargeable_profits_cents": 0,
+        "loss_carried_forward_cents": 40000000,
+        "loss_carry_forward_indefinite": true,
+        "group_loss_relief_allowed": false
+      }
+    },
+    {
+      "id": "cap112_s61b_anti_avoidance_blocks_setoff_preserves_loss",
+      "tool": "hk_cap112_iba_cba_losses_eval",
+      "source_type": "clean_room_synthetic",
+      "summary": "s. 61B flags disallowed set-off against profits without erasing unutilised brought-forward loss balance.",
+      "input": {
+        "basis_period_end_date": "2026-03-31",
+        "assessable_profits_before_donations_cents": 0,
+        "brought_forward_loss_cents": 80000000,
+        "current_year_loss_cents": 5000000,
+        "shareholding_change_dominant_tax_purpose": true
+      },
+      "expect": {
+        "s61b_anti_avoidance_flagged": true,
+        "s61b_disallowed_setoff_pending": false,
+        "loss_set_off_cents": 0,
+        "net_chargeable_profits_cents": 0,
+        "loss_carried_forward_cents": 85000000,
+        "loss_carry_forward_indefinite": true,
+        "group_loss_relief_allowed": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "HKRules.Rules.Banking.LiquidityLcrNsfr.cap155q_category_scope_and_monotonic_compliance": "general_property",
+  "HKRules.Rules.Banking.LiquidityLcrNsfr.cap155q_cfr_phase_in_monotone_and_exact": "general_property",
+  "HKRules.Rules.Banking.LiquidityLcrNsfr.cap155q_cross_mul_exact_iff_floor_div": "general_property",
+  "HKRules.Rules.Banking.LiquidityLcrNsfr.cap155q_effective_date_regime_routing": "general_property",
+  "HKRules.Rules.Banking.LiquidityLcrNsfr.cap155q_lcr_phase_in_monotone_and_exact": "general_property",
+  "HKRules.Rules.Banking.LiquidityLcrNsfr.cap155q_r6_monetization_avoids_r4_breach_still_notifies_r14": "general_property",
+  "HKRules.Rules.Banking.LiquidityLcrNsfr.cap155q_r8b_nsfr_self_rectification_and_r8c_notification": "general_property",
+  "HKRules.Rules.Banking.LiquidityLcrNsfr.cap155q_shortfall_cents_exact_restoration": "general_property"
+}

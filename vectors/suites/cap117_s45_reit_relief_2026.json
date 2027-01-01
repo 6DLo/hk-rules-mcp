@@ -1,0 +1,458 @@
+{
+  "vectors": [
+    {
+      "id": "cap117_s45_reit_01_legacy_90pct_pass",
+      "tool": "hk_cap117_s45_reit_relief_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-2026-02-25 enacted s. 45: company with issued share capital at exact 90% passes and relieves full duty.",
+      "input": {
+        "mode": "s45_intra_group",
+        "execution_date": "2026-02-24",
+        "stamp_duty_payable_cents": 425000000,
+        "has_issued_share_capital": true,
+        "has_separate_legal_personality": true,
+        "issued_share_capital_bps": 9000,
+        "beneficial_interest_bps": 9000,
+        "voting_rights_bps": 9000,
+        "no_third_party_arrangement": true
+      },
+      "expect": {
+        "ok": true,
+        "regime_label": "cap117_s45_legacy_90pct",
+        "legislative_status": "enacted",
+        "s45_association_threshold_bps": 9000,
+        "s45_requires_issued_share_capital": true,
+        "s45_eligible_at_execution": true,
+        "s45_clawback_triggered": false,
+        "s45_adjudication_deadline_date": "2026-03-26",
+        "s45_clawback_end_date": "2028-02-24",
+        "statutory_duty_relieved_cents": 425000000,
+        "statutory_duty_due_cents": 0,
+        "projected_duty_relieved_cents": 425000000,
+        "projected_duty_due_cents": 0,
+        "primary_disqualification_reason": null,
+        "schedule_coverage_complete": true
+      }
+    },
+    {
+      "id": "cap117_s45_reit_02_legacy_8999_bps_fail",
+      "tool": "hk_cap117_s45_reit_relief_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-2026-02-25 enacted s. 45: 89.99% (8999 bps) issued share capital fails legacy 90% cliff.",
+      "input": {
+        "mode": "s45_intra_group",
+        "execution_date": "2026-02-24",
+        "stamp_duty_payable_cents": 100000000,
+        "has_issued_share_capital": true,
+        "has_separate_legal_personality": true,
+        "issued_share_capital_bps": 8999,
+        "beneficial_interest_bps": 8999,
+        "voting_rights_bps": 8999,
+        "no_third_party_arrangement": true
+      },
+      "expect": {
+        "ok": true,
+        "s45_eligible_at_execution": false,
+        "statutory_duty_relieved_cents": 0,
+        "statutory_duty_due_cents": 100000000,
+        "projected_duty_relieved_cents": 0,
+        "projected_duty_due_cents": 100000000,
+        "primary_disqualification_reason": "s45_below_90pct_share_capital_threshold"
+      }
+    },
+    {
+      "id": "cap117_s45_reit_03_legacy_llp_no_share_capital_fail",
+      "tool": "hk_cap117_s45_reit_relief_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-2026-02-25 enacted s. 45: LLP without issued share capital fails per John Wiley principle.",
+      "input": {
+        "mode": "s45_intra_group",
+        "execution_date": "2026-02-24",
+        "stamp_duty_payable_cents": 250000000,
+        "has_issued_share_capital": false,
+        "has_separate_legal_personality": true,
+        "issued_share_capital_bps": 0,
+        "beneficial_interest_bps": 10000,
+        "voting_rights_bps": 10000,
+        "no_third_party_arrangement": true
+      },
+      "expect": {
+        "ok": true,
+        "s45_eligible_at_execution": false,
+        "statutory_duty_relieved_cents": 0,
+        "statutory_duty_due_cents": 250000000,
+        "projected_duty_relieved_cents": 0,
+        "projected_duty_due_cents": 250000000,
+        "primary_disqualification_reason": "s45_legacy_requires_issued_share_capital"
+      }
+    },
+    {
+      "id": "cap117_s45_reit_04_bill3_llp_75pct_beneficial_pass",
+      "tool": "hk_cap117_s45_reit_relief_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "On 2026-02-25 cutoff under Bill 3 2026: LLP without share capital stays due under enacted law while projected relief applies at 75% beneficial interest.",
+      "input": {
+        "mode": "s45_intra_group",
+        "execution_date": "2026-02-25",
+        "stamp_duty_payable_cents": 250000000,
+        "has_issued_share_capital": false,
+        "has_separate_legal_personality": true,
+        "issued_share_capital_bps": 0,
+        "beneficial_interest_bps": 7500,
+        "voting_rights_bps": 0,
+        "no_third_party_arrangement": true
+      },
+      "expect": {
+        "ok": true,
+        "regime_label": "cap117_s45_bill3_2026_75pct",
+        "legislative_status": "bill_pending_enactment_retrospective_20260225",
+        "s45_association_threshold_bps": 7500,
+        "s45_requires_issued_share_capital": false,
+        "s45_eligible_at_execution": true,
+        "statutory_duty_relieved_cents": 0,
+        "statutory_duty_due_cents": 250000000,
+        "projected_duty_relieved_cents": 250000000,
+        "projected_duty_due_cents": 0,
+        "primary_disqualification_reason": null
+      }
+    },
+    {
+      "id": "cap117_s45_reit_05_bill3_75pct_voting_only_pass",
+      "tool": "hk_cap117_s45_reit_relief_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Bill 3 2026: exact 75% voting rights qualifies for projected relief while enacted duty remains due pending passage.",
+      "input": {
+        "mode": "s45_intra_group",
+        "execution_date": "2026-10-14",
+        "stamp_duty_payable_cents": 180000000,
+        "has_issued_share_capital": false,
+        "has_separate_legal_personality": true,
+        "issued_share_capital_bps": 0,
+        "beneficial_interest_bps": 5000,
+        "voting_rights_bps": 7500,
+        "no_third_party_arrangement": true
+      },
+      "expect": {
+        "ok": true,
+        "s45_eligible_at_execution": true,
+        "statutory_duty_relieved_cents": 0,
+        "statutory_duty_due_cents": 180000000,
+        "projected_duty_relieved_cents": 180000000,
+        "projected_duty_due_cents": 0,
+        "primary_disqualification_reason": null
+      }
+    },
+    {
+      "id": "cap117_s45_reit_06_bill3_7499_bps_fail",
+      "tool": "hk_cap117_s45_reit_relief_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Bill 3 2026: both beneficial interest and voting rights at 74.99% fail 75% threshold.",
+      "input": {
+        "mode": "s45_intra_group",
+        "execution_date": "2026-10-14",
+        "stamp_duty_payable_cents": 180000000,
+        "has_issued_share_capital": true,
+        "has_separate_legal_personality": true,
+        "issued_share_capital_bps": 7499,
+        "beneficial_interest_bps": 7499,
+        "voting_rights_bps": 7499,
+        "no_third_party_arrangement": true
+      },
+      "expect": {
+        "ok": true,
+        "s45_eligible_at_execution": false,
+        "statutory_duty_relieved_cents": 0,
+        "statutory_duty_due_cents": 180000000,
+        "projected_duty_relieved_cents": 0,
+        "projected_duty_due_cents": 180000000,
+        "primary_disqualification_reason": "s45_below_75pct_associating_interest_threshold"
+      }
+    },
+    {
+      "id": "cap117_s45_reit_07_bill3_no_separate_personality_fail",
+      "tool": "hk_cap117_s45_reit_relief_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Bill 3 2026: entity lacking separate legal personality cannot qualify even at 100%.",
+      "input": {
+        "mode": "s45_intra_group",
+        "execution_date": "2026-05-01",
+        "stamp_duty_payable_cents": 50000000,
+        "has_issued_share_capital": false,
+        "has_separate_legal_personality": false,
+        "issued_share_capital_bps": 0,
+        "beneficial_interest_bps": 10000,
+        "voting_rights_bps": 10000,
+        "no_third_party_arrangement": true
+      },
+      "expect": {
+        "ok": true,
+        "s45_eligible_at_execution": false,
+        "statutory_duty_relieved_cents": 0,
+        "statutory_duty_due_cents": 50000000,
+        "projected_duty_relieved_cents": 0,
+        "projected_duty_due_cents": 50000000,
+        "primary_disqualification_reason": "s45_no_separate_legal_personality"
+      }
+    },
+    {
+      "id": "cap117_s45_reit_08_third_party_arrangement_fail",
+      "tool": "hk_cap117_s45_reit_relief_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 45(4) anti-avoidance disqualifies transfer with third-party arrangement even at 100%.",
+      "input": {
+        "mode": "s45_intra_group",
+        "execution_date": "2026-05-01",
+        "stamp_duty_payable_cents": 90000000,
+        "has_issued_share_capital": true,
+        "has_separate_legal_personality": true,
+        "issued_share_capital_bps": 10000,
+        "beneficial_interest_bps": 10000,
+        "voting_rights_bps": 10000,
+        "no_third_party_arrangement": false
+      },
+      "expect": {
+        "ok": true,
+        "s45_eligible_at_execution": false,
+        "statutory_duty_relieved_cents": 0,
+        "statutory_duty_due_cents": 90000000,
+        "projected_duty_relieved_cents": 0,
+        "projected_duty_due_cents": 90000000,
+        "primary_disqualification_reason": "s45_third_party_arrangement_disqualified"
+      }
+    },
+    {
+      "id": "cap117_s45_reit_09_clawback_late_notice_level2_fine",
+      "tool": "hk_cap117_s45_reit_relief_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cessation 1 day before 2-year anniversary triggers clawback; notification on day 31 exposes HK$5,000 Level 2 fine.",
+      "input": {
+        "mode": "s45_intra_group",
+        "execution_date": "2026-03-01",
+        "stamp_duty_payable_cents": 300000000,
+        "has_issued_share_capital": true,
+        "has_separate_legal_personality": true,
+        "issued_share_capital_bps": 10000,
+        "beneficial_interest_bps": 10000,
+        "voting_rights_bps": 10000,
+        "no_third_party_arrangement": true,
+        "cessation_date": "2028-02-29",
+        "notification_date": "2028-03-31"
+      },
+      "expect": {
+        "ok": true,
+        "s45_eligible_at_execution": true,
+        "s45_clawback_end_date": "2028-03-01",
+        "s45_clawback_triggered": true,
+        "s45_notification_due_date": "2028-03-30",
+        "s45_notification_on_time": false,
+        "s45_level2_fine_exposed": true,
+        "s45_failure_to_notify_max_fine_cents": 500000,
+        "statutory_duty_relieved_cents": 0,
+        "statutory_duty_due_cents": 300000000,
+        "projected_duty_relieved_cents": 0,
+        "projected_duty_due_cents": 300000000,
+        "primary_disqualification_reason": "s45_ceased_association_within_2_years_clawback"
+      }
+    },
+    {
+      "id": "cap117_s45_reit_10_cessation_on_anniversary_no_clawback",
+      "tool": "hk_cap117_s45_reit_relief_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "100% share-capital corporation ceasing on exact 2-year anniversary avoids clawback under both enacted and projected regimes.",
+      "input": {
+        "mode": "s45_intra_group",
+        "execution_date": "2026-03-01",
+        "stamp_duty_payable_cents": 300000000,
+        "has_issued_share_capital": true,
+        "has_separate_legal_personality": true,
+        "issued_share_capital_bps": 10000,
+        "beneficial_interest_bps": 10000,
+        "voting_rights_bps": 10000,
+        "no_third_party_arrangement": true,
+        "cessation_date": "2028-03-01"
+      },
+      "expect": {
+        "ok": true,
+        "s45_clawback_triggered": false,
+        "s45_notification_due_date": null,
+        "s45_level2_fine_exposed": false,
+        "s45_failure_to_notify_max_fine_cents": 0,
+        "statutory_duty_relieved_cents": 300000000,
+        "statutory_duty_due_cents": 0,
+        "projected_duty_relieved_cents": 300000000,
+        "projected_duty_due_cents": 0,
+        "primary_disqualification_reason": null
+      }
+    },
+    {
+      "id": "cap117_s45_reit_11_leap_day_2yr_clamp",
+      "tool": "hk_cap117_s45_reit_relief_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Leap day 2024-02-29 + 2 years clamps to 2026-02-28 (no clawback on 2026-02-28).",
+      "input": {
+        "mode": "s45_intra_group",
+        "execution_date": "2024-02-29",
+        "stamp_duty_payable_cents": 120000000,
+        "has_issued_share_capital": true,
+        "has_separate_legal_personality": true,
+        "issued_share_capital_bps": 9500,
+        "beneficial_interest_bps": 9500,
+        "voting_rights_bps": 9500,
+        "no_third_party_arrangement": true,
+        "cessation_date": "2026-02-28"
+      },
+      "expect": {
+        "ok": true,
+        "s45_clawback_end_date": "2026-02-28",
+        "s45_clawback_triggered": false,
+        "statutory_duty_relieved_cents": 120000000,
+        "statutory_duty_due_cents": 0,
+        "projected_duty_relieved_cents": 120000000,
+        "projected_duty_due_cents": 0
+      }
+    },
+    {
+      "id": "cap117_s45_reit_12_reit_direct_nonres_pass",
+      "tool": "hk_cap117_s45_reit_relief_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Proposed REIT waiver (not yet enacted): enacted duty stays full while projected relief applies for direct non-residential property with SEHK listing within 6 months.",
+      "input": {
+        "mode": "reit_listing_waiver",
+        "execution_date": "2026-11-06",
+        "stamp_duty_payable_cents": 850000000,
+        "is_prospective_sehk_listing_reit": true,
+        "asset_kind": "direct_non_residential_property",
+        "listing_date": "2027-05-06",
+        "remains_listed_2yr": true,
+        "holds_assets_2yr": true
+      },
+      "expect": {
+        "ok": true,
+        "legislative_status": "legislative_proposal_not_yet_enacted",
+        "reit_proposal_published_on_or_after": true,
+        "reit_waiver_eligible_at_transfer": true,
+        "reit_listing_deadline_date": "2027-05-06",
+        "reit_listing_within_6m": true,
+        "reit_holding_period_ends_date": "2028-11-06",
+        "reit_listing_period_ends_date": "2029-05-06",
+        "reit_clawback_triggered": false,
+        "statutory_duty_relieved_cents": 0,
+        "statutory_duty_due_cents": 850000000,
+        "projected_duty_relieved_cents": 850000000,
+        "projected_duty_due_cents": 0,
+        "primary_disqualification_reason": null,
+        "schedule_coverage_complete": true
+      }
+    },
+    {
+      "id": "cap117_s45_reit_13_reit_spv_9500_bps_pass",
+      "tool": "hk_cap117_s45_reit_relief_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Proposed REIT waiver: SPV shares at exact 95% (9500 bps) non-residential value qualify for projected relief while enacted duty remains due.",
+      "input": {
+        "mode": "reit_listing_waiver",
+        "execution_date": "2026-12-01",
+        "stamp_duty_payable_cents": 400000000,
+        "is_prospective_sehk_listing_reit": true,
+        "asset_kind": "spv_shares",
+        "spv_non_residential_asset_bps": 9500,
+        "listing_date": "2027-04-01",
+        "remains_listed_2yr": true,
+        "holds_assets_2yr": true
+      },
+      "expect": {
+        "ok": true,
+        "reit_waiver_eligible_at_transfer": true,
+        "reit_holding_period_ends_date": "2028-12-01",
+        "reit_listing_period_ends_date": "2029-04-01",
+        "reit_clawback_triggered": false,
+        "statutory_duty_relieved_cents": 0,
+        "statutory_duty_due_cents": 400000000,
+        "projected_duty_relieved_cents": 400000000,
+        "projected_duty_due_cents": 0,
+        "primary_disqualification_reason": null
+      }
+    },
+    {
+      "id": "cap117_s45_reit_14_reit_spv_9499_bps_fail",
+      "tool": "hk_cap117_s45_reit_relief_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Proposed REIT waiver: SPV shares at 94.99% (9499 bps) fail proposed 95% cliff.",
+      "input": {
+        "mode": "reit_listing_waiver",
+        "execution_date": "2026-12-01",
+        "stamp_duty_payable_cents": 400000000,
+        "is_prospective_sehk_listing_reit": true,
+        "asset_kind": "spv_shares",
+        "spv_non_residential_asset_bps": 9499,
+        "listing_date": "2027-04-01",
+        "remains_listed_2yr": true,
+        "holds_assets_2yr": true
+      },
+      "expect": {
+        "ok": true,
+        "reit_waiver_eligible_at_transfer": false,
+        "statutory_duty_relieved_cents": 0,
+        "statutory_duty_due_cents": 400000000,
+        "projected_duty_relieved_cents": 0,
+        "projected_duty_due_cents": 400000000,
+        "primary_disqualification_reason": "reit_spv_below_95pct_non_residential"
+      }
+    },
+    {
+      "id": "cap117_s45_reit_15_reit_residential_excluded",
+      "tool": "hk_cap117_s45_reit_relief_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Proposed REIT waiver strictly excludes residential property transfers.",
+      "input": {
+        "mode": "reit_listing_waiver",
+        "execution_date": "2026-11-10",
+        "stamp_duty_payable_cents": 650000000,
+        "is_prospective_sehk_listing_reit": true,
+        "asset_kind": "residential_property",
+        "remains_listed_2yr": true,
+        "holds_assets_2yr": true
+      },
+      "expect": {
+        "ok": true,
+        "reit_waiver_eligible_at_transfer": false,
+        "statutory_duty_relieved_cents": 0,
+        "statutory_duty_due_cents": 650000000,
+        "projected_duty_relieved_cents": 0,
+        "projected_duty_due_cents": 650000000,
+        "primary_disqualification_reason": "reit_residential_property_excluded"
+      }
+    },
+    {
+      "id": "cap117_s45_reit_16_reit_missed_6m_listing_clawback",
+      "tool": "hk_cap117_s45_reit_relief_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Proposed REIT waiver: post-briefing transfer listing 1 day past clamped 6-month deadline (2027-03-31 -> 2027-09-30) triggers clawback.",
+      "input": {
+        "mode": "reit_listing_waiver",
+        "execution_date": "2027-03-31",
+        "stamp_duty_payable_cents": 500000000,
+        "is_prospective_sehk_listing_reit": true,
+        "asset_kind": "direct_non_residential_property",
+        "listing_date": "2027-10-01",
+        "remains_listed_2yr": true,
+        "holds_assets_2yr": true
+      },
+      "expect": {
+        "ok": true,
+        "reit_proposal_published_on_or_after": true,
+        "reit_waiver_eligible_at_transfer": true,
+        "reit_listing_deadline_date": "2027-09-30",
+        "reit_listing_within_6m": false,
+        "reit_holding_period_ends_date": null,
+        "reit_listing_period_ends_date": null,
+        "reit_clawback_triggered": true,
+        "statutory_duty_relieved_cents": 0,
+        "statutory_duty_due_cents": 500000000,
+        "projected_duty_relieved_cents": 0,
+        "projected_duty_due_cents": 500000000,
+        "primary_disqualification_reason": "reit_listing_missed_6_month_deadline"
+      }
+    }
+  ]
+}

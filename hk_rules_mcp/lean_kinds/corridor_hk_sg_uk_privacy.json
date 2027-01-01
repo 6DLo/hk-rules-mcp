@@ -1,0 +1,13 @@
+{
+  "HKRules.Rules.Corridor.HkSgUkPrivacy.add_calendar_months_valid_and_clamped": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkPrivacy.binding_regulator_deadline_is_min_and_dominates": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkPrivacy.hk_breach_voluntary_and_corridor_tier_stepdown": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkPrivacy.sg_breach_notifiable_iff_scale_or_harm": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkPrivacy.sg_pdpc_deadline_uses_assessment_or_30d_ceiling": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkPrivacy.sg_penalty_cutoff_20221001_and_floor": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkPrivacy.sg_penalty_monotone_in_turnover": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkPrivacy.uk_breach_notify_ico_and_high_risk_implication": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkPrivacy.uk_dsar_extension_non_regressing": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkPrivacy.uk_penalty_crossover_thresholds": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkPrivacy.uk_penalty_higher_dominates_standard_and_monotone": "general_property"
+}

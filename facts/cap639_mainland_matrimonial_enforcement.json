@@ -1,0 +1,57 @@
+{
+  "dataset_id": "hksar-cap639-mainland-matrimonial-enforcement",
+  "ordinance": "Mainland Judgments in Matrimonial and Family Cases (Reciprocal Recognition and Enforcement) Ordinance (Cap. 639) & Rules (Cap. 639A)",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap639",
+  "retrieved_date": "2026-12-26",
+  "commencement_date": "2022-02-15",
+  "jurisdiction": {
+    "registering_court": "district_court",
+    "contrast_cap645_court": "court_of_first_instance"
+  },
+  "order_types": {
+    "care_related": {
+      "part": "part_2",
+      "schedule_ref": "Sch. 2 Part 1",
+      "window_months": 24,
+      "statutory_ref": "Cap. 639 ss. 7, 9(1)"
+    },
+    "status_related": {
+      "part": "part_2",
+      "schedule_ref": "Sch. 2 Part 2",
+      "window_months": 0,
+      "statutory_ref": "Cap. 639 ss. 7, 8"
+    },
+    "maintenance_related": {
+      "part": "part_2",
+      "schedule_ref": "Sch. 2 Part 3",
+      "window_months": 24,
+      "statutory_ref": "Cap. 639 ss. 7, 9(2)-(3)"
+    },
+    "divorce_certificate": {
+      "part": "part_3",
+      "schedule_ref": "Part 3 (ss. 29-34)",
+      "window_months": 0,
+      "statutory_ref": "Cap. 639 Part 3 ss. 29-34"
+    }
+  },
+  "setting_aside": {
+    "default_window_days": 14,
+    "default_window_days_note": "Configurable default convention; Cap. 639 ss. 14 and 31 direct the District Court to specify the setting-aside period in the order or notice.",
+    "min_window_days": 1,
+    "max_window_days": 365,
+    "part2_grounds_count": 9,
+    "part3_grounds_count": 3,
+    "part2_ref": "Cap. 639 ss. 14-16 (s. 16(1)(a)-(i))",
+    "part3_ref": "Cap. 639 ss. 31-33 (s. 33(1))"
+  },
+  "parallel_proceedings": {
+    "restriction_ref": "Cap. 639 ss. 26-28",
+    "cap192_part_iia_carveout": true
+  },
+  "validation_bounds": {
+    "min_year": 1900,
+    "max_year": 2100,
+    "max_amount_cents": 1000000000000000
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap622_directors_loans_fair_dealing.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap622",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "e673762a53bd89fdd83298bda97966c0eaf8779b16c9c1aa1454d6ef38c3f237",
+  "bytes": 2277
+}

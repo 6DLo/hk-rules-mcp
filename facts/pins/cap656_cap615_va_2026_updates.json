@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap656_cap615_va_2026_updates.json",
+  "upstream_url": "https://www.sfc.hk/en/Rules-and-standards/Virtual-assets",
+  "authority_class": "hk_regulator_nonstatutory",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-27",
+  "sha256": "fe411b6dbdc5f7e22d14a5dd9ebaeb40b772b432bbb7a432aa539d754193f4c8",
+  "bytes": 1412
+}

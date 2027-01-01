@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap571_sfc_licensing_cpt_ro.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap571",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "7f8b803c9bd0a9f851eac86851846da50dffc21e58ce922b9e1062742af75644",
+  "bytes": 1009
+}

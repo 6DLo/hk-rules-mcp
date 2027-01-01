@@ -1,0 +1,15 @@
+{
+  "HKRules.Rules.Corridor.HkSgUkEmploymentTermination.corridor_hk_leg_delegation_exact": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkEmploymentTermination.corridor_tier_stepdown_honesty": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkEmploymentTermination.sg_notice_exact_boundaries": "kernel_checked_example",
+  "HKRules.Rules.Corridor.HkSgUkEmploymentTermination.sg_notice_ladder_monotone_and_bounded": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkEmploymentTermination.sg_retrenchment_2y_gate_iff": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkEmploymentTermination.tallyUkAgeBands_sum": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkEmploymentTermination.uk_contractual_notice_floor": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkEmploymentTermination.uk_employee_notice_at_most_one_week": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkEmploymentTermination.uk_employer_notice_ladder_bounds": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkEmploymentTermination.uk_eval_redundancy_pay_le_30_weeks": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkEmploymentTermination.uk_redundancy_2y_gate_and_cap_20y": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkEmploymentTermination.uk_redundancy_pay_max_30_weeks_cap": "general_property",
+  "HKRules.Rules.Corridor.HkSgUkEmploymentTermination.uk_week_pay_cap_routing_exact": "kernel_checked_example"
+}

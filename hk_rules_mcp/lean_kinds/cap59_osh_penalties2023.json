@@ -1,0 +1,17 @@
+{
+  "HKRules.Rules.Cap59.OshPenalties2023.osh_cap282_late_penalty_level5_iff": "general_property",
+  "HKRules.Rules.Cap59.OshPenalties2023.osh_cap282_reporting_window_exact": "general_property",
+  "HKRules.Rules.Cap59.OshPenalties2023.osh_continuing_fine_total_exact": "general_property",
+  "HKRules.Rules.Cap59.OshPenalties2023.osh_employee_gd_summary_only_and_fine_jump": "general_property",
+  "HKRules.Rules.Cap59.OshPenalties2023.osh_indictment_effective_iff_post2023_employer_gd": "general_property",
+  "HKRules.Rules.Cap59.OshPenalties2023.osh_notice_penalties_and_daily_fine_exact": "general_property",
+  "HKRules.Rules.Cap59.OshPenalties2023.osh_post2023_employer_gd_indictment_10m_turnover_wilful_24m": "general_property",
+  "HKRules.Rules.Cap59.OshPenalties2023.osh_post2023_employer_gd_summary_3m": "general_property",
+  "HKRules.Rules.Cap59.OshPenalties2023.osh_post2023_fine_strictly_dominates_pre2023": "general_property",
+  "HKRules.Rules.Cap59.OshPenalties2023.osh_pre2023_employer_gd_cap59_vs_cap509_distinction": "general_property",
+  "HKRules.Rules.Cap59.OshPenalties2023.osh_pre2023_indictment_unavailable_and_downgraded": "general_property",
+  "HKRules.Rules.Cap59.OshPenalties2023.osh_prosecution_days_exact_when_not_barred": "general_property",
+  "HKRules.Rules.Cap59.OshPenalties2023.osh_prosecution_time_barred_iff": "general_property",
+  "HKRules.Rules.Cap59.OshPenalties2023.osh_regime_routes_by_cutoff": "general_property",
+  "HKRules.Rules.Cap59.OshPenalties2023.osh_summary_limitation_months_by_regime": "general_property"
+}

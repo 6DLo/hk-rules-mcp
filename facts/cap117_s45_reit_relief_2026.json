@@ -1,0 +1,33 @@
+{
+  "dataset_id": "hksar-cap117-s45-reit-relief-2026",
+  "ordinance": "Stamp Duty Ordinance (Cap. 117 s. 45); Stamp Duty (Amendment) (No. 3) Bill 2026; LegCo Paper CB(1)1365/2026(06) (REIT proposal)",
+  "source_provider": "HKSAR Government / IRD / Legislative Council",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap117",
+  "secondary_urls": [
+    "https://www.ird.gov.hk/eng/tax/sdu.htm",
+    "https://www.legco.gov.hk/yr2026/english/panels/fa/papers/fa20261106cb1-1365-6-e.pdf",
+    "https://www.info.gov.hk/gia/general/202610/02/P2026100200300.htm"
+  ],
+  "retrieved_date": "2026-12-26",
+  "covered_until": "2027-06-30",
+  "coverage_kind": "annual_review",
+  "rates_denominator_bps": 10000,
+  "effective_dates": {
+    "s45_bill3_2026_retrospective": "2026-02-25",
+    "reit_proposal_panel_briefing": "2026-11-06"
+  },
+  "s45_intra_group": {
+    "legacy_association_threshold_bps": 9000,
+    "bill3_2026_association_threshold_bps": 7500,
+    "adjudication_window_days": 30,
+    "clawback_years": 2,
+    "cessation_notification_days": 30,
+    "failure_to_notify_level2_max_fine_cents": 500000
+  },
+  "reit_listing_waiver_proposal": {
+    "spv_min_non_residential_asset_bps": 9500,
+    "listing_deadline_months": 6,
+    "property_holding_years_from_transfer": 2,
+    "post_listing_maintenance_years": 2
+  }
+}

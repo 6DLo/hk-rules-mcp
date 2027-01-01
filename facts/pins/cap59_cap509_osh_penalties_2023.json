@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap59_cap509_osh_penalties_2023.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap59",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "dc6c646ea7b92b5aee9f6eaba727a3c928e9837779b5d37a149d28791b0c1112",
+  "bytes": 4012
+}

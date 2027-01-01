@@ -1,0 +1,11 @@
+{
+  "HKRules.Rules.Cap628.FiResolutionLacStay.cap628_lac_compliance_monotonic_in_eligible": "general_property",
+  "HKRules.Rules.Cap628.FiResolutionLacStay.cap628_ncwol_and_rct_timeliness_exact": "general_property",
+  "HKRules.Rules.Cap628.FiResolutionLacStay.cap628_regime_commencement_routing": "general_property",
+  "HKRules.Rules.Cap628.FiResolutionLacStay.cap628_s90_next_business_day_strictly_after": "general_property",
+  "HKRules.Rules.Cap628.FiResolutionLacStay.cap628b_debt_qualifying_criteria_exact": "general_property",
+  "HKRules.Rules.Cap628.FiResolutionLacStay.cap628b_gsib_tlac_floors_exact": "general_property",
+  "HKRules.Rules.Cap628.FiResolutionLacStay.cap628b_internal_lac_scalar_bounds": "general_property",
+  "HKRules.Rules.Cap628.FiResolutionLacStay.cap628b_required_lac_max_of_rwa_and_lre": "general_property",
+  "HKRules.Rules.Cap628.FiResolutionLacStay.cap628c_contractual_stay_gate_exact": "general_property"
+}

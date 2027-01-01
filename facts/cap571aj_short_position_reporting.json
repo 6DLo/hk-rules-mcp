@@ -1,0 +1,37 @@
+{
+  "dataset_id": "cap571aj_short_position_reporting",
+  "source_provider": "Hong Kong e-Legislation",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap571AJ",
+  "secondary_urls": [
+    "https://www.elegislation.gov.hk/hk/cap571AH",
+    "https://www.elegislation.gov.hk/hk/cap571"
+  ],
+  "references": [
+    "Cap. 571AJ rr. 2, 3, 4(1)-(4), 7 (Short Position Reporting Rules)",
+    "Cap. 571AH (Offences and Penalties Regulation; breach of Cap. 571AJ r. 4(2))",
+    "Cap. 571 s. 397 (rule-making power)"
+  ],
+  "retrieved_date": "2026-12-26",
+  "law_from": "2012-06-18",
+  "effective_cutoffs": {
+    "commencement_date": "2012-06-18",
+    "all_designated_cis_expansion_date": "2017-03-15"
+  },
+  "thresholds": {
+    "pct_threshold_bps": 2,
+    "pct_denom_bps": 10000,
+    "value_threshold_cents": 3000000000
+  },
+  "deadlines": {
+    "weekly_reporting_business_days": 2,
+    "contingency_daily_business_days": 1,
+    "gazette_notice_min_hours": 24
+  },
+  "penalties": {
+    "indictment_max_fine_cents": 10000000,
+    "indictment_max_imprisonment_months": 24,
+    "summary_max_fine_cents": 1000000,
+    "summary_max_imprisonment_months": 6,
+    "reasonable_excuse_defence_available": true
+  }
+}

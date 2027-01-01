@@ -1,0 +1,31 @@
+{
+  "dataset_id": "hkma-sfc-cap656-cap615-va-2026-updates",
+  "rule_ref": "SFC 26EC26 & HKMA Relevant Stablecoins (2026-05-27); SFC Dec 2026 VA Circulars (2026-12-15, 2026-12-21, 2026-12-23)",
+  "source_provider": "Securities and Futures Commission & Hong Kong Monetary Authority",
+  "upstream_url": "https://www.sfc.hk/en/Rules-and-standards/Virtual-assets",
+  "retrieved_date": "2026-12-27",
+  "covered_until": "2027-12-31",
+  "coverage_kind": "annual_review",
+  "first_hkma_frs_licence_date": "2026-04-10",
+  "joint_circular_effective_date": "2026-05-27",
+  "data_breach_circular_date": "2026-12-15",
+  "cyber_withdrawal_circular_date": "2026-12-21",
+  "va_exam_circular_date": "2026-12-23",
+  "va_exam_transition_end_date": "2027-06-23",
+  "standard_retail_min_track_record_months": 12,
+  "standard_retail_min_indices": 2,
+  "standard_retail_min_independent_providers": 2,
+  "cyber_initial_notice_max_hours": 12,
+  "cyber_written_report_max_hours": 24,
+  "cyber_final_report_max_days": 30,
+  "va_exam_required_ro_count": 2,
+  "va_exam_new_applicant_initial_ro_count": 1,
+  "va_exam_transition_months": 6,
+  "va_services_bill_2026_watch": {
+    "status": "bill_first_reading_uncommenced",
+    "gazette_date": "2026-11-20",
+    "first_reading_date": "2026-12-02",
+    "categories": "Type A Dealing, Type B Advising, Type C Exchanges, Type D Management, Type E Custody",
+    "parameters_hardcoded": false
+  }
+}

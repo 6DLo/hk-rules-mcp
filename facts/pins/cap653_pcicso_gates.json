@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap653_pcicso_gates.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap653",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "faea6f2bbb2c52c93a31658c803286a99a2d1bc38938b78bb3bd51ca776329f6",
+  "bytes": 1761
+}

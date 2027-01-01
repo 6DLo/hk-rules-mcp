@@ -1,0 +1,400 @@
+{
+  "vectors": [
+    {
+      "id": "hkex_ch18b_ipo_01_compliant_exact_thresholds",
+      "tool": "hk_hkex_ch18b_spac_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "SPAC IPO meeting exact HK$1B, HK$10, 100% escrow, 75/20/75% PI, 20%/30% promoter, 50% warrant, and 10% promoter warrant price floors.",
+      "input": {
+        "mode": "spac_ipo",
+        "evaluation_date": "2025-03-01",
+        "ipo_gross_proceeds_cents": 100000000000,
+        "share_issue_price_cents": 1000,
+        "escrow_funded_cents": 100000000000,
+        "professional_investors_count": 75,
+        "institutional_pi_count": 20,
+        "institutional_pi_holding_bps": 7500,
+        "total_shares_at_listing": 100000000,
+        "promoter_shares_issued": 20000000,
+        "earn_out_shares_max": 10000000,
+        "total_warrant_underlying_shares": 50000000,
+        "promoter_warrant_issue_price_cents": 100
+      },
+      "expect": {
+        "ok": true,
+        "mode": "spac_ipo",
+        "meets_min_ipo_proceeds": true,
+        "meets_min_share_price": true,
+        "meets_escrow_100pct": true,
+        "meets_open_market_pi": true,
+        "within_promoter_share_cap_20pct": true,
+        "within_promoter_combined_cap_30pct": true,
+        "within_warrant_dilution_cap_50pct": true,
+        "meets_promoter_warrant_min_price_10pct": true,
+        "mode_compliant": true
+      }
+    },
+    {
+      "id": "hkex_ch18b_ipo_02_proceeds_below_1b",
+      "tool": "hk_hkex_ch18b_spac_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "SPAC IPO 1 cent below HK$1B minimum proceeds fails MB LR 18B.08.",
+      "input": {
+        "mode": "spac_ipo",
+        "evaluation_date": "2025-03-01",
+        "ipo_gross_proceeds_cents": 99999999999,
+        "share_issue_price_cents": 1000,
+        "escrow_funded_cents": 99999999999,
+        "professional_investors_count": 80,
+        "institutional_pi_count": 25,
+        "institutional_pi_holding_bps": 8000,
+        "total_shares_at_listing": 100000000,
+        "promoter_shares_issued": 18000000,
+        "earn_out_shares_max": 5000000,
+        "total_warrant_underlying_shares": 40000000,
+        "promoter_warrant_issue_price_cents": 100
+      },
+      "expect": {
+        "meets_min_ipo_proceeds": false,
+        "meets_escrow_100pct": true,
+        "mode_compliant": false
+      }
+    },
+    {
+      "id": "hkex_ch18b_ipo_03_escrow_shortfall",
+      "tool": "hk_hkex_ch18b_spac_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "SPAC IPO with HK$1B proceeds but 1 cent missing from ring-fenced escrow fails MB LR 18B.16.",
+      "input": {
+        "mode": "spac_ipo",
+        "evaluation_date": "2025-03-01",
+        "ipo_gross_proceeds_cents": 100000000000,
+        "share_issue_price_cents": 1000,
+        "escrow_funded_cents": 99999999999,
+        "professional_investors_count": 75,
+        "institutional_pi_count": 20,
+        "institutional_pi_holding_bps": 7500,
+        "total_shares_at_listing": 100000000,
+        "promoter_shares_issued": 20000000,
+        "total_warrant_underlying_shares": 50000000,
+        "promoter_warrant_issue_price_cents": 100
+      },
+      "expect": {
+        "meets_min_ipo_proceeds": true,
+        "meets_escrow_100pct": false,
+        "mode_compliant": false
+      }
+    },
+    {
+      "id": "hkex_ch18b_ipo_04_promoter_and_warrant_caps_breached",
+      "tool": "hk_hkex_ch18b_spac_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Promoter shares 1 above 20%, combined earn-out above 30%, and warrants 1 above 50% fail MB LR 18B.29(1)/18B.23.",
+      "input": {
+        "mode": "spac_ipo",
+        "evaluation_date": "2025-03-01",
+        "ipo_gross_proceeds_cents": 120000000000,
+        "share_issue_price_cents": 1000,
+        "escrow_funded_cents": 120000000000,
+        "professional_investors_count": 75,
+        "institutional_pi_count": 20,
+        "institutional_pi_holding_bps": 7500,
+        "total_shares_at_listing": 100000000,
+        "promoter_shares_issued": 20000001,
+        "earn_out_shares_max": 10000000,
+        "total_warrant_underlying_shares": 50000001,
+        "promoter_warrant_issue_price_cents": 99
+      },
+      "expect": {
+        "within_promoter_share_cap_20pct": false,
+        "within_promoter_combined_cap_30pct": false,
+        "within_warrant_dilution_cap_50pct": false,
+        "meets_promoter_warrant_min_price_10pct": false,
+        "mode_compliant": false
+      }
+    },
+    {
+      "id": "hkex_ch18b_ipo_05_open_market_pi_fail",
+      "tool": "hk_hkex_ch18b_spac_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Institutional PI holding at 74.99% (7499 bps) fails MB LR 18B.05 open market distribution.",
+      "input": {
+        "mode": "spac_ipo",
+        "evaluation_date": "2025-03-01",
+        "ipo_gross_proceeds_cents": 100000000000,
+        "share_issue_price_cents": 1000,
+        "escrow_funded_cents": 100000000000,
+        "professional_investors_count": 75,
+        "institutional_pi_count": 20,
+        "institutional_pi_holding_bps": 7499,
+        "total_shares_at_listing": 100000000,
+        "promoter_shares_issued": 15000000,
+        "total_warrant_underlying_shares": 30000000,
+        "promoter_warrant_issue_price_cents": 100
+      },
+      "expect": {
+        "meets_open_market_pi": false,
+        "mode_compliant": false
+      }
+    },
+    {
+      "id": "hkex_ch18b_dl_01_completed_on_exact_deadlines",
+      "tool": "hk_hkex_ch18b_spac_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "SPAC announcing exactly at 24m and completing exactly at 36m meets MB LR 18B.69 and 18B.70.",
+      "input": {
+        "mode": "de_spac_deadlines",
+        "evaluation_date": "2025-06-15",
+        "listing_date": "2022-06-15",
+        "announcement_date": "2024-06-15",
+        "completion_date": "2025-06-15"
+      },
+      "expect": {
+        "base_announcement_deadline": "2024-06-15",
+        "base_completion_deadline": "2025-06-15",
+        "announcement_met": true,
+        "completion_met": true,
+        "trading_suspension_triggered": false,
+        "return_of_funds_required": false,
+        "return_of_funds_within_months": 0,
+        "deadline_status": "completed_on_time",
+        "mode_compliant": true
+      }
+    },
+    {
+      "id": "hkex_ch18b_dl_02_6m_extension_both_approved",
+      "tool": "hk_hkex_ch18b_spac_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Both independent ordinary resolution and HKEX approval activate 6m announcement and completion extensions.",
+      "input": {
+        "mode": "de_spac_deadlines",
+        "evaluation_date": "2025-12-10",
+        "listing_date": "2022-06-15",
+        "announcement_date": "2024-12-15",
+        "completion_date": null,
+        "announcement_extension_months": 6,
+        "completion_extension_months": 6,
+        "extension_shareholder_approved": true,
+        "extension_exchange_approved": true
+      },
+      "expect": {
+        "extension_approved": true,
+        "effective_announcement_extension_months": 6,
+        "effective_completion_extension_months": 6,
+        "effective_announcement_deadline": "2024-12-15",
+        "effective_completion_deadline": "2025-12-15",
+        "announcement_met": true,
+        "trading_suspension_triggered": false,
+        "deadline_status": "announced_pending_completion",
+        "mode_compliant": true
+      }
+    },
+    {
+      "id": "hkex_ch18b_dl_03_extension_missing_exchange_approval",
+      "tool": "hk_hkex_ch18b_spac_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Shareholder approval without HKEX approval yields 0 effective extension months and triggers suspension & 1m refund.",
+      "input": {
+        "mode": "de_spac_deadlines",
+        "evaluation_date": "2024-06-16",
+        "listing_date": "2022-06-15",
+        "announcement_date": null,
+        "completion_date": null,
+        "announcement_extension_months": 6,
+        "completion_extension_months": 6,
+        "extension_shareholder_approved": true,
+        "extension_exchange_approved": false
+      },
+      "expect": {
+        "extension_approved": false,
+        "effective_announcement_extension_months": 0,
+        "effective_announcement_deadline": "2024-06-15",
+        "announcement_breached": true,
+        "trading_suspension_triggered": true,
+        "return_of_funds_required": true,
+        "return_of_funds_within_months": 1,
+        "deadline_status": "breached_liquidation_triggered",
+        "mode_compliant": false
+      }
+    },
+    {
+      "id": "hkex_ch18b_dl_04_leap_year_clamped_dates",
+      "tool": "hk_hkex_ch18b_spac_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Listing on 2024-02-29 clamps 24m deadline to 2026-02-28 and 36m deadline to 2027-02-28.",
+      "input": {
+        "mode": "de_spac_deadlines",
+        "evaluation_date": "2025-12-01",
+        "listing_date": "2024-02-29"
+      },
+      "expect": {
+        "base_announcement_deadline": "2026-02-28",
+        "base_completion_deadline": "2027-02-28",
+        "trading_suspension_triggered": false,
+        "deadline_status": "pending_announcement",
+        "mode_compliant": true
+      }
+    },
+    {
+      "id": "hkex_ch18b_pipe_01_pre_mod_tier_25pct_lt_2b",
+      "tool": "hk_hkex_ch18b_spac_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-temp-mod date (2024-08-31) with target NV HK$1.6B requires 25% = HK$400M independent PIPE and 50% sophisticated.",
+      "input": {
+        "mode": "de_spac_pipe",
+        "evaluation_date": "2024-08-31",
+        "ipo_gross_proceeds_cents": 100000000000,
+        "target_fair_market_value_cents": 80000000000,
+        "target_negotiated_value_cents": 160000000000,
+        "independent_pipe_cents": 40000000000,
+        "sophisticated_pipe_cents": 20000000000,
+        "sophisticated_investors_count": 3
+      },
+      "expect": {
+        "pipe_regime": "ch18b_pipe_baseline_18b41",
+        "temp_mod_active": false,
+        "temp_mod_cap_binding": false,
+        "negotiated_value_tier": "lt_2b",
+        "required_pipe_bps": 2500,
+        "effective_required_pipe_cents": 40000000000,
+        "meets_target_fmv_80pct": true,
+        "meets_independent_pipe_min": true,
+        "meets_sophisticated_share_50pct": true,
+        "meets_sophisticated_count_3": true,
+        "mode_compliant": true,
+        "schedule_coverage_complete": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "hkex_ch18b_pipe_02_temp_mod_hk500m_cap_binds_gte_7b",
+      "tool": "hk_hkex_ch18b_spac_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Inside 2024-09-01..2027-08-31 window, HK$10B target NV (7.5% = HK$750M) is capped at HK$500M under Joint Announcement.",
+      "input": {
+        "mode": "de_spac_pipe",
+        "evaluation_date": "2024-09-01",
+        "ipo_gross_proceeds_cents": 100000000000,
+        "target_fair_market_value_cents": 100000000000,
+        "target_negotiated_value_cents": 1000000000000,
+        "independent_pipe_cents": 50000000000,
+        "sophisticated_pipe_cents": 25000000000,
+        "sophisticated_investors_count": 3
+      },
+      "expect": {
+        "pipe_regime": "ch18b_pipe_2024_temp_modification",
+        "temp_mod_active": true,
+        "temp_mod_cap_binding": true,
+        "negotiated_value_tier": "gte_7b",
+        "required_pipe_bps": 750,
+        "pct_required_pipe_cents": 75000000000,
+        "effective_required_pipe_cents": 50000000000,
+        "meets_independent_pipe_min": true,
+        "meets_sophisticated_share_50pct": true,
+        "mode_compliant": true,
+        "schedule_coverage_complete": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "hkex_ch18b_pipe_03_tier_2b_to_lt_5b_temp_mod_not_binding",
+      "tool": "hk_hkex_ch18b_spac_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "HK$3B target NV (15% = HK$450M) inside temp mod window stays at HK$450M (HK$500M cap does not bind).",
+      "input": {
+        "mode": "de_spac_pipe",
+        "evaluation_date": "2026-01-15",
+        "ipo_gross_proceeds_cents": 100000000000,
+        "target_fair_market_value_cents": 85000000000,
+        "target_negotiated_value_cents": 300000000000,
+        "independent_pipe_cents": 45000000000,
+        "sophisticated_pipe_cents": 22500000000,
+        "sophisticated_investors_count": 3
+      },
+      "expect": {
+        "negotiated_value_tier": "2b_to_lt_5b",
+        "required_pipe_bps": 1500,
+        "temp_mod_active": true,
+        "temp_mod_cap_binding": false,
+        "effective_required_pipe_cents": 45000000000,
+        "mode_compliant": true
+      }
+    },
+    {
+      "id": "hkex_ch18b_pipe_04_tier_5b_to_lt_7b_cap_binds",
+      "tool": "hk_hkex_ch18b_spac_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "HK$6B target NV (10% = HK$600M) on final day of temp mod (2027-08-31) is capped at HK$500M.",
+      "input": {
+        "mode": "de_spac_pipe",
+        "evaluation_date": "2027-08-31",
+        "ipo_gross_proceeds_cents": 100000000000,
+        "target_fair_market_value_cents": 90000000000,
+        "target_negotiated_value_cents": 600000000000,
+        "independent_pipe_cents": 50000000000,
+        "sophisticated_pipe_cents": 25000000000,
+        "sophisticated_investors_count": 4
+      },
+      "expect": {
+        "negotiated_value_tier": "5b_to_lt_7b",
+        "required_pipe_bps": 1000,
+        "temp_mod_active": true,
+        "temp_mod_cap_binding": true,
+        "pct_required_pipe_cents": 60000000000,
+        "effective_required_pipe_cents": 50000000000,
+        "schedule_coverage_complete": true,
+        "verification_tier": "tier3_lean4_proved",
+        "mode_compliant": true
+      }
+    },
+    {
+      "id": "hkex_ch18b_pipe_05_post_temp_mod_steps_down_tier",
+      "tool": "hk_hkex_ch18b_spac_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2027-08-31 evaluation reverts to uncapped 18B.41 baseline and steps verification_tier down to tier1_official_vectors.",
+      "input": {
+        "mode": "de_spac_pipe",
+        "evaluation_date": "2027-09-01",
+        "ipo_gross_proceeds_cents": 100000000000,
+        "target_fair_market_value_cents": 100000000000,
+        "target_negotiated_value_cents": 1000000000000,
+        "independent_pipe_cents": 50000000000,
+        "sophisticated_pipe_cents": 30000000000,
+        "sophisticated_investors_count": 3
+      },
+      "expect": {
+        "pipe_regime": "ch18b_pipe_baseline_18b41",
+        "temp_mod_active": false,
+        "temp_mod_cap_binding": false,
+        "effective_required_pipe_cents": 75000000000,
+        "meets_independent_pipe_min": false,
+        "mode_compliant": false,
+        "schedule_coverage_complete": false,
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "hkex_ch18b_pipe_06_fmv_and_sophisticated_fail",
+      "tool": "hk_hkex_ch18b_spac_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Target FMV 1 cent below 80% of IPO proceeds and only 2 sophisticated investors fail MB LR 18B.39 and 18B.42.",
+      "input": {
+        "mode": "de_spac_pipe",
+        "evaluation_date": "2025-05-01",
+        "ipo_gross_proceeds_cents": 100000000000,
+        "target_fair_market_value_cents": 79999999999,
+        "target_negotiated_value_cents": 200000000000,
+        "independent_pipe_cents": 30000000000,
+        "sophisticated_pipe_cents": 14999999999,
+        "sophisticated_investors_count": 2
+      },
+      "expect": {
+        "meets_target_fmv_80pct": false,
+        "meets_independent_pipe_min": true,
+        "meets_sophisticated_share_50pct": false,
+        "meets_sophisticated_count_3": false,
+        "mode_compliant": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "module": "hkex_equity_mandates_treasury_2024",
+  "rule_ref": "HKEX MB LR 10.06, 10.07, 13.36",
+  "treasury_shares_effective_date": "2024-06-11",
+  "bps_scale": 10000,
+  "buyback_mandate_bps": 1000,
+  "general_issue_mandate_bps": 2000,
+  "repurchase_price_cap_bps": 10500,
+  "placing_discount_cap_bps": 2000,
+  "moratorium_days": 30,
+  "lockup_full_ban_months": 6,
+  "lockup_control_total_months": 12,
+  "controlling_shareholder_bps": 3000
+}

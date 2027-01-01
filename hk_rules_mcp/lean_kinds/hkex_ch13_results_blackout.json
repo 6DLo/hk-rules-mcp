@@ -1,0 +1,18 @@
+{
+  "HKRules.Rules.HKEX.Ch13ResultsBlackout.addMonthsEom_valid_and_preserves_eom": "general_property",
+  "HKRules.Rules.HKEX.Ch13ResultsBlackout.blackoutWindowDays_annual_eq_double_interim": "kernel_checked_example",
+  "HKRules.Rules.HKEX.Ch13ResultsBlackout.ch13_statutory_constants_verified": "kernel_checked_example",
+  "HKRules.Rules.HKEX.Ch13ResultsBlackout.evalBlackoutWindow_dealing_permitted_iff": "general_property",
+  "HKRules.Rules.HKEX.Ch13ResultsBlackout.evalBlackoutWindow_period_end_outside_when_later_pub": "general_property",
+  "HKRules.Rules.HKEX.Ch13ResultsBlackout.evalBlackoutWindow_prePub_bounded": "general_property",
+  "HKRules.Rules.HKEX.Ch13ResultsBlackout.evalBlackoutWindow_pub_day_prohibited": "general_property",
+  "HKRules.Rules.HKEX.Ch13ResultsBlackout.evalBlackoutWindow_regime_cutoff_routing": "general_property",
+  "HKRules.Rules.HKEX.Ch13ResultsBlackout.evalBlackoutWindow_same_day_clamped": "general_property",
+  "HKRules.Rules.HKEX.Ch13ResultsBlackout.evalBlackoutWindow_shorter_starts_day_after_period_end": "general_property",
+  "HKRules.Rules.HKEX.Ch13ResultsBlackout.evalReportingDeadline_ruleRef_domicile": "general_property",
+  "HKRules.Rules.HKEX.Ch13ResultsBlackout.evalReportingDeadline_status_partition": "general_property",
+  "HKRules.Rules.HKEX.Ch13ResultsBlackout.evalResultsCalendar_domicile_and_cutoff_routing": "general_property",
+  "HKRules.Rules.HKEX.Ch13ResultsBlackout.evalResultsCalendar_report_after_results_months": "general_property",
+  "HKRules.Rules.HKEX.Ch13ResultsBlackout.reportingDeadlineMonths_bounds": "general_property",
+  "HKRules.Rules.HKEX.Ch13ResultsBlackout.reportingDeadlineMonths_report_gt_results": "kernel_checked_example"
+}

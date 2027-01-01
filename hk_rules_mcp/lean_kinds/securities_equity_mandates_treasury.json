@@ -1,0 +1,15 @@
+{
+  "HKRules.Rules.Securities.EquityMandatesTreasury.issue_or_resale_20pct_discount_strict_gt_sound": "general_property",
+  "HKRules.Rules.Securities.EquityMandatesTreasury.lockup_after_12m_always_ok": "general_property",
+  "HKRules.Rules.Securities.EquityMandatesTreasury.lockup_first_6m_bans_any_disposal": "general_property",
+  "HKRules.Rules.Securities.EquityMandatesTreasury.lockup_months_6_to_11_requires_control_retention": "general_property",
+  "HKRules.Rules.Securities.EquityMandatesTreasury.mandate_base_excl_treasury_monotone": "general_property",
+  "HKRules.Rules.Securities.EquityMandatesTreasury.mandate_limit_cross_mult_iff": "general_property",
+  "HKRules.Rules.Securities.EquityMandatesTreasury.moratorium_10_06_3_b_ignores_auto_carveout": "general_property",
+  "HKRules.Rules.Securities.EquityMandatesTreasury.moratorium_30d_blocks_without_carveout": "general_property",
+  "HKRules.Rules.Securities.EquityMandatesTreasury.moratorium_carveout_clears": "general_property",
+  "HKRules.Rules.Securities.EquityMandatesTreasury.moratorium_day31_clears": "general_property",
+  "HKRules.Rules.Securities.EquityMandatesTreasury.post_reform_treasury_regime_active": "general_property",
+  "HKRules.Rules.Securities.EquityMandatesTreasury.pre_reform_mandatory_cancellation_and_no_treasury_resale": "general_property",
+  "HKRules.Rules.Securities.EquityMandatesTreasury.repurchase_105pct_price_strict_lt_sound": "general_property"
+}

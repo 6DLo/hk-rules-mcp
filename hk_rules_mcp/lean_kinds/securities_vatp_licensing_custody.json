@@ -1,0 +1,14 @@
+{
+  "HKRules.Rules.Securities.VatpLicensingCustody.cap615_cold_storage_ceil_shortfall_exact": "general_property",
+  "HKRules.Rules.Securities.VatpLicensingCustody.cap615_cold_storage_iff_hot_cap": "general_property",
+  "HKRules.Rules.Securities.VatpLicensingCustody.cap615_commencement_and_transitional_window": "general_property",
+  "HKRules.Rules.Securities.VatpLicensingCustody.cap615_compensation_ceil_iff_cross_mult": "general_property",
+  "HKRules.Rules.Securities.VatpLicensingCustody.cap615_compensation_hot_costs_double_cold": "general_property",
+  "HKRules.Rules.Securities.VatpLicensingCustody.cap615_coverage_guard_step_down": "general_property",
+  "HKRules.Rules.Securities.VatpLicensingCustody.cap615_eval_ok_bounds": "general_property",
+  "HKRules.Rules.Securities.VatpLicensingCustody.cap615_financial_and_compensation_monotonic": "general_property",
+  "HKRules.Rules.Securities.VatpLicensingCustody.cap615_financial_resources_gates": "general_property",
+  "HKRules.Rules.Securities.VatpLicensingCustody.cap615_overall_compliant_soundness": "general_property",
+  "HKRules.Rules.Securities.VatpLicensingCustody.cap615_penalty_ceilings_exact": "general_property",
+  "HKRules.Rules.Securities.VatpLicensingCustody.cap615_token_admission_retail_vs_pi": "general_property"
+}

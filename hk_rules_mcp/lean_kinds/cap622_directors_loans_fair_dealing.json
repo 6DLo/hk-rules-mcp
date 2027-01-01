@@ -1,0 +1,16 @@
+{
+  "HKRules.Rules.Cap622.DirectorsLoansFairDealing.prior_approval_always_compliant": "general_property",
+  "HKRules.Rules.Cap622.DirectorsLoansFairDealing.s505_monotone_in_amount": "general_property",
+  "HKRules.Rules.Cap622.DirectorsLoansFairDealing.s505_private_non_loan_outside_scope": "general_property",
+  "HKRules.Rules.Cap622.DirectorsLoansFairDealing.s505_within_iff_floor_cap": "general_property",
+  "HKRules.Rules.Cap622.DirectorsLoansFairDealing.s509_current_removes_80pct_property_cap": "general_property",
+  "HKRules.Rules.Cap622.DirectorsLoansFairDealing.s509_legacy_enforces_80pct_and_5pct": "general_property",
+  "HKRules.Rules.Cap622.DirectorsLoansFairDealing.s509_s510_current_cap_10pct_ge_legacy_5pct": "general_property",
+  "HKRules.Rules.Cap622.DirectorsLoansFairDealing.s525_monotone_in_aggregate": "general_property",
+  "HKRules.Rules.Cap622.DirectorsLoansFairDealing.s525_within_iff_le_100k_hkd": "general_property",
+  "HKRules.Rules.Cap622.DirectorsLoansFairDealing.s527_breach_consequence_exact": "general_property",
+  "HKRules.Rules.Cap622.DirectorsLoansFairDealing.s534_early_renewal_iff_gt_6_months": "general_property",
+  "HKRules.Rules.Cap622.DirectorsLoansFairDealing.s534_within_iff_le_36_months": "general_property",
+  "HKRules.Rules.Cap622.DirectorsLoansFairDealing.s535_breach_consequence_exact": "general_property",
+  "HKRules.Rules.Cap622.DirectorsLoansFairDealing.withinBpsCap_iff_le_floorBpsCap": "general_property"
+}

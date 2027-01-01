@@ -1,0 +1,39 @@
+{
+  "dataset_id": "hksar-cap32-partiva-cap622-part9-dq-books",
+  "module": "cap622_directors_disqualification_books",
+  "ordinance": "Companies (Winding Up and Miscellaneous Provisions) Ordinance (Cap. 32) Part IVA ss. 168D-168O & Schs. 12 & 15; Companies Ordinance (Cap. 622) Part 9 ss. 373, 374 & 377",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap32",
+  "secondary_url": "https://www.elegislation.gov.hk/hk/cap622",
+  "retrieved_date": "2026-12-27",
+  "cutoffs": {
+    "cap32_cwumpo_cap622_part9_commencement": "2014-03-03"
+  },
+  "disqualification": {
+    "s168e_cfi_max_months": 180,
+    "s168e_dc_max_months": 120,
+    "s168e_magistrate_max_months": 60,
+    "s168f_max_months": 60,
+    "s168f_lookback_years": 5,
+    "s168f_default_trigger_count": 3,
+    "s168g_max_months": 180,
+    "s168h_min_months": 12,
+    "s168h_max_months": 180,
+    "s168i_application_limit_years": 4,
+    "s168j_max_months": 180,
+    "s168l_max_months": 180
+  },
+  "contravention": {
+    "indictment_level6_fine_cents": 10000000,
+    "indictment_max_imprisonment_months": 24,
+    "summary_level4_fine_cents": 2500000,
+    "summary_max_imprisonment_months": 6
+  },
+  "accounting_records": {
+    "s374_overseas_max_return_months": 6,
+    "s377_retention_years": 7,
+    "max_fine_cents": 30000000,
+    "wilful_max_imprisonment_months": 12,
+    "non_wilful_max_imprisonment_months": 0
+  }
+}

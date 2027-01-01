@@ -1,0 +1,13 @@
+{
+  "HKRules.Rules.IRD.IbaCbaLossesDonations.balancing_charge_capped_at_total_allowances": "general_property",
+  "HKRules.Rules.IRD.IbaCbaLossesDonations.building_allowances_conserve_residue": "general_property",
+  "HKRules.Rules.IRD.IbaCbaLossesDonations.cba_has_zero_initial_allowance": "general_property",
+  "HKRules.Rules.IRD.IbaCbaLossesDonations.donation_cap_rate_routes_by_ya": "general_property",
+  "HKRules.Rules.IRD.IbaCbaLossesDonations.donation_floor_and_cap_invariants": "general_property",
+  "HKRules.Rules.IRD.IbaCbaLossesDonations.donation_never_creates_loss": "general_property",
+  "HKRules.Rules.IRD.IbaCbaLossesDonations.iba_pre1965_uses_legacy_rate_and_50y_limit": "general_property",
+  "HKRules.Rules.IRD.IbaCbaLossesDonations.loss_set_off_conserves_and_respects_s61b": "general_property",
+  "HKRules.Rules.IRD.IbaCbaLossesDonations.loss_set_off_monotone_in_brought_forward": "general_property",
+  "HKRules.Rules.IRD.IbaCbaLossesDonations.pre_2024_time_limit_blocks_annual_allowance": "general_property",
+  "HKRules.Rules.IRD.IbaCbaLossesDonations.time_limit_removed_from_ya_2024_25": "general_property"
+}

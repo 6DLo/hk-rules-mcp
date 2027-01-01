@@ -318,6 +318,7 @@ def test_committed_roadmap_issues_overlay_maps_all_31_live_open_issues() -> None
         {
             "number": 72,
             "state": "open",
+            "author_association": "OWNER",
             "title": "[Help Wanted] Lean 4.36.0 Formal Reconciliation Proofs for hk_rules_audit_draft & hk_rules_compare",
             "body": "Formalize `HKRules/Kernel/ClaimAudit.lean` for `hk_rules_audit_draft` and `hk_rules_compare`.",
         }
@@ -329,6 +330,7 @@ def test_committed_roadmap_issues_overlay_maps_all_31_live_open_issues() -> None
             {
                 "number": issue_num,
                 "state": "open",
+                "author_association": "OWNER",
                 "title": f"[Help Wanted] Lean 4.36.0 Formalization & Parity Proofs ({mod_id})",
                 "body": f"Voluntary unpaid MIT open-source proof scope.\n\n<!-- hk-rules-backlog: {mod_id}:lean4 -->\n",
             }
@@ -338,6 +340,7 @@ def test_committed_roadmap_issues_overlay_maps_all_31_live_open_issues() -> None
             {
                 "number": issue_num,
                 "state": "open",
+                "author_association": "OWNER",
                 "title": f"[Good First Issue] Wave 3 Pure-Python Statutory Rule ({mod_id})",
                 "body": f"Voluntary unpaid MIT open-source rule scope.\n\n<!-- hk-rules-backlog: {mod_id}:python -->\n",
             }
@@ -801,12 +804,14 @@ def test_match_existing_issues_idempotency_issue72_pacing_and_overlay_persistenc
         {
             "number": 72,
             "state": "open",
+            "author_association": "OWNER",
             "title": "[Help Wanted] Lean 4.36.0 Formal Reconciliation Proofs for hk_rules_audit_draft & hk_rules_compare",
             "body": "Formalize HKRules/Kernel/ClaimAudit.lean for `hk_rules_audit_draft` and `hk_rules_compare`.",
         },
         {
             "number": 78,
             "state": "closed",
+            "author_association": "OWNER",
             "title": "[Help Wanted] Lean 4.36.0 Formalization & Differential Parity for Cap. 116 (cap116_rates)",
             "body": "<!-- hk-rules-backlog: cap116_rates:lean4 -->\nCompleted in PR.",
         },
@@ -836,6 +841,7 @@ def test_match_existing_issues_idempotency_issue72_pacing_and_overlay_persistenc
             {
                 "number": new_num,
                 "state": "open",
+                "author_association": "OWNER",
                 "title": spec["title"],
                 "body": spec["body"],
             }

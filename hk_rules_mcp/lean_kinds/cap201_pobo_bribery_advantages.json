@@ -1,0 +1,17 @@
+{
+  "HKRules.Rules.Cap201.PoboBriberyAdvantages.cap201_friend_gift_limit_exact": "general_property",
+  "HKRules.Rules.Cap201.PoboBriberyAdvantages.cap201_indictment_ge_summary": "general_property",
+  "HKRules.Rules.Cap201.PoboBriberyAdvantages.cap201_loan_30_day_and_amount_gate": "general_property",
+  "HKRules.Rules.Cap201.PoboBriberyAdvantages.cap201_official_dealings_or_subordinate_denied": "general_property",
+  "HKRules.Rules.Cap201.PoboBriberyAdvantages.cap201_other_gift_limit_exact": "general_property",
+  "HKRules.Rules.Cap201.PoboBriberyAdvantages.cap201_permission_and_s3_risk_exact": "general_property",
+  "HKRules.Rules.Cap201.PoboBriberyAdvantages.cap201_pre_aan_2010_steps_down_tier1": "general_property",
+  "HKRules.Rules.Cap201.PoboBriberyAdvantages.cap201_restitution_partition_exact": "general_property",
+  "HKRules.Rules.Cap201.PoboBriberyAdvantages.cap201_s10_highest_ceiling_and_s12_3": "general_property",
+  "HKRules.Rules.Cap201.PoboBriberyAdvantages.cap201_s3_single_ceiling_exact": "general_property",
+  "HKRules.Rules.Cap201.PoboBriberyAdvantages.cap201_s4_bribery_risk_never_shielded_by_aan": "general_property",
+  "HKRules.Rules.Cap201.PoboBriberyAdvantages.cap201_s4_s9_indictment_and_summary_exact": "general_property",
+  "HKRules.Rules.Cap201.PoboBriberyAdvantages.cap201_s5_s6_indictment_ten_years": "general_property",
+  "HKRules.Rules.Cap201.PoboBriberyAdvantages.cap201_solicited_gift_or_passage_denied": "general_property",
+  "HKRules.Rules.Cap201.PoboBriberyAdvantages.cap201_unrestricted_or_relation_granted_post_2010": "general_property"
+}

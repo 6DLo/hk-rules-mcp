@@ -1,0 +1,53 @@
+{
+  "module": "hkex_ch13_results_blackout_deadlines",
+  "rule_ref": "HKEX MB LR 13.46, 13.48, 13.49, 13.50; App. C3 r. A.3",
+  "enforcement_ref": "MB LR 13.50",
+  "app_c3_renumbering_date": "2023-12-31",
+  "date_bounds": {
+    "first_date": "1990-01-01",
+    "last_date": "2099-12-31"
+  },
+  "reporting_deadlines": {
+    "annual_results": {
+      "months": 3,
+      "rule_ref": "MB LR 13.49(1)"
+    },
+    "annual_report": {
+      "months": 4,
+      "rule_ref_hk": "MB LR 13.46(1)",
+      "rule_ref_overseas_or_prc": "MB LR 13.46(2)(a)"
+    },
+    "interim_results": {
+      "months": 2,
+      "rule_ref": "MB LR 13.49(6)"
+    },
+    "interim_report": {
+      "months": 3,
+      "rule_ref": "MB LR 13.48(1)"
+    }
+  },
+  "blackout_windows": {
+    "annual": {
+      "days": 60,
+      "app_c3_rule_ref": "App. C3 r. A.3(a)(i)",
+      "app10_rule_ref": "App. 10 r. A.3(a)(i)"
+    },
+    "half_year": {
+      "days": 30,
+      "app_c3_rule_ref": "App. C3 r. A.3(a)(ii)",
+      "app10_rule_ref": "App. 10 r. A.3(a)(ii)"
+    },
+    "quarterly": {
+      "days": 30,
+      "app_c3_rule_ref": "App. C3 r. A.3(a)(ii)",
+      "app10_rule_ref": "App. 10 r. A.3(a)(ii)"
+    }
+  },
+  "blackout_notices": {
+    "app_c3_notice_ref": "App. C3 r. A.3(b)",
+    "app10_notice_ref": "App. 10 r. A.3(b)",
+    "app_c3_calendar_ref": "App. C3 r. A.3",
+    "app10_calendar_ref": "App. 10 r. A.3",
+    "shorter_window_inclusive_anchor": "day_after_period_end"
+  }
+}

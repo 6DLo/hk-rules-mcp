@@ -1,0 +1,536 @@
+{
+  "vectors": [
+    {
+      "id": "eoc_synth_01_sdo_direct_defence_met",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 480 direct discrimination claim within 12m EOC and 24m court windows; employer proves all 4 reasonably practicable steps and avoids vicarious liability under s. 46.",
+      "tool": "hk_eoc_discrimination_claims_eval",
+      "input": {
+        "ordinance": "sdo_cap480",
+        "claim_basis": "direct_discrimination",
+        "assessment_date": "2026-01-15",
+        "act_date": "2025-06-15",
+        "employee_count": 50,
+        "eoc_complaint_filed": false,
+        "court_proceedings_filed": false,
+        "acted_in_course_of_employment": true,
+        "has_written_policy": true,
+        "has_staff_training": true,
+        "has_grievance_mechanism": true,
+        "took_prompt_remedial_action": true
+      },
+      "expect": {
+        "ok": true,
+        "rule_id": "eoc.cap480_cap487_cap527_cap602.discrimination_claims",
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_chapter": "Cap. 480",
+        "ordinance_in_force": true,
+        "claim_basis_covered": true,
+        "exemption_valid": false,
+        "substantive_claim_actionable": true,
+        "eoc_complaint_deadline_date": "2026-06-15",
+        "eoc_within_12m_window": true,
+        "eoc_days_remaining": 151,
+        "eoc_days_overdue": 0,
+        "base_court_deadline_date": "2027-06-15",
+        "adjusted_court_deadline_date": "2027-06-15",
+        "court_within_24m_adjusted_limit": true,
+        "court_days_remaining": 516,
+        "reasonable_steps_met_count": 4,
+        "reasonable_steps_defence_available": true,
+        "employer_vicariously_liable": false,
+        "vicarious_liability_section": "s. 46"
+      }
+    },
+    {
+      "id": "eoc_synth_02_sdo_harassment_1d_past_12m_missing_step",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 480 harassment assessed 1 day after 12m EOC deadline; still within 24m court limit; 3/4 steps fails s. 46 defence so employer is vicariously liable.",
+      "tool": "hk_eoc_discrimination_claims_eval",
+      "input": {
+        "ordinance": "sdo_cap480",
+        "claim_basis": "harassment",
+        "assessment_date": "2026-01-11",
+        "act_date": "2025-01-10",
+        "employee_count": 12,
+        "eoc_complaint_filed": false,
+        "court_proceedings_filed": false,
+        "acted_in_course_of_employment": true,
+        "has_written_policy": true,
+        "has_staff_training": true,
+        "has_grievance_mechanism": true,
+        "took_prompt_remedial_action": false
+      },
+      "expect": {
+        "ok": true,
+        "claim_basis_covered": true,
+        "eoc_complaint_deadline_date": "2026-01-10",
+        "eoc_within_12m_window": false,
+        "eoc_days_remaining": 0,
+        "eoc_days_overdue": 1,
+        "base_court_deadline_date": "2027-01-10",
+        "court_within_24m_adjusted_limit": true,
+        "timely_for_district_court": true,
+        "reasonable_steps_met_count": 3,
+        "reasonable_steps_defence_available": false,
+        "employer_vicariously_liable": true
+      }
+    },
+    {
+      "id": "eoc_synth_03_sdo_breastfeeding_pre_cutoff",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 480 breastfeeding claim dated 2021-06-18 (1 day before 2021-06-19 commencement) is not covered.",
+      "tool": "hk_eoc_discrimination_claims_eval",
+      "input": {
+        "ordinance": "sdo_cap480",
+        "claim_basis": "breastfeeding",
+        "assessment_date": "2022-01-10",
+        "act_date": "2021-06-18",
+        "employee_count": 20,
+        "eoc_complaint_filed": false,
+        "court_proceedings_filed": false,
+        "acted_in_course_of_employment": true,
+        "has_written_policy": false,
+        "has_staff_training": false,
+        "has_grievance_mechanism": false,
+        "took_prompt_remedial_action": false
+      },
+      "expect": {
+        "ok": true,
+        "ordinance_in_force": true,
+        "claim_basis_covered": false,
+        "substantive_claim_actionable": false,
+        "employer_vicariously_liable": false,
+        "timely_for_district_court": false
+      }
+    },
+    {
+      "id": "eoc_synth_04_sdo_breastfeeding_on_cutoff_special_measures",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 480 breastfeeding claim on 2021-06-19 commencement date is covered, and s. 48 special measures exemption is valid.",
+      "tool": "hk_eoc_discrimination_claims_eval",
+      "input": {
+        "ordinance": "sdo_cap480",
+        "claim_basis": "breastfeeding",
+        "assessment_date": "2022-01-10",
+        "act_date": "2021-06-19",
+        "employee_count": 20,
+        "exemption_claimed": "special_measures",
+        "eoc_complaint_filed": false,
+        "court_proceedings_filed": false,
+        "acted_in_course_of_employment": true,
+        "has_written_policy": false,
+        "has_staff_training": false,
+        "has_grievance_mechanism": false,
+        "took_prompt_remedial_action": false
+      },
+      "expect": {
+        "ok": true,
+        "claim_basis_covered": true,
+        "exemption_valid": true,
+        "substantive_claim_actionable": false,
+        "special_measures_section": "s. 48"
+      }
+    },
+    {
+      "id": "eoc_synth_05_ddo_workplace_participant_pre_2020_06_19",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 487 workplace participant harassment dated 2020-06-18 (1 day before Ord. 8 of 2020 commencement) is not covered.",
+      "tool": "hk_eoc_discrimination_claims_eval",
+      "input": {
+        "ordinance": "ddo_cap487",
+        "claim_basis": "workplace_participant_harassment",
+        "assessment_date": "2021-01-01",
+        "act_date": "2020-06-18",
+        "employee_count": 30,
+        "eoc_complaint_filed": false,
+        "court_proceedings_filed": false,
+        "acted_in_course_of_employment": true,
+        "has_written_policy": false,
+        "has_staff_training": false,
+        "has_grievance_mechanism": false,
+        "took_prompt_remedial_action": false
+      },
+      "expect": {
+        "ok": true,
+        "ordinance_in_force": true,
+        "claim_basis_covered": false,
+        "substantive_claim_actionable": false
+      }
+    },
+    {
+      "id": "eoc_synth_06_ddo_eoc_toll_saves_claim_past_24m",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 487 workplace participant harassment on 2020-06-19; 182-day EOC conciliation under s. 82(2A) extends court deadline from 2022-06-19 to 2022-12-18, saving 2022-09-15 filing.",
+      "tool": "hk_eoc_discrimination_claims_eval",
+      "input": {
+        "ordinance": "ddo_cap487",
+        "claim_basis": "workplace_participant_harassment",
+        "assessment_date": "2022-09-15",
+        "act_date": "2020-06-19",
+        "employee_count": 30,
+        "eoc_complaint_filed": true,
+        "eoc_complaint_date": "2020-12-19",
+        "eoc_disposed": true,
+        "eoc_disposal_date": "2021-06-19",
+        "court_proceedings_filed": true,
+        "court_filing_date": "2022-09-15",
+        "acted_in_course_of_employment": true,
+        "has_written_policy": true,
+        "has_staff_training": false,
+        "has_grievance_mechanism": true,
+        "took_prompt_remedial_action": false
+      },
+      "expect": {
+        "ok": true,
+        "ordinance_chapter": "Cap. 487",
+        "claim_basis_covered": true,
+        "eoc_complaint_pending": false,
+        "eoc_within_12m_window": true,
+        "eoc_disregarded_days": 182,
+        "base_court_deadline_date": "2022-06-19",
+        "adjusted_court_deadline_date": "2022-12-18",
+        "court_within_24m_unadjusted_limit": false,
+        "court_within_24m_adjusted_limit": true,
+        "eoc_toll_saved_claim": true,
+        "timely_for_district_court": true,
+        "eoc_disregard_section": "s. 82(2A)"
+      }
+    },
+    {
+      "id": "eoc_synth_07_ddo_inherent_requirements_valid",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 487 s. 12(2) inherent requirements / unjustifiable hardship exemption valid for direct discrimination.",
+      "tool": "hk_eoc_discrimination_claims_eval",
+      "input": {
+        "ordinance": "ddo_cap487",
+        "claim_basis": "direct_discrimination",
+        "assessment_date": "2025-09-01",
+        "act_date": "2025-03-01",
+        "employee_count": 15,
+        "exemption_claimed": "inherent_requirements_or_hardship",
+        "eoc_complaint_filed": false,
+        "court_proceedings_filed": false,
+        "acted_in_course_of_employment": true,
+        "has_written_policy": false,
+        "has_staff_training": false,
+        "has_grievance_mechanism": false,
+        "took_prompt_remedial_action": false
+      },
+      "expect": {
+        "ok": true,
+        "claim_basis_covered": true,
+        "exemption_valid": true,
+        "substantive_claim_actionable": false,
+        "employer_vicariously_liable": false
+      }
+    },
+    {
+      "id": "eoc_synth_08_ddo_vilification_no_exemption",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 487 vilification is covered, and inherent requirements / hardship cannot excuse vilification.",
+      "tool": "hk_eoc_discrimination_claims_eval",
+      "input": {
+        "ordinance": "ddo_cap487",
+        "claim_basis": "vilification",
+        "assessment_date": "2025-09-01",
+        "act_date": "2025-03-01",
+        "employee_count": 15,
+        "exemption_claimed": "inherent_requirements_or_hardship",
+        "eoc_complaint_filed": false,
+        "court_proceedings_filed": false,
+        "acted_in_course_of_employment": true,
+        "has_written_policy": false,
+        "has_staff_training": false,
+        "has_grievance_mechanism": false,
+        "took_prompt_remedial_action": false
+      },
+      "expect": {
+        "ok": true,
+        "claim_basis_covered": true,
+        "exemption_valid": false,
+        "substantive_claim_actionable": true,
+        "employer_vicariously_liable": true
+      }
+    },
+    {
+      "id": "eoc_synth_09_fsdo_harassment_not_covered",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 527 FSDO does not create a statutory cause of action for harassment.",
+      "tool": "hk_eoc_discrimination_claims_eval",
+      "input": {
+        "ordinance": "fsdo_cap527",
+        "claim_basis": "harassment",
+        "assessment_date": "2025-09-01",
+        "act_date": "2025-03-01",
+        "employee_count": 40,
+        "eoc_complaint_filed": false,
+        "court_proceedings_filed": false,
+        "acted_in_course_of_employment": true,
+        "has_written_policy": false,
+        "has_staff_training": false,
+        "has_grievance_mechanism": false,
+        "took_prompt_remedial_action": false
+      },
+      "expect": {
+        "ok": true,
+        "ordinance_chapter": "Cap. 527",
+        "ordinance_in_force": true,
+        "claim_basis_covered": false,
+        "substantive_claim_actionable": false
+      }
+    },
+    {
+      "id": "eoc_synth_10_fsdo_goq_unavailable",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 527 FSDO direct discrimination is covered; GOQ exemption is unavailable under FSDO.",
+      "tool": "hk_eoc_discrimination_claims_eval",
+      "input": {
+        "ordinance": "fsdo_cap527",
+        "claim_basis": "direct_discrimination",
+        "assessment_date": "2025-09-01",
+        "act_date": "2025-03-01",
+        "employee_count": 40,
+        "exemption_claimed": "goq",
+        "eoc_complaint_filed": false,
+        "court_proceedings_filed": false,
+        "acted_in_course_of_employment": true,
+        "has_written_policy": false,
+        "has_staff_training": false,
+        "has_grievance_mechanism": false,
+        "took_prompt_remedial_action": false
+      },
+      "expect": {
+        "ok": true,
+        "claim_basis_covered": true,
+        "exemption_valid": false,
+        "substantive_claim_actionable": true,
+        "vicarious_liability_section": "s. 34",
+        "court_limitation_section": "s. 64(1)",
+        "eoc_disregard_section": "s. 64(3)"
+      }
+    },
+    {
+      "id": "eoc_synth_11_rdo_small_employer_grace_active_2011_07_16",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 602 5-employee transitional grace period applies on 2011-07-16 (1 day before 2011-07-17 expiry, 3y from 2008-07-17 assent).",
+      "tool": "hk_eoc_discrimination_claims_eval",
+      "input": {
+        "ordinance": "rdo_cap602",
+        "claim_basis": "direct_discrimination",
+        "assessment_date": "2011-10-01",
+        "act_date": "2011-07-16",
+        "employee_count": 5,
+        "exemption_claimed": "rdo_small_employer_transitional",
+        "eoc_complaint_filed": false,
+        "court_proceedings_filed": false,
+        "acted_in_course_of_employment": true,
+        "has_written_policy": false,
+        "has_staff_training": false,
+        "has_grievance_mechanism": false,
+        "took_prompt_remedial_action": false
+      },
+      "expect": {
+        "ok": true,
+        "ordinance_chapter": "Cap. 602",
+        "rdo_small_employer_grace_years": 3,
+        "rdo_small_employer_grace_active": true,
+        "exemption_valid": true,
+        "substantive_claim_actionable": false
+      }
+    },
+    {
+      "id": "eoc_synth_12_rdo_small_employer_grace_expired_2011_07_17",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 602 5-employee transitional grace period expired on 2011-07-17 (3rd anniversary of 2008-07-17 assent); no exemption applies.",
+      "tool": "hk_eoc_discrimination_claims_eval",
+      "input": {
+        "ordinance": "rdo_cap602",
+        "claim_basis": "direct_discrimination",
+        "assessment_date": "2011-10-01",
+        "act_date": "2011-07-17",
+        "employee_count": 5,
+        "exemption_claimed": "rdo_small_employer_transitional",
+        "eoc_complaint_filed": false,
+        "court_proceedings_filed": false,
+        "acted_in_course_of_employment": true,
+        "has_written_policy": false,
+        "has_staff_training": false,
+        "has_grievance_mechanism": false,
+        "took_prompt_remedial_action": false
+      },
+      "expect": {
+        "ok": true,
+        "rdo_small_employer_grace_active": false,
+        "exemption_valid": false,
+        "substantive_claim_actionable": true,
+        "employer_vicariously_liable": true,
+        "vicarious_liability_section": "s. 47"
+      }
+    },
+    {
+      "id": "eoc_synth_13_sdo_continuing_act_leap_day_clamping",
+      "source_type": "clean_room_synthetic",
+      "summary": "Continuing act ending on leap day 2024-02-29 clamps 12m EOC deadline to 2025-02-28 and 24m court deadline to 2026-02-28.",
+      "tool": "hk_eoc_discrimination_claims_eval",
+      "input": {
+        "ordinance": "sdo_cap480",
+        "claim_basis": "direct_discrimination",
+        "assessment_date": "2025-02-28",
+        "act_date": "2023-01-15",
+        "act_end_date": "2024-02-29",
+        "employee_count": 100,
+        "eoc_complaint_filed": false,
+        "court_proceedings_filed": false,
+        "acted_in_course_of_employment": false,
+        "has_written_policy": false,
+        "has_staff_training": false,
+        "has_grievance_mechanism": false,
+        "took_prompt_remedial_action": false
+      },
+      "expect": {
+        "ok": true,
+        "is_continuing_act": true,
+        "effective_act_date": "2024-02-29",
+        "eoc_complaint_deadline_date": "2025-02-28",
+        "base_court_deadline_date": "2026-02-28",
+        "eoc_within_12m_window": true,
+        "eoc_days_remaining": 0,
+        "employer_vicariously_liable": false
+      }
+    },
+    {
+      "id": "eoc_synth_14_rdo_pending_eoc_toll_across_leap_year",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 602 pending EOC complaint across leap year 2024 disregards 731 days under s. 80(3), keeping court claim timely past 2025-01-10.",
+      "tool": "hk_eoc_discrimination_claims_eval",
+      "input": {
+        "ordinance": "rdo_cap602",
+        "claim_basis": "direct_discrimination",
+        "assessment_date": "2025-04-10",
+        "act_date": "2023-01-10",
+        "employee_count": 10,
+        "eoc_complaint_filed": true,
+        "eoc_complaint_date": "2023-04-10",
+        "eoc_disposed": false,
+        "court_proceedings_filed": false,
+        "acted_in_course_of_employment": true,
+        "has_written_policy": true,
+        "has_staff_training": false,
+        "has_grievance_mechanism": false,
+        "took_prompt_remedial_action": false
+      },
+      "expect": {
+        "ok": true,
+        "eoc_complaint_pending": true,
+        "eoc_toll_eligible": true,
+        "eoc_disregarded_days": 731,
+        "base_court_deadline_date": "2025-01-10",
+        "adjusted_court_deadline_date": "2027-01-11",
+        "court_within_24m_unadjusted_limit": false,
+        "court_within_24m_adjusted_limit": true,
+        "eoc_toll_saved_claim": true,
+        "timely_for_district_court": true,
+        "eoc_disregard_section": "s. 80(3)"
+      }
+    },
+    {
+      "id": "eoc_synth_15_late_complaint_post_24m_no_toll",
+      "source_type": "clean_room_synthetic",
+      "summary": "EOC complaint lodged after the 24-month District Court deadline does not trigger tolling or resurrect a time-barred claim.",
+      "tool": "hk_eoc_discrimination_claims_eval",
+      "input": {
+        "ordinance": "sdo_cap480",
+        "claim_basis": "direct_discrimination",
+        "assessment_date": "2024-09-01",
+        "act_date": "2022-01-10",
+        "employee_count": 20,
+        "eoc_complaint_filed": true,
+        "eoc_complaint_date": "2024-02-01",
+        "eoc_disposed": true,
+        "eoc_disposal_date": "2024-08-01",
+        "court_proceedings_filed": false,
+        "acted_in_course_of_employment": true,
+        "has_written_policy": false,
+        "has_staff_training": false,
+        "has_grievance_mechanism": false,
+        "took_prompt_remedial_action": false
+      },
+      "expect": {
+        "ok": true,
+        "eoc_within_12m_window": false,
+        "eoc_toll_eligible": false,
+        "eoc_disregarded_days": 0,
+        "base_court_deadline_date": "2024-01-10",
+        "adjusted_court_deadline_date": "2024-01-10",
+        "court_within_24m_adjusted_limit": false,
+        "eoc_toll_saved_claim": false,
+        "timely_for_district_court": false
+      }
+    },
+    {
+      "id": "eoc_synth_16_post_filing_disposal_clamped",
+      "source_type": "clean_room_synthetic",
+      "summary": "When court proceedings are filed before EOC disposal, disregarded conciliation days are clamped at court_filing_date.",
+      "tool": "hk_eoc_discrimination_claims_eval",
+      "input": {
+        "ordinance": "ddo_cap487",
+        "claim_basis": "direct_discrimination",
+        "assessment_date": "2024-07-01",
+        "act_date": "2022-01-10",
+        "employee_count": 20,
+        "eoc_complaint_filed": true,
+        "eoc_complaint_date": "2022-04-10",
+        "eoc_disposed": true,
+        "eoc_disposal_date": "2024-06-10",
+        "court_proceedings_filed": true,
+        "court_filing_date": "2024-03-10",
+        "acted_in_course_of_employment": true,
+        "has_written_policy": false,
+        "has_staff_training": false,
+        "has_grievance_mechanism": false,
+        "took_prompt_remedial_action": false
+      },
+      "expect": {
+        "ok": true,
+        "eoc_toll_eligible": true,
+        "eoc_disregarded_days": 700,
+        "base_court_deadline_date": "2024-01-10",
+        "adjusted_court_deadline_date": "2025-12-10",
+        "court_within_24m_unadjusted_limit": false,
+        "court_within_24m_adjusted_limit": true,
+        "eoc_toll_saved_claim": true
+      }
+    },
+    {
+      "id": "eoc_synth_17_rdo_pre_commencement_no_grace_no_exemption",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 602 act dated 2009-07-09 (1 day before commencement 2009-07-10) yields ordinance_in_force=false, grace_active=false, exemption_valid=false.",
+      "tool": "hk_eoc_discrimination_claims_eval",
+      "input": {
+        "ordinance": "rdo_cap602",
+        "claim_basis": "direct_discrimination",
+        "assessment_date": "2010-01-01",
+        "act_date": "2009-07-09",
+        "employee_count": 5,
+        "exemption_claimed": "rdo_small_employer_transitional",
+        "eoc_complaint_filed": false,
+        "court_proceedings_filed": false,
+        "acted_in_course_of_employment": true,
+        "has_written_policy": false,
+        "has_staff_training": false,
+        "has_grievance_mechanism": false,
+        "took_prompt_remedial_action": false
+      },
+      "expect": {
+        "ok": true,
+        "ordinance_in_force": false,
+        "claim_basis_covered": false,
+        "rdo_small_employer_grace_active": false,
+        "exemption_is_caller_asserted": false,
+        "exemption_valid": false,
+        "substantive_claim_actionable": false
+      }
+    }
+  ]
+}

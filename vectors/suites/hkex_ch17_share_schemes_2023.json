@@ -1,0 +1,454 @@
+{
+  "vectors": [
+    {
+      "id": "hkex_ch17_mandate_exact_10pct_ok",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "scheme_mandate",
+        "grant_date": "2025-05-01",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "existing_scheme_shares_used": 60000000,
+        "proposed_grant_shares": 40000000,
+        "is_service_provider_grant": false,
+        "is_refreshment": false
+      },
+      "expect": {
+        "ok": true,
+        "ch17_2023_regime_active": true,
+        "treasury_regime_active": true,
+        "effective_denominator": 1000000000,
+        "mandate_cap_shares_floor": 100000000,
+        "used_bps_floor": 1000,
+        "exact_ratio_bps": true,
+        "exceeds_scheme_mandate": false,
+        "grant_within_limits": true
+      }
+    },
+    {
+      "id": "hkex_ch17_mandate_treasury_excl_breach",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "scheme_mandate",
+        "grant_date": "2024-06-11",
+        "issued_shares": 1000000000,
+        "treasury_shares": 100000000,
+        "existing_scheme_shares_used": 50000000,
+        "proposed_grant_shares": 40000001,
+        "is_service_provider_grant": false,
+        "is_refreshment": false
+      },
+      "expect": {
+        "effective_denominator": 900000000,
+        "mandate_cap_shares_floor": 90000000,
+        "exceeds_scheme_mandate": true,
+        "grant_within_limits": false
+      }
+    },
+    {
+      "id": "hkex_ch17_mandate_sp_sublimit_breach",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "scheme_mandate",
+        "grant_date": "2025-07-01",
+        "issued_shares": 500000000,
+        "treasury_shares": 0,
+        "existing_scheme_shares_used": 10000000,
+        "proposed_grant_shares": 2000001,
+        "is_service_provider_grant": true,
+        "service_provider_sublimit_shares": 5000000,
+        "service_provider_shares_used": 3000000,
+        "is_refreshment": false
+      },
+      "expect": {
+        "exceeds_scheme_mandate": false,
+        "service_provider_sublimit_exceeds_mandate": false,
+        "exceeds_service_provider_sublimit": true,
+        "grant_within_limits": false
+      }
+    },
+    {
+      "id": "hkex_ch17_mandate_refresh_early_controlling",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "scheme_mandate",
+        "grant_date": "2026-02-27",
+        "issued_shares": 800000000,
+        "treasury_shares": 0,
+        "existing_scheme_shares_used": 70000000,
+        "proposed_grant_shares": 0,
+        "is_service_provider_grant": false,
+        "is_refreshment": true,
+        "last_mandate_date": "2024-02-29",
+        "pro_rata_issue_unchanged_pct": false,
+        "has_controlling_shareholder": true
+      },
+      "expect": {
+        "refresh_3yr_rule_active": true,
+        "next_ordinary_refresh_date": "2027-02-28",
+        "within_3yr_cycle": true,
+        "refresh_requires_independent_approval": true,
+        "refresh_approval_path": "independent_shareholders_approval",
+        "refresh_abstaining_parties": "controlling_shareholders_and_associates"
+      }
+    },
+    {
+      "id": "hkex_ch17_mandate_refresh_early_no_controlling",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "scheme_mandate",
+        "grant_date": "2025-06-01",
+        "issued_shares": 800000000,
+        "treasury_shares": 0,
+        "existing_scheme_shares_used": 70000000,
+        "proposed_grant_shares": 0,
+        "is_service_provider_grant": false,
+        "is_refreshment": true,
+        "last_mandate_date": "2023-06-01",
+        "pro_rata_issue_unchanged_pct": false,
+        "has_controlling_shareholder": false
+      },
+      "expect": {
+        "next_ordinary_refresh_date": "2026-06-01",
+        "within_3yr_cycle": true,
+        "refresh_requires_independent_approval": true,
+        "refresh_abstaining_parties": "directors_excl_ineds_ceo_and_associates"
+      }
+    },
+    {
+      "id": "hkex_ch17_mandate_refresh_pro_rata_exempt",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "scheme_mandate",
+        "grant_date": "2025-06-01",
+        "issued_shares": 800000000,
+        "treasury_shares": 0,
+        "existing_scheme_shares_used": 70000000,
+        "proposed_grant_shares": 0,
+        "is_service_provider_grant": false,
+        "is_refreshment": true,
+        "last_mandate_date": "2023-06-01",
+        "pro_rata_issue_unchanged_pct": true,
+        "has_controlling_shareholder": true
+      },
+      "expect": {
+        "within_3yr_cycle": true,
+        "refresh_requires_independent_approval": false,
+        "refresh_approval_path": "ordinary_shareholders_pro_rata_exception",
+        "refresh_abstaining_parties": "none"
+      }
+    },
+    {
+      "id": "hkex_ch17_mandate_refresh_at_3yr_ordinary",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "scheme_mandate",
+        "grant_date": "2026-06-01",
+        "issued_shares": 800000000,
+        "treasury_shares": 0,
+        "existing_scheme_shares_used": 70000000,
+        "proposed_grant_shares": 0,
+        "is_service_provider_grant": false,
+        "is_refreshment": true,
+        "last_mandate_date": "2023-06-01",
+        "pro_rata_issue_unchanged_pct": false,
+        "has_controlling_shareholder": true
+      },
+      "expect": {
+        "within_3yr_cycle": false,
+        "refresh_requires_independent_approval": false,
+        "refresh_approval_path": "ordinary_shareholders_approval",
+        "refresh_abstaining_parties": "none"
+      }
+    },
+    {
+      "id": "hkex_ch17_individual_exact_1pct_ok",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "individual_cap_12m",
+        "grant_date": "2025-09-01",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "trailing_12m_shares_granted": 4000000,
+        "proposed_grant_shares": 6000000
+      },
+      "expect": {
+        "total_12m_shares": 10000000,
+        "individual_12m_bps_floor": 100,
+        "exact_ratio_bps": true,
+        "exceeds_1pct_cap": false,
+        "requires_shareholder_approval": false,
+        "abstaining_parties": "none"
+      }
+    },
+    {
+      "id": "hkex_ch17_individual_over_1pct_approval",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "individual_cap_12m",
+        "grant_date": "2025-09-01",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "trailing_12m_shares_granted": 4000000,
+        "proposed_grant_shares": 6000001
+      },
+      "expect": {
+        "exceeds_1pct_cap": true,
+        "requires_shareholder_approval": true,
+        "abstaining_parties": "grantee_and_close_associates"
+      }
+    },
+    {
+      "id": "hkex_ch17_connected_2023_ined_no_hk5m_shield",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "connected_grant_17_04",
+        "grant_date": "2023-01-01",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "grantee_role": "ined",
+        "instrument_type": "share_option",
+        "trailing_12m_shares_granted": 500000,
+        "proposed_grant_shares": 500001
+      },
+      "expect": {
+        "ch17_2023_regime_active": true,
+        "exceeds_0_1pct_cap": true,
+        "legacy_hk5m_threshold_removed": true,
+        "legacy_hk5m_exemption_applied": false,
+        "requires_ined_approval": true,
+        "requires_named_disclosure_in_announcement": true,
+        "requires_shareholder_approval": true,
+        "approval_trigger": "mb_lr_17_04_3",
+        "abstaining_parties": "grantee_associates_and_core_connected_persons"
+      }
+    },
+    {
+      "id": "hkex_ch17_connected_legacy_hk5m_exempt",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "connected_grant_17_04",
+        "grant_date": "2022-12-31",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "grantee_role": "substantial_shareholder",
+        "instrument_type": "share_option",
+        "trailing_12m_shares_granted": 500000,
+        "proposed_grant_shares": 600000,
+        "aggregate_12m_value_cents": 500000000
+      },
+      "expect": {
+        "ch17_2023_regime_active": false,
+        "exceeds_0_1pct_cap": true,
+        "legacy_hk5m_threshold_removed": false,
+        "legacy_hk5m_exemption_applied": true,
+        "requires_named_disclosure_in_announcement": true,
+        "requires_shareholder_approval": false,
+        "approval_trigger": "none"
+      }
+    },
+    {
+      "id": "hkex_ch17_connected_legacy_over_hk5m_triggers",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "connected_grant_17_04",
+        "grant_date": "2022-12-31",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "grantee_role": "ined",
+        "instrument_type": "share_option",
+        "trailing_12m_shares_granted": 500000,
+        "proposed_grant_shares": 600000,
+        "aggregate_12m_value_cents": 500000001
+      },
+      "expect": {
+        "exceeds_0_1pct_cap": true,
+        "legacy_hk5m_exemption_applied": false,
+        "requires_named_disclosure_in_announcement": true,
+        "requires_shareholder_approval": true,
+        "approval_trigger": "legacy_17_04_1_dual_test"
+      }
+    },
+    {
+      "id": "hkex_ch17_connected_ed_award_vs_option",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "connected_grant_17_04",
+        "grant_date": "2025-04-01",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "grantee_role": "executive_or_ned_director_or_ceo",
+        "instrument_type": "share_award",
+        "trailing_12m_shares_granted": 800000,
+        "trailing_12m_share_awards_granted": 800000,
+        "proposed_grant_shares": 200001
+      },
+      "expect": {
+        "total_12m_shares": 1000001,
+        "total_12m_awards_shares": 1000001,
+        "exceeds_0_1pct_cap": true,
+        "exceeds_1pct_cap": false,
+        "requires_ined_approval": true,
+        "requires_named_disclosure_in_announcement": true,
+        "requires_shareholder_approval": true,
+        "approval_trigger": "mb_lr_17_04_2"
+      }
+    },
+    {
+      "id": "hkex_ch17_connected_ed_award_split_1pct_not_01pct",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "connected_grant_17_04",
+        "grant_date": "2025-05-01",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "grantee_role": "executive_or_ned_director_or_ceo",
+        "instrument_type": "share_award",
+        "trailing_12m_shares_granted": 10000000,
+        "trailing_12m_share_awards_granted": 500000,
+        "proposed_grant_shares": 200000
+      },
+      "expect": {
+        "total_12m_shares": 10200000,
+        "total_12m_awards_shares": 700000,
+        "exceeds_0_1pct_cap": false,
+        "exceeds_1pct_cap": true,
+        "requires_ined_approval": true,
+        "requires_named_disclosure_in_announcement": true,
+        "requires_shareholder_approval": true,
+        "approval_trigger": "mb_lr_17_03d",
+        "abstaining_parties": "grantee_and_close_associates"
+      }
+    },
+    {
+      "id": "hkex_ch17_connected_ed_below_0_1pct_named_disc",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "connected_grant_17_04",
+        "grant_date": "2025-04-01",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "grantee_role": "executive_or_ned_director_or_ceo",
+        "instrument_type": "share_option",
+        "trailing_12m_shares_granted": 0,
+        "proposed_grant_shares": 100000
+      },
+      "expect": {
+        "exceeds_0_1pct_cap": false,
+        "exceeds_1pct_cap": false,
+        "requires_ined_approval": true,
+        "requires_named_disclosure_in_announcement": true,
+        "requires_shareholder_approval": false,
+        "approval_trigger": "none"
+      }
+    },
+    {
+      "id": "hkex_ch17_connected_related_entity_over_1pct",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "connected_grant_17_04",
+        "grant_date": "2025-04-01",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "grantee_role": "related_entity_participant",
+        "instrument_type": "share_award",
+        "trailing_12m_shares_granted": 5000000,
+        "proposed_grant_shares": 5000001
+      },
+      "expect": {
+        "exceeds_0_1pct_cap": true,
+        "exceeds_1pct_cap": true,
+        "requires_ined_approval": false,
+        "requires_named_disclosure_in_announcement": true,
+        "requires_shareholder_approval": true,
+        "approval_trigger": "mb_lr_17_03d"
+      }
+    },
+    {
+      "id": "hkex_ch17_connected_service_provider_named_disc",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "connected_grant_17_04",
+        "grant_date": "2025-04-01",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "grantee_role": "service_provider",
+        "instrument_type": "share_award",
+        "trailing_12m_shares_granted": 500000,
+        "proposed_grant_shares": 600000
+      },
+      "expect": {
+        "exceeds_0_1pct_cap": true,
+        "exceeds_1pct_cap": false,
+        "requires_ined_approval": false,
+        "requires_named_disclosure_in_announcement": true,
+        "requires_shareholder_approval": false
+      }
+    },
+    {
+      "id": "hkex_ch17_vesting_shorter_director_ok",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "vesting_period",
+        "grant_date": "2025-05-15",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "instrument_type": "share_award",
+        "grantee_category": "employee_participant",
+        "is_director_or_senior_management": true,
+        "vesting_months": 6,
+        "vesting_exception": "make_whole_new_joiner",
+        "scheme_document_permits_exception": true,
+        "remuneration_committee_view_disclosed": true
+      },
+      "expect": {
+        "min_vesting_rule_applicable": true,
+        "min_vesting_months_required": 12,
+        "remuneration_committee_view_required": true,
+        "exception_used": true,
+        "vesting_compliant": true,
+        "violation_reason": "none"
+      }
+    },
+    {
+      "id": "hkex_ch17_vesting_non_employee_blocked",
+      "tool": "hk_hkex_ch17_share_schemes_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "vesting_period",
+        "grant_date": "2025-05-15",
+        "issued_shares": 1000000000,
+        "treasury_shares": 0,
+        "instrument_type": "share_option",
+        "grantee_category": "service_provider",
+        "is_director_or_senior_management": false,
+        "vesting_months": 11,
+        "vesting_exception": "performance_based_in_lieu_of_time",
+        "scheme_document_permits_exception": true
+      },
+      "expect": {
+        "vesting_compliant": false,
+        "exception_used": false,
+        "violation_reason": "shorter_vesting_only_for_employee_participants"
+      }
+    }
+  ]
+}

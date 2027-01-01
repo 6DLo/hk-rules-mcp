@@ -1,0 +1,60 @@
+{
+  "dataset_id": "corridor-hk-sg-uk-employment-termination-2026",
+  "source_provider": "HK e-Legislation Cap. 57, SG Attorney-General Chambers Employment Act 1968, and UK Legislation ERA 1996 / Increase of Limits Orders 2023-2026",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap57",
+  "secondary_urls": [
+    "https://www.op.labour.gov.hk/en/",
+    "https://sso.agc.gov.sg/Act/EmA1968",
+    "https://www.mom.gov.sg/employment-practices/termination-of-employment/termination-with-notice",
+    "https://www.legislation.gov.uk/ukpga/1996/18/contents",
+    "https://www.legislation.gov.uk/uksi/2023/318/made",
+    "https://www.legislation.gov.uk/uksi/2024/213/made",
+    "https://www.legislation.gov.uk/uksi/2025/348/made",
+    "https://www.legislation.gov.uk/uksi/2026/310/made"
+  ],
+  "retrieved_date": "2026-12-26",
+  "coverage_kind": "annual_review",
+  "covered_from": "2023-04-06",
+  "covered_until": "2027-04-05",
+  "sg_notice_week_26_days": 182,
+  "sg_notice_under_26_weeks_days": 1,
+  "sg_notice_26w_to_2y_days": 7,
+  "sg_notice_2y_to_5y_days": 14,
+  "sg_notice_5y_plus_days": 28,
+  "sg_notice_tier_2y": 2,
+  "sg_notice_tier_5y": 5,
+  "sg_retrenchment_min_years": 2,
+  "uk_notice_min_months": 1,
+  "uk_notice_tier_2y": 2,
+  "uk_notice_cap_years": 12,
+  "uk_notice_employee_weeks": 1,
+  "uk_redundancy_min_years": 2,
+  "uk_redundancy_max_reckonable_years": 20,
+  "uk_redundancy_age_22_threshold": 22,
+  "uk_redundancy_age_41_threshold": 41,
+  "uk_redundancy_half_weeks_under_22": 1,
+  "uk_redundancy_half_weeks_22_to_40": 2,
+  "uk_redundancy_half_weeks_41_plus": 3,
+  "uk_week_pay_caps_gbp_pence": [
+    {
+      "effective_from": "2023-04-06",
+      "si_ref": "S.I. 2023/318",
+      "cap_pence": 64300
+    },
+    {
+      "effective_from": "2024-04-06",
+      "si_ref": "S.I. 2024/213",
+      "cap_pence": 70000
+    },
+    {
+      "effective_from": "2025-04-06",
+      "si_ref": "S.I. 2025/348",
+      "cap_pence": 71900
+    },
+    {
+      "effective_from": "2026-04-06",
+      "si_ref": "S.I. 2026/310",
+      "cap_pence": 75100
+    }
+  ]
+}

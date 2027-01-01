@@ -1,0 +1,10 @@
+{
+  "HKRules.Rules.Banking.BaselCapitalBuffers.cap155l_ccob_phase_in_schedule": "general_property",
+  "HKRules.Rules.Banking.BaselCapitalBuffers.cap155l_higher_cet1_preserves_compliance_and_band": "general_property",
+  "HKRules.Rules.Banking.BaselCapitalBuffers.cap155l_hla_takes_max_not_sum": "general_property",
+  "HKRules.Rules.Banking.BaselCapitalBuffers.cap155l_mda_bounded_and_monotone": "general_property",
+  "HKRules.Rules.Banking.BaselCapitalBuffers.cap155l_output_floor_phase_in_and_binding": "general_property",
+  "HKRules.Rules.Banking.BaselCapitalBuffers.cap155l_pillar1_minimums_exact": "general_property",
+  "HKRules.Rules.Banking.BaselCapitalBuffers.cap155l_regime_cutoff_routing": "general_property",
+  "HKRules.Rules.Banking.BaselCapitalBuffers.cap155l_table_1aa_distribution_bands": "general_property"
+}

@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap628_fi_resolution_lac_stay.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap628",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "61495db30535d031950486e1e9800f1efb3e2f474fdca0695da19b86e9a1b08f",
+  "bytes": 1324
+}

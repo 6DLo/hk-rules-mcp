@@ -1,0 +1,407 @@
+{
+  "vectors": [
+    {
+      "id": "hkex_ch13_annual_results_dec31_on_time",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch13_results_blackout_eval",
+      "input": {
+        "mode": "reporting_deadline",
+        "filing_kind": "annual_results",
+        "issuer_domicile": "hong_kong",
+        "period_end_date": "2026-12-31",
+        "action_date": "2027-03-31"
+      },
+      "expect": {
+        "deadline_months": 3,
+        "deadline_date": "2027-03-31",
+        "days_until_deadline": 0,
+        "days_overdue": 0,
+        "is_on_time": true,
+        "status": "on_time",
+        "trading_suspension_risk": false,
+        "rule_ref": "MB LR 13.49(1)"
+      }
+    },
+    {
+      "id": "hkex_ch13_annual_results_dec31_overdue_1d",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch13_results_blackout_eval",
+      "input": {
+        "mode": "reporting_deadline",
+        "filing_kind": "annual_results",
+        "issuer_domicile": "overseas_or_prc",
+        "period_end_date": "2026-12-31",
+        "action_date": "2027-04-01"
+      },
+      "expect": {
+        "deadline_months": 3,
+        "deadline_date": "2027-03-31",
+        "days_until_deadline": 0,
+        "days_overdue": 1,
+        "is_on_time": false,
+        "status": "overdue",
+        "trading_suspension_risk": true,
+        "rule_ref": "MB LR 13.49(1)"
+      }
+    },
+    {
+      "id": "hkex_ch13_annual_report_hk_dec31",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch13_results_blackout_eval",
+      "input": {
+        "mode": "reporting_deadline",
+        "filing_kind": "annual_report",
+        "issuer_domicile": "hong_kong",
+        "period_end_date": "2026-12-31",
+        "action_date": "2027-04-29"
+      },
+      "expect": {
+        "deadline_months": 4,
+        "deadline_date": "2027-04-30",
+        "days_until_deadline": 1,
+        "days_overdue": 0,
+        "is_on_time": true,
+        "status": "on_time",
+        "trading_suspension_risk": false,
+        "rule_ref": "MB LR 13.46(1)"
+      }
+    },
+    {
+      "id": "hkex_ch13_annual_report_overseas_jun30_eom",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch13_results_blackout_eval",
+      "input": {
+        "mode": "reporting_deadline",
+        "filing_kind": "annual_report",
+        "issuer_domicile": "overseas_or_prc",
+        "period_end_date": "2026-06-30",
+        "action_date": "2026-10-31"
+      },
+      "expect": {
+        "deadline_months": 4,
+        "deadline_date": "2026-10-31",
+        "days_until_deadline": 0,
+        "days_overdue": 0,
+        "is_on_time": true,
+        "status": "on_time",
+        "trading_suspension_risk": false,
+        "rule_ref": "MB LR 13.46(2)(a)"
+      }
+    },
+    {
+      "id": "hkex_ch13_interim_results_jun30_eom_aug31",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch13_results_blackout_eval",
+      "input": {
+        "mode": "reporting_deadline",
+        "filing_kind": "interim_results",
+        "issuer_domicile": "hong_kong",
+        "period_end_date": "2026-06-30",
+        "action_date": "2026-08-31"
+      },
+      "expect": {
+        "deadline_months": 2,
+        "deadline_date": "2026-08-31",
+        "days_until_deadline": 0,
+        "days_overdue": 0,
+        "is_on_time": true,
+        "status": "on_time",
+        "trading_suspension_risk": false,
+        "rule_ref": "MB LR 13.49(6)"
+      }
+    },
+    {
+      "id": "hkex_ch13_interim_report_nov30_leap_feb29",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch13_results_blackout_eval",
+      "input": {
+        "mode": "reporting_deadline",
+        "filing_kind": "interim_report",
+        "issuer_domicile": "overseas_or_prc",
+        "period_end_date": "2027-11-30",
+        "action_date": "2028-03-01"
+      },
+      "expect": {
+        "deadline_months": 3,
+        "deadline_date": "2028-02-29",
+        "days_until_deadline": 0,
+        "days_overdue": 1,
+        "is_on_time": false,
+        "status": "overdue",
+        "trading_suspension_risk": true,
+        "rule_ref": "MB LR 13.48(1)"
+      }
+    },
+    {
+      "id": "hkex_ch13_annual_results_mid_month_non_eom",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch13_results_blackout_eval",
+      "input": {
+        "mode": "reporting_deadline",
+        "filing_kind": "annual_results",
+        "issuer_domicile": "hong_kong",
+        "period_end_date": "2026-05-15",
+        "action_date": "2026-08-15"
+      },
+      "expect": {
+        "deadline_months": 3,
+        "deadline_date": "2026-08-15",
+        "is_on_time": true,
+        "status": "on_time",
+        "rule_ref": "MB LR 13.49(1)"
+      }
+    },
+    {
+      "id": "hkex_app_c3_annual_blackout_60d_start",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch13_results_blackout_eval",
+      "input": {
+        "mode": "blackout_window",
+        "result_kind": "annual",
+        "period_end_date": "2026-12-31",
+        "publication_date": "2027-03-25",
+        "dealing_date": "2027-01-24"
+      },
+      "expect": {
+        "regime_applied": "hkex_app_c3_model_code_r_a3",
+        "standard_blackout_days": 60,
+        "shorter_window_applied": false,
+        "blackout_start_date": "2027-01-24",
+        "blackout_end_date": "2027-03-25",
+        "pre_publication_blackout_days": 60,
+        "is_publication_day": false,
+        "in_blackout_period": true,
+        "dealing_permitted": false,
+        "status": "prohibited_blackout",
+        "rule_ref": "App. C3 r. A.3(a)(i)",
+        "notice_ref": "App. C3 r. A.3(b)"
+      }
+    },
+    {
+      "id": "hkex_app_c3_annual_blackout_day_before_start",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch13_results_blackout_eval",
+      "input": {
+        "mode": "blackout_window",
+        "result_kind": "annual",
+        "period_end_date": "2026-12-31",
+        "publication_date": "2027-03-25",
+        "dealing_date": "2027-01-23"
+      },
+      "expect": {
+        "regime_applied": "hkex_app_c3_model_code_r_a3",
+        "blackout_start_date": "2027-01-24",
+        "in_blackout_period": false,
+        "dealing_permitted": true,
+        "status": "outside_blackout"
+      }
+    },
+    {
+      "id": "hkex_app_c3_annual_shorter_window_clamped",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch13_results_blackout_eval",
+      "input": {
+        "mode": "blackout_window",
+        "result_kind": "annual",
+        "period_end_date": "2026-12-31",
+        "publication_date": "2027-02-15",
+        "dealing_date": "2027-01-01"
+      },
+      "expect": {
+        "regime_applied": "hkex_app_c3_model_code_r_a3",
+        "standard_blackout_days": 60,
+        "days_period_end_to_publication": 46,
+        "shorter_window_applied": true,
+        "blackout_start_date": "2027-01-01",
+        "pre_publication_blackout_days": 45,
+        "shorter_window_inclusive_anchor": "day_after_period_end",
+        "in_blackout_period": true,
+        "dealing_permitted": false,
+        "status": "prohibited_blackout"
+      }
+    },
+    {
+      "id": "hkex_app_c3_annual_shorter_window_fye_outside",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch13_results_blackout_eval",
+      "input": {
+        "mode": "blackout_window",
+        "result_kind": "annual",
+        "period_end_date": "2026-12-31",
+        "publication_date": "2027-02-15",
+        "dealing_date": "2026-12-31"
+      },
+      "expect": {
+        "regime_applied": "hkex_app_c3_model_code_r_a3",
+        "standard_blackout_days": 60,
+        "days_period_end_to_publication": 46,
+        "shorter_window_applied": true,
+        "blackout_start_date": "2027-01-01",
+        "pre_publication_blackout_days": 45,
+        "shorter_window_inclusive_anchor": "day_after_period_end",
+        "in_blackout_period": false,
+        "dealing_permitted": true,
+        "status": "outside_blackout"
+      }
+    },
+    {
+      "id": "hkex_app_c3_annual_shorter_window_60d_span_clamped",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch13_results_blackout_eval",
+      "input": {
+        "mode": "blackout_window",
+        "result_kind": "annual",
+        "period_end_date": "2026-12-31",
+        "publication_date": "2027-03-01",
+        "dealing_date": "2026-12-31"
+      },
+      "expect": {
+        "regime_applied": "hkex_app_c3_model_code_r_a3",
+        "standard_blackout_days": 60,
+        "days_period_end_to_publication": 60,
+        "shorter_window_applied": true,
+        "blackout_start_date": "2027-01-01",
+        "pre_publication_blackout_days": 59,
+        "shorter_window_inclusive_anchor": "day_after_period_end",
+        "in_blackout_period": false,
+        "dealing_permitted": true,
+        "status": "outside_blackout"
+      }
+    },
+    {
+      "id": "hkex_app_c3_same_day_publication_clamped",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch13_results_blackout_eval",
+      "input": {
+        "mode": "blackout_window",
+        "result_kind": "annual",
+        "period_end_date": "2026-12-31",
+        "publication_date": "2026-12-31",
+        "dealing_date": "2026-12-31"
+      },
+      "expect": {
+        "regime_applied": "hkex_app_c3_model_code_r_a3",
+        "standard_blackout_days": 60,
+        "days_period_end_to_publication": 0,
+        "shorter_window_applied": true,
+        "blackout_start_date": "2026-12-31",
+        "pre_publication_blackout_days": 0,
+        "shorter_window_inclusive_anchor": "day_after_period_end",
+        "is_publication_day": true,
+        "in_blackout_period": true,
+        "dealing_permitted": false,
+        "status": "prohibited_publication_day"
+      }
+    },
+    {
+      "id": "hkex_app_c3_half_year_publication_day_bar",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch13_results_blackout_eval",
+      "input": {
+        "mode": "blackout_window",
+        "result_kind": "half_year",
+        "period_end_date": "2026-06-30",
+        "publication_date": "2026-08-28",
+        "dealing_date": "2026-08-28"
+      },
+      "expect": {
+        "regime_applied": "hkex_app_c3_model_code_r_a3",
+        "standard_blackout_days": 30,
+        "blackout_start_date": "2026-07-29",
+        "is_publication_day": true,
+        "in_blackout_period": true,
+        "dealing_permitted": false,
+        "status": "prohibited_publication_day",
+        "rule_ref": "App. C3 r. A.3(a)(ii)"
+      }
+    },
+    {
+      "id": "hkex_app_c3_quarterly_30d_outside",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch13_results_blackout_eval",
+      "input": {
+        "mode": "blackout_window",
+        "result_kind": "quarterly",
+        "period_end_date": "2026-03-31",
+        "publication_date": "2026-05-15",
+        "dealing_date": "2026-05-16"
+      },
+      "expect": {
+        "regime_applied": "hkex_app_c3_model_code_r_a3",
+        "standard_blackout_days": 30,
+        "blackout_start_date": "2026-04-15",
+        "in_blackout_period": false,
+        "dealing_permitted": true,
+        "status": "outside_blackout",
+        "rule_ref": "App. C3 r. A.3(a)(ii)"
+      }
+    },
+    {
+      "id": "hkex_app10_pre_renumbering_regime",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch13_results_blackout_eval",
+      "input": {
+        "mode": "blackout_window",
+        "result_kind": "annual",
+        "period_end_date": "2022-12-31",
+        "publication_date": "2023-03-30",
+        "dealing_date": "2023-02-01"
+      },
+      "expect": {
+        "regime_applied": "hkex_app10_model_code_r_a3",
+        "standard_blackout_days": 60,
+        "blackout_start_date": "2023-01-29",
+        "in_blackout_period": true,
+        "dealing_permitted": false,
+        "rule_ref": "App. 10 r. A.3(a)(i)",
+        "notice_ref": "App. 10 r. A.3(b)"
+      }
+    },
+    {
+      "id": "hkex_ch13_results_calendar_annual_dec31",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch13_results_blackout_eval",
+      "input": {
+        "mode": "results_calendar",
+        "cycle_kind": "annual",
+        "issuer_domicile": "hong_kong",
+        "period_end_date": "2026-12-31"
+      },
+      "expect": {
+        "regime_applied": "hkex_mb_ch13_and_app_c3_calendar",
+        "results_deadline_months": 3,
+        "results_deadline_date": "2027-03-31",
+        "results_rule_ref": "MB LR 13.49(1)",
+        "report_deadline_months": 4,
+        "report_deadline_date": "2027-04-30",
+        "report_rule_ref": "MB LR 13.46(1)",
+        "standard_blackout_days": 60,
+        "blackout_start_if_on_deadline": "2027-01-30",
+        "blackout_regime_ref": "App. C3 r. A.3"
+      }
+    },
+    {
+      "id": "hkex_ch13_results_calendar_interim_jun30",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_ch13_results_blackout_eval",
+      "input": {
+        "mode": "results_calendar",
+        "cycle_kind": "interim",
+        "issuer_domicile": "overseas_or_prc",
+        "period_end_date": "2026-06-30"
+      },
+      "expect": {
+        "regime_applied": "hkex_mb_ch13_and_app_c3_calendar",
+        "results_deadline_months": 2,
+        "results_deadline_date": "2026-08-31",
+        "results_rule_ref": "MB LR 13.49(6)",
+        "report_deadline_months": 3,
+        "report_deadline_date": "2026-09-30",
+        "report_rule_ref": "MB LR 13.48(1)",
+        "standard_blackout_days": 30,
+        "blackout_start_if_on_deadline": "2026-08-01",
+        "blackout_regime_ref": "App. C3 r. A.3"
+      }
+    }
+  ]
+}

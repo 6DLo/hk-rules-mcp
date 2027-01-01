@@ -1,0 +1,106 @@
+{
+  "dataset_id": "cap571_market_misconduct_inside_info",
+  "source_provider": "Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap571",
+  "retrieved_date": "2026-12-26",
+  "sfo_commencement_date": "2003-04-01",
+  "part_xiva_effective_date": "2013-01-01",
+  "criminal_disgorgement_effective_date": "2015-07-10",
+  "min_date": "1900-01-01",
+  "max_date": "2100-12-31",
+  "max_amount_cents": 100000000000000,
+  "modes": [
+    "dual_track_misconduct",
+    "inside_info_part_xiva",
+    "short_selling_s170"
+  ],
+  "offence_sections": {
+    "insider_dealing": {
+      "civil": "s.270",
+      "criminal": "s.291"
+    },
+    "false_trading": {
+      "civil": "s.274",
+      "criminal": "s.295"
+    },
+    "price_rigging": {
+      "civil": "s.275",
+      "criminal": "s.296"
+    },
+    "disclosure_prohibited_transactions": {
+      "civil": "s.276",
+      "criminal": "s.297"
+    },
+    "disclosure_false_misleading_info": {
+      "civil": "s.277",
+      "criminal": "s.298"
+    },
+    "stock_market_manipulation": {
+      "civil": "s.278",
+      "criminal": "s.299"
+    },
+    "fraudulent_deceptive_device": {
+      "civil": null,
+      "criminal": "s.300"
+    }
+  },
+  "prior_proceedings": [
+    "none",
+    "part_xiii_mmt",
+    "part_xiv_criminal"
+  ],
+  "double_jeopardy_bars": {
+    "mmt_after_criminal": "s.283",
+    "criminal_after_mmt": "s.307"
+  },
+  "criminal_penalties_s303": {
+    "indictment": {
+      "section": "s.303(1)(a)",
+      "max_fine_cents": 1000000000,
+      "max_imprisonment_months": 120
+    },
+    "summary": {
+      "section": "s.303(1)(b)",
+      "max_fine_cents": 100000000,
+      "max_imprisonment_months": 36
+    }
+  },
+  "max_disqualification_years": 5,
+  "max_cold_shoulder_years": 5,
+  "part_xiva_sanction_section": "s.307N",
+  "part_xiva_max_regulatory_fine_cents": 800000000,
+  "part_xiva_fine_exempt_roles": [
+    "non_director_officer"
+  ],
+  "part_xiva_corporate_roles": [
+    "listed_corporation"
+  ],
+  "part_xiva_respondent_roles": [
+    "listed_corporation",
+    "director",
+    "chief_executive",
+    "non_director_officer"
+  ],
+  "safe_harbour_sections": {
+    "enactment_or_court_order_s307d_1": "s.307D(1)",
+    "incomplete_proposal_s307d_2c_i": "s.307D(2)(c)(i)",
+    "trade_secret_s307d_2c_ii": "s.307D(2)(c)(ii)",
+    "liquidity_support_s307d_2c_iii": "s.307D(2)(c)(iii)",
+    "sfc_waiver_s307e": "s.307D(2)(c)(iv)/s.307E"
+  },
+  "safe_harbours_requiring_confidentiality": [
+    "incomplete_proposal_s307d_2c_i",
+    "trade_secret_s307d_2c_ii",
+    "liquidity_support_s307d_2c_iii",
+    "sfc_waiver_s307e"
+  ],
+  "s170_exemption_sections": {
+    "good_faith_belief_s170_3a": "s.170(3)(a)",
+    "prescribed_rule_exemption_s170_3e": "s.170(3)(e)"
+  },
+  "s170_penalty": {
+    "section": "s.170(4)",
+    "max_fine_cents": 10000000,
+    "max_imprisonment_months": 24
+  }
+}

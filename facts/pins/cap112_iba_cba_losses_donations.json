@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap112_iba_cba_losses_donations.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap112",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "d19c8849ad0f692c70e6119f34622f8c21d70ac71f7a89c5b0cf50f3bfec3d84",
+  "bytes": 1343
+}

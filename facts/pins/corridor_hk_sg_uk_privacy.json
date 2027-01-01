@@ -1,0 +1,8 @@
+{
+  "file": "facts/corridor_hk_sg_uk_privacy.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap486",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "1958d64de0e0b3372606e39289f78a23791592a632d36bfc634a115f19dda3a8",
+  "bytes": 1596
+}

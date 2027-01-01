@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap571_market_misconduct_inside_info.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap571",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "9d71ad9bcfd1c06b1c20940f1ad6c8e5f9008775515fd7368948f475d1f5f8f2",
+  "bytes": 2868
+}

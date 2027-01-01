@@ -1,0 +1,9 @@
+{
+  "file": "facts/hkex_equity_mandates_treasury_2024.json",
+  "upstream_url": "https://en-rules.hkex.com.hk/rulebook/listing-rules-0",
+  "authority_class": "hk_regulator_nonstatutory",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "c842ea8be557112eb3f96b176977d1cee54a31417701142934da2803dc1d8838",
+  "bytes": 446
+}

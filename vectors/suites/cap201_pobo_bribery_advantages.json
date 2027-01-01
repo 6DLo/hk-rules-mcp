@@ -1,0 +1,348 @@
+{
+  "vectors": [
+    {
+      "id": "cap201_synth_01_s3_single_ceiling",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 201 s. 3 offence carries a single s. 12(2) statutory ceiling of HK$100,000 and 1 year plus mandatory repayment.",
+      "tool": "hk_cap201_pobo_eval",
+      "input": {
+        "mode": "offence_penalty",
+        "as_of_date": "2026-06-01",
+        "offence_section": "s3",
+        "trial_mode": "indictment",
+        "advantage_value_cents": 800000
+      },
+      "expect": {
+        "penalty_provision": "s. 12(2)",
+        "trial_mode_applies": false,
+        "max_fine_cents": 10000000,
+        "max_imprisonment_months": 12,
+        "mandatory_restitution_cents": 800000,
+        "max_unexplained_property_order_cents": 0,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap201_synth_02_s4_indictment",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 201 s. 4 public servant bribery on indictment carries HK$500,000 and 7 years (84 months) under s. 12(1).",
+      "tool": "hk_cap201_pobo_eval",
+      "input": {
+        "mode": "offence_penalty",
+        "as_of_date": "2026-06-01",
+        "offence_section": "s4",
+        "trial_mode": "indictment",
+        "advantage_value_cents": 5000000
+      },
+      "expect": {
+        "penalty_provision": "s. 12(1)",
+        "trial_mode_applies": true,
+        "max_fine_cents": 50000000,
+        "max_imprisonment_months": 84,
+        "mandatory_restitution_cents": 5000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap201_synth_03_s5_indictment_10y",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 201 s. 5 public contract bribery on indictment carries HK$500,000 and 10 years (120 months) under s. 12(1).",
+      "tool": "hk_cap201_pobo_eval",
+      "input": {
+        "mode": "offence_penalty",
+        "as_of_date": "2026-06-01",
+        "offence_section": "s5",
+        "trial_mode": "indictment",
+        "advantage_value_cents": 12000000
+      },
+      "expect": {
+        "penalty_provision": "s. 12(1)",
+        "max_fine_cents": 50000000,
+        "max_imprisonment_months": 120,
+        "mandatory_restitution_cents": 12000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap201_synth_04_s6_summary",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 201 s. 6 tender withdrawal bribery on summary conviction carries HK$100,000 (Level 6) and 3 years.",
+      "tool": "hk_cap201_pobo_eval",
+      "input": {
+        "mode": "offence_penalty",
+        "as_of_date": "2026-06-01",
+        "offence_section": "s6",
+        "trial_mode": "summary",
+        "advantage_value_cents": 2500000
+      },
+      "expect": {
+        "penalty_provision": "s. 12(1)",
+        "max_fine_cents": 10000000,
+        "max_imprisonment_months": 36,
+        "mandatory_restitution_cents": 2500000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap201_synth_05_s9_private_indictment",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 201 s. 9 private-sector agent corruption on indictment carries HK$500,000 and 7 years under s. 12(1).",
+      "tool": "hk_cap201_pobo_eval",
+      "input": {
+        "mode": "offence_penalty",
+        "as_of_date": "2026-06-01",
+        "offence_section": "s9",
+        "trial_mode": "indictment",
+        "advantage_value_cents": 3000000
+      },
+      "expect": {
+        "sector_scope": "private_sector_agent_s9",
+        "max_fine_cents": 50000000,
+        "max_imprisonment_months": 84,
+        "mandatory_restitution_cents": 3000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap201_synth_06_s10_indictment_s12_3",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 201 s. 10 unexplained property on indictment carries HK$1,000,000, 10 years, and s. 12(3) payment order.",
+      "tool": "hk_cap201_pobo_eval",
+      "input": {
+        "mode": "offence_penalty",
+        "as_of_date": "2026-06-01",
+        "offence_section": "s10",
+        "trial_mode": "indictment",
+        "advantage_value_cents": 500000000
+      },
+      "expect": {
+        "penalty_provision": "s. 12(1) & s. 12(3)",
+        "max_fine_cents": 100000000,
+        "max_imprisonment_months": 120,
+        "mandatory_restitution_cents": 0,
+        "max_unexplained_property_order_cents": 500000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap201_synth_07_s10_summary",
+      "source_type": "clean_room_synthetic",
+      "summary": "Cap. 201 s. 10 unexplained property on summary conviction carries HK$500,000 and 3 years.",
+      "tool": "hk_cap201_pobo_eval",
+      "input": {
+        "mode": "offence_penalty",
+        "as_of_date": "2026-06-01",
+        "offence_section": "s10",
+        "trial_mode": "summary",
+        "advantage_value_cents": 100000000
+      },
+      "expect": {
+        "max_fine_cents": 50000000,
+        "max_imprisonment_months": 36,
+        "mandatory_restitution_cents": 0,
+        "max_unexplained_property_order_cents": 100000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap201_synth_08_aan_friend_special_exact_3000",
+      "source_type": "clean_room_synthetic",
+      "summary": "Unsolicited HK$3,000 gift from a close personal friend on a special occasion is permitted under AAN 2010.",
+      "tool": "hk_cap201_pobo_eval",
+      "input": {
+        "mode": "advantage_permission",
+        "as_of_date": "2026-06-01",
+        "advantage_category": "gift",
+        "offeror_relationship": "close_personal_friend",
+        "occasion_type": "special_occasion",
+        "advantage_value_cents": 300000,
+        "is_solicited": false,
+        "private_capacity": true,
+        "has_official_dealings": false,
+        "is_subordinate": false
+      },
+      "expect": {
+        "aan_2010_effective": true,
+        "is_restricted_category": true,
+        "applicable_limit_cents": 300000,
+        "exceeds_monetary_limit": false,
+        "general_permission_granted": true,
+        "s3_offence_risk": false,
+        "denial_reasons": [],
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap201_synth_09_aan_friend_special_over_by_1_cent",
+      "source_type": "clean_room_synthetic",
+      "summary": "A HK$3,000.01 gift from a close personal friend on a special occasion exceeds the AAN 2010 limit by 1 cent.",
+      "tool": "hk_cap201_pobo_eval",
+      "input": {
+        "mode": "advantage_permission",
+        "as_of_date": "2026-06-01",
+        "advantage_category": "gift",
+        "offeror_relationship": "close_personal_friend",
+        "occasion_type": "special_occasion",
+        "advantage_value_cents": 300001
+      },
+      "expect": {
+        "applicable_limit_cents": 300000,
+        "exceeds_monetary_limit": true,
+        "general_permission_granted": false,
+        "special_permission_required": true,
+        "s3_offence_risk": true,
+        "denial_reasons": ["exceeds_monetary_limit"],
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap201_synth_10_aan_other_special_exact_1500",
+      "source_type": "clean_room_synthetic",
+      "summary": "Unsolicited HK$1,500 passage from an acquaintance on a special occasion is permitted under AAN 2010.",
+      "tool": "hk_cap201_pobo_eval",
+      "input": {
+        "mode": "advantage_permission",
+        "as_of_date": "2026-06-01",
+        "advantage_category": "passage",
+        "offeror_relationship": "other_person",
+        "occasion_type": "special_occasion",
+        "advantage_value_cents": 150000
+      },
+      "expect": {
+        "applicable_limit_cents": 150000,
+        "exceeds_monetary_limit": false,
+        "general_permission_granted": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap201_synth_11_aan_friend_other_occasion_500_ok",
+      "source_type": "clean_room_synthetic",
+      "summary": "Unsolicited HK$500 gift from a close personal friend on an ordinary occasion is permitted under AAN 2010.",
+      "tool": "hk_cap201_pobo_eval",
+      "input": {
+        "mode": "advantage_permission",
+        "as_of_date": "2026-06-01",
+        "advantage_category": "gift",
+        "offeror_relationship": "close_personal_friend",
+        "occasion_type": "other_occasion",
+        "advantage_value_cents": 50000
+      },
+      "expect": {
+        "applicable_limit_cents": 50000,
+        "exceeds_monetary_limit": false,
+        "general_permission_granted": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap201_synth_12_aan_other_other_occasion_250_over",
+      "source_type": "clean_room_synthetic",
+      "summary": "HK$250.01 gift from another person on an ordinary occasion exceeds the HK$250 limit and requires special permission.",
+      "tool": "hk_cap201_pobo_eval",
+      "input": {
+        "mode": "advantage_permission",
+        "as_of_date": "2026-06-01",
+        "advantage_category": "gift",
+        "offeror_relationship": "other_person",
+        "occasion_type": "other_occasion",
+        "advantage_value_cents": 25001
+      },
+      "expect": {
+        "applicable_limit_cents": 25000,
+        "exceeds_monetary_limit": true,
+        "general_permission_granted": false,
+        "s3_offence_risk": true,
+        "denial_reasons": ["exceeds_monetary_limit"],
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap201_synth_13_aan_solicited_loan_30d_allowed",
+      "source_type": "clean_room_synthetic",
+      "summary": "A solicited HK$3,000 loan from a close personal friend repaid in 30 days is permitted under AAN 2010.",
+      "tool": "hk_cap201_pobo_eval",
+      "input": {
+        "mode": "advantage_permission",
+        "as_of_date": "2026-06-01",
+        "advantage_category": "loan_of_money",
+        "offeror_relationship": "close_personal_friend",
+        "advantage_value_cents": 300000,
+        "is_solicited": true,
+        "loan_repayment_days": 30
+      },
+      "expect": {
+        "applicable_limit_cents": 300000,
+        "loan_repayment_days_limit": 30,
+        "loan_repayment_exceeds_limit": false,
+        "general_permission_granted": true,
+        "denial_reasons": [],
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap201_synth_14_aan_loan_31d_denied",
+      "source_type": "clean_room_synthetic",
+      "summary": "A HK$1,500 loan from another person repaid in 31 days exceeds the 30-day repayment ceiling.",
+      "tool": "hk_cap201_pobo_eval",
+      "input": {
+        "mode": "advantage_permission",
+        "as_of_date": "2026-06-01",
+        "advantage_category": "loan_of_money",
+        "offeror_relationship": "other_person",
+        "advantage_value_cents": 150000,
+        "loan_repayment_days": 31
+      },
+      "expect": {
+        "applicable_limit_cents": 150000,
+        "exceeds_monetary_limit": false,
+        "loan_repayment_exceeds_limit": true,
+        "general_permission_granted": false,
+        "denial_reasons": ["loan_repayment_exceeds_30_days"],
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap201_synth_15_aan_relation_unrestricted_with_corrupt_purpose",
+      "source_type": "clean_room_synthetic",
+      "summary": "A gift from a relation receives AAN 2010 general permission regardless of value, but corrupt purpose still triggers s. 4 risk.",
+      "tool": "hk_cap201_pobo_eval",
+      "input": {
+        "mode": "advantage_permission",
+        "as_of_date": "2026-06-01",
+        "advantage_category": "gift",
+        "offeror_relationship": "relation",
+        "advantage_value_cents": 50000000,
+        "corrupt_purpose_present": true
+      },
+      "expect": {
+        "applicable_limit_cents": null,
+        "general_permission_granted": true,
+        "s3_offence_risk": false,
+        "s4_bribery_risk": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap201_synth_16_pre_aan_2010_tier1_step_down",
+      "source_type": "clean_room_synthetic",
+      "summary": "An advantage event on 2010-04-08 precedes AAN 2010 commencement (2010-04-09) and steps down to Tier 1.",
+      "tool": "hk_cap201_pobo_eval",
+      "input": {
+        "mode": "advantage_permission",
+        "as_of_date": "2010-04-08",
+        "advantage_category": "gift",
+        "offeror_relationship": "close_personal_friend",
+        "occasion_type": "special_occasion",
+        "advantage_value_cents": 10000
+      },
+      "expect": {
+        "aan_2010_effective": false,
+        "general_permission_granted": false,
+        "s3_offence_risk": true,
+        "denial_reasons": ["pre_aan_2010_notice_cutoff"],
+        "verification_tier": "tier1_official_vectors"
+      }
+    }
+  ]
+}

@@ -3704,3 +3704,83 @@ def test_new_cies_2026_python_vs_lean_parity() -> None:
                     "fihv_annual_hk_opex_cents": opex,
                 }
             )
+
+
+def test_batch_protocol_and_direct_cli_smoke(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Exercise the persistent `hk-rules batch` protocol directly and verify standalone CLI launch."""
+    from tests._lean_batch import ORIG_SUBPROCESS_RUN
+
+    binary = resolve_binary()
+
+    direct = ORIG_SUBPROCESS_RUN(
+        [str(binary), "version"],
+        check=True,
+        text=True,
+        capture_output=True,
+        timeout=10,
+    )
+    assert json.loads(direct.stdout)["lean"] == "4.36.0"
+
+    nonce = "testbatchnonce0123456789abcdef"
+    requests = [
+        ["version"],
+        ["stamp", "residential", "400000000", "2026-06-15", "0"],
+        ["stamp", "residential", "400000000", "2024-06-01", "0"],
+        [],
+        ["batch"],
+        "not-a-json-array",
+        ["stamp", "residential", "bad\nquote\"中", "2026-06-15", "0"],
+        ["version"],
+    ]
+    lines = [r if isinstance(r, str) else json.dumps(r, ensure_ascii=True) for r in requests]
+    proc = ORIG_SUBPROCESS_RUN(
+        [str(binary), "batch", nonce],
+        input="\n".join(lines) + "\n",
+        check=True,
+        text=True,
+        encoding="utf-8",
+        capture_output=True,
+        timeout=15,
+    )
+
+    out_frames: list[tuple[int, str]] = []
+    buf: list[str] = []
+    prefix = f"{nonce}:OUT:"
+    for ln in proc.stdout.splitlines():
+        if ln.startswith(prefix):
+            out_frames.append((int(ln[len(prefix) :]), "\n".join(buf)))
+            buf = []
+        else:
+            buf.append(ln)
+    assert buf == []
+    assert len(out_frames) == len(requests)
+
+    err_frames = [ln for ln in proc.stderr.splitlines() if ln == f"{nonce}:ERR"]
+    assert len(err_frames) == len(requests)
+
+    assert out_frames[0][0] == 0 and json.loads(out_frames[0][1])["lean"] == "4.36.0"
+    assert out_frames[1][0] == 0 and json.loads(out_frames[1][1])["duty_cents"] == 10_000
+    assert out_frames[2][0] == 1 and json.loads(out_frames[2][1])["ok"] is False
+    assert out_frames[3][0] == 1
+    assert out_frames[4][0] == 1 and "Nested batch" in json.loads(out_frames[4][1])["error"]
+    assert out_frames[5][0] == 1 and json.loads(out_frames[5][1])["ok"] is False
+    assert out_frames[6][0] == 1
+    bad_err = json.loads(out_frames[6][1])["error"]
+    assert "\n" in bad_err and '"' in bad_err and "中" in bad_err
+    assert out_frames[7][0] == 0 and json.loads(out_frames[7][1])["lean"] == "4.36.0"
+
+    # Verify the patched subprocess.run actually reuses one persistent worker PID and bypasses lone surrogates.
+    from tests._lean_batch import _get_worker, _is_batch_eligible, run_lean_or_passthrough
+
+    assert subprocess.run is run_lean_or_passthrough
+    monkeypatch.delenv("HK_RULES_NO_BATCH", raising=False)
+    assert _is_batch_eligible([str(binary), "stamp", "residential", "\ud800", "2026-06-15", "0"], {"text": True, "capture_output": True}) is None
+    r1 = subprocess.run([str(binary), "version"], check=True, text=True, capture_output=True, timeout=10)
+    worker = _get_worker(binary)
+    assert worker._proc is not None
+    pid1 = worker._proc.pid
+    r2 = subprocess.run([str(binary), "version"], check=True, text=True, capture_output=True, timeout=10)
+    assert worker._proc is not None and worker._proc.pid == pid1
+    assert json.loads(r1.stdout)["lean"] == json.loads(r2.stdout)["lean"] == "4.36.0"
+    monkeypatch.setenv("HK_RULES_NO_BATCH", "1")
+    assert _is_batch_eligible([str(binary), "version"], {"text": True, "capture_output": True}) is None

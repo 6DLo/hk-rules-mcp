@@ -1,0 +1,14 @@
+{
+  "HKRules.Rules.HKEX.Ch17ShareSchemes2023.connected_2023_removes_hk5m_exemption": "general_property",
+  "HKRules.Rules.HKEX.Ch17ShareSchemes2023.connected_ed_award_split_01pct_vs_1pct": "general_property",
+  "HKRules.Rules.HKEX.Ch17ShareSchemes2023.connected_legacy_hk5m_conjunctive": "general_property",
+  "HKRules.Rules.HKEX.Ch17ShareSchemes2023.connected_named_disclosure_mandatory": "general_property",
+  "HKRules.Rules.HKEX.Ch17ShareSchemes2023.individual_cap_1pct_exact_and_monotone": "general_property",
+  "HKRules.Rules.HKEX.Ch17ShareSchemes2023.mandate_proposed_monotone": "general_property",
+  "HKRules.Rules.HKEX.Ch17ShareSchemes2023.mandate_refresh_3y_vs_pro_rata_no_indep": "general_property",
+  "HKRules.Rules.HKEX.Ch17ShareSchemes2023.mandate_refresh_early_non_prorata_requires_indep": "general_property",
+  "HKRules.Rules.HKEX.Ch17ShareSchemes2023.mandate_sp_sublimit_within_mandate": "general_property",
+  "HKRules.Rules.HKEX.Ch17ShareSchemes2023.mandate_treasury_denominator_le": "general_property",
+  "HKRules.Rules.HKEX.Ch17ShareSchemes2023.vesting_12m_floor_and_non_employee_no_exception": "general_property",
+  "HKRules.Rules.HKEX.Ch17ShareSchemes2023.vesting_shorter_director_requires_remcom_view": "general_property"
+}

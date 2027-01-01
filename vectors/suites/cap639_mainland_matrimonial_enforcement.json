@@ -1,0 +1,323 @@
+{
+  "vectors": [
+    {
+      "id": "cap639_pre_commencement_2022_02_14",
+      "tool": "hk_cap639_mainland_matrimonial_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Mainland judgment effective one day before Cap. 639 commencement (2022-02-15) is ineligible.",
+      "input": {
+        "order_type": "status_related",
+        "effective_date": "2022-02-14",
+        "application_date": "2022-03-01"
+      },
+      "expect": {
+        "ok": true,
+        "statutory_part": "part_2",
+        "jurisdiction_court": "district_court",
+        "contrast_cap645_court": "court_of_first_instance",
+        "regime_in_force": false,
+        "registration_or_recognition_eligible": false,
+        "enforcement_or_recognition_ready": false,
+        "status_code": "pre_commencement",
+        "parallel_hk_proceedings_barred": false
+      }
+    },
+    {
+      "id": "cap639_commencement_day_status_ready",
+      "tool": "hk_cap639_mainland_matrimonial_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Status-related divorce order on exact commencement date (2022-02-15) has no 2-year limit and is ready after 14-day window expires.",
+      "input": {
+        "order_type": "status_related",
+        "effective_date": "2022-02-15",
+        "application_date": "2025-06-01",
+        "notice_served_date": "2025-06-10",
+        "as_of_date": "2025-06-25"
+      },
+      "expect": {
+        "ok": true,
+        "statutory_part": "part_2",
+        "regime_in_force": true,
+        "subject_to_2yr_window": false,
+        "registration_window_months": 0,
+        "registration_deadline_date": null,
+        "within_registration_window": true,
+        "registration_or_recognition_eligible": true,
+        "setting_aside_grounds_count": 9,
+        "set_aside_deadline_date": "2025-06-24",
+        "set_aside_window_expired": true,
+        "days_remaining_to_set_aside": 0,
+        "enforcement_or_recognition_ready": true,
+        "status_code": "ready",
+        "parallel_hk_proceedings_barred": true,
+        "common_law_recovery_barred": false
+      }
+    },
+    {
+      "id": "cap639_maintenance_exact_2yr_deadline_day",
+      "tool": "hk_cap639_mainland_matrimonial_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Maintenance-related order applied on exact 24-month anniversary of first non-compliance (incl. leap-day clamping 2024-02-29 -> 2026-02-28) is timely.",
+      "input": {
+        "order_type": "maintenance_related",
+        "effective_date": "2024-01-10",
+        "application_date": "2026-02-28",
+        "has_non_compliance": true,
+        "first_non_compliance_date": "2024-02-29",
+        "maintenance_default_cents": 25000000,
+        "notice_served_date": "2026-03-01",
+        "as_of_date": "2026-03-16"
+      },
+      "expect": {
+        "ok": true,
+        "subject_to_2yr_window": true,
+        "registration_window_months": 24,
+        "registration_deadline_date": "2026-02-28",
+        "within_registration_window": true,
+        "leave_required": false,
+        "registration_or_recognition_eligible": true,
+        "set_aside_deadline_date": "2026-03-15",
+        "set_aside_window_expired": true,
+        "enforcement_or_recognition_ready": true,
+        "status_code": "ready",
+        "parallel_hk_proceedings_barred": true,
+        "common_law_recovery_barred": true,
+        "enforceable_maintenance_cents": 25000000
+      }
+    },
+    {
+      "id": "cap639_maintenance_one_day_past_2yr_no_leave",
+      "tool": "hk_cap639_mainland_matrimonial_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Maintenance-related order applied 1 day past the 2-year non-compliance deadline without leave is ineligible.",
+      "input": {
+        "order_type": "maintenance_related",
+        "effective_date": "2024-01-10",
+        "application_date": "2026-03-01",
+        "has_non_compliance": true,
+        "first_non_compliance_date": "2024-02-29",
+        "leave_granted": false,
+        "maintenance_default_cents": 25000000
+      },
+      "expect": {
+        "ok": true,
+        "registration_deadline_date": "2026-02-28",
+        "within_registration_window": false,
+        "leave_required": true,
+        "leave_granted": false,
+        "registration_or_recognition_eligible": false,
+        "enforcement_or_recognition_ready": false,
+        "status_code": "out_of_time_needs_leave",
+        "parallel_hk_proceedings_barred": false,
+        "common_law_recovery_barred": true,
+        "enforceable_maintenance_cents": 0
+      }
+    },
+    {
+      "id": "cap639_maintenance_past_2yr_with_leave_ready",
+      "tool": "hk_cap639_mainland_matrimonial_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Maintenance-related order past 2-year window with District Court leave granted becomes eligible and enforceable after setting-aside expiry.",
+      "input": {
+        "order_type": "maintenance_related",
+        "effective_date": "2023-01-01",
+        "application_date": "2026-01-15",
+        "has_non_compliance": true,
+        "first_non_compliance_date": "2023-06-01",
+        "leave_granted": true,
+        "maintenance_default_cents": 12000000,
+        "notice_served_date": "2026-01-20",
+        "as_of_date": "2026-02-04"
+      },
+      "expect": {
+        "ok": true,
+        "registration_deadline_date": "2025-06-01",
+        "within_registration_window": false,
+        "leave_required": true,
+        "leave_granted": true,
+        "registration_or_recognition_eligible": true,
+        "set_aside_deadline_date": "2026-02-03",
+        "set_aside_window_expired": true,
+        "enforcement_or_recognition_ready": true,
+        "status_code": "ready",
+        "enforceable_maintenance_cents": 12000000
+      }
+    },
+    {
+      "id": "cap639_care_order_last_day_of_set_aside_window",
+      "tool": "hk_cap639_mainland_matrimonial_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Care-related order involving a minor checked on exact day 14 of setting-aside window is still held (0 days left, not expired) and triggers s. 16(2) review.",
+      "input": {
+        "order_type": "care_related",
+        "effective_date": "2025-03-01",
+        "application_date": "2025-04-01",
+        "has_non_compliance": true,
+        "first_non_compliance_date": "2025-03-15",
+        "notice_served_date": "2025-04-10",
+        "as_of_date": "2025-04-24",
+        "minor_under_18_involved": true
+      },
+      "expect": {
+        "ok": true,
+        "subject_to_2yr_window": true,
+        "registration_deadline_date": "2027-03-15",
+        "within_registration_window": true,
+        "best_interests_review_required": true,
+        "set_aside_deadline_date": "2025-04-24",
+        "set_aside_window_expired": false,
+        "days_remaining_to_set_aside": 0,
+        "enforcement_or_recognition_ready": false,
+        "status_code": "within_set_aside_window"
+      }
+    },
+    {
+      "id": "cap639_care_order_no_non_compliance_awaiting_notice",
+      "tool": "hk_cap639_mainland_matrimonial_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Care-related order without non-compliance is eligible with no 2-year deadline yet, held awaiting notice service.",
+      "input": {
+        "order_type": "care_related",
+        "effective_date": "2025-05-01",
+        "application_date": "2026-06-01",
+        "has_non_compliance": false
+      },
+      "expect": {
+        "ok": true,
+        "subject_to_2yr_window": true,
+        "registration_deadline_date": null,
+        "within_registration_window": true,
+        "registration_or_recognition_eligible": true,
+        "notice_served": false,
+        "set_aside_deadline_date": null,
+        "set_aside_window_expired": false,
+        "enforcement_or_recognition_ready": false,
+        "status_code": "awaiting_notice_service"
+      }
+    },
+    {
+      "id": "cap639_set_aside_pending_blocks_enforcement",
+      "tool": "hk_cap639_mainland_matrimonial_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pending s. 15 setting-aside application blocks enforcement even after the 14-day window expires.",
+      "input": {
+        "order_type": "maintenance_related",
+        "effective_date": "2025-01-01",
+        "application_date": "2025-02-01",
+        "has_non_compliance": true,
+        "first_non_compliance_date": "2025-01-15",
+        "maintenance_default_cents": 5000000,
+        "notice_served_date": "2025-02-10",
+        "as_of_date": "2025-03-10",
+        "set_aside_application_pending": true
+      },
+      "expect": {
+        "ok": true,
+        "set_aside_window_expired": true,
+        "set_aside_application_pending": true,
+        "enforcement_or_recognition_ready": false,
+        "status_code": "set_aside_pending",
+        "enforceable_maintenance_cents": 0,
+        "parallel_hk_proceedings_barred": true
+      }
+    },
+    {
+      "id": "cap639_cap192_part_iia_carveout",
+      "tool": "hk_cap639_mainland_matrimonial_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Prospective financial relief claim under Cap. 192 Part IIA is carved out from the s. 27 parallel-proceedings bar.",
+      "input": {
+        "order_type": "status_related",
+        "effective_date": "2025-01-01",
+        "application_date": "2025-02-01",
+        "notice_served_date": "2025-02-05",
+        "as_of_date": "2025-02-20",
+        "is_cap192_part_iia_claim": true
+      },
+      "expect": {
+        "ok": true,
+        "registration_or_recognition_eligible": true,
+        "enforcement_or_recognition_ready": true,
+        "parallel_hk_proceedings_barred": false,
+        "status_code": "ready"
+      }
+    },
+    {
+      "id": "cap639_divorce_certificate_part3_ready",
+      "tool": "hk_cap639_mainland_matrimonial_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Part 3 Mainland divorce certificate (issued post-2022-02-15) has 3 setting-aside grounds, no 2-year cap, and extended 28-day court-specified window.",
+      "input": {
+        "order_type": "divorce_certificate",
+        "effective_date": "2022-03-01",
+        "application_date": "2026-01-01",
+        "notice_served_date": "2026-01-05",
+        "set_aside_window_days": 28,
+        "as_of_date": "2026-01-20",
+        "minor_under_18_involved": true
+      },
+      "expect": {
+        "ok": true,
+        "statutory_part": "part_3",
+        "subject_to_2yr_window": false,
+        "setting_aside_grounds_count": 3,
+        "best_interests_review_required": false,
+        "set_aside_deadline_date": "2026-02-02",
+        "set_aside_window_expired": false,
+        "days_remaining_to_set_aside": 13,
+        "enforcement_or_recognition_ready": false,
+        "status_code": "within_set_aside_window",
+        "parallel_hk_proceedings_barred": false,
+        "reapplication_barred_after_set_aside": false
+      }
+    },
+    {
+      "id": "cap639_divorce_certificate_set_aside_bars_reapp",
+      "tool": "hk_cap639_mainland_matrimonial_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "When a Part 3 divorce certificate recognition order is set aside under s. 33, s. 34 permanently bars re-application.",
+      "input": {
+        "order_type": "divorce_certificate",
+        "effective_date": "2024-06-01",
+        "application_date": "2024-07-01",
+        "notice_served_date": "2024-07-10",
+        "as_of_date": "2024-08-01",
+        "set_aside_granted": true
+      },
+      "expect": {
+        "ok": true,
+        "statutory_part": "part_3",
+        "registration_or_recognition_eligible": true,
+        "set_aside_deadline_date": null,
+        "set_aside_window_expired": false,
+        "enforcement_or_recognition_ready": false,
+        "status_code": "set_aside_granted",
+        "reapplication_barred_after_set_aside": true
+      }
+    },
+    {
+      "id": "cap639_not_effective_in_mainland",
+      "tool": "hk_cap639_mainland_matrimonial_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Mainland judgment not yet effective under s. 5 is ineligible for registration in the District Court.",
+      "input": {
+        "order_type": "maintenance_related",
+        "effective_date": "2025-07-01",
+        "application_date": "2025-08-01",
+        "is_effective_in_mainland": false,
+        "has_non_compliance": true,
+        "first_non_compliance_date": "2025-07-15",
+        "maintenance_default_cents": 8000000
+      },
+      "expect": {
+        "ok": true,
+        "regime_in_force": true,
+        "is_effective_in_mainland": false,
+        "registration_or_recognition_eligible": false,
+        "enforcement_or_recognition_ready": false,
+        "status_code": "not_effective_in_mainland",
+        "enforceable_maintenance_cents": 0
+      }
+    }
+  ]
+}

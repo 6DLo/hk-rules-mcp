@@ -1,0 +1,38 @@
+{
+  "dataset_id": "hksar-cap571al-an-ao-otc-derivatives",
+  "module": "cap571_otc_derivatives_reporting_clearing",
+  "ordinance": "SFO (Cap. 571) sub. leg. Cap. 571AL (Reporting), Cap. 571AN (Clearing) & Cap. 571AO (TR Fees)",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation), HKMA & SFC",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap571AN",
+  "reporting_rules_url": "https://www.elegislation.gov.hk/hk/cap571AL",
+  "fees_rules_url": "https://www.elegislation.gov.hk/hk/cap571AO",
+  "retrieved_date": "2026-12-26",
+  "cutoffs": {
+    "cap571ao_commencement": "2016-05-01",
+    "cap571an_first_calc_period_start": "2016-09-01",
+    "cap571ao_annual_cap_removed": "2017-07-01",
+    "cap571al_phase2_aggregate_threshold": "2017-07-01",
+    "cap571al_uti_upi_cde_rewrite": "2025-09-29",
+    "cap571an_formulaic_cycle_start": "2027-03-01"
+  },
+  "reporting": {
+    "exempt_notional_threshold_usd_cents": 3000000000,
+    "deadline_business_days": 2,
+    "grace_period_months": 3,
+    "record_retention_years": 5
+  },
+  "clearing": {
+    "clearing_threshold_usd_cents": 2000000000000,
+    "exit_threshold_usd_cents": 1400000000000,
+    "exit_consecutive_months": 12,
+    "deadline_business_days": 1,
+    "record_retention_years": 5,
+    "r9_single_jurisdiction_cap_bps": 500,
+    "r9_aggregate_jurisdictions_cap_bps": 1000,
+    "r10_min_participants": 3
+  },
+  "tr_fees": {
+    "fee_per_txn_month_hk_cents": 450,
+    "prior_annual_cap_hk_cents": 150000000
+  }
+}

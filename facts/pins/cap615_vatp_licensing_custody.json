@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap615_vatp_licensing_custody.json",
+  "upstream_url": "https://www.sfc.hk/en/Rules-and-standards/Virtual-assets",
+  "authority_class": "hk_regulator_nonstatutory",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2026-12-26",
+  "sha256": "c2113d9a30c3822254ca185f6e330b8d4986bc7d267bfff5db6b03c3a6d79115",
+  "bytes": 1512
+}

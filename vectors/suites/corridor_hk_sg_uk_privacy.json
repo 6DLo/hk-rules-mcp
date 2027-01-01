@@ -1,0 +1,384 @@
+{
+  "vectors": [
+    {
+      "id": "privacy-corridor-01-scale-only-sg-vs-uk-72h",
+      "tool": "hk_corridor_privacy_breach_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "500-person breach with no significant harm: SG requires PDPC notice only (not individuals), UK requires ICO 72h notice only, HK voluntary.",
+      "input": {
+        "assessment_date": "2026-06-15",
+        "hk": {
+          "mode": "doxxing",
+          "disclosure_date": "2026-06-10",
+          "relevant_consent": false,
+          "state_of_mind": "neither",
+          "harm_caused": false
+        },
+        "breach": {
+          "occurred": true,
+          "awareness_date": "2026-06-10",
+          "assessment_complete_date": "2026-06-14",
+          "affected_individuals_count": 500,
+          "sg_significant_harm_likely": false,
+          "uk_risk_to_rights_and_freedoms": true,
+          "uk_high_risk_to_individuals": false
+        },
+        "sg": {
+          "applicable": true,
+          "annual_sg_turnover_cents": 800000000
+        },
+        "uk": {
+          "applicable": true,
+          "annual_global_turnover_pence": 20000000000,
+          "penalty_tier": "higher"
+        }
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "hk_breach_notification_mandatory": false,
+        "sg_notifiable_by_scale": true,
+        "sg_notifiable_by_harm": false,
+        "sg_breach_notify_pdpc_required": true,
+        "sg_notify_individuals_required": false,
+        "sg_assessment_max_deadline_date": "2026-07-10",
+        "sg_pdpc_notify_deadline_date": "2026-06-17",
+        "sg_assessment_exceeded_30d_guidance": false,
+        "uk_breach_notify_ico_required": true,
+        "uk_notify_individuals_required": false,
+        "uk_ico_notify_deadline_hours": 72,
+        "uk_ico_notify_deadline_date": "2026-06-13",
+        "binding_regulator_notify_required": true,
+        "binding_regulator_notify_deadline_date": "2026-06-13",
+        "binding_regulator_notify_jurisdictions": ["UK"],
+        "sg_penalty_regime": "sg_flat_1m_post_2022",
+        "sg_max_penalty_cents": 100000000,
+        "uk_penalty_regime": "uk_gdpr_art83_5_higher",
+        "uk_max_penalty_pence": 1750000000
+      }
+    },
+    {
+      "id": "privacy-corridor-02-sg-499-below-scale-no-harm",
+      "tool": "hk_corridor_privacy_breach_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "499 affected individuals with no significant harm: SG PDPA not notifiable; UK still requires ICO notice when risk exists.",
+      "input": {
+        "assessment_date": "2026-06-15",
+        "hk": {
+          "mode": "access_fee",
+          "fee_for": "access_copy",
+          "fee_cents": 5000,
+          "cost_cents": 5000
+        },
+        "breach": {
+          "occurred": true,
+          "awareness_date": "2026-06-10",
+          "affected_individuals_count": 499,
+          "sg_significant_harm_likely": false,
+          "uk_risk_to_rights_and_freedoms": true,
+          "uk_high_risk_to_individuals": false
+        },
+        "sg": {"applicable": true, "annual_sg_turnover_cents": 1000000000},
+        "uk": {"applicable": true, "annual_global_turnover_pence": 43750000000, "penalty_tier": "higher"}
+      },
+      "expect": {
+        "sg_notifiable_by_scale": false,
+        "sg_breach_notify_pdpc_required": false,
+        "sg_pdpc_notify_deadline_date": null,
+        "uk_breach_notify_ico_required": true,
+        "uk_ico_notify_deadline_date": "2026-06-13",
+        "binding_regulator_notify_jurisdictions": ["UK"],
+        "sg_penalty_regime": "sg_flat_1m_post_2022",
+        "sg_max_penalty_cents": 100000000,
+        "uk_max_penalty_pence": 1750000000
+      }
+    },
+    {
+      "id": "privacy-corridor-03-significant-harm-and-high-risk-tie",
+      "tool": "hk_corridor_privacy_breach_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Small breach (10 affected) with SG significant harm and UK high risk, assessment finished same day -> SG & UK tie at awareness + 3 days.",
+      "input": {
+        "assessment_date": "2026-06-15",
+        "hk": {
+          "mode": "doxxing",
+          "disclosure_date": "2026-06-10",
+          "relevant_consent": false,
+          "state_of_mind": "intent",
+          "harm_caused": true
+        },
+        "breach": {
+          "occurred": true,
+          "awareness_date": "2026-06-10",
+          "assessment_complete_date": "2026-06-10",
+          "affected_individuals_count": 10,
+          "sg_significant_harm_likely": true,
+          "uk_risk_to_rights_and_freedoms": true,
+          "uk_high_risk_to_individuals": true
+        },
+        "sg": {"applicable": true, "annual_sg_turnover_cents": 2500000000},
+        "uk": {"applicable": true, "annual_global_turnover_pence": 60000000000, "penalty_tier": "higher"}
+      },
+      "expect": {
+        "sg_notifiable_by_scale": false,
+        "sg_notifiable_by_harm": true,
+        "sg_breach_notify_pdpc_required": true,
+        "sg_notify_individuals_required": true,
+        "sg_pdpc_notify_deadline_date": "2026-06-13",
+        "uk_breach_notify_ico_required": true,
+        "uk_notify_individuals_required": true,
+        "uk_ico_notify_deadline_date": "2026-06-13",
+        "binding_regulator_notify_deadline_date": "2026-06-13",
+        "binding_regulator_notify_jurisdictions": ["SG", "UK"],
+        "sg_penalty_regime": "sg_turnover_10pct",
+        "sg_max_penalty_cents": 250000000,
+        "uk_max_penalty_pence": 2400000000
+      }
+    },
+    {
+      "id": "privacy-corridor-04-sg-max-30d-assessment-ceiling",
+      "tool": "hk_corridor_privacy_breach_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "SG assessment_complete_date omitted: conservative deadline defaults to awareness + 30 + 3 = 33 days.",
+      "input": {
+        "assessment_date": "2026-06-15",
+        "hk": {
+          "mode": "doxxing",
+          "disclosure_date": "2026-06-01",
+          "relevant_consent": false,
+          "state_of_mind": "reckless",
+          "harm_caused": false
+        },
+        "breach": {
+          "occurred": true,
+          "awareness_date": "2026-06-01",
+          "affected_individuals_count": 750
+        },
+        "sg": {"applicable": true, "annual_sg_turnover_cents": 1500000000},
+        "uk": {"applicable": false}
+      },
+      "expect": {
+        "sg_breach_notify_pdpc_required": true,
+        "sg_notify_individuals_required": false,
+        "sg_assessment_max_deadline_date": "2026-07-01",
+        "sg_pdpc_notify_deadline_date": "2026-07-04",
+        "sg_notify_deadline_uses_max_assessment_window": true,
+        "uk_breach_notify_ico_required": false,
+        "uk_penalty_regime": "not_applicable",
+        "uk_max_penalty_pence": 0,
+        "binding_regulator_notify_deadline_date": "2026-07-04",
+        "binding_regulator_notify_jurisdictions": ["SG"],
+        "sg_max_penalty_cents": 150000000
+      }
+    },
+    {
+      "id": "privacy-corridor-05-sg-exceeded-30d-assessment",
+      "tool": "hk_corridor_privacy_breach_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "SG assessment concluded on day 31 (> 30d PDPC guidance) flags sg_assessment_exceeded_30d_guidance.",
+      "input": {
+        "assessment_date": "2026-07-10",
+        "hk": {
+          "mode": "access_fee",
+          "fee_for": "refusal",
+          "fee_cents": 0
+        },
+        "breach": {
+          "occurred": true,
+          "awareness_date": "2026-06-01",
+          "assessment_complete_date": "2026-07-02",
+          "affected_individuals_count": 500
+        },
+        "sg": {"applicable": true, "annual_sg_turnover_cents": 500000000},
+        "uk": {"applicable": false}
+      },
+      "expect": {
+        "sg_assessment_max_deadline_date": "2026-07-01",
+        "sg_pdpc_notify_deadline_date": "2026-07-05",
+        "sg_assessment_exceeded_30d_guidance": true,
+        "sg_notify_deadline_uses_max_assessment_window": false
+      }
+    },
+    {
+      "id": "privacy-corridor-06-sg-pre-20221001-legacy-flat-cap",
+      "tool": "hk_corridor_privacy_breach_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "On 2022-09-30 (day before s. 48J amendment), SG max penalty is flat S$1M even with S$50M local turnover.",
+      "input": {
+        "assessment_date": "2022-09-30",
+        "hk": {
+          "mode": "doxxing",
+          "disclosure_date": "2022-09-30",
+          "relevant_consent": false,
+          "state_of_mind": "neither",
+          "harm_caused": false
+        },
+        "sg": {"applicable": true, "annual_sg_turnover_cents": 5000000000},
+        "uk": {"applicable": true, "annual_global_turnover_pence": 50000000000, "penalty_tier": "standard"}
+      },
+      "expect": {
+        "breach_occurred": false,
+        "sg_penalty_regime": "sg_flat_1m_legacy",
+        "sg_max_penalty_cents": 100000000,
+        "uk_penalty_regime": "uk_gdpr_art83_4_standard",
+        "uk_max_penalty_pence": 1000000000
+      }
+    },
+    {
+      "id": "privacy-corridor-07-sg-on-20221001-10pct-active",
+      "tool": "hk_corridor_privacy_breach_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "On 2022-10-01 cutoff date, SG 10% local turnover cap activates: S$50M turnover -> S$5M cap.",
+      "input": {
+        "assessment_date": "2022-10-01",
+        "hk": {
+          "mode": "doxxing",
+          "disclosure_date": "2022-10-01",
+          "relevant_consent": false,
+          "state_of_mind": "neither",
+          "harm_caused": false
+        },
+        "sg": {"applicable": true, "annual_sg_turnover_cents": 5000000000},
+        "uk": {"applicable": true, "annual_global_turnover_pence": 43500000000, "penalty_tier": "standard"}
+      },
+      "expect": {
+        "sg_penalty_regime": "sg_turnover_10pct",
+        "sg_max_penalty_cents": 500000000,
+        "uk_penalty_regime": "uk_gdpr_art83_4_standard",
+        "uk_max_penalty_pence": 870000000
+      }
+    },
+    {
+      "id": "privacy-corridor-08-dar-jan31-month-clamp-nonleap",
+      "tool": "hk_corridor_privacy_breach_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "DAR received 2026-01-31: UK 1-month DSAR clamps to 2026-02-28 (earliest), SG +30d is 2026-03-02, HK +40d is 2026-03-12.",
+      "input": {
+        "assessment_date": "2026-02-01",
+        "hk": {
+          "mode": "access_request",
+          "received_date": "2026-01-31"
+        },
+        "sg": {"applicable": true},
+        "uk": {"applicable": true, "dsar_complex_extension": false}
+      },
+      "expect": {
+        "dar_reconciliation_applicable": true,
+        "hk_dar_days": 40,
+        "hk_dar_last_date": "2026-03-12",
+        "sg_dar_days": 30,
+        "sg_dar_deadline_date": "2026-03-02",
+        "uk_dsar_months": 1,
+        "uk_dsar_deadline_date": "2026-02-28",
+        "binding_dar_deadline_date": "2026-02-28",
+        "binding_dar_jurisdictions": ["UK"]
+      }
+    },
+    {
+      "id": "privacy-corridor-09-dar-jan31-leap-year-2024",
+      "tool": "hk_corridor_privacy_breach_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "DAR received 2024-01-31 (leap year): UK clamps to 2024-02-29, SG +30d is 2024-03-01, HK +40d is 2024-03-11.",
+      "input": {
+        "assessment_date": "2024-02-01",
+        "hk": {
+          "mode": "access_request",
+          "received_date": "2024-01-31"
+        },
+        "sg": {"applicable": true},
+        "uk": {"applicable": true, "dsar_complex_extension": false}
+      },
+      "expect": {
+        "verification_tier": "tier1_official_vectors",
+        "dar_reconciliation_applicable": true,
+        "uk_dsar_deadline_date": "2024-02-29",
+        "sg_dar_deadline_date": "2024-03-01",
+        "hk_dar_last_date": "2024-03-11",
+        "binding_dar_deadline_date": "2024-02-29",
+        "binding_dar_jurisdictions": ["UK"]
+      }
+    },
+    {
+      "id": "privacy-corridor-10-dar-uk-complex-extension-3m",
+      "tool": "hk_corridor_privacy_breach_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "UK complex DSAR extends to 3 calendar months (2026-04-30), so SG (+30d = 2026-03-02) becomes the binding DAR clock.",
+      "input": {
+        "assessment_date": "2026-02-01",
+        "hk": {
+          "mode": "access_request",
+          "received_date": "2026-01-31"
+        },
+        "sg": {"applicable": true},
+        "uk": {"applicable": true, "dsar_complex_extension": true}
+      },
+      "expect": {
+        "uk_dsar_months": 3,
+        "uk_dsar_deadline_date": "2026-04-30",
+        "sg_dar_deadline_date": "2026-03-02",
+        "hk_dar_last_date": "2026-03-12",
+        "binding_dar_deadline_date": "2026-03-02",
+        "binding_dar_jurisdictions": ["SG"]
+      }
+    },
+    {
+      "id": "privacy-corridor-11-no-breach-hk-only-notice",
+      "tool": "hk_corridor_privacy_breach_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "HK-only s. 66M cessation notice with SG and UK disabled: binding notification false and both foreign penalty caps zero.",
+      "input": {
+        "assessment_date": "2026-06-15",
+        "hk": {
+          "mode": "notice",
+          "notice_kind": "cessation_notice",
+          "served_date": "2026-06-01"
+        },
+        "sg": {"applicable": false, "annual_sg_turnover_cents": 9000000000},
+        "uk": {"applicable": false, "annual_global_turnover_pence": 90000000000}
+      },
+      "expect": {
+        "breach_occurred": false,
+        "binding_regulator_notify_required": false,
+        "binding_regulator_notify_deadline_date": null,
+        "binding_regulator_notify_jurisdictions": [],
+        "sg_penalty_regime": "not_applicable",
+        "sg_max_penalty_cents": 0,
+        "uk_penalty_regime": "not_applicable",
+        "uk_max_penalty_pence": 0,
+        "dar_reconciliation_applicable": false
+      }
+    },
+    {
+      "id": "privacy-corridor-12-hk-direct-marketing-for-gain",
+      "tool": "hk_corridor_privacy_breach_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Delegation of HK direct_marketing (provide_to_others for gain) alongside SG & UK breach notification checks.",
+      "input": {
+        "assessment_date": "2026-06-15",
+        "hk": {
+          "mode": "direct_marketing",
+          "activity": "provide_to_others",
+          "for_gain": true,
+          "informed": false,
+          "consent": "none",
+          "stop_request": "none"
+        },
+        "breach": {
+          "occurred": true,
+          "awareness_date": "2026-06-10",
+          "affected_individuals_count": 200,
+          "sg_significant_harm_likely": false,
+          "uk_risk_to_rights_and_freedoms": false
+        },
+        "sg": {"applicable": true, "annual_sg_turnover_cents": 1000000010},
+        "uk": {"applicable": true, "annual_global_turnover_pence": 43750000025, "penalty_tier": "higher"}
+      },
+      "expect": {
+        "binding_regulator_notify_required": false,
+        "binding_regulator_notify_jurisdictions": [],
+        "sg_penalty_regime": "sg_turnover_10pct",
+        "sg_max_penalty_cents": 100000001,
+        "uk_max_penalty_pence": 1750000001
+      }
+    }
+  ]
+}

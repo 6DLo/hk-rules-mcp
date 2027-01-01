@@ -1,0 +1,24 @@
+{
+  "dataset_id": "hksar-cap571-s103-and-cap32-sch17-offers-prospectus",
+  "ordinance": "Cap. 571 s.103 (SFO Pt. IV), Cap. 32 Seventeenth Schedule Pt. 1 ss.1-4 & Eighteenth Schedule Pt. 3, and Cap. 221 Sch. 8 (Level 6 fine)",
+  "source_provider": "Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap571",
+  "secondary_urls": [
+    "https://www.elegislation.gov.hk/hk/cap32",
+    "https://www.elegislation.gov.hk/hk/cap221"
+  ],
+  "retrieved_date": "2026-12-26",
+  "s103_commencement_date": "2003-04-01",
+  "sch17_commencement_date": "2004-12-03",
+  "structured_products_commencement_date": "2011-05-13",
+  "sch17_max_non_pi_offerees_12m": 50,
+  "sch17_min_denomination_cents": 50000000,
+  "sch17_max_total_consideration_12m_cents": 500000000,
+  "indictment_base_fine_cents": 50000000,
+  "indictment_daily_fine_cents": 2000000,
+  "indictment_max_imprisonment_months": 36,
+  "summary_base_fine_cents": 10000000,
+  "summary_daily_fine_cents": 1000000,
+  "summary_max_imprisonment_months": 6,
+  "summary_fine_level": 6
+}

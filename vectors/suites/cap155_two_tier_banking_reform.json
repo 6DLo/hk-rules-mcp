@@ -1,0 +1,402 @@
+{
+  "vectors": [
+    {
+      "id": "cap155-ttr-01-legacy-dtc-pre-2027",
+      "tool": "hk_cap155_two_tier_banking_eval",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 155 Sch. 7 para. 6 & Ord. No. 12 of 2026 Part 5",
+      "description": "Day before commencement (2026-12-31): legacy 3-tier system; DTC with HK$25M capital and HK$100k/3m deposit compliant; conversion window not yet open.",
+      "input": {
+        "assessment_date": "2026-12-31",
+        "institution_tier": "deposit_taking_company",
+        "is_authorization_suspended": false,
+        "paid_up_capital_cents": 2500000000,
+        "is_existing_pre_2027_dtc": true,
+        "deposit_amount_cents": 10000000,
+        "deposit_maturity_months": 3
+      },
+      "expect": {
+        "banking_regime": "legacy_three_tier",
+        "active_tier_count": 3,
+        "reform_commenced": false,
+        "in_transition_window": false,
+        "dtc_tier_abolished": false,
+        "days_until_dtc_sunset": 1827,
+        "s21j_auto_revocation_triggered": false,
+        "authorization_active": true,
+        "capital_compliant": true,
+        "rlb_conversion_capital_met": false,
+        "rlb_conversion_capital_shortfall_cents": 7500000000,
+        "dtc_conversion_eligible": false,
+        "dtc_conversion_status": "window_not_open",
+        "deposit_handling_regime": "dtc_legacy_floor",
+        "deposit_gate_compliant": true,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap155-ttr-02-dtc-conversion-eligible-day1",
+      "tool": "hk_cap155_two_tier_banking_eval",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 155 Part IVA s. 21B (Ord. No. 12 of 2026 Part 5)",
+      "description": "Commencement day (2027-01-01): existing DTC with HK$100M capital and timely s. 21B notice qualifies for streamlined conversion to RLB.",
+      "input": {
+        "assessment_date": "2027-01-01",
+        "institution_tier": "deposit_taking_company",
+        "is_authorization_suspended": false,
+        "paid_up_capital_cents": 10000000000,
+        "is_existing_pre_2027_dtc": true,
+        "has_given_transition_notice": true,
+        "transition_notice_date": "2027-01-01",
+        "deposit_amount_cents": 10000000,
+        "deposit_maturity_months": 3
+      },
+      "expect": {
+        "banking_regime": "transitional_two_tier_window",
+        "active_tier_count": 3,
+        "reform_commenced": true,
+        "in_transition_window": true,
+        "dtc_tier_abolished": false,
+        "days_until_dtc_sunset": 1826,
+        "transition_notice_timely": true,
+        "rlb_conversion_capital_met": true,
+        "rlb_conversion_capital_shortfall_cents": 0,
+        "dtc_conversion_eligible": true,
+        "dtc_conversion_status": "eligible_streamlined_conversion",
+        "deposit_handling_regime": "dtc_legacy_floor",
+        "deposit_gate_compliant": true,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap155-ttr-03-dtc-conversion-capital-shortfall",
+      "tool": "hk_cap155_two_tier_banking_eval",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 155 Part IVA s. 21B",
+      "description": "Existing DTC 1 HK cent below HK$100M RLB capital floor stays compliant as DTC during transition window but fails s. 21B conversion gate.",
+      "input": {
+        "assessment_date": "2027-06-15",
+        "institution_tier": "deposit_taking_company",
+        "is_authorization_suspended": false,
+        "paid_up_capital_cents": 9999999999,
+        "is_existing_pre_2027_dtc": true,
+        "has_given_transition_notice": true,
+        "transition_notice_date": "2027-06-01",
+        "deposit_amount_cents": 10000000,
+        "deposit_maturity_months": 3
+      },
+      "expect": {
+        "capital_compliant": true,
+        "capital_shortfall_cents": 0,
+        "rlb_conversion_capital_met": false,
+        "rlb_conversion_capital_shortfall_cents": 1,
+        "dtc_conversion_eligible": false,
+        "dtc_conversion_status": "ineligible_capital_shortfall",
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap155-ttr-04-dtc-awaiting-notice",
+      "tool": "hk_cap155_two_tier_banking_eval",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 155 Part IVA s. 21B",
+      "description": "Existing DTC on leap day 2028-02-29 meeting HK$100M capital but lacking written s. 21B notice.",
+      "input": {
+        "assessment_date": "2028-02-29",
+        "institution_tier": "deposit_taking_company",
+        "is_authorization_suspended": false,
+        "paid_up_capital_cents": 10000000000,
+        "is_existing_pre_2027_dtc": true,
+        "deposit_amount_cents": 10000000,
+        "deposit_maturity_months": 3
+      },
+      "expect": {
+        "banking_regime": "transitional_two_tier_window",
+        "transition_notice_timely": false,
+        "dtc_conversion_eligible": false,
+        "dtc_conversion_status": "awaiting_s21b_notice",
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap155-ttr-05-dtc-notice-pre-commencement",
+      "tool": "hk_cap155_two_tier_banking_eval",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 155 Part IVA s. 21B",
+      "description": "Notice dated 2026-12-31 before Part IVA commencement is not timely for s. 21B streamlined conversion.",
+      "input": {
+        "assessment_date": "2027-03-01",
+        "institution_tier": "deposit_taking_company",
+        "is_authorization_suspended": false,
+        "paid_up_capital_cents": 10000000000,
+        "is_existing_pre_2027_dtc": true,
+        "has_given_transition_notice": true,
+        "transition_notice_date": "2026-12-31",
+        "deposit_amount_cents": 10000000,
+        "deposit_maturity_months": 3
+      },
+      "expect": {
+        "transition_notice_timely": false,
+        "dtc_conversion_eligible": false,
+        "dtc_conversion_status": "ineligible_notice_outside_window",
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap155-ttr-06-dtc-suspended-ineligible",
+      "tool": "hk_cap155_two_tier_banking_eval",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 155 Part IVA s. 21B",
+      "description": "Suspended DTC is barred from streamlined s. 21B transition even with HK$100M capital and timely notice.",
+      "input": {
+        "assessment_date": "2029-05-01",
+        "institution_tier": "deposit_taking_company",
+        "is_authorization_suspended": true,
+        "paid_up_capital_cents": 10000000000,
+        "is_existing_pre_2027_dtc": true,
+        "has_given_transition_notice": true,
+        "transition_notice_date": "2029-04-01",
+        "deposit_amount_cents": 10000000,
+        "deposit_maturity_months": 3
+      },
+      "expect": {
+        "authorization_active": false,
+        "dtc_conversion_eligible": false,
+        "dtc_conversion_status": "ineligible_suspended",
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap155-ttr-07-dtc-last-transitional-day",
+      "tool": "hk_cap155_two_tier_banking_eval",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 155 Part IVA ss. 21B, 21J",
+      "description": "Last day of 5-year transition window (2031-12-31): 1 day left before s. 21J revocation; conversion still eligible.",
+      "input": {
+        "assessment_date": "2031-12-31",
+        "institution_tier": "deposit_taking_company",
+        "is_authorization_suspended": false,
+        "paid_up_capital_cents": 10000000000,
+        "is_existing_pre_2027_dtc": true,
+        "has_given_transition_notice": true,
+        "transition_notice_date": "2031-12-31",
+        "deposit_amount_cents": 10000000,
+        "deposit_maturity_months": 3
+      },
+      "expect": {
+        "banking_regime": "transitional_two_tier_window",
+        "days_until_dtc_sunset": 1,
+        "dtc_tier_abolished": false,
+        "s21j_auto_revocation_triggered": false,
+        "dtc_conversion_eligible": true,
+        "dtc_conversion_status": "eligible_streamlined_conversion",
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap155-ttr-08-dtc-sunset-revoked-s21j",
+      "tool": "hk_cap155_two_tier_banking_eval",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 155 Part IVA s. 21J (Ord. No. 12 of 2026 Part 5)",
+      "description": "Sunset date (2032-01-01): unconverted DTC authorization automatically revoked under s. 21J.",
+      "input": {
+        "assessment_date": "2032-01-01",
+        "institution_tier": "deposit_taking_company",
+        "is_authorization_suspended": false,
+        "paid_up_capital_cents": 10000000000,
+        "is_existing_pre_2027_dtc": true,
+        "has_given_transition_notice": true,
+        "transition_notice_date": "2031-12-31",
+        "deposit_amount_cents": 50000000,
+        "deposit_maturity_months": 6
+      },
+      "expect": {
+        "banking_regime": "two_tier_post_sunset",
+        "active_tier_count": 2,
+        "dtc_tier_abolished": true,
+        "days_until_dtc_sunset": 0,
+        "tier_exists_in_regime": false,
+        "s21j_auto_revocation_triggered": true,
+        "authorization_active": false,
+        "dtc_conversion_eligible": false,
+        "dtc_conversion_status": "revoked_s21j_sunset",
+        "deposit_handling_regime": "dtc_revoked_post_sunset",
+        "deposit_gate_compliant": false,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap155-ttr-09-converted-rlb-legacy-deposit-grandfathered",
+      "tool": "hk_cap155_two_tier_banking_eval",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 155 Part IVA ss. 21D-21E",
+      "description": "Converted RLB renewing legacy pre-transition HK$100k / 3m deposit maturing 2031-12-31 qualifies for DTC-floor grandfathering.",
+      "input": {
+        "assessment_date": "2029-03-01",
+        "institution_tier": "restricted_licence_bank",
+        "is_authorization_suspended": false,
+        "paid_up_capital_cents": 10000000000,
+        "is_existing_pre_2027_dtc": true,
+        "is_converted_rlb": true,
+        "has_given_transition_notice": true,
+        "transition_notice_date": "2028-05-01",
+        "transition_effective_date": "2028-06-01",
+        "deposit_amount_cents": 10000000,
+        "deposit_maturity_months": 3,
+        "is_legacy_pre_transition_deposit": true,
+        "is_renewal_or_rollover": true,
+        "deposit_maturity_date": "2031-12-31"
+      },
+      "expect": {
+        "dtc_conversion_status": "converted_rlb",
+        "deposit_handling_regime": "grandfathered_dtc_floor_ss21de",
+        "legacy_grandfathering_applied": true,
+        "effective_min_deposit_cents": 10000000,
+        "effective_min_maturity_months": 3,
+        "deposit_gate_compliant": true,
+        "legacy_repayment_or_suspense_required": false,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap155-ttr-10-converted-rlb-renewal-past-sunset-barred",
+      "tool": "hk_cap155_two_tier_banking_eval",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 155 Part IVA ss. 21D-21E",
+      "description": "Converted RLB attempting to renew legacy HK$150k (<HK$500k RLB floor) deposit with maturity on 2032-01-01 is barred and must repay or use suspense account.",
+      "input": {
+        "assessment_date": "2031-10-15",
+        "institution_tier": "restricted_licence_bank",
+        "is_authorization_suspended": false,
+        "paid_up_capital_cents": 10000000000,
+        "is_existing_pre_2027_dtc": true,
+        "is_converted_rlb": true,
+        "transition_effective_date": "2028-06-01",
+        "deposit_amount_cents": 15000000,
+        "deposit_maturity_months": 3,
+        "is_legacy_pre_transition_deposit": true,
+        "is_renewal_or_rollover": true,
+        "deposit_maturity_date": "2032-01-01"
+      },
+      "expect": {
+        "deposit_handling_regime": "renewal_past_sunset_barred",
+        "legacy_grandfathering_applied": false,
+        "effective_min_deposit_cents": 50000000,
+        "effective_min_maturity_months": 0,
+        "deposit_size_compliant": false,
+        "deposit_amount_shortfall_cents": 35000000,
+        "deposit_gate_compliant": false,
+        "legacy_repayment_or_suspense_required": true,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap155-ttr-11-converted-rlb-legacy-post-sunset-expired",
+      "tool": "hk_cap155_two_tier_banking_eval",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 155 Part IVA ss. 21D-21G",
+      "description": "On 2032-01-01 grandfathering expires; HK$100k legacy deposit not in a designated suspense account fails RLB HK$500k floor.",
+      "input": {
+        "assessment_date": "2032-01-01",
+        "institution_tier": "restricted_licence_bank",
+        "is_authorization_suspended": false,
+        "paid_up_capital_cents": 10000000000,
+        "is_existing_pre_2027_dtc": true,
+        "is_converted_rlb": true,
+        "transition_effective_date": "2028-06-01",
+        "deposit_amount_cents": 10000000,
+        "deposit_maturity_months": 3,
+        "is_legacy_pre_transition_deposit": true
+      },
+      "expect": {
+        "banking_regime": "two_tier_post_sunset",
+        "deposit_handling_regime": "grandfathering_expired_repay_or_suspense",
+        "legacy_grandfathering_applied": false,
+        "effective_min_deposit_cents": 50000000,
+        "deposit_amount_shortfall_cents": 40000000,
+        "deposit_gate_compliant": false,
+        "legacy_repayment_or_suspense_required": true,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap155-ttr-12-converted-rlb-suspense-account-post-sunset",
+      "tool": "hk_cap155_two_tier_banking_eval",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 155 Part IVA s. 21G (s. 21F supplementary)",
+      "description": "Uncontacted legacy HK$100k deposit placed in a designated suspense account remains compliant after 2032-01-01.",
+      "input": {
+        "assessment_date": "2032-06-01",
+        "institution_tier": "restricted_licence_bank",
+        "is_authorization_suspended": false,
+        "paid_up_capital_cents": 10000000000,
+        "is_existing_pre_2027_dtc": true,
+        "is_converted_rlb": true,
+        "transition_effective_date": "2028-06-01",
+        "deposit_amount_cents": 10000000,
+        "deposit_maturity_months": 0,
+        "is_legacy_pre_transition_deposit": true,
+        "is_designated_suspense_account": true
+      },
+      "expect": {
+        "deposit_handling_regime": "suspense_account_ss21fg",
+        "legacy_grandfathering_applied": false,
+        "effective_min_deposit_cents": 0,
+        "effective_min_maturity_months": 0,
+        "deposit_gate_compliant": true,
+        "legacy_repayment_or_suspense_required": false,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap155-ttr-13-converted-rlb-new-deposit-needs-500k",
+      "tool": "hk_cap155_two_tier_banking_eval",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 155 s. 14 / Sch. 1",
+      "description": "New (non-legacy) deposit at a converted RLB is subject to the HK$500k RLB minimum deposit floor.",
+      "input": {
+        "assessment_date": "2029-03-01",
+        "institution_tier": "restricted_licence_bank",
+        "is_authorization_suspended": false,
+        "paid_up_capital_cents": 10000000000,
+        "is_existing_pre_2027_dtc": true,
+        "is_converted_rlb": true,
+        "transition_effective_date": "2028-06-01",
+        "deposit_amount_cents": 49999999,
+        "deposit_maturity_months": 0,
+        "is_legacy_pre_transition_deposit": false
+      },
+      "expect": {
+        "deposit_handling_regime": "rlb_standard_floor",
+        "legacy_grandfathering_applied": false,
+        "effective_min_deposit_cents": 50000000,
+        "deposit_amount_shortfall_cents": 1,
+        "deposit_gate_compliant": false,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap155-ttr-14-licensed-bank-post-sunset-unrestricted",
+      "tool": "hk_cap155_two_tier_banking_eval",
+      "source_type": "clean_room_synthetic",
+      "source_ref": "Cap. 155 Sch. 7 para. 6 & Ord. No. 12 of 2026 Part 5",
+      "description": "Licensed Bank post-sunset (2032-01-01): HK$300M capital floor, unrestricted deposit size and maturity.",
+      "input": {
+        "assessment_date": "2032-01-01",
+        "institution_tier": "licensed_bank",
+        "is_authorization_suspended": false,
+        "paid_up_capital_cents": 30000000000,
+        "deposit_amount_cents": 100,
+        "deposit_maturity_months": 0
+      },
+      "expect": {
+        "banking_regime": "two_tier_post_sunset",
+        "active_tier_count": 2,
+        "dtc_conversion_status": "not_applicable_licensed_bank",
+        "deposit_handling_regime": "lb_unrestricted",
+        "deposit_gate_compliant": true,
+        "overall_compliant": true
+      }
+    }
+  ]
+}

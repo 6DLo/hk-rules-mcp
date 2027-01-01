@@ -1413,6 +1413,82 @@ private def runUsageError (cmd : String) : IO UInt32 := do
   IO.eprintln s!"Usage: hk-rules {cmd} ..."
   return 1
 
+private def hexDigitVal (c : Char) : Except String Nat :=
+  let n := c.val.toNat
+  if n >= 48 && n <= 57 then .ok (n - 48)
+  else if n >= 65 && n <= 70 then .ok (n - 55)
+  else if n >= 97 && n <= 102 then .ok (n - 87)
+  else .error s!"Invalid hex digit in \\u escape: {c}"
+
+private def parseJsonHex4 (c1 c2 c3 c4 : Char) : Except String Char := do
+  let d1 ← hexDigitVal c1
+  let d2 ← hexDigitVal c2
+  let d3 ← hexDigitVal c3
+  let d4 ← hexDigitVal c4
+  let code := (((d1 * 16 + d2) * 16) + d3) * 16 + d4
+  if code >= 0xD800 && code <= 0xDFFF then
+    .error "Unsupported surrogate escape in batch JSON string"
+  else
+    .ok (Char.ofNat code)
+
+private def parseJsonStringAux : List Char → List Char → Except String (String × List Char)
+  | [], _ => .error "Unterminated string in batch JSON"
+  | '"' :: rest, acc => .ok (String.ofList acc.reverse, rest)
+  | '\\' :: '"' :: rest, acc => parseJsonStringAux rest ('"' :: acc)
+  | '\\' :: '\\' :: rest, acc => parseJsonStringAux rest ('\\' :: acc)
+  | '\\' :: '/' :: rest, acc => parseJsonStringAux rest ('/' :: acc)
+  | '\\' :: 'b' :: rest, acc => parseJsonStringAux rest (Char.ofNat 8 :: acc)
+  | '\\' :: 'f' :: rest, acc => parseJsonStringAux rest (Char.ofNat 12 :: acc)
+  | '\\' :: 'n' :: rest, acc => parseJsonStringAux rest ('\n' :: acc)
+  | '\\' :: 'r' :: rest, acc => parseJsonStringAux rest ('\r' :: acc)
+  | '\\' :: 't' :: rest, acc => parseJsonStringAux rest ('\t' :: acc)
+  | '\\' :: 'u' :: c1 :: c2 :: c3 :: c4 :: rest, acc => do
+    let ch ← parseJsonHex4 c1 c2 c3 c4
+    parseJsonStringAux rest (ch :: acc)
+  | '\\' :: _, _ => .error "Invalid escape sequence in batch JSON string"
+  | c :: rest, acc =>
+    if c.val.toNat < 32 then
+      .error "Unescaped control character in batch JSON string"
+    else
+      parseJsonStringAux rest (c :: acc)
+
+private def skipJsonWs : List Char → List Char
+  | ' ' :: rest => skipJsonWs rest
+  | '\t' :: rest => skipJsonWs rest
+  | '\n' :: rest => skipJsonWs rest
+  | '\r' :: rest => skipJsonWs rest
+  | cs => cs
+
+private def parseJsonString (cs : List Char) : Except String (String × List Char) :=
+  match cs with
+  | '"' :: rest => parseJsonStringAux rest []
+  | _ => .error "Expected JSON string in batch array"
+
+private def parseJsonArrayItems : Nat → List Char → List String → Except String (List String)
+  | 0, _, _ => .error "Batch JSON array exceeded parse bound"
+  | fuel + 1, cs, acc => do
+    let cs1 := skipJsonWs cs
+    let (item, cs2) ← parseJsonString cs1
+    match skipJsonWs cs2 with
+    | ']' :: tail =>
+      match skipJsonWs tail with
+      | [] => .ok (item :: acc).reverse
+      | _ => .error "Trailing characters after batch JSON array"
+    | ',' :: tail => parseJsonArrayItems fuel tail (item :: acc)
+    | _ => .error "Expected ',' or ']' in batch JSON array"
+
+private def parseJsonStringArray (line : String) : Except String (List String) :=
+  let cs := skipJsonWs line.toList
+  match cs with
+  | '[' :: rest =>
+    match skipJsonWs rest with
+    | ']' :: tail =>
+      match skipJsonWs tail with
+      | [] => .ok []
+      | _ => .error "Trailing characters after batch JSON array"
+    | rest1 => parseJsonArrayItems (rest1.length + 1) rest1 []
+  | _ => .error "Expected JSON array of strings on batch stdin"
+
 private def coreCommands : List (String × (List String → IO UInt32)) := [
   ("stamp", (show List String → IO UInt32 from fun (args : List String) =>
     match args with
@@ -1640,11 +1716,12 @@ private def coreCommands : List (String × (List String → IO UInt32)) := [
     | [] => do
       IO.println "{\"name\": \"hk-rules-mcp\", \"version\": \"0.1.0\", \"lean\": \"4.36.0\"}"
       return 0
-    | _ => runUsageError "version"))
+    | _ => runUsageError "version")),
+  ("batch", (show List String → IO UInt32 from fun (_args : List String) =>
+    runUsageError "batch"))
 ]
 
-def main (args : List String) : IO UInt32 := do
-  let allCommands := coreCommands ++ HKRulesRegistry.pluginCommands
+private def dispatchCommand (allCommands : List (String × (List String → IO UInt32))) (args : List String) : IO UInt32 := do
   match args with
   | cmd :: rest =>
     match allCommands.find? (fun entry => entry.1 == cmd) with
@@ -1657,3 +1734,43 @@ def main (args : List String) : IO UInt32 := do
     let names := String.intercalate "|" (allCommands.map Prod.fst)
     IO.eprintln s!"Usage: hk-rules <{names}> ..."
     return 1
+
+private def isValidBatchNonce (nonce : String) : Bool :=
+  !nonce.isEmpty && nonce.toList.all (fun c => c != '\n' && c != '\r' && c != ':')
+
+private def runBatch (allCommands : List (String × (List String → IO UInt32))) (args : List String) : IO UInt32 := do
+  let nonce ←
+    match args with
+    | [] => pure "__HK_RULES_BATCH__"
+    | [n] =>
+      if isValidBatchNonce n then pure n
+      else return (← runUsageError "batch")
+    | _ => return (← runUsageError "batch")
+  let stdin ← IO.getStdin
+  let stdout ← IO.getStdout
+  let stderr ← IO.getStderr
+  for _ in [:1000000] do
+    let line ← stdin.getLine
+    if line.isEmpty then
+      break
+    let rc ←
+      match parseJsonStringArray line with
+      | .error err =>
+        stdout.putStrLn (jObj [("ok", jBool false), ("error", jStr err)])
+        pure 1
+      | .ok ("batch" :: _) =>
+        stdout.putStrLn (jObj [("ok", jBool false), ("error", jStr "Nested batch command is not allowed")])
+        pure 1
+      | .ok argv =>
+        dispatchCommand allCommands argv
+    stderr.putStrLn s!"{nonce}:ERR"
+    stderr.flush
+    stdout.putStrLn s!"{nonce}:OUT:{rc}"
+    stdout.flush
+  return 0
+
+def main (args : List String) : IO UInt32 := do
+  let allCommands := coreCommands ++ HKRulesRegistry.pluginCommands
+  match args with
+  | "batch" :: rest => runBatch allCommands rest
+  | _ => dispatchCommand allCommands args

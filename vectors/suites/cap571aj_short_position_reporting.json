@@ -1,0 +1,546 @@
+{
+  "vectors": [
+    {
+      "id": "cap571aj_spr_v01_pct_below_cliff",
+      "tool": "hk_cap571aj_short_position_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "reporting_day": "2026-06-12",
+        "instrument_type": "specified_shares",
+        "issued_shares": 1000000000,
+        "short_shares": 199999,
+        "long_shares": 0,
+        "closing_price_cents": 5000
+      },
+      "summary": "Specified shares below 0.02% cliff (HK$50B cap)",
+      "expect": {
+        "effective_regime": "expanded_designated_securities_2017",
+        "cis_covered_under_regime": true,
+        "net_short_shares": 199999,
+        "net_short_value_cents": 999995000,
+        "pct_threshold_min_shares": 200000,
+        "meets_pct_threshold": false,
+        "meets_value_threshold": false,
+        "binding_threshold": "pct_0_02_issued_shares",
+        "reportable": false,
+        "gazette_notice_valid": true,
+        "daily_mode_active": false,
+        "reporting_mode": "weekly_standard_r4_2",
+        "business_days_window": 2,
+        "filing_deadline_date": "2026-06-16",
+        "skipped_non_business_days": [
+          "2026-06-13",
+          "2026-06-14"
+        ],
+        "penalty_indictment_max_fine_cents": 10000000,
+        "penalty_indictment_max_imprisonment_months": 24,
+        "penalty_summary_max_fine_cents": 1000000,
+        "penalty_summary_max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "cap571aj_spr_v02_pct_at_cliff",
+      "tool": "hk_cap571aj_short_position_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "reporting_day": "2026-06-12",
+        "instrument_type": "specified_shares",
+        "issued_shares": 1000000000,
+        "short_shares": 200000,
+        "long_shares": 0,
+        "closing_price_cents": 5000
+      },
+      "summary": "Specified shares exactly at 0.02% cliff (HK$50B cap)",
+      "expect": {
+        "effective_regime": "expanded_designated_securities_2017",
+        "cis_covered_under_regime": true,
+        "net_short_shares": 200000,
+        "net_short_value_cents": 1000000000,
+        "pct_threshold_min_shares": 200000,
+        "meets_pct_threshold": true,
+        "meets_value_threshold": false,
+        "binding_threshold": "pct_0_02_issued_shares",
+        "reportable": true,
+        "gazette_notice_valid": true,
+        "daily_mode_active": false,
+        "reporting_mode": "weekly_standard_r4_2",
+        "business_days_window": 2,
+        "filing_deadline_date": "2026-06-16",
+        "skipped_non_business_days": [
+          "2026-06-13",
+          "2026-06-14"
+        ],
+        "penalty_indictment_max_fine_cents": 10000000,
+        "penalty_indictment_max_imprisonment_months": 24,
+        "penalty_summary_max_fine_cents": 1000000,
+        "penalty_summary_max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "cap571aj_spr_v03_pct_noninteger_ceil",
+      "tool": "hk_cap571aj_short_position_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "reporting_day": "2026-06-12",
+        "instrument_type": "specified_shares",
+        "issued_shares": 10001,
+        "short_shares": 2,
+        "long_shares": 0,
+        "closing_price_cents": 100
+      },
+      "summary": "Non-integer 0.02% shares rounds up via exact cross-multiplication (2 of 10,001 not reportable)",
+      "expect": {
+        "effective_regime": "expanded_designated_securities_2017",
+        "cis_covered_under_regime": true,
+        "net_short_shares": 2,
+        "net_short_value_cents": 200,
+        "pct_threshold_min_shares": 3,
+        "meets_pct_threshold": false,
+        "meets_value_threshold": false,
+        "binding_threshold": "pct_0_02_issued_shares",
+        "reportable": false,
+        "gazette_notice_valid": true,
+        "daily_mode_active": false,
+        "reporting_mode": "weekly_standard_r4_2",
+        "business_days_window": 2,
+        "filing_deadline_date": "2026-06-16",
+        "skipped_non_business_days": [
+          "2026-06-13",
+          "2026-06-14"
+        ],
+        "penalty_indictment_max_fine_cents": 10000000,
+        "penalty_indictment_max_imprisonment_months": 24,
+        "penalty_summary_max_fine_cents": 1000000,
+        "penalty_summary_max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "cap571aj_spr_v04_value_below_30m",
+      "tool": "hk_cap571aj_short_position_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "reporting_day": "2026-06-12",
+        "instrument_type": "specified_shares",
+        "issued_shares": 10000000000,
+        "short_shares": 999999,
+        "long_shares": 0,
+        "closing_price_cents": 3000
+      },
+      "summary": "Large cap (HK$300B) just below HK$30M flat value cliff",
+      "expect": {
+        "effective_regime": "expanded_designated_securities_2017",
+        "cis_covered_under_regime": true,
+        "net_short_shares": 999999,
+        "net_short_value_cents": 2999997000,
+        "pct_threshold_min_shares": 2000000,
+        "meets_pct_threshold": false,
+        "meets_value_threshold": false,
+        "binding_threshold": "value_30m_hkd",
+        "reportable": false,
+        "gazette_notice_valid": true,
+        "daily_mode_active": false,
+        "reporting_mode": "weekly_standard_r4_2",
+        "business_days_window": 2,
+        "filing_deadline_date": "2026-06-16",
+        "skipped_non_business_days": [
+          "2026-06-13",
+          "2026-06-14"
+        ],
+        "penalty_indictment_max_fine_cents": 10000000,
+        "penalty_indictment_max_imprisonment_months": 24,
+        "penalty_summary_max_fine_cents": 1000000,
+        "penalty_summary_max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "cap571aj_spr_v05_value_at_30m",
+      "tool": "hk_cap571aj_short_position_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "reporting_day": "2026-06-12",
+        "instrument_type": "specified_shares",
+        "issued_shares": 10000000000,
+        "short_shares": 1000000,
+        "long_shares": 0,
+        "closing_price_cents": 3000
+      },
+      "summary": "Large cap (HK$300B) exactly at HK$30M flat value cliff (0.01% < 0.02%)",
+      "expect": {
+        "effective_regime": "expanded_designated_securities_2017",
+        "cis_covered_under_regime": true,
+        "net_short_shares": 1000000,
+        "net_short_value_cents": 3000000000,
+        "pct_threshold_min_shares": 2000000,
+        "meets_pct_threshold": false,
+        "meets_value_threshold": true,
+        "binding_threshold": "value_30m_hkd",
+        "reportable": true,
+        "gazette_notice_valid": true,
+        "daily_mode_active": false,
+        "reporting_mode": "weekly_standard_r4_2",
+        "business_days_window": 2,
+        "filing_deadline_date": "2026-06-16",
+        "skipped_non_business_days": [
+          "2026-06-13",
+          "2026-06-14"
+        ],
+        "penalty_indictment_max_fine_cents": 10000000,
+        "penalty_indictment_max_imprisonment_months": 24,
+        "penalty_summary_max_fine_cents": 1000000,
+        "penalty_summary_max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "cap571aj_spr_v06_150b_crossover_tie",
+      "tool": "hk_cap571aj_short_position_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "reporting_day": "2026-06-12",
+        "instrument_type": "specified_shares",
+        "issued_shares": 1000000000,
+        "short_shares": 200000,
+        "long_shares": 0,
+        "closing_price_cents": 15000
+      },
+      "summary": "Exact HK$150B market cap crossover where 0.02% equals HK$30M",
+      "expect": {
+        "effective_regime": "expanded_designated_securities_2017",
+        "cis_covered_under_regime": true,
+        "net_short_shares": 200000,
+        "net_short_value_cents": 3000000000,
+        "pct_threshold_min_shares": 200000,
+        "meets_pct_threshold": true,
+        "meets_value_threshold": true,
+        "binding_threshold": "tie_pct_and_value_30m",
+        "reportable": true,
+        "gazette_notice_valid": true,
+        "daily_mode_active": false,
+        "reporting_mode": "weekly_standard_r4_2",
+        "business_days_window": 2,
+        "filing_deadline_date": "2026-06-16",
+        "skipped_non_business_days": [
+          "2026-06-13",
+          "2026-06-14"
+        ],
+        "penalty_indictment_max_fine_cents": 10000000,
+        "penalty_indictment_max_imprisonment_months": 24,
+        "penalty_summary_max_fine_cents": 1000000,
+        "penalty_summary_max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "cap571aj_spr_v07_long_offsets_short",
+      "tool": "hk_cap571aj_short_position_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "reporting_day": "2026-06-12",
+        "instrument_type": "specified_shares",
+        "issued_shares": 1000000000,
+        "short_shares": 300000,
+        "long_shares": 350000,
+        "closing_price_cents": 5000
+      },
+      "summary": "Long position fully offsets short position to zero net short",
+      "expect": {
+        "effective_regime": "expanded_designated_securities_2017",
+        "cis_covered_under_regime": true,
+        "net_short_shares": 0,
+        "net_short_value_cents": 0,
+        "pct_threshold_min_shares": 200000,
+        "meets_pct_threshold": false,
+        "meets_value_threshold": false,
+        "binding_threshold": "pct_0_02_issued_shares",
+        "reportable": false,
+        "gazette_notice_valid": true,
+        "daily_mode_active": false,
+        "reporting_mode": "weekly_standard_r4_2",
+        "business_days_window": 2,
+        "filing_deadline_date": "2026-06-16",
+        "skipped_non_business_days": [
+          "2026-06-13",
+          "2026-06-14"
+        ],
+        "penalty_indictment_max_fine_cents": 10000000,
+        "penalty_indictment_max_imprisonment_months": 24,
+        "penalty_summary_max_fine_cents": 1000000,
+        "penalty_summary_max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "cap571aj_spr_v08_partial_long_offset",
+      "tool": "hk_cap571aj_short_position_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "reporting_day": "2026-06-12",
+        "instrument_type": "specified_shares",
+        "issued_shares": 1000000000,
+        "short_shares": 500000,
+        "long_shares": 300000,
+        "closing_price_cents": 5000
+      },
+      "summary": "Long position partially offsets short leaving reportable net short",
+      "expect": {
+        "effective_regime": "expanded_designated_securities_2017",
+        "cis_covered_under_regime": true,
+        "net_short_shares": 200000,
+        "net_short_value_cents": 1000000000,
+        "pct_threshold_min_shares": 200000,
+        "meets_pct_threshold": true,
+        "meets_value_threshold": false,
+        "binding_threshold": "pct_0_02_issued_shares",
+        "reportable": true,
+        "gazette_notice_valid": true,
+        "daily_mode_active": false,
+        "reporting_mode": "weekly_standard_r4_2",
+        "business_days_window": 2,
+        "filing_deadline_date": "2026-06-16",
+        "skipped_non_business_days": [
+          "2026-06-13",
+          "2026-06-14"
+        ],
+        "penalty_indictment_max_fine_cents": 10000000,
+        "penalty_indictment_max_imprisonment_months": 24,
+        "penalty_summary_max_fine_cents": 1000000,
+        "penalty_summary_max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "cap571aj_spr_v09_cis_post_2017_at_30m",
+      "tool": "hk_cap571aj_short_position_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "reporting_day": "2026-06-12",
+        "instrument_type": "collective_investment_scheme",
+        "issued_shares": 10000000,
+        "short_shares": 300000,
+        "long_shares": 0,
+        "closing_price_cents": 10000
+      },
+      "summary": "CIS (ETF/REIT) post 2017-03-15 at flat HK$30M threshold (0.02% ignored)",
+      "expect": {
+        "effective_regime": "expanded_designated_securities_2017",
+        "cis_covered_under_regime": true,
+        "net_short_shares": 300000,
+        "net_short_value_cents": 3000000000,
+        "pct_threshold_min_shares": 0,
+        "meets_pct_threshold": false,
+        "meets_value_threshold": true,
+        "binding_threshold": "value_30m_cis_flat",
+        "reportable": true,
+        "gazette_notice_valid": true,
+        "daily_mode_active": false,
+        "reporting_mode": "weekly_standard_r4_2",
+        "business_days_window": 2,
+        "filing_deadline_date": "2026-06-16",
+        "skipped_non_business_days": [
+          "2026-06-13",
+          "2026-06-14"
+        ],
+        "penalty_indictment_max_fine_cents": 10000000,
+        "penalty_indictment_max_imprisonment_months": 24,
+        "penalty_summary_max_fine_cents": 1000000,
+        "penalty_summary_max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "cap571aj_spr_v10_cis_post_2017_below_30m",
+      "tool": "hk_cap571aj_short_position_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "reporting_day": "2026-06-12",
+        "instrument_type": "collective_investment_scheme",
+        "issued_shares": 10000000,
+        "short_shares": 299999,
+        "long_shares": 0,
+        "closing_price_cents": 10000
+      },
+      "summary": "CIS (ETF/REIT) post 2017-03-15 with 3% short below HK$30M is not reportable",
+      "expect": {
+        "effective_regime": "expanded_designated_securities_2017",
+        "cis_covered_under_regime": true,
+        "net_short_shares": 299999,
+        "net_short_value_cents": 2999990000,
+        "pct_threshold_min_shares": 0,
+        "meets_pct_threshold": false,
+        "meets_value_threshold": false,
+        "binding_threshold": "value_30m_cis_flat",
+        "reportable": false,
+        "gazette_notice_valid": true,
+        "daily_mode_active": false,
+        "reporting_mode": "weekly_standard_r4_2",
+        "business_days_window": 2,
+        "filing_deadline_date": "2026-06-16",
+        "skipped_non_business_days": [
+          "2026-06-13",
+          "2026-06-14"
+        ],
+        "penalty_indictment_max_fine_cents": 10000000,
+        "penalty_indictment_max_imprisonment_months": 24,
+        "penalty_summary_max_fine_cents": 1000000,
+        "penalty_summary_max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "cap571aj_spr_v11_cis_pre_2017_not_covered",
+      "tool": "hk_cap571aj_short_position_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "reporting_day": "2017-03-14",
+        "instrument_type": "collective_investment_scheme",
+        "issued_shares": 10000000,
+        "short_shares": 2000000,
+        "long_shares": 0,
+        "closing_price_cents": 2000
+      },
+      "summary": "CIS on 2017-03-14 before 2017-03-15 expansion is not covered",
+      "expect": {
+        "effective_regime": "initial_specified_shares_2012",
+        "cis_covered_under_regime": false,
+        "net_short_shares": 2000000,
+        "net_short_value_cents": 4000000000,
+        "pct_threshold_min_shares": 0,
+        "meets_pct_threshold": false,
+        "meets_value_threshold": true,
+        "binding_threshold": "cis_not_covered_pre_2017",
+        "reportable": false,
+        "gazette_notice_valid": true,
+        "daily_mode_active": false,
+        "reporting_mode": "weekly_standard_r4_2",
+        "business_days_window": 2,
+        "filing_deadline_date": "2017-03-16",
+        "skipped_non_business_days": [],
+        "penalty_indictment_max_fine_cents": 10000000,
+        "penalty_indictment_max_imprisonment_months": 24,
+        "penalty_summary_max_fine_cents": 1000000,
+        "penalty_summary_max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "cap571aj_spr_v12_easter_holiday_rollover_weekly",
+      "tool": "hk_cap571aj_short_position_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "reporting_day": "2026-04-02",
+        "instrument_type": "specified_shares",
+        "issued_shares": 1000000000,
+        "short_shares": 250000,
+        "long_shares": 0,
+        "closing_price_cents": 5000
+      },
+      "summary": "Thursday 2026-04-02 weekly 2-BD skips Easter & Ching Ming to 2026-04-09",
+      "expect": {
+        "effective_regime": "expanded_designated_securities_2017",
+        "cis_covered_under_regime": true,
+        "net_short_shares": 250000,
+        "net_short_value_cents": 1250000000,
+        "pct_threshold_min_shares": 200000,
+        "meets_pct_threshold": true,
+        "meets_value_threshold": false,
+        "binding_threshold": "pct_0_02_issued_shares",
+        "reportable": true,
+        "gazette_notice_valid": true,
+        "daily_mode_active": false,
+        "reporting_mode": "weekly_standard_r4_2",
+        "business_days_window": 2,
+        "filing_deadline_date": "2026-04-09",
+        "skipped_non_business_days": [
+          "2026-04-03",
+          "2026-04-04",
+          "2026-04-05",
+          "2026-04-06",
+          "2026-04-07"
+        ],
+        "penalty_indictment_max_fine_cents": 10000000,
+        "penalty_indictment_max_imprisonment_months": 24,
+        "penalty_summary_max_fine_cents": 1000000,
+        "penalty_summary_max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "cap571aj_spr_v13_r7_contingency_valid_24h",
+      "tool": "hk_cap571aj_short_position_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "reporting_day": "2026-04-02",
+        "instrument_type": "specified_shares",
+        "issued_shares": 1000000000,
+        "short_shares": 250000,
+        "long_shares": 0,
+        "closing_price_cents": 5000,
+        "contingency_daily_mode": true,
+        "gazette_notice_hours_before": 24
+      },
+      "summary": "Cap. 571AJ r. 7 daily contingency with 24h Gazette notice rolls to 2026-04-08 (1 BD)",
+      "expect": {
+        "effective_regime": "expanded_designated_securities_2017",
+        "cis_covered_under_regime": true,
+        "net_short_shares": 250000,
+        "net_short_value_cents": 1250000000,
+        "pct_threshold_min_shares": 200000,
+        "meets_pct_threshold": true,
+        "meets_value_threshold": false,
+        "binding_threshold": "pct_0_02_issued_shares",
+        "reportable": true,
+        "gazette_notice_valid": true,
+        "daily_mode_active": true,
+        "reporting_mode": "daily_contingency_r7",
+        "business_days_window": 1,
+        "filing_deadline_date": "2026-04-08",
+        "skipped_non_business_days": [
+          "2026-04-03",
+          "2026-04-04",
+          "2026-04-05",
+          "2026-04-06",
+          "2026-04-07"
+        ],
+        "penalty_indictment_max_fine_cents": 10000000,
+        "penalty_indictment_max_imprisonment_months": 24,
+        "penalty_summary_max_fine_cents": 1000000,
+        "penalty_summary_max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "cap571aj_spr_v14_r7_contingency_invalid_23h",
+      "tool": "hk_cap571aj_short_position_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "reporting_day": "2026-04-02",
+        "instrument_type": "specified_shares",
+        "issued_shares": 1000000000,
+        "short_shares": 250000,
+        "long_shares": 0,
+        "closing_price_cents": 5000,
+        "contingency_daily_mode": true,
+        "gazette_notice_hours_before": 23
+      },
+      "summary": "Cap. 571AJ r. 7 daily contingency with 23h Gazette notice falls back to weekly 2 BD",
+      "expect": {
+        "effective_regime": "expanded_designated_securities_2017",
+        "cis_covered_under_regime": true,
+        "net_short_shares": 250000,
+        "net_short_value_cents": 1250000000,
+        "pct_threshold_min_shares": 200000,
+        "meets_pct_threshold": true,
+        "meets_value_threshold": false,
+        "binding_threshold": "pct_0_02_issued_shares",
+        "reportable": true,
+        "gazette_notice_valid": false,
+        "daily_mode_active": false,
+        "reporting_mode": "weekly_standard_r4_2_invalid_notice",
+        "business_days_window": 2,
+        "filing_deadline_date": "2026-04-09",
+        "skipped_non_business_days": [
+          "2026-04-03",
+          "2026-04-04",
+          "2026-04-05",
+          "2026-04-06",
+          "2026-04-07"
+        ],
+        "penalty_indictment_max_fine_cents": 10000000,
+        "penalty_indictment_max_imprisonment_months": 24,
+        "penalty_summary_max_fine_cents": 1000000,
+        "penalty_summary_max_imprisonment_months": 6
+      }
+    }
+  ]
+}

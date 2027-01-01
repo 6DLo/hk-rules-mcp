@@ -1,0 +1,58 @@
+{
+  "dataset_id": "hksar-cap480-cap487-cap527-cap602-eoc-claims",
+  "ordinance": "SDO (Cap. 480), DDO (Cap. 487), FSDO (Cap. 527) & RDO (Cap. 602)",
+  "source_provider": "Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap480",
+  "secondary_urls": [
+    "https://www.elegislation.gov.hk/hk/cap487",
+    "https://www.elegislation.gov.hk/hk/cap527",
+    "https://www.elegislation.gov.hk/hk/cap602"
+  ],
+  "retrieved_date": "2026-12-26",
+  "eoc_complaint_window_months": 12,
+  "district_court_limitation_months": 24,
+  "rdo_small_employer_threshold_employees": 5,
+  "rdo_small_employer_grace_years": 3,
+  "rdo_enactment_date": "2008-07-17",
+  "amendment_2020_effective_date": "2020-06-19",
+  "sdo_breastfeeding_effective_date": "2021-06-19",
+  "rdo_small_employer_grace_end_date": "2011-07-17",
+  "ordinances": {
+    "sdo_cap480": {
+      "chapter": "Cap. 480",
+      "commencement_date": "1996-12-20",
+      "vicarious_liability_section": "s. 46",
+      "eoc_complaint_section": "s. 84(4)(c)",
+      "court_limitation_section": "s. 86(1)",
+      "eoc_disregard_section": "s. 86(2A)",
+      "special_measures_section": "s. 48"
+    },
+    "ddo_cap487": {
+      "chapter": "Cap. 487",
+      "commencement_date": "1996-12-20",
+      "vicarious_liability_section": "s. 48",
+      "eoc_complaint_section": "s. 80(4)(c)",
+      "court_limitation_section": "s. 82(1)",
+      "eoc_disregard_section": "s. 82(2A)",
+      "special_measures_section": "s. 50"
+    },
+    "fsdo_cap527": {
+      "chapter": "Cap. 527",
+      "commencement_date": "1997-11-21",
+      "vicarious_liability_section": "s. 34",
+      "eoc_complaint_section": "s. 62(4)(c)",
+      "court_limitation_section": "s. 64(1)",
+      "eoc_disregard_section": "s. 64(3)",
+      "special_measures_section": "s. 36"
+    },
+    "rdo_cap602": {
+      "chapter": "Cap. 602",
+      "commencement_date": "2009-07-10",
+      "vicarious_liability_section": "s. 47",
+      "eoc_complaint_section": "s. 78(4)(c)",
+      "court_limitation_section": "s. 80(1)",
+      "eoc_disregard_section": "s. 80(3)",
+      "special_measures_section": "s. 49"
+    }
+  }
+}

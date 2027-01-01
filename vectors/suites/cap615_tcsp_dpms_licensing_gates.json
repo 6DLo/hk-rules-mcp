@@ -1,0 +1,418 @@
+{
+  "vectors": [
+    {
+      "id": "cap615_tcsp_pre_commencement_20180228",
+      "tool": "hk_cap615_tcsp_dpms_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2018-02-28",
+        "regime": "tcsp",
+        "registration_status": "none",
+        "payment_channel": "not_applicable",
+        "transaction_amount_cents": 0,
+        "existing_dealer_pre_commencement": false,
+        "licence_duration_months": 0,
+        "renewal_application_lodged": false,
+        "renewal_days_before_expiry": 0,
+        "change_occurred": false,
+        "disciplinary_breach": false,
+        "remedial_non_compliance_days": 0
+      },
+      "expect": {
+        "regime_in_force": false,
+        "effective_stage": "pre_commencement",
+        "authorization_required": "none",
+        "authorization_compliant": true,
+        "unlicensed_offence": false,
+        "unlicensed_max_fine_cents": 0,
+        "unlicensed_max_imprisonment_months": 0,
+        "governing_section": "pre_commencement",
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap615_tcsp_unlicensed_offence_20180301",
+      "tool": "hk_cap615_tcsp_dpms_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2018-03-01",
+        "regime": "tcsp",
+        "registration_status": "none",
+        "payment_channel": "not_applicable",
+        "transaction_amount_cents": 0,
+        "existing_dealer_pre_commencement": false,
+        "licence_duration_months": 0,
+        "renewal_application_lodged": false,
+        "renewal_days_before_expiry": 0,
+        "change_occurred": false,
+        "disciplinary_breach": false,
+        "remedial_non_compliance_days": 0
+      },
+      "expect": {
+        "regime_in_force": true,
+        "effective_stage": "transitional_window",
+        "authorization_required": "tcsp_licensed",
+        "authorization_compliant": false,
+        "unlicensed_offence": true,
+        "unlicensed_max_fine_cents": 10000000,
+        "unlicensed_max_imprisonment_months": 6,
+        "governing_section": "Cap. 615 s. 53F",
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap615_tcsp_licensed_36m_renewal_60d_compliant",
+      "tool": "hk_cap615_tcsp_dpms_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2024-06-15",
+        "regime": "tcsp",
+        "registration_status": "tcsp_licensed",
+        "payment_channel": "not_applicable",
+        "transaction_amount_cents": 0,
+        "existing_dealer_pre_commencement": false,
+        "licence_duration_months": 36,
+        "renewal_application_lodged": true,
+        "renewal_days_before_expiry": 60,
+        "change_occurred": true,
+        "change_date": "2024-01-31",
+        "notification_date": "2024-02-29",
+        "disciplinary_breach": false,
+        "remedial_non_compliance_days": 0
+      },
+      "expect": {
+        "regime_in_force": true,
+        "authorization_compliant": true,
+        "expiring_licence_held": true,
+        "licence_duration_max_months": 36,
+        "licence_duration_compliant": true,
+        "renewal_window_applicable": true,
+        "renewal_window_compliant": true,
+        "change_notification_applicable": true,
+        "change_deadline_date": "2024-02-29",
+        "change_notification_compliant": true,
+        "governing_section": "Cap. 615 Part 5A",
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap615_tcsp_late_renewal_59d_and_37m_breach",
+      "tool": "hk_cap615_tcsp_dpms_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2024-06-15",
+        "regime": "tcsp",
+        "registration_status": "tcsp_licensed",
+        "payment_channel": "not_applicable",
+        "transaction_amount_cents": 0,
+        "existing_dealer_pre_commencement": false,
+        "licence_duration_months": 37,
+        "renewal_application_lodged": true,
+        "renewal_days_before_expiry": 59,
+        "change_occurred": false,
+        "disciplinary_breach": false,
+        "remedial_non_compliance_days": 0
+      },
+      "expect": {
+        "authorization_compliant": true,
+        "licence_duration_compliant": false,
+        "renewal_window_applicable": true,
+        "renewal_window_compliant": false,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap615_tcsp_late_change_notice_s53w",
+      "tool": "hk_cap615_tcsp_dpms_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2025-03-10",
+        "regime": "tcsp",
+        "registration_status": "tcsp_licensed",
+        "payment_channel": "not_applicable",
+        "transaction_amount_cents": 0,
+        "existing_dealer_pre_commencement": false,
+        "licence_duration_months": 36,
+        "renewal_application_lodged": false,
+        "renewal_days_before_expiry": 0,
+        "change_occurred": true,
+        "change_date": "2025-01-31",
+        "notification_date": "2025-03-01",
+        "disciplinary_breach": false,
+        "remedial_non_compliance_days": 0
+      },
+      "expect": {
+        "change_notification_applicable": true,
+        "change_deadline_date": "2025-02-28",
+        "change_notification_compliant": false,
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap615_tcsp_disciplinary_s53z_with_daily_remedial",
+      "tool": "hk_cap615_tcsp_dpms_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2025-05-01",
+        "regime": "tcsp",
+        "registration_status": "tcsp_licensed",
+        "payment_channel": "not_applicable",
+        "transaction_amount_cents": 0,
+        "existing_dealer_pre_commencement": false,
+        "licence_duration_months": 36,
+        "renewal_application_lodged": false,
+        "renewal_days_before_expiry": 0,
+        "change_occurred": false,
+        "disciplinary_breach": true,
+        "remedial_non_compliance_days": 5
+      },
+      "expect": {
+        "disciplinary_power_applies": true,
+        "disciplinary_pecuniary_available": true,
+        "disciplinary_max_fine_cents": 50000000,
+        "disciplinary_daily_remedial_cap_cents": 1000000,
+        "disciplinary_daily_total_cap_cents": 5000000,
+        "governing_section": "Cap. 615 s. 53Z",
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap615_dpms_pre_commencement_20230331",
+      "tool": "hk_cap615_tcsp_dpms_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2023-03-31",
+        "regime": "dpms",
+        "registration_status": "none",
+        "payment_channel": "cash",
+        "transaction_amount_cents": 50000000,
+        "existing_dealer_pre_commencement": false,
+        "licence_duration_months": 0,
+        "renewal_application_lodged": false,
+        "renewal_days_before_expiry": 0,
+        "change_occurred": false,
+        "disciplinary_breach": false,
+        "remedial_non_compliance_days": 0
+      },
+      "expect": {
+        "regime_in_force": false,
+        "effective_stage": "pre_commencement",
+        "in_transitional_window": false,
+        "authorization_required": "none",
+        "authorization_compliant": true,
+        "unlicensed_offence": false,
+        "governing_section": "pre_commencement",
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap615_dpms_transitional_deemed_exempt_20231231",
+      "tool": "hk_cap615_tcsp_dpms_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2023-12-31",
+        "regime": "dpms",
+        "registration_status": "dpms_deemed_transitional",
+        "payment_channel": "cash",
+        "transaction_amount_cents": 12000000,
+        "existing_dealer_pre_commencement": true,
+        "licence_duration_months": 0,
+        "renewal_application_lodged": false,
+        "renewal_days_before_expiry": 0,
+        "change_occurred": false,
+        "disciplinary_breach": false,
+        "remedial_non_compliance_days": 0
+      },
+      "expect": {
+        "regime_in_force": true,
+        "effective_stage": "transitional_window",
+        "in_transitional_window": true,
+        "deemed_transitional_exempt": true,
+        "authorization_required": "dpms_cat_b",
+        "authorization_compliant": true,
+        "unlicensed_offence": false,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap615_dpms_transitional_expired_20240101",
+      "tool": "hk_cap615_tcsp_dpms_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2024-01-01",
+        "regime": "dpms",
+        "registration_status": "dpms_deemed_transitional",
+        "payment_channel": "cash",
+        "transaction_amount_cents": 12000000,
+        "existing_dealer_pre_commencement": true,
+        "licence_duration_months": 0,
+        "renewal_application_lodged": false,
+        "renewal_days_before_expiry": 0,
+        "change_occurred": false,
+        "disciplinary_breach": false,
+        "remedial_non_compliance_days": 0
+      },
+      "expect": {
+        "regime_in_force": true,
+        "effective_stage": "full_enforcement",
+        "in_transitional_window": false,
+        "deemed_transitional_exempt": false,
+        "authorization_required": "dpms_cat_b",
+        "authorization_compliant": false,
+        "unlicensed_offence": true,
+        "unlicensed_max_fine_cents": 10000000,
+        "unlicensed_max_imprisonment_months": 6,
+        "governing_section": "Cap. 615 s. 53ZUE",
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap615_dpms_cash_below_120k_cliff",
+      "tool": "hk_cap615_tcsp_dpms_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2024-05-10",
+        "regime": "dpms",
+        "registration_status": "none",
+        "payment_channel": "cash",
+        "transaction_amount_cents": 11999999,
+        "existing_dealer_pre_commencement": false,
+        "licence_duration_months": 0,
+        "renewal_application_lodged": false,
+        "renewal_days_before_expiry": 0,
+        "change_occurred": false,
+        "disciplinary_breach": false,
+        "remedial_non_compliance_days": 0
+      },
+      "expect": {
+        "authorization_required": "none",
+        "authorization_compliant": true,
+        "unlicensed_offence": false,
+        "unlicensed_max_fine_cents": 0,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap615_dpms_cat_a_non_cash_at_120k_ok",
+      "tool": "hk_cap615_tcsp_dpms_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2024-05-10",
+        "regime": "dpms",
+        "registration_status": "dpms_cat_a",
+        "payment_channel": "non_cash",
+        "transaction_amount_cents": 12000000,
+        "existing_dealer_pre_commencement": false,
+        "licence_duration_months": 0,
+        "renewal_application_lodged": true,
+        "renewal_days_before_expiry": 10,
+        "change_occurred": false,
+        "disciplinary_breach": false,
+        "remedial_non_compliance_days": 0
+      },
+      "expect": {
+        "authorization_required": "dpms_cat_a_or_b",
+        "authorization_compliant": true,
+        "unlicensed_offence": false,
+        "expiring_licence_held": false,
+        "licence_duration_max_months": 0,
+        "renewal_window_applicable": false,
+        "renewal_window_compliant": true,
+        "overall_compliant": true
+      }
+    },
+    {
+      "id": "cap615_dpms_cat_a_cash_at_120k_offence",
+      "tool": "hk_cap615_tcsp_dpms_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2024-05-10",
+        "regime": "dpms",
+        "registration_status": "dpms_cat_a",
+        "payment_channel": "cash",
+        "transaction_amount_cents": 12000000,
+        "existing_dealer_pre_commencement": false,
+        "licence_duration_months": 0,
+        "renewal_application_lodged": false,
+        "renewal_days_before_expiry": 0,
+        "change_occurred": false,
+        "disciplinary_breach": false,
+        "remedial_non_compliance_days": 0
+      },
+      "expect": {
+        "authorization_required": "dpms_cat_b",
+        "authorization_compliant": false,
+        "unlicensed_offence": true,
+        "unlicensed_max_fine_cents": 10000000,
+        "unlicensed_max_imprisonment_months": 6,
+        "governing_section": "Cap. 615 s. 53ZUE",
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap615_dpms_cat_a_disciplinary_s53zve_no_fine",
+      "tool": "hk_cap615_tcsp_dpms_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2024-08-01",
+        "regime": "dpms",
+        "registration_status": "dpms_cat_a",
+        "payment_channel": "non_cash",
+        "transaction_amount_cents": 12000000,
+        "existing_dealer_pre_commencement": false,
+        "licence_duration_months": 0,
+        "renewal_application_lodged": false,
+        "renewal_days_before_expiry": 0,
+        "change_occurred": false,
+        "disciplinary_breach": true,
+        "remedial_non_compliance_days": 3
+      },
+      "expect": {
+        "disciplinary_power_applies": true,
+        "disciplinary_pecuniary_available": false,
+        "disciplinary_max_fine_cents": 0,
+        "disciplinary_daily_remedial_cap_cents": 0,
+        "disciplinary_daily_total_cap_cents": 0,
+        "governing_section": "Cap. 615 s. 53ZVE",
+        "overall_compliant": false
+      }
+    },
+    {
+      "id": "cap615_dpms_cat_b_cash_and_s53zvf_penalty",
+      "tool": "hk_cap615_tcsp_dpms_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "assessment_date": "2025-07-01",
+        "regime": "dpms",
+        "registration_status": "dpms_cat_b",
+        "payment_channel": "cash",
+        "transaction_amount_cents": 25000000,
+        "existing_dealer_pre_commencement": false,
+        "licence_duration_months": 36,
+        "renewal_application_lodged": true,
+        "renewal_days_before_expiry": 60,
+        "change_occurred": true,
+        "change_date": "2025-06-01",
+        "notification_date": "2025-07-01",
+        "disciplinary_breach": true,
+        "remedial_non_compliance_days": 10
+      },
+      "expect": {
+        "authorization_required": "dpms_cat_b",
+        "authorization_compliant": true,
+        "expiring_licence_held": true,
+        "licence_duration_compliant": true,
+        "renewal_window_compliant": true,
+        "change_deadline_date": "2025-06-30",
+        "change_notification_compliant": false,
+        "disciplinary_power_applies": true,
+        "disciplinary_pecuniary_available": true,
+        "disciplinary_max_fine_cents": 50000000,
+        "disciplinary_daily_remedial_cap_cents": 1000000,
+        "disciplinary_daily_total_cap_cents": 10000000,
+        "governing_section": "Cap. 615 s. 53ZVF",
+        "overall_compliant": false
+      }
+    }
+  ]
+}

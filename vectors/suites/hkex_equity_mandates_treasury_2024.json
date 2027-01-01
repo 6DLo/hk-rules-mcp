@@ -1,0 +1,353 @@
+{
+  "vectors": [
+    {
+      "id": "hkex_mandates_01_pre_reform_repurchase_ok",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_equity_mandates_eval",
+      "description": "Pre-2024-06-11 buy-back under mandatory cancellation, 10% cap, <105% price, clear moratorium.",
+      "input": {
+        "action_date": "2024-06-10",
+        "action_type": "repurchase",
+        "issued_shares": 1000000,
+        "treasury_shares": 0,
+        "action_shares": 100000,
+        "prior_mandate_used_shares": 0,
+        "price_cents": 1049,
+        "five_day_avg_close_cents": 1000
+      },
+      "expect": {
+        "treasury_shares_regime_active": false,
+        "repurchase_treatment": "mandatory_cancellation",
+        "mandate_base_shares": 1000000,
+        "mandate_cap_bps": 1000,
+        "mandate_limit_shares": 100000,
+        "within_mandate": true,
+        "price_cap_ok": true,
+        "moratorium_triggered": false,
+        "lockup_phase": "not_applicable",
+        "is_compliant": true
+      }
+    },
+    {
+      "id": "hkex_mandates_02_post_reform_repurchase_exact_105pct_blocked",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_equity_mandates_eval",
+      "description": "Post-2024-06-11 buy-back at exact 105% of 5-day avg close fails MB LR 10.06(2)(a).",
+      "input": {
+        "action_date": "2024-06-11",
+        "action_type": "repurchase",
+        "issued_shares": 1000000,
+        "treasury_shares": 100000,
+        "action_shares": 90000,
+        "price_cents": 1050,
+        "five_day_avg_close_cents": 1000
+      },
+      "expect": {
+        "treasury_shares_regime_active": true,
+        "repurchase_treatment": "treasury_or_cancel_permitted",
+        "mandate_base_shares": 900000,
+        "mandate_limit_shares": 90000,
+        "within_mandate": true,
+        "price_cap_ok": false,
+        "is_compliant": false
+      }
+    },
+    {
+      "id": "hkex_mandates_03_repurchase_over_10pct_ex_treasury_blocked",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_equity_mandates_eval",
+      "description": "Treasury shares excluded from 10% base: 90,001 > 90,000 limit.",
+      "input": {
+        "action_date": "2025-03-01",
+        "action_type": "repurchase",
+        "issued_shares": 1000000,
+        "treasury_shares": 100000,
+        "action_shares": 90001,
+        "price_cents": 1000,
+        "five_day_avg_close_cents": 1000
+      },
+      "expect": {
+        "mandate_base_shares": 900000,
+        "mandate_limit_shares": 90000,
+        "within_mandate": false,
+        "price_cap_ok": true,
+        "is_compliant": false
+      }
+    },
+    {
+      "id": "hkex_mandates_04_repurchase_blocked_by_post_resale_moratorium_day30",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_equity_mandates_eval",
+      "description": "Post-2024-06-11 MB LR 10.06(3)(b) blocks repurchase on day 30 after treasury resale.",
+      "input": {
+        "action_date": "2025-05-15",
+        "action_type": "repurchase",
+        "issued_shares": 500000,
+        "treasury_shares": 0,
+        "action_shares": 10000,
+        "price_cents": 500,
+        "five_day_avg_close_cents": 500,
+        "days_since_last_treasury_resale": 30
+      },
+      "expect": {
+        "moratorium_rule": "mb_lr_10_06_3_b",
+        "moratorium_triggered": true,
+        "is_compliant": false
+      }
+    },
+    {
+      "id": "hkex_mandates_05_repurchase_clears_post_resale_moratorium_day31",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_equity_mandates_eval",
+      "description": "On day 31 after treasury resale, MB LR 10.06(3)(b) moratorium has expired.",
+      "input": {
+        "action_date": "2025-05-16",
+        "action_type": "repurchase",
+        "issued_shares": 500000,
+        "treasury_shares": 0,
+        "action_shares": 10000,
+        "price_cents": 500,
+        "five_day_avg_close_cents": 500,
+        "days_since_last_treasury_resale": 31
+      },
+      "expect": {
+        "moratorium_rule": "none",
+        "moratorium_triggered": false,
+        "is_compliant": true
+      }
+    },
+    {
+      "id": "hkex_mandates_06_general_issue_20pct_exact_ok",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_equity_mandates_eval",
+      "description": "General issue uses 20% mandate base excluding treasury shares and passes <20% discount.",
+      "input": {
+        "action_date": "2025-07-01",
+        "action_type": "general_issue",
+        "issued_shares": 1000000,
+        "treasury_shares": 200000,
+        "action_shares": 110000,
+        "prior_mandate_used_shares": 50000,
+        "price_cents": 801,
+        "five_day_avg_close_cents": 1000,
+        "agreement_date_close_cents": 950
+      },
+      "expect": {
+        "mandate_base_shares": 800000,
+        "mandate_cap_bps": 2000,
+        "mandate_limit_shares": 160000,
+        "total_mandate_used_shares": 160000,
+        "within_mandate": true,
+        "benchmark_price_cents": 1000,
+        "discount_bps_floor": 1990,
+        "price_cap_ok": true,
+        "is_compliant": true
+      }
+    },
+    {
+      "id": "hkex_mandates_07_general_issue_exact_20pct_discount_blocked",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_equity_mandates_eval",
+      "description": "Exact 20% discount to benchmark price fails MB LR 13.36(5).",
+      "input": {
+        "action_date": "2025-07-01",
+        "action_type": "general_issue",
+        "issued_shares": 1000000,
+        "treasury_shares": 0,
+        "action_shares": 100000,
+        "price_cents": 800,
+        "five_day_avg_close_cents": 1000,
+        "agreement_date_close_cents": 900
+      },
+      "expect": {
+        "benchmark_price_cents": 1000,
+        "discount_bps_floor": 2000,
+        "price_cap_ok": false,
+        "is_compliant": false
+      }
+    },
+    {
+      "id": "hkex_mandates_08_general_issue_agreement_close_benchmark",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_equity_mandates_eval",
+      "description": "Benchmarked price picks higher agreement-date close (1200) over 5-day avg (1000).",
+      "input": {
+        "action_date": "2025-08-01",
+        "action_type": "general_issue",
+        "issued_shares": 1000000,
+        "treasury_shares": 0,
+        "action_shares": 50000,
+        "price_cents": 960,
+        "five_day_avg_close_cents": 1000,
+        "agreement_date_close_cents": 1200
+      },
+      "expect": {
+        "benchmark_price_cents": 1200,
+        "discount_bps_floor": 2000,
+        "price_cap_ok": false,
+        "is_compliant": false
+      }
+    },
+    {
+      "id": "hkex_mandates_09_treasury_resale_post_repurchase_moratorium",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_equity_mandates_eval",
+      "description": "Treasury resale within 30 days of buy-back is blocked by MB LR 10.06(3)(a).",
+      "input": {
+        "action_date": "2025-09-01",
+        "action_type": "treasury_resale",
+        "issued_shares": 1000000,
+        "treasury_shares": 50000,
+        "action_shares": 20000,
+        "price_cents": 900,
+        "five_day_avg_close_cents": 1000,
+        "days_since_last_repurchase": 15
+      },
+      "expect": {
+        "mandate_cap_bps": 2000,
+        "moratorium_rule": "mb_lr_10_06_3_a",
+        "moratorium_triggered": true,
+        "is_compliant": false
+      }
+    },
+    {
+      "id": "hkex_mandates_10_treasury_resale_moratorium_carveout_ok",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_equity_mandates_eval",
+      "description": "Chapter 17 share scheme carve-out clears 30-day moratorium for treasury resale.",
+      "input": {
+        "action_date": "2025-09-01",
+        "action_type": "treasury_resale",
+        "issued_shares": 1000000,
+        "treasury_shares": 50000,
+        "action_shares": 20000,
+        "price_cents": 900,
+        "five_day_avg_close_cents": 1000,
+        "days_since_last_repurchase": 15,
+        "moratorium_carveout": true
+      },
+      "expect": {
+        "moratorium_rule": "mb_lr_10_06_3_a",
+        "moratorium_carveout": true,
+        "moratorium_triggered": false,
+        "is_compliant": true
+      }
+    },
+    {
+      "id": "hkex_mandates_11_ipo_lockup_first_6m_full_ban",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_equity_mandates_eval",
+      "description": "MB LR 10.07(1)(a) bans any controlling shareholder disposal in months 0..5.",
+      "input": {
+        "action_date": "2025-10-01",
+        "action_type": "general_issue",
+        "issued_shares": 1000000,
+        "action_shares": 0,
+        "price_cents": 1000,
+        "five_day_avg_close_cents": 1000,
+        "controlling_shareholder_ipo_action": true,
+        "months_since_listing": 5,
+        "disposal_shares": 1,
+        "post_disposal_voting_bps": 6500
+      },
+      "expect": {
+        "lockup_phase": "first_6m_full_ban",
+        "lockup_ok": false,
+        "is_compliant": false
+      }
+    },
+    {
+      "id": "hkex_mandates_12_ipo_lockup_months_6_to_11_keep_control_ok",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_equity_mandates_eval",
+      "description": "MB LR 10.07(1)(b) allows partial disposal in months 6..11 if voting stays >= 30%.",
+      "input": {
+        "action_date": "2025-10-01",
+        "action_type": "general_issue",
+        "issued_shares": 1000000,
+        "action_shares": 0,
+        "price_cents": 1000,
+        "five_day_avg_close_cents": 1000,
+        "controlling_shareholder_ipo_action": true,
+        "months_since_listing": 6,
+        "disposal_shares": 100000,
+        "post_disposal_voting_bps": 3000
+      },
+      "expect": {
+        "lockup_phase": "next_6m_control_retention",
+        "lockup_ok": true,
+        "is_compliant": true
+      }
+    },
+    {
+      "id": "hkex_mandates_13_ipo_lockup_months_6_to_11_lose_control_blocked",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_equity_mandates_eval",
+      "description": "MB LR 10.07(1)(b) blocks disposal in month 11 if voting drops below 30% (2999 bps).",
+      "input": {
+        "action_date": "2025-10-01",
+        "action_type": "general_issue",
+        "issued_shares": 1000000,
+        "action_shares": 0,
+        "price_cents": 1000,
+        "five_day_avg_close_cents": 1000,
+        "controlling_shareholder_ipo_action": true,
+        "months_since_listing": 11,
+        "disposal_shares": 100000,
+        "post_disposal_voting_bps": 2999
+      },
+      "expect": {
+        "lockup_phase": "next_6m_control_retention",
+        "lockup_ok": false,
+        "is_compliant": false
+      }
+    },
+    {
+      "id": "hkex_mandates_14_ipo_lockup_month_12_expired_ok",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_equity_mandates_eval",
+      "description": "MB LR 10.07 lock-up expires at month 12 post-listing.",
+      "input": {
+        "action_date": "2025-10-01",
+        "action_type": "general_issue",
+        "issued_shares": 1000000,
+        "action_shares": 0,
+        "price_cents": 1000,
+        "five_day_avg_close_cents": 1000,
+        "controlling_shareholder_ipo_action": true,
+        "months_since_listing": 12,
+        "disposal_shares": 500000,
+        "post_disposal_voting_bps": 1000
+      },
+      "expect": {
+        "lockup_phase": "expired",
+        "lockup_ok": true,
+        "is_compliant": true
+      }
+    },
+    {
+      "id": "hkex_mandates_15_repurchase_10_06_3_b_ignores_3a_carveout",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_hkex_equity_mandates_eval",
+      "description": "MB LR 10.06(3)(b) post-resale on-Exchange repurchase within 30d is NOT cleared by automatic 10.06(3)(a) carve-out flag (prior Exchange approval required).",
+      "input": {
+        "action_date": "2025-05-15",
+        "action_type": "repurchase",
+        "issued_shares": 500000,
+        "treasury_shares": 0,
+        "action_shares": 10000,
+        "price_cents": 500,
+        "five_day_avg_close_cents": 500,
+        "days_since_last_treasury_resale": 15,
+        "moratorium_carveout": true
+      },
+      "expect": {
+        "benchmark_price_basis": "5d_avg_close",
+        "moratorium_rule": "mb_lr_10_06_3_b",
+        "moratorium_carveout": true,
+        "moratorium_triggered": true,
+        "is_compliant": false
+      }
+    }
+  ]
+}

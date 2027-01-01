@@ -36,16 +36,21 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "cap112_rd_patent_box.json": ("2027-03-31", "annual_review"),
     "cap310_br.json": ("2027-03-31", "finite_published_table"),
     "cap116_rates.json": ("2027-03-31", "finite_published_table"),
+    "cap117_s45_reit_relief_2026.json": ("2027-06-30", "annual_review"),
     "cap123_mbis_mwis_cap572.json": ("2027-03-31", "annual_review"),
     "cap192_maintenance_enforcement.json": ("2027-03-31", "finite_published_table"),
     "cap330_frt_ev.json": ("2028-03-31", "finite_published_table"),
     "cap344_bmo_procurement.json": ("2027-03-31", "annual_review"),
     "cap545_compulsory_sale.json": ("2027-03-31", "annual_review"),
     "cap57_sickness_maternity_paternity.json": ("2027-03-31", "annual_review"),
+    "cap615_vatp_licensing_custody.json": ("2027-03-31", "annual_review"),
     "cap619_competition_sme_gates.json": ("2027-03-31", "annual_review"),
+    "cap656_cap615_va_2026_updates.json": ("2027-12-31", "annual_review"),
     "corridor_dta_wht_bo.json": ("2027-03-31", "annual_review"),
+    "corridor_hk_sg_uk_employment_termination.json": ("2027-04-05", "annual_review"),
     "fdh_id407_statutory_package.json": ("2027-09-27", "annual_review"),
     "ha_income_asset_limits.json": ("2027-03-31", "annual_review"),
+    "hkex_ch18b_spac_de_spac_gates.json": ("2027-08-31", "finite_published_table"),
     "hkex_listing_eligibility_18c.json": ("2027-08-31", "finite_published_table"),
     "hkpc_bud_grant_sunset_gates.json": ("2027-03-31", "annual_review"),
     "cap57_leave_smw.json": ("2027-04-30", "annual_review"),
@@ -56,6 +61,19 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
 }
 
 TIER1 = "tier1_official_vectors"
+
+
+def _corridor_emp(date_iso: str) -> dict[str, Any]:
+    return {
+        "commencement_date": "2020-01-01",
+        "termination_date": date_iso,
+        "employee_dob": "1990-01-01",
+        "terminating_party": "employer",
+        "dismissal_reason": "redundancy",
+        "hk_termination_monthly_wage_cents": 2250000,
+        "hk_pre_transition_monthly_wage_cents": 2250000,
+        "uk_weekly_pay_pence": 90000,
+    }
 
 
 def _oala_wfa(date_iso: str) -> dict[str, Any]:
@@ -185,6 +203,19 @@ def _cap619(date_iso: str) -> dict[str, Any]:
     }
 
 
+def _cap656_va_2026(date_iso: str) -> dict[str, Any]:
+    return {
+        "gate_mode": "va_exam_routing",
+        "assessment_date": date_iso,
+        "firm_status": "existing_approved",
+        "va_activity_role": "responsible_officer",
+        "exam_passed_ro_count": 2,
+        "individual_exam_passed": True,
+        "exam_pathway": "hksi_cvap_core",
+        "months_since_approval": 0,
+    }
+
+
 def _corridor_dta(date_iso: str) -> dict[str, Any]:
     return {
         "payment_date": date_iso,
@@ -204,6 +235,26 @@ def _cap91(date_iso: str) -> dict[str, Any]:
     }
 
 
+def _cap615_vatp(date_iso: str) -> dict[str, Any]:
+    return {
+        "assessment_date": date_iso,
+        "carries_on_va_service_in_hk": True,
+        "is_sfc_licensed_vatp": True,
+        "paid_up_share_capital_cents": 500_000_000,
+        "liquid_capital_cents": 300_000_000,
+        "monthly_operating_expenses_cents": 10_000_000,
+        "hk_liquid_assets_ex_va_cents": 120_000_000,
+        "cold_storage_client_va_cents": 98_000_000,
+        "hot_storage_client_va_cents": 2_000_000,
+        "compensation_coverage_cents": 51_000_000,
+        "token_investor_class": "retail",
+        "token_is_security": False,
+        "token_track_record_months": 12,
+        "token_acceptable_indices_count": 2,
+        "token_independent_index_providers_count": 2,
+    }
+
+
 def _sfc_r26(date_iso: str) -> dict[str, Any]:
     return {
         "transaction_date": date_iso,
@@ -213,11 +264,37 @@ def _sfc_r26(date_iso: str) -> dict[str, Any]:
     }
 
 
+def _cap117_s45_reit(date_iso: str) -> dict[str, Any]:
+    return {
+        "mode": "s45_intra_group",
+        "execution_date": date_iso,
+        "stamp_duty_payable_cents": 100_000_000,
+        "has_issued_share_capital": True,
+        "has_separate_legal_personality": True,
+        "issued_share_capital_bps": 10000,
+        "beneficial_interest_bps": 10000,
+        "no_third_party_arrangement": True,
+    }
+
+
 def _hkpc_bud(date_iso: str) -> dict[str, Any]:
     return {
         "programme": "bud_general",
         "application_date": date_iso,
         "eligible_spend_cents": 40_000_000,
+    }
+
+
+def _hkex_ch18b_pipe(date_iso: str) -> dict[str, Any]:
+    return {
+        "mode": "de_spac_pipe",
+        "evaluation_date": date_iso,
+        "ipo_gross_proceeds_cents": 100_000_000_000,
+        "target_fair_market_value_cents": 80_000_000_000,
+        "target_negotiated_value_cents": 100_000_000_000,
+        "independent_pipe_cents": 25_000_000_000,
+        "sophisticated_pipe_cents": 12_500_000_000,
+        "sophisticated_investors_count": 3,
     }
 
 
@@ -276,6 +353,13 @@ def _maintenance(last_day_of_interest: str) -> dict[str, Any]:
 
 BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
     ("hk_customs_duty_eval", _customs_duty, "2027-01-31", "2027-02-01", ("duty_cents", "duty_by_goods_cents")),
+    (
+        "hk_cap117_s45_reit_relief_eval",
+        _cap117_s45_reit,
+        "2027-06-30",
+        "2027-07-01",
+        ("statutory_duty_relieved_cents", "statutory_duty_due_cents", "projected_duty_relieved_cents", "projected_duty_due_cents"),
+    ),
     (
         "hk_building_safety_eval",
         lambda notice_date: {"mode": "notice", "notice_kind": "building_common_parts", "notice_date": notice_date},
@@ -358,11 +442,25 @@ BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
         ("daily_four_fifths_adw_cents", "statutory_max_days", "total_statutory_pay_cents"),
     ),
     (
+        "hk_cap615_vatp_eval",
+        _cap615_vatp,
+        "2027-03-31",
+        "2027-04-01",
+        ("required_paid_up_capital_cents", "required_compensation_cents", "token_admission_eligible"),
+    ),
+    (
         "hk_cap619_competition_eval",
         _cap619,
         "2027-03-31",
         "2027-04-01",
         ("fcr_excluded_by_sch1_s5", "scr_excluded_by_sch1_s6", "s93_max_pecuniary_penalty_cents"),
+    ),
+    (
+        "hk_cap656_cap615_va_2026_eval",
+        _cap656_va_2026,
+        "2027-12-31",
+        "2028-01-01",
+        ("required_ro_count", "two_ro_requirement_met", "firm_ro_compliant_now"),
     ),
     (
         "hk_corridor_dta_wht_eval",
@@ -386,6 +484,23 @@ BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
         ("raw_mgo_triggered", "mandatory_offer_required", "trigger_limb"),
     ),
     (
+        "hk_hkex_ch18b_spac_eval",
+        _hkex_ch18b_pipe,
+        "2027-08-31",
+        "2027-09-01",
+        (
+            "negotiated_value_tier",
+            "required_pipe_bps",
+            "pct_required_pipe_cents",
+            "effective_required_pipe_cents",
+            "meets_target_fmv_80pct",
+            "meets_independent_pipe_min",
+            "meets_sophisticated_share_50pct",
+            "meets_sophisticated_count_3",
+            "mode_compliant",
+        ),
+    ),
+    (
         "hk_hkex_listing_eligibility_eval",
         _hkex_18c,
         "2027-08-31",
@@ -398,6 +513,13 @@ BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
         "2027-03-31",
         "2027-04-01",
         ("eligible", "matching_ratio_bps", "initial_payment_pct", "approved_grant_cents"),
+    ),
+    (
+        "hk_corridor_employment_termination_eval",
+        _corridor_emp,
+        "2027-04-05",
+        "2027-04-06",
+        ("uk", "comparison"),
     ),
     (
         "hk_oala_wfa_eval",
@@ -430,6 +552,7 @@ LAST_SCHEDULE_ROW: dict[str, tuple[str | None, str]] = {
     "ha_income_asset_limits.json": (None, "effective_date"),
     "cap57_leave_smw.json": ("smw_and_recording_cap_periods", "start_date"),
     "cap91_legal_aid_means.json": ("schedules", "effective_from"),
+    "corridor_hk_sg_uk_employment_termination.json": ("uk_week_pay_caps_gbp_pence", "effective_from"),
     "immd_eligible_universities.json": (None, "delisted_effective_date"),
 }
 
@@ -438,15 +561,19 @@ HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
     {
         "cap109_dutiable_commodities.json",
         "cap112_rd_patent_box.json",
+        "cap117_s45_reit_relief_2026.json",
         "cap123_mbis_mwis_cap572.json",
         "cap192_maintenance_enforcement.json",
         "cap330_frt_ev.json",
         "cap344_bmo_procurement.json",
         "cap545_compulsory_sale.json",
         "cap57_sickness_maternity_paternity.json",
+        "cap615_vatp_licensing_custody.json",
         "cap619_competition_sme_gates.json",
+        "cap656_cap615_va_2026_updates.json",
         "corridor_dta_wht_bo.json",
         "fdh_id407_statutory_package.json",
+        "hkex_ch18b_spac_de_spac_gates.json",
         "hkex_listing_eligibility_18c.json",
         "hkpc_bud_grant_sunset_gates.json",
         "sfc_takeovers_r26.json",
@@ -814,7 +941,9 @@ def test_compare_and_audit_draft_surface_cap91_coverage_gap() -> None:
         ("hk_rd_patent_box_eval", _cap112_rd, "2028-03-31", "total_sch45_rd_deduction_cents"),
         ("hk_cap344_bmo_procurement_eval", _cap344, "2027-04-01", "min_tenders_required"),
         ("hk_sickness_parental_leave_eval", _cap57_leave, "2027-04-01", "daily_four_fifths_adw_cents"),
+        ("hk_cap615_vatp_eval", _cap615_vatp, "2027-04-01", "required_compensation_cents"),
         ("hk_cap619_competition_eval", _cap619, "2027-04-01", "s93_max_pecuniary_penalty_cents"),
+        ("hk_cap656_cap615_va_2026_eval", _cap656_va_2026, "2028-01-01", "required_ro_count"),
         ("hk_corridor_dta_wht_eval", _corridor_dta, "2027-04-01", "lowest_total_corridor_tax_cents"),
         ("hk_sfc_takeovers_r26_eval", _sfc_r26, "2027-04-01", "post_collective_voting_shares"),
     ],
@@ -835,7 +964,7 @@ def test_compare_and_audit_draft_surface_harmonized_tool_coverage_gaps(
     )
     assert compare["verification_tier"] == TIER1
     assert compare["schedule_coverage_complete"] is False
-    assert compare["schedule_coverage_warning"].startswith(f"{first_gap} is after 2027-03-31")
+    assert compare["schedule_coverage_warning"].startswith(f"{first_gap} is after {direct['schedule_covered_until']}")
 
     audit = execute_tool(
         "hk_rules_audit_draft",
@@ -854,7 +983,7 @@ def test_compare_and_audit_draft_surface_harmonized_tool_coverage_gaps(
     assert audit["all_passed"] is True
     assert audit["verification_tier"] == TIER1
     assert audit["schedule_coverage_complete"] is False
-    assert audit["schedule_coverage_warning"].startswith(f"{first_gap} is after 2027-03-31")
+    assert audit["schedule_coverage_warning"].startswith(f"{first_gap} is after {direct['schedule_covered_until']}")
 
 
 def test_rest_receipt_carries_coverage_fields() -> None:
