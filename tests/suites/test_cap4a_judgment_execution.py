@@ -573,6 +573,10 @@ def test_bad_input_is_refused(case: dict, match: str) -> None:
         execute_tool(TOOL, case)
 
 
+def test_the_first_judgment_date_is_accepted() -> None:
+    assert execute_tool(TOOL, {**E, "judgment_date": "1991-07-01"})["ok"] is True  # BAD has the day before.
+
+
 def test_service_near_the_first_year_on_file() -> None:
     """The first hearings whose whole count falls in 2025. Counting back from 14 January, 2 January is the 8th open day."""
     assert execute_tool(TOOL, {**C, "hearing_date": "2025-01-14"})["documents"]["serve_by"] == "2025-01-02"
