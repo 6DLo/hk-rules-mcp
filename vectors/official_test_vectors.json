@@ -450,6 +450,78 @@
       }
     },
     {
+      "id": "immd_ttps_nagoya_20261231_last_day_eligible",
+      "tool": "hk_visa_eval",
+      "input": {
+        "scheme": "ttps",
+        "university_name": "Nagoya University",
+        "work_experience_years": 4,
+        "application_date": "2026-12-31"
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "eligible": true,
+        "category": "Category B",
+        "initial_stay_months": 24,
+        "university_verified": true,
+        "university_exclusion_reason": null
+      }
+    },
+    {
+      "id": "immd_ttps_nagoya_20270101_delisted",
+      "tool": "hk_visa_eval",
+      "input": {
+        "scheme": "ttps",
+        "university_name": "Nagoya University",
+        "work_experience_years": 4,
+        "application_date": "2027-01-01"
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "eligible": false,
+        "category": "Ineligible",
+        "initial_stay_months": 0,
+        "university_verified": false,
+        "university_exclusion_reason": "delisted_effective_2027_01_01"
+      }
+    },
+    {
+      "id": "immd_ttps_xiamen_20261231_not_yet_listed",
+      "tool": "hk_visa_eval",
+      "input": {
+        "scheme": "ttps",
+        "university_name": "Xiamen University",
+        "work_experience_years": 4,
+        "application_date": "2026-12-31"
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "eligible": false,
+        "category": "Ineligible",
+        "initial_stay_months": 0,
+        "university_verified": false,
+        "university_exclusion_reason": "added_effective_2027_01_01"
+      }
+    },
+    {
+      "id": "immd_ttps_xiamen_20270101_listed",
+      "tool": "hk_visa_eval",
+      "input": {
+        "scheme": "ttps",
+        "university_name": "廈門大學",
+        "work_experience_years": 4,
+        "application_date": "2027-01-01"
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "eligible": true,
+        "category": "Category B",
+        "initial_stay_months": 24,
+        "university_verified": true,
+        "university_exclusion_reason": null
+      }
+    },
+    {
       "id": "immd_qmas_insead_postgrad_only_eligible",
       "tool": "hk_visa_eval",
       "input": {

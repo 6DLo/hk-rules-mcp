@@ -2346,7 +2346,7 @@ def test_immd_unis_python_vs_lean_parity() -> None:
         uni_name: str | None = None,
         unit: str | None = None,
         is_branch: bool = False,
-        app_date: str = "2026-12-13",
+        app_date: str = engine.IMMD_DEFAULT_APPLICATION_DATE,
         income: int = 0,
         has_uni_flag: bool = False,
         grad_5y: bool = False,
@@ -2393,7 +2393,7 @@ def test_immd_unis_python_vs_lean_parity() -> None:
         assert py["verification_tier"] == "tier3_lean4_proved"
         return ln
 
-    # 1. All 206 active institutions (English, optional Chinese, "The " prefix, and QMAS-only schools on both ttps & qmas)
+    # 1. All 203 active institutions (English, optional Chinese, "The " prefix, and QMAS-only schools on both ttps & qmas)
     for idx, inst in enumerate(facts_doc["institutions"]):
         _assert_uni_visa(scheme="ttps", uni_name=inst["name_en"], work_exp=4)
         if inst.get("name_zh"):
@@ -2406,22 +2406,34 @@ def test_immd_unis_python_vs_lean_parity() -> None:
     for alias in sorted(engine.IMMD_CANONICAL_ALIASES.keys()):
         _assert_uni_visa(scheme="ttps", uni_name=alias, work_exp=3)
 
-    # 3. All 4 delisted institutions across 2025-12-31 vs 2026-01-01 and 2026-12-14
-    for d_inst in facts_doc["delisted_institutions"]:
-        for app_dt in ("2025-12-31", "2026-01-01", "2026-12-14"):
-            _assert_uni_visa(scheme="ttps", uni_name=d_inst["name_en"], app_date=app_dt, work_exp=4)
-            _assert_uni_visa(scheme="qmas", uni_name=d_inst.get("name_zh") or d_inst["name_en"], app_date=app_dt)
+    # 3. All 10 delisted institutions on both sides of 2026-01-01 and 2027-01-01
+    boundary_dates = ("2025-12-31", "2026-01-01", "2026-12-31", "2027-01-01")
+    removed = [(d["name_en"], d["delisted_effective_date"]) for d in facts_doc["delisted_institutions"]]
+    assert len(removed) == 10
+    for name, cutoff in [*removed, ("UCSC", "2027-01-01"), ("The Dartmouth College", "2027-01-01")]:
+        for app_dt in boundary_dates:
+            ln_t = _assert_uni_visa(scheme="ttps", uni_name=name, app_date=app_dt, work_exp=4)
+            ln_q = _assert_uni_visa(scheme="qmas", uni_name=name, app_date=app_dt)
+            assert ln_t["eligible"] is ln_q["eligible"] is (app_dt < cutoff), (name, app_dt)
 
-    # 3b. All 5 institutions added on 2026-01-01, by official name and by alias, on both sides of that date
-    added_names = [i["name_en"] for i in facts_doc["institutions"] if i["added_2026"]]
-    assert len(added_names) == 5
-    for name in [*added_names, "KIT", "The University of Vienna"]:
-        for app_dt, listed in (("2024-12-31", False), ("2025-12-31", False), ("2026-01-01", True)):
+    # 3b. All 8 added institutions, by official name and by alias, on both sides of the same dates
+    added = [(i["name_en"], i["added_effective_date"]) for i in facts_doc["institutions"] if "added_effective_date" in i]
+    assert len(added) == 8
+    aliases = [
+        ("KIT", "2026-01-01"),
+        ("The University of Vienna", "2026-01-01"),
+        ("廈門大學", "2027-01-01"),
+        ("厦门大学", "2027-01-01"),
+        ("Pratt", "2027-01-01"),
+    ]
+    for name, start in [*added, *aliases]:
+        for app_dt in ("2024-12-31", *boundary_dates):
+            listed = app_dt >= start
             ln_t = _assert_uni_visa(scheme="ttps", uni_name=name, app_date=app_dt, work_exp=4)
             ln_q = _assert_uni_visa(scheme="qmas", uni_name=name, app_date=app_dt)
             assert ln_t["eligible"] is listed and ln_q["eligible"] is listed, (name, app_dt)
 
-    # 4. All 8 official university vectors in vectors/official_test_vectors.json
+    # 4. All official university vectors in vectors/official_test_vectors.json
     off_doc = json.loads((REPO_ROOT / "vectors" / "official_test_vectors.json").read_text(encoding="utf-8"))
     for vec in off_doc["vectors"]:
         inp = vec["input"]
@@ -2435,7 +2447,7 @@ def test_immd_unis_python_vs_lean_parity() -> None:
                 uni_name=inp.get("university_name"),
                 unit=inp.get("awarding_unit_or_campus"),
                 is_branch=inp.get("is_continuing_ed_or_branch_arm", False),
-                app_date=inp.get("application_date", "2026-12-13"),
+                app_date=inp.get("application_date", engine.IMMD_DEFAULT_APPLICATION_DATE),
                 income=inp.get("annual_income_cents", 0),
                 has_uni_flag=inp.get("has_eligible_uni_bachelor", False),
                 grad_5y=inp.get("graduated_within_5_years", False),
