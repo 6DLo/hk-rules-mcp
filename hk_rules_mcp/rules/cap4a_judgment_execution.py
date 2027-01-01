@@ -15,7 +15,7 @@ TOOL = "hk_judgment_execution_eval"
 FACT_FILE = "facts/cap4a_judgment_execution.json"
 HOLIDAY_FILE = "facts/hk_public_holidays.json"
 
-FIRST_DATE, LAST_DATE = "1991-07-01", "2099-12-31"
+LAST_DATE = "2099-12-31"
 MAX_CENTS = 10**15
 MAX_ORDERS = 50
 TIER1, TIER3 = "tier1_official_vectors", "tier3_lean4_proved"
@@ -80,6 +80,7 @@ LEAN_THEOREMS: dict[str, tuple[str, ...]] = {
     ),
     "service": (
         "HKRules.Rules.Cap4A.JudgmentExecution.service_tier_honesty",
+        "HKRules.Rules.Cap4A.JudgmentExecution.service_dates_are_on_file",
         "HKRules.Rules.Cap4A.JudgmentExecution.counting_back_is_exact",
         "HKRules.Rules.Cap4A.JudgmentExecution.counting_on_is_exact",
         "HKRules.Rules.Cap4A.JudgmentExecution.safe_service_dates_meet_both_views",
@@ -221,9 +222,9 @@ def _date(args: dict[str, Any], field: str) -> date | None:
 
 
 def _as_date(raw: Any, field: str) -> date:
-    day = req_iso_date(raw, field)
-    if not FIRST_DATE <= raw <= LAST_DATE:
-        raise ValueError(f"{field} must use YYYY-MM-DD and be from {FIRST_DATE} to {LAST_DATE}.")
+    day, first = req_iso_date(raw, field), load_fact_json(FACT_FILE)["judgments_from"]
+    if not first <= raw <= LAST_DATE:
+        raise ValueError(f"{field} must use YYYY-MM-DD and be from {first} to {LAST_DATE}.")
     return day
 
 
@@ -562,6 +563,7 @@ def _service(args: dict[str, Any], facts: dict[str, Any], calendar: _Calendar) -
     # The cautious view leaves out the day of service, so one more counted day must pass.
     other_by = _counted(calendar, hearing, days_before, -1)
     by = _counted(calendar, hearing, days_before + 1, -1)
+    on_file(by)
     notes: list[str] = []
     statuses: list[str | None] = []
     result: dict[str, Any]
@@ -604,7 +606,7 @@ def _service(args: dict[str, Any], facts: dict[str, Any], calendar: _Calendar) -
         notes.append("Serve the garnishee in person first. The debt is frozen in the garnishee's hands from then on (O. 49 r. 3(2)). serve_by for the "
                      "garnishee leaves enough time to serve the judgment debtor afterwards, and that needs more than the 15 days in the rule.")
         if total is not None and total < rule["garnishee_min_judgment_cents"]:
-            notes.append("A garnishee order needs a judgment for at least $1,000 (O. 49 r. 1(1)).")
+            notes.append("A garnishee order needs a judgment for at least HK$1,000 (O. 49 r. 1(1)).")
     else:
         status = _judge(documents, by, other_by) if documents else None
         statuses.append(status)

@@ -550,7 +550,11 @@ BAD = [
     ({**S, "hearing_date": "2026-06-28"}, "Saturday, Sunday or public holiday"),
     ({**S, "hearing_date": "2026-07-01"}, "Saturday, Sunday or public holiday"),
     ({**S, "hearing_date": "2028-06-30"}, "2028 are not on file"),
-    ({**S, "hearing_date": "2025-01-10"}, "2024 are not on file"),
+    # Here only the garnishee's last day falls in 2024. The debtor's is in 2025.
+    ({**S, "hearing_date": "2025-01-20"}, "2024 are not on file"),
+    *(({**process, "hearing_date": day}, "2024 are not on file") for process in (S, C)
+      for day in ("2025-01-02", "2025-01-03", "2025-01-06", "2025-01-10", "2025-01-13")),
+    ({**C, "hearing_date": "2025-01-06", "documents_served_date": "2025-01-03"}, "2024 are not on file"),
     ({**S, "hearing_date": "2027-12-31", "garnishee_served_date": "2027-12-28"}, "2028 are not on file"),
     ({**S, "debtor_served_date": "2026-06-17"}, "needs garnishee_served_date"),
     ({**S, "garnishee_served_date": "2026-06-10", "debtor_served_date": "2026-06-09"}, "must not be before garnishee_served_date"),
@@ -569,8 +573,14 @@ def test_bad_input_is_refused(case: dict, match: str) -> None:
         execute_tool(TOOL, case)
 
 
+def test_service_near_the_first_year_on_file() -> None:
+    """The first hearings whose whole count falls in 2025. Counting back from 14 January, 2 January is the 8th open day."""
+    assert execute_tool(TOOL, {**C, "hearing_date": "2025-01-14"})["documents"]["serve_by"] == "2025-01-02"
+    assert execute_tool(TOOL, {**S, "hearing_date": "2025-01-24"})["garnishee"]["serve_by"] == "2025-01-02"
+
+
 def test_bad_input_gives_422() -> None:
-    RATE_LIMITER.configure(limit_rpm=None)
+    RATE_LIMITER.configure(limit_rpm=len(BAD) + 1)
     try:
         client = TestClient(app)
         for case, _ in BAD:

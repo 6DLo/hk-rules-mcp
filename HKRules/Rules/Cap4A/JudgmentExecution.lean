@@ -698,6 +698,7 @@ def checkService (cal : Calendar) (inp : ServiceInput) : Except String Unit := d
   let hearing := toDayNum inp.hearing
   checkOnFile cal (hearing :: ([inp.onGarnishee?, inp.onDebtor?, inp.documents?].filterMap id).map toDayNum)
   require (!cal.closed hearing) "hearing_date is a Saturday, Sunday or public holiday. Check the date."
+  checkOnFile cal [(serviceDays cal hearing).by]
   if inp.garnishee then
     checkOnFile cal [(serviceDays cal hearing).first]
     match (serviceCore cal inp).start? with
@@ -718,7 +719,7 @@ def ServiceResult.notes (r : ServiceResult) : List String :=
   (if r.input.garnishee then
     ["Serve the garnishee in person first. The debt is frozen in the garnishee's hands from then on (O. 49 r. 3(2)). serve_by for the garnishee leaves enough time to serve the judgment debtor afterwards, and that needs more than the 15 days in the rule."] ++
     (if r.largeEnough? == some false then
-      ["A garnishee order needs a judgment for at least $1,000 (O. 49 r. 1(1))."] else [])
+      ["A garnishee order needs a judgment for at least HK$1,000 (O. 49 r. 1(1))."] else [])
     else []) ++
   (if r.onSunday then
     ["Documents may not be served on a Sunday without the court's leave, except electronically (O. 65 r. 10). Check whether that service counts."]
@@ -1834,6 +1835,49 @@ theorem service_tier_honesty (cal : Calendar) (inp : ServiceInput) (r : ServiceR
   generalize serviceCore cal inp = r
   cases r.noRoom <;> cases r.onSunday <;> cases r.start? <;> simp [tierFor] <;> constructor <;> intro hx <;> simp_all
 
+private theorem on_file_of_ok {cal : Calendar} {days : List Nat} {u : Unit} (h : checkOnFile cal days = .ok u) :
+    ∀ z ∈ days, (fromDayNum z).year ∈ cal.coveredYears := by
+  intro z hz
+  unfold checkOnFile require at h
+  dsimp only at h
+  split at h
+  · rename_i he
+    by_cases hc : (fromDayNum z).year ∈ cal.coveredYears
+    · exact hc
+    · exfalso
+      have hm : (fromDayNum z).year ∈ missingYears cal days := by
+        unfold missingYears
+        rw [List.mem_mergeSort, List.mem_eraseDups, List.mem_filter]
+        exact ⟨List.mem_map.mpr ⟨z, hz, rfl⟩, by simpa using hc⟩
+      rw [List.isEmpty_iff.mp he] at hm
+      cases hm
+  · cases h
+
+/-- No receipt rests on a year whose public holidays are not on file. The hearing and the last safe day to serve the debtor or the documents fall in
+years on file, and so do the last safe day to serve the garnishee and the first safe day to serve the debtor. -/
+theorem service_dates_are_on_file (cal : Calendar) (inp : ServiceInput) (r : ServiceResult) (h : evalService cal inp = .ok r) :
+    let onFile := fun z => (fromDayNum z).year ∈ cal.coveredYears
+    onFile (toDayNum inp.hearing) ∧ onFile r.days.by ∧
+    (inp.garnishee = true → onFile r.days.first ∧ ∀ s, r.start? = some s → onFile s) := by
+  rw [service_eq h]
+  unfold evalService at h
+  obtain ⟨_, hc, _⟩ := bind_ok.mp h
+  unfold checkService at hc
+  obtain ⟨_, _, hc⟩ := bind_ok.mp hc
+  obtain ⟨_, _, hc⟩ := bind_ok.mp hc
+  obtain ⟨_, _, hc⟩ := bind_ok.mp hc
+  obtain ⟨_, _, hc⟩ := bind_ok.mp hc
+  obtain ⟨_, _, hc⟩ := bind_ok.mp hc
+  obtain ⟨_, h1, hc⟩ := bind_ok.mp hc
+  obtain ⟨_, _, hc⟩ := bind_ok.mp hc
+  obtain ⟨_, h2, hc⟩ := bind_ok.mp hc
+  refine ⟨on_file_of_ok h1 _ (List.mem_cons_self ..), on_file_of_ok h2 _ (List.mem_cons_self ..), fun hg => ?_⟩
+  rw [ite_eq_left hg] at hc
+  obtain ⟨_, h3, hc⟩ := bind_ok.mp hc
+  refine ⟨on_file_of_ok h3 _ (List.mem_cons_self ..), fun s hs => ?_⟩
+  rw [hs] at hc
+  exact on_file_of_ok hc _ (List.mem_cons_self ..)
+
 /-! ## Theorems cited in receipts -/
 
 def enforceTheorems : List String := [
@@ -1865,6 +1909,7 @@ def writTheorems : List String := [
 
 def serviceTheorems : List String := [
   "HKRules.Rules.Cap4A.JudgmentExecution.service_tier_honesty",
+  "HKRules.Rules.Cap4A.JudgmentExecution.service_dates_are_on_file",
   "HKRules.Rules.Cap4A.JudgmentExecution.counting_back_is_exact",
   "HKRules.Rules.Cap4A.JudgmentExecution.counting_on_is_exact",
   "HKRules.Rules.Cap4A.JudgmentExecution.safe_service_dates_meet_both_views",
