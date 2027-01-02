@@ -386,6 +386,71 @@
         "leave_rules": [],
         "verification_tier": "tier3_lean4_proved"
       }
+    },
+    {
+      "id": "cap4a_exec_synth_21_holidays_not_on_file",
+      "source_type": "clean_room_synthetic",
+      "summary": "An O. 113 order whose 3 months end on Christmas Day 2028. The holidays of 2028 are not on file, so the answer is unclear.",
+      "tool": "hk_judgment_execution_eval",
+      "input": {
+        "mode": "enforce",
+        "enforcement_by": "possession_writ_order_113",
+        "judgment_date": "2028-09-25",
+        "step_date": "2028-12-25"
+      },
+      "expect": {
+        "leave_needed": "unclear",
+        "without_leave": {
+          "ends": "2028-12-25",
+          "last_open_day": null,
+          "certainly_over_after": "2029-01-01",
+          "status": "unclear"
+        },
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap4a_exec_synth_22_epidemic_closure",
+      "source_type": "clean_room_synthetic",
+      "summary": "The 12 years end on 10 March 2020, while the court registries were closed for most business.",
+      "tool": "hk_judgment_execution_eval",
+      "input": {
+        "mode": "enforce",
+        "enforcement_by": "garnishee",
+        "judgment_date": "2008-03-10",
+        "step_date": "2020-03-10"
+      },
+      "expect": {
+        "twelve_years": {
+          "ends": "2020-03-10",
+          "last_open_day": null,
+          "certainly_over_after": "2020-03-25",
+          "status": "unclear"
+        },
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap4a_exec_synth_23_writ_ends_in_a_year_not_on_file",
+      "source_type": "clean_room_synthetic",
+      "summary": "A writ valid until 1 January 2028, checked on 4 January. The holidays of 2028 are not on file, so it is unclear whether an application is still in time.",
+      "tool": "hk_judgment_execution_eval",
+      "input": {
+        "mode": "writ",
+        "issue_date": "2027-01-02",
+        "check_date": "2028-01-04"
+      },
+      "expect": {
+        "valid_until": "2028-01-01",
+        "writ_status": "run_out",
+        "apply_to_extend": {
+          "ends": "2027-12-31",
+          "last_open_day": null,
+          "certainly_over_after": "2028-01-08",
+          "status": "unclear"
+        },
+        "verification_tier": "tier1_official_vectors"
+      }
     }
   ]
 }

@@ -90,7 +90,7 @@ def test_writs_that_always_need_leave(by: str) -> None:
         receipt = enforce(by, "2026-03-10", step)
         assert receipt["leave_needed"] == "yes" and len(receipt["leave_rules"]) == 1
         assert receipt["without_leave"] is None
-        assert receipt["verification_tier"] == TIER3
+        assert receipt["verification_tier"] == (TIER3 if step else TIER1)  # The holidays of 2032 and 2038 are not on file.
 
 
 def test_possession_under_order_113() -> None:
@@ -195,7 +195,7 @@ def test_other_ways_to_enforce_need_no_leave_under_order_46(by: str) -> None:
     for step in (None, "2020-03-11", "2026-03-10", "2027-01-05"):
         receipt = enforce(by, "2020-03-10", step)
         assert (receipt["leave_needed"], receipt["leave_rules"], receipt["without_leave"]) == ("no", [], None)
-        assert receipt["verification_tier"] == TIER3
+        assert receipt["verification_tier"] == (TIER3 if step else TIER1)  # The holidays of 2032 are not on file.
 
 
 def test_a_leave_order_lasts_a_year() -> None:
@@ -297,8 +297,11 @@ def test_the_12_years_match_the_limitation_tool() -> None:
         later = {"enforceable_from": accrued.isoformat()} if number % 2 else {}
         mine = enforce("bankruptcy_or_winding_up", (accrued - number % 2 * 14 * DAY).isoformat(), step.isoformat(), **later)["twelve_years"]
         assert mine["ends"] == other["period_ends"]
-        assert mine["status"] == {"expired": "over"}.get(other["status"], other["status"]), (accrued, step)
         assert mine["last_open_day"] == other["file_by"]
+        if mine["last_open_day"] is None and 0 <= (date.fromisoformat(mine["ends"]) - step).days < 7:
+            assert (mine["status"], other["status"] in ("in_time", "unclear")) == ("unclear", True)  # Here the offices may be closed until the end.
+        else:
+            assert mine["status"] == {"expired": "over"}.get(other["status"], other["status"]), (accrued, step)
 
 
 @pytest.mark.parametrize(("judgment", "step", "expected"), [
@@ -573,6 +576,15 @@ def test_bad_input_is_refused(case: dict, match: str) -> None:
         execute_tool(TOOL, case)
 
 
+@pytest.mark.parametrize("raw", [" 2026-03-10", "2026-03-10 ", "\t2026-03-10", "2026-03-10\n", "\u00a02026-03-10", " 1899-01-01"])
+def test_spaces_around_a_date_are_refused(raw: str) -> None:
+    for case, field in ((W, "issue_date"), ({**W, "check_date": "2026-04-01"}, "check_date"), (E, "judgment_date"), (S, "hearing_date")):
+        with pytest.raises(ValueError, match="Invalid ISO date"):
+            execute_tool(TOOL, {**case, field: raw})
+    with pytest.raises(ValueError, match="Invalid ISO date"):
+        execute_tool(TOOL, {**W, "extension_order_dates": ["2026-04-01", raw]})
+
+
 def test_the_first_judgment_date_is_accepted() -> None:
     assert execute_tool(TOOL, {**E, "judgment_date": "1991-07-01"})["ok"] is True  # BAD has the day before.
 
@@ -607,6 +619,11 @@ def test_notes_about_closed_offices() -> None:
     assert "The court offices are closed on 2027-02-28, so act by 2027-02-26." in enforce(SUMMARY, "2026-11-30")["notes"]
     assert not any("closed on" in note for note in enforce(SUMMARY, "2026-03-10")["notes"])
     assert "It is not certain on which days the court offices are open around 2032-05-03. Act early enough to allow for that." in writ("2031-05-05")["notes"]
+    # The 12 years from 2014-06-06 end on a Saturday, whether or not a day is given.
+    for step in (None, "2026-06-05"):
+        assert "The court offices are closed on 2026-06-06, so act by 2026-06-05." in enforce("garnishee", "2014-06-06", step)["notes"]
+    # A day long before the end needs no such note.
+    assert not any("not certain" in note for note in enforce("money_writ", "2026-01-05", "2026-06-02")["notes"])
     # Once the answer is unclear, the notes say why, and no longer tell the reader to act by a day that has passed.
     for receipt in (enforce(SUMMARY, "2026-11-30", "2027-03-01"), enforce("garnishee", "2014-06-06", "2026-06-08"),
                     enforce("garnishee", "2016-07-04", "2028-07-05")):
@@ -616,17 +633,109 @@ def test_notes_about_closed_offices() -> None:
     # The 6 years are not carried on, so closed offices are not the reason there.
     unsettled = enforce("money_writ", "2020-05-31", "2026-05-31")
     assert unsettled["leave_needed"] == "unclear" and not any("closed on" in note for note in unsettled["notes"])
-    # On a Saturday before they end no leave is needed, but no writ can be issued. The holidays of 2031 are not on file, and that makes no difference.
-    for judgment, saturday in (("2020-02-29", "2026-02-28"), ("2020-10-04", "2026-10-03"), ("2025-04-14", "2031-04-12")):
+    # On a Saturday before they end no leave is needed, but no writ can be issued. The holidays of 2031 are not on file.
+    for judgment, saturday, tier in (("2020-02-29", "2026-02-28", TIER3), ("2020-10-04", "2026-10-03", TIER3), ("2025-04-14", "2031-04-12", TIER1)):
         receipt = enforce("money_writ", judgment, saturday)
-        assert (receipt["leave_needed"], receipt["verification_tier"]) == ("no", TIER3)
+        assert (receipt["leave_needed"], receipt["verification_tier"]) == ("no", tier)
         assert f"The court offices are closed on {saturday}, so nothing can be issued that day." in receipt["notes"]
         assert not any("last day" in note for note in receipt["notes"])
+
+
+def test_days_when_the_holidays_are_not_on_file() -> None:
+    """Christmas Day of 2026 is on file and that of 2028 is not. Both can be the last day, and neither may be called in time."""
+    for judgment, step in (("2026-09-25", "2026-12-25"), ("2028-09-25", "2028-12-25")):
+        receipt = enforce(SUMMARY, judgment, step)
+        assert (receipt["leave_needed"], receipt["without_leave"]["status"], receipt["verification_tier"]) == ("unclear", "unclear", TIER1)
+    # 7 days before the end is early enough in any year. From the next day until the end is sure, the receipt is Tier 1.
+    for step, status, tier in (("2028-12-18", "in_time", TIER3), ("2028-12-19", "unclear", TIER1), ("2029-01-01", "unclear", TIER1), ("2029-01-02", "over", TIER3)):
+        receipt = enforce(SUMMARY, "2028-09-25", step)
+        assert (receipt["without_leave"]["status"], receipt["verification_tier"]) == (status, tier), step
+    for step, status, tier in (("2028-12-18", "in_time", TIER3), ("2028-12-19", "unclear", TIER1), ("2029-01-02", "over", TIER3)):
+        receipt = enforce("garnishee", "2016-12-25", step)
+        assert (receipt["twelve_years"]["status"], receipt["verification_tier"]) == (status, tier), step
+        receipt = enforce("money_writ", "2026-01-05", step, leave_order_date="2027-12-25")
+        assert (receipt["leave_order"]["status"], receipt["verification_tier"]) == (status, tier), step
+    # The 6 years are not carried on, so the answer stays no, but the offices may be closed until they end.
+    for step, tier in (("2028-12-17", TIER3), ("2028-12-18", TIER1), ("2028-12-24", TIER1)):
+        receipt = enforce("money_writ", "2022-12-25", step)
+        assert (receipt["leave_needed"], receipt["verification_tier"]) == ("no", tier), step
+    # A writ that always needs leave does not depend on when the 6 years end, unless that decides whether the rule is listed.
+    for step, tier in (("2028-12-20", TIER3), ("2028-12-25", TIER1)):
+        receipt = enforce("writ_in_aid", "2022-12-25", step)
+        assert (receipt["leave_rules"][0], receipt["verification_tier"]) == ("O. 46 r. 3", tier), step
+    # With no day to judge, the receipt is about the end of the period, and its open days are not known.
+    for by in METHODS:
+        receipt = enforce(by, "2026-01-05")
+        assert (receipt["twelve_years"]["last_open_day"], receipt["verification_tier"]) == (None, TIER1)
+
+
+@pytest.mark.parametrize(("judgment", "step", "status", "tier", "closure"), [
+    ("2008-03-10", "2020-03-10", "unclear", TIER1, ("2020-01-25", "2020-03-18")),
+    ("2008-03-10", "2020-01-24", "in_time", TIER3, None),
+    ("2008-03-10", "2020-01-25", "unclear", TIER1, ("2020-01-25", "2020-03-18")),
+    ("2008-03-10", "2020-03-26", "over", TIER3, None),
+    ("2010-04-20", "2022-04-20", "unclear", TIER1, ("2022-03-05", "2022-04-20")),
+    # The period ends 4 days after the second closure, so the last day that was surely open is the one between the two.
+    ("2008-05-26", "2020-05-19", "unclear", TIER1, ("2020-03-21", "2020-05-22")),
+    ("2008-05-26", "2020-03-20", "in_time", TIER3, None),
+])
+def test_the_epidemic_closures(judgment: str, step: str, status: str, tier: str, closure: tuple[str, str] | None) -> None:
+    receipt = enforce("garnishee", judgment, step)
+    assert (receipt["twelve_years"]["status"], receipt["verification_tier"]) == (status, tier)
+    closed_notes = [note for note in receipt["notes"] if "registries were closed" in note]
+    assert len(closed_notes) == (1 if closure else 0)
+    if closure:
+        assert all(day in closed_notes[0] for day in closure) and closed_notes[0].endswith("so the status is unclear.")
+    assert any("registries were closed" in note and "unclear" not in note for note in enforce("garnishee", judgment)["notes"])
+
+
+def test_a_writ_that_ends_as_the_first_year_not_on_file_begins() -> None:
+    # Valid until 2028-01-01. The application should be made by Friday 2027-12-31, but the next open day is in 2028.
+    ends = {"ends": "2027-12-31", "last_open_day": None, "certainly_over_after": "2028-01-08"}
+    for check, status, tier, late in ((None, None, TIER1, False), ("2027-12-24", "in_time", TIER3, False), ("2027-12-31", "unclear", TIER1, False),
+                                      ("2028-01-04", "unclear", TIER1, True)):
+        receipt = writ("2027-01-02", check)
+        assert (receipt["apply_to_extend"], receipt["verification_tier"]) == ({**ends, "status": status}, tier), check
+        assert any(note.startswith("Apply before 2028-01-01.") for note in receipt["notes"]) is not late
+        assert any("had to be made before 2028-01-01" in note for note in receipt["notes"]) is late
+        assert any("not certain" in note for note in receipt["notes"]) is (tier == TIER1)
+
+
+def test_every_day_on_which_a_period_may_end_must_be_on_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    # New Year's Day 2025 is on file, but the last open day before it is in 2024.
+    first = enforce("garnishee", "2013-01-01", "2024-12-31")
+    assert (first["twelve_years"]["last_open_day"], first["twelve_years"]["status"], first["verification_tier"]) == (None, "unclear", TIER1)
+    # 2022-12-31 is a Saturday. If 2022 were the last year on file, the next open day would not be known.
+    monkeypatch.setattr(mcp_server, "load_holiday_coverage_years", lambda: {2022})
+    last = enforce("garnishee", "2010-12-31", "2022-12-30")
+    assert (last["twelve_years"]["last_open_day"], last["twelve_years"]["status"], last["verification_tier"]) == (None, "unclear", TIER1)
+
+
+def test_no_receipt_is_tier_3_without_the_holidays_it_needs() -> None:
+    """Every day around the end of each kind of period, for ends from 2019 to 2031. A Tier 3 receipt must not depend on a day that may be closed."""
+    for end in [date(year, month, day) for year in (*range(2019, 2023), 2024, 2025, 2027, 2028, 2031) for month, day in ((1, 1), (1, 3), (3, 12), (12, 25), (12, 31))]:
+        start = date(end.year - 12, end.month, end.day)
+        for offset in range(-10, 12):
+            step = end + offset * DAY
+            receipt = enforce("garnishee", start.isoformat(), step.isoformat())
+            known = receipt["twelve_years"]["last_open_day"] is not None
+            if receipt["verification_tier"] == TIER3 and not known:
+                # Once the period is over, it is enough that the days after it are on file.
+                assert offset <= -7 or offset > 7 or (offset > 0 and end.year in mcp_server.load_holiday_coverage_years()), (end, step)
+                assert receipt["twelve_years"]["status"] == ("in_time" if offset < 0 else "over"), (end, step)
 
 
 def test_no_advice_to_act_in_time_once_it_is_too_late() -> None:
     for receipt in (enforce("money_writ", "2010-03-10", "2026-03-10"), writ("2024-03-10", "2026-03-10")):
         assert not any(note.startswith(("The court offices are closed", "It is not certain", "Apply before")) for note in receipt["notes"])
+    # On the closed days just before, or on the sixth anniversary itself, no open day is left before that day.
+    for day, late in (("2026-12-31", False), ("2027-01-01", True), ("2027-01-03", True), ("2027-01-04", True)):
+        notes = writ("2026-01-05", day)["notes"]  # Valid until Monday 2027-01-04.
+        assert any(note.startswith("Apply before") for note in notes) is not late
+    for judgment, step, late in (("2020-03-10", "2026-03-09", False), ("2020-03-10", "2026-03-10", True), ("2020-10-05", "2026-10-03", True)):
+        notes = enforce("money_writ", judgment, step)["notes"]
+        assert any("issue the writ before that day" in note for note in notes) is not late
+        assert any("so ask for leave to be safe" in note for note in notes) is late
 
 
 def test_schema_and_files() -> None:

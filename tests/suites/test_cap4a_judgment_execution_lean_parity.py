@@ -145,6 +145,12 @@ def test_enforce(lean_bin: Path) -> None:
         if rng.random() < 0.3 and case["enforcement_by"] in WRITS:
             case["leave_order_date"] = _near(rng, date.fromisoformat(case.get("step_date", "2026-05-04")) - rng.choice([3, 365]) * DAY)
         cases.append(case)
+    # Ends near a long closure, or near the first and last years with holidays on file.
+    for end in (date(2020, 1, 27), date(2020, 3, 10), date(2020, 3, 20), date(2020, 5, 26), date(2022, 4, 20), date(2025, 1, 1), date(2027, 12, 31), date(2028, 12, 25)):
+        for offset in (-20, -8, -7, -6, -1, 0, 1, 7, 8, 9):
+            cases.append({"mode": "enforce", "enforcement_by": rng.choice(METHODS), "judgment_date": _later(end, -12).isoformat(), "step_date": (end + offset * DAY).isoformat()})
+            cases.append({"mode": "enforce", "enforcement_by": rng.choice(WRITS), "judgment_date": _later(end, -6).isoformat(), "step_date": (end + offset * DAY).isoformat(),
+                          "leave_order_date": _later(end, -1).isoformat()})
     receipts = _same(lean_bin, cases)
     assert {receipt.get("leave_needed", "error") for receipt in receipts} == {"yes", "no", "unclear", None, "error"}
     assert {receipt["twelve_years"]["status"] for receipt in receipts if receipt["ok"]} == {"in_time", "unclear", "over", None}
@@ -175,6 +181,9 @@ def test_writ(lean_bin: Path) -> None:
             {"extension_order_dates": [day]}, {"interpleader_summons_date": day}, {"check_date": day},
             {"interpleader_summons_date": "2026-05-04", "interpleader_ended_date": "2026-05-04", "extension_order_dates": ["2027-05-04", "2028-05-04"]},
         )]
+    for issued, check in (("2027-01-02", "2028-01-04"), ("2027-01-02", "2027-12-31"), ("2026-01-05", "2027-01-02"), ("2026-01-05", "2027-01-04"), ("2019-03-20", "2020-03-16"),
+                          ("2019-03-20", "2020-01-24")):
+        cases += [{"mode": "writ", "issue_date": issued}, {"mode": "writ", "issue_date": issued, "check_date": check}]
     receipts = _same(lean_bin, cases)
     assert {(receipt["apply_to_extend"] or {"status": "going_on"})["status"] for receipt in receipts if receipt["ok"]} \
         == {"in_time", "unclear", "over", "going_on", None}
@@ -222,5 +231,8 @@ def test_error_messages(lean_bin: Path) -> None:
         {**service, "process": "charging_order", "judgment_sum_cents": 1, "debtor_served_date": "2026-06-10"},
         {**service, "hearing_date": "2027-12-31", "garnishee_served_date": "2027-12-28"},
         {**service, "garnishee_served_date": "2026-06-30"}, {**service, "judgment_sum_cents": 0},
+        *({**writ, "issue_date": raw} for raw in (" 2026-03-10", "2026-03-10 ", "2026-03-10\n", " 1899-01-01", "1899-01-01 ", "\u00a02026-03-10")),
+        {**writ, "check_date": "2026-04-01 "}, {**enforce, "step_date": " 2026-03-10"}, {**service, "hearing_date": "2026-06-30 "},
+        {**writ, "extension_order_dates": ["2026-04-01", " 2026-05-04"]},
     ])
     assert not any(receipt["ok"] for receipt in receipts)
