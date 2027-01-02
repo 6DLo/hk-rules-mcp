@@ -3839,6 +3839,30 @@
       "source_hint": "https://www.elegislation.gov.hk/hk/cap131",
       "candidate_slugs": [],
       "mcp_tool": "hk_cap131_town_planning_eval"
+    },
+    {
+      "id": "cap123_buildings_minor_works_penalties",
+      "pillar": "property",
+      "cap": "Cap. 123 ss. 4A, 9AA, 14(1), 14AA, 24(1), 24AA(1), 26(1), 40, 44(1)-(4), 47; Cap. 123N; Cap. 123L ss. 4, 11, 13",
+      "effective": "2010-12-31",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 123 Buildings Ordinance Minor Works Classes I-III, s. 40 Penalties & s. 47 Appeal Window",
+      "title_zh": "《建築物條例》（第 123 章）小型工程第 I 至 III 級、第 40 條罰則及第 47 條上訴限期",
+      "summary_en": "Evaluates Hong Kong Cap. 123 s. 14AA & Cap. 123N Minor Works Control System (L.N. 51 of 2009; eff. 2010-12-31 via L.N. 118/119 of 2010): >=7-day prior commencement notice for BOTH Class I (MW01, s. 30) and Class II (MW03, s. 33), no prior notice for Class III, 14-day post-completion certification for all three classes (MW02 ss. 31/32, MW04 ss. 34/35, MW05 s. 36) with Cap. 1 s. 71(1)(b) rollover, PBP (Class I only) & PRC (all classes) appointments with separate contravention counts under s. 40(1AB) and Cap. 123N s. 58; Cap. 123 s. 40 & Cap. 123N s. 58 maximum penalties (s. 40(1AA) HK$400k/2y + HK$20k/d, s. 40(1BA) s. 24(1) HK$200k/1y + HK$20k/d, s. 40(1B) s. 26(1)/27A/28 Level 5/1y + HK$5k/d, s. 40(1BB) s. 24AA(1) Level 5/3m + HK$5k/d, s. 40(1AB)/(2E)/(2G), Cap. 123N s. 58) routed across 2004-12-31 & 2010-12-31 cutoffs; and Cap. 123 s. 47 non-extendable 21-day appeal notice with s. 44(2)-(3) works/emergency stay gates plus Cap. 123L ss. 4, 11 & 13 28-day inclusive Statement of Particulars.",
+      "summary_zh": "評估香港第 123 章第 14AA 條及第 123N 章小型工程監管制度（2010-12-31 生效）：第 I 級（MW01，第 30 條）及第 II 級（MW03，第 33 條）均須於動工前最少 7 日呈交通知、第 III 級毋須動工前通知、三個級別均須於完工後 14 日內呈交完工證明書（MW02 第 31/32 條、MW04 第 34/35 條、MW05 第 36 條，適用第 1 章第 71(1)(b) 條順延）、訂明建築專業人士（僅第 I 級）及訂明註冊承建商（全級別）委任；第 123 章第 40 條及第 123N 章第 58 條最高罰則（第 40(1AA) 條 HK$40 萬／2 年加每日 HK$2 萬、第 40(1BA) 條第 24(1) 命令 HK$20 萬／1 年加每日 HK$2 萬、第 40(1B) 條第 26(1)/27A/28 命令第 5 級／1 年加每日 HK$5,000、第 40(1BB) 條第 24AA(1) 命令第 5 級／3 個月加每日 HK$5,000、第 40(1AB)/(2E)/(2G) 條及第 123N 章第 58 條），按 2004-12-31 及 2010-12-31 截點分流；以及第 123 章第 47 條不可延展 21 日上訴通知期與第 123L 章第 4 條首日計起 28 日詳情陳述書限期。",
+      "trap_en": "LLMs falsely claim Class I minor works require 14 days' prior notice (both Class I and Class II require >=7 days under Cap. 123N ss. 30 & 33, while 14 days is the post-completion limit for all three classes), collapse dual s. 40(1AB) or s. 58 breaches into a single count, conflate s. 26(1) orders under s. 40(1B) (Level 5 HK$50k + HK$5k/d) with s. 24(1) removal orders under s. 40(1BA) (HK$200k + HK$20k/d), claim every timely s. 47 appeal suspends enforcement despite Cap. 123 s. 44(2)(a) (works decisions only) and s. 44(3) emergency notices, roll non-holiday Saturdays forward, or add +28 instead of +27 inclusive days for Cap. 123L s. 4 Statement of Particulars.",
+      "trap_zh": "大模型常誤稱第 I 級小型工程須於動工前 14 日通知（第 123N 章第 30 及 33 條規定第 I 及 II 級均為動工前最少 7 日，14 日實為全三級別完工後期限）、混淆第 40(1B) 條第 26(1) 危險建築物命令（第 5 級 HK$5 萬加每日 HK$5,000）與第 40(1BA) 條第 24(1) 清拆命令（HK$20 萬加每日 HK$2 萬）、誤以第 47 條 21 日由收件起計或可由審裁處延期、將非假日星期六順延，或誤將第 123L 章第 4 條首日計起 28 日詳情陳述書當作加 28 日而非加 27 日。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap123",
+      "candidate_slugs": [],
+      "mcp_tool": "hk_cap123_minor_works_penalties_eval"
     }
   ]
 }

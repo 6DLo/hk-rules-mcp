@@ -1,0 +1,23 @@
+{
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.cap123l_s4_sop_inclusive_28d_and_extension_monotone": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.holiday_coverage_stepdown_honesty": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.mwcs_class1_and_class2_require_7d_prior_notice": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.mwcs_class1_requires_pbp_and_all_classes_require_prc": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.mwcs_class3_no_prior_notice_and_all_classes_14d_completion": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.mwcs_commencement_notice_timely_iff_7d_lead": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.mwcs_completion_days_remaining_overdue_partition": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.mwcs_contravention_count_fine_conservation": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.mwcs_pre_2010_requires_s14_approval": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.s40_1aa_and_1ba_strictly_dominate_1b_and_1bb": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.s40_mwcs_offences_inactive_before_2010": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.s40_non_continuing_offences_ignore_continuing_days": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.s40_pre_2004_legacy_steps_down_tier1": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.s40_reasonable_excuse_zeros_applicable_not_knowingly": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.s40_total_fine_conservation_and_monotone": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.s44_2_3_suspension_requires_timely_works_and_no_emergency": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.s47_appeal_days_remaining_overdue_partition": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.s47_appeal_timely_iff_le_effective_deadline": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.s47_appeal_window_never_extendable": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.s47_late_appeal_bars_sop": "general_property",
+  "HKRules.Rules.Cap123.BuildingsMinorWorksPenalties.s47_non_holiday_saturday_does_not_roll": "general_property"
+}
