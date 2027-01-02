@@ -60,7 +60,8 @@ _FIELDS: dict[str, dict[str, Any]] = {
                        "company's registered office (Cap. 622 s. 827). If it was posted to a registered office under s. 827, use direct with the day the "
                        "post would normally arrive. post_or_letter_box: sent by registered post to the defendant's usual or last known address, or put in "
                        "its letter box, under O. 10 r. 1(2). For a company, that address is its registered or principal office. If a company was served "
-                       "at its office and it is not clear under which rule, use direct, which gives the earlier dates. electronic: sent electronically to "
+                       "at its office and it is not clear under which rule, direct gives the earlier dates, which are safe for the defendant. A plaintiff "
+                       "who is waiting to apply for judgment should use the later dates. electronic: sent electronically to "
                        "a defendant who had agreed to that.",
     },
     "claim_indorsed_on_writ": {
@@ -71,8 +72,9 @@ _FIELDS: dict[str, dict[str, Any]] = {
     "acknowledgment_due_date": {
         **_DAY,
         "description": "defence only, instead of writ_date and writ_service: the last day to acknowledge service, if an order fixed it (as for a writ "
-                       "served outside Hong Kong) or it was extended. If the order gives a number of days and not a date, count the days in August too, "
-                       "unless the order says otherwise. Cap. 4 s. 31(1) may leave them out, but the earlier date is the safe one.",
+                       "served outside Hong Kong) or it was extended. If the order gives a number of days and not a date, count the day of service as "
+                       "the first day, and count the days in August too, unless the order says otherwise. That date is safe for the defendant. Cap. 4 s. 31(1) "
+                       "may leave August out, so a plaintiff who is waiting to apply for judgment should use the later date.",
     },
     "defence_order_date": {
         **_DAY,
@@ -354,8 +356,9 @@ def _defence(case: _Case) -> tuple[dict[str, Any], date, _Views, list[str]]:
         dates["pleading_served_on"] = pleading.isoformat()
         start = _Views(max(start.day, pleading), max(start.later, pleading))
     if extended != acknowledged.later and (pleading is None or pleading < extended):
-        doubts.append(f"The time to acknowledge service ends on {acknowledged.later.isoformat()}, when the court offices are closed. It is not settled "
-                      "whether the time for the defence then runs from that day or from the next day they open. The safe dates count from that day.")
+        view = "The" if acknowledged.day == acknowledged.later else "On the later view, the"
+        doubts.append(f"{view} time to acknowledge service ends on {acknowledged.later.isoformat()}, when the court offices are closed. It is not settled "
+                      f"whether the time for the defence can then run from the next day they open, {extended.isoformat()}. Only the later view does so.")
     period, more = _pleading(case, start, days)
     return dates, start.day, period, doubts + more
 
@@ -374,10 +377,11 @@ def _close(case: _Case) -> tuple[dict[str, Any], date, _Views, list[str]]:
     doubts = [] if period.day == period.later else [
         "It is not settled whether August counts for the close of pleadings. The close of pleadings is not itself a time for serving a pleading, but the time for the reply "
         "may leave August out. period_ends counts August." + ("" if case.high_court else " In the District Court, [2024] HKDC 452 counted it.")]
-    if any(map(case.calendar.is_holiday, period)):
-        doubts.append("The period ends on a public holiday. Cap. 1 s. 71(1)(b) may carry it on to the next day that is not one, but no decision was found on "
-                      "whether that applies to the close of pleadings. Only the later view carries it on.")
-        period = _Views(period.day, case.calendar.first_not_holiday(period.later))
+    for day in sorted(set(period)):
+        if case.calendar.is_holiday(day):
+            doubts.append(f"{day.isoformat()} is a public holiday. Cap. 1 s. 71(1)(b) may carry the close of pleadings on from that day to "
+                          f"{case.calendar.first_not_holiday(day).isoformat()}, but no decision was found on whether it applies. period_ends does not allow for it.")
+    period = _Views(period.day, case.calendar.first_not_holiday(period.later))
     return {"pleading_served_on": start.isoformat()}, start, period, doubts
 
 
@@ -399,7 +403,8 @@ _HOW_TO_SERVE = ("serve_by is the last day on which service can count as made. S
                  "day it would normally arrive, so send it earlier.")
 _ELECTRONIC_FILING = "A document filed electronically while the registry is closed counts as received when it next opens (Cap. 638J and 638C r. 9(3))."
 _TWO_DATES = "If there are two dates, act by the earlier one, but do not treat the other side as late before the later one has passed."
-_LEGAL_AID = "Time does not run while the case is stayed after notice of a legal aid application is filed (Cap. 91 s. 15(4))."
+_LEGAL_AID = ("Time does not run while the case is stayed after notice of a legal aid application is filed (Cap. 91 s. 15(4)), usually for 42 days. The dates "
+              "do not allow for that.")
 _SCOPE = {
     "acknowledgment": "The day of service is the first of the 14 days. Service is acknowledged on the day the registry receives the form (O. 12 r. 1(5)). It "
                       "can still be acknowledged late until judgment is entered (O. 12 r. 6). A writ served outside Hong Kong has the time fixed by the "
@@ -412,8 +417,9 @@ _SCOPE = {
     "reply": "A reply is needed only if O. 18 r. 8 requires one, but a counterclaim needs a defence. If both are served, they go in one document (O. 18 "
              f"r. 3(3)). {_HOW_TO_SERVE} {_ELECTRONIC_FILING} {_WARNING_DAYS} {_TWO_DATES} {_LEGAL_AID} {_MORE_TIME}",
     "close_of_pleadings": "Pleadings close at the end of period_ends. Until then a party may amend a pleading once without leave (O. 20 r. 3). A request for "
-                          "particulars does not delay the close (O. 18 r. 20(2)). If there are two dates, amend by the earlier one, but do not rely on "
-                          f"the close before the later one has passed. {_LEGAL_AID}",
+                          "particulars does not delay the close (O. 18 r. 20(2)). If there are two dates, use the earlier one for your own steps, such as "
+                          "amending a pleading, the list of documents (O. 24 r. 2) and the questionnaire (O. 25 r. 1). Do not treat the other side as late "
+                          f"before the time has run out from the later one. {_LEGAL_AID}",
 }
 
 
@@ -437,8 +443,8 @@ def _evaluate(args: dict[str, Any], rule: dict[str, Any], calendar: _Calendar) -
         serve = _Views(calendar.first_not_holiday(period.day), carried)
         if calendar.first_not_holiday(period.later) != carried:
             doubts.append(f"The time for service ends on the public holiday {period.later.isoformat()}, and the next day that is not one is a Saturday. Cap. 1 "
-                          "s. 71(1)(b) carries the time to that Saturday, but [2026] HKCA 2405 took the next Monday in a similar case, without giving a "
-                          "reason. serve_by is that Saturday.")
+                          "s. 71(1)(b) carries the time to that Saturday, but [2026] HKCA 2405 took the next Monday in a similar case, citing that "
+                          "section without explaining why. serve_by is that Saturday.")
     acknowledge = case.acknowledge
     calendar.require(runs_from, *period, *(file or ()), *(serve or ()), *(acknowledge or ()))
 

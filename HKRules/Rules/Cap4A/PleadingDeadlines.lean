@@ -165,14 +165,15 @@ private def noteDistrictCourt : String :=
 private def noteClose (highCourt : Bool) : String :=
   "It is not settled whether August counts for the close of pleadings. The close of pleadings is not itself a time for serving a pleading, but the time for the reply may leave August out. period_ends counts August."
     ++ (if highCourt then "" else " In the District Court, [2024] HKDC 452 counted it.")
-private def noteCloseOnHoliday : String :=
-  "The period ends on a public holiday. Cap. 1 s. 71(1)(b) may carry it on to the next day that is not one, but no decision was found on whether that applies to the close of pleadings. Only the later view carries it on."
+private def noteCloseOnHoliday (z next : Nat) : String :=
+  s!"{iso z} is a public holiday. Cap. 1 s. 71(1)(b) may carry the close of pleadings on from that day to {iso next}, but no decision was found on whether it applies. period_ends does not allow for it."
 private def noteNextDay : String :=
   "A pleading served in this way counts as served on the next day that is not a public holiday, unless the contrary is shown."
-private def noteExtended (z : Nat) : String :=
-  s!"The time to acknowledge service ends on {iso z}, when the court offices are closed. It is not settled whether the time for the defence then runs from that day or from the next day they open. The safe dates count from that day."
+private def noteExtended (laterOnly : Bool) (z next : Nat) : String :=
+  (if laterOnly then "On the later view, the" else "The")
+    ++ s!" time to acknowledge service ends on {iso z}, when the court offices are closed. It is not settled whether the time for the defence can then run from the next day they open, {iso next}. Only the later view does so."
 private def noteSaturday (z : Nat) : String :=
-  s!"The time for service ends on the public holiday {iso z}, and the next day that is not one is a Saturday. Cap. 1 s. 71(1)(b) carries the time to that Saturday, but [2026] HKCA 2405 took the next Monday in a similar case, without giving a reason. serve_by is that Saturday."
+  s!"The time for service ends on the public holiday {iso z}, and the next day that is not one is a Saturday. Cap. 1 s. 71(1)(b) carries the time to that Saturday, but [2026] HKCA 2405 took the next Monday in a similar case, citing that section without explaining why. serve_by is that Saturday."
 private def noteFiling (z file : Nat) : String :=
   s!"The court offices are closed on {iso z}, so the time for filing runs on to {iso file} (O. 3 r. 4)."
 private def noteServiceOnSaturday : String :=
@@ -290,7 +291,7 @@ def Input.core (inp : Input) (cal : Calendar) : Core :=
         | none => []
         | some a => (if writ?.isSome then inp.generalDoubt a else []) ++
             (if cal.nextOpen a.later == a.later || decide (cal.nextOpen a.later ≤ (claim?.map (Pleading.counted cal)).getD 0) then []
-              else [noteExtended a.later])) ++ inp.districtDoubt start defenceDays
+              else [noteExtended (a.day != a.later) a.later (cal.nextOpen a.later)])) ++ inp.districtDoubt start defenceDays
       doubtful := writ?.any Writ.doubtful || writInAugust || claimInAugust
       vacationLeftOut := inp.highCourt && inp.augustMatters start defenceDays }
   | .reply p =>
@@ -307,7 +308,8 @@ def Input.core (inp : Input) (cal : Calendar) : Core :=
     { pleadingServed? := some start, runsFrom := start, period := inp.closePeriod cal start days
       notes := p.notes ++ (if inp.pleadingInAugust cal p then [noteServedInAugust] else [])
       doubts := (if plain.day == plain.later then [] else [noteClose inp.highCourt]) ++
-        (if isHoliday cal plain.day || isHoliday cal plain.later then [noteCloseOnHoliday] else [])
+        ((if plain.day == plain.later then [plain.day] else [plain.day, plain.later]).filter (isHoliday cal)).map
+          (fun z => noteCloseOnHoliday z (firstNotHoliday cal z))
       doubtful := inp.pleadingInAugust cal p }
 
 /-! ## The receipt -/
@@ -399,7 +401,7 @@ private def electronicFiling : String :=
 private def twoDates : String :=
   "If there are two dates, act by the earlier one, but do not treat the other side as late before the later one has passed."
 private def legalAid : String :=
-  "Time does not run while the case is stayed after notice of a legal aid application is filed (Cap. 91 s. 15(4))."
+  "Time does not run while the case is stayed after notice of a legal aid application is filed (Cap. 91 s. 15(4)), usually for 42 days. The dates do not allow for that."
 
 private def Request.sections : Request → List String
   | .acknowledgment _ _ => ["O. 10 r. 1", "O. 12 r. 5", "O. 3 r. 4", "Cap. 4 s. 31(1)"]
@@ -418,7 +420,7 @@ private def Request.scope : Request → String
   | .reply _ =>
     s!"A reply is needed only if O. 18 r. 8 requires one, but a counterclaim needs a defence. If both are served, they go in one document (O. 18 r. 3(3)). {howToServe} {electronicFiling} {warningDays} {twoDates} {legalAid} {moreTime}"
   | .close _ _ =>
-    s!"Pleadings close at the end of period_ends. Until then a party may amend a pleading once without leave (O. 20 r. 3). A request for particulars does not delay the close (O. 18 r. 20(2)). If there are two dates, amend by the earlier one, but do not rely on the close before the later one has passed. {legalAid}"
+    s!"Pleadings close at the end of period_ends. Until then a party may amend a pleading once without leave (O. 20 r. 3). A request for particulars does not delay the close (O. 18 r. 20(2)). If there are two dates, use the earlier one for your own steps, such as amending a pleading, the list of documents (O. 24 r. 2) and the questionnaire (O. 25 r. 1). Do not treat the other side as late before the time has run out from the later one. {legalAid}"
 
 private def dayOrNull (z? : Option Nat) : String := match z? with | some z => jStr (iso z) | none => "null"
 private def laterOrNull (v? : Option Views) : String := dayOrNull (v?.bind (fun v => if v.later == v.day then none else some v.later))

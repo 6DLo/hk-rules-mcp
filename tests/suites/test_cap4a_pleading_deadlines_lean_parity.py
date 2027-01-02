@@ -154,6 +154,12 @@ def test_days_on_which_an_answer_changes(lean_bin: Path) -> None:
                 for indorsed in (True, False):
                     writ = {"court": court, "writ_date": day, "writ_service": service, "claim_indorsed_on_writ": indorsed}
                     cases += [{"step": "acknowledgment", **writ}, *([{"step": "defence", **writ}] if indorsed else [])]
+        # The statement of claim is served around a closed last day to acknowledge service.
+        for due in ("2026-07-01", "2026-04-03", "2026-09-05"):
+            for n in range(-2, 7):
+                claim = (date.fromisoformat(due) + n * DAY).isoformat()
+                cases.append({"step": "defence", "court": court, "acknowledgment_due_date": due, "claim_indorsed_on_writ": False,
+                              "pleading_served_date": claim, "pleading_service": "post"})
     _same(lean_bin, cases)
 
 

@@ -284,7 +284,8 @@ def test_every_close_of_pleadings_of_two_years(court: str) -> None:
             receipt = run("close_of_pleadings", court, last_pleading=last, **served(day.isoformat(), "post"))
             (end, _, _), (later_end, _, later) = expected(day, days, False), expected(day, days, True)
             assert (receipt["period_ends"], receipt["period_ends_on_later_view"]) == (end.isoformat(), None if later == end else later.isoformat()), day
-            assert has(receipt, "s. 71(1)(b) may carry it on") is (holiday(end) or holiday(later_end)), day
+            named = [note[:10] for note in receipt["notes"] if "is a public holiday. Cap. 1 s. 71(1)(b)" in note]
+            assert named == [one.isoformat() for one in sorted({end, later_end}) if holiday(one)], day
             assert has(receipt, "August counts for the close") is (end != later_end), day
             assert has(receipt, "[2024] HKDC 452") is (end != later_end and court == DISTRICT), day
             assert (receipt["verification_tier"] == TIER3) is (later == end and not (court == HIGH and day.month == 8)), day
@@ -304,11 +305,30 @@ def test_the_time_to_acknowledge_service_has_two_dates_in_a_defence_too() -> Non
     assert all(has(receipt, "neither mentions Cap. 4 s. 31(1)") for receipt in (district[1], run("reply", DISTRICT, **served("2026-07-20"))))
 
 
+def test_the_note_on_a_closed_office_names_the_day_it_means() -> None:
+    # The statement of claim is served after the last day to acknowledge service, or on it, but before the offices open again.
+    for day in ("2026-07-01", "2026-06-30"):
+        receipt = run("defence", acknowledgment_due_date="2026-07-01", claim_indorsed_on_writ=False, **served(day, "post"))
+        assert (receipt["serve_by"], receipt["serve_by_on_later_view"]) == ("2026-07-29", "2026-07-30")
+        assert has(receipt, "The time to acknowledge service ends on 2026-07-01") and has(receipt, "next day they open, 2026-07-02. Only the later view")
+    after = run("defence", acknowledgment_due_date="2026-04-03", claim_indorsed_on_writ=False, **served("2026-04-04", "post"))
+    assert after["runs_from"] == "2026-04-04" and has(after, "next day they open, 2026-04-08")
+    # Only the later view ends on a closed day: 5 August is the last day if August counts, and Saturday 5 September if it does not.
+    later = run("defence", DISTRICT, **writ("2026-07-23", indorsed=False), **served("2026-07-24"))
+    assert (later["acknowledge_by"], later["runs_from"], later["serve_by"]) == ("2026-08-05", "2026-08-05", "2026-09-02")
+    assert has(later, "On the later view, the time to acknowledge service ends on 2026-09-05")
+
+
+def test_close_of_pleadings_says_which_date_to_use() -> None:
+    scope = run("close_of_pleadings", last_pleading="defence_only", **served("2026-03-16"))["scope_note"]
+    assert all(text in scope for text in ("earlier one for your own steps", "O. 24 r. 2", "O. 25 r. 1", "42 days"))
+
+
 def test_field_descriptions_say_what_to_enter() -> None:
     (tool,) = TOOLS
     fields = {name: schema["description"] for name, schema in tool["inputSchema"]["properties"].items()}
-    assert "Cap. 622 s. 827" in fields["writ_service"] and "use direct, which gives the earlier dates" in fields["writ_service"]
-    assert "count the days in August too" in fields["acknowledgment_due_date"]
+    assert "Cap. 622 s. 827" in fields["writ_service"] and "waiting to apply for judgment should use the later dates" in fields["writ_service"]
+    assert all(text in fields["acknowledgment_due_date"] for text in ("count the day of service as the first day", "days in August too", "use the later date"))
 
 
 # --- The receipt and its limits -----------------------------------------------------------------------
