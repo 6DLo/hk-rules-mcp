@@ -3863,6 +3863,30 @@
       "source_hint": "https://www.elegislation.gov.hk/hk/cap123",
       "candidate_slugs": [],
       "mcp_tool": "hk_cap123_minor_works_penalties_eval"
+    },
+    {
+      "id": "cap124_lands_resumption_compensation_clocks",
+      "pillar": "property",
+      "cap": "Cap. 124 ss. 2A-2G, 3-6, 5A-5H, 8, 10-12, 16A, 17, 18, 18A, 23",
+      "effective": "2023-09-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 124 Lands Resumption 2023 Reform Notice, Objection, Lands Tribunal Clocks, Valuation & Interest",
+      "title_zh": "《收回土地條例》（第 124 章）2023 年改革公告、反對、土地審裁處時限、估值排除及法定利息",
+      "summary_en": "Evaluates Cap. 124 pre- and post-2023-09-01 (Ord. No. 25 of 2023) Part 2 proposal/amendment & Part 4 boundary-adjustment 60d objection clocks (ss. 2B, 2D, 5C; compensation-ground invalidity ss. 2E(2), 5C(4)), 14d reply-response window (ss. 2E(4)-(6), 5D), 5m/3m (+max 6m) CE in Council submission vs Secretary s. 5F routing, Cap. 131 parallel hold & s. 23(1)-(2) carve-out; s. 4(3)/s. 5 1m statutory minimum notice (normally 3m CE-authorized), FSI vs Government vesting & s. 4A purchase exclusion; s. 6 28d/28d offer & acceptance clocks, s. 8 1y unnotified claim, s. 18A 1y contiguous-land application (with s. 23(4)(a) reach), s. 17(5) 5y Treasury & s. 18 6m clocks with Cap. 1 s. 71(1)(b) rollover; ss. 10-12 valuation exclusions (1984-01-13 s. 10(2)(e) cutoff); and ss. 16A/17/23(3) daily simple interest (pre-2023 24h-call floor vs post-2023 HKAB 1M HIBOR, s. 16A(3)/(4) provisional stop/clawback, s. 17(3) zero interest on costs).",
+      "summary_zh": "評估第 124 章 2023-09-01 前後（2023 年第 25 號條例）第 2 部建議／修訂及第 4 部界線調整 60 日反對期（第 2B、2D、5C 條；補償理由無效第 2E(2)、5C(4) 條）、14 日答覆回應期（第 2E(4)-(6)、5D 條）、5／3 個月（最多延長 6 個月）呈交行會或局長第 5F 條批准、第 131 章並行暫緩及第 23(1)-(2) 條過渡豁免；第 4(3)／5 條 1 個月法定下限（慣常行政長官批准 3 個月）、財政司法團與政府歸屬及第 4A 條協議購買；第 6 條 28／28 日補償要約及接納期、第 8 條 1 年申索期、第 18A 條 1 年毗鄰土地申請、第 17(5) 條 5 年庫房及第 18 條 6 個月時限（配合第 1 章第 71(1)(b) 條假日順延）；第 10–12 條估值排除（1984-01-13 第 10(2)(e) 條截點）；及第 16A／17／23(3) 條按日單息（2023 前 24 小時通知存款下限對 2023 後 HKAB 1 個月 HIBOR、暫支停息及追討、第 17(3) 條專業費用不計息）。",
+      "trap_en": "LLMs claim the 2023 Ordinance raised the Cap. 124 s. 4(3) statutory minimum notice period to 3 months (it remains 1 month, with 3 months being normal CE-authorized practice; s. 8 only added s. 4(3A) publicity), confuse s. 6(1)/(3)(a) 28-day compensation offer clocks with s. 2B/2D/5C 60-day objection clocks, treat compensation-only objections as valid despite s. 2E(2)/s. 5C(4), apply HKAB 1M HIBOR to pre-2023-09-01 reversions despite s. 23(3), or accrue statutory interest on s. 6(2A)/s. 8(4) professional costs despite s. 17(3).",
+      "trap_zh": "大模型常誤稱 2023 年條例將第 124 章第 4(3) 條法定最短公告期改為 3 個月（法定下限仍為 1 個月，3 個月屬行政長官慣常批准較長期；第 8 條僅增訂第 4(3A) 條公布規定）、混淆第 6(1)/(3)(a) 條 28 日補償要約時限與第 2B/2D/5C 條 60 日反對期、無視第 2E(2)/5C(4) 條而視純補償反對為有效、無視第 23(3) 條將 1 個月 HIBOR 套用於 2023-09-01 前歸還的土地，或違反第 17(3) 條對專業費用計算法定利息。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap124",
+      "candidate_slugs": [],
+      "mcp_tool": "hk_cap124_lands_resumption_eval"
     }
   ]
 }
