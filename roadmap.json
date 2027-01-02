@@ -3983,6 +3983,30 @@
       "source_hint": "https://www.elegislation.gov.hk/hk/cap161",
       "candidate_slugs": [],
       "mcp_tool": "hk_cap161_medical_registration_eval"
+    },
+    {
+      "id": "cap485_mpfa_intermediary_registration",
+      "pillar": "employment",
+      "cap": "Cap. 485 Part IVA (ss. 34E-34ZZ); Cap. 485A s. 204; Cap. 485C Sch. 1; MPFA Guidelines VI.4",
+      "effective": "2012-11-01 (Part IVA); 2017-06-26 & 2019-09-23 (IA); 2018-01-01 (Cap. 485C fees); 2024-01-01 (VI.4 v2 15h CPD)",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 485 Part IVA MPF Intermediary Registration, Frontline Regulators (HKMA/IA/SFC), 15h CPD & s. 34ZW(6) Penalty Ceiling",
+      "title_zh": "《強制性公積金計劃條例》（第 485 章）第 IVA 部強積金中介人註冊、前線監管機構（金管局／保監局／證監會）、15 小時持續訓練及第 34ZW(6) 條罰款上限",
+      "summary_en": "Evaluates Hong Kong Cap. 485 Part IVA (Ord. No. 16 of 2012, eff. 2012-11-01) MPF intermediary registration across HKMA, IA (replacing OCI 2017-06-26 and SROs 2019-09-23), and SFC: s. 34Z-34ZB frontline regulator assignment (HKMA default priority over IA/SFC and IA over SFC, with s. 34Z(5)(b)/(6)(b) majority-business overrides), s. 34T PI (Type A + >=1 RO; excluding licensed insurance agencies as Type B), s. 34U/34V SI (Type B only, not Type A, 1y exam / 3y revocation exemption forfeited by s. 34ZP(4) CPD revocation, attachment to PI matching FR), s. 34W RO, s. 34L/34M/34N prohibitions and criminal ceilings (s. 34N(2) HK$5M/7y + HK$100k/d indictment vs s. 34N(3) employee HK$1M/2y + HK$20k/d and s. 34N(4) Level 6 restricted title), separate non-statutory MPFA Guidelines VI.4 CPD (10h/2h core v1 pre-2024 vs 15h/4h core v2 eff. 2024-01-01 with quarterly pro-rata, 31 Jan return, s. 34ZP(2) remedial-hour disregard, and suspended-SI continuity), Cap. 485C Sch. 1 fees (eff. 2018-01-01) & s. 34ZN(2) 10% late surcharge, s. 34ZW(6) max(HK$10M, 3x profit/loss avoided) penalty ceiling with s. 34ZW(2)/(7) & s. 34ZZ gates, and enacted 2-month MPFSAB appeal window (Cap. 485 s. 35(1), Sch. 6 items 15-16; Cap. 485A s. 204).",
+      "summary_zh": "評估香港第 485 章第 IVA 部（2012 年第 16 號條例，2012-11-01 生效）強積金中介人註冊制度，涵蓋金管局、保監局（2017-06-26 取代保監處、2019-09-23 取代自律機構）及證監會：第 34Z 至 34ZB 條前線監管機構指派（金管局優先於保監局及證監會、保監局優先於證監會，並設第 34Z(5)(b)/(6)(b) 條主要業務覆蓋）、第 34T 條主事中介人（甲類受規管者加最少 1 名負責人員；持牌保險代理機構屬乙類而非甲類）、第 34U／34V 條附屬中介人（僅限乙類且不得為甲類、1 年考試期與第 34U(5) 條 3 年豁免但因第 34ZP(4) 條持續訓練撤銷而喪失）、第 34W 條負責人員、第 34L／34M／34N 條禁制與刑事罰則（第 34N(2) 條 HK$500 萬／7 年加每日 HK$10 萬；第 34N(3) 條僱員／代理 HK$100 萬／2 年加每日 HK$2 萬；第 34N(4) 條受限稱謂第 6 級罰款）、獨立非法定積金局指引 VI.4 持續訓練（2024 年前 10 小時／2 小時核心對比 2024-01-01 起 15 小時／4 小時核心、季度按比例扣減、1 月 31 日周年申報及剔除前一年第 34ZP(2) 條補課時數）、第 485C 章附表 1 收費（2018-01-01 生效）及第 34ZN(2) 條 10% 逾期附加費、第 34ZW(6) 條 HK$1,000 萬或 3 倍利潤／避免損失取高者罰款上限及第 34ZW(2)/(7)／34ZZ 條門檻，以及現行第 485A 章第 204 條 2 個月上訴期。",
+      "trap_en": "LLMs apply the obsolete 10h/2h pre-2024 CPD requirement to 2024+ years, cite s. 34ZW(4) instead of s. 34ZW(6) for the max(HK$10M, 3x) pecuniary penalty ceiling, allow a pecuniary penalty on a s. 34ZW(2) criminal-conviction basis, treat a licensed insurance agency as a Type A Principal Intermediary (it is Type B / SI under s. 34E), exempt unregistered solicitors/CPAs for MPF inducement under s. 34M(4) (advice only), conflate s. 34N(2) general penalties (HK$5M/7y) with s. 34N(3) employee penalties (HK$1M/2y), waive CPD during suspension (still required per VI.4 para. 16), grant the s. 34U(5) exam exemption after a s. 34ZP(4) CPD revocation, or apply the unenacted Nov 2026 Bill 21-day appeal window instead of Cap. 485A s. 204's enacted 2 months.",
+      "trap_zh": "大模型常對 2024 年起仍套用舊制 10 小時／2 小時持續訓練、誤引第 34ZW(4) 條而非第 34ZW(6) 條作為 HK$1,000 萬或 3 倍罰款上限、容許按第 34ZW(2) 條刑事定罪基礎施加罰款、誤將持牌保險代理機構視為甲類主事中介人（第 34E 條屬乙類附屬中介人）、誤把第 34M(4) 條律師／會計師附帶意見豁免套用於招攬誘使、混淆第 34N(2) 條一般罰則（HK$500 萬／7 年）與第 34N(3) 條僱員罰則（HK$100 萬／2 年）、誤以為停牌期間豁免持續訓練（指引 VI.4 第 16 段仍須遵守）、對因第 34ZP(4) 條撤銷者批出第 34U(5) 條考試豁免，或錯套尚未生效的 2026 年草案 21 日上訴期而非第 485A 章第 204 條現行 2 個月上訴期。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap485",
+      "candidate_slugs": [],
+      "mcp_tool": "hk_cap485_mpfa_intermediary_eval"
     }
   ]
 }

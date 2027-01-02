@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap485_mpfa_guidelines_vi4_cpd.json",
+  "upstream_url": "https://www.mpfa.org.hk/en/supervision/mpf-intermediaries/ongoing-requirements",
+  "authority_class": "hk_regulator_nonstatutory",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2027-01-02",
+  "sha256": "1fd5a807298e491f7f7070d867b142cb4940850c812edec32c4c0b66134927f8",
+  "bytes": 1217
+}

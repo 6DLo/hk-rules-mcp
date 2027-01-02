@@ -1,0 +1,583 @@
+{
+  "vectors": [
+    {
+      "id": "cap485_mpfa_int_synth_01_pre_part_iva_inactive",
+      "source_type": "clean_room_synthetic",
+      "summary": "On 2012-10-31 (one day before 2012-11-01 Part IVA commencement), Part IVA gates, CPD, fees, and s. 34ZW ceiling are inactive.",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2012-10-31",
+        "applicant_role": "unregistered_person",
+        "activity_conduct": "regulated_activity_inducement",
+        "profit_gained_or_loss_avoided_cents": 500000000,
+        "proposed_pecuniary_penalty_cents": 2000000000
+      },
+      "expect": {
+        "part_iva_active": false,
+        "regime_phase": "pre_part_iva",
+        "ia_regulatory_phase": "legacy_oci_sro",
+        "fees_regime_active": false,
+        "assigned_frontline_regulator": "none",
+        "registration_eligible": false,
+        "s34l_breach": false,
+        "cpd_applicable": false,
+        "s34zw_penalty_ceiling_cents": 0,
+        "s34zw_binding_limb": "not_applicable_pre_part_iva",
+        "application_fee_cents": 0,
+        "annual_fee_cents": 0,
+        "overall_compliant": true,
+        "non_compliance_reasons": [],
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_02_pi_compliant_hkma_default_priority",
+      "source_type": "clean_room_synthetic",
+      "summary": "Bank holding Type A qualifications under HKMA, IA, and SFC with 2 ROs gets HKMA default priority under s. 34Z(5)(a) and pays 2018+ Cap. 485C fees.",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2026-06-15",
+        "applicant_role": "principal_intermediary",
+        "is_individual": false,
+        "type_a_hkma": true,
+        "type_a_ia": true,
+        "type_a_sfc": true,
+        "approved_ro_count": 2,
+        "activity_conduct": "regulated_activity_inducement"
+      },
+      "expect": {
+        "part_iva_active": true,
+        "regime_phase": "part_iva_ia_direct_cpd_v2",
+        "ia_regulatory_phase": "ia_direct_licensing",
+        "assigned_frontline_regulator": "hkma",
+        "frontline_regulator_basis": "s34z_5a_hkma_default_priority",
+        "registration_eligible": true,
+        "s34l_breach": false,
+        "s34m_exemption_applied": "s34m_1_active_registered_intermediary",
+        "application_fee_cents": 234000,
+        "annual_fee_cents": 143000,
+        "total_annual_fee_payable_cents": 143000,
+        "overall_compliant": true,
+        "non_compliance_reasons": []
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_03_pi_majority_business_override_s34z5b",
+      "source_type": "clean_room_synthetic",
+      "summary": "Dual HKMA + SFC Type A entity where MPFA is satisfied majority of business is SFC gets SFC frontline regulator under s. 34Z(5)(b).",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2026-06-15",
+        "applicant_role": "principal_intermediary",
+        "is_individual": false,
+        "type_a_hkma": true,
+        "type_a_sfc": true,
+        "majority_business_regulator": "sfc",
+        "approved_ro_count": 1
+      },
+      "expect": {
+        "assigned_frontline_regulator": "sfc",
+        "frontline_regulator_basis": "s34z_5b_majority_business_override",
+        "registration_eligible": true,
+        "overall_compliant": true,
+        "non_compliance_reasons": []
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_04_pi_ia_sfc_default_ia_s34z6a",
+      "source_type": "clean_room_synthetic",
+      "summary": "Dual IA + SFC Type A entity (no HKMA) defaults to IA under s. 34Z(6)(a), and late annual fee incurs 10% surcharge under s. 34ZN(2).",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2026-03-01",
+        "applicant_role": "principal_intermediary",
+        "is_individual": false,
+        "type_a_ia": true,
+        "type_a_sfc": true,
+        "approved_ro_count": 1,
+        "annual_fee_late": true
+      },
+      "expect": {
+        "assigned_frontline_regulator": "ia",
+        "frontline_regulator_basis": "s34z_6a_ia_default_priority",
+        "registration_eligible": true,
+        "annual_fee_cents": 143000,
+        "annual_fee_late_surcharge_cents": 14300,
+        "total_annual_fee_payable_cents": 157300,
+        "overall_compliant": false,
+        "non_compliance_reasons": ["s34zn_annual_fee_overdue_10pct_surcharge"]
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_05_pi_licensed_insurance_agency_trap_no_ro",
+      "source_type": "clean_room_synthetic",
+      "summary": "Licensed long-term insurance agency applying as PI fails s. 34T because it is a Type B regulatee under s. 34E (not Type A) and lacks an RO.",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2026-05-01",
+        "applicant_role": "principal_intermediary",
+        "is_individual": false,
+        "is_licensed_insurance_agency": true,
+        "type_b_ia": true,
+        "approved_ro_count": 0
+      },
+      "expect": {
+        "assigned_frontline_regulator": "none",
+        "registration_eligible": false,
+        "overall_compliant": false,
+        "non_compliance_reasons": [
+          "cap485_s34e_insurance_agency_is_type_b_not_type_a",
+          "s34t_missing_type_a_regulatee_qualification",
+          "s34t_missing_responsible_officer_min_1"
+        ]
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_06_corporate_insurance_agency_si_exempt_exam_and_cpd",
+      "source_type": "clean_room_synthetic",
+      "summary": "Corporate licensed long-term insurance agency registering as SI attached to IA PI passes s. 34U without individual exam or individual CPD.",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2026-05-01",
+        "applicant_role": "subsidiary_intermediary",
+        "is_individual": false,
+        "is_licensed_insurance_agency": true,
+        "type_b_ia": true,
+        "attached_to_active_pi": true,
+        "pi_frontline_regulator": "ia",
+        "exam_passed_within_1y": false,
+        "evaluate_cpd": true,
+        "cpd_core_hours_tenths": 0,
+        "cpd_non_core_hours_tenths": 0
+      },
+      "expect": {
+        "assigned_frontline_regulator": "ia",
+        "frontline_regulator_basis": "s34za_1_inherits_pi_frontline_regulator",
+        "registration_eligible": true,
+        "si_exam_gate_ok": true,
+        "cpd_applicable": false,
+        "cpd_compliant": true,
+        "application_fee_cents": 29000,
+        "attachment_fee_cents": 13000,
+        "annual_fee_cents": 18000,
+        "overall_compliant": true,
+        "non_compliance_reasons": []
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_07_si_cpd_2023_v1_vs_2024_v2_cutoff_pre",
+      "source_type": "clean_room_synthetic",
+      "summary": "On 2023-12-31 (Guidelines VI.4 v1), 10.0h total with 2.0h core is compliant; completion deadline 2023-12-31 and return due 2024-01-31.",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2023-12-31",
+        "applicant_role": "subsidiary_intermediary",
+        "is_individual": true,
+        "type_b_sfc": true,
+        "attached_to_active_pi": true,
+        "pi_frontline_regulator": "sfc",
+        "exam_passed_within_1y": true,
+        "evaluate_cpd": true,
+        "cpd_registration_quarter": "existing_or_q1",
+        "cpd_core_hours_tenths": 20,
+        "cpd_non_core_hours_tenths": 80
+      },
+      "expect": {
+        "regime_phase": "part_iva_ia_direct_cpd_v1",
+        "cpd_applicable": true,
+        "cpd_regime": "vi4_v1_2013_to_2023",
+        "cpd_required_total_tenths": 100,
+        "cpd_required_core_tenths": 20,
+        "cpd_total_shortfall_tenths": 0,
+        "cpd_core_shortfall_tenths": 0,
+        "cpd_compliant": true,
+        "cpd_completion_deadline": "2023-12-31",
+        "cpd_annual_return_deadline": "2024-01-31",
+        "overall_compliant": true,
+        "non_compliance_reasons": []
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_08_si_cpd_2024_v2_15h_4h_shortfall_and_remedial_disregard",
+      "source_type": "clean_room_synthetic",
+      "summary": "On 2024-01-01 (Guidelines VI.4 v2), 15.0h raw incl. 2.0h prior-year s. 34ZP(2) remedial core yields 13.0h total / 3.0h core (shortfalls 2.0h total, 1.0h core).",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2024-01-01",
+        "applicant_role": "subsidiary_intermediary",
+        "is_individual": true,
+        "type_b_hkma": true,
+        "attached_to_active_pi": true,
+        "pi_frontline_regulator": "hkma",
+        "exam_passed_within_1y": true,
+        "evaluate_cpd": true,
+        "cpd_registration_quarter": "existing_or_q1",
+        "cpd_core_hours_tenths": 50,
+        "cpd_non_core_hours_tenths": 100,
+        "cpd_prior_year_remedial_core_tenths": 20,
+        "cpd_prior_year_remedial_non_core_tenths": 0
+      },
+      "expect": {
+        "regime_phase": "part_iva_ia_direct_cpd_v2",
+        "cpd_applicable": true,
+        "cpd_regime": "vi4_v2_2024_onwards",
+        "cpd_required_total_tenths": 150,
+        "cpd_required_core_tenths": 40,
+        "cpd_qualifying_core_tenths": 30,
+        "cpd_qualifying_total_tenths": 130,
+        "cpd_total_shortfall_tenths": 20,
+        "cpd_core_shortfall_tenths": 10,
+        "cpd_compliant": false,
+        "cpd_completion_deadline": "2024-12-31",
+        "cpd_annual_return_deadline": "2025-01-31",
+        "overall_compliant": false,
+        "non_compliance_reasons": [
+          "vi4_cpd_total_hours_shortfall",
+          "vi4_cpd_core_hours_shortfall"
+        ]
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_09_si_cpd_v2_prorata_q2_q3_q4",
+      "source_type": "clean_room_synthetic",
+      "summary": "SI newly registered in Q3 (Jul-Sep) 2025 requires 8.0h total with 4.0h core under Guidelines VI.4 v2; exact 4.0h core + 4.0h non-core passes.",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2025-09-15",
+        "applicant_role": "subsidiary_intermediary",
+        "is_individual": true,
+        "type_b_ia": true,
+        "attached_to_active_pi": true,
+        "pi_frontline_regulator": "ia",
+        "exam_passed_within_1y": true,
+        "evaluate_cpd": true,
+        "cpd_registration_quarter": "new_q3_jul_sep",
+        "cpd_core_hours_tenths": 40,
+        "cpd_non_core_hours_tenths": 40
+      },
+      "expect": {
+        "cpd_regime": "vi4_v2_2024_onwards",
+        "cpd_required_total_tenths": 80,
+        "cpd_required_core_tenths": 40,
+        "cpd_total_shortfall_tenths": 0,
+        "cpd_core_shortfall_tenths": 0,
+        "cpd_compliant": true,
+        "overall_compliant": true,
+        "non_compliance_reasons": []
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_10_si_cpd_revocation_forfeits_s34u5_exam_exemption",
+      "source_type": "clean_room_synthetic",
+      "summary": "SI whose prior registration within 3 years was revoked under s. 34ZP(4) for CPD failure forfeits the s. 34U(5) exam exemption and must re-sit the exam.",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2026-04-10",
+        "applicant_role": "subsidiary_intermediary",
+        "is_individual": true,
+        "type_b_ia": true,
+        "attached_to_active_pi": true,
+        "pi_frontline_regulator": "ia",
+        "exam_passed_within_1y": false,
+        "prior_si_revoked_within_3y": true,
+        "prior_revocation_under_s34zp_cpd": true
+      },
+      "expect": {
+        "registration_eligible": false,
+        "si_exam_exempt_s34u5": false,
+        "si_exam_gate_ok": false,
+        "overall_compliant": false,
+        "non_compliance_reasons": ["s34u_exam_required_cpd_revocation_forfeited_exemption"]
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_11_si_non_cpd_revocation_keeps_s34u5_exemption_and_type_b_mismatch",
+      "source_type": "clean_room_synthetic",
+      "summary": "SI with prior non-CPD revocation within 3 years is exam-exempt under s. 34U(5), but Type B under SFC attached to HKMA PI fails s. 34V(4)(d).",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2026-04-10",
+        "applicant_role": "subsidiary_intermediary",
+        "is_individual": true,
+        "type_b_sfc": true,
+        "attached_to_active_pi": true,
+        "pi_frontline_regulator": "hkma",
+        "exam_passed_within_1y": false,
+        "prior_si_revoked_within_3y": true,
+        "prior_revocation_under_s34zp_cpd": false
+      },
+      "expect": {
+        "si_exam_exempt_s34u5": true,
+        "si_exam_gate_ok": true,
+        "registration_eligible": false,
+        "overall_compliant": false,
+        "non_compliance_reasons": ["s34v_type_b_mismatch_with_pi_frontline_regulator"]
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_12_ro_compliant_s34w_and_cpd_v2",
+      "source_type": "clean_room_synthetic",
+      "summary": "Individual RO attached to IA PI with sufficient authority/resources and 15.0h CPD (4.5h core) satisfies s. 34W(4) and VI.4 v2; RO app fee HK$660.",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2026-08-01",
+        "applicant_role": "responsible_officer",
+        "is_individual": true,
+        "type_b_ia": true,
+        "attached_to_active_pi": true,
+        "pi_frontline_regulator": "ia",
+        "ro_has_sufficient_authority_and_resources": true,
+        "evaluate_cpd": true,
+        "cpd_registration_quarter": "existing_or_q1",
+        "cpd_core_hours_tenths": 45,
+        "cpd_non_core_hours_tenths": 105
+      },
+      "expect": {
+        "assigned_frontline_regulator": "ia",
+        "frontline_regulator_basis": "s34zb_1_inherits_pi_frontline_regulator",
+        "registration_eligible": true,
+        "cpd_applicable": true,
+        "cpd_compliant": true,
+        "application_fee_cents": 66000,
+        "annual_fee_cents": 18000,
+        "overall_compliant": true,
+        "non_compliance_reasons": []
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_13_suspended_si_cpd_still_mandatory_and_s34m9_blocks_activity",
+      "source_type": "clean_room_synthetic",
+      "summary": "Suspended SI carrying on regulated activity breaches s. 34L via s. 34M(9)(b) (s. 34N(3) employee penalties) while CPD remains mandatory per VI.4 para. 16.",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2026-06-15",
+        "applicant_role": "subsidiary_intermediary",
+        "is_individual": true,
+        "type_b_hkma": true,
+        "attached_to_active_pi": true,
+        "pi_frontline_regulator": "hkma",
+        "exam_passed_within_1y": true,
+        "registration_or_attachment_suspended": true,
+        "activity_conduct": "regulated_activity_inducement",
+        "acting_as_employee_agent_or_rep": true,
+        "continuing_offence_days": 5,
+        "evaluate_cpd": true,
+        "cpd_registration_quarter": "existing_or_q1",
+        "cpd_core_hours_tenths": 40,
+        "cpd_non_core_hours_tenths": 110
+      },
+      "expect": {
+        "registration_eligible": true,
+        "s34l_breach": true,
+        "s34n_offence_provision": "s34n_3_employee_agent_or_rep",
+        "s34n_indictment_max_fine_cents": 100000000,
+        "s34n_indictment_max_imprisonment_months": 24,
+        "s34n_indictment_daily_fine_cents": 2000000,
+        "s34n_indictment_total_monetary_cents": 110000000,
+        "s34n_summary_max_fine_cents": 10000000,
+        "s34n_summary_max_imprisonment_months": 6,
+        "s34n_summary_daily_fine_cents": 200000,
+        "s34n_summary_total_monetary_cents": 11000000,
+        "cpd_applicable": true,
+        "cpd_compliant": true,
+        "overall_compliant": false,
+        "non_compliance_reasons": ["s34l_prohibited_unregistered_or_suspended_regulated_activity"]
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_14_unregistered_solicitor_advice_exempt_vs_inducement_prohibited",
+      "source_type": "clean_room_synthetic",
+      "summary": "Unregistered solicitor giving wholly incidental regulated advice is exempt under s. 34M(4)(a).",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2026-06-15",
+        "applicant_role": "unregistered_person",
+        "activity_conduct": "regulated_advice_only",
+        "statutory_exemption": "solicitor_counsel_cpa_trust_company_wholly_incidental"
+      },
+      "expect": {
+        "s34l_breach": false,
+        "s34m_exemption_applied": "s34m_4_to_6_solicitor_counsel_cpa_trust_company_wholly_incidental",
+        "s34n_offence_provision": "none",
+        "s34n_indictment_max_fine_cents": 0,
+        "overall_compliant": true,
+        "non_compliance_reasons": []
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_15_unregistered_general_business_s34n2_and_title_s34n4",
+      "source_type": "clean_room_synthetic",
+      "summary": "Unregistered firm soliciting MPF transfers despite solicitor/CPA claim breaches s. 34L(1) under s. 34N(2) (HK$5M/7y + HK$100k/day indictment; HK$500k/2y + HK$10k/day summary).",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2026-06-15",
+        "applicant_role": "unregistered_person",
+        "is_individual": false,
+        "activity_conduct": "regulated_activity_inducement",
+        "statutory_exemption": "solicitor_counsel_cpa_trust_company_wholly_incidental",
+        "acting_as_employee_agent_or_rep": false,
+        "continuing_offence_days": 10
+      },
+      "expect": {
+        "s34l_breach": true,
+        "s34n_offence_provision": "s34n_2_general_prohibition",
+        "s34n_indictment_max_fine_cents": 500000000,
+        "s34n_indictment_max_imprisonment_months": 84,
+        "s34n_indictment_daily_fine_cents": 10000000,
+        "s34n_indictment_total_monetary_cents": 600000000,
+        "s34n_summary_max_fine_cents": 50000000,
+        "s34n_summary_max_imprisonment_months": 24,
+        "s34n_summary_daily_fine_cents": 1000000,
+        "s34n_summary_total_monetary_cents": 60000000,
+        "overall_compliant": false,
+        "non_compliance_reasons": ["s34l_prohibited_unregistered_or_suspended_regulated_activity"]
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_16_s34zw6_3x_binding_and_2month_appeal_leap_clamp",
+      "source_type": "clean_room_synthetic",
+      "summary": "Disciplinary order under s. 34ZW(1)/(6) with HK$5M profit gained sets 3x ceiling HK$15M (proposed HK$16M exceeds by HK$1M); notice 2023-12-31 appeals by 2024-02-29.",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2024-01-15",
+        "applicant_role": "principal_intermediary",
+        "is_individual": false,
+        "type_a_sfc": true,
+        "approved_ro_count": 1,
+        "disciplinary_basis": "performance_requirement_breach",
+        "profit_gained_or_loss_avoided_cents": 500000000,
+        "proposed_pecuniary_penalty_cents": 1600000000,
+        "frontline_regulator_investigated_s34zu": true,
+        "s34zz_notice_and_representation_given": true,
+        "decision_notice_date": "2023-12-31"
+      },
+      "expect": {
+        "three_times_profit_loss_cents": 1500000000,
+        "s34zw_penalty_ceiling_cents": 1500000000,
+        "s34zw_binding_limb": "three_times_profit_or_loss_avoided",
+        "s34zw_pecuniary_penalty_empowered": true,
+        "s34zw_procedural_prerequisites_met": true,
+        "proposed_penalty_within_ceiling": false,
+        "proposed_penalty_excess_cents": 100000000,
+        "enacted_appeal_window_months": 2,
+        "appeal_deadline_date": "2024-02-29",
+        "unenacted_2026_bill_appeal_days": 21,
+        "overall_compliant": false,
+        "non_compliance_reasons": ["s34zw6_penalty_exceeds_statutory_ceiling"]
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_17_s34zw2_conviction_blocks_pecuniary_penalty",
+      "source_type": "clean_room_synthetic",
+      "summary": "Under s. 34ZW(2), a Cap. 485 conviction empowers revocation/suspension/disqualification only, not a s. 34ZW(6) pecuniary penalty; notice 2026-12-31 appeals by 2027-02-28.",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2027-01-15",
+        "applicant_role": "principal_intermediary",
+        "is_individual": false,
+        "type_a_hkma": true,
+        "approved_ro_count": 1,
+        "disciplinary_basis": "criminal_conviction_under_cap485",
+        "profit_gained_or_loss_avoided_cents": 100000000,
+        "proposed_pecuniary_penalty_cents": 50000000,
+        "decision_notice_date": "2026-12-31"
+      },
+      "expect": {
+        "s34zw_penalty_ceiling_cents": 1000000000,
+        "s34zw_binding_limb": "fixed_10m_hkd",
+        "s34zw_pecuniary_penalty_empowered": false,
+        "proposed_penalty_within_ceiling": false,
+        "proposed_penalty_excess_cents": 50000000,
+        "appeal_deadline_date": "2027-02-28",
+        "overall_compliant": false,
+        "non_compliance_reasons": ["s34zw2_pecuniary_penalty_not_empowered_on_conviction"]
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_18_pre_2018_nil_fees_and_s34zw7_missing_prereqs",
+      "source_type": "clean_room_synthetic",
+      "summary": "On 2017-12-31 (one day before Cap. 485C fees eff. 2018-01-01), fees are Nil; missing s. 34ZU investigation and s. 34ZZ notice fail s. 34ZW(7).",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2017-12-31",
+        "applicant_role": "principal_intermediary",
+        "is_individual": false,
+        "type_a_ia": true,
+        "approved_ro_count": 1,
+        "annual_fee_late": true,
+        "disciplinary_basis": "performance_requirement_breach",
+        "profit_gained_or_loss_avoided_cents": 333333333,
+        "proposed_pecuniary_penalty_cents": 1000000000,
+        "frontline_regulator_investigated_s34zu": false,
+        "s34zz_notice_and_representation_given": false
+      },
+      "expect": {
+        "regime_phase": "part_iva_ia_insurer_nil_fees",
+        "ia_regulatory_phase": "ia_insurer_sro_intermediary",
+        "fees_regime_active": false,
+        "application_fee_cents": 0,
+        "annual_fee_cents": 0,
+        "annual_fee_late_surcharge_cents": 0,
+        "s34zw_penalty_ceiling_cents": 1000000000,
+        "s34zw_binding_limb": "fixed_10m_hkd",
+        "s34zw_procedural_prerequisites_met": false,
+        "proposed_penalty_within_ceiling": true,
+        "overall_compliant": false,
+        "non_compliance_reasons": [
+          "s34zw7_missing_frontline_regulator_s34zu_investigation",
+          "s34zw7_missing_s34zz_notice_and_representations"
+        ]
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_19_s34zw2_conviction_missing_s34zz_due_process",
+      "source_type": "clean_room_synthetic",
+      "summary": "On a s. 34ZW(2) conviction-based disciplinary order without s. 34ZZ written notice/representations, procedural prerequisites fail even with zero pecuniary penalty.",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2026-06-15",
+        "applicant_role": "principal_intermediary",
+        "is_individual": false,
+        "type_a_ia": true,
+        "approved_ro_count": 1,
+        "disciplinary_basis": "criminal_conviction_under_cap485",
+        "proposed_pecuniary_penalty_cents": 0,
+        "frontline_regulator_investigated_s34zu": false,
+        "s34zz_notice_and_representation_given": false
+      },
+      "expect": {
+        "s34zw_pecuniary_penalty_empowered": false,
+        "s34zw_procedural_prerequisites_met": false,
+        "proposed_penalty_within_ceiling": true,
+        "overall_compliant": false,
+        "non_compliance_reasons": ["s34zz_missing_notice_and_representations"]
+      }
+    },
+    {
+      "id": "cap485_mpfa_int_synth_20_ro_lacks_authority_still_exempt_as_attached_si",
+      "source_type": "clean_room_synthetic",
+      "summary": "Active attached SI who fails RO-only s. 34W(4)(b) authority/resources fails RO approval (registration_eligible=false) but stays exempt from s. 34L/s. 34N under s. 34M(1)(b).",
+      "tool": "hk_cap485_mpfa_intermediary_eval",
+      "input": {
+        "evaluation_date": "2026-06-15",
+        "applicant_role": "responsible_officer",
+        "is_individual": true,
+        "type_b_ia": true,
+        "attached_to_active_pi": true,
+        "pi_frontline_regulator": "ia",
+        "ro_has_sufficient_authority_and_resources": false,
+        "activity_conduct": "regulated_activity_inducement"
+      },
+      "expect": {
+        "assigned_frontline_regulator": "ia",
+        "registration_eligible": false,
+        "s34l_breach": false,
+        "s34m_exemption_applied": "s34m_1_active_registered_intermediary",
+        "s34n_offence_provision": "none",
+        "s34n_indictment_max_fine_cents": 0,
+        "overall_compliant": false,
+        "non_compliance_reasons": ["s34w_insufficient_authority_resources_or_support"]
+      }
+    }
+  ]
+}

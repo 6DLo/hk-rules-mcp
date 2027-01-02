@@ -1,0 +1,75 @@
+{
+  "dataset_id": "cap485_mpfa_intermediary_registration",
+  "source_provider": "Hong Kong e-Legislation",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap485",
+  "references": [
+    "Cap. 485 Part IVA (Ord. No. 16 of 2012, eff. 2012-11-01): ss. 34E-34I, 34L-34N, 34T-34ZB, 34ZD, 34ZG, 34ZN-34ZP, 34ZW-34ZZ",
+    "Ord. No. 12 of 2015: IA replaced OCI for insurers (2017-06-26) and SROs for insurance intermediaries (2019-09-23)",
+    "Cap. 485C Sch. 1 (Fees Amendment Reg. 2017, eff. 2018-01-01): PI/SI/attachment/RO application and annual fees",
+    "Cap. 485 s. 35(1), Sch. 6 items 15-16 and Cap. 485A s. 204: 2-month appeal window (2026 Bill 21-day proposal unenacted)"
+  ],
+  "retrieved_date": "2027-01-02",
+  "commencement_dates": {
+    "part_iva_commencement": "2012-11-01",
+    "ia_insurer_takeover": "2017-06-26",
+    "intermediary_fees_commencement": "2018-01-01",
+    "ia_intermediary_takeover": "2019-09-23"
+  },
+  "registration_gates": {
+    "min_responsible_officers_per_pi": 1,
+    "disciplinary_revocation_lookback_years": 1,
+    "si_exam_validity_years": 1,
+    "si_prior_registration_exam_exemption_years": 3,
+    "pi_without_ro_revocation_grace_days": 90,
+    "si_unattached_revocation_grace_days": 90
+  },
+  "s34n_criminal_penalties": {
+    "general_indictment_fine_cents": 500000000,
+    "general_indictment_imprisonment_months": 84,
+    "general_indictment_daily_fine_cents": 10000000,
+    "general_summary_fine_cents": 50000000,
+    "general_summary_imprisonment_months": 24,
+    "general_summary_daily_fine_cents": 1000000,
+    "employee_indictment_fine_cents": 100000000,
+    "employee_indictment_imprisonment_months": 24,
+    "employee_indictment_daily_fine_cents": 2000000,
+    "employee_summary_fine_cents": 10000000,
+    "employee_summary_imprisonment_months": 6,
+    "employee_summary_daily_fine_cents": 200000,
+    "restricted_title_fine_cents": 10000000,
+    "restricted_title_daily_fine_cents": 200000
+  },
+  "s34zw_disciplinary_penalty": {
+    "fixed_ceiling_cents": 1000000000,
+    "profit_loss_multiplier": 3
+  },
+  "s34zp_cpd_enforcement": {
+    "remedial_notice_min_days": 30,
+    "post_suspension_revocation_days": 30
+  },
+  "s34zn_s34zo_compliance": {
+    "annual_return_due_months": 1,
+    "annual_fee_due_months": 1,
+    "annual_fee_late_surcharge_bps": 1000,
+    "suspension_overdue_months": 3,
+    "suspension_prior_notice_working_days": 15,
+    "post_suspension_revocation_days": 30
+  },
+  "cap485c_fees_cents": {
+    "pi_application_fee_cents": 234000,
+    "si_application_fee_cents": 29000,
+    "si_attachment_fee_cents": 13000,
+    "ro_approval_fee_cents": 66000,
+    "pi_annual_fee_cents": 143000,
+    "si_annual_fee_cents": 18000
+  },
+  "appeal_window": {
+    "enacted_appeal_months": 2,
+    "unenacted_2026_bill_appeal_days": 21
+  },
+  "bounds": {
+    "max_amount_cents": 100000000000000,
+    "max_ro_count": 500,
+    "max_continuing_days": 3650
+  }
+}
