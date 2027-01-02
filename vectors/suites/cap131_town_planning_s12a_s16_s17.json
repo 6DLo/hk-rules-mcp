@@ -1,0 +1,526 @@
+{
+  "vectors": [
+    {
+      "id": "cap131_tp_01_ozp_post2023_base_5m_7m_total",
+      "description": "Post-2023-09-01 OZP: 2m exhibition + 5m base submission (7m total), Sunday Cap. 1 s. 71(1)(b) rollover.",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "ozp_plan_making",
+        "first_exhibition_date": "2026-01-09",
+        "actual_submission_date": "2026-08-10"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "regime_applied": "post_2023_reform_s8_5m_plus_sdev_2_2_2m",
+        "raw_exhibition_expiry_date": "2026-03-09",
+        "effective_s6_representation_deadline": "2026-03-09",
+        "s6a_comment_stage_applies": false,
+        "s6_3a_compensation_filter_applies": true,
+        "base_submission_months": 5,
+        "extension_authority": "secretary_for_development",
+        "extension_months_applied": 0,
+        "total_post_exhibition_months": 5,
+        "total_plan_making_months_from_anchor": 7,
+        "raw_submission_deadline": "2026-08-09",
+        "effective_submission_deadline": "2026-08-10",
+        "submission_rollover_applied": true,
+        "submission_timely": true,
+        "days_remaining_to_submit": 0,
+        "days_overdue_to_submit": 0
+      }
+    },
+    {
+      "id": "cap131_tp_02_ozp_post2023_sdev_3_tranches_s7_reset_s6d",
+      "description": "Post-2023 OZP with s. 7 amendment anchor reset, 3 SDEV 2m tranches (11m post-exh / 13m total), s. 6D 21d further reps, and partial submission.",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "ozp_plan_making",
+        "first_exhibition_date": "2025-10-03",
+        "last_s7_amendment_exhibition_date": "2026-01-16",
+        "submission_scope": "partial_plan",
+        "sdev_extension_tranches": 3,
+        "s6c_proposed_amendment_inspection_start_date": "2026-06-05",
+        "actual_submission_date": "2027-02-15"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "anchor_exhibition_date": "2026-01-16",
+        "raw_exhibition_expiry_date": "2026-03-16",
+        "partial_submission_permitted": true,
+        "partial_submission_valid": true,
+        "scope_bar_reason": null,
+        "base_submission_months": 5,
+        "extension_months_applied": 6,
+        "total_post_exhibition_months": 11,
+        "total_plan_making_months_from_anchor": 13,
+        "raw_submission_deadline": "2027-02-16",
+        "effective_submission_deadline": "2027-02-16",
+        "submission_timely": true,
+        "days_remaining_to_submit": 1,
+        "raw_s6d_further_rep_deadline": "2026-06-26",
+        "effective_s6d_further_rep_deadline": "2026-06-26"
+      }
+    },
+    {
+      "id": "cap131_tp_03_ozp_ura_cap563_partial_barred_s8_2",
+      "description": "Cap. 131 s. 8(2) excludes URA Cap. 563 s. 25(7) plans from s. 8(1)(b) partial submission.",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "ozp_plan_making",
+        "first_exhibition_date": "2026-02-06",
+        "submission_scope": "partial_plan",
+        "is_ura_cap563_s25_7_plan": true
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "partial_submission_permitted": false,
+        "partial_submission_valid": false,
+        "scope_bar_reason": "cap563_s25_7_ura_plan_excluded_s8_2",
+        "raw_exhibition_expiry_date": "2026-04-06",
+        "effective_s6_representation_deadline": "2026-04-08",
+        "s6_representation_rollover_applied": true,
+        "raw_submission_deadline": "2026-09-06",
+        "effective_submission_deadline": "2026-09-07",
+        "submission_rollover_applied": true
+      }
+    },
+    {
+      "id": "cap131_tp_04_ozp_transitional_s29_9m_sdev_ext",
+      "description": "Transitional s. 29(1), (8)-(12): first exhibited 2023-08-31, unsubmitted before reform -> 9m base + SDEV 2+2m, partial submission allowed, tier1 step-down outside holiday coverage.",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "ozp_plan_making",
+        "first_exhibition_date": "2023-08-31",
+        "submission_scope": "partial_plan",
+        "sdev_extension_tranches": 2
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier1_official_vectors",
+        "holiday_coverage_complete": false,
+        "regime_applied": "transitional_2023_s29_9m_plus_sdev_2_2_2m",
+        "s6a_comment_stage_applies": true,
+        "s6_3a_compensation_filter_applies": false,
+        "partial_submission_permitted": true,
+        "partial_submission_valid": true,
+        "base_submission_months": 9,
+        "extension_authority": "secretary_for_development",
+        "extension_months_applied": 4,
+        "total_post_exhibition_months": 13,
+        "total_plan_making_months_from_anchor": 15,
+        "raw_exhibition_expiry_date": "2023-10-31",
+        "raw_submission_deadline": "2024-11-30"
+      }
+    },
+    {
+      "id": "cap131_tp_05_ozp_pre2023_submitted_ce_ext_and_dpa",
+      "description": "Pre-2023 submitted DPA plan: 9m base + 6m CE ext (15m post-exh), no partial submission, DPA 3y + 1y (s. 20(5)).",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "ozp_plan_making",
+        "first_exhibition_date": "2022-05-06",
+        "submitted_before_2023_reform": true,
+        "submission_scope": "partial_plan",
+        "ce_extension_months": 6,
+        "is_dpa_plan": true,
+        "dpa_extension_months": 12,
+        "actual_submission_date": "2023-08-31"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier1_official_vectors",
+        "regime_applied": "pre_2023_s8_ce_9m_plus_6m",
+        "partial_submission_permitted": false,
+        "partial_submission_valid": false,
+        "scope_bar_reason": "pre_2023_no_partial_submission",
+        "base_submission_months": 9,
+        "extension_authority": "chief_executive",
+        "extension_months_applied": 6,
+        "total_post_exhibition_months": 15,
+        "total_plan_making_months_from_anchor": 17,
+        "dpa_base_expiry_date": "2025-05-06",
+        "dpa_effective_expiry_date": "2026-05-06",
+        "submission_timely": true
+      }
+    },
+    {
+      "id": "cap131_tp_06_ozp_pre2005_out_of_scope",
+      "description": "Pre-2005-06-10 (pre Ord. No. 25 of 2004) steps down honestly to tier1_official_vectors.",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "ozp_plan_making",
+        "first_exhibition_date": "2005-06-09"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier1_official_vectors",
+        "regime_applied": "pre_2005_ord25_2004_out_of_scope",
+        "in_scope": false,
+        "raw_submission_deadline": null,
+        "lean_theorems": []
+      }
+    },
+    {
+      "id": "cap131_tp_07_s12a_post2023_2m_eligible_owner_sat_no_rollover",
+      "description": "Post-2023 s. 12A by registered owner: 2m clock, initial comments repealed, non-holiday Saturday 2026-05-02 does NOT roll over.",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "application_review_appeal",
+        "procedure": "s12a_plan_amendment",
+        "anchor_date": "2026-03-02",
+        "applicant_category": "registered_non_gov_land_owner",
+        "action_date": "2026-05-02"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "regime_applied": "post_2023_reform_cap131",
+        "statutory_period_unit": "months",
+        "statutory_period_value": 2,
+        "public_comment_days": 0,
+        "eligible_person_restriction_applies": true,
+        "applicant_eligible": true,
+        "application_admissible": true,
+        "raw_deadline_date": "2026-05-02",
+        "effective_deadline_date": "2026-05-02",
+        "rollover_applied": false,
+        "action_timely": true,
+        "days_remaining": 0,
+        "days_overdue": 0
+      }
+    },
+    {
+      "id": "cap131_tp_08_s12a_post2023_ineligible_non_owner_barred",
+      "description": "Post-2023 s. 12A by non-owner without owner/Director of Lands consent is barred under s. 12A(1) & (25).",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "application_review_appeal",
+        "procedure": "s12a_plan_amendment",
+        "anchor_date": "2026-04-01",
+        "applicant_category": "other_non_owner_without_consent"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "eligible_person_restriction_applies": true,
+        "applicant_eligible": false,
+        "application_admissible": false,
+        "bar_reason": "ineligible_applicant_s12a_1_25",
+        "statutory_period_value": 2,
+        "raw_deadline_date": "2026-06-01",
+        "effective_deadline_date": "2026-06-01"
+      }
+    },
+    {
+      "id": "cap131_tp_09_s12a_pre2023_3m_any_person_saved_s29_15",
+      "description": "Pre-2023 s. 12A (2023-08-31): saved by s. 29(15) with 3m clock, 21d public comments, and unrestricted applicant eligibility.",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "application_review_appeal",
+        "procedure": "s12a_plan_amendment",
+        "anchor_date": "2023-08-31",
+        "applicant_category": "other_non_owner_without_consent"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier1_official_vectors",
+        "holiday_coverage_complete": false,
+        "regime_applied": "pre_2023_pre_amended_cap131",
+        "statutory_period_value": 3,
+        "public_comment_days": 21,
+        "eligible_person_restriction_applies": false,
+        "applicant_eligible": true,
+        "application_admissible": true,
+        "raw_deadline_date": "2023-11-30"
+      }
+    },
+    {
+      "id": "cap131_tp_10_s16_fi_reset_and_5day_easter_rollover",
+      "description": "s. 16 planning permission: non-exempted FI resets 2m clock to Good Friday 2026-04-03, rolling 5 days across Easter & Ching Ming to 2026-04-08.",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "application_review_appeal",
+        "procedure": "s16_planning_permission",
+        "anchor_date": "2026-01-15",
+        "further_info_received_date": "2026-02-03",
+        "further_info_exempted": false,
+        "further_info_within_specified_period": true,
+        "action_date": "2026-04-08"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "effective_clock_anchor_date": "2026-02-03",
+        "further_info_accepted": true,
+        "further_info_clock_reset_applied": true,
+        "public_comment_days": 21,
+        "raw_deadline_date": "2026-04-03",
+        "effective_deadline_date": "2026-04-08",
+        "rollover_applied": true,
+        "action_timely": true,
+        "days_remaining": 0
+      }
+    },
+    {
+      "id": "cap131_tp_11_s17_review_apply_21d_post2023_no_grounds_refused",
+      "description": "Post-2023 s. 17(1)-(1B): 21d window; omitting review grounds triggers mandatory refusal.",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "application_review_appeal",
+        "procedure": "s17_review_apply",
+        "anchor_date": "2026-05-01",
+        "grounds_set_out": false,
+        "action_date": "2026-05-22"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "statutory_period_unit": "days",
+        "statutory_period_value": 21,
+        "mandatory_refusal_no_grounds": true,
+        "application_admissible": false,
+        "bar_reason": "missing_review_grounds_s17_1b",
+        "raw_deadline_date": "2026-05-22",
+        "effective_deadline_date": "2026-05-22",
+        "action_timely": true
+      }
+    },
+    {
+      "id": "cap131_tp_12_s17_review_apply_s29_19_pre2023_underlying_saved",
+      "description": "s. 29(19) saving: s. 17 review in 2025 of a pre-2023-09-01 underlying s. 16 application is governed by pre-amended s. 17 (no s. 17(1B) bar).",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "application_review_appeal",
+        "procedure": "s17_review_apply",
+        "anchor_date": "2025-10-01",
+        "underlying_application_date": "2023-08-15",
+        "grounds_set_out": false,
+        "action_date": "2025-10-22"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "regime_applied": "pre_2023_pre_amended_cap131",
+        "governing_cutoff_date": "2023-08-15",
+        "mandatory_refusal_no_grounds": false,
+        "application_admissible": true,
+        "bar_reason": null,
+        "raw_deadline_date": "2025-10-22",
+        "effective_deadline_date": "2025-10-22",
+        "action_timely": true
+      }
+    },
+    {
+      "id": "cap131_tp_13_s17_review_hearing_3m_s16a_and_14d_notice",
+      "description": "s. 17(2) review hearing for s. 16A: 3m clamped month-end, 0 public comment days, exact 14d prior notice compliant.",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "application_review_appeal",
+        "procedure": "s17_review_hearing",
+        "anchor_date": "2026-03-31",
+        "underlying_application_type": "s16a",
+        "action_date": "2026-06-30",
+        "hearing_notice_given_date": "2026-06-16"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "statutory_period_unit": "months",
+        "statutory_period_value": 3,
+        "public_comment_days": 0,
+        "raw_deadline_date": "2026-06-30",
+        "effective_deadline_date": "2026-06-30",
+        "action_timely": true,
+        "hearing_notice_days_given": 14,
+        "hearing_notice_14d_compliant": true
+      }
+    },
+    {
+      "id": "cap131_tp_14_s17b_appeal_60d_severe_weather_rollover",
+      "description": "s. 17B(1) 60-day appeal window rolling past a Gale/Black Rainstorm day on 2026-08-14 to Saturday 2026-08-15.",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "application_review_appeal",
+        "procedure": "s17b_appeal",
+        "anchor_date": "2026-06-15",
+        "action_date": "2026-08-15",
+        "severe_weather_dates": [
+          "2026-08-14"
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "statutory_period_unit": "days",
+        "statutory_period_value": 60,
+        "raw_deadline_date": "2026-08-14",
+        "effective_deadline_date": "2026-08-15",
+        "rollover_applied": true,
+        "application_admissible": true,
+        "action_timely": true,
+        "days_remaining": 0
+      }
+    },
+    {
+      "id": "cap131_tp_15_s23_first_conviction_10_continuing_days",
+      "description": "s. 23(6)(i) first conviction on enforcement notice with 10 continuing days after notice compliance date: HK$500k + 10*HK$50k = HK$1M.",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "enforcement_fines",
+        "offence_date": "2026-06-01",
+        "offence_kind": "s23_enforcement_notice",
+        "area_kind": "dpa_or_s20_7",
+        "conviction_tier": "first",
+        "notice_compliance_date": "2026-05-20",
+        "compliance_or_charge_date": "2026-05-30"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "enforcement_applicable": true,
+        "notice_breached": true,
+        "daily_fine_applicable": true,
+        "continuing_non_compliance_days": 10,
+        "base_fine_cents": 50000000,
+        "daily_fine_rate_cents": 5000000,
+        "daily_fine_total_cents": 50000000,
+        "max_total_fine_cents": 100000000
+      }
+    },
+    {
+      "id": "cap131_tp_16_s23_subsequent_conviction_doubles_first",
+      "description": "s. 23(6)(ii) subsequent conviction on stop notice with 10 continuing days: HK$1M + 10*HK$100k = HK$2M (exact 2x).",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "enforcement_fines",
+        "offence_date": "2026-06-01",
+        "offence_kind": "s23_stop_notice",
+        "conviction_tier": "subsequent",
+        "continuing_non_compliance_days": 10
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "enforcement_applicable": true,
+        "notice_breached": true,
+        "continuing_non_compliance_days": 10,
+        "base_fine_cents": 100000000,
+        "daily_fine_rate_cents": 10000000,
+        "daily_fine_total_cents": 100000000,
+        "max_total_fine_cents": 200000000
+      }
+    },
+    {
+      "id": "cap131_tp_17_s23_reinstatement_30d_and_s24_review_rollover",
+      "description": "s. 23(3) valid 30d reinstatement notice with s. 24(1) review deadline rolling past Labour Day 2026-05-01 to 2026-05-02.",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "enforcement_fines",
+        "offence_date": "2026-05-15",
+        "offence_kind": "s23_reinstatement_notice",
+        "conviction_tier": "first",
+        "notice_served_date": "2026-04-01",
+        "notice_compliance_date": "2026-05-01",
+        "compliance_or_charge_date": "2026-05-06",
+        "s24_review_applied": false
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "s23_3_earliest_valid_compliance_date": "2026-05-01",
+        "reinstatement_notice_period_valid": true,
+        "s24_1_review_raw_deadline": "2026-05-01",
+        "s24_1_review_effective_deadline": "2026-05-02",
+        "s24_1_review_rollover_applied": true,
+        "notice_suspended_under_s24_4": false,
+        "continuing_non_compliance_days": 5,
+        "max_total_fine_cents": 75000000
+      }
+    },
+    {
+      "id": "cap131_tp_18_s21f_regulated_area_pre_material_date_defence",
+      "description": "s. 21F(1)(a) & s. 1A(1): use commenced 2022-12-08 (< 2022-12-09 material date) is protected pre-material-date use -> $0 fine.",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "enforcement_fines",
+        "offence_date": "2026-06-01",
+        "offence_kind": "s21f_2_regulated_area_ud",
+        "conviction_tier": "first",
+        "use_commenced_date": "2022-12-08"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "regulated_area_regime_in_force": true,
+        "pre_material_date_use_defence": true,
+        "enforcement_applicable": false,
+        "inapplicability_reason": "pre_material_date_use_defence_s1a_s21f_s23_9_ba",
+        "max_total_fine_cents": 0
+      }
+    },
+    {
+      "id": "cap131_tp_19_s21f_regulated_area_on_material_date_no_daily_fine",
+      "description": "s. 21F(2) direct regulated-area UD commenced on 2022-12-09: not protected, subsequent conviction HK$1M flat (no daily fine).",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "enforcement_fines",
+        "offence_date": "2026-06-01",
+        "offence_kind": "s21f_2_regulated_area_ud",
+        "conviction_tier": "subsequent",
+        "use_commenced_date": "2022-12-09"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "pre_material_date_use_defence": false,
+        "enforcement_applicable": true,
+        "daily_fine_applicable": false,
+        "base_fine_cents": 100000000,
+        "daily_fine_rate_cents": 0,
+        "max_total_fine_cents": 100000000
+      }
+    },
+    {
+      "id": "cap131_tp_20_s22_8_level6_info_notice_offence",
+      "description": "s. 22(8) failure to comply with information notice / false particulars: Cap. 221 Sch. 8 Level 6 (HK$100,000).",
+      "source_type": "clean_room_synthetic",
+      "tool": "hk_cap131_town_planning_eval",
+      "input": {
+        "mode": "enforcement_fines",
+        "offence_date": "2026-06-01",
+        "offence_kind": "s22_8_info_notice_offence"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "conviction_tier": null,
+        "enforcement_applicable": true,
+        "daily_fine_applicable": false,
+        "base_fine_cents": 10000000,
+        "max_total_fine_cents": 10000000
+      }
+    }
+  ]
+}

@@ -3815,6 +3815,30 @@
       "source_hint": "https://www.elegislation.gov.hk/hk/cap603",
       "candidate_slugs": [],
       "mcp_tool": "hk_environmental_penalties_eval"
+    },
+    {
+      "id": "cap131_town_planning_s12a_s16_s17",
+      "pillar": "property",
+      "cap": "Cap. 131 ss. 5-8, 12A, 16-17B, 20-24, 29",
+      "effective": "2023-09-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 131 Town Planning 2023 Reform Clocks (OZP, s. 12A/16/17/17B) & s. 23 Enforcement Fines",
+      "title_zh": "《城市規劃條例》（第 131 章）2023 年修訂時限（分區計劃大綱圖、第 12A/16/17/17B 條）及第 23 條執法罰款",
+      "summary_en": "Evaluates Cap. 131 Town Planning Ordinance clocks and penalties as amended by Ord. No. 25 of 2023 (eff. 2023-09-01) and Ord. No. 25 of 2004 (eff. 2005-06-10): OZP/DPA plan-making (s. 5/s. 7 2m exhibition, s. 6D 21d further reps, s. 8 5m base / 7m total + SDEV 2m+2m+2m tranches up to 11m post-exh / 13m total vs pre-2023 9m + CE 6m & s. 29 transitional 9m + SDEV 2m+2m+2m, s. 8(1)(b)/(2) partial submission & URA Cap. 563 s. 25(7) bar, s. 20(5) DPA 3y+1y); s. 12A (3m->2m, s. 12A(1)/(25) eligible-person gate, repeal of initial comments, s. 12A(2) draft-plan overlap bar), s. 16 (2m), s. 16A (2m), s. 17 review (21d apply w/ s. 17(1A)-(1B) mandatory grounds refusal & s. 29(19) saving; 3m hearing & 14d notice), s. 17B appeal (60d), FI resets, Cap. 1 s. 71(1)(b) holiday/weather rollover; and enforcement fines under s. 23(6) (HK$500k+$50k/d first; HK$1M+$100k/d subsequent), s. 23(3) 30d reinstatement minimum, s. 24(1)/(4) review suspension, direct UD ss. 20(8)/21(2)/21F(2) (material date 2022-12-09), s. 22(8) Level 6, and s. 17C Level 5.",
+      "summary_zh": "評估經 2023 年第 25 號條例（2023-09-01 生效）及 2004 年第 25 號條例（2005-06-10 生效）修訂之第 131 章《城市規劃條例》時限及罰則：製圖程序（第 5/7 條 2 個月展示期、第 6D 條 21 日進一步申述、第 8 條 5 個月基本呈交期／合共 7 個月另加發展局局長最多三次各 2 個月延期至展示後 11 個月／總計 13 個月，對照修訂前 9 個月加行政長官 6 個月及第 29 條過渡期 9 個月加局長 2+2+2 個月；第 8(1)(b)/(2) 條局部呈交及第 563 章第 25(7) 條市建局排除；第 20(5) 條發展審批地區 3 年加 1 年）；第 12A 條改劃申請（3 個月縮至 2 個月、第 12A(1)/(25) 條合資格人士資格、廢除初步公眾意見、第 12A(2) 條草圖重疊限制）、第 16 條（2 個月）、第 16A 條（2 個月）、第 17 條覆核（21 日申請期連第 17(1A)-(1B) 條理由強制駁回及第 29(19) 條過渡保留；3 個月聆訊及 14 日通知）、第 17B 條上訴（60 日）、進一步資料重設時鐘及第 1 章第 71(1)(b) 條假日順延；以及第 23(6) 條執法罰款（初犯 HK$50 萬加每日 HK$5 萬；再犯 HK$100 萬加每日 HK$10 萬）、第 23(3) 條 30 日恢復原狀下限、第 24(1)/(4) 條覆核暫緩、第 20(8)/21(2)/21F(2) 條違例發展（受規管地區關鍵日期 2022-12-09）、第 22(8) 條第 6 級及第 17C 條第 5 級罰款。",
+      "trap_en": "LLMs misstate s. 8 as a separate 7-month large-scale base clock instead of 2m exhibition + 5m base (7m total) + SDEV 2m+2m+2m tranches, miss s. 29(8)-(12) keeping the 9m base for pre-2023-09-01 exhibited plans, ignore the s. 8(2) Cap. 563 URA partial-submission bar, apply pre-2023 3m/unrestricted standing to post-2023 s. 12A, miss s. 17(1B) mandatory grounds refusal or its s. 29(19) pre-2023 underlying-application saving, add daily fines to direct UD offences under ss. 20(8)/21(2)/21F(2), or misread the 2022-12-09 regulated-area material date.",
+      "trap_zh": "大模型常把第 8 條誤作獨立 7 個月大型項目基本時限（實為 2 個月展示加 5 個月呈交合共 7 個月，另加局長三次各 2 個月延期）、忽略第 29(8)-(12) 條對修訂前展示圖則保留 9 個月、遺漏第 8(2) 條排除第 563 章市建局圖則局部呈交、對 2023-09-01 後第 12A 條誤套 3 個月或不限申請人資格、忽略第 17(1B) 條缺理由必拒或第 29(19) 條保留、誤對第 20(8)/21(2)/21F(2) 條直接違例發展加計每日罰款，或錯判受規管地區 2022-12-09 關鍵日期界線。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap131",
+      "candidate_slugs": [],
+      "mcp_tool": "hk_cap131_town_planning_eval"
     }
   ]
 }
