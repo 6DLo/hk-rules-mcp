@@ -19,7 +19,10 @@ TOOL = "hk_corporate_concession_eval"
 def test_plugin_metadata_and_tier3() -> None:
     assert PACK == "accounting"
     assert VERIFICATION_TIER == "tier3_lean4_proved"
-    assert len(LEAN_THEOREMS) == 8
+    assert len(LEAN_THEOREMS) == 13
+    assert STATUTORY_CUTOFFS["cap112_qctc_2016_commencement"] == "2016-04-01"
+    assert STATUTORY_CUTOFFS["cap112_aircraft_leasing_ord9_2017_commencement"] == "2017-04-01"
+    assert STATUTORY_CUTOFFS["cap112_ship_leasing_ord5_2020_commencement"] == "2020-04-01"
     assert STATUTORY_CUTOFFS["cap112_aircraft_leasing_2024_reform"] == "2023-04-01"
     assert STATUTORY_CUTOFFS["cap112_ship_leasing_2026_reform"] == "2025-04-01"
 
@@ -402,6 +405,51 @@ def test_blind_review_regressions_lease_capex_pre2023_and_zero_ref_interest() ->
         {"regime": "qctc", "year_of_assessment_start": 2025, "qualifying_profits_cents": -1},
         {"regime": "qctc", "year_of_assessment_start": 2025, "unexpected_key": 1},
         {"regime": "qctc", "year_of_assessment_start": 2025, "election_made": "yes"},
+        {"regime": "qctc", "year_of_assessment_start": 2025, "governing_date": " 2025-06-01"},
+        {"regime": "qctc", "year_of_assessment_start": 2025, "governing_date": "2025-02-30"},
+        {"regime": "qctc", "year_of_assessment_start": 2025, "governing_date": None},
+        {
+            "regime": "aircraft_leasing_manager",
+            "year_of_assessment_start": 2025,
+            "years_in_hk_business": 1,
+            "sh_qp_y0_cents": 101,
+            "sh_tp_y0_cents": 100,
+            "sh_qa_y0_cents": 50,
+            "sh_ta_y0_cents": 100,
+        },
+        {
+            "regime": "ship_leasing_manager",
+            "year_of_assessment_start": 2025,
+            "years_in_hk_business": 2,
+            "sh_qp_y0_cents": 50,
+            "sh_tp_y0_cents": 100,
+            "sh_qa_y0_cents": 101,
+            "sh_ta_y0_cents": 100,
+        },
+        # Default/explicit qctc_track="dedicated" rejected when safe harbour ratios < 100%
+        {
+            "regime": "qctc",
+            "year_of_assessment_start": 2025,
+            "years_in_hk_business": 1,
+            "sh_qp_y0_cents": 70,
+            "sh_tp_y0_cents": 100,
+            "sh_qa_y0_cents": 100,
+            "sh_ta_y0_cents": 100,
+        },
+        {
+            "regime": "qctc",
+            "year_of_assessment_start": 2025,
+            "qctc_track": "dedicated",
+            "years_in_hk_business": 2,
+            "sh_qp_y0_cents": 100,
+            "sh_tp_y0_cents": 100,
+            "sh_qa_y0_cents": 100,
+            "sh_ta_y0_cents": 100,
+            "sh_qp_y1_cents": 99,
+            "sh_tp_y1_cents": 100,
+            "sh_qa_y1_cents": 100,
+            "sh_ta_y1_cents": 100,
+        },
     ],
 )
 def test_http_422_bad_inputs(bad_payload: dict) -> None:
@@ -412,3 +460,189 @@ def test_http_422_bad_inputs(bad_payload: dict) -> None:
         assert resp.status_code == 422, resp.text
     finally:
         RATE_LIMITER.configure(limit_rpm=None)
+
+
+def test_issue450_safe_harbours_head_lease_clawback_and_baseline() -> None:
+    # 2a/2b: Sub-lease exempt from pre-reform >12m operating head-lease gate,
+    # BUT excluded from owner-only 20% deemed tax base and upfront capex deductions.
+    sub = execute_tool(
+        TOOL,
+        {
+            "regime": "aircraft_lessor",
+            "year_of_assessment_start": 2022,
+            "qualifying_profits_cents": 100_000_000,
+            "lease_type": "operating_lease",
+            "lease_term_months": 6,
+            "is_sublease": True,
+        },
+    )
+    assert sub["head_lease_gt_months_required"] == 0
+    assert sub["lease_term_eligible"] is True
+    assert sub["concession_eligible"] is True
+    assert sub["eligible_for_20pct_tax_base"] is False
+    assert sub["capex_deduction_cents"] == 0
+    assert sub["disposal_clawback_cap_cents"] == 0
+
+    air_sub_2024 = execute_tool(
+        TOOL,
+        {
+            "regime": "aircraft_lessor",
+            "year_of_assessment_start": 2024,
+            "qualifying_profits_cents": 1_000_000_000,
+            "hk_fte_count": 1,
+            "hk_opex_cents": 200_000_000,
+            "lease_type": "operating_lease",
+            "is_sublease": True,
+            "acquisition_cost_cents": 600_000_000,
+            "prior_da_granted_cents": 50_000_000,
+        },
+    )
+    assert air_sub_2024["eligible_for_20pct_tax_base"] is False
+    assert air_sub_2024["capex_deduction_cents"] == 0
+    assert air_sub_2024["disposal_clawback_cap_cents"] == 0
+
+    ship_sub_2024 = execute_tool(
+        TOOL,
+        {
+            "regime": "ship_lessor",
+            "year_of_assessment_start": 2024,
+            "qualifying_profits_cents": 500_000_000,
+            "hk_fte_count": 2,
+            "hk_opex_cents": 780_000_000,
+            "lease_type": "operating_lease",
+            "lease_term_months": 6,
+            "is_sublease": True,
+        },
+    )
+    assert ship_sub_2024["lease_term_eligible"] is True
+    assert ship_sub_2024["eligible_for_20pct_tax_base"] is False
+    assert ship_sub_2024["capex_deduction_cents"] == 0
+
+    ship_sub_2025 = execute_tool(
+        TOOL,
+        {
+            "regime": "ship_lessor",
+            "year_of_assessment_start": 2025,
+            "qualifying_profits_cents": 500_000_000,
+            "hk_fte_count": 2,
+            "hk_opex_cents": 780_000_000,
+            "lease_type": "operating_lease",
+            "is_sublease": True,
+            "acquisition_cost_cents": 1_000_000_000,
+        },
+    )
+    assert ship_sub_2025["capex_deduction_cents"] == 0
+
+    # 2c: Pre-YA 2025/26 ship funding_lease sub-lease is NOT exempt from >12m term gate
+    for term, expected in ((12, False), (13, True)):
+        r_fund_sub = execute_tool(
+            TOOL,
+            {
+                "regime": "ship_lessor",
+                "year_of_assessment_start": 2024,
+                "hk_fte_count": 2,
+                "hk_opex_cents": 780_000_000,
+                "lease_type": "funding_lease",
+                "lease_term_months": term,
+                "is_sublease": True,
+            },
+        )
+        assert r_fund_sub["head_lease_gt_months_required"] == 12
+        assert r_fund_sub["lease_term_eligible"] is expected
+
+    # Aircraft governing_date boundary (Sch. 41 ss. 1-2: 2017-03-31 vs 2017-04-01)
+    pre_air = execute_tool(
+        TOOL, {"regime": "aircraft_lessor", "year_of_assessment_start": 2017, "governing_date": "2017-03-31"}
+    )
+    on_air = execute_tool(
+        TOOL, {"regime": "aircraft_lessor", "year_of_assessment_start": 2017, "governing_date": "2017-04-01"}
+    )
+    assert pre_air["regime_in_force"] is False
+    assert on_air["regime_in_force"] is True
+
+    # QCTC years_in_hk_business >= 1: commissioner_determination overrides failed safe harbour,
+    # while dedicated with 0/0 totals enforces safe harbour failure.
+    q_cir = execute_tool(
+        TOOL,
+        {
+            "regime": "qctc",
+            "year_of_assessment_start": 2025,
+            "qctc_track": "commissioner_determination",
+            "years_in_hk_business": 1,
+            "sh_qp_y0_cents": 50,
+            "sh_tp_y0_cents": 100,
+            "sh_qa_y0_cents": 50,
+            "sh_ta_y0_cents": 100,
+        },
+    )
+    assert q_cir["safe_harbour_passed"] is False
+    assert q_cir["concession_eligible"] is True
+
+    q_ded_zero = execute_tool(
+        TOOL,
+        {
+            "regime": "qctc",
+            "year_of_assessment_start": 2025,
+            "years_in_hk_business": 1,
+        },
+    )
+    assert q_ded_zero["safe_harbour_passed"] is False
+    assert q_ded_zero["concession_eligible"] is False
+
+    # Pre-reform ship head lease: 12 fails, 13 passes
+    for term, expected in ((12, False), (13, True)):
+        r = execute_tool(
+            TOOL,
+            {
+                "regime": "ship_lessor",
+                "year_of_assessment_start": 2024,
+                "hk_fte_count": 2,
+                "hk_opex_cents": 780_000_000,
+                "lease_type": "operating_lease",
+                "lease_term_months": term,
+                "is_sublease": False,
+            },
+        )
+        assert r["lease_term_eligible"] is expected
+
+    # Governing date boundary for QCTC (2016-03-31 vs 2016-04-01)
+    pre_q = execute_tool(
+        TOOL, {"regime": "qctc", "year_of_assessment_start": 2016, "governing_date": "2016-03-31"}
+    )
+    on_q = execute_tool(
+        TOOL, {"regime": "qctc", "year_of_assessment_start": 2016, "governing_date": "2016-04-01"}
+    )
+    assert pre_q["regime_in_force"] is False
+    assert on_q["regime_in_force"] is True
+
+    # Non-distorted standard baseline excludes concession-only 100% upfront capex
+    air_new = execute_tool(
+        TOOL,
+        {
+            "regime": "aircraft_lessor",
+            "year_of_assessment_start": 2024,
+            "qualifying_profits_cents": 1_000_000_000,
+            "hk_fte_count": 1,
+            "hk_opex_cents": 200_000_000,
+            "acquisition_cost_cents": 600_000_000,
+        },
+    )
+    assert air_new["baseline_standard_corp_tax_cents"] == 66_000_000
+    assert air_new["standard_corp_tax_excl_concession_capex_cents"] == 165_000_000
+
+    # Zero dead keys in facts/cap112_special_regimes.json
+    import json
+    from pathlib import Path
+
+    repo = Path(__file__).resolve().parents[2]
+    facts = json.loads((repo / "facts" / "cap112_special_regimes.json").read_text(encoding="utf-8"))
+    src = (repo / "hk_rules_mcp" / "rules" / "cap112_special_regimes.py").read_text(encoding="utf-8")
+    meta = {"dataset_id", "ordinance", "source_provider", "upstream_url", "retrieved_date", "source_url"}
+    for sect in (facts, facts["qctc"], facts["aircraft_leasing"], facts["ship_leasing"]):
+        for k, v in sect.items():
+            if isinstance(v, dict):
+                continue
+            if isinstance(v, str):
+                assert len(v) <= 300, f"String fact {k!r} exceeds 300 chars"
+            if k not in meta:
+                assert f'"{k}"' in src or f"'{k}'" in src, f"Unused fact key {k!r}"

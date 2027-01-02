@@ -1749,15 +1749,15 @@
     {
       "id": "cap112_special_regimes",
       "pillar": "tax",
-      "cap": "Cap. 112 ss. 14C–14RH",
+      "cap": "Cap. 112 ss. 14C-14F (Sch. 17B), ss. 14G-14N, 14IA-14IG & 14IL-14IM (Sch. 17F), ss. 14O-14ZB, 14PA & 14RA-14RI (Sch. 17FA)",
       "effective": "2026-12-07",
       "status": "live",
       "tier": "Tier 3 · Lean 4 Proved",
       "mcp_tool": "hk_corporate_concession_eval",
       "title_en": "Cap. 112 Special Corporate Regimes: QCTC 8.25%, 2024 Aircraft Leasing Reform & Dec 2026 Ship Leasing (0% / 8.25% / 15%)",
       "title_zh": "《稅務條例》特別企業稅制：企業財資中心 8.25%、2024 飛機租賃新制及 2026 年 12 月船舶租賃改革（0%／8.25%／15%）",
-      "summary_en": "Evaluates QCTC 8.25% half-rate, Aircraft Leasing pre-YA 2023/24 20%-base grandfathering vs 100% capex deduction (FTE/OPEX substance & financier subject-to-tax), and Dec 2026 Ship Leasing s.14RA cost deduction & s.14RH(2) clawback.",
-      "summary_zh": "評估合資格企業財資中心 8.25% 半稅、飛機租賃 2023/24 課稅年度前後 20% 稅基過渡與全額資本開支扣減（全職人數及營運開支門檻），以及 2026 船舶租賃 0%／8.25%／15% 稅率與第 14RH(2) 條出售回撥。",
+      "summary_en": "Evaluates QCTC 8.25% half-rate (Ord. No. 12 of 2016), Aircraft Leasing pre-YA 2023/24 >12m head-lease & owner-only 20%-base grandfathering vs 100% capex deduction (Ord. No. 9 of 2017, s.14H/14J from 2017-04-01; Ord. No. 5 of 2024; FTE/OPEX substance, s.14IL subleases, s.14IM funding leases & financier subject-to-tax; aircraft disposals out of scope), Ship Leasing 0%/8.25%/15% (Ord. No. 5 of 2020 & Ord. No. 15 of 2026; pre-YA 2025/26 >12m head-lease & funding sub-lease gate, s.14RB cost deduction, s.14RG/14RH(2) operating-lease clawback, s.14RI subleasing), and multi-year unweighted >=75% safe harbours (ss. 14E/14K/14U).",
+      "summary_zh": "評估合資格企業財資中心 8.25% 半稅（2016 年第 12 號條例）、飛機租賃 2023/24 前逾 12 個月主租約及業主專屬 20% 稅基過渡與 100% 資本扣減（2017 年第 9 號條例 2017-04-01 起及 2024 年第 5 號條例；不涵蓋飛機出售回撥）、船舶租賃 0%／8.25%／15%（2020 年第 5 號及 2026 年第 15 號條例；第 14RB 扣減及第 14RG/14RH(2) 營運租賃回撥），以及第 14E/14K/14U 條多年度非加權 75% 安全港測試。",
       "stages": {
         "vectors": "done",
         "fact_pin": "done",
