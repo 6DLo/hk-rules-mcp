@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap408_architects_cap409_engineers_cap417_surveyors.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap408",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2027-01-02",
+  "sha256": "c3da6e7d058d7009fa1f4545338782ba8867bd3cc6dabdca7c102f7418ce29a1",
+  "bytes": 4718
+}

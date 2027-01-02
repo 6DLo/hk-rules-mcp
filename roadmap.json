@@ -4007,6 +4007,30 @@
       "source_hint": "https://www.elegislation.gov.hk/hk/cap485",
       "candidate_slugs": [],
       "mcp_tool": "hk_cap485_mpfa_intermediary_eval"
+    },
+    {
+      "id": "cap408_architects_cap409_engineers_cap417_surveyors",
+      "pillar": "public_gates",
+      "cap": "Cap. 408 ss. 2-3, 12-17, 19-31; Cap. 409 & Cap. 417 ss. 2, 11-16, 18-30; Cap. 4A O. 3 r. 4; Cap. 221 Sch. 8; Cap. 484 s. 24",
+      "effective": "1990-05-04 / 1991-07-19 / 1997-05-02 / 2005-07-08 / 2008-07-11 / 2017-01-03",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 408/409/417 Architects (ARB), Engineers (ERB) & Surveyors (SRB) Registration, Discipline & Appeals",
+      "title_zh": "《建築師／工程師／測量師註冊條例》（第 408／409／417 章）註冊、紀律研訊及上訴",
+      "summary_en": "Evaluates Hong Kong's three built-environment registration ordinances with exact +1 section routing for Cap. 408 (caused by Cap. 408 s. 3 Application; commenced 1990-05-04 alongside Cap. 409 vs Cap. 417 1991-07-19): registration eligibility (12m HK relevant experience, 24m absence hard bar overriding ordinary residence under 408 s. 20(2)/409,417 s. 19(2), non-binding Registration Committee review, branch gate for Cap. 409/417 only, disclosure shield); 12m validity, [expiry-3m, expiry-28d] renewal window, automatic deemed removal on expiry, non-curative extension (408 s. 16(7)/409,417 s. 15(7)), >6m leaving-HK notice, 28d zero-fee particulars notice, and 28d registered-post pre-removal wait; disciplinary inquiries (>=3 members, >=28d hearing notice, independent review committee, zero statutory fine ceiling, <=24m suspended order cap, 1997-05-02 Ord. No. 33 of 1997 costs gate as civil debt with 2008-07-11 Cap. 336H O. 62 scale, newspaper publication excluding (f) oral admonition and (g) costs, 3-month Court of Appeal window & removal stay, and post-2005-07-08 Ord. No. 10 of 2005 28d CFA leave finality under s. 2(2)-(3)); and protected titles/corporate supervision with Level 5 HK$50,000 fine + 12m imprisonment criminal ceilings.",
+      "summary_zh": "評估香港三項建築環境專業註冊條例，精準處理第 408 章因第 3 條適用範圍引致之 +1 條文編號偏移（第 408／409 章於 1990-05-04 生效、第 417 章於 1991-07-19 生效）：註冊資格（12 個月本地相關經驗、第 408 章第 20(2) 條／第 409 及 417 章第 19(2) 條離港滿 24 個月喪失通常居住資格硬上限、註冊事務委員會非約束性建議、第 409／417 章界別／組別要求及披露豁免）；12 個月有效期、屆滿前 3 個月至 28 日續期期、屆滿即視作除名、延期不免除其他條例罪行、離港逾 6 個月通知、28 日免費更改資料通知及 28 日掛號郵遞除名通知期；紀律研訊（至少 3 名研訊委員、28 日聆訊通知、獨立覆核委員會、法定紀律罰款上限為零、暫緩令上限 24 個月、1997-05-02 第 33 號條例「不公正及不公平」訟費民事債及 2008-07-11 第 336H 章第 62 號命令訟費表、口頭訓誡及訟費令豁免報章刊登、3 個月上訴法庭上訴期及暫緩除名，以及 2005-07-08 第 10 號條例後第 2(2)-(3) 條 28 日終審法院上訴許可最終裁定機制）；以及受保護名銜、公司監管及第 5 級 HK$50,000 罰款加 12 個月監禁刑事上限。",
+      "trap_en": "LLMs miss the +1 section shift in Cap. 408 vs Cap. 409/417, state a 28-day Court of Appeal appeal window instead of the statutory 3 months (confusing it with renewal, particulars, pre-removal, hearing notice, and post-2005 s. 2(3) CFA leave 28-day clocks), invent a disciplinary monetary fine (ceiling is HK$0; costs orders apply only from 1997-05-02 on an unjust-and-inequitable finding as a civil debt), publish oral admonitions or costs orders contrary to s. 28(1)/s. 27(1), treat bare 'engineer'/'surveyor' as criminally restricted like bare 'architect' or ignore Cap. 408 s. 3/s. 30(3)(a)-(b) non-building and overseas-member carve-outs, or ignore the 1991-07-19 Cap. 417 commencement cutoff.",
+      "trap_zh": "大模型常忽略第 408 章相對第 409／417 章之 +1 條文偏移、誤將上訴法庭上訴期說成 28 日而非成文 3 個月（與續期、更改資料、除名通知、聆訊通知及 2005 年後第 2(3) 條終院上訴許可 28 日限期混淆）、虛構紀律研訊罰款（法定罰款上限為零，訟費令僅自 1997-05-02 起須符合不公正及不公平標準並作民事債追討）、違反第 28(1)／27(1) 條對口頭訓誡或訟費令套用強制刊報、誤把單用工程師或測量師視作如同建築師般受刑事限制或忽略第 408 章第 3 及 30(3) 條非建築界別與海外學會豁免，或遺漏第 417 章 1991-07-19 生效截點。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap408",
+      "candidate_slugs": [],
+      "mcp_tool": "hk_cap408_built_env_professions_eval"
     }
   ]
 }

@@ -1,0 +1,131 @@
+{
+  "dataset_id": "hksar-cap408-cap409-cap417-built-env-professions",
+  "module": "cap408_architects_cap409_engineers_cap417_surveyors",
+  "ordinance": "Architects (Cap. 408), Engineers (Cap. 409) & Surveyors (Cap. 417) Registration Ordinances; Cap. 1 s. 71(1)(b)/(1A)/(2); Cap. 4A O. 3 r. 4; Cap. 221 Sch. 8; Cap. 484 s. 24",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap408",
+  "retrieved_date": "2027-01-02",
+  "cutoffs": {
+    "cap408_cap409_commencement": "1990-05-04",
+    "cap417_commencement": "1991-07-19",
+    "ord33_1997_costs_appeal": "1997-05-02",
+    "ord10_2005_cfa_finality": "2005-07-08",
+    "ord25_2008_costs_scale": "2008-07-11",
+    "ord18_2016_judiciary_five_day_week": "2017-01-03"
+  },
+  "limits": {
+    "min_year": 1900,
+    "max_year": 2100,
+    "max_experience_months": 1200,
+    "max_absence_months": 1200,
+    "max_inquiry_committee_size": 50,
+    "max_suspension_months": 120,
+    "max_cfa_leave_extension_days": 3650,
+    "max_weather_dates": 62
+  },
+  "shared_thresholds": {
+    "hk_experience_min_months": 12,
+    "registration_validity_months": 12,
+    "renewal_window_earliest_months_prior": 3,
+    "renewal_window_latest_days_prior": 28,
+    "leaving_hk_notice_over_months": 6,
+    "non_ordinary_residence_absence_months": 24,
+    "particulars_change_notice_days": 28,
+    "pre_removal_notice_days": 28,
+    "inquiry_committee_min_members": 3,
+    "inquiry_hearing_notice_min_days": 28,
+    "suspended_order_max_months": 24,
+    "disciplinary_max_fine_cents": 0,
+    "appeal_window_months": 3,
+    "cfa_leave_specified_period_days": 28,
+    "criminal_max_fine_cents": 5000000,
+    "criminal_max_imprisonment_months": 12
+  },
+  "ordinances": {
+    "cap408_arb": {
+      "cap": "Cap. 408",
+      "section_shift": 1,
+      "requires_branch": false,
+      "bare_generic_title_protected": true,
+      "protected_titles": [
+        "architect",
+        "registered architect",
+        "R.A."
+      ],
+      "sections": {
+        "register": "Cap. 408 s. 12",
+        "qualifications": "Cap. 408 s. 13",
+        "acceptance_refusal": "Cap. 408 s. 15",
+        "expiry_renewal": "Cap. 408 s. 16",
+        "registration_committee": "Cap. 408 s. 17",
+        "leaving_hk": "Cap. 408 s. 19",
+        "removal": "Cap. 408 s. 20",
+        "disciplinary_offences": "Cap. 408 s. 21",
+        "inquiry_committee": "Cap. 408 s. 22",
+        "disciplinary_orders": "Cap. 408 s. 24",
+        "review_committee": "Cap. 408 s. 26",
+        "service_of_orders": "Cap. 408 s. 27",
+        "publication": "Cap. 408 s. 28",
+        "appeal": "Cap. 408 s. 29",
+        "use_of_title": "Cap. 408 s. 30",
+        "offences": "Cap. 408 s. 31"
+      }
+    },
+    "cap409_erb": {
+      "cap": "Cap. 409",
+      "section_shift": 0,
+      "requires_branch": true,
+      "bare_generic_title_protected": false,
+      "protected_titles": [
+        "registered professional engineer",
+        "R.P.E."
+      ],
+      "sections": {
+        "register": "Cap. 409 s. 11",
+        "qualifications": "Cap. 409 s. 12",
+        "acceptance_refusal": "Cap. 409 s. 14",
+        "expiry_renewal": "Cap. 409 s. 15",
+        "registration_committee": "Cap. 409 s. 16",
+        "leaving_hk": "Cap. 409 s. 18",
+        "removal": "Cap. 409 s. 19",
+        "disciplinary_offences": "Cap. 409 s. 20",
+        "inquiry_committee": "Cap. 409 s. 21",
+        "disciplinary_orders": "Cap. 409 s. 23",
+        "review_committee": "Cap. 409 s. 25",
+        "service_of_orders": "Cap. 409 s. 26",
+        "publication": "Cap. 409 s. 27",
+        "appeal": "Cap. 409 s. 28",
+        "use_of_title": "Cap. 409 s. 29",
+        "offences": "Cap. 409 s. 30"
+      }
+    },
+    "cap417_srb": {
+      "cap": "Cap. 417",
+      "section_shift": 0,
+      "requires_branch": true,
+      "bare_generic_title_protected": false,
+      "protected_titles": [
+        "registered professional surveyor",
+        "R.P.S."
+      ],
+      "sections": {
+        "register": "Cap. 417 s. 11",
+        "qualifications": "Cap. 417 s. 12",
+        "acceptance_refusal": "Cap. 417 s. 14",
+        "expiry_renewal": "Cap. 417 s. 15",
+        "registration_committee": "Cap. 417 s. 16",
+        "leaving_hk": "Cap. 417 s. 18",
+        "removal": "Cap. 417 s. 19",
+        "disciplinary_offences": "Cap. 417 s. 20",
+        "inquiry_committee": "Cap. 417 s. 21",
+        "disciplinary_orders": "Cap. 417 s. 23",
+        "review_committee": "Cap. 417 s. 25",
+        "service_of_orders": "Cap. 417 s. 26",
+        "publication": "Cap. 417 s. 27",
+        "appeal": "Cap. 417 s. 28",
+        "use_of_title": "Cap. 417 s. 29",
+        "offences": "Cap. 417 s. 30"
+      }
+    }
+  }
+}
