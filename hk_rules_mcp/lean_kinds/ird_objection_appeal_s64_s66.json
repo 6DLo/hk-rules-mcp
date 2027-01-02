@@ -1,0 +1,17 @@
+{
+  "HKRules.Rules.IRD.ObjectionAppealS64S66.s64_estimated_without_return_never_valid": "general_property",
+  "HKRules.Rules.IRD.ObjectionAppealS64S66.s64_missing_year_steps_down_tier1": "general_property",
+  "HKRules.Rules.IRD.ObjectionAppealS64S66.s64_rollover_ge_raw_and_unblocked": "general_property",
+  "HKRules.Rules.IRD.ObjectionAppealS64S66.s64_valid_without_extension_iff": "general_property",
+  "HKRules.Rules.IRD.ObjectionAppealS64S66.s66_appeal_on_or_after_2016_reform_gets_25k_leave": "general_property",
+  "HKRules.Rules.IRD.ObjectionAppealS64S66.s66_missing_enclosure_or_service_invalid": "general_property",
+  "HKRules.Rules.IRD.ObjectionAppealS64S66.s66_pre_2016_missing_decision_date_fails_closed": "general_property",
+  "HKRules.Rules.IRD.ObjectionAppealS64S66.s66_valid_in_time_iff": "general_property",
+  "HKRules.Rules.IRD.ObjectionAppealS64S66.s70a_arithmetical_error_ignores_prevailing_practice": "general_property",
+  "HKRules.Rules.IRD.ObjectionAppealS64S66.s70a_eligible_iff_all_gates": "general_property",
+  "HKRules.Rules.IRD.ObjectionAppealS64S66.s70a_raw_deadline_is_max_of_limbs": "general_property",
+  "HKRules.Rules.IRD.ObjectionAppealS64S66.s82b_imminent_departure_bypasses_s82a_4_notice": "general_property",
+  "HKRules.Rules.IRD.ObjectionAppealS64S66.s82b_missing_assessment_copy_or_enclosure_invalid": "general_property",
+  "HKRules.Rules.IRD.ObjectionAppealS64S66.s82b_under_21d_notice_defective_while_21d_valid": "general_property",
+  "HKRules.Rules.IRD.ObjectionAppealS64S66.s82b_valid_in_time_iff": "general_property"
+}

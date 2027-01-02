@@ -1,0 +1,14 @@
+{
+  "HKRules.Rules.Cap71.CecoSaleOfGoods.loss_conservation_when_decided": "general_property",
+  "HKRules.Rules.Cap71.CecoSaleOfGoods.s11_1_title_always_void_on_contract_term": "general_property",
+  "HKRules.Rules.Cap71.CecoSaleOfGoods.s11_2_consumer_cannot_exclude_s15_17": "general_property",
+  "HKRules.Rules.Cap71.CecoSaleOfGoods.s15_consumer_arbitration_gate_iff": "general_property",
+  "HKRules.Rules.Cap71.CecoSaleOfGoods.s16_requires_contract_term_not_notice": "general_property",
+  "HKRules.Rules.Cap71.CecoSaleOfGoods.s17_1_excludes_ss7_12_decoupled_from_s15": "general_property",
+  "HKRules.Rules.Cap71.CecoSaleOfGoods.s37_no_acceptance_without_exam_opportunity": "general_property",
+  "HKRules.Rules.Cap71.CecoSaleOfGoods.s37_subsale_alone_blocks_inconsistent_act": "general_property",
+  "HKRules.Rules.Cap71.CecoSaleOfGoods.s4_auction_or_tender_bars_consumer": "general_property",
+  "HKRules.Rules.Cap71.CecoSaleOfGoods.s4_consumer_iff_conditions": "general_property",
+  "HKRules.Rules.Cap71.CecoSaleOfGoods.s7_1_death_pi_business_always_void": "general_property",
+  "HKRules.Rules.Cap71.CecoSaleOfGoods.sogo_no_breach_always_no_remedy": "general_property"
+}

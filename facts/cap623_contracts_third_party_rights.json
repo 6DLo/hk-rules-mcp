@@ -1,0 +1,35 @@
+{
+  "dataset_id": "hksar-cap623-contracts-third-party-rights",
+  "module": "cap623_contracts_third_party_rights",
+  "ordinance": "Contracts (Rights of Third Parties) Ordinance (Cap. 623) ss. 3-5; Ord. No. 17 of 2014 (L.N. 118 of 2015); Ord. No. 16 of 2016 s. 47 (L.N. 96 of 2018)",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap623",
+  "retrieved_date": "2027-01-02",
+  "cutoffs": {
+    "cap623_commencement": "2016-01-01",
+    "cap623_s3_2_h_ofc_commencement": "2018-07-30"
+  },
+  "excluded_class_citations": {
+    "negotiable_instrument": "Cap. 623 s. 3(2)(a), (5); Cap. 19 ss. 3 & 89",
+    "deed_of_mutual_covenant": "Cap. 623 s. 3(2)(b); Cap. 344 s. 2",
+    "land_covenant": "Cap. 623 s. 3(2)(c)",
+    "sea_carriage_cap440": "Cap. 623 s. 3(2)(d); Cap. 440",
+    "air_carriage_cap500": "Cap. 623 s. 3(2)(e); Cap. 500",
+    "letter_of_credit": "Cap. 623 s. 3(2)(f)",
+    "company_articles_cap622_s86": "Cap. 623 s. 3(2)(g); Cap. 622 s. 86",
+    "ofc_instrument_cap571_s112l": "Cap. 623 s. 3(2)(h); Cap. 571 s. 112L; L.N. 96 of 2018",
+    "employment_contract": "Cap. 623 s. 3(4), (5); Cap. 57 s. 2(1)",
+    "general_commercial": "Cap. 623 ss. 3(1) & 4"
+  },
+  "outcome_citations": {
+    "pre_commencement_s3_1": "Cap. 623 s. 3(1); L.N. 118 of 2015",
+    "s3_3_sea_carriage_exemption": "Cap. 623 ss. 3(2)(d), 3(3) & 4; Cap. 440",
+    "s3_4_employment_vs_employer": "Cap. 623 ss. 3(4) & 4; Cap. 57 s. 2(1)",
+    "s4_1_a_express": "Cap. 623 ss. 4(1)(a), (2), (4)-(6) & 5",
+    "s4_1_b_benefit": "Cap. 623 ss. 4(1)(b), (2)-(6) & 5",
+    "s4_1_neither": "Cap. 623 s. 4(1)",
+    "s4_2_unidentified": "Cap. 623 s. 4(2)",
+    "s4_3_rebutted": "Cap. 623 s. 4(3)",
+    "s4_4_contract_term_bar": "Cap. 623 s. 4(4)"
+  }
+}

@@ -1,0 +1,543 @@
+{
+  "vectors": [
+    {
+      "id": "cap112_s50_vec_01_cdta_foreign_below_hk_cap",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "CDTA business profits post-YA 2018/19 where foreign tax is lower than HK tax attributable.",
+      "input": {
+        "mode": "credit_cap_and_deduction",
+        "ya_start_year": 2024,
+        "arrangement_type": "cdta_s50",
+        "income_class": "business_profits",
+        "income_date": "2024-09-15",
+        "is_hk_resident": true,
+        "foreign_tax_paid_cents": 1000000,
+        "hk_tax_attributable_cents": 1650000
+      },
+      "expect": {
+        "regime": "cdta_s50_post_2018_exclusive",
+        "credit_eligible": true,
+        "credit_channel": "cdta_s50",
+        "allowed_tax_credit_cents": 1000000,
+        "uncredited_excess_foreign_tax_cents": 0,
+        "net_hk_tax_payable_cents": 650000,
+        "s50_5_excess_deductible_against_income_cents": 0,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap112_s50_vec_02_cdta_excess_gross_down_s50_5",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "CDTA interest with foreign tax above HK cap and simultaneous s. 50(5) gross-down (gross 100000, r=16.5%, F=25000 -> C=14820, D=10180).",
+      "input": {
+        "mode": "credit_cap_and_deduction",
+        "ya_start_year": 2024,
+        "arrangement_type": "cdta_s50",
+        "income_class": "interest",
+        "income_date": "2024-11-01",
+        "is_hk_resident": true,
+        "foreign_tax_paid_cents": 25000,
+        "hk_tax_attributable_cents": 16500,
+        "gross_foreign_income_cents": 100000,
+        "hk_effective_rate_bps": 1650
+      },
+      "expect": {
+        "credit_eligible": true,
+        "allowed_tax_credit_cents": 14820,
+        "uncredited_excess_foreign_tax_cents": 10180,
+        "adjusted_hk_tax_attributable_cents": 14820,
+        "net_hk_tax_payable_cents": 0,
+        "s50_5_excess_deductible_against_income_cents": 10180,
+        "s50_5_gross_down_applied": true,
+        "s16_1c_deduction_available": false,
+        "s16_2j_blocks_deduction": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap112_s50_vec_03_excess_without_gross_down_steps_down",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Excess foreign tax without gross_foreign_income_cents/hk_effective_rate_bps emits null s. 50(5) deduction and steps down to Tier 1.",
+      "input": {
+        "mode": "credit_cap_and_deduction",
+        "ya_start_year": 2024,
+        "arrangement_type": "cdta_s50",
+        "income_class": "interest",
+        "income_date": "2024-11-01",
+        "is_hk_resident": true,
+        "foreign_tax_paid_cents": 2500000,
+        "hk_tax_attributable_cents": 1650000
+      },
+      "expect": {
+        "credit_eligible": true,
+        "allowed_tax_credit_cents": 1650000,
+        "uncredited_excess_foreign_tax_cents": 850000,
+        "s50_5_excess_deductible_against_income_cents": null,
+        "s50_5_gross_down_applied": false,
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap112_s50_vec_04_cdta_employment_non_resident_s8_1c",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 112 s. 8(1C) disapplies s. 8(1A)(c) even for non-HK residents on CDTA employment services from YA 2018/19.",
+      "input": {
+        "mode": "credit_cap_and_deduction",
+        "ya_start_year": 2018,
+        "arrangement_type": "cdta_s50",
+        "income_class": "employment_services",
+        "income_date": "2018-10-01",
+        "is_hk_resident": false,
+        "foreign_tax_paid_cents": 500000,
+        "hk_tax_attributable_cents": 800000
+      },
+      "expect": {
+        "credit_eligible": false,
+        "credit_denied_reason": "not_hk_resident",
+        "claimable_foreign_tax_cents": 0,
+        "allowed_tax_credit_cents": 0,
+        "s8_1a_c_exemption_available": false
+      }
+    },
+    {
+      "id": "cap112_s50_vec_05_cdta_employment_legacy_2017_s8_1ac",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-YA 2018/19 CDTA employment services retained s. 8(1A)(c) exemption option.",
+      "input": {
+        "mode": "credit_cap_and_deduction",
+        "ya_start_year": 2017,
+        "arrangement_type": "cdta_s50",
+        "income_class": "employment_services",
+        "income_date": "2017-12-01",
+        "is_hk_resident": true,
+        "foreign_tax_paid_cents": 500000,
+        "hk_tax_attributable_cents": 800000
+      },
+      "expect": {
+        "regime": "cdta_s50_legacy_pre_2018",
+        "s8_1a_c_exemption_available": true,
+        "allowed_tax_credit_cents": 500000
+      }
+    },
+    {
+      "id": "cap112_s50_vec_06_non_resident_interest_zero_claimable",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Non-HK resident fails s. 50(2) residency gate: zero claimable and zero credit; s. 16(1)(c) not blocked by s. 16(2J).",
+      "input": {
+        "mode": "credit_cap_and_deduction",
+        "ya_start_year": 2024,
+        "arrangement_type": "cdta_s50",
+        "income_class": "interest",
+        "income_date": "2024-06-01",
+        "is_hk_resident": false,
+        "foreign_tax_paid_cents": 300000,
+        "underlying_foreign_tax_cents": 100000,
+        "hk_tax_attributable_cents": 500000
+      },
+      "expect": {
+        "credit_eligible": false,
+        "claimable_foreign_tax_cents": 0,
+        "allowed_tax_credit_cents": 0,
+        "eligible_underlying_cents": 0,
+        "s16_1c_deduction_available": true,
+        "s16_2j_blocks_deduction": false
+      }
+    },
+    {
+      "id": "cap112_s50_vec_07_s50aa_minimization_total_post2018",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 50AA(2) caps total claimable foreign tax (direct + eligible underlying) from YA 2018/19 onward.",
+      "input": {
+        "mode": "credit_cap_and_deduction",
+        "ya_start_year": 2024,
+        "arrangement_type": "non_cdta_fsie_s50aaa",
+        "income_class": "dividend",
+        "income_date": "2024-07-15",
+        "is_hk_resident": true,
+        "foreign_tax_paid_cents": 500000,
+        "underlying_foreign_tax_cents": 600000,
+        "dividend_equity_holding_bps": 1000,
+        "minimized_foreign_tax_cents": 700000,
+        "hk_tax_attributable_cents": 1650000
+      },
+      "expect": {
+        "s50aa_minimization_applied": true,
+        "disallowed_non_minimized_cents": 400000,
+        "claimable_foreign_tax_cents": 700000,
+        "allowed_tax_credit_cents": 700000
+      }
+    },
+    {
+      "id": "cap112_s50_vec_08_s50aa_inactive_pre_2018",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 50AA(2) minimization cap does not apply retroactively to YA 2017/18.",
+      "input": {
+        "mode": "credit_cap_and_deduction",
+        "ya_start_year": 2017,
+        "arrangement_type": "cdta_s50",
+        "income_class": "ip_income",
+        "income_date": "2017-10-01",
+        "is_hk_resident": true,
+        "foreign_tax_paid_cents": 900000,
+        "minimized_foreign_tax_cents": 300000,
+        "hk_tax_attributable_cents": 1650000
+      },
+      "expect": {
+        "s50aa_minimization_applied": false,
+        "disallowed_non_minimized_cents": 0,
+        "claimable_foreign_tax_cents": 900000,
+        "allowed_tax_credit_cents": 900000
+      }
+    },
+    {
+      "id": "cap112_s50_vec_09_fsie_interest_s16_2j_bar",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Credit-eligible non-CDTA FSIE interest under s. 50AAA blocks s. 16(1)(c) deduction via s. 16(2J).",
+      "input": {
+        "mode": "credit_cap_and_deduction",
+        "ya_start_year": 2023,
+        "arrangement_type": "non_cdta_fsie_s50aaa",
+        "income_class": "interest",
+        "income_date": "2023-06-01",
+        "is_hk_resident": true,
+        "foreign_tax_paid_cents": 300000,
+        "hk_tax_attributable_cents": 500000
+      },
+      "expect": {
+        "credit_eligible": true,
+        "credit_channel": "unilateral_s50aaa_sch54",
+        "s16_2j_blocks_deduction": true,
+        "s16_1c_deduction_available": false
+      }
+    },
+    {
+      "id": "cap112_s50_vec_10_cdta_pre2023_no_blanket_underlying",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-2023 CDTA dividend with 10% holding gets no blanket underlying tax credit unless treaty threshold is supplied.",
+      "input": {
+        "mode": "credit_cap_and_deduction",
+        "ya_start_year": 2022,
+        "arrangement_type": "cdta_s50",
+        "income_class": "dividend",
+        "income_date": "2022-12-31",
+        "is_hk_resident": true,
+        "foreign_tax_paid_cents": 100000,
+        "underlying_foreign_tax_cents": 400000,
+        "dividend_equity_holding_bps": 1000,
+        "hk_tax_attributable_cents": 800000
+      },
+      "expect": {
+        "underlying_tax_eligible": false,
+        "underlying_credit_basis": "none",
+        "eligible_underlying_cents": 0,
+        "disallowed_underlying_tax_cents": 400000,
+        "allowed_tax_credit_cents": 100000
+      }
+    },
+    {
+      "id": "cap112_s50_vec_11_cdta_post2023_s50aaab_underlying",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "From 2023-01-01 CDTA dividend with 10% holding qualifies via s. 50AAAB/s. 50AAAC when treaty threshold is not met.",
+      "input": {
+        "mode": "credit_cap_and_deduction",
+        "ya_start_year": 2022,
+        "arrangement_type": "cdta_s50",
+        "income_class": "dividend",
+        "income_date": "2023-01-01",
+        "is_hk_resident": true,
+        "foreign_tax_paid_cents": 200000,
+        "underlying_foreign_tax_cents": 900000,
+        "dividend_equity_holding_bps": 1000,
+        "cdta_underlying_min_holding_bps": 2500,
+        "hk_tax_attributable_cents": 1650000
+      },
+      "expect": {
+        "underlying_tax_eligible": true,
+        "underlying_credit_basis": "unilateral_s50aaab_s50aaac",
+        "eligible_underlying_cents": 900000,
+        "claimable_foreign_tax_cents": 1100000,
+        "allowed_tax_credit_cents": 1100000
+      }
+    },
+    {
+      "id": "cap112_s50_vec_12_s50aaa_disposal_pre2024_denied",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Non-IP disposal gain pre-2024-01-01 is denied under s. 50AAA.",
+      "input": {
+        "mode": "credit_cap_and_deduction",
+        "ya_start_year": 2023,
+        "arrangement_type": "non_cdta_fsie_s50aaa",
+        "income_class": "non_ip_disposal_gain",
+        "income_date": "2023-12-31",
+        "is_hk_resident": true,
+        "foreign_tax_paid_cents": 400000,
+        "hk_tax_attributable_cents": 600000
+      },
+      "expect": {
+        "credit_eligible": false,
+        "credit_denied_reason": "fsie_non_equity_disposal_pre_2024",
+        "claimable_foreign_tax_cents": 0,
+        "allowed_tax_credit_cents": 0
+      }
+    },
+    {
+      "id": "cap112_s50_vec_13_s50aaad_iir_decomposed_preserves_ordinary",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 50AAAD denies foreign IIR top-up tax portion while preserving ordinary foreign tax credit; s. 16(2L) blocks top-up deduction.",
+      "input": {
+        "mode": "credit_cap_and_deduction",
+        "ya_start_year": 2025,
+        "arrangement_type": "cdta_s50",
+        "income_class": "business_profits",
+        "income_date": "2025-06-06",
+        "fiscal_year_start_date": "2025-01-01",
+        "is_hk_resident": true,
+        "foreign_tax_paid_cents": 300000,
+        "hk_tax_attributable_cents": 1000000,
+        "foreign_top_up_tax_kind": "foreign_iir",
+        "foreign_top_up_tax_cents": 500000
+      },
+      "expect": {
+        "s50aaad_in_force": true,
+        "s50aaad_routing_basis": "fiscal_year_start_date",
+        "top_up_denied_reason": "s50aaad_foreign_iir_denied",
+        "credit_eligible": true,
+        "eligible_top_up_cents": 0,
+        "disallowed_top_up_cents": 500000,
+        "allowed_tax_credit_cents": 300000,
+        "s16_2l_blocks_top_up_deduction": true
+      }
+    },
+    {
+      "id": "cap112_s50_vec_14_s50aaad_iir_only_s16_2l_bars_deduction",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pure foreign IIR interest top-up tax (ordinary tax = 0) is denied both credit (s. 50AAAD) and s. 16(1)(c) deduction (s. 16(2L)).",
+      "input": {
+        "mode": "credit_cap_and_deduction",
+        "ya_start_year": 2025,
+        "arrangement_type": "cdta_s50",
+        "income_class": "interest",
+        "income_date": "2025-07-01",
+        "fiscal_year_start_date": "2025-04-01",
+        "is_hk_resident": true,
+        "foreign_tax_paid_cents": 0,
+        "hk_tax_attributable_cents": 800000,
+        "foreign_top_up_tax_kind": "foreign_iir",
+        "foreign_top_up_tax_cents": 400000
+      },
+      "expect": {
+        "credit_eligible": false,
+        "credit_denied_reason": "s50aaad_foreign_iir_denied",
+        "allowed_tax_credit_cents": 0,
+        "s16_2l_blocks_top_up_deduction": true,
+        "s16_1c_deduction_available": false
+      }
+    },
+    {
+      "id": "cap112_s50_vec_15_s50aaad_qdmtt_pe_allowed_on_pe_disposal",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 50AAAD(2)-(3) allows foreign QDMTT on PE ip_disposal_gain when is_pe_income=true under s. 50AAA.",
+      "input": {
+        "mode": "credit_cap_and_deduction",
+        "ya_start_year": 2025,
+        "arrangement_type": "non_cdta_fsie_s50aaa",
+        "income_class": "ip_disposal_gain",
+        "income_date": "2025-05-01",
+        "fiscal_year_start_date": "2025-01-01",
+        "is_hk_resident": true,
+        "is_pe_income": true,
+        "foreign_tax_paid_cents": 200000,
+        "hk_tax_attributable_cents": 900000,
+        "foreign_top_up_tax_kind": "foreign_qdmtt_pe",
+        "foreign_top_up_tax_cents": 400000
+      },
+      "expect": {
+        "s50aaad_in_force": true,
+        "credit_eligible": true,
+        "eligible_top_up_cents": 400000,
+        "disallowed_top_up_cents": 0,
+        "allowed_tax_credit_cents": 600000
+      }
+    },
+    {
+      "id": "cap112_s50_vec_16_s50aaad_ya2024_ambiguous_steps_down",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "YA 2024/25 with income_date >= 2025-01-01 and omitted fiscal_year_start_date fails closed under s. 50AAAD and steps down to Tier 1.",
+      "input": {
+        "mode": "credit_cap_and_deduction",
+        "ya_start_year": 2024,
+        "arrangement_type": "cdta_s50",
+        "income_class": "business_profits",
+        "income_date": "2025-02-01",
+        "is_hk_resident": true,
+        "foreign_tax_paid_cents": 100000,
+        "hk_tax_attributable_cents": 500000,
+        "foreign_top_up_tax_kind": "foreign_utpr",
+        "foreign_top_up_tax_cents": 200000
+      },
+      "expect": {
+        "s50aaad_in_force": true,
+        "s50aaad_routing_basis": "ambiguous_ya2024_fail_closed",
+        "disallowed_top_up_cents": 200000,
+        "allowed_tax_credit_cents": 100000,
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap112_s50_vec_17_s50_9_legacy_2y_bar_stepdown",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "YA 2017/18 s. 50(9) legacy 2y deadline ignores HK assessment notice extension (2020 outside 2025-2027 holiday coverage -> Tier 1).",
+      "input": {
+        "mode": "claim_window_s50_9",
+        "ya_start_year": 2017,
+        "arrangement_type": "cdta_s50",
+        "hk_assessment_notice_date": "2020-01-15",
+        "claim_date": "2020-04-01"
+      },
+      "expect": {
+        "regime": "legacy_2y_s50_9",
+        "statutory_years_post_ya": 2,
+        "raw_primary_deadline": "2020-03-31",
+        "assessment_notice_extension_applies": false,
+        "effective_deadline": "2020-03-31",
+        "deadline_rule_used": "primary_2y_post_ya",
+        "claim_timely": false,
+        "days_overdue_to_claim": 1,
+        "holiday_coverage_complete": false,
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap112_s50_vec_18_s50_9_post2018_6y_in_coverage",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "YA 2018/19 s. 50(9) 6y deadline falls on 2025-03-31 (Monday, inside 2025-2027 coverage -> Tier 3).",
+      "input": {
+        "mode": "claim_window_s50_9",
+        "ya_start_year": 2018,
+        "arrangement_type": "cdta_s50",
+        "claim_date": "2025-03-31"
+      },
+      "expect": {
+        "regime": "post_2018_6y_or_6m_s50_9",
+        "statutory_years_post_ya": 6,
+        "effective_deadline": "2025-03-31",
+        "rollover_applied": false,
+        "claim_timely": true,
+        "days_remaining_to_claim": 0,
+        "holiday_coverage_complete": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap112_s50_vec_19_s50_9_weather_and_sunday_rollover",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-YA 2018/19 6m post-notice deadline 2026-02-28 (Saturday) with severe weather warning rolls to 2026-03-02 Monday.",
+      "input": {
+        "mode": "claim_window_s50_9",
+        "ya_start_year": 2018,
+        "arrangement_type": "cdta_s50",
+        "hk_assessment_notice_date": "2025-08-31",
+        "claim_date": "2026-03-02",
+        "severe_weather_dates": [
+          "2026-02-28"
+        ]
+      },
+      "expect": {
+        "raw_secondary_6m_deadline": "2026-02-28",
+        "secondary_6m_deadline": "2026-03-02",
+        "raw_effective_deadline": "2026-02-28",
+        "effective_deadline": "2026-03-02",
+        "rollover_applied": true,
+        "claim_timely": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap112_s50_vec_20_s50aa_5_sunday_rollover_and_offence",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "2025-01-13 + 3m = 2025-04-13 (Sunday) rolls to 2025-04-14 (Monday); action on 2025-04-14 is timely.",
+      "input": {
+        "mode": "foreign_tax_adjustment_s50_10_s50aa_5",
+        "ya_start_year": 2022,
+        "adjustment_direction": "credit_excessive_foreign_tax_reduced",
+        "adjustment_date": "2025-01-13",
+        "action_date": "2025-04-14",
+        "excess_relief_cents": 450000,
+        "has_reasonable_excuse": false
+      },
+      "expect": {
+        "s50aa_5_raw_notice_deadline": "2025-04-13",
+        "s50aa_5_notice_deadline": "2025-04-14",
+        "s50aa_5_rollover_applied": true,
+        "s50aa_5_notice_timely": true,
+        "s80_2g_offence_risk": false,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap112_s50_vec_21_s82a_7_prosecuted_bars_additional_tax",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Overdue unexcused s. 50AA(5) notice with prosecuted=true keeps s. 80(2G) fine risk but bars s. 82A(1A) additional tax under s. 82A(7).",
+      "input": {
+        "mode": "foreign_tax_adjustment_s50_10_s50aa_5",
+        "ya_start_year": 2022,
+        "adjustment_direction": "credit_excessive_foreign_tax_reduced",
+        "adjustment_date": "2025-01-15",
+        "action_date": "2025-04-16",
+        "excess_relief_cents": 450000,
+        "has_reasonable_excuse": false,
+        "prosecuted": true
+      },
+      "expect": {
+        "s50aa_5_notice_timely": false,
+        "s80_2g_offence_risk": true,
+        "s80_2g_max_fine_cents": 1000000,
+        "s82a_1a_max_additional_tax_cents": 0,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap112_s50_vec_22_pre_gazette_2018_no_retroactive_penalty",
+      "tool": "hk_cap112_double_tax_credit_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "YA 2018/19 adjustment on 2018-07-12 (before Ord. No. 27 of 2018 gazette 2018-07-13) incurs zero s. 50AA(5)/s. 80(2G)/s. 82A(1A) penalty.",
+      "input": {
+        "mode": "foreign_tax_adjustment_s50_10_s50aa_5",
+        "ya_start_year": 2018,
+        "adjustment_direction": "credit_excessive_foreign_tax_reduced",
+        "adjustment_date": "2018-07-12",
+        "action_date": "2019-01-01",
+        "excess_relief_cents": 450000,
+        "has_reasonable_excuse": false
+      },
+      "expect": {
+        "s50aa_5_pre_gazette_transition_note": true,
+        "s50aa_5_notice_required": false,
+        "s80_2g_offence_risk": false,
+        "s80_2g_max_fine_cents": 0,
+        "s82a_1a_max_additional_tax_cents": 0
+      }
+    }
+  ]
+}

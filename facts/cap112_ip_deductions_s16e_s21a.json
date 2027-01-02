@@ -1,0 +1,69 @@
+{
+  "dataset_id": "hksar-cap112-ip-deductions-s16e-s21a",
+  "ordinance": "Cap. 112 ss. 15(1)(a)/(b)/(ba)/(bb), 16E-16EC & 21A (Ord. 24/2003, 12/2004, 21/2011, 24/2018)",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation) & Inland Revenue Department",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap112",
+  "retrieved_date": "2027-01-02",
+  "covered_from": "1998-04-01",
+  "covered_until": "2027-03-31",
+  "coverage_kind": "annual_review",
+  "bps_denominator": 10000,
+  "out_of_scope_note": "Sch. 17FD 5% Patent Box is in hk_rd_patent_box_eval. The 2026 IP Expenditure Bill (gazetted 2026-10-16, LegCo 2026-10-28, proposed from 2026-04-01) is excluded pending enactment.",
+  "s16e_s16ea_deduction": {
+    "s16e_spread_years": 1,
+    "s16ea_standard_spread_years": 5,
+    "s16ea_original_sipr_effective_date": "2011-12-16",
+    "s16ea_expanded_sipr_effective_date": "2018-06-29",
+    "s16e_categories": [
+      "patent_right",
+      "know_how"
+    ],
+    "s16ea_original_categories": [
+      "copyright",
+      "registered_design",
+      "registered_trade_mark"
+    ],
+    "s16ea_expanded_2018_categories": [
+      "performers_economic_right",
+      "protected_layout_design",
+      "protected_plant_variety_right"
+    ],
+    "s16ea_indefinite_renewable_categories": [
+      "registered_trade_mark"
+    ]
+  },
+  "s21a_royalty_deeming": {
+    "s21a_30pct_effective_date": "2003-04-01",
+    "s15_1_ba_effective_date": "2004-06-25",
+    "s15_1_bb_effective_date": "2018-06-29",
+    "two_tiered_effective_date": "2018-04-01",
+    "pre_2003_standard_deemed_bps": 1000,
+    "standard_deemed_bps": 3000,
+    "associate_prior_hk_deemed_bps": 10000,
+    "two_tiered_first_band_cap_cents": 200000000,
+    "corporation_first_tier_rate_bps": 825,
+    "unincorporated_first_tier_rate_bps": 750,
+    "profits_tax_rate_eras": [
+      {
+        "start_date": "1998-04-01",
+        "corporation_bps": 1600,
+        "unincorporated_bps": 1500
+      },
+      {
+        "start_date": "2003-04-01",
+        "corporation_bps": 1750,
+        "unincorporated_bps": 1550
+      },
+      {
+        "start_date": "2004-04-01",
+        "corporation_bps": 1750,
+        "unincorporated_bps": 1600
+      },
+      {
+        "start_date": "2008-04-01",
+        "corporation_bps": 1650,
+        "unincorporated_bps": 1500
+      }
+    ]
+  }
+}

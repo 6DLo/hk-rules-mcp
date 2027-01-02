@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap4a_pd14_3_costs_practice.json",
+  "upstream_url": "https://www.judiciary.hk",
+  "authority_class": "hk_regulator_nonstatutory",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2027-01-02",
+  "sha256": "adb5fd6ba0434e84cdfce2f4b3fe62698eb74625e44ea883b6fadf1dda7196d4",
+  "bytes": 481
+}

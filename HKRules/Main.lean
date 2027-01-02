@@ -1420,16 +1420,12 @@ private def hexDigitVal (c : Char) : Except String Nat :=
   else if n >= 97 && n <= 102 then .ok (n - 87)
   else .error s!"Invalid hex digit in \\u escape: {c}"
 
-private def parseJsonHex4 (c1 c2 c3 c4 : Char) : Except String Char := do
+private def parseJsonHex4Nat (c1 c2 c3 c4 : Char) : Except String Nat := do
   let d1 ← hexDigitVal c1
   let d2 ← hexDigitVal c2
   let d3 ← hexDigitVal c3
   let d4 ← hexDigitVal c4
-  let code := (((d1 * 16 + d2) * 16) + d3) * 16 + d4
-  if code >= 0xD800 && code <= 0xDFFF then
-    .error "Unsupported surrogate escape in batch JSON string"
-  else
-    .ok (Char.ofNat code)
+  .ok ((((d1 * 16 + d2) * 16) + d3) * 16 + d4)
 
 private def parseJsonStringAux : List Char → List Char → Except String (String × List Char)
   | [], _ => .error "Unterminated string in batch JSON"
@@ -1443,8 +1439,21 @@ private def parseJsonStringAux : List Char → List Char → Except String (Stri
   | '\\' :: 'r' :: rest, acc => parseJsonStringAux rest ('\r' :: acc)
   | '\\' :: 't' :: rest, acc => parseJsonStringAux rest ('\t' :: acc)
   | '\\' :: 'u' :: c1 :: c2 :: c3 :: c4 :: rest, acc => do
-    let ch ← parseJsonHex4 c1 c2 c3 c4
-    parseJsonStringAux rest (ch :: acc)
+    let code ← parseJsonHex4Nat c1 c2 c3 c4
+    if code >= 0xD800 && code <= 0xDBFF then
+      match rest with
+      | '\\' :: 'u' :: l1 :: l2 :: l3 :: l4 :: rest2 =>
+        let lo ← parseJsonHex4Nat l1 l2 l3 l4
+        if lo >= 0xDC00 && lo <= 0xDFFF then
+          let scalar := 0x10000 + (code - 0xD800) * 1024 + (lo - 0xDC00)
+          parseJsonStringAux rest2 (Char.ofNat scalar :: acc)
+        else
+          .error "Invalid low surrogate in batch JSON string"
+      | _ => .error "Unpaired high surrogate in batch JSON string"
+    else if code >= 0xDC00 && code <= 0xDFFF then
+      .error "Unpaired low surrogate in batch JSON string"
+    else
+      parseJsonStringAux rest (Char.ofNat code :: acc)
   | '\\' :: _, _ => .error "Invalid escape sequence in batch JSON string"
   | c :: rest, acc =>
     if c.val.toNat < 32 then

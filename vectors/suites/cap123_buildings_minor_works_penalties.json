@@ -1,0 +1,675 @@
+{
+  "vectors": [
+    {
+      "id": "cap123_mw_class1_timely_7d_and_14d_general",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Class I non-demolition minor works with exact 7-day prior notice (MW01 s. 30), PBP+PRC appointed, and exact 14-day completion certificate (MW02 s. 31).",
+      "input": {
+        "mode": "minor_works_simplified",
+        "minor_works_class": "class_i",
+        "is_demolition": false,
+        "commencement_date": "2026-05-17",
+        "pbp_appointed": true,
+        "prc_appointed": true,
+        "commencement_notice_date": "2026-05-10",
+        "completion_date": "2026-06-01",
+        "completion_submission_date": "2026-06-15"
+      },
+      "expect": {
+        "ok": true,
+        "regime_applied": "mwcs_cap123n_in_force",
+        "mwcs_in_force": true,
+        "pbp_required": true,
+        "prc_required": true,
+        "appointment_compliant": true,
+        "commencement_notice_required": true,
+        "prior_notice_min_days": 7,
+        "commencement_form": "MW01",
+        "commencement_section": "Cap. 123N s. 30",
+        "latest_commencement_notice_date": "2026-05-10",
+        "earliest_lawful_commencement_date": "2026-05-17",
+        "commencement_notice_timely": true,
+        "commencement_notice_days_before": 7,
+        "commencement_notice_days_short": 0,
+        "completion_submission_required": true,
+        "completion_submission_window_days": 14,
+        "completion_form": "MW02",
+        "completion_section": "Cap. 123N s. 31",
+        "raw_completion_deadline": "2026-06-15",
+        "effective_completion_deadline": "2026-06-15",
+        "completion_rollover_applied": false,
+        "completion_submission_timely": true,
+        "completion_days_remaining": 0,
+        "completion_days_overdue": 0,
+        "s40_1ab_appointment_offence_risk": false,
+        "s40_1ab_max_fine_cents": 0,
+        "s58_procedural_offence_risk": false,
+        "s58_max_fine_cents": 0,
+        "verification_tier": "tier3_lean4_proved",
+        "s40_1ab_contravention_count": 0,
+        "s58_contravention_count": 0
+      }
+    },
+    {
+      "id": "cap123_mw_class1_demolition_short_6d_notice_and_no_pbp",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Class I demolition (s. 32) missing PBP (s. 40(1AB) Level 6 HK$100k) and filing MW01 6 days prior (1 day short -> Cap. 123N s. 58 Level 5 HK$50k).",
+      "input": {
+        "mode": "minor_works_simplified",
+        "minor_works_class": "class_i",
+        "is_demolition": true,
+        "commencement_date": "2026-05-17",
+        "pbp_appointed": false,
+        "prc_appointed": true,
+        "commencement_notice_date": "2026-05-11"
+      },
+      "expect": {
+        "ok": true,
+        "mwcs_in_force": true,
+        "pbp_required": true,
+        "appointment_compliant": false,
+        "prior_notice_min_days": 7,
+        "latest_commencement_notice_date": "2026-05-10",
+        "earliest_lawful_commencement_date": "2026-05-18",
+        "commencement_notice_timely": false,
+        "commencement_notice_days_before": 6,
+        "commencement_notice_days_short": 1,
+        "completion_section": "Cap. 123N s. 32",
+        "s40_1ab_appointment_offence_risk": true,
+        "s40_1ab_max_fine_cents": 10000000,
+        "s58_procedural_offence_risk": true,
+        "s58_max_fine_cents": 5000000,
+        "verification_tier": "tier3_lean4_proved",
+        "s40_1ab_contravention_count": 1,
+        "s58_contravention_count": 1
+      }
+    },
+    {
+      "id": "cap123_mw_class2_demolition_holiday_weather_completion_rollover",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Class II demolition (MW03 s. 33, MW04 s. 35, PRC only) with completion deadline rolling across Tuen Ng holiday (2026-06-19), T8 Saturday (2026-06-20), and Sunday (2026-06-21) to 2026-06-22.",
+      "input": {
+        "mode": "minor_works_simplified",
+        "minor_works_class": "class_ii",
+        "is_demolition": true,
+        "commencement_date": "2026-06-01",
+        "pbp_appointed": false,
+        "prc_appointed": true,
+        "commencement_notice_date": "2026-05-25",
+        "completion_date": "2026-06-05",
+        "completion_submission_date": "2026-06-22",
+        "severe_weather_dates": [
+          "2026-06-20"
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "pbp_required": false,
+        "prc_required": true,
+        "appointment_compliant": true,
+        "commencement_notice_required": true,
+        "prior_notice_min_days": 7,
+        "commencement_form": "MW03",
+        "commencement_section": "Cap. 123N s. 33",
+        "commencement_notice_timely": true,
+        "completion_form": "MW04",
+        "completion_section": "Cap. 123N s. 35",
+        "raw_completion_deadline": "2026-06-19",
+        "effective_completion_deadline": "2026-06-22",
+        "completion_rollover_applied": true,
+        "completion_submission_timely": true,
+        "completion_days_remaining": 0,
+        "completion_days_overdue": 0,
+        "s58_procedural_offence_risk": false,
+        "s58_max_fine_cents": 0,
+        "verification_tier": "tier3_lean4_proved",
+        "s40_1ab_contravention_count": 0,
+        "s58_contravention_count": 0
+      }
+    },
+    {
+      "id": "cap123_mw_class3_no_prior_notice_saturday_no_rollover_late",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Class III (no prior notice, MW05 s. 36) where 14-day completion deadline lands on non-holiday Saturday 2026-05-16 (no Cap. 1 s. 71 rollover); filing Monday 2026-05-18 is 2 days overdue.",
+      "input": {
+        "mode": "minor_works_simplified",
+        "minor_works_class": "class_iii",
+        "is_demolition": false,
+        "commencement_date": "2026-05-01",
+        "pbp_appointed": false,
+        "prc_appointed": true,
+        "completion_date": "2026-05-02",
+        "completion_submission_date": "2026-05-18"
+      },
+      "expect": {
+        "ok": true,
+        "pbp_required": false,
+        "prc_required": true,
+        "appointment_compliant": true,
+        "commencement_notice_required": false,
+        "prior_notice_min_days": 0,
+        "commencement_form": null,
+        "commencement_section": null,
+        "completion_form": "MW05",
+        "completion_section": "Cap. 123N s. 36",
+        "raw_completion_deadline": "2026-05-16",
+        "effective_completion_deadline": "2026-05-16",
+        "completion_rollover_applied": false,
+        "completion_submission_timely": false,
+        "completion_days_remaining": 0,
+        "completion_days_overdue": 2,
+        "s58_procedural_offence_risk": true,
+        "s58_max_fine_cents": 5000000,
+        "verification_tier": "tier3_lean4_proved",
+        "s40_1ab_contravention_count": 0,
+        "s58_contravention_count": 1
+      }
+    },
+    {
+      "id": "cap123_mw_pre_2010_cutoff_day_before",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Day before MWCS commencement (2010-12-30): s. 14AA simplified route unavailable; full s. 14(1) approval and consent required.",
+      "input": {
+        "mode": "minor_works_simplified",
+        "minor_works_class": "class_iii",
+        "is_demolition": false,
+        "commencement_date": "2010-12-30",
+        "pbp_appointed": false,
+        "prc_appointed": false
+      },
+      "expect": {
+        "ok": true,
+        "regime_applied": "pre_mwcs_before_2010_12_31",
+        "mwcs_in_force": false,
+        "s14aa_simplified_route_available": false,
+        "requires_s14_1_prior_approval_and_consent": true,
+        "commencement_notice_required": false,
+        "completion_submission_required": false,
+        "s40_1ab_max_fine_cents": 0,
+        "s58_max_fine_cents": 0,
+        "verification_tier": "tier3_lean4_proved",
+        "s40_1ab_contravention_count": 0,
+        "s58_contravention_count": 0
+      }
+    },
+    {
+      "id": "cap123_mw_on_2010_12_31_commencement_holiday_stepdown",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Exact MWCS commencement date (2010-12-31) with 2011 completion date: Sunday 2011-01-16 rolls to 2011-01-17, and out-of-coverage holiday year steps tier down to tier1_official_vectors.",
+      "input": {
+        "mode": "minor_works_simplified",
+        "minor_works_class": "class_ii",
+        "is_demolition": false,
+        "commencement_date": "2010-12-31",
+        "pbp_appointed": false,
+        "prc_appointed": true,
+        "completion_date": "2011-01-02"
+      },
+      "expect": {
+        "ok": true,
+        "regime_applied": "mwcs_cap123n_in_force",
+        "mwcs_in_force": true,
+        "completion_section": "Cap. 123N s. 34",
+        "raw_completion_deadline": "2011-01-16",
+        "effective_completion_deadline": "2011-01-17",
+        "completion_rollover_applied": true,
+        "holiday_coverage_complete": false,
+        "verification_tier": "tier1_official_vectors",
+        "lean_theorems": [],
+        "s40_1ab_contravention_count": 0,
+        "s58_contravention_count": 0
+      }
+    },
+    {
+      "id": "cap123_s40_1aa_ubw_no_approval_post2004",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 40(1AA) UBW without s. 14(1) approval/consent (10 continuing days): HK$400k + 10*HK$20k = HK$600k and 24m imprisonment; reasonable excuse is not a statutory defence.",
+      "input": {
+        "mode": "s40_penalty_ceiling",
+        "offence_category": "s40_1aa_ubw_no_approval",
+        "offence_date": "2026-05-01",
+        "continuing_days": 10,
+        "has_reasonable_excuse": true
+      },
+      "expect": {
+        "ok": true,
+        "regime_applied": "post_2004_12_31_ord15_2004",
+        "offence_in_force": true,
+        "reasonable_excuse_statutory_defence": false,
+        "penalty_applicable": true,
+        "max_principal_fine_cents": 40000000,
+        "max_daily_fine_cents": 2000000,
+        "max_continuing_fine_cents": 20000000,
+        "max_total_fine_cents": 60000000,
+        "max_imprisonment_months": 24,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap123_s40_1ba_s24_removal_order_on_2004_12_31",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 40(1BA) s. 24(1) UBW removal order non-compliance on exact Ord. No. 15 of 2004 commencement (2004-12-31), 5 continuing days: HK$200k + 5*HK$20k = HK$300k, 12m.",
+      "input": {
+        "mode": "s40_penalty_ceiling",
+        "offence_category": "s40_1ba_s24_removal_order",
+        "offence_date": "2004-12-31",
+        "continuing_days": 5,
+        "has_reasonable_excuse": false
+      },
+      "expect": {
+        "ok": true,
+        "regime_applied": "post_2004_12_31_ord15_2004",
+        "offence_in_force": true,
+        "reasonable_excuse_statutory_defence": true,
+        "penalty_applicable": true,
+        "max_principal_fine_cents": 20000000,
+        "max_daily_fine_cents": 2000000,
+        "max_continuing_fine_cents": 10000000,
+        "max_total_fine_cents": 30000000,
+        "max_imprisonment_months": 12,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap123_s40_1ba_s24_order_reasonable_excuse_zeros",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 40(1BA) with proved reasonable excuse zeros all criminal fines and imprisonment.",
+      "input": {
+        "mode": "s40_penalty_ceiling",
+        "offence_category": "s40_1ba_s24_removal_order",
+        "offence_date": "2026-05-01",
+        "continuing_days": 30,
+        "has_reasonable_excuse": true
+      },
+      "expect": {
+        "ok": true,
+        "offence_in_force": true,
+        "penalty_applicable": false,
+        "max_principal_fine_cents": 0,
+        "max_daily_fine_cents": 0,
+        "max_continuing_fine_cents": 0,
+        "max_total_fine_cents": 0,
+        "max_imprisonment_months": 0,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap123_s40_1b_s26_dangerous_building_order_distinct_from_1ba",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 40(1B) s. 26(1)/27A/28 order non-compliance carries Level 5 HK$50k + 12m + HK$5k/day (distinct from s. 40(1BA) s. 24(1) HK$200k + HK$20k/day).",
+      "input": {
+        "mode": "s40_penalty_ceiling",
+        "offence_category": "s40_1b_s26_s27a_s28_order",
+        "offence_date": "2026-05-01",
+        "continuing_days": 10,
+        "has_reasonable_excuse": false
+      },
+      "expect": {
+        "ok": true,
+        "max_principal_fine_cents": 5000000,
+        "max_daily_fine_cents": 500000,
+        "max_continuing_fine_cents": 5000000,
+        "max_total_fine_cents": 10000000,
+        "max_imprisonment_months": 12,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap123_s40_1aa_pre2004_historical_stepdown",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-2004-12-31 date (2004-12-30) on Ord. No. 15 of 2004 offence steps down honestly to tier1_official_vectors with null penalty figures.",
+      "input": {
+        "mode": "s40_penalty_ceiling",
+        "offence_category": "s40_1aa_ubw_no_approval",
+        "offence_date": "2004-12-30",
+        "continuing_days": 5
+      },
+      "expect": {
+        "ok": true,
+        "regime_applied": "pre_2004_12_31_historical_out_of_scope",
+        "offence_in_force": null,
+        "penalty_applicable": null,
+        "max_principal_fine_cents": null,
+        "max_total_fine_cents": null,
+        "max_imprisonment_months": null,
+        "verification_tier": "tier1_official_vectors",
+        "lean_theorems": []
+      }
+    },
+    {
+      "id": "cap123_s40_1bb_s24aa_minor_works_order",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 40(1BB) s. 24AA(1) minor works removal order non-compliance (4 continuing days): Level 5 HK$50k + 4*HK$5k = HK$70k, 3m imprisonment.",
+      "input": {
+        "mode": "s40_penalty_ceiling",
+        "offence_category": "s40_1bb_s24aa_minor_works_order",
+        "offence_date": "2026-06-01",
+        "continuing_days": 4
+      },
+      "expect": {
+        "ok": true,
+        "regime_applied": "post_2010_12_31_mwcs_cap123n",
+        "max_principal_fine_cents": 5000000,
+        "max_daily_fine_cents": 500000,
+        "max_continuing_fine_cents": 2000000,
+        "max_total_fine_cents": 7000000,
+        "max_imprisonment_months": 3,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap123_s40_1ab_mwcs_failure_to_appoint_no_daily",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 40(1AB) failure to appoint PBP/PRC carries flat Level 6 HK$100k with zero daily fine and zero imprisonment even when continuing_days > 0.",
+      "input": {
+        "mode": "s40_penalty_ceiling",
+        "offence_category": "s40_1ab_mwcs_failure_to_appoint",
+        "offence_date": "2026-06-01",
+        "continuing_days": 20
+      },
+      "expect": {
+        "ok": true,
+        "max_principal_fine_cents": 10000000,
+        "max_daily_fine_cents": 0,
+        "max_continuing_fine_cents": 0,
+        "max_total_fine_cents": 10000000,
+        "max_imprisonment_months": 0,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap123_s40_2e_pre2010_not_in_force",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "MWCS offence s. 40(2E) before 2010-12-31 commencement is not in force (all penalties zero).",
+      "input": {
+        "mode": "s40_penalty_ceiling",
+        "offence_category": "s40_2e_mwcs_outside_registration",
+        "offence_date": "2010-12-30",
+        "continuing_days": 10
+      },
+      "expect": {
+        "ok": true,
+        "regime_applied": "pre_mwcs_offence_not_in_force",
+        "offence_in_force": false,
+        "penalty_applicable": false,
+        "max_principal_fine_cents": 0,
+        "max_total_fine_cents": 0,
+        "max_imprisonment_months": 0,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap123_s40_2g_unregistered_execution_active",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 40(2G) unregistered person carrying out minor works (6 continuing days): Level 6 HK$100k + 6*HK$5k = HK$130k, 6m imprisonment.",
+      "input": {
+        "mode": "s40_penalty_ceiling",
+        "offence_category": "s40_2g_mwcs_unregistered_execution",
+        "offence_date": "2026-06-01",
+        "continuing_days": 6
+      },
+      "expect": {
+        "ok": true,
+        "max_principal_fine_cents": 10000000,
+        "max_daily_fine_cents": 500000,
+        "max_continuing_fine_cents": 3000000,
+        "max_total_fine_cents": 13000000,
+        "max_imprisonment_months": 6,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap123n_s58_submission_default_active",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 123N s. 58 submission default carries flat Level 5 HK$50k with zero daily fine and zero imprisonment.",
+      "input": {
+        "mode": "s40_penalty_ceiling",
+        "offence_category": "cap123n_s58_submission_default",
+        "offence_date": "2026-06-01",
+        "continuing_days": 15
+      },
+      "expect": {
+        "ok": true,
+        "max_principal_fine_cents": 5000000,
+        "max_daily_fine_cents": 0,
+        "max_continuing_fine_cents": 0,
+        "max_total_fine_cents": 5000000,
+        "max_imprisonment_months": 0,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap123_s47_appeal_easter_5day_rollover_and_sop_28d_inclusive",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 47 21-day appeal deadline landing on Good Friday 2026-04-03 rolls across Easter/Ching Ming streak to 2026-04-08; Cap. 123L s. 4 Statement of Particulars due within 28 inclusive days (2026-05-05).",
+      "input": {
+        "mode": "appeal_window_s47",
+        "notification_sent_date": "2026-03-13",
+        "notice_of_appeal_received_date": "2026-04-08",
+        "statement_of_particulars_date": "2026-05-05"
+      },
+      "expect": {
+        "ok": true,
+        "s47_window_days": 21,
+        "raw_appeal_deadline": "2026-04-03",
+        "effective_appeal_deadline": "2026-04-08",
+        "appeal_rollover_applied": true,
+        "appeal_timely": true,
+        "appeal_days_remaining": 0,
+        "appeal_days_late": 0,
+        "tribunal_can_extend_s47_window": false,
+        "order_enforcement_suspended_pending_appeal": true,
+        "sop_required": true,
+        "raw_sop_deadline": "2026-05-05",
+        "effective_sop_deadline": "2026-05-05",
+        "sop_timely": true,
+        "sop_days_remaining": 0,
+        "sop_days_late": 0,
+        "sop_dismissal_risk_s11": false,
+        "verification_tier": "tier3_lean4_proved",
+        "decision_requires_works": true,
+        "s44_3_emergency_notice_served": false
+      }
+    },
+    {
+      "id": "cap123_s47_appeal_non_holiday_saturday_no_rollover_late",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 47 raw 21st day on non-holiday Saturday 2026-06-06 does NOT roll over; Monday 2026-06-08 receipt is 2 days late, non-extendable, and bars Statement of Particulars.",
+      "input": {
+        "mode": "appeal_window_s47",
+        "notification_sent_date": "2026-05-16",
+        "notice_of_appeal_received_date": "2026-06-08",
+        "statement_of_particulars_date": "2026-06-20"
+      },
+      "expect": {
+        "ok": true,
+        "raw_appeal_deadline": "2026-06-06",
+        "effective_appeal_deadline": "2026-06-06",
+        "appeal_rollover_applied": false,
+        "appeal_timely": false,
+        "appeal_days_remaining": 0,
+        "appeal_days_late": 2,
+        "tribunal_can_extend_s47_window": false,
+        "order_enforcement_suspended_pending_appeal": false,
+        "sop_required": false,
+        "raw_sop_deadline": null,
+        "effective_sop_deadline": null,
+        "sop_timely": null,
+        "sop_dismissal_risk_s11": false,
+        "verification_tier": "tier3_lean4_proved",
+        "decision_requires_works": true,
+        "s44_3_emergency_notice_served": false
+      }
+    },
+    {
+      "id": "cap123_s47_sop_day29_dismissal_risk",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Timely s. 47 appeal (2026-05-10) whose Statement of Particulars arrives on Day 29 (2026-06-07, past non-holiday Saturday Day 28 = 2026-06-06): triggers Cap. 123L s. 11 dismissal risk.",
+      "input": {
+        "mode": "appeal_window_s47",
+        "notification_sent_date": "2026-05-01",
+        "notice_of_appeal_received_date": "2026-05-10",
+        "statement_of_particulars_date": "2026-06-07"
+      },
+      "expect": {
+        "ok": true,
+        "appeal_timely": true,
+        "sop_required": true,
+        "raw_sop_deadline": "2026-06-06",
+        "effective_sop_deadline": "2026-06-06",
+        "sop_rollover_applied": false,
+        "sop_timely": false,
+        "sop_days_remaining": 0,
+        "sop_days_late": 1,
+        "sop_dismissal_risk_s11": true,
+        "verification_tier": "tier3_lean4_proved",
+        "decision_requires_works": true,
+        "s44_3_emergency_notice_served": false
+      }
+    },
+    {
+      "id": "cap123_s47_sop_with_chairman_extension_and_weather",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Chairman extends Cap. 123L s. 4 Statement of Particulars by 13 days (raw 2026-06-19 Tuen Ng Festival -> T8 Saturday 2026-06-20 -> Sunday -> 2026-06-22); filing on 2026-06-22 is timely.",
+      "input": {
+        "mode": "appeal_window_s47",
+        "notification_sent_date": "2026-05-01",
+        "notice_of_appeal_received_date": "2026-05-10",
+        "statement_of_particulars_date": "2026-06-22",
+        "chairman_sop_extension_days": 13,
+        "severe_weather_dates": [
+          "2026-06-20"
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "appeal_timely": true,
+        "sop_required": true,
+        "chairman_sop_extension_days": 13,
+        "raw_sop_deadline": "2026-06-19",
+        "effective_sop_deadline": "2026-06-22",
+        "sop_rollover_applied": true,
+        "sop_timely": true,
+        "sop_days_remaining": 0,
+        "sop_days_late": 0,
+        "sop_dismissal_risk_s11": false,
+        "verification_tier": "tier3_lean4_proved",
+        "decision_requires_works": true,
+        "s44_3_emergency_notice_served": false
+      }
+    },
+    {
+      "id": "cap123_mw_class1_dual_s40_1ab_and_dual_s58_breaches",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Class I missing BOTH PBP & PRC (2 counts under s. 40(1AB) = HK$200k) and filing BOTH commencement notice (6d lead) and completion certificate (day 16) late (2 counts under Cap. 123N s. 58 = HK$100k).",
+      "input": {
+        "mode": "minor_works_simplified",
+        "minor_works_class": "class_i",
+        "is_demolition": false,
+        "commencement_date": "2026-05-17",
+        "pbp_appointed": false,
+        "prc_appointed": false,
+        "commencement_notice_date": "2026-05-11",
+        "completion_date": "2026-06-01",
+        "completion_submission_date": "2026-06-17"
+      },
+      "expect": {
+        "ok": true,
+        "appointment_compliant": false,
+        "commencement_notice_timely": false,
+        "completion_submission_timely": false,
+        "s40_1ab_contravention_count": 2,
+        "s40_1ab_appointment_offence_risk": true,
+        "s40_1ab_max_fine_cents": 20000000,
+        "s58_contravention_count": 2,
+        "s58_procedural_offence_risk": true,
+        "s58_max_fine_cents": 10000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap123_s47_non_works_decision_no_s44_2_stay",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Timely s. 47 appeal against a decision not requiring carrying out of works (decision_requires_works=false): Cap. 123 s. 44(2)(a) automatic stay does NOT suspend enforcement.",
+      "input": {
+        "mode": "appeal_window_s47",
+        "notification_sent_date": "2026-05-01",
+        "notice_of_appeal_received_date": "2026-05-15",
+        "decision_requires_works": false,
+        "s44_3_emergency_notice_served": false
+      },
+      "expect": {
+        "ok": true,
+        "appeal_timely": true,
+        "decision_requires_works": false,
+        "s44_3_emergency_notice_served": false,
+        "order_enforcement_suspended_pending_appeal": false,
+        "sop_required": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap123_s47_emergency_notice_s44_3_overrides_stay",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Timely s. 47 appeal on a works order where BA served a Cap. 123 s. 44(3) emergency notice: automatic stay is overridden (order_enforcement_suspended_pending_appeal=false).",
+      "input": {
+        "mode": "appeal_window_s47",
+        "notification_sent_date": "2026-05-01",
+        "notice_of_appeal_received_date": "2026-05-15",
+        "decision_requires_works": true,
+        "s44_3_emergency_notice_served": true
+      },
+      "expect": {
+        "ok": true,
+        "appeal_timely": true,
+        "decision_requires_works": true,
+        "s44_3_emergency_notice_served": true,
+        "order_enforcement_suspended_pending_appeal": false,
+        "sop_required": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap123_s47_future_2030_holiday_coverage_stepdown",
+      "tool": "hk_cap123_minor_works_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 47 appeal in 2030 (outside pinned holiday years 2025-2027) honestly steps down to tier1_official_vectors with empty lean_theorems in both Python and Lean CLI.",
+      "input": {
+        "mode": "appeal_window_s47",
+        "notification_sent_date": "2030-05-01",
+        "notice_of_appeal_received_date": "2030-05-15"
+      },
+      "expect": {
+        "ok": true,
+        "appeal_timely": true,
+        "order_enforcement_suspended_pending_appeal": true,
+        "holiday_coverage_complete": false,
+        "verification_tier": "tier1_official_vectors",
+        "lean_theorems": []
+      }
+    }
+  ]
+}

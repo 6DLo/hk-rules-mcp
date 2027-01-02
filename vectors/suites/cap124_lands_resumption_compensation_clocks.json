@@ -1,0 +1,559 @@
+{
+  "suite": "cap124_lands_resumption_compensation_clocks",
+  "tool": "hk_cap124_lands_resumption_eval",
+  "vectors": [
+    {
+      "id": "cap124_lr_01",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-2023-09-01 proposal notice: Part 2 statutory objection regime not in force before Ord. No. 25 of 2023.",
+      "input": {
+        "mode": "proposal_objection_clock",
+        "notice_kind": "proposal_s2a",
+        "notice_publication_date": "2023-08-31",
+        "objector_standing": "owner"
+      },
+      "expect": {
+        "regime_applied": "pre_2023_09_01_no_statutory_objection_regime",
+        "statutory_procedure_applies": false,
+        "objection_window_days": null,
+        "objection_valid": false,
+        "invalidity_reason": "part2_and_part4_not_in_force_before_2023_09_01",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap124_lr_02",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2023 s. 2A proposal: 60d lands on Good Friday 2025-04-18 and rolls over 4 days across Easter to 2025-04-22; 14d reply-response and 5m+2m s. 2G submission.",
+      "input": {
+        "mode": "proposal_objection_clock",
+        "notice_kind": "proposal_s2a",
+        "notice_publication_date": "2025-02-17",
+        "objector_standing": "owner",
+        "identifies_standing_and_effect": true,
+        "objection_ground_kind": "non_compensation_merits",
+        "objection_delivery_date": "2025-04-22",
+        "authority_reply_date": "2025-05-01",
+        "objector_response_date": "2025-05-15",
+        "secretary_extensions_granted": 1,
+        "ce_in_council_submission_date": "2025-11-22"
+      },
+      "expect": {
+        "regime_applied": "part2_proposal_s2a_s2g",
+        "raw_objection_deadline": "2025-04-18",
+        "effective_objection_deadline": "2025-04-22",
+        "objection_rollover_applied": true,
+        "objection_timely": true,
+        "objection_valid": true,
+        "reply_triggers_14d_window": true,
+        "raw_reply_response_deadline": "2025-05-15",
+        "effective_reply_response_deadline": "2025-05-15",
+        "response_treated_as_given": true,
+        "base_submission_months": 5,
+        "extension_months_added": 2,
+        "raw_submission_deadline": "2025-11-22",
+        "effective_submission_deadline": "2025-11-22",
+        "submission_timely": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap124_lr_03",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2023 s. 2B/2E(2): timely owner objection grounded solely in compensation or financial assistance is invalid and cannot trigger 14d reply-response window.",
+      "input": {
+        "mode": "proposal_objection_clock",
+        "notice_kind": "proposal_s2a",
+        "notice_publication_date": "2025-05-01",
+        "objector_standing": "owner",
+        "identifies_standing_and_effect": true,
+        "objection_ground_kind": "compensation_or_assistance_only",
+        "objection_delivery_date": "2025-06-01",
+        "authority_reply_date": "2025-06-15",
+        "objector_response_date": "2025-06-20"
+      },
+      "expect": {
+        "objection_timely": true,
+        "objection_valid": false,
+        "compensation_ground_severed_invalid": true,
+        "invalidity_reason": "compensation_or_assistance_ground_invalid_s2e_2_s5c_4",
+        "reply_triggers_14d_window": false,
+        "raw_reply_response_deadline": null,
+        "response_treated_as_given": false,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap124_lr_04",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2023 s. 2E(2) mixed merits+compensation ground remains valid on merits; s. 2E(5) mere unwithdrawn notification does not trigger 14d response window.",
+      "input": {
+        "mode": "proposal_objection_clock",
+        "notice_kind": "proposal_s2a",
+        "notice_publication_date": "2025-05-02",
+        "objector_standing": "right_holder",
+        "identifies_standing_and_effect": true,
+        "objection_ground_kind": "mixed_merits_and_compensation",
+        "objection_delivery_date": "2025-06-15",
+        "authority_reply_date": "2025-07-05",
+        "reply_is_mere_unwithdrawn_notice": true,
+        "objector_response_date": "2025-07-10"
+      },
+      "expect": {
+        "objection_valid": true,
+        "compensation_ground_severed_invalid": true,
+        "reply_triggers_14d_window": false,
+        "reply_response_window_days": null,
+        "response_treated_as_given": false,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap124_lr_05",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2023 s. 2C amendment notice (no individual objection delivered): later of 5m post-s. 2B or 3m post-s. 2D (3m limb governs) plus max 3x2m (+6m) Secretary extensions.",
+      "input": {
+        "mode": "proposal_objection_clock",
+        "notice_kind": "amendment_s2c",
+        "initial_proposal_notice_date": "2025-01-15",
+        "notice_publication_date": "2025-04-10",
+        "objector_standing": "occupier",
+        "secretary_extensions_granted": 3,
+        "ce_in_council_submission_date": "2026-03-09"
+      },
+      "expect": {
+        "regime_applied": "part2_amendment_s2c_s2g",
+        "objection_timely": null,
+        "objection_valid": null,
+        "raw_objection_deadline": "2025-06-09",
+        "effective_objection_deadline": "2025-06-09",
+        "base_submission_months": 3,
+        "extension_months_added": 6,
+        "max_extension_months": 6,
+        "raw_submission_deadline": "2026-03-09",
+        "effective_submission_deadline": "2026-03-09",
+        "submission_timely": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap124_lr_06",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2023 s. 23(1)-(2) Secretary-specified legacy-boundary project exempted from Part 2 objection regime.",
+      "input": {
+        "mode": "proposal_objection_clock",
+        "notice_kind": "proposal_s2a",
+        "notice_publication_date": "2025-06-01",
+        "legacy_s23_specified_project": true
+      },
+      "expect": {
+        "regime_applied": "post_2023_s23_legacy_project_exempt_from_part2",
+        "statutory_procedure_applies": false,
+        "objection_valid": false,
+        "invalidity_reason": "exempted_by_s23_1_2_legacy_project_notice",
+        "authorization_authority": "chief_executive_in_council_pre_2023_s3",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap124_lr_07",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Part 4 s. 5B/5F boundary adjustment with no objection delivered and has_valid_unwithdrawn_objections=false: objection_valid is null and routes to Secretary with Cap. 131 hold.",
+      "input": {
+        "mode": "proposal_objection_clock",
+        "notice_kind": "boundary_adjustment_s5b",
+        "notice_publication_date": "2025-06-02",
+        "has_valid_unwithdrawn_objections": false,
+        "parallel_cap131_pending_approval": true
+      },
+      "expect": {
+        "regime_applied": "part4_boundary_adjustment_s5f_no_objections",
+        "objection_timely": null,
+        "objection_valid": null,
+        "reply_triggers_14d_window": false,
+        "authorization_authority": "secretary_for_development_s5f",
+        "ce_submission_required": false,
+        "cap131_submission_hold_active": false,
+        "cap131_authorization_hold_active": true,
+        "raw_submission_deadline": null,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap124_lr_08",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Part 4 s. 5B(2) prohibits post-authorization boundary adjustment affecting land already notified under s. 4 or reverted under s. 5.",
+      "input": {
+        "mode": "proposal_objection_clock",
+        "notice_kind": "boundary_adjustment_s5b",
+        "notice_publication_date": "2025-06-10",
+        "s5b_affects_s4_notified_or_s5_reverted_land": true
+      },
+      "expect": {
+        "regime_applied": "part4_s5b_barred_s4_or_s5_land",
+        "statutory_procedure_applies": false,
+        "authorization_authority": "barred_s5b_2",
+        "invalidity_reason": "s5b_2_prohibits_adjustment_of_s4_notified_or_s5_reverted_land",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap124_lr_09",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 4(3) 1-month statutory floor (month-clamped Jan 31 -> Feb 28), s. 5(a) undivided share vests in FSI, and late s. 6(3)(a) offer acceptance opens Lands Tribunal.",
+      "input": {
+        "mode": "reversion_and_claim_clocks",
+        "notice_affixed_date": "2025-01-31",
+        "authorized_notice_months": 1,
+        "land_interest_kind": "undivided_share",
+        "s6_action_kind": "offer_s6_1_a",
+        "s6_action_date": "2025-03-20",
+        "s6_offer_accepted": true,
+        "s6_response_or_acceptance_date": "2025-04-23"
+      },
+      "expect": {
+        "statutory_min_notice_months": 1,
+        "standard_practice_notice_months": 3,
+        "ce_longer_period_authorized": false,
+        "s4_3a_enhanced_publicity_required": true,
+        "reversion_date": "2025-02-28",
+        "reversion_vesting_entity": "The_Financial_Secretary_Incorporated",
+        "s6_authority_28d_effective_deadline": "2025-03-28",
+        "s6_authority_action_timely": true,
+        "s6_offer_acceptance_28d_raw_deadline": "2025-04-17",
+        "s6_offer_acceptance_28d_effective_deadline": "2025-04-17",
+        "s6_offer_accepted_in_time": false,
+        "lands_tribunal_referral_open": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap124_lr_10",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 4(3) standard CE-authorized 3m notice, s. 5(b) Government reversion, timely 1y s. 8(3) claim, timely s. 18A application, and s. 18 6m Sunday rollover (2027-02-28 -> 2027-03-01).",
+      "input": {
+        "mode": "reversion_and_claim_clocks",
+        "notice_affixed_date": "2025-03-01",
+        "authorized_notice_months": 3,
+        "land_interest_kind": "whole_lot_or_section",
+        "s6_action_kind": "none_notified_s8_route",
+        "s8_claim_submitted_date": "2026-06-01",
+        "s18a_application_date": "2026-05-15",
+        "determination_date": "2026-08-31"
+      },
+      "expect": {
+        "ce_longer_period_authorized": true,
+        "reversion_date": "2025-06-01",
+        "reversion_vesting_entity": "HKSAR_Government",
+        "s8_unnotified_1y_raw_deadline": "2026-06-01",
+        "s8_unnotified_1y_effective_deadline": "2026-06-01",
+        "s8_claim_timely": true,
+        "lands_tribunal_referral_open": true,
+        "s18a_regime_in_force": true,
+        "s18a_effective_deadline_date": "2026-06-01",
+        "s18a_application_timely": true,
+        "s18_absent_owner_6m_raw_date": "2027-02-28",
+        "s18_absent_owner_6m_date": "2027-03-01",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap124_lr_11",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 4A purchase by agreement prior to s. 5 expiration prevents statutory reversion.",
+      "input": {
+        "mode": "reversion_and_claim_clocks",
+        "notice_affixed_date": "2025-04-01",
+        "authorized_notice_months": 3,
+        "purchased_by_agreement_s4a": true
+      },
+      "expect": {
+        "reversion_occurs": false,
+        "reversion_date": null,
+        "reversion_vesting_entity": "none_purchased_under_s4a",
+        "lands_tribunal_referral_open": false,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap124_lr_12",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 23(4)(a) transitional reach: pre-2023-09-01 reversion (2023-01-15) permits s. 18A application on 2023-09-01; holiday guard steps down outside 2025-2027.",
+      "input": {
+        "mode": "reversion_and_claim_clocks",
+        "notice_affixed_date": "2022-10-15",
+        "authorized_notice_months": 3,
+        "s6_action_kind": "none_notified_s8_route",
+        "s18a_application_date": "2023-09-01"
+      },
+      "expect": {
+        "s4_3a_enhanced_publicity_required": false,
+        "reversion_date": "2023-01-15",
+        "s18a_regime_in_force": true,
+        "s18a_application_timely": true,
+        "holiday_coverage_complete": false,
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap124_lr_13",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "ss. 10-12 post-1984 valuation: s. 12(aa) Cap. 131 blight add-back allowed; s. 12(a)/(b)/(c) and s. 11(1)(b)/(3)(a) excluded; s. 11(3)(b) repair deducted; s. 17(3) costs split.",
+      "input": {
+        "mode": "valuation_and_exclusions",
+        "resumption_order_date": "2025-06-01",
+        "open_market_value_cents": 1000000000,
+        "cap131_zoning_blight_addback_cents": 150000000,
+        "easement_value_cents": 20000000,
+        "severance_loss_cents": 30000000,
+        "business_removal_loss_cents": 50000000,
+        "moving_and_acquisition_expenses_cents": 10000000,
+        "professional_costs_cents": 25000000,
+        "compulsory_allowance_claimed_cents": 100000000,
+        "illegal_lease_use_uplift_cents": 80000000,
+        "illegal_rental_enhancement_cents": 40000000,
+        "discretionary_expectancy_claimed_cents": 60000000,
+        "expectancy_enforceable_as_of_right": false,
+        "post_s4_notice_improvement_cents": 35000000,
+        "improvement_necessary_for_repair": false,
+        "nuisance_or_repair_abatement_cost_cents": 45000000
+      },
+      "expect": {
+        "ord5_1984_s10_2e_in_force": true,
+        "gross_claimed_cents": 1600000000,
+        "assessed_land_and_building_cents": 1105000000,
+        "s11_3b_abatement_deduction_cents": 45000000,
+        "total_disallowed_exclusions_cents": 315000000,
+        "interest_bearing_compensation_cents": 1215000000,
+        "non_interest_bearing_costs_cents": 25000000,
+        "total_statutory_compensation_cents": 1240000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap124_lr_14",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-1984-01-13 order excludes s. 10(2)(e) moving/professional costs, while s. 12(c) enforceable-as-of-right proviso and s. 11(1)(b) proper-repair carve-out are allowed.",
+      "input": {
+        "mode": "valuation_and_exclusions",
+        "resumption_order_date": "1984-01-12",
+        "open_market_value_cents": 500000000,
+        "moving_and_acquisition_expenses_cents": 15000000,
+        "professional_costs_cents": 10000000,
+        "discretionary_expectancy_claimed_cents": 40000000,
+        "expectancy_enforceable_as_of_right": true,
+        "post_s4_notice_improvement_cents": 12000000,
+        "improvement_necessary_for_repair": true
+      },
+      "expect": {
+        "ord5_1984_s10_2e_in_force": false,
+        "assessed_land_and_building_cents": 552000000,
+        "allowed_expectancy_s12c_proviso_cents": 40000000,
+        "allowed_post_s4_repair_s11_1b_cents": 12000000,
+        "allowed_moving_expenses_s10_2e_i_cents": 0,
+        "non_interest_bearing_costs_cents": 0,
+        "disallowed_pre_1984_s10_2e_cents": 25000000,
+        "total_statutory_compensation_cents": 552000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap124_lr_15",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "s. 11(2)(c)/(3)(c) unfit for human habitation replaces open-market building value with site and materials value.",
+      "input": {
+        "mode": "valuation_and_exclusions",
+        "resumption_order_date": "2025-07-01",
+        "open_market_value_cents": 800000000,
+        "compulsory_allowance_claimed_cents": 50000000,
+        "professional_costs_cents": 12000000,
+        "unfit_for_habitation": true,
+        "site_and_materials_value_cents": 320000000
+      },
+      "expect": {
+        "unfit_for_habitation_s11_3c_applied": true,
+        "assessed_land_and_building_cents": 320000000,
+        "disallowed_s12a_compulsory_cents": 50000000,
+        "interest_bearing_compensation_cents": 320000000,
+        "non_interest_bearing_costs_cents": 12000000,
+        "total_statutory_compensation_cents": 332000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap124_lr_16",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2023-09-01 authentic 1-day non-publication-day carryforward (2025-01-01 New Year holiday -> 2025-01-02) at 425 bps HKAB 1M HIBOR (Tier 3, zero interest on s. 17(3) costs).",
+      "input": {
+        "mode": "statutory_interest",
+        "reversion_date": "2025-01-01",
+        "accrual_end_date": "2025-01-02",
+        "compensation_principal_cents": 1000000000,
+        "professional_costs_cents": 50000000,
+        "hkab_1m_hibor_bps": 425,
+        "is_non_publication_day_carryforward": true
+      },
+      "expect": {
+        "regime_applied": "reformed_hkab_1m_hibor_daily",
+        "constant_rate_approximation_applied": false,
+        "is_non_publication_day_carryforward": true,
+        "effective_segment1_rate_bps": 425,
+        "total_accrual_days": 1,
+        "recoverable_professional_costs_cents": 50000000,
+        "interest_on_professional_costs_cents": 0,
+        "total_interest_on_compensation_cents": 116438,
+        "net_final_settlement_payable_cents": 1050116438,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap124_lr_17",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2023-09-01 two-segment s. 16A provisional payment (100d @ 400 bps then 265d on reduced balance @ 350 bps) with honest Tier 1 step-down for multi-day flat-HIBOR span.",
+      "input": {
+        "mode": "statutory_interest",
+        "reversion_date": "2025-01-01",
+        "accrual_end_date": "2026-01-01",
+        "compensation_principal_cents": 1000000000,
+        "professional_costs_cents": 20000000,
+        "hkab_1m_hibor_bps": 400,
+        "segment2_hkab_1m_hibor_bps": 350,
+        "provisional_payment_date": "2025-04-11",
+        "provisional_payment_cents": 600000000
+      },
+      "expect": {
+        "regime_applied": "reformed_hkab_1m_hibor_daily",
+        "constant_rate_approximation_applied": true,
+        "segment1_days": 100,
+        "segment2_days": 265,
+        "provisional_interest_paid_s16a_1b_cents": 6575342,
+        "reduced_principal_after_provisional_cents": 400000000,
+        "overpayment_recoverable_s16a_4_cents": 0,
+        "balance_interest_segment1_cents": 4383561,
+        "balance_interest_segment2_cents": 10164383,
+        "total_interest_on_compensation_cents": 21123286,
+        "net_final_settlement_payable_cents": 434547944,
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap124_lr_18",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-2023-09-01 s. 23(3) legacy regime enforces 88 bps note-issuing 24h-call floor over 50 bps award and models s. 16A(4) provisional overpayment civil-debt recovery (Tier 3).",
+      "input": {
+        "mode": "statutory_interest",
+        "reversion_date": "2023-08-31",
+        "accrual_end_date": "2024-08-30",
+        "compensation_principal_cents": 1000000000,
+        "professional_costs_cents": 15000000,
+        "legacy_note_issuing_24h_call_floor_bps": 88,
+        "legacy_awarded_rate_bps": 50,
+        "provisional_payment_date": "2023-12-09",
+        "provisional_payment_cents": 1200000000
+      },
+      "expect": {
+        "regime_applied": "legacy_note_issuing_24h_call_floor",
+        "constant_rate_approximation_applied": false,
+        "legacy_statutory_floor_enforced": true,
+        "effective_segment1_rate_bps": 88,
+        "segment1_days": 100,
+        "segment2_days": 265,
+        "provisional_interest_paid_s16a_1b_cents": 2893150,
+        "reduced_principal_after_provisional_cents": 0,
+        "overpayment_recoverable_s16a_4_cents": 200000000,
+        "balance_interest_segment2_cents": 0,
+        "total_interest_on_compensation_cents": 2410958,
+        "net_final_settlement_payable_cents": 15000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap124_lr_19",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2023-09-01 multi-day (365d) single-scalar HKAB 1M HIBOR span flags constant_rate_approximation_applied=true and honestly steps down to tier1_official_vectors.",
+      "input": {
+        "mode": "statutory_interest",
+        "reversion_date": "2025-01-01",
+        "accrual_end_date": "2026-01-01",
+        "compensation_principal_cents": 1000000000,
+        "professional_costs_cents": 50000000,
+        "hkab_1m_hibor_bps": 425
+      },
+      "expect": {
+        "regime_applied": "reformed_hkab_1m_hibor_daily",
+        "constant_rate_approximation_applied": true,
+        "total_accrual_days": 365,
+        "total_interest_on_compensation_cents": 42500000,
+        "net_final_settlement_payable_cents": 1092500000,
+        "verification_tier": "tier1_official_vectors",
+        "lean_theorems": []
+      }
+    },
+    {
+      "id": "cap124_lr_20",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "1983-order / 1984-reversion straddle (resumption_order_date=1983-12-15 < 1984-01-13, reversion_date=1984-03-15): excludes pre-1984 professional costs from settlement.",
+      "input": {
+        "mode": "statutory_interest",
+        "resumption_order_date": "1983-12-15",
+        "reversion_date": "1984-03-15",
+        "accrual_end_date": "1985-03-15",
+        "compensation_principal_cents": 500000000,
+        "professional_costs_cents": 25000000,
+        "legacy_note_issuing_24h_call_floor_bps": 300
+      },
+      "expect": {
+        "resumption_order_date": "1983-12-15",
+        "ord5_1984_in_force": false,
+        "s10_2e_pre_1984_excluded": true,
+        "professional_costs_cents": 25000000,
+        "recoverable_professional_costs_cents": 0,
+        "total_interest_on_compensation_cents": 15000000,
+        "net_final_settlement_payable_cents": 515000000,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap124_lr_21",
+      "tool": "hk_cap124_lands_resumption_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Mode 2 s. 18A(2)(b) CE-extended deadline landing on Sunday 2026-10-04 rolls over to Monday 2026-10-05 via Cap. 1 s. 71(1)(b), making post-1y s. 18A application timely.",
+      "input": {
+        "mode": "reversion_and_claim_clocks",
+        "notice_affixed_date": "2025-03-01",
+        "authorized_notice_months": 3,
+        "ce_extended_s18a_deadline_date": "2026-10-04",
+        "s18a_application_date": "2026-10-05"
+      },
+      "expect": {
+        "reversion_date": "2025-06-01",
+        "s18a_1y_raw_deadline": "2026-06-01",
+        "s18a_1y_effective_deadline": "2026-06-01",
+        "s18a_effective_deadline_date": "2026-10-05",
+        "s18a_regime_in_force": true,
+        "s18a_application_timely": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    }
+  ]
+}

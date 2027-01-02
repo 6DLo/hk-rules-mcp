@@ -1,0 +1,16 @@
+{
+  "HKRules.Rules.Cap319.ForeignJudgmentsReciprocal.cap319_add_six_years_feb29_clamps_to_feb28": "general_property",
+  "HKRules.Rules.Cap319.ForeignJudgmentsReciprocal.cap319_amount_conservation": "general_property",
+  "HKRules.Rules.Cap319.ForeignJudgmentsReciprocal.cap319_days_remaining_overdue_partition": "general_property",
+  "HKRules.Rules.Cap319.ForeignJudgmentsReciprocal.cap319_eligible_and_can_enforce_iff": "general_property",
+  "HKRules.Rules.Cap319.ForeignJudgmentsReciprocal.cap319_enforceable_total_exact": "general_property",
+  "HKRules.Rules.Cap319.ForeignJudgmentsReciprocal.cap319_mainland_routes_to_cap645_or_cap597": "general_property",
+  "HKRules.Rules.Cap319.ForeignJudgmentsReciprocal.cap319_must_set_aside_blocks_enforcement": "general_property",
+  "HKRules.Rules.Cap319.ForeignJudgmentsReciprocal.cap319_non_designated_routes_common_law_and_not_barred_s8": "general_property",
+  "HKRules.Rules.Cap319.ForeignJudgmentsReciprocal.cap319_regime_routes_2026_adaptation": "general_property",
+  "HKRules.Rules.Cap319.ForeignJudgmentsReciprocal.cap319_s6_3_overrides_s6_2_deeming": "general_property",
+  "HKRules.Rules.Cap319.ForeignJudgmentsReciprocal.cap319_s8_bars_common_law_when_scope_applies": "general_property",
+  "HKRules.Rules.Cap319.ForeignJudgmentsReciprocal.cap319_time_barred_iff_after_deadline": "general_property",
+  "HKRules.Rules.Cap319.ForeignJudgmentsReciprocal.cap319a_designated_count_exact": "kernel_checked_example",
+  "HKRules.Rules.Cap319.ForeignJudgmentsReciprocal.cap319a_schedules_disjoint_and_partition": "general_property"
+}

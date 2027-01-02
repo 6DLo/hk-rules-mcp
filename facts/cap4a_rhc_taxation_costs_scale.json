@@ -1,0 +1,46 @@
+{
+  "dataset_id": "hksar-cap4a-o62-o62a-taxation-costs-scale",
+  "module": "cap4a_rhc_taxation_costs_scale",
+  "ordinance": "Rules of the High Court (Cap. 4A) O. 62, O. 62A & Sch. 2; District Court Ordinance (Cap. 336) s. 32(1); Rules of the District Court (Cap. 336H) O. 62 r. 32(1A)",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap4A",
+  "secondary_url": "https://www.elegislation.gov.hk/hk/cap336H",
+  "retrieved_date": "2027-01-02",
+  "cutoffs": {
+    "cjr_o62_o62a_commencement": "2009-04-02",
+    "cap336_dc_limit_3m_commencement": "2018-12-03"
+  },
+  "taxation_deadlines": {
+    "noct_service_days": 7,
+    "noct_commencement_months": 3,
+    "noct_outer_bar_years": 2,
+    "set_down_service_days": 7,
+    "provisional_order_nisi_days": 14,
+    "oral_hearing_notice_days": 7,
+    "withdrawal_fee_refund_days": 7,
+    "summary_assessment_payment_days": 14
+  },
+  "costs_offer_o62a": {
+    "acceptance_window_days": 14,
+    "enhanced_interest_uplift_bps": 1000,
+    "basis_days_per_year": 365,
+    "bps_denominator": 10000
+  },
+  "review_clocks": {
+    "r33_master_review_days": 14,
+    "r34_written_reasons_days": 14,
+    "r35_judge_review_days": 14
+  },
+  "scales_and_thresholds": {
+    "chief_judicial_clerk_limit_post_2009_cents": 20000000,
+    "chief_judicial_clerk_limit_pre_2009_cents": 10000000,
+    "dc_limit_pre_2018_cents": 100000000,
+    "dc_limit_post_2018_cents": 300000000,
+    "dc_scale_numerator": 2,
+    "dc_scale_denominator": 3,
+    "lip_no_loss_hourly_cap_cents": 20000,
+    "lip_pecuniary_loss_numerator": 2,
+    "lip_pecuniary_loss_denominator": 3,
+    "sch2_default_judgment_represented_cents": 1000000
+  }
+}

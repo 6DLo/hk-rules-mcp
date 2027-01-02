@@ -1,0 +1,23 @@
+{
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap311_continuing_fine_linear_and_monotone": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap311_s10_5_verbal_confirm_cutoff_7d": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap311_s10_cease_strictly_dominates_other": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap311_s30b_subsequent_doubles_rate_per_tonne": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap354_s16b_exempt_at_or_below_20sqm": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap354_s16b_pre_commencement_zero_penalty": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap354_s18_2_defence_inapplicable_to_s20e": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap354_s20e_subsequent_24m_and_zero_daily": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap354_subsequent_fine_monotone": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap400_s13_5_lead_days_gate": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap400_s6_4_percussive_piling_restricted_ignores_cnp": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap400_s6_6_domestic_diy_exempts_pme_and_pcw": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap400_s6_daytime_non_holiday_unrestricted": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap400_s6_gazetted_holiday_always_restricted": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap400_s6_sunday_always_restricted": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap400_zero_imprisonment_across_all_offences": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap603_adaptation_window_still_statutorily_in_force": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap603_medical_exception_only_for_s73_and_s77_1": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap603_non_fpn_offences_never_fpn_eligible": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap603_pre_commencement_zero_penalties": "general_property",
+  "HKRules.Rules.Cap354.EnvironmentalPenalties.cap603_recovery_order_exact_430k_cents": "general_property"
+}

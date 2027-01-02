@@ -1167,18 +1167,20 @@ def test_immd_eligible_universities_snapshot_and_exclusions() -> None:
         uni_doc = json.loads((REPO_ROOT / "facts" / "immd_eligible_universities.json").read_text(encoding="utf-8"))
         institutions = uni_doc["institutions"]
         delisted = uni_doc["delisted_institutions"]
-        assert len(institutions) == uni_doc["counts"]["total_active_institutions"] == 206
-        assert sum(1 for u in institutions if u["ttps_bachelor_eligible"]) == 200
-        assert sum(1 for u in institutions if u["qmas_postgrad_eligible"]) == 206
+        assert len(institutions) == uni_doc["counts"]["total_active_institutions"] == 203
+        assert sum(1 for u in institutions if u["ttps_bachelor_eligible"]) == 197
+        assert sum(1 for u in institutions if u["qmas_postgrad_eligible"]) == 203
         assert sum(1 for u in institutions if not u["ttps_bachelor_eligible"]) == 6
-        assert sum(1 for u in institutions if u["added_2026"]) == 5
-        assert len(delisted) == 4
+        for date_iso, n_added, n_delisted in (("2026-01-01", 5, 4), ("2027-01-01", 3, 6)):
+            assert sum(1 for u in institutions if u.get("added_effective_date") == date_iso) == n_added
+            assert sum(1 for u in delisted if u["delisted_effective_date"] == date_iso) == n_delisted
+        assert len(delisted) == 10
         assert re.fullmatch(r"[0-9a-f]{64}", uni_doc["ttps_pdf_sha256"])
         assert re.fullmatch(r"[0-9a-f]{64}", uni_doc["qmas_pdf_sha256"])
 
         base_qmas_flags = [True, True, False, True, True, True, False, True, False, False, False, False]
 
-        # 1. Exhaustive sweep across ALL 206 official institutions: 100% match, 0 false-positive branch exclusions
+        # 1. Exhaustive sweep across ALL 203 official institutions: 100% match, 0 false-positive branch exclusions
         for inst in institutions:
             name_en = inst["name_en"]
             q_res = execute_tool(
@@ -1188,7 +1190,7 @@ def test_immd_eligible_universities_snapshot_and_exclusions() -> None:
                     "university_name": name_en,
                     "qmas_prerequisites_all_met": True,
                     "qmas_criteria_flags": base_qmas_flags,
-                    "application_date": "2026-12-13",
+                    "application_date": "2027-01-01",
                 },
             )
             assert q_res["verification_tier"] == "tier3_lean4_proved"
@@ -1205,7 +1207,7 @@ def test_immd_eligible_universities_snapshot_and_exclusions() -> None:
                     "scheme": "ttps",
                     "university_name": name_en,
                     "work_experience_years": 4,
-                    "application_date": "2026-12-13",
+                    "application_date": "2027-01-01",
                 },
             )
             assert t_res["verification_tier"] == "tier3_lean4_proved"
@@ -1276,12 +1278,14 @@ def test_immd_eligible_universities_snapshot_and_exclusions() -> None:
             if expected_ttps:
                 assert ar["category"] == "Category C (annual quota applies)"
 
-        # 3. 2026-01-01 TTPS & QMAS delisting boundary sweep across all 4 removed institutions
+        # 3. TTPS & QMAS delisting boundary sweep across all 10 removed institutions (4 on 2026-01-01, 6 on 2027-01-01)
         for delist_rec in delisted:
             d_name = delist_rec["name_en"]
+            cutoff = delist_rec["delisted_effective_date"]
+            last_listed = {"2026-01-01": "2025-12-31", "2027-01-01": "2026-12-31"}[cutoff]
             pre_ttps = execute_tool(
                 "hk_visa_eval",
-                {"scheme": "ttps", "university_name": d_name, "work_experience_years": 3, "application_date": "2025-12-31"},
+                {"scheme": "ttps", "university_name": d_name, "work_experience_years": 3, "application_date": last_listed},
             )
             assert pre_ttps["eligible"] is True and pre_ttps["category"] == "Category B"
             assert pre_ttps["university_exclusion_reason"] is None
@@ -1289,10 +1293,10 @@ def test_immd_eligible_universities_snapshot_and_exclusions() -> None:
 
             post_ttps = execute_tool(
                 "hk_visa_eval",
-                {"scheme": "ttps", "university_name": d_name, "work_experience_years": 3, "application_date": "2026-01-01"},
+                {"scheme": "ttps", "university_name": d_name, "work_experience_years": 3, "application_date": cutoff},
             )
             assert post_ttps["eligible"] is False and post_ttps["category"] == "Ineligible"
-            assert post_ttps["university_exclusion_reason"] == "delisted_effective_2026_01_01"
+            assert post_ttps["university_exclusion_reason"] == f"delisted_effective_{cutoff.replace('-', '_')}"
             assert "stale_weight_warning" in post_ttps
 
             post_qmas = execute_tool(
@@ -1302,7 +1306,7 @@ def test_immd_eligible_universities_snapshot_and_exclusions() -> None:
                     "university_name": d_name,
                     "qmas_prerequisites_all_met": True,
                     "qmas_criteria_flags": base_qmas_flags,
-                    "application_date": "2026-01-01",
+                    "application_date": cutoff,
                 },
             )
             assert post_qmas["university_verified"] is False
@@ -1324,6 +1328,7 @@ def test_immd_eligible_universities_snapshot_and_exclusions() -> None:
             ({"university_name": "香港大學", "awarding_unit_or_campus": "榮譽博士"}, "honorary_qualification_excluded"),
             ({"university_name": "The Chinese University of Hong Kong, Shenzhen"}, "not_on_immd_aggregate_list"),
             ({"university_name": "University of Nottingham Ningbo China"}, "not_on_immd_aggregate_list"),
+            ({"university_name": "Xiamen University Malaysia"}, "not_on_immd_aggregate_list"),
         ]
         for extra_args, expected_reason in exclusion_cases:
             tr = execute_tool("hk_visa_eval", {"scheme": "ttps", "work_experience_years": 5, **extra_args})

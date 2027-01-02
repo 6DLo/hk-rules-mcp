@@ -1,0 +1,17 @@
+{
+  "HKRules.Rules.IRD.IpDeductionsS16eS21a.ip_installment_conservation": "general_property",
+  "HKRules.Rules.IRD.IpDeductionsS16eS21a.s15_1_ba_requires_2004_cutoff": "general_property",
+  "HKRules.Rules.IRD.IpDeductionsS16eS21a.s15_1_bb_outside_s21a_deeming": "general_property",
+  "HKRules.Rules.IRD.IpDeductionsS16eS21a.s16e_immediate_one_year_when_allowed": "general_property",
+  "HKRules.Rules.IRD.IpDeductionsS16eS21a.s16ea_2018_sipr_requires_2018_cutoff": "general_property",
+  "HKRules.Rules.IRD.IpDeductionsS16eS21a.s16ea_original_sipr_requires_2011_cutoff": "general_property",
+  "HKRules.Rules.IRD.IpDeductionsS16eS21a.s16ea_spread_bounded_1_to_5": "general_property",
+  "HKRules.Rules.IRD.IpDeductionsS16eS21a.s16ea_trademark_always_five_years": "general_property",
+  "HKRules.Rules.IRD.IpDeductionsS16eS21a.s16eb_clawback_capped_and_conserves_proceeds": "general_property",
+  "HKRules.Rules.IRD.IpDeductionsS16eS21a.s16ec_disqualification_zeros_deduction": "general_property",
+  "HKRules.Rules.IRD.IpDeductionsS16eS21a.s21a_100pct_iff_associate_and_prior_hk_owner": "general_property",
+  "HKRules.Rules.IRD.IpDeductionsS16eS21a.s21a_standard_rate_cutoff_2003": "general_property",
+  "HKRules.Rules.IRD.IpDeductionsS16eS21a.s21a_tax_conservation_and_bounds": "general_property",
+  "HKRules.Rules.IRD.IpDeductionsS16eS21a.s21a_two_tiered_never_exceeds_standard": "general_property",
+  "HKRules.Rules.IRD.IpDeductionsS16eS21a.s21a_two_tiered_requires_2018_and_eligible": "general_property"
+}

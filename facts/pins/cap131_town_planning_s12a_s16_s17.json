@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap131_town_planning_s12a_s16_s17.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap131",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2027-01-02",
+  "sha256": "2831b31b3745ee4db4c9fd3cbff66a67f5e8fdcb7cb9c90e6644dc9f40eb3ce5",
+  "bytes": 3496
+}

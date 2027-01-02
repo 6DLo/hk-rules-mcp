@@ -1,0 +1,12 @@
+{
+  "dataset_id": "hk-judiciary-pd14-3-costs-practice",
+  "source_provider": "Hong Kong Judiciary",
+  "upstream_url": "https://www.judiciary.hk",
+  "reference": "Practice Direction 14.3 (Costs)",
+  "retrieved_date": "2027-01-02",
+  "effective_from": "2009-04-02",
+  "call_over_return_days": 28,
+  "list_of_objections_clear_days": 3,
+  "summary_assessment_appendix": "Appendix A",
+  "note": "Non-statutory practice guide; distinct from Cap. 4A O. 62 r. 13(1A) HK$200k clerk cap."
+}

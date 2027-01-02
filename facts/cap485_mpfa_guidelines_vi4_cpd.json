@@ -1,0 +1,37 @@
+{
+  "dataset_id": "cap485_mpfa_guidelines_vi4_cpd",
+  "source_provider": "Mandatory Provident Fund Schemes Authority (non-statutory)",
+  "upstream_url": "https://www.mpfa.org.hk/en/supervision/mpf-intermediaries/ongoing-requirements",
+  "references": [
+    "MPFA Guidelines VI.4 v1 (eff. 2013-01-01 to 2023-12-31): 10h total, 2h core; Q2 8/2, Q3 6/2, Q4 0/0",
+    "MPFA Guidelines VI.4 v2 (eff. 2024-01-01): 15h total, 4h core; Q2 12/4, Q3 8/4, Q4 0/0",
+    "MPFA Guidelines VI.4 paras. 9, 13, 15-16: 31 Dec finish, 31 Jan return, 3y retention, exclude prior s. 34ZP(2) hours"
+  ],
+  "retrieved_date": "2027-01-02",
+  "v1_effective_date": "2013-01-01",
+  "v2_effective_date": "2024-01-01",
+  "v1_hours_tenths": {
+    "full_or_q1_total": 100,
+    "full_or_q1_core": 20,
+    "q2_total": 80,
+    "q2_core": 20,
+    "q3_total": 60,
+    "q3_core": 20,
+    "q4_total": 0,
+    "q4_core": 0
+  },
+  "v2_hours_tenths": {
+    "full_or_q1_total": 150,
+    "full_or_q1_core": 40,
+    "q2_total": 120,
+    "q2_core": 40,
+    "q3_total": 80,
+    "q3_core": 40,
+    "q4_total": 0,
+    "q4_core": 0
+  },
+  "reporting_deadline_month": 1,
+  "reporting_deadline_day": 31,
+  "record_retention_years": 3,
+  "max_cpd_hours_tenths": 10000
+}

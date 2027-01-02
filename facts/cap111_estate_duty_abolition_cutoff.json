@@ -1,0 +1,77 @@
+{
+  "dataset_id": "hksar-cap111-estate-duty-abolition-cutoff",
+  "module": "cap111_estate_duty_abolition_cutoff",
+  "ordinance": "Estate Duty Ordinance (Cap. 111) s. 2; Ord. No. 27 of 1996; Ord. No. 44 of 1997; Ord. No. 21 of 2005 s. 9 (L.N. 210 of 2005); Probate and Administration Ordinance (Cap. 10) Pt. VA",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap111",
+  "retrieved_date": "2027-01-02",
+  "cutoffs": {
+    "commencement_date": "1916-01-01",
+    "part22_start": "1996-04-01",
+    "part23_start": "1997-04-01",
+    "part24_start": "1998-04-01",
+    "part25_start": "2005-07-15",
+    "abolition_date": "2006-02-11"
+  },
+  "schedules": {
+    "part22_1996_1997": {
+      "exempt_floor_cents": 650000000,
+      "bands": [
+        { "upper_cents": 800000000, "lower_cents": 650000000, "rate_pct": 6, "lower_max_duty_cents": 0 },
+        { "upper_cents": 950000000, "lower_cents": 800000000, "rate_pct": 12, "lower_max_duty_cents": 48000000 },
+        { "upper_cents": null, "lower_cents": 950000000, "rate_pct": 18, "lower_max_duty_cents": 114000000 }
+      ],
+      "citation": "Cap. 111 Sch. 1 Pt. 22 & s. 32; Ord. No. 27 of 1996"
+    },
+    "part23_1997_1998": {
+      "exempt_floor_cents": 700000000,
+      "bands": [
+        { "upper_cents": 850000000, "lower_cents": 700000000, "rate_pct": 6, "lower_max_duty_cents": 0 },
+        { "upper_cents": 1000000000, "lower_cents": 850000000, "rate_pct": 12, "lower_max_duty_cents": 51000000 },
+        { "upper_cents": null, "lower_cents": 1000000000, "rate_pct": 18, "lower_max_duty_cents": 120000000 }
+      ],
+      "citation": "Cap. 111 Sch. 1 Pt. 23 & s. 32; Ord. No. 44 of 1997"
+    },
+    "part24_1998_2005": {
+      "exempt_floor_cents": 750000000,
+      "bands": [
+        { "upper_cents": 900000000, "lower_cents": 750000000, "rate_pct": 5, "lower_max_duty_cents": 0 },
+        { "upper_cents": 1050000000, "lower_cents": 900000000, "rate_pct": 10, "lower_max_duty_cents": 45000000 },
+        { "upper_cents": null, "lower_cents": 1050000000, "rate_pct": 15, "lower_max_duty_cents": 105000000 }
+      ],
+      "citation": "Cap. 111 Sch. 1 Pt. 24 & s. 32"
+    },
+    "part25_2005_2006": {
+      "exempt_floor_cents": 750000000,
+      "nominal_duty_cents": 10000,
+      "citation": "Cap. 111 Sch. 1 Pt. 25, s. 20A & s. 16(1); Ord. No. 21 of 2005 s. 9; L.N. 210 of 2005"
+    }
+  },
+  "s16_limits_months": {
+    "standard": 12,
+    "foreign_grant": 18,
+    "multiplier": 2
+  },
+  "interest_s12_6": {
+    "phase1_months": 6,
+    "phase1_rate_pct": 4,
+    "phase2_rate_pct": 8,
+    "day_count_basis_days": 365
+  },
+  "s31_relief_pcts": {
+    "within_1_year": 50,
+    "within_2_years": 40,
+    "within_3_years": 30,
+    "within_4_years": 20,
+    "within_5_years": 10
+  },
+  "citations": {
+    "pre_commencement": "Cap. 111 s. 2 (applies only to deaths on/after 1916-01-01 and before 2006-02-11)",
+    "abolished": "Ord. No. 21 of 2005; L.N. 210 of 2005; Cap. 10 Pt. VA (ss. 60B-60E)",
+    "pre_1996_out_of_scope": "Cap. 111 Sch. 1 (pre-Part 22 schedules outside scope)",
+    "s16_delay": "Cap. 111 ss. 16(1) & 27; Ord. No. 21 of 2005 s. 9",
+    "s12_6_interest": "Cap. 111 s. 12(6)",
+    "s12_6_pre_1996_unverified": "Cap. 111 s. 12(6) (pre-1996-04-01 historical rate outside verification horizon)",
+    "s31_relief": "Cap. 111 s. 31"
+  }
+}

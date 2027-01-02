@@ -1,0 +1,51 @@
+{
+  "dataset_id": "hksar-cap585-land-titles-new-land-2026",
+  "module": "cap585_land_titles_new_land_2026",
+  "ordinance": "Land Titles Ordinance (Cap. 585); Registration of Titles and Land (Miscellaneous Amendments) Ordinance 2025 (Ord. No. 40 of 2025); L.N. 130-137 of 2026; Cap. 585 Sch. 3 ss. 117E-117J amending Cap. 347 ss. 2(1), 7, 17",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation) & Development Bureau / Land Registry",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap585",
+  "retrieved_date": "2027-01-02",
+  "covered_until": "2027-06-30",
+  "coverage_kind": "annual_review",
+  "milestones": {
+    "ord40_2025_gazette_date": "2025-10-03",
+    "subsidiary_legislation_gazette_date": "2026-10-16"
+  },
+  "limits": {
+    "min_year": 1900,
+    "max_year": 2100,
+    "min_monetary_consideration_cents": 1,
+    "max_amount_cents": 1000000000000000,
+    "min_lease_term_years": 1,
+    "max_lease_term_years": 999,
+    "short_term_tenancy_max_years": 7,
+    "cap347_private_adverse_possession_years": 12,
+    "rectification_limitation_years": 12,
+    "indemnity_baseline_court_order_years": 1,
+    "indemnity_extension_outer_cap_years": 6,
+    "indemnity_general_mo_years": 6,
+    "registrar_decision_window_months": 6
+  },
+  "indemnity_fund": {
+    "fraud_cap_cents": 5000000000,
+    "superseded_2004_fraud_cap_cents": 3000000000,
+    "levy_rate_numerator": 14,
+    "levy_rate_denominator": 100000,
+    "superseded_2004_levy_rate_numerator": 17,
+    "levy_cap_cents": 700000,
+    "levy_cap_threshold_cents": 5000000000
+  },
+  "citations": {
+    "new_land_cap585": "Cap. 585 ss. 2(1), 21; Ord. No. 40 of 2025; Cap. 585 Sch. 3 ss. 117E-117J amending Cap. 347 ss. 2(1), 7, 17 (adverse possession disapplied)",
+    "pending_commencement_cap128": "Cap. 585 & Ord. No. 40 of 2025 (commencement pending Gazette notice by SDEV); Cap. 128; Cap. 347 ss. 7, 17",
+    "existing_land_cap128": "Cap. 585 s. 2(1) (pre-commencement existing land); Cap. 128; Cap. 347 ss. 7, 17",
+    "modification_extension_cap128": "Cap. 585 s. 2(1) (modification/extension without surrender & re-grant excluded); Cap. 128; Cap. 347 ss. 7, 17",
+    "short_term_tenancy_cap128": "Cap. 585 s. 2(1) (short term tenancy <= 7 years excluded from new land); Cap. 128; Cap. 347 ss. 7, 17",
+    "rectification_s82_s83": "Cap. 585 ss. 82, 83, 84A, 84B (as amended by Ord. No. 40 of 2025; old s. 82(3) mandatory rectification repealed)",
+    "indemnity_fraud_s84a": "Cap. 585 ss. 84A, 85, 85C(1), 86, 86D, 90 (old s. 87 repealed by Ord. No. 40 of 2025 s. 83); L.N. 132 & 133 of 2026",
+    "indemnity_mo_s84b": "Cap. 585 ss. 84B, 86A, 86D (old s. 87 repealed by Ord. No. 40 of 2025 s. 83); L.N. 132 of 2026",
+    "levy_monetary": "Cap. 585 ss. 90, 100; Land Titles (Fees and Levies) Regulation (L.N. 134 of 2026)",
+    "levy_s9_default": "Cap. 585 ss. 90, 100; Land Titles (Fees and Levies) Regulation (L.N. 134 of 2026) ss. 9, 10",
+    "levy_s10_valuation": "Cap. 585 ss. 90, 100; Land Titles (Fees and Levies) Regulation (L.N. 134 of 2026) s. 10"
+  }
+}

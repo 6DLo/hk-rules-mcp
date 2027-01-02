@@ -1930,6 +1930,9 @@ _IMMD_BRANCH_OR_CONT_ED_ZH_TERMS: tuple[str, ...] = (
     "夜大",
 )
 
+# Used when a caller gives no application date: the first day of the latest pinned ImmD aggregate lists.
+IMMD_DEFAULT_APPLICATION_DATE = "2027-01-01"
+
 IMMD_CANONICAL_ALIASES: dict[str, str] = {
     "hku": "University of Hong Kong",
     "cuhk": "Chinese University of Hong Kong",
@@ -2008,6 +2011,7 @@ IMMD_CANONICAL_ALIASES: dict[str, str] = {
     "parsons": "Parsons School of Design, the New School",
     "parsons school of design": "Parsons School of Design, the New School",
     "risd": "Rhode Island School of Design",
+    "pratt": "Pratt Institute",
     "uspc": "Universite Sorbonne Paris Cite-USPC",
     "universite sorbonne paris cite": "Universite Sorbonne Paris Cite-USPC",
     "清华大学": "Tsinghua University",
@@ -2032,6 +2036,7 @@ IMMD_CANONICAL_ALIASES: dict[str, str] = {
     "北京师范大学": "Beijing Normal University",
     "南开大学": "Nankai University",
     "天津大学": "Tianjin University",
+    "厦门大学": "Xiamen University",
     "中欧国际工商学院": "China Europe International Business School (CEIBS)",
     "中国科学院大学": "University of Chinese Academy of Sciences",
     "香港大学": "University of Hong Kong",
@@ -2134,7 +2139,7 @@ def resolve_immd_university(
     university_name: str | None = None,
     awarding_unit_or_campus: str | None = None,
     is_continuing_ed_or_branch_arm: bool = False,
-    application_date: str = "2026-12-13",
+    application_date: str = IMMD_DEFAULT_APPLICATION_DATE,
 ) -> dict[str, Any]:
     if not isinstance(is_continuing_ed_or_branch_arm, bool):
         raise ValueError("Field 'is_continuing_ed_or_branch_arm' must be a boolean.")
@@ -2143,7 +2148,6 @@ def resolve_immd_university(
     app_key, app_iso = parse_ymd_key(application_date)
 
     active_map, delisted_map = _build_immd_lookup_tables(catalog)
-    added_key, added_iso = parse_ymd_key(str(catalog.get("added_effective_date", "2026-01-01")))
 
     matched_kind: str | None = None
     matched_entry: dict[str, Any] | None = None
@@ -2165,6 +2169,11 @@ def resolve_immd_university(
         arm_disqualifier = "continuing_ed_or_branch_arm_excluded"
     if arm_disqualifier is None and matched_entry is None and uni_clean is not None:
         arm_disqualifier = _detect_immd_arm_disqualifier(uni_clean)
+
+    added_key: int | None = None
+    added_iso = ""
+    if matched_entry is not None and "added_effective_date" in matched_entry:
+        added_key, added_iso = parse_ymd_key(str(matched_entry["added_effective_date"]))
 
     matched_en = str(matched_entry["name_en"]) if matched_entry is not None else None
     matched_zh = (
@@ -2195,21 +2204,21 @@ def resolve_immd_university(
             "universities are not accepted."
         )
     elif matched_kind == "delisted" and matched_entry is not None:
-        cutoff_key, cutoff_iso = parse_ymd_key(str(matched_entry.get("delisted_effective_date", "2026-01-01")))
+        cutoff_key, cutoff_iso = parse_ymd_key(str(matched_entry["delisted_effective_date"]))
         if app_key >= cutoff_key:
             ttps_ok, qmas_ok = False, False
-            ttps_reason = qmas_reason = "delisted_effective_2026_01_01"
+            ttps_reason = qmas_reason = f"delisted_effective_{cutoff_iso.replace('-', '_')}"
             ttps_warning = qmas_warning = (
                 f"{matched_en} was removed from the ImmD Aggregate List effective {cutoff_iso} "
                 f"(application_date={app_iso}); graduates are no longer eligible under TTPS Categories B/C "
                 "or QMAS General Points Test Academic Qualifications."
             )
         else:
-            ttps_ok = bool(matched_entry.get("pre_2026_ttps_bachelor_eligible", True))
-            qmas_ok = bool(matched_entry.get("pre_2026_qmas_postgrad_eligible", True))
-    elif matched_entry is not None and matched_entry.get("added_2026") and app_key < added_key:
+            ttps_ok = bool(matched_entry["was_ttps_bachelor_eligible"])
+            qmas_ok = bool(matched_entry["was_qmas_postgrad_eligible"])
+    elif matched_entry is not None and added_key is not None and app_key < added_key:
         ttps_ok, qmas_ok = False, False
-        ttps_reason = qmas_reason = "added_effective_2026_01_01"
+        ttps_reason = qmas_reason = f"added_effective_{added_iso.replace('-', '_')}"
         ttps_warning = qmas_warning = (
             f"{matched_en} was added to the ImmD Aggregate List effective {added_iso} "
             f"(application_date={app_iso}); it was not on the previous list, so its graduates were not eligible "
@@ -2553,10 +2562,10 @@ def eval_visa(
                 "university_exclusion_reason": university_resolution["ttps_exclusion_reason"],
                 "lean_theorems": [
                     "HKRules.Rules.ImmD.TalentVisas.ttps_catA_grants_36m_without_degree",
-                    "HKRules.Rules.ImmD.EligibleUniversities.snapshot_206_partition_invariants",
+                    "HKRules.Rules.ImmD.EligibleUniversities.snapshot_partition_invariants",
                     "HKRules.Rules.ImmD.EligibleUniversities.honorary_and_branch_exclusions_override_active_match",
-                    "HKRules.Rules.ImmD.EligibleUniversities.delisting_2026_01_01_date_gate_soundness",
-                    "HKRules.Rules.ImmD.EligibleUniversities.listing_2026_01_01_date_gate_soundness",
+                    "HKRules.Rules.ImmD.EligibleUniversities.delisting_date_gate_soundness",
+                    "HKRules.Rules.ImmD.EligibleUniversities.listing_date_gate_soundness",
                     "HKRules.Rules.ImmD.EligibleUniversities.qmas_ineligible_uni_clears_c2_c3_and_ttps_catA_invariance",
                 ],
             }
@@ -2617,10 +2626,10 @@ def eval_visa(
             "qmas_academic_criteria_overridden": overridden,
             "lean_theorems": [
                 "HKRules.Rules.ImmD.TalentVisas.qmas_score_bounded",
-                "HKRules.Rules.ImmD.EligibleUniversities.snapshot_206_partition_invariants",
+                "HKRules.Rules.ImmD.EligibleUniversities.snapshot_partition_invariants",
                 "HKRules.Rules.ImmD.EligibleUniversities.honorary_and_branch_exclusions_override_active_match",
-                "HKRules.Rules.ImmD.EligibleUniversities.delisting_2026_01_01_date_gate_soundness",
-                "HKRules.Rules.ImmD.EligibleUniversities.listing_2026_01_01_date_gate_soundness",
+                "HKRules.Rules.ImmD.EligibleUniversities.delisting_date_gate_soundness",
+                "HKRules.Rules.ImmD.EligibleUniversities.listing_date_gate_soundness",
                 "HKRules.Rules.ImmD.EligibleUniversities.qmas_ineligible_uni_clears_c2_c3_and_ttps_catA_invariance",
             ],
         }

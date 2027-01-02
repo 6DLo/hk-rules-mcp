@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap227_magistrates_summary_bars.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap227",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2027-01-02",
+  "sha256": "50c43160a9f9640a369841a739d708f83e6eb9fd412fccf77b65bb2563402c76",
+  "bytes": 1597
+}

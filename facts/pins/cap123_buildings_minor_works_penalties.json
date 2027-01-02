@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap123_buildings_minor_works_penalties.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap123",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2027-01-02",
+  "sha256": "fbc12a0ad84da768391a659d21777f222123c4b6885ac7964baf4a2d9586e527",
+  "bytes": 5574
+}

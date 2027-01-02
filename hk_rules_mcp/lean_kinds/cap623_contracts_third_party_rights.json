@@ -1,0 +1,12 @@
+{
+  "HKRules.Rules.Cap623.ContractsThirdPartyRights.s3_1_pre_commencement_always_barred": "general_property",
+  "HKRules.Rules.Cap623.ContractsThirdPartyRights.s3_2_e_air_carriage_no_s3_3_carveout": "general_property",
+  "HKRules.Rules.Cap623.ContractsThirdPartyRights.s3_2_h_ofc_date_cutoff": "general_property",
+  "HKRules.Rules.Cap623.ContractsThirdPartyRights.s3_2_unconditional_exclusions_always_barred": "general_property",
+  "HKRules.Rules.Cap623.ContractsThirdPartyRights.s3_3_sea_carriage_asymmetry": "general_property",
+  "HKRules.Rules.Cap623.ContractsThirdPartyRights.s3_4_employment_target_asymmetry": "general_property",
+  "HKRules.Rules.Cap623.ContractsThirdPartyRights.s4_2_unidentified_always_denied": "general_property",
+  "HKRules.Rules.Cap623.ContractsThirdPartyRights.s4_3_rebuttal_cannot_block_express_limb_a": "general_property",
+  "HKRules.Rules.Cap623.ContractsThirdPartyRights.s4_4_other_term_bar_always_denied": "general_property",
+  "HKRules.Rules.Cap623.ContractsThirdPartyRights.s4_5_s4_6_consideration_and_existence_immaterial": "general_property"
+}

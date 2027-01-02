@@ -1,0 +1,60 @@
+{
+  "dataset_id": "hksar-cap124-lands-resumption-compensation-clocks",
+  "module": "cap124_lands_resumption_compensation_clocks",
+  "ordinance": "Lands Resumption Ordinance (Cap. 124) ss. 2-12, 16AA, 16A, 17, 18, 18A, 19A, 23; Ord. No. 5 of 1984; Ord. No. 6 of 2001; Ord. No. 25 of 2023; Cap. 1 s. 71(1)(b)",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation), Legislative Council and Lands Department",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap124",
+  "secondary_urls": [
+    "https://www.legco.gov.hk/yr2023/english/ord/2023ord025-e.pdf",
+    "https://www.elegislation.gov.hk/hk/cap1",
+    "https://www.landsd.gov.hk",
+    "https://www.devb.gov.hk"
+  ],
+  "retrieved_date": "2027-01-02",
+  "cutoffs": {
+    "ord5_1984_commencement": "1984-01-13",
+    "ord25_2023_commencement": "2023-09-01"
+  },
+  "windows": {
+    "objection_days": 60,
+    "reply_response_days": 14,
+    "s2g_initial_submission_months": 5,
+    "s2g_amendment_submission_months": 3,
+    "s5g_adjustment_submission_months": 3,
+    "secretary_extension_step_months": 2,
+    "secretary_max_extensions": 3,
+    "s4_3_statutory_min_notice_months": 1,
+    "s4_3_standard_practice_notice_months": 3,
+    "s6_1_authority_offer_or_notice_days": 28,
+    "s6_3a_offer_acceptance_days": 28,
+    "s8_3_unnotified_claim_months": 12,
+    "s18a_contiguous_application_months": 12,
+    "s17_5_treasury_unclaimed_months": 60,
+    "s18_absent_owner_months": 6
+  },
+  "limits": {
+    "min_year": 1900,
+    "max_year": 2100,
+    "max_notice_months": 120,
+    "max_stipulated_claim_days": 365,
+    "max_amount_cents": 1000000000000000,
+    "max_rate_bps": 100000,
+    "bps_denominator": 10000,
+    "day_count_basis_days": 365,
+    "max_weather_dates": 62,
+    "max_non_publication_carryforward_days": 4
+  },
+  "citations": {
+    "pre_2023_no_part2": "Cap. 124 s. 3 (pre-2023-09-01; no Part 2/Part 4 statutory objection regime)",
+    "s23_legacy_exempt": "Cap. 124 s. 23(1)-(2) (Ord. No. 25 of 2023 s. 22; legacy pre-2023-09-01 project)",
+    "part2_proposal": "Cap. 124 ss. 2A, 2B, 2E, 2G & 3 (Ord. No. 25 of 2023); Cap. 1 s. 71(1)(b)",
+    "part2_amendment": "Cap. 124 ss. 2A-2G & 3 (Ord. No. 25 of 2023); Cap. 1 s. 71(1)(b)",
+    "part4_adjustment_s5f": "Cap. 124 ss. 5A-5F & 5H (Ord. No. 25 of 2023); Cap. 1 s. 71(1)(b)",
+    "part4_adjustment_s5g": "Cap. 124 ss. 5A-5E, 5G & 5H (Ord. No. 25 of 2023); Cap. 1 s. 71(1)(b)",
+    "part4_s5b_barred": "Cap. 124 s. 5B(2) (adjustment barred on s. 4 notified or s. 5 reverted land)",
+    "reversion_and_claims": "Cap. 124 ss. 4, 4A, 5, 6, 8, 17(5)-(6), 18 & 18A; Cap. 1 s. 71(1)(b)",
+    "valuation_rules": "Cap. 124 ss. 6(2A), 8(4), 10(2), 11, 12 & 17(3); Ord. No. 5 of 1984",
+    "interest_reformed_2023": "Cap. 124 ss. 2(1), 16A(1)-(4), 17(3)-(3A) & 23(3) (Ord. No. 25 of 2023 ss. 17-18)",
+    "interest_legacy_2001": "Cap. 124 ss. 16A, 17(3)-(3B) & 23(3) (Ord. No. 6 of 2001 saved pre-2023-09-01)"
+  }
+}

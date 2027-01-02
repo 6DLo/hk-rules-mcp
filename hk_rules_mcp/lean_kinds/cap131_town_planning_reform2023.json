@@ -1,0 +1,21 @@
+{
+  "HKRules.Rules.Cap131.TownPlanningReform2023.cap131_holiday_tier_stepdown_honesty": "general_property",
+  "HKRules.Rules.Cap131.TownPlanningReform2023.direct_ud_offences_never_add_daily_fine": "general_property",
+  "HKRules.Rules.Cap131.TownPlanningReform2023.ozp_post_2023_base_is_5m_and_7m_total": "general_property",
+  "HKRules.Rules.Cap131.TownPlanningReform2023.ozp_post_2023_max_window_11m_post_13m_total": "general_property",
+  "HKRules.Rules.Cap131.TownPlanningReform2023.ozp_post_2023_strictly_shorter_than_pre_2023": "general_property",
+  "HKRules.Rules.Cap131.TownPlanningReform2023.ozp_sdev_extensions_exact_and_bounded": "general_property",
+  "HKRules.Rules.Cap131.TownPlanningReform2023.ozp_transitional_s29_preserves_9m_and_sdev_authority": "general_property",
+  "HKRules.Rules.Cap131.TownPlanningReform2023.ozp_ura_cap563_partial_submission_always_barred": "general_property",
+  "HKRules.Rules.Cap131.TownPlanningReform2023.pre_material_date_use_defence_exact_cutoff": "general_property",
+  "HKRules.Rules.Cap131.TownPlanningReform2023.regulated_area_pre_2023_offence_always_zero_fine": "general_property",
+  "HKRules.Rules.Cap131.TownPlanningReform2023.s12a_all_five_statutory_categories_eligible": "general_property",
+  "HKRules.Rules.Cap131.TownPlanningReform2023.s12a_post_2023_ineligible_non_owner_barred": "general_property",
+  "HKRules.Rules.Cap131.TownPlanningReform2023.s12a_post_2023_shortens_3m_to_2m": "general_property",
+  "HKRules.Rules.Cap131.TownPlanningReform2023.s12a_pre_2023_any_person_eligible": "general_property",
+  "HKRules.Rules.Cap131.TownPlanningReform2023.s17_21d_strictly_shorter_than_s17b_60d_and_rollover_non_regressing": "general_property",
+  "HKRules.Rules.Cap131.TownPlanningReform2023.s17_post_2023_no_grounds_mandatory_refusal": "general_property",
+  "HKRules.Rules.Cap131.TownPlanningReform2023.s23_max_fine_monotone_in_continuing_days": "general_property",
+  "HKRules.Rules.Cap131.TownPlanningReform2023.s23_subsequent_conviction_exactly_doubles_first": "general_property",
+  "HKRules.Rules.Cap131.TownPlanningReform2023.s23_zero_continuing_days_equals_base_fine": "general_property"
+}

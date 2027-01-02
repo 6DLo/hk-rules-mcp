@@ -1,0 +1,90 @@
+{
+  "dataset_id": "cap159_barristers_pupillage_admission",
+  "source_provider": "Hong Kong e-Legislation",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap159",
+  "secondary_urls": [
+    "https://www.elegislation.gov.hk/hk/cap159AC",
+    "https://www.elegislation.gov.hk/hk/cap159AA",
+    "https://www.elegislation.gov.hk/hk/cap159AB",
+    "https://www.elegislation.gov.hk/hk/cap159K"
+  ],
+  "references": [
+    "Cap. 159 ss. 27, 27AA, 27B-27F (Ord. 7 of 2023 eff. 2023-05-12; old s. 27A repealed by 42 of 2000)",
+    "Cap. 159 ss. 29(2B), 30, 31(1)-(2), 31A (Ord. 24 of 2021 eff. 2021-09-03), 31B, 31C",
+    "Cap. 159AC ss. 4-18 (L.N. 92 of 2003 eff. 2003-03-28: admission, BQE, pupillage, s. 16 3m floor)",
+    "Cap. 159AA s. 2(2)-(4) (s. 2(2)(a) 30d->14d via L.N. 168 of 2005 eff. 2005-12-09), Cap. 159AB (14 ALE pts), Cap. 159K"
+  ],
+  "retrieved_date": "2027-01-02",
+  "cutoffs": {
+    "s31a_baseline_from": "1997-07-01",
+    "cap159ac_rules_effective": "2003-03-28",
+    "cap159aa_s2_2a_14d_notice_effective": "2005-12-09",
+    "s31a_legal_officer_sc_effective": "2021-09-03",
+    "s27b_ns_ad_hoc_effective": "2023-05-12",
+    "last_allowed_date": "2099-12-31"
+  },
+  "admission": {
+    "solicitor_transfer_min_admitted_months": 36,
+    "solicitor_transfer_min_active_practice_months": 36,
+    "solicitor_transfer_max_gap_months": 12,
+    "overseas_min_practice_months": 36,
+    "bqe_total_papers": 5,
+    "bqe_common_law_default_exempt_papers": 1,
+    "bqe_max_partial_resit_failed_papers": 2,
+    "bqe_completion_window_months": 36,
+    "pre_admission_pupillage_min_months": 6,
+    "hk_consecutive_residence_min_months": 3,
+    "hk_ordinary_residence_min_years": 7,
+    "hk_presence_min_years_in_10": 7,
+    "hk_presence_window_years": 10,
+    "hk_presence_min_days_per_year": 180,
+    "cert_qualification_validity_months": 12,
+    "cert_extension_lead_months": 2,
+    "general_motion_hearing_min_notice_days_pre_2005_12_09": 30,
+    "motion_hearing_min_notice_days": 14
+  },
+  "pupillage": {
+    "standard_chambers_months": 12,
+    "pupil_master_min_standing_months": 60,
+    "doj_route_min_doj_months": 9,
+    "doj_route_max_lad_secondment_months": 3,
+    "doj_route_min_chambers_months": 3,
+    "judges_marshall_max_months": 1,
+    "application_min_lead_days": 21,
+    "cert_eligibility_validity_months": 12,
+    "cert_eligibility_extension_lead_months": 2,
+    "s16_reduced_pupillage_min_months": 3,
+    "s16_max_reduction_months": 9,
+    "decision_notification_days": 28,
+    "review_and_appeal_window_months": 1
+  },
+  "practising_certificate": {
+    "limited_practice_min_pupillage_months": 6,
+    "ale_required_points": 14,
+    "employed_barrister_min_hk_months": 12,
+    "calendar_year_expiry_month": 12,
+    "calendar_year_expiry_day": 31,
+    "forms": {
+      "full_practice": {
+        "application": "Form 1",
+        "certificate": "Form 2"
+      },
+      "limited_practice": {
+        "application": "Form 1A",
+        "certificate": "Form 3"
+      },
+      "ad_hoc_case": {
+        "application": "Form 1B",
+        "certificate": "Form 4"
+      },
+      "employed_barrister": {
+        "application": "Form 1C",
+        "certificate": "Form 5"
+      }
+    }
+  },
+  "senior_counsel": {
+    "min_aggregate_standing_months": 120,
+    "min_aggregate_standing_years": 10
+  }
+}

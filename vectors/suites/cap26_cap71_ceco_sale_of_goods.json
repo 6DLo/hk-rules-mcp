@@ -1,0 +1,675 @@
+{
+  "vectors": [
+    {
+      "id": "cap26_cap71_v01_pre_1990_cutoff",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Contract dated 1990-11-30 before Cap. 71 commencement (1990-12-01) routes to pre-Cap. 71 common law.",
+      "input": {
+        "mode": "exemption_clause_control",
+        "governing_date": "1990-11-30",
+        "claim_kind": "death_personal_injury_negligence",
+        "mechanism": "contract_term",
+        "contract_category": "standard_goods_or_services",
+        "buyer_is_business": false,
+        "seller_is_business": true,
+        "goods_ordinarily_private_use": true,
+        "sale_by_auction_or_tender": false,
+        "written_standard_terms": true,
+        "international_supply_qualifies": false,
+        "hk_law_only_by_choice": false,
+        "foreign_choice_of_law": false,
+        "claimed_loss_cents": 50000000
+      },
+      "expect": {
+        "cap71_in_force": false,
+        "regime_applied": "pre_cap71_common_law",
+        "clause_outcome": "not_controlled_pre_cap71",
+        "clause_effective": true,
+        "enforceable_cap_cents": null,
+        "recoverable_loss_cents": 0,
+        "effective_exclusion_cents": 50000000
+      }
+    },
+    {
+      "id": "cap26_cap71_v02_s7_1_death_pi_void_cap",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 71 s. 7(1) voids business liability cap for death/personal injury resulting from negligence.",
+      "input": {
+        "mode": "exemption_clause_control",
+        "governing_date": "1990-12-01",
+        "claim_kind": "death_personal_injury_negligence",
+        "mechanism": "contract_term",
+        "contract_category": "standard_goods_or_services",
+        "buyer_is_business": true,
+        "seller_is_business": true,
+        "goods_ordinarily_private_use": false,
+        "sale_by_auction_or_tender": false,
+        "written_standard_terms": false,
+        "international_supply_qualifies": false,
+        "hk_law_only_by_choice": false,
+        "foreign_choice_of_law": false,
+        "claimed_loss_cents": 100000000,
+        "liability_cap_cents": 10000000
+      },
+      "expect": {
+        "cap71_in_force": true,
+        "deals_as_consumer": false,
+        "clause_outcome": "void_absolute_bar",
+        "clause_effective": false,
+        "s16_death_pi_caveat": false,
+        "enforceable_cap_cents": null,
+        "recoverable_loss_cents": 100000000,
+        "effective_exclusion_cents": 0
+      }
+    },
+    {
+      "id": "cap26_cap71_v03_s7_1_intl_supply_caveat",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Contractual death/PI negligence term in international supply contract passes under literal s. 16(1) with s16_death_pi_caveat flagged.",
+      "input": {
+        "mode": "exemption_clause_control",
+        "governing_date": "2026-06-01",
+        "claim_kind": "death_personal_injury_negligence",
+        "mechanism": "contract_term",
+        "contract_category": "standard_goods_or_services",
+        "buyer_is_business": true,
+        "seller_is_business": true,
+        "goods_ordinarily_private_use": false,
+        "sale_by_auction_or_tender": false,
+        "written_standard_terms": true,
+        "international_supply_qualifies": true,
+        "hk_law_only_by_choice": false,
+        "foreign_choice_of_law": false,
+        "claimed_loss_cents": 200000000
+      },
+      "expect": {
+        "clause_outcome": "permitted_s16_international_supply",
+        "clause_effective": true,
+        "s16_death_pi_caveat": true,
+        "enforceable_cap_cents": null,
+        "recoverable_loss_cents": 0,
+        "effective_exclusion_cents": 200000000
+      }
+    },
+    {
+      "id": "cap26_cap71_v04_s7_2_property_loss_cap_reasonable",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 71 s. 7(2) business property loss cap passing reasonableness caps recovery and conserves loss split.",
+      "input": {
+        "mode": "exemption_clause_control",
+        "governing_date": "2026-06-01",
+        "claim_kind": "other_negligence_loss",
+        "mechanism": "notice",
+        "contract_category": "standard_goods_or_services",
+        "buyer_is_business": true,
+        "seller_is_business": true,
+        "goods_ordinarily_private_use": false,
+        "sale_by_auction_or_tender": false,
+        "written_standard_terms": false,
+        "international_supply_qualifies": false,
+        "hk_law_only_by_choice": false,
+        "foreign_choice_of_law": false,
+        "claimed_loss_cents": 50000000,
+        "liability_cap_cents": 15000000,
+        "sch2_factors_met_count": 4,
+        "reasonableness_satisfied": true
+      },
+      "expect": {
+        "clause_outcome": "effective_reasonable",
+        "clause_effective": true,
+        "reasonableness_gate_required": true,
+        "reasonableness_satisfied": true,
+        "sch2_factors_met_count": 4,
+        "enforceable_cap_cents": 15000000,
+        "recoverable_loss_cents": 15000000,
+        "effective_exclusion_cents": 35000000
+      }
+    },
+    {
+      "id": "cap26_cap71_v05_s8_std_terms_pending_reasonableness",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 71 s. 8 written standard terms breach with omitted reasonableness assessment returns subject_to_reasonableness.",
+      "input": {
+        "mode": "exemption_clause_control",
+        "governing_date": "2026-06-01",
+        "claim_kind": "contract_breach_term",
+        "mechanism": "contract_term",
+        "contract_category": "standard_goods_or_services",
+        "buyer_is_business": true,
+        "seller_is_business": true,
+        "goods_ordinarily_private_use": false,
+        "sale_by_auction_or_tender": false,
+        "written_standard_terms": true,
+        "international_supply_qualifies": false,
+        "hk_law_only_by_choice": false,
+        "foreign_choice_of_law": false,
+        "claimed_loss_cents": 30000000,
+        "liability_cap_cents": 5000000
+      },
+      "expect": {
+        "clause_outcome": "subject_to_reasonableness",
+        "clause_effective": null,
+        "reasonableness_gate_required": true,
+        "reasonableness_satisfied": null,
+        "enforceable_cap_cents": null,
+        "recoverable_loss_cents": null,
+        "effective_exclusion_cents": null
+      }
+    },
+    {
+      "id": "cap26_cap71_v06_s11_1_title_unexcludable_insurance",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 71 s. 11(1) bars excluding Cap. 26 s. 14 title even in private sale or Sch. 1 para. 1 category.",
+      "input": {
+        "mode": "exemption_clause_control",
+        "governing_date": "2026-06-01",
+        "claim_kind": "sogo_s14_title",
+        "mechanism": "contract_term",
+        "contract_category": "insurance",
+        "buyer_is_business": true,
+        "seller_is_business": false,
+        "goods_ordinarily_private_use": false,
+        "sale_by_auction_or_tender": true,
+        "written_standard_terms": false,
+        "international_supply_qualifies": false,
+        "hk_law_only_by_choice": false,
+        "foreign_choice_of_law": false,
+        "claimed_loss_cents": 8000000
+      },
+      "expect": {
+        "deals_as_consumer": false,
+        "clause_outcome": "void_absolute_bar",
+        "clause_effective": false,
+        "recoverable_loss_cents": 8000000,
+        "effective_exclusion_cents": 0
+      }
+    },
+    {
+      "id": "cap26_cap71_v07_s11_2_consumer_void",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 71 s. 11(2) voids exclusion of Cap. 26 ss. 15-17 against consumer despite reasonableness claimed.",
+      "input": {
+        "mode": "exemption_clause_control",
+        "governing_date": "2026-06-01",
+        "claim_kind": "sogo_s15_17_quality_desc_sample",
+        "mechanism": "contract_term",
+        "contract_category": "standard_goods_or_services",
+        "buyer_is_business": false,
+        "seller_is_business": true,
+        "goods_ordinarily_private_use": true,
+        "sale_by_auction_or_tender": false,
+        "written_standard_terms": true,
+        "international_supply_qualifies": false,
+        "hk_law_only_by_choice": false,
+        "foreign_choice_of_law": false,
+        "claimed_loss_cents": 1200000,
+        "reasonableness_satisfied": true
+      },
+      "expect": {
+        "deals_as_consumer": true,
+        "clause_outcome": "void_consumer_protection",
+        "clause_effective": false,
+        "reasonableness_gate_required": false,
+        "recoverable_loss_cents": 1200000,
+        "effective_exclusion_cents": 0
+      }
+    },
+    {
+      "id": "cap26_cap71_v08_s4_2_auction_b2b_reasonableness",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 71 s. 4(2) disqualifies auction buyer from consumer status, routing s. 11(3) to reasonableness gate.",
+      "input": {
+        "mode": "exemption_clause_control",
+        "governing_date": "2026-06-01",
+        "claim_kind": "sogo_s15_17_quality_desc_sample",
+        "mechanism": "contract_term",
+        "contract_category": "standard_goods_or_services",
+        "buyer_is_business": false,
+        "seller_is_business": true,
+        "goods_ordinarily_private_use": true,
+        "sale_by_auction_or_tender": true,
+        "written_standard_terms": false,
+        "international_supply_qualifies": false,
+        "hk_law_only_by_choice": false,
+        "foreign_choice_of_law": false,
+        "claimed_loss_cents": 4000000,
+        "liability_cap_cents": 1000000,
+        "reasonableness_satisfied": false
+      },
+      "expect": {
+        "deals_as_consumer": false,
+        "clause_outcome": "void_unreasonable",
+        "clause_effective": false,
+        "reasonableness_gate_required": true,
+        "recoverable_loss_cents": 4000000,
+        "effective_exclusion_cents": 0
+      }
+    },
+    {
+      "id": "cap26_cap71_v09_s16_intl_supply_b2b_term",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 71 s. 16(1)-(2) exempts international supply contract term for non-death/PI s. 11(3) claim.",
+      "input": {
+        "mode": "exemption_clause_control",
+        "governing_date": "2026-06-01",
+        "claim_kind": "sogo_s15_17_quality_desc_sample",
+        "mechanism": "contract_term",
+        "contract_category": "standard_goods_or_services",
+        "buyer_is_business": true,
+        "seller_is_business": true,
+        "goods_ordinarily_private_use": false,
+        "sale_by_auction_or_tender": false,
+        "written_standard_terms": true,
+        "international_supply_qualifies": true,
+        "hk_law_only_by_choice": false,
+        "foreign_choice_of_law": false,
+        "claimed_loss_cents": 75000000,
+        "liability_cap_cents": 20000000
+      },
+      "expect": {
+        "clause_outcome": "permitted_s16_international_supply",
+        "clause_effective": true,
+        "enforceable_cap_cents": 20000000,
+        "recoverable_loss_cents": 20000000,
+        "effective_exclusion_cents": 55000000
+      }
+    },
+    {
+      "id": "cap26_cap71_v10_s17_1_hk_only_by_choice",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 71 s. 17(1) excludes ss. 7-12 where proper law is HK law only by choice of parties.",
+      "input": {
+        "mode": "exemption_clause_control",
+        "governing_date": "2026-06-01",
+        "claim_kind": "contract_breach_term",
+        "mechanism": "contract_term",
+        "contract_category": "standard_goods_or_services",
+        "buyer_is_business": false,
+        "seller_is_business": true,
+        "goods_ordinarily_private_use": true,
+        "sale_by_auction_or_tender": false,
+        "written_standard_terms": true,
+        "international_supply_qualifies": false,
+        "hk_law_only_by_choice": true,
+        "foreign_choice_of_law": false,
+        "claimed_loss_cents": 9000000
+      },
+      "expect": {
+        "clause_outcome": "permitted_s17_1_hk_by_choice",
+        "clause_effective": true,
+        "enforceable_cap_cents": null,
+        "recoverable_loss_cents": 0,
+        "effective_exclusion_cents": 9000000
+      }
+    },
+    {
+      "id": "cap26_cap71_v11_s17_2_foreign_law_evasion_blocked",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 71 s. 17(2)(a) overrides foreign choice-of-law clause imposed to evade CECO.",
+      "input": {
+        "mode": "exemption_clause_control",
+        "governing_date": "2026-06-01",
+        "claim_kind": "consumer_indemnity",
+        "mechanism": "contract_term",
+        "contract_category": "standard_goods_or_services",
+        "buyer_is_business": false,
+        "seller_is_business": true,
+        "goods_ordinarily_private_use": true,
+        "sale_by_auction_or_tender": false,
+        "written_standard_terms": true,
+        "international_supply_qualifies": false,
+        "hk_law_only_by_choice": false,
+        "foreign_choice_of_law": true,
+        "foreign_choice_evades_ceco": true,
+        "hk_consumer_essential_steps_in_hk": false,
+        "claimed_loss_cents": 5000000,
+        "reasonableness_satisfied": false
+      },
+      "expect": {
+        "deals_as_consumer": true,
+        "clause_outcome": "void_unreasonable",
+        "clause_effective": false,
+        "recoverable_loss_cents": 5000000,
+        "effective_exclusion_cents": 0
+      }
+    },
+    {
+      "id": "cap26_cap71_v12_sch1_maritime_employment",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Sch. 1 para. 4 employment contract retains s. 7(1) in favour of employee claimant.",
+      "input": {
+        "mode": "exemption_clause_control",
+        "governing_date": "2026-06-01",
+        "claim_kind": "death_personal_injury_negligence",
+        "mechanism": "contract_term",
+        "contract_category": "employment_contract",
+        "buyer_is_business": false,
+        "seller_is_business": true,
+        "goods_ordinarily_private_use": false,
+        "sale_by_auction_or_tender": false,
+        "written_standard_terms": true,
+        "claimant_is_employee": true,
+        "international_supply_qualifies": false,
+        "hk_law_only_by_choice": false,
+        "foreign_choice_of_law": false,
+        "claimed_loss_cents": 60000000
+      },
+      "expect": {
+        "clause_outcome": "void_absolute_bar",
+        "clause_effective": false,
+        "recoverable_loss_cents": 60000000,
+        "effective_exclusion_cents": 0
+      }
+    },
+    {
+      "id": "cap26_cap71_v13_s15_consumer_arb_blocked",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 71 s. 15(1) blocks pre-dispute arbitration clause against consumer without consent or election.",
+      "input": {
+        "mode": "consumer_arbitration_gate",
+        "governing_date": "2026-06-01",
+        "buyer_is_business": false,
+        "seller_is_business": true,
+        "goods_ordinarily_private_use": true,
+        "sale_by_auction_or_tender": false,
+        "foreign_choice_of_law": false,
+        "post_dispute_written_consent": false,
+        "consumer_invoked_arbitration": false
+      },
+      "expect": {
+        "deals_as_consumer": true,
+        "clause_outcome": "unenforceable_against_consumer",
+        "clause_effective": false,
+        "arbitration_clause_enforceable": false
+      }
+    },
+    {
+      "id": "cap26_cap71_v14_s15_consumer_arb_post_consent",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 71 s. 15(1)(a) enforces arbitration clause after consumer's post-dispute written consent.",
+      "input": {
+        "mode": "consumer_arbitration_gate",
+        "governing_date": "2026-06-01",
+        "buyer_is_business": false,
+        "seller_is_business": true,
+        "goods_ordinarily_private_use": true,
+        "sale_by_auction_or_tender": false,
+        "foreign_choice_of_law": true,
+        "foreign_choice_evades_ceco": false,
+        "hk_consumer_essential_steps_in_hk": true,
+        "post_dispute_written_consent": true,
+        "consumer_invoked_arbitration": false
+      },
+      "expect": {
+        "deals_as_consumer": true,
+        "clause_outcome": "enforceable_consumer_consent_or_election",
+        "clause_effective": true,
+        "arbitration_clause_enforceable": true
+      }
+    },
+    {
+      "id": "cap26_cap71_v15_sogo_s16_2_subsale_reject",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 26 s. 16(2) merchantable-quality breach with sub-sale only (s. 37(6)) preserves right to reject without return duty (s. 38).",
+      "input": {
+        "mode": "sogo_implied_terms_acceptance",
+        "governing_date": "2026-06-01",
+        "sogo_breach_kind": "s16_2_merchantable_quality",
+        "seller_is_business": true,
+        "defect_drawn_to_attention_pre_contract": false,
+        "pre_contract_exam_would_reveal": false,
+        "purpose_made_known_and_relied": false,
+        "bulk_corresponds_with_sample": true,
+        "latent_unmerchantable_sample_defect": false,
+        "goods_delivered": true,
+        "buyer_previously_examined": false,
+        "reasonable_exam_opportunity_given": true,
+        "express_intimation_of_acceptance": false,
+        "act_inconsistent_with_ownership": true,
+        "sub_sale_or_disposition_only": true,
+        "days_retained_without_rejection": 14,
+        "reasonable_time_days": 14
+      },
+      "expect": {
+        "implied_term_breached": true,
+        "exam_gate_met": true,
+        "goods_accepted": false,
+        "buyer_may_reject": true,
+        "buyer_bound_to_return": false,
+        "available_remedy": "reject_and_damages",
+        "cap71_s57_interlock": true
+      }
+    },
+    {
+      "id": "cap26_cap71_v16_sogo_s37_lapse_damages_only",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 26 s. 37(4) retention 1 day past reasonable time downgrades s. 16(3) breach to damages-only warranty (s. 13(3)).",
+      "input": {
+        "mode": "sogo_implied_terms_acceptance",
+        "governing_date": "2026-06-01",
+        "sogo_breach_kind": "s16_3_fitness_for_purpose",
+        "seller_is_business": true,
+        "defect_drawn_to_attention_pre_contract": false,
+        "pre_contract_exam_would_reveal": false,
+        "purpose_made_known_and_relied": true,
+        "bulk_corresponds_with_sample": true,
+        "latent_unmerchantable_sample_defect": false,
+        "goods_delivered": true,
+        "buyer_previously_examined": false,
+        "reasonable_exam_opportunity_given": true,
+        "express_intimation_of_acceptance": false,
+        "act_inconsistent_with_ownership": false,
+        "sub_sale_or_disposition_only": false,
+        "days_retained_without_rejection": 15,
+        "reasonable_time_days": 14
+      },
+      "expect": {
+        "implied_term_breached": true,
+        "goods_accepted": true,
+        "buyer_may_reject": false,
+        "available_remedy": "damages_only_warranty_s13_3",
+        "buyer_bound_to_return": null
+      }
+    },
+    {
+      "id": "cap26_cap71_v17_sogo_no_exam_opp_blocks_acceptance",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 26 s. 37(2) blocks s. 37(1) express/inconsistent acceptance without reasonable exam opportunity when within reasonable time.",
+      "input": {
+        "mode": "sogo_implied_terms_acceptance",
+        "governing_date": "2026-06-01",
+        "sogo_breach_kind": "s17_sample",
+        "seller_is_business": false,
+        "defect_drawn_to_attention_pre_contract": false,
+        "pre_contract_exam_would_reveal": false,
+        "purpose_made_known_and_relied": false,
+        "bulk_corresponds_with_sample": true,
+        "latent_unmerchantable_sample_defect": true,
+        "goods_delivered": true,
+        "buyer_previously_examined": false,
+        "reasonable_exam_opportunity_given": false,
+        "express_intimation_of_acceptance": true,
+        "act_inconsistent_with_ownership": true,
+        "sub_sale_or_disposition_only": false,
+        "days_retained_without_rejection": 7,
+        "reasonable_time_days": 7
+      },
+      "expect": {
+        "implied_term_breached": true,
+        "exam_gate_met": false,
+        "goods_accepted": false,
+        "buyer_may_reject": true,
+        "available_remedy": "reject_and_damages"
+      }
+    },
+    {
+      "id": "cap26_cap71_v18_sogo_no_breach_priority",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "sogo_breach_kind='none' always yields no_breach regardless of delivery or acceptance flags.",
+      "input": {
+        "mode": "sogo_implied_terms_acceptance",
+        "governing_date": "1989-01-01",
+        "sogo_breach_kind": "none",
+        "seller_is_business": true,
+        "defect_drawn_to_attention_pre_contract": false,
+        "pre_contract_exam_would_reveal": false,
+        "purpose_made_known_and_relied": true,
+        "bulk_corresponds_with_sample": false,
+        "latent_unmerchantable_sample_defect": true,
+        "goods_delivered": true,
+        "buyer_previously_examined": true,
+        "reasonable_exam_opportunity_given": true,
+        "express_intimation_of_acceptance": true,
+        "act_inconsistent_with_ownership": true,
+        "sub_sale_or_disposition_only": false,
+        "days_retained_without_rejection": 20,
+        "reasonable_time_days": 7
+      },
+      "expect": {
+        "cap71_in_force": false,
+        "cap71_s57_interlock": false,
+        "implied_term_breached": false,
+        "goods_accepted": true,
+        "buyer_may_reject": false,
+        "available_remedy": "no_breach",
+        "buyer_bound_to_return": null
+      }
+    },
+    {
+      "id": "cap26_cap71_v19_s7_1_intl_indep_tort_void",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Independent tortious death/PI negligence in international supply contract remains barred under Cap. 71 s. 7(1).",
+      "input": {
+        "mode": "exemption_clause_control",
+        "governing_date": "2026-06-01",
+        "claim_kind": "death_personal_injury_negligence",
+        "mechanism": "contract_term",
+        "contract_category": "standard_goods_or_services",
+        "buyer_is_business": true,
+        "seller_is_business": true,
+        "goods_ordinarily_private_use": false,
+        "sale_by_auction_or_tender": false,
+        "written_standard_terms": true,
+        "international_supply_qualifies": true,
+        "is_independent_tort_negligence": true,
+        "hk_law_only_by_choice": false,
+        "foreign_choice_of_law": false,
+        "claimed_loss_cents": 200000000
+      },
+      "expect": {
+        "clause_outcome": "void_absolute_bar",
+        "clause_effective": false,
+        "s16_death_pi_caveat": true,
+        "recoverable_loss_cents": 200000000,
+        "effective_exclusion_cents": 0
+      }
+    },
+    {
+      "id": "cap26_cap71_v20_s8_notice_outside_scope",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 71 s. 8(2) controls contract terms only; unilateral notice falls outside s. 8 scope.",
+      "input": {
+        "mode": "exemption_clause_control",
+        "governing_date": "2026-06-01",
+        "claim_kind": "contract_breach_term",
+        "mechanism": "notice",
+        "contract_category": "standard_goods_or_services",
+        "buyer_is_business": false,
+        "seller_is_business": true,
+        "goods_ordinarily_private_use": false,
+        "is_goods_contract": false,
+        "sale_by_auction_or_tender": false,
+        "written_standard_terms": true,
+        "international_supply_qualifies": false,
+        "hk_law_only_by_choice": false,
+        "foreign_choice_of_law": false,
+        "claimed_loss_cents": 15000000,
+        "liability_cap_cents": 25000000
+      },
+      "expect": {
+        "deals_as_consumer": true,
+        "clause_outcome": "permitted_outside_ceco_scope",
+        "clause_effective": true,
+        "enforceable_cap_cents": 25000000,
+        "recoverable_loss_cents": 15000000,
+        "effective_exclusion_cents": 0
+      }
+    },
+    {
+      "id": "cap26_cap71_v21_s15_pure_service_pre_cap609",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pure service consumer (is_goods_contract=false) pre-2011-06-01 cites Cap. 71 s. 15(1) & predecessor Cap. 341.",
+      "input": {
+        "mode": "consumer_arbitration_gate",
+        "governing_date": "2010-06-01",
+        "buyer_is_business": false,
+        "seller_is_business": true,
+        "goods_ordinarily_private_use": false,
+        "is_goods_contract": false,
+        "sale_by_auction_or_tender": false,
+        "foreign_choice_of_law": false,
+        "post_dispute_written_consent": false,
+        "consumer_invoked_arbitration": false
+      },
+      "expect": {
+        "deals_as_consumer": true,
+        "clause_outcome": "unenforceable_against_consumer",
+        "arbitration_clause_enforceable": false,
+        "statutory_citation": "Cap. 71 s. 15(1) & predecessor Cap. 341"
+      }
+    },
+    {
+      "id": "cap26_cap71_v22_sogo_s14_title_no_downgrade",
+      "tool": "hk_cap26_cap71_ceco_sogo_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 26 s. 14(1) no right to sell is total failure of consideration, never downgraded to warranty damages by acceptance.",
+      "input": {
+        "mode": "sogo_implied_terms_acceptance",
+        "governing_date": "2026-06-01",
+        "sogo_breach_kind": "s14_title",
+        "seller_is_business": true,
+        "defect_drawn_to_attention_pre_contract": false,
+        "pre_contract_exam_would_reveal": false,
+        "purpose_made_known_and_relied": false,
+        "bulk_corresponds_with_sample": true,
+        "latent_unmerchantable_sample_defect": false,
+        "goods_delivered": true,
+        "buyer_previously_examined": true,
+        "reasonable_exam_opportunity_given": true,
+        "express_intimation_of_acceptance": true,
+        "act_inconsistent_with_ownership": true,
+        "sub_sale_or_disposition_only": false,
+        "days_retained_without_rejection": 60,
+        "reasonable_time_days": 14
+      },
+      "expect": {
+        "implied_term_breached": true,
+        "goods_accepted": true,
+        "buyer_may_reject": true,
+        "buyer_bound_to_return": false,
+        "available_remedy": "rescission_total_failure"
+      }
+    }
+  ]
+}

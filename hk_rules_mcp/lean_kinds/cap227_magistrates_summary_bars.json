@@ -1,0 +1,15 @@
+{
+  "HKRules.Rules.Cap227.MagistratesSummaryBars.add_months_clamped_leap_anchors": "kernel_checked_example",
+  "HKRules.Rules.Cap227.MagistratesSummaryBars.add_months_clamped_valid_and_bounds": "general_property",
+  "HKRules.Rules.Cap227.MagistratesSummaryBars.cap221_proposed_fine_excess_zero_iff": "general_property",
+  "HKRules.Rules.Cap227.MagistratesSummaryBars.cap221_s113c_level_bounds_exact": "general_property",
+  "HKRules.Rules.Cap227.MagistratesSummaryBars.cap221_s113c_monotone": "general_property",
+  "HKRules.Rules.Cap227.MagistratesSummaryBars.cap221_sch8_strictly_increasing": "general_property",
+  "HKRules.Rules.Cap227.MagistratesSummaryBars.cap227_s104_s105_no_extension_and_s114_exact": "general_property",
+  "HKRules.Rules.Cap227.MagistratesSummaryBars.cap227_s113_guilty_plea_blocks_conviction": "general_property",
+  "HKRules.Rules.Cap227.MagistratesSummaryBars.cap570_2023_hike_monotone": "general_property",
+  "HKRules.Rules.Cap227.MagistratesSummaryBars.cap570_escalation_doubles_plus_costs": "general_property",
+  "HKRules.Rules.Cap227.MagistratesSummaryBars.rollover_non_regressing_and_unblocked": "general_property",
+  "HKRules.Rules.Cap227.MagistratesSummaryBars.s26_indictable_never_time_barred": "kernel_checked_example",
+  "HKRules.Rules.Cap227.MagistratesSummaryBars.s26_summary_bar_limit_and_override": "general_property"
+}

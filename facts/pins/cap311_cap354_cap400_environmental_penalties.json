@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap311_cap354_cap400_environmental_penalties.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap603",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2027-01-02",
+  "sha256": "ac9690f7faed1ad07e683e7879b1071ef5c952aa16cdc6f900fa77a202ee287b",
+  "bytes": 7193
+}

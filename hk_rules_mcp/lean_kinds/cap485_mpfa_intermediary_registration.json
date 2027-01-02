@@ -1,0 +1,20 @@
+{
+  "HKRules.Rules.Cap485.MpfaIntermediaryRegistration.cap485_cap485c_fees_zero_before_2018_and_overall_compliant_iff": "general_property",
+  "HKRules.Rules.Cap485.MpfaIntermediaryRegistration.cap485_part_iva_inactive_before_2012_11_01": "general_property",
+  "HKRules.Rules.Cap485.MpfaIntermediaryRegistration.cap485_s34m4_6_advice_only_does_not_exempt_inducement": "general_property",
+  "HKRules.Rules.Cap485.MpfaIntermediaryRegistration.cap485_s34n_general_strictly_exceeds_employee_penalties": "general_property",
+  "HKRules.Rules.Cap485.MpfaIntermediaryRegistration.cap485_s34t_pi_requires_type_a_and_ro": "general_property",
+  "HKRules.Rules.Cap485.MpfaIntermediaryRegistration.cap485_s34u5_cpd_revocation_strips_exam_exemption": "general_property",
+  "HKRules.Rules.Cap485.MpfaIntermediaryRegistration.cap485_s34u_type_a_disqualifies_si": "general_property",
+  "HKRules.Rules.Cap485.MpfaIntermediaryRegistration.cap485_s34w_ro_authority_failure_not_s34l_crime": "general_property",
+  "HKRules.Rules.Cap485.MpfaIntermediaryRegistration.cap485_s34z_hkma_default_priority": "general_property",
+  "HKRules.Rules.Cap485.MpfaIntermediaryRegistration.cap485_s34z_ia_beats_sfc_without_hkma": "general_property",
+  "HKRules.Rules.Cap485.MpfaIntermediaryRegistration.cap485_s34z_majority_override_hkma": "general_property",
+  "HKRules.Rules.Cap485.MpfaIntermediaryRegistration.cap485_s34zw2_conviction_blocks_pecuniary_penalty": "general_property",
+  "HKRules.Rules.Cap485.MpfaIntermediaryRegistration.cap485_s34zw6_ceiling_ge_10m_and_3x": "general_property",
+  "HKRules.Rules.Cap485.MpfaIntermediaryRegistration.cap485_s34zw6_ceiling_monotone": "general_property",
+  "HKRules.Rules.Cap485.MpfaIntermediaryRegistration.cap485_s34zw6_exact_crossover_333333333_vs_333333334": "general_property",
+  "HKRules.Rules.Cap485.MpfaIntermediaryRegistration.cap485_s34zz_required_on_s34zw2_conviction_order": "general_property",
+  "HKRules.Rules.Cap485.MpfaIntermediaryRegistration.cap485_vi4_cpd_shortfall_conservation": "general_property",
+  "HKRules.Rules.Cap485.MpfaIntermediaryRegistration.cap485_vi4_v2_2024_ge_v1_and_q4_exempt": "general_property"
+}

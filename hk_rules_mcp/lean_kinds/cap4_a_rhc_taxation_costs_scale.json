@@ -1,0 +1,19 @@
+{
+  "HKRules.Rules.Cap4A.RhcTaxationCostsScale.add_months_day_within_month": "general_property",
+  "HKRules.Rules.Cap4A.RhcTaxationCostsScale.cjc_200k_threshold_boundary": "general_property",
+  "HKRules.Rules.Cap4A.RhcTaxationCostsScale.dc_limit_date_routing": "general_property",
+  "HKRules.Rules.Cap4A.RhcTaxationCostsScale.dc_two_thirds_le_hc_costs": "general_property",
+  "HKRules.Rules.Cap4A.RhcTaxationCostsScale.deadline_within_time_iff_le": "general_property",
+  "HKRules.Rules.Cap4A.RhcTaxationCostsScale.lip_loss_cap_and_sch2_exclusion": "general_property",
+  "HKRules.Rules.Cap4A.RhcTaxationCostsScale.lip_no_loss_bounds": "general_property",
+  "HKRules.Rules.Cap4A.RhcTaxationCostsScale.o3_r4_non_filing_never_rolls": "general_property",
+  "HKRules.Rules.Cap4A.RhcTaxationCostsScale.o62a_enhanced_interest_monotone_amount": "general_property",
+  "HKRules.Rules.Cap4A.RhcTaxationCostsScale.o62a_paying_trigger_iff_le": "general_property",
+  "HKRules.Rules.Cap4A.RhcTaxationCostsScale.o62a_receiving_trigger_iff_gt": "general_property",
+  "HKRules.Rules.Cap4A.RhcTaxationCostsScale.o62a_untriggered_zero_enhanced_interest": "general_property",
+  "HKRules.Rules.Cap4A.RhcTaxationCostsScale.outer_bar_leave_overrides_deadline": "general_property",
+  "HKRules.Rules.Cap4A.RhcTaxationCostsScale.r22_3m_delay_does_not_bar_commencement": "general_property",
+  "HKRules.Rules.Cap4A.RhcTaxationCostsScale.r33_signed_certificate_blocks_review": "general_property",
+  "HKRules.Rules.Cap4A.RhcTaxationCostsScale.r35_missing_reasons_blocks_judge_review": "general_property",
+  "HKRules.Rules.Cap4A.RhcTaxationCostsScale.sch2_default_fixed_costs_rule": "general_property"
+}

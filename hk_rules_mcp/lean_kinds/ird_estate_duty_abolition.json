@@ -1,0 +1,23 @@
+{
+  "HKRules.Rules.IRD.EstateDutyAbolition.estate_duty_monotone_within_part": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.part25_exact_hk100_above_floor": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.part25_transitional_bounded_by_hk100": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.post_abolition_always_zero_duty": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.pre_abolition_exempt_at_or_below_floor": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.pre_commencement_always_zero_duty": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.s12_6_abolished_always_zero_interest": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.s12_6_interest_zero_when_unpaid_zero": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.s12_6_phase_days_partition_total": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.s12_6_pre_commencement_always_zero_interest": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.s16_abolished_never_penalizes": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.s16_double_duty_exact_two_times": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.s16_doubles_part25_nominal_when_delayed": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.s16_foreign_grant_gives_longer_window": "kernel_checked_example",
+  "HKRules.Rules.IRD.EstateDutyAbolition.s31_abolished_second_death_zero_duty": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.s31_company_shares_never_relieved": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.s31_pre_commencement_first_death_never_relieved": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.s31_relief_bounded_by_50pct": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.s31_relief_pct_antitone_in_window": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.s32_marginal_relief_never_exceeds_cap": "general_property",
+  "HKRules.Rules.IRD.EstateDutyAbolition.s32_marginal_relief_never_exceeds_raw": "general_property"
+}

@@ -2346,7 +2346,7 @@ def test_immd_unis_python_vs_lean_parity() -> None:
         uni_name: str | None = None,
         unit: str | None = None,
         is_branch: bool = False,
-        app_date: str = "2026-12-13",
+        app_date: str = engine.IMMD_DEFAULT_APPLICATION_DATE,
         income: int = 0,
         has_uni_flag: bool = False,
         grad_5y: bool = False,
@@ -2393,7 +2393,7 @@ def test_immd_unis_python_vs_lean_parity() -> None:
         assert py["verification_tier"] == "tier3_lean4_proved"
         return ln
 
-    # 1. All 206 active institutions (English, optional Chinese, "The " prefix, and QMAS-only schools on both ttps & qmas)
+    # 1. All 203 active institutions (English, optional Chinese, "The " prefix, and QMAS-only schools on both ttps & qmas)
     for idx, inst in enumerate(facts_doc["institutions"]):
         _assert_uni_visa(scheme="ttps", uni_name=inst["name_en"], work_exp=4)
         if inst.get("name_zh"):
@@ -2406,22 +2406,34 @@ def test_immd_unis_python_vs_lean_parity() -> None:
     for alias in sorted(engine.IMMD_CANONICAL_ALIASES.keys()):
         _assert_uni_visa(scheme="ttps", uni_name=alias, work_exp=3)
 
-    # 3. All 4 delisted institutions across 2025-12-31 vs 2026-01-01 and 2026-12-14
-    for d_inst in facts_doc["delisted_institutions"]:
-        for app_dt in ("2025-12-31", "2026-01-01", "2026-12-14"):
-            _assert_uni_visa(scheme="ttps", uni_name=d_inst["name_en"], app_date=app_dt, work_exp=4)
-            _assert_uni_visa(scheme="qmas", uni_name=d_inst.get("name_zh") or d_inst["name_en"], app_date=app_dt)
+    # 3. All 10 delisted institutions on both sides of 2026-01-01 and 2027-01-01
+    boundary_dates = ("2025-12-31", "2026-01-01", "2026-12-31", "2027-01-01")
+    removed = [(d["name_en"], d["delisted_effective_date"]) for d in facts_doc["delisted_institutions"]]
+    assert len(removed) == 10
+    for name, cutoff in [*removed, ("UCSC", "2027-01-01"), ("The Dartmouth College", "2027-01-01")]:
+        for app_dt in boundary_dates:
+            ln_t = _assert_uni_visa(scheme="ttps", uni_name=name, app_date=app_dt, work_exp=4)
+            ln_q = _assert_uni_visa(scheme="qmas", uni_name=name, app_date=app_dt)
+            assert ln_t["eligible"] is ln_q["eligible"] is (app_dt < cutoff), (name, app_dt)
 
-    # 3b. All 5 institutions added on 2026-01-01, by official name and by alias, on both sides of that date
-    added_names = [i["name_en"] for i in facts_doc["institutions"] if i["added_2026"]]
-    assert len(added_names) == 5
-    for name in [*added_names, "KIT", "The University of Vienna"]:
-        for app_dt, listed in (("2024-12-31", False), ("2025-12-31", False), ("2026-01-01", True)):
+    # 3b. All 8 added institutions, by official name and by alias, on both sides of the same dates
+    added = [(i["name_en"], i["added_effective_date"]) for i in facts_doc["institutions"] if "added_effective_date" in i]
+    assert len(added) == 8
+    aliases = [
+        ("KIT", "2026-01-01"),
+        ("The University of Vienna", "2026-01-01"),
+        ("廈門大學", "2027-01-01"),
+        ("厦门大学", "2027-01-01"),
+        ("Pratt", "2027-01-01"),
+    ]
+    for name, start in [*added, *aliases]:
+        for app_dt in ("2024-12-31", *boundary_dates):
+            listed = app_dt >= start
             ln_t = _assert_uni_visa(scheme="ttps", uni_name=name, app_date=app_dt, work_exp=4)
             ln_q = _assert_uni_visa(scheme="qmas", uni_name=name, app_date=app_dt)
             assert ln_t["eligible"] is listed and ln_q["eligible"] is listed, (name, app_dt)
 
-    # 4. All 8 official university vectors in vectors/official_test_vectors.json
+    # 4. All official university vectors in vectors/official_test_vectors.json
     off_doc = json.loads((REPO_ROOT / "vectors" / "official_test_vectors.json").read_text(encoding="utf-8"))
     for vec in off_doc["vectors"]:
         inp = vec["input"]
@@ -2435,7 +2447,7 @@ def test_immd_unis_python_vs_lean_parity() -> None:
                 uni_name=inp.get("university_name"),
                 unit=inp.get("awarding_unit_or_campus"),
                 is_branch=inp.get("is_continuing_ed_or_branch_arm", False),
-                app_date=inp.get("application_date", "2026-12-13"),
+                app_date=inp.get("application_date", engine.IMMD_DEFAULT_APPLICATION_DATE),
                 income=inp.get("annual_income_cents", 0),
                 has_uni_flag=inp.get("has_eligible_uni_bachelor", False),
                 grad_5y=inp.get("graduated_within_5_years", False),
@@ -3730,6 +3742,10 @@ def test_batch_protocol_and_direct_cli_smoke(monkeypatch: pytest.MonkeyPatch) ->
         ["batch"],
         "not-a-json-array",
         ["stamp", "residential", "bad\nquote\"中", "2026-06-15", "0"],
+        ["stamp", "residential", "bad\U0001f600ok", "2026-06-15", "0"],
+        '["stamp","residential","\\ud83d","2026-06-15","0"]',
+        '["stamp","residential","\\ud83d\\u0041","2026-06-15","0"]',
+        '["stamp","residential","\\ude00","2026-06-15","0"]',
         ["version"],
     ]
     lines = [r if isinstance(r, str) else json.dumps(r, ensure_ascii=True) for r in requests]
@@ -3767,7 +3783,11 @@ def test_batch_protocol_and_direct_cli_smoke(monkeypatch: pytest.MonkeyPatch) ->
     assert out_frames[6][0] == 1
     bad_err = json.loads(out_frames[6][1])["error"]
     assert "\n" in bad_err and '"' in bad_err and "中" in bad_err
-    assert out_frames[7][0] == 0 and json.loads(out_frames[7][1])["lean"] == "4.36.0"
+    assert out_frames[7][0] == 1 and "bad\U0001f600ok" in json.loads(out_frames[7][1])["error"]
+    assert out_frames[8][0] == 1 and "Unpaired high surrogate" in json.loads(out_frames[8][1])["error"]
+    assert out_frames[9][0] == 1 and "Invalid low surrogate" in json.loads(out_frames[9][1])["error"]
+    assert out_frames[10][0] == 1 and "Unpaired low surrogate" in json.loads(out_frames[10][1])["error"]
+    assert out_frames[11][0] == 0 and json.loads(out_frames[11][1])["lean"] == "4.36.0"
 
     # Verify the patched subprocess.run actually reuses one persistent worker PID and bypasses lone surrogates.
     from tests._lean_batch import _get_worker, _is_batch_eligible, run_lean_or_passthrough
@@ -3775,6 +3795,7 @@ def test_batch_protocol_and_direct_cli_smoke(monkeypatch: pytest.MonkeyPatch) ->
     assert subprocess.run is run_lean_or_passthrough
     monkeypatch.delenv("HK_RULES_NO_BATCH", raising=False)
     assert _is_batch_eligible([str(binary), "stamp", "residential", "\ud800", "2026-06-15", "0"], {"text": True, "capture_output": True}) is None
+    assert _is_batch_eligible([str(binary), "stamp", "residential", "\U0001f600", "2026-06-15", "0"], {"text": True, "capture_output": True}) is not None
     r1 = subprocess.run([str(binary), "version"], check=True, text=True, capture_output=True, timeout=10)
     worker = _get_worker(binary)
     assert worker._proc is not None

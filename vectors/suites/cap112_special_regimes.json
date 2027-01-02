@@ -302,6 +302,251 @@
         "baseline_standard_corp_tax_cents": 33000000,
         "tax_saving_vs_standard_cents": 3000000
       }
+    },
+    {
+      "id": "cap112_sr_synth_12_qctc_s14e_2yr_unweighted_avg",
+      "source_type": "clean_room_synthetic",
+      "summary": "QCTC s.14E(4)(a) 2-year unweighted average of annual percentages (70% y0, 80% y1 -> 75.0% exact) saves safe harbour.",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "qctc",
+        "year_of_assessment_start": 2025,
+        "governing_date": "2025-06-01",
+        "qualifying_profits_cents": 100000000,
+        "qctc_track": "safe_harbour_3yr",
+        "years_in_hk_business": 2,
+        "sh_qp_y0_cents": 70000000,
+        "sh_tp_y0_cents": 100000000,
+        "sh_qa_y0_cents": 70000000,
+        "sh_ta_y0_cents": 100000000,
+        "sh_qp_y1_cents": 80000000,
+        "sh_tp_y1_cents": 100000000,
+        "sh_qa_y1_cents": 80000000,
+        "sh_ta_y1_cents": 100000000
+      },
+      "expect": {
+        "ok": true,
+        "safe_harbour_evaluated": true,
+        "one_year_safe_harbour_passed": false,
+        "multi_year_safe_harbour_passed": true,
+        "safe_harbour_passed": true,
+        "safe_harbour_track": "two_year_average_safe_harbour",
+        "concession_eligible": true,
+        "applied_tax_rate_bps": 825,
+        "effective_tax_cents": 8250000
+      }
+    },
+    {
+      "id": "cap112_sr_synth_13_aircraft_mgr_s14k_3yr_unweighted_avg",
+      "source_type": "clean_room_synthetic",
+      "summary": "Aircraft leasing manager s.14K(4)(b) unweighted 3-year average (60% large y0, 80% y1, 85% y2 -> 75.0%) passes even though pooled sum is under 75%.",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "aircraft_leasing_manager",
+        "year_of_assessment_start": 2025,
+        "governing_date": "2025-06-01",
+        "qualifying_profits_cents": 200000000,
+        "hk_fte_count": 2,
+        "hk_opex_cents": 100000000,
+        "years_in_hk_business": 3,
+        "sh_qp_y0_cents": 600000000,
+        "sh_tp_y0_cents": 1000000000,
+        "sh_qa_y0_cents": 60000000,
+        "sh_ta_y0_cents": 100000000,
+        "sh_qp_y1_cents": 80000000,
+        "sh_tp_y1_cents": 100000000,
+        "sh_qa_y1_cents": 80000000,
+        "sh_ta_y1_cents": 100000000,
+        "sh_qp_y2_cents": 85000000,
+        "sh_tp_y2_cents": 100000000,
+        "sh_qa_y2_cents": 85000000,
+        "sh_ta_y2_cents": 100000000
+      },
+      "expect": {
+        "ok": true,
+        "safe_harbour_evaluated": true,
+        "safe_harbour_section": "s. 14K & Sch. 17F (CIR s. 14L)",
+        "one_year_safe_harbour_passed": false,
+        "multi_year_safe_harbour_passed": true,
+        "safe_harbour_passed": true,
+        "safe_harbour_track": "three_year_average_safe_harbour",
+        "concession_eligible": true,
+        "applied_tax_rate_bps": 825
+      }
+    },
+    {
+      "id": "cap112_sr_synth_14_ship_mgr_s14u_4yr_maps_to_3yr_fail",
+      "source_type": "clean_room_synthetic",
+      "summary": "Ship leasing manager with 4 years in HK maps to s.14U(4)(b) 3-year average; 1 cent below 75% fails and requires s.14V CIR determination.",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "ship_leasing_manager",
+        "year_of_assessment_start": 2025,
+        "governing_date": "2026-03-31",
+        "qualifying_profits_cents": 200000000,
+        "hk_fte_count": 1,
+        "hk_opex_cents": 100000000,
+        "is_associated_management": false,
+        "years_in_hk_business": 4,
+        "sh_qp_y0_cents": 74999999,
+        "sh_tp_y0_cents": 100000000,
+        "sh_qa_y0_cents": 90000000,
+        "sh_ta_y0_cents": 100000000,
+        "sh_qp_y1_cents": 75000000,
+        "sh_tp_y1_cents": 100000000,
+        "sh_qa_y1_cents": 90000000,
+        "sh_ta_y1_cents": 100000000,
+        "sh_qp_y2_cents": 75000000,
+        "sh_tp_y2_cents": 100000000,
+        "sh_qa_y2_cents": 90000000,
+        "sh_ta_y2_cents": 100000000
+      },
+      "expect": {
+        "ok": true,
+        "safe_harbour_evaluated": true,
+        "safe_harbour_section": "s. 14U & Sch. 17FA (CIR s. 14V)",
+        "safe_harbour_passed": false,
+        "safe_harbour_track": "failed_safe_harbour_needs_cir_determination",
+        "concession_eligible": false,
+        "applied_tax_rate_bps": 1650
+      }
+    },
+    {
+      "id": "cap112_sr_synth_15_aircraft_pre2024_12m_head_lease_rejected",
+      "source_type": "clean_room_synthetic",
+      "summary": "Pre-YA 2023/24 aircraft head lease of exact 12 months fails strict >12-month s.14G(1) gate.",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "aircraft_lessor",
+        "year_of_assessment_start": 2022,
+        "qualifying_profits_cents": 100000000,
+        "lease_type": "operating_lease",
+        "lease_term_months": 12,
+        "is_sublease": false
+      },
+      "expect": {
+        "ok": true,
+        "head_lease_gt_months_required": 12,
+        "lease_term_eligible": false,
+        "concession_eligible": false,
+        "applied_tax_rate_bps": 1650
+      }
+    },
+    {
+      "id": "cap112_sr_synth_16_aircraft_pre2024_13m_head_lease_ok",
+      "source_type": "clean_room_synthetic",
+      "summary": "Pre-YA 2023/24 aircraft head lease of 13 months satisfies strict >12-month s.14G(1) gate.",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "aircraft_lessor",
+        "year_of_assessment_start": 2022,
+        "qualifying_profits_cents": 100000000,
+        "lease_type": "operating_lease",
+        "lease_term_months": 13,
+        "is_sublease": false
+      },
+      "expect": {
+        "ok": true,
+        "head_lease_gt_months_required": 12,
+        "lease_term_eligible": true,
+        "concession_eligible": true,
+        "eligible_for_20pct_tax_base": true,
+        "applied_tax_rate_bps": 825
+      }
+    },
+    {
+      "id": "cap112_sr_synth_17_ship_pre2026_12m_head_lease_rejected",
+      "source_type": "clean_room_synthetic",
+      "summary": "Pre-YA 2025/26 ship head lease of exact 12 months fails strict >12-month s.14O(1) gate.",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "ship_lessor",
+        "year_of_assessment_start": 2024,
+        "qualifying_profits_cents": 100000000,
+        "hk_fte_count": 2,
+        "hk_opex_cents": 780000000,
+        "lease_type": "operating_lease",
+        "lease_term_months": 12,
+        "is_sublease": false
+      },
+      "expect": {
+        "ok": true,
+        "head_lease_gt_months_required": 12,
+        "lease_term_eligible": false,
+        "concession_eligible": false,
+        "applied_tax_rate_bps": 1650
+      }
+    },
+    {
+      "id": "cap112_sr_synth_18_ship_s14rg_unapportioned_disposal_no_double_capex",
+      "source_type": "clean_room_synthetic",
+      "summary": "Ship lessor operating-lease disposal with s14r2_completed_months == 0 uses s.14RG un-apportioned clawback capped at prior_da_granted_cents without double-claiming s.14RB capex.",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "ship_lessor",
+        "year_of_assessment_start": 2026,
+        "qualifying_profits_cents": 200000000,
+        "hk_fte_count": 2,
+        "hk_opex_cents": 780000000,
+        "lease_type": "operating_lease",
+        "acquisition_cost_cents": 1000000000,
+        "prior_da_granted_cents": 500000000,
+        "disposal_consideration_cents": 700000000,
+        "s14r2_completed_months": 0,
+        "s14ra_completed_months": 24
+      },
+      "expect": {
+        "ok": true,
+        "capex_deduction_cents": 0,
+        "disposal_clawback_basis": "s14rg_unapportioned",
+        "disposal_clawback_raw_cents": 700000000,
+        "disposal_clawback_cap_cents": 500000000,
+        "disposal_clawback_cents": 500000000,
+        "disposal_clawback_capped": true,
+        "standard_corp_tax_excl_concession_capex_cents": 33000000
+      }
+    },
+    {
+      "id": "cap112_sr_synth_19_ship_funding_lease_zero_clawback",
+      "source_type": "clean_room_synthetic",
+      "summary": "Ship funding lease disposal triggers zero clawback because ss.14RG/14RH(2) apply strictly to operating leases.",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "ship_lessor",
+        "year_of_assessment_start": 2027,
+        "qualifying_profits_cents": 200000000,
+        "hk_fte_count": 2,
+        "hk_opex_cents": 780000000,
+        "lease_type": "funding_lease",
+        "prior_da_granted_cents": 500000000,
+        "disposal_consideration_cents": 700000000,
+        "s14r2_completed_months": 12,
+        "s14ra_completed_months": 12
+      },
+      "expect": {
+        "ok": true,
+        "disposal_clawback_basis": "none",
+        "disposal_clawback_cents": 0,
+        "disposal_clawback_capped": false
+      }
+    },
+    {
+      "id": "cap112_sr_synth_20_aircraft_pre_commencement_governing_date",
+      "source_type": "clean_room_synthetic",
+      "summary": "Aircraft lessor with governing_date 2017-03-31 (1 day before Cap. 112 Sch. 41 ss. 1-2 commencement on 2017-04-01) is not yet in force.",
+      "tool": "hk_corporate_concession_eval",
+      "input": {
+        "regime": "aircraft_lessor",
+        "year_of_assessment_start": 2017,
+        "governing_date": "2017-03-31",
+        "qualifying_profits_cents": 100000000
+      },
+      "expect": {
+        "ok": true,
+        "regime_in_force": false,
+        "concession_eligible": false,
+        "applied_tax_rate_bps": 1650
+      }
     }
   ]
 }

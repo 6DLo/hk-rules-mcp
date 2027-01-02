@@ -1,0 +1,652 @@
+{
+  "suite_id": "cap29_trustee_ordinance_2013_powers",
+  "description": "Clean-room synthetic test vectors for Cap. 29 Trustee Ordinance (2013-12-01 reform, s. 3A, Sch. 2/3, s. 41W, s. 41X, s. 41Y incl. Ord. No. 14 of 2025 s. 99) and Cap. 257 Perpetuities and Accumulations Ordinance.",
+  "vectors": [
+    {
+      "id": "cap29_s41w_post2013_trust_gross_negligence_invalid_immediate",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2013-12-01 trust: remunerated professional trustee exemption clause for gross negligence is immediately invalid under Cap. 29 s. 41W(1), (3)-(5).",
+      "input": {
+        "mode": "exemption_clause_s41w",
+        "trust_created_date": "2013-12-01",
+        "breach_or_action_date": "2013-12-01",
+        "trustee_professional_capacity": true,
+        "trustee_remunerated": true,
+        "breach_fault_level": "gross_negligence",
+        "clause_type": "both_exemption_and_indemnity"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "s41w_effective_date_for_trust": "2013-12-01",
+        "temporal_regime": "post_2013_trust_s41w_immediate",
+        "s41w_temporally_in_force": true,
+        "trustee_in_s41w_scope": true,
+        "s41w_applies": true,
+        "clause_invalid_under_s41w": true,
+        "clause_invalid_under_common_law_fraud_core": false,
+        "clause_invalid_overall": true,
+        "reason_code": "invalid_under_s41w_3_4"
+      }
+    },
+    {
+      "id": "cap29_s41w_pre2013_trust_last_day_of_1y_grace_period_immune",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-2013-12-01 trust on 2014-11-30 (final day of 1-year grace period): s. 41W(6)(b) does NOT affect liability for gross negligence done within the grace period.",
+      "input": {
+        "mode": "exemption_clause_s41w",
+        "trust_created_date": "2013-11-30",
+        "breach_or_action_date": "2014-11-30",
+        "trustee_professional_capacity": true,
+        "trustee_remunerated": true,
+        "breach_fault_level": "gross_negligence",
+        "clause_type": "exemption_exoneration"
+      },
+      "expect": {
+        "ok": true,
+        "s41w_effective_date_for_trust": "2014-12-01",
+        "temporal_regime": "pre_2013_trust_one_year_grace_period",
+        "s41w_temporally_in_force": false,
+        "s41w_applies": false,
+        "clause_invalid_under_s41w": false,
+        "clause_invalid_overall": false,
+        "reason_code": "pre_2013_trust_within_1y_grace_period_s41w_6b"
+      }
+    },
+    {
+      "id": "cap29_s41w_pre2013_trust_post_grace_2014_12_01_indemnity_void",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-2013-12-01 trust on 2014-12-01 (expiry of 1-year grace period): indemnity out of trust property for wilful misconduct becomes invalid under s. 41W(6)(a) & (4)(b).",
+      "input": {
+        "mode": "exemption_clause_s41w",
+        "trust_created_date": "2010-06-15",
+        "breach_or_action_date": "2014-12-01",
+        "trustee_professional_capacity": true,
+        "trustee_remunerated": true,
+        "breach_fault_level": "wilful_misconduct",
+        "clause_type": "indemnity_out_of_trust_property"
+      },
+      "expect": {
+        "ok": true,
+        "s41w_effective_date_for_trust": "2014-12-01",
+        "temporal_regime": "pre_2013_trust_post_grace_s41w_active",
+        "s41w_temporally_in_force": true,
+        "s41w_applies": true,
+        "clause_invalid_under_s41w": true,
+        "clause_invalid_overall": true,
+        "reason_code": "invalid_under_s41w_3_4"
+      }
+    },
+    {
+      "id": "cap29_s41w_mpf_registered_scheme_carve_out_s41w2",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Approved trustee of an MPF registered scheme under Cap. 485 is excluded from Cap. 29 s. 41W via s. 41W(2); gross negligence depends on unparameterized recklessness under Cap. 485 s. 26(b), stepping tier down to tier1_official_vectors with clause_invalid_overall=null.",
+      "input": {
+        "mode": "exemption_clause_s41w",
+        "trust_created_date": "2020-01-01",
+        "breach_or_action_date": "2026-06-01",
+        "trustee_professional_capacity": true,
+        "trustee_remunerated": true,
+        "is_mpf_registered_scheme": true,
+        "breach_fault_level": "gross_negligence",
+        "clause_type": "exemption_exoneration"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier1_official_vectors",
+        "mpf_carve_out_applies_s41w2": true,
+        "cap485_s26_separate_regime_flag": true,
+        "mpf_s26b_recklessness_unparameterized": true,
+        "trustee_in_s41w_scope": false,
+        "s41w_applies": false,
+        "clause_invalid_under_s41w": false,
+        "clause_invalid_overall": null,
+        "lean_theorems": [],
+        "reason_code": "excluded_s41w2_cap485_s26b_recklessness_boundary_unparameterized"
+      }
+    },
+    {
+      "id": "cap29_s41w_mpf_wilful_misconduct_void_cap485_s26b",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Approved trustee of an MPF registered scheme: s. 41W(2) excludes Cap. 29 s. 41W, but wilful misconduct (intentional failure) is void overall under Cap. 485 s. 26(b).",
+      "input": {
+        "mode": "exemption_clause_s41w",
+        "trust_created_date": "2020-01-01",
+        "breach_or_action_date": "2026-06-01",
+        "trustee_professional_capacity": true,
+        "trustee_remunerated": true,
+        "is_mpf_registered_scheme": true,
+        "breach_fault_level": "wilful_misconduct",
+        "clause_type": "both_exemption_and_indemnity"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "mpf_carve_out_applies_s41w2": true,
+        "cap485_s26_separate_regime_flag": true,
+        "mpf_s26b_recklessness_unparameterized": false,
+        "clause_invalid_under_s41w": false,
+        "clause_invalid_overall": true,
+        "reason_code": "excluded_s41w2_void_under_cap485_s26"
+      }
+    },
+    {
+      "id": "cap29_s41w_mpf_ordinary_negligence_permitted_cap485_s26",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Approved trustee of an MPF registered scheme: ordinary negligence is neither dishonest nor intentional/reckless, so not invalidated by Cap. 29 s. 41W or Cap. 485 s. 26.",
+      "input": {
+        "mode": "exemption_clause_s41w",
+        "trust_created_date": "2020-01-01",
+        "breach_or_action_date": "2026-06-01",
+        "trustee_professional_capacity": true,
+        "trustee_remunerated": true,
+        "is_mpf_registered_scheme": true,
+        "breach_fault_level": "ordinary_negligence_or_innocent_breach",
+        "clause_type": "exemption_exoneration"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "mpf_s26b_recklessness_unparameterized": false,
+        "clause_invalid_under_s41w": false,
+        "clause_invalid_overall": false,
+        "reason_code": "excluded_s41w2_permitted_under_cap485_s26"
+      }
+    },
+    {
+      "id": "cap29_s41w_unremunerated_professional_ordinary_vs_fraud_core",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Unremunerated professional trustee falls outside s. 41W(1)(b), yet fraud exemption remains invalid under common-law irreducible core.",
+      "input": {
+        "mode": "exemption_clause_s41w",
+        "trust_created_date": "2018-03-01",
+        "breach_or_action_date": "2025-09-01",
+        "trustee_professional_capacity": true,
+        "trustee_remunerated": false,
+        "breach_fault_level": "fraud",
+        "clause_type": "exemption_exoneration"
+      },
+      "expect": {
+        "ok": true,
+        "trustee_in_s41w_scope": false,
+        "s41w_applies": false,
+        "clause_invalid_under_s41w": false,
+        "clause_invalid_under_common_law_fraud_core": true,
+        "clause_invalid_overall": true,
+        "reason_code": "outside_s41w_not_remunerated_professional_trustee"
+      }
+    },
+    {
+      "id": "cap29_s41w_ordinary_negligence_permitted_for_paid_professional",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Remunerated professional trustee exemption for ordinary negligence / honest breach is NOT invalidated by Cap. 29 s. 41W(3)-(4).",
+      "input": {
+        "mode": "exemption_clause_s41w",
+        "trust_created_date": "2019-07-01",
+        "breach_or_action_date": "2026-01-15",
+        "trustee_professional_capacity": true,
+        "trustee_remunerated": true,
+        "breach_fault_level": "ordinary_negligence_or_innocent_breach",
+        "clause_type": "both_exemption_and_indemnity"
+      },
+      "expect": {
+        "ok": true,
+        "s41w_applies": true,
+        "fault_prohibited_by_s41w": false,
+        "clause_invalid_under_s41w": false,
+        "clause_invalid_overall": false,
+        "reason_code": "permitted_under_s41w_ordinary_negligence_not_prohibited"
+      }
+    },
+    {
+      "id": "cap29_s3a_retrospective_pre2013_trust_excluded_by_s3a4_deed",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-2013-12-01 trust validly excludes s. 3A statutory duty of care by s. 3A(4) deed executed by settlor/beneficiaries of full capacity.",
+      "input": {
+        "mode": "duty_of_care_s3a_sch2",
+        "trust_created_date": "2008-05-01",
+        "action_date": "2015-03-01",
+        "power_category": "agents_nominees_custodians_s41b_g_h_m_n_f",
+        "acting_in_course_of_business_or_profession": true,
+        "excluded_by_s3a4_deed": true
+      },
+      "expect": {
+        "ok": true,
+        "pre2013_trust": true,
+        "post_commencement_act": true,
+        "s3a4_deed_effective": true,
+        "statutory_duty_of_care_applies": false,
+        "duty_of_care_status": "excluded_by_pre2013_deed_s3a4",
+        "standard_of_care_tier": "professional_objective_plus_held_out"
+      }
+    },
+    {
+      "id": "cap29_s3a_post2013_trust_s3a4_deed_ineffective_and_sch2_equity_passes",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2013-12-01 trust cannot opt out via s. 3A(4) deed; HK$5B market cap + 3/5 non-cash dividend passes post-2013 Sch. 2 para. 1(a) while Sch. 3 s. 2 still requires s. 3A care.",
+      "input": {
+        "mode": "duty_of_care_s3a_sch2",
+        "trust_created_date": "2014-02-01",
+        "action_date": "2025-06-01",
+        "power_category": "investment_s4_s5_s7_s11_s12_s41i",
+        "acting_in_course_of_business_or_profession": false,
+        "has_or_holds_out_special_knowledge": true,
+        "excluded_by_s3a4_deed": true,
+        "check_schedule2_listed_equity": true,
+        "issuer_market_cap_cents": 500000000000,
+        "dividend_years_in_last_5": 3,
+        "dividends_all_cash": false,
+        "listed_on_recognized_or_specified_exchange": true,
+        "is_structured_product_cap571": false
+      },
+      "expect": {
+        "ok": true,
+        "pre2013_trust": false,
+        "s3a4_deed_effective": false,
+        "statutory_duty_of_care_applies": true,
+        "duty_of_care_status": "statutory_duty_of_care_applies_s3a",
+        "standard_of_care_tier": "lay_subjective_special_knowledge",
+        "sch2_min_market_cap_cents": 500000000000,
+        "sch2_min_dividend_years_of_5": 3,
+        "sch2_cash_only_dividend_required": false,
+        "sch2_listed_equity_authorized": true,
+        "sch2_failure_reason": null,
+        "sch3_s2_s3a_still_required_alongside_sch2": true
+      }
+    },
+    {
+      "id": "cap29_sch2_post2013_structured_product_excluded_para7a",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2013 Cap. 571 structured product is excluded from Schedule 2 authorized investments by para. 7A regardless of market cap or dividend history.",
+      "input": {
+        "mode": "duty_of_care_s3a_sch2",
+        "trust_created_date": "2020-01-01",
+        "action_date": "2026-03-01",
+        "power_category": "investment_s4_s5_s7_s11_s12_s41i",
+        "acting_in_course_of_business_or_profession": true,
+        "check_schedule2_listed_equity": true,
+        "issuer_market_cap_cents": 2000000000000,
+        "dividend_years_in_last_5": 5,
+        "dividends_all_cash": true,
+        "listed_on_recognized_or_specified_exchange": true,
+        "is_structured_product_cap571": true
+      },
+      "expect": {
+        "ok": true,
+        "sch2_para7a_structured_product_exclusion_in_force": true,
+        "sch2_listed_equity_authorized": false,
+        "sch2_failure_reason": "excluded_structured_product_sch2_para7a"
+      }
+    },
+    {
+      "id": "cap29_sch2_pre2013_strict_10b_threshold_rejects_5b_equity",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-2013-12-01 investment act (2013-11-30): s. 3A not yet commenced and old Sch. 2 para. 1(a) requires HK$10B market cap and 5/5 cash dividends.",
+      "input": {
+        "mode": "duty_of_care_s3a_sch2",
+        "trust_created_date": "2010-01-01",
+        "action_date": "2013-11-30",
+        "power_category": "investment_s4_s5_s7_s11_s12_s41i",
+        "acting_in_course_of_business_or_profession": true,
+        "check_schedule2_listed_equity": true,
+        "issuer_market_cap_cents": 500000000000,
+        "dividend_years_in_last_5": 5,
+        "dividends_all_cash": true,
+        "listed_on_recognized_or_specified_exchange": true,
+        "is_structured_product_cap571": false
+      },
+      "expect": {
+        "ok": true,
+        "post_commencement_act": false,
+        "statutory_duty_of_care_applies": false,
+        "sch2_min_market_cap_cents": 1000000000000,
+        "sch2_min_dividend_years_of_5": 5,
+        "sch2_cash_only_dividend_required": true,
+        "sch2_listed_equity_authorized": false,
+        "sch2_failure_reason": "below_min_market_cap_threshold"
+      }
+    },
+    {
+      "id": "cap29_s41x_reserved_investment_powers_and_s41y_redomiciled_2025",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "On 2025-05-23 (Ord. No. 14 of 2025 s. 99 commencement), a Cap. 622 Part 17A re-domiciled company qualifies under s. 41Y(1)(b)(iia) alongside s. 41X investment safe harbour.",
+      "input": {
+        "mode": "reserved_powers_forced_heirship_s41x_s41y",
+        "trust_created_date": "2024-01-10",
+        "evaluation_date": "2025-05-23",
+        "settlor_reserved_power_scope": "investment_or_asset_management_only",
+        "trustee_acted_in_accordance_with_reserved_power": true,
+        "evaluate_s41y_forced_heirship": true,
+        "expressly_governed_by_hk_law": true,
+        "all_trustees_qualifying_status": "redomiciled_company_cap622_part17a",
+        "transfer_timing": "lifetime_inter_vivos",
+        "property_kind": "movable",
+        "capacity_under_hk_law": false,
+        "capacity_under_domicile_or_nationality_law": true,
+        "capacity_under_proper_law_of_transfer": false
+      },
+      "expect": {
+        "ok": true,
+        "part4d_in_force": true,
+        "redomiciliation_2025_in_force": true,
+        "s41x_safe_harbour_applies": true,
+        "s41x_trustee_protected_from_breach": true,
+        "s41y_trustee_qualifies": true,
+        "s41y_has_capacity": true,
+        "s41y_renvoi_excluded_s41y4": true,
+        "s41y_firewall_applies": true,
+        "s41y_failure_reason": null
+      }
+    },
+    {
+      "id": "cap29_s41y_redomiciled_company_fails_day_before_2025_commencement",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "On 2025-05-22 (day before Ord. No. 14 of 2025 s. 99 commenced), standalone re-domiciled company status under s. 41Y(1)(b)(iia) was not yet in force.",
+      "input": {
+        "mode": "reserved_powers_forced_heirship_s41x_s41y",
+        "trust_created_date": "2024-01-10",
+        "evaluation_date": "2025-05-22",
+        "settlor_reserved_power_scope": "none",
+        "evaluate_s41y_forced_heirship": true,
+        "expressly_governed_by_hk_law": true,
+        "all_trustees_qualifying_status": "redomiciled_company_cap622_part17a",
+        "transfer_timing": "lifetime_inter_vivos",
+        "property_kind": "movable",
+        "capacity_under_hk_law": true,
+        "capacity_under_domicile_or_nationality_law": true,
+        "capacity_under_proper_law_of_transfer": true
+      },
+      "expect": {
+        "ok": true,
+        "redomiciliation_2025_in_force": false,
+        "s41y_trustee_qualifies": false,
+        "s41y_firewall_applies": false,
+        "s41y_failure_reason": "redomiciled_company_requires_ord14_2025_commencement"
+      }
+    },
+    {
+      "id": "cap29_s41x3_pre2013_court_invalidity_not_revived_and_immovable_s41y_excluded",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-2013 trust declared invalid by court before 2013-12-01 is not revived by s. 41X(3); immovable property is excluded from s. 41Y(2)-(3) anti-forced heirship firewall.",
+      "input": {
+        "mode": "reserved_powers_forced_heirship_s41x_s41y",
+        "trust_created_date": "2005-04-01",
+        "evaluation_date": "2015-01-15",
+        "settlor_reserved_power_scope": "investment_or_asset_management_only",
+        "declared_invalid_by_court_pre_2013": true,
+        "trustee_acted_in_accordance_with_reserved_power": true,
+        "evaluate_s41y_forced_heirship": true,
+        "expressly_governed_by_hk_law": true,
+        "all_trustees_qualifying_status": "hk_incorporated_or_established_body_corporate",
+        "transfer_timing": "lifetime_inter_vivos",
+        "property_kind": "immovable",
+        "capacity_under_hk_law": true,
+        "capacity_under_domicile_or_nationality_law": false,
+        "capacity_under_proper_law_of_transfer": false
+      },
+      "expect": {
+        "ok": true,
+        "s41x_revival_barred_by_s41x3": true,
+        "s41x_safe_harbour_applies": false,
+        "s41x_trustee_protected_from_breach": false,
+        "s41x_status": "revival_barred_by_s41x3_pre2013_court_invalidity",
+        "s41y_firewall_applies": false,
+        "s41y_failure_reason": "immovable_property_excluded_s41y2_3"
+      }
+    },
+    {
+      "id": "cap257_part2_post2013_non_charitable_perpetual_trust_unlimited",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Non-charitable beneficiary trust taking effect on 2013-12-01 enjoys Part 2 abolition of RAP and REA under Cap. 257 s. 3A(1)-(2), permitting unlimited duration and accumulation.",
+      "input": {
+        "mode": "perpetuities_accumulations_cap257",
+        "instrument_effective_date": "2013-12-01",
+        "instrument_kind": "inter_vivos_trust_instrument",
+        "trust_category": "non_charitable_beneficiary_trust",
+        "has_income_accumulation_clause": true,
+        "proposed_accumulation_years": 150
+      },
+      "expect": {
+        "ok": true,
+        "cap257_regime": "part2_post_2013_reform",
+        "part2_applies": true,
+        "part3_applies": false,
+        "rule_against_perpetuities_abolished": true,
+        "unlimited_duration_permitted": true,
+        "excessive_accumulations_abolished": true,
+        "specified_perpetuity_valid": true,
+        "charitable_s3b_21y_cap_applies": false,
+        "effective_accumulation_cap_years": null,
+        "accumulation_status": "unlimited_accumulation_abolished_s3a"
+      }
+    },
+    {
+      "id": "cap257_part2_charitable_trust_21y_accumulation_cap_s3b2",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2013 charitable trust with a 30-year accumulation clause is truncated to 21 years under Cap. 257 s. 3B(2) with exact inclusive end date.",
+      "input": {
+        "mode": "perpetuities_accumulations_cap257",
+        "instrument_effective_date": "2014-01-01",
+        "instrument_kind": "inter_vivos_trust_instrument",
+        "trust_category": "charitable_trust",
+        "has_income_accumulation_clause": true,
+        "accumulation_start_date": "2014-01-01",
+        "proposed_accumulation_years": 30
+      },
+      "expect": {
+        "ok": true,
+        "cap257_regime": "part2_post_2013_reform",
+        "rule_against_perpetuities_abolished": true,
+        "excessive_accumulations_abolished": false,
+        "charitable_s3b_21y_cap_applies": true,
+        "effective_accumulation_cap_years": 21,
+        "accumulation_truncated_at_21y_s3b": true,
+        "charitable_s3b_accumulation_end_date": "2034-12-31",
+        "accumulation_status": "charitable_truncated_to_21y_s3b_2"
+      }
+    },
+    {
+      "id": "cap257_part2_charitable_trust_exempt_settlor_death_s3b3",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2013 charitable trust whose accumulation ceases on the settlor's death is exempt from the 21-year cap under Cap. 257 s. 3B(3).",
+      "input": {
+        "mode": "perpetuities_accumulations_cap257",
+        "instrument_effective_date": "2022-05-01",
+        "instrument_kind": "inter_vivos_trust_instrument",
+        "trust_category": "charitable_trust",
+        "has_income_accumulation_clause": true,
+        "accumulation_ceases_on_settlor_death": true
+      },
+      "expect": {
+        "ok": true,
+        "charitable_s3b_21y_cap_applies": false,
+        "effective_accumulation_cap_years": null,
+        "accumulation_truncated_at_21y_s3b": false,
+        "accumulation_status": "charitable_exempt_settlor_death_s3b_3"
+      }
+    },
+    {
+      "id": "cap257_part3_carveout_pre2013_will_dying_post2013_80y_vs_81y",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Will executed on 2013-11-30 taking effect on death in 2026 remains in Part 3 via Cap. 257 s. 3(1A)(a) & s. 3(2A)(a); specifying 81 years violates s. 6(1) 80-year ceiling.",
+      "input": {
+        "mode": "perpetuities_accumulations_cap257",
+        "instrument_effective_date": "2026-04-01",
+        "instrument_kind": "will",
+        "will_execution_date": "2013-11-30",
+        "trust_category": "non_charitable_beneficiary_trust",
+        "specified_perpetuity_years": 81
+      },
+      "expect": {
+        "ok": true,
+        "cap257_regime": "part3_legacy_carveout_pre2013_will",
+        "part2_applies": false,
+        "part3_applies": true,
+        "rule_against_perpetuities_abolished": false,
+        "wait_and_see_s8_applies": true,
+        "s6_fixed_80y_option_available": true,
+        "specified_perpetuity_valid": false,
+        "perpetuity_period_status": "exceeds_s6_80y_fixed_perpetuity_cap"
+      }
+    },
+    {
+      "id": "cap257_part3_carveout_pre2013_special_power_inherits_s6_2_period",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2013 appointment exercising a special power created in 2000 stays in Part 3 via s. 3(1A)(b) & s. 3(2A)(b) and inherits the creating instrument's 80-year s. 6(2) period running from 2000-01-01.",
+      "input": {
+        "mode": "perpetuities_accumulations_cap257",
+        "instrument_effective_date": "2025-07-01",
+        "instrument_kind": "special_power_appointment",
+        "power_creating_instrument_effective_date": "2000-01-01",
+        "trust_category": "non_charitable_beneficiary_trust",
+        "creating_instrument_perpetuity_years": 80
+      },
+      "expect": {
+        "ok": true,
+        "cap257_regime": "part3_legacy_carveout_pre2013_special_power",
+        "part2_applies": false,
+        "part3_applies": true,
+        "s6_fixed_80y_option_available": false,
+        "specified_perpetuity_valid": true,
+        "perpetuity_period_status": "valid_inherited_s6_fixed_period_s6_2",
+        "perpetuity_period_end_date": "2079-12-31"
+      }
+    },
+    {
+      "id": "cap257_s3c_non_charitable_purpose_trust_limits_unaffected",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Post-2013 non-charitable purpose trust does NOT gain unlimited duration under Part 2 because Cap. 257 s. 3C preserves common-law duration limits.",
+      "input": {
+        "mode": "perpetuities_accumulations_cap257",
+        "instrument_effective_date": "2025-01-01",
+        "instrument_kind": "inter_vivos_trust_instrument",
+        "trust_category": "non_charitable_purpose_trust",
+        "specified_perpetuity_years": 50
+      },
+      "expect": {
+        "ok": true,
+        "cap257_regime": "part2_post_2013_reform",
+        "part2_applies": true,
+        "rule_against_perpetuities_abolished": false,
+        "unlimited_duration_permitted": false,
+        "non_charitable_purpose_trust_s3c_limit_retained": true,
+        "specified_perpetuity_valid": null,
+        "perpetuity_period_status": "non_charitable_purpose_trust_s3c_common_law_limits_apply"
+      }
+    },
+    {
+      "id": "cap257_pre1970_common_law_no_80y_option_no_wait_and_see",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-1970-03-13 instrument predates original Cap. 257: no s. 6 80-year fixed period and no s. 8 wait-and-see; a 22-year period in gross fails the 21-year common law limit.",
+      "input": {
+        "mode": "perpetuities_accumulations_cap257",
+        "instrument_effective_date": "1970-03-12",
+        "instrument_kind": "inter_vivos_trust_instrument",
+        "trust_category": "non_charitable_beneficiary_trust",
+        "specified_perpetuity_years": 22
+      },
+      "expect": {
+        "ok": true,
+        "cap257_regime": "pre_1970_common_law",
+        "part2_applies": false,
+        "part3_applies": false,
+        "wait_and_see_s8_applies": false,
+        "s6_fixed_80y_option_available": false,
+        "specified_perpetuity_valid": false,
+        "perpetuity_period_status": "pre_1970_exceeds_common_law_21y_in_gross_no_s6_80y_option"
+      }
+    },
+    {
+      "id": "cap257_pre2013_charitable_trust_unlimited_duration_over_80y",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-2013-12-01 Part 3 charitable trust endowment is exempt from the 80-year duration cap across all eras (only remote non-charity-to-charity contingent vesting was subject to pre-2013 RAP).",
+      "input": {
+        "mode": "perpetuities_accumulations_cap257",
+        "instrument_effective_date": "2005-01-01",
+        "instrument_kind": "inter_vivos_trust_instrument",
+        "trust_category": "charitable_trust",
+        "specified_perpetuity_years": 150
+      },
+      "expect": {
+        "ok": true,
+        "cap257_regime": "part3_legacy_1970_to_2013",
+        "part2_applies": false,
+        "part3_applies": true,
+        "rule_against_perpetuities_abolished": false,
+        "unlimited_duration_permitted": true,
+        "charitable_perpetual_duration_exempt": true,
+        "specified_perpetuity_valid": true,
+        "perpetuity_period_status": "charitable_endowment_exempt_from_duration_cap_pre2013_remote_vesting_rap_applies",
+        "perpetuity_period_end_date": "2154-12-31"
+      }
+    },
+    {
+      "id": "cap257_pre1970_inter_vivos_thellusson_no_21y_in_gross",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-1970-03-13 inter vivos settlement under Accumulations Act 1800 (Jagger v Jagger): no 21-year fixed accumulation period in gross existed before Cap. 257 s. 17(1)(e), whereas charitable perpetual duration remained valid.",
+      "input": {
+        "mode": "perpetuities_accumulations_cap257",
+        "instrument_effective_date": "1968-06-01",
+        "instrument_kind": "inter_vivos_trust_instrument",
+        "trust_category": "charitable_trust",
+        "specified_perpetuity_years": 100,
+        "has_income_accumulation_clause": true,
+        "proposed_accumulation_years": 21
+      },
+      "expect": {
+        "ok": true,
+        "cap257_regime": "pre_1970_common_law",
+        "unlimited_duration_permitted": true,
+        "charitable_perpetual_duration_exempt": true,
+        "specified_perpetuity_valid": true,
+        "effective_accumulation_cap_years": null,
+        "accumulation_status": "pre_1970_thellusson_no_21y_inter_vivos_in_gross"
+      }
+    },
+    {
+      "id": "cap257_pre1970_will_thellusson_21y_from_death",
+      "tool": "hk_cap29_trustee_ordinance_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Pre-1970-03-13 testamentary will under Accumulations Act 1800 permitted a 21-year accumulation period running from testator's death.",
+      "input": {
+        "mode": "perpetuities_accumulations_cap257",
+        "instrument_effective_date": "1969-01-15",
+        "instrument_kind": "will",
+        "will_execution_date": "1967-05-01",
+        "trust_category": "non_charitable_beneficiary_trust",
+        "has_income_accumulation_clause": true,
+        "proposed_accumulation_years": 21
+      },
+      "expect": {
+        "ok": true,
+        "cap257_regime": "pre_1970_common_law",
+        "effective_accumulation_cap_years": 21,
+        "accumulation_status": "pre_1970_thellusson_will_21y_from_death_or_minority"
+      }
+    }
+  ]
+}

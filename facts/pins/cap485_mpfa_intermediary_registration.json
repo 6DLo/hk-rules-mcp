@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap485_mpfa_intermediary_registration.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap485",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2027-01-02",
+  "sha256": "29352a47acbfe1fa6259972458e54b7e988e5520f38eae14b35d3c68c4d2881b",
+  "bytes": 2911
+}

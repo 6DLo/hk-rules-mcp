@@ -1,0 +1,587 @@
+{
+  "suite_id": "cap161_medical_registration_cpd_ethics",
+  "description": "Clean-room synthetic test vectors for Cap. 161 Medical Registration Ordinance (Ord. No. 15 of 2018, Ord. No. 37 of 2021 Special Registration, Ord. No. 18 of 2026 s. 14C(10)(a) HKPR repeal / s. 14C(10)(b) HKPR retention / HKUST Sch. 1/1B / MTP / s. 26(1B) / Mandatory CME), MCHK/HKAM 90-point CME cycles with covered_until 2027-12-31 guard, s. 21/s. 26 discipline & High Court Registry rollover, and s. 28 criminal offence ceilings.",
+  "vectors": [
+    {
+      "id": "cap161_med_01_pre_2018_limited_reg_1y_only",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Before Ord. No. 15 of 2018 (2018-04-06), s. 14A limited registration was capped at 1 year and Special Registration did not exist.",
+      "input": {
+        "mode": "special_registration_pathway",
+        "evaluation_date": "2018-04-05",
+        "applicant_pathway": "rmq_direct",
+        "employing_institution": "hospital_authority",
+        "is_hk_permanent_resident": true,
+        "holds_recognized_medical_qualification": true,
+        "registered_in_qualifying_place": true,
+        "holds_hkam_specialist_or_comparable": true,
+        "hkam_cme_compliant": true,
+        "special_reg_post_specialist_months": 60,
+        "satisfactory_and_competent_certified": true
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "registration_regime": "pre_2018_limited_reg_1y_only",
+        "special_registration_in_force": false,
+        "hkpr_restriction_active": false,
+        "limited_reg_max_validity_years": 1,
+        "special_reg_max_validity_years": null,
+        "special_registration_eligible": false,
+        "full_registration_eligible": false,
+        "exempt_from_licensing_exam_for_full_reg": false
+      }
+    },
+    {
+      "id": "cap161_med_02_2018_to_2021_limited_reg_3y_no_special_reg",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Day before Ord. No. 37 of 2021 (2021-10-28): s. 14A limited registration is 3y max (Ord. No. 15 of 2018), but Special Registration is not yet in force.",
+      "input": {
+        "mode": "special_registration_pathway",
+        "evaluation_date": "2021-10-28",
+        "applicant_pathway": "rmq_direct",
+        "employing_institution": "department_of_health",
+        "is_hk_permanent_resident": true,
+        "holds_recognized_medical_qualification": true,
+        "registered_in_qualifying_place": true
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "registration_regime": "ord15_2018_limited_reg_3y_no_special_reg",
+        "special_registration_in_force": false,
+        "limited_reg_max_validity_years": 3,
+        "special_reg_max_validity_years": null,
+        "special_registration_eligible": false,
+        "full_registration_eligible": false
+      }
+    },
+    {
+      "id": "cap161_med_03_2021_hkpr_rmq_full_reg_after_60m_post_specialist",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "On Ord. No. 37 of 2021 effective date (2021-10-29), HKPR RMQ holder at HA with HKAM specialist, CME compliance, 60m post-specialist service, and employer certification qualifies for s. 8(1)(ba) full registration without Licensing Examination.",
+      "input": {
+        "mode": "special_registration_pathway",
+        "evaluation_date": "2021-10-29",
+        "applicant_pathway": "rmq_direct",
+        "employing_institution": "hospital_authority",
+        "is_hk_permanent_resident": true,
+        "holds_recognized_medical_qualification": true,
+        "registered_in_qualifying_place": true,
+        "holds_hkam_specialist_or_comparable": true,
+        "hkam_cme_compliant": true,
+        "special_reg_post_specialist_months": 60,
+        "special_reg_pre_specialist_months": 24,
+        "satisfactory_and_competent_certified": true
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "registration_regime": "ord37_2021_special_reg_hkpr_tiered",
+        "special_registration_in_force": true,
+        "hkpr_restriction_active": true,
+        "special_reg_max_validity_years": 3,
+        "is_specified_institution_sch1b": true,
+        "non_qualifying_prior_months": 24,
+        "full_reg_post_specialist_shortfall_months": 0,
+        "special_registration_eligible": true,
+        "full_registration_eligible": true,
+        "exempt_from_licensing_exam_for_full_reg": true,
+        "blocking_reasons": []
+      }
+    },
+    {
+      "id": "cap161_med_04_2021_non_hkpr_non_specialist_blocked_vs_2026_repeal",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Day before Ord. No. 18 of 2026 (2026-12-17): non-HKPR RMQ doctor without HKAM specialist qualification is barred from s. 14C(10)(a) Special Registration.",
+      "input": {
+        "mode": "special_registration_pathway",
+        "evaluation_date": "2026-12-17",
+        "applicant_pathway": "rmq_direct",
+        "employing_institution": "hku",
+        "is_hk_permanent_resident": false,
+        "holds_recognized_medical_qualification": true,
+        "registered_in_qualifying_place": true,
+        "holds_hkam_specialist_or_comparable": false,
+        "hkam_cme_compliant": false
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "registration_regime": "ord37_2021_special_reg_hkpr_tiered",
+        "hkpr_restriction_active": true,
+        "special_registration_eligible": false,
+        "full_registration_eligible": false
+      }
+    },
+    {
+      "id": "cap161_med_05_2026_ord18_repeals_non_hkpr_bar_on_s14c_10_a_and_adds_hkust",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "On Ord. No. 18 of 2026 effective date (2026-12-18), non-HKPR RMQ doctor without specialist status can enter s. 14C(10)(a) Special Registration at HKUST (newly added to Schedule 1/1B).",
+      "input": {
+        "mode": "special_registration_pathway",
+        "evaluation_date": "2026-12-18",
+        "applicant_pathway": "rmq_direct",
+        "employing_institution": "hkust",
+        "is_hk_permanent_resident": false,
+        "holds_recognized_medical_qualification": true,
+        "registered_in_qualifying_place": true,
+        "holds_hkam_specialist_or_comparable": false,
+        "hkam_cme_compliant": false
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "registration_regime": "ord18_2026_special_reg_hkpr_removed_s14c_10_a",
+        "hkpr_restriction_active": false,
+        "is_specified_institution_sch1b": true,
+        "special_registration_eligible": true,
+        "full_registration_eligible": false,
+        "full_reg_post_specialist_shortfall_months": 60
+      }
+    },
+    {
+      "id": "cap161_med_06_2026_s14c_10_b_retains_hkpr_after_clause11_withdrawal",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Even on/after 2026-12-18 (Ord. No. 18 of 2026), s. 14C(10)(b) / s. 7A(1)(b)(ii) licensing_exam_assessment retains the HKPR requirement after Committee Stage withdrawal of Bill Clause 11.",
+      "input": {
+        "mode": "special_registration_pathway",
+        "evaluation_date": "2026-12-18",
+        "applicant_pathway": "licensing_exam_assessment",
+        "employing_institution": "cuhk",
+        "is_hk_permanent_resident": false,
+        "holds_recognized_medical_qualification": true
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "registration_regime": "ord18_2026_special_reg_hkpr_removed_s14c_10_a",
+        "is_specified_institution_sch1b": true,
+        "special_registration_eligible": false,
+        "full_registration_eligible": false
+      }
+    },
+    {
+      "id": "cap161_med_07_limited_reg_bridge_5y_prior_months_do_not_count_for_full_reg",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Non-HKPR non-RMQ doctor with 60m Limited Registration + HKAM specialist + CME qualifies to bridge to Special Registration under s. 14C(10)(c), but those 60m Limited Reg + 36m pre-specialist months do not count toward the 60m post-specialist Special Reg requirement under s. 8(1)(ba).",
+      "input": {
+        "mode": "special_registration_pathway",
+        "evaluation_date": "2025-06-01",
+        "applicant_pathway": "limited_reg_bridge",
+        "employing_institution": "hospital_authority",
+        "is_hk_permanent_resident": false,
+        "holds_recognized_medical_qualification": false,
+        "registered_in_qualifying_place": false,
+        "holds_hkam_specialist_or_comparable": true,
+        "hkam_cme_compliant": true,
+        "limited_reg_full_time_months": 60,
+        "special_reg_post_specialist_months": 59,
+        "special_reg_pre_specialist_months": 36,
+        "satisfactory_and_competent_certified": true
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "limited_reg_bridge_shortfall_months": 0,
+        "non_qualifying_prior_months": 96,
+        "full_reg_post_specialist_shortfall_months": 1,
+        "special_registration_eligible": true,
+        "full_registration_eligible": false,
+        "exempt_from_licensing_exam_for_full_reg": false
+      }
+    },
+    {
+      "id": "cap161_med_08_hkust_not_specified_institution_before_2026_12_18",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Day before Ord. No. 18 of 2026 (2026-12-17), HKUST is not yet a Schedule 1B specified institution.",
+      "input": {
+        "mode": "special_registration_pathway",
+        "evaluation_date": "2026-12-17",
+        "applicant_pathway": "rmq_direct",
+        "employing_institution": "hkust",
+        "is_hk_permanent_resident": true,
+        "holds_recognized_medical_qualification": true,
+        "registered_in_qualifying_place": true
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "is_specified_institution_sch1b": false,
+        "special_registration_eligible": false,
+        "full_registration_eligible": false
+      }
+    },
+    {
+      "id": "cap161_med_09_cme_mchk_self_study_20_cap_zero_carry_forward_and_2028_coverage_stepdown",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "MCHK non-specialist doctor on 2028-01-01 logs 30 self-study pts/yr (capped at 20/yr) + 10/9/10 active = 89 pts; 25 prior-cycle excess forfeited, fails Mandatory CME PC renewal gate, and steps down to tier1_official_vectors past covered_until 2027-12-31.",
+      "input": {
+        "mode": "cme_cycle_compliance",
+        "evaluation_date": "2028-01-01",
+        "cme_track": "non_specialist_mchk",
+        "is_first_time_pc_applicant": false,
+        "year1_active_points": 10,
+        "year1_passive_points": 0,
+        "year1_self_study_points": 30,
+        "year2_active_points": 9,
+        "year2_passive_points": 0,
+        "year2_self_study_points": 30,
+        "year3_active_points": 10,
+        "year3_passive_points": 0,
+        "year3_self_study_points": 30,
+        "prior_cycle_excess_points": 25
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier1_official_vectors",
+        "schedule_covered_until": "2027-12-31",
+        "schedule_coverage_complete": false,
+        "cme_legal_status": "mandatory_pc_renewal_s20a_2a_d",
+        "carry_forward_allowed": false,
+        "prior_cycle_excess_forfeited": 25,
+        "year1_countable_points": 30,
+        "year2_countable_points": 29,
+        "year3_countable_points": 30,
+        "self_study_points_counted": 60,
+        "self_study_points_excess": 30,
+        "self_study_cap_applied": true,
+        "cycle_countable_points": 89,
+        "cycle_shortfall_points": 1,
+        "cycle_90_point_met": false,
+        "annual_certificates_earned_count": 2,
+        "all_three_years_met_30_point_benchmark": false,
+        "cme_certified_title_eligible": false,
+        "pc_renewal_cme_gate_satisfied": false,
+        "lean_theorems": []
+      }
+    },
+    {
+      "id": "cap161_med_10_cme_mchk_2027_covered_exact_90",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "MCHK non-specialist doctor on 2027-12-31 (last covered day) hits exactly 90 countable points (30/30/30), earning 3 annual certificates and CME-Certified title at tier3_lean4_proved.",
+      "input": {
+        "mode": "cme_cycle_compliance",
+        "evaluation_date": "2027-12-31",
+        "cme_track": "non_specialist_mchk",
+        "is_first_time_pc_applicant": false,
+        "year1_active_points": 10,
+        "year1_passive_points": 0,
+        "year1_self_study_points": 20,
+        "year2_active_points": 15,
+        "year2_passive_points": 15,
+        "year2_self_study_points": 0,
+        "year3_active_points": 10,
+        "year3_passive_points": 10,
+        "year3_self_study_points": 10,
+        "prior_cycle_excess_points": 0
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "schedule_covered_until": "2027-12-31",
+        "schedule_coverage_complete": true,
+        "cme_legal_status": "ord18_2026_transitional_waiver",
+        "self_study_cap_applied": false,
+        "cycle_countable_points": 90,
+        "cycle_shortfall_points": 0,
+        "cycle_90_point_met": true,
+        "annual_certificates_earned_count": 3,
+        "all_three_years_met_30_point_benchmark": true,
+        "cme_certified_title_eligible": true,
+        "pc_renewal_cme_gate_satisfied": true
+      }
+    },
+    {
+      "id": "cap161_med_11_cme_hkam_specialist_75_passive_cap_blocks_90",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "HKAM Specialist with 100 passive points and 14 active points (0 self-study) counts 75 passive + 14 active = 89 points (fails mandatory s. 20L Specialist Register CME at tier3_lean4_proved).",
+      "input": {
+        "mode": "cme_cycle_compliance",
+        "evaluation_date": "2026-06-01",
+        "cme_track": "specialist_hkam",
+        "year1_active_points": 5,
+        "year1_passive_points": 35,
+        "year1_self_study_points": 0,
+        "year2_active_points": 5,
+        "year2_passive_points": 35,
+        "year2_self_study_points": 0,
+        "year3_active_points": 4,
+        "year3_passive_points": 30,
+        "year3_self_study_points": 0,
+        "prior_cycle_excess_points": 10
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "schedule_coverage_complete": true,
+        "hkam_college_self_study_stepdown_applied": false,
+        "tier_stepdown_note": null,
+        "cme_legal_status": "mandatory_specialist_register_s20l",
+        "year1_countable_points": null,
+        "passive_cap_per_cycle": 75,
+        "passive_points_counted": 75,
+        "passive_points_excess": 25,
+        "passive_cap_applied": true,
+        "cycle_countable_points": 89,
+        "cycle_shortfall_points": 1,
+        "cycle_90_point_met": false,
+        "specialist_register_cme_satisfied": false,
+        "pc_renewal_cme_gate_satisfied": true
+      }
+    },
+    {
+      "id": "cap161_med_12_cme_hkam_positive_self_study_steps_down_tier1",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "HKAM Specialist with positive self-study points honestly steps verification_tier down to tier1_official_vectors with lean_theorems=[] because constituent College self-study sub-caps are not parameterized.",
+      "input": {
+        "mode": "cme_cycle_compliance",
+        "evaluation_date": "2026-06-01",
+        "cme_track": "specialist_hkam",
+        "year1_active_points": 10,
+        "year1_passive_points": 75,
+        "year1_self_study_points": 5
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier1_official_vectors",
+        "schedule_coverage_complete": true,
+        "hkam_college_self_study_stepdown_applied": true,
+        "cycle_countable_points": 90,
+        "cycle_90_point_met": true,
+        "specialist_register_cme_satisfied": true,
+        "lean_theorems": []
+      }
+    },
+    {
+      "id": "cap161_med_13_disciplinary_s21_monetary_fine_ultra_vires_and_saturday_rollover",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 161 s. 21 confers zero statutory monetary fine power; order served 2026-01-31 has raw 1-month deadline 2026-02-28 (Saturday) rolling to High Court Registry Monday 2026-03-02 under Cap. 4A O. 3 r. 4.",
+      "input": {
+        "mode": "disciplinary_and_appeal",
+        "order_date": "2026-01-31",
+        "proposed_order_kind": "monetary_fine",
+        "proposed_fine_cents": 5000000,
+        "appellant_role": "registered_medical_practitioner",
+        "appeal_filing_date": "2026-03-02"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "holiday_coverage_complete": true,
+        "disciplinary_body": "inquiry_panel",
+        "ord18_2026_in_force": false,
+        "statutory_s21_fine_ceiling_cents": 0,
+        "monetary_fine_power_exists": false,
+        "compensation_power_exists": false,
+        "order_within_s21_powers": false,
+        "raw_appeal_deadline_date": "2026-02-28",
+        "appeal_deadline_date": "2026-03-02",
+        "appeal_deadline_rollover_applied": true,
+        "appellant_has_s26_standing": true,
+        "appeal_within_1m_window": true,
+        "appeal_competent_and_timely": true
+      }
+    },
+    {
+      "id": "cap161_med_14_disciplinary_s21_suspended_37m_sunday_rollover_pre_2026",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Suspended disciplinary order of 37m exceeds s. 21(1)(iv) 36m ceiling; raw 1-month deadline 2027-01-17 (Sunday) rolls to Monday 2027-01-18; Secretary for Health lacked s. 26 standing before 2026-12-18.",
+      "input": {
+        "mode": "disciplinary_and_appeal",
+        "order_date": "2026-12-17",
+        "proposed_order_kind": "suspended_order",
+        "suspension_period_months": 37,
+        "appellant_role": "secretary_for_health",
+        "council_considers_insufficient_for_public_protection": true,
+        "appeal_filing_date": "2027-01-18"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "holiday_coverage_complete": true,
+        "disciplinary_body": "inquiry_panel",
+        "ord18_2026_in_force": false,
+        "order_within_s21_powers": false,
+        "raw_appeal_deadline_date": "2027-01-17",
+        "appeal_deadline_date": "2027-01-18",
+        "appeal_deadline_rollover_applied": true,
+        "appellant_has_s26_standing": false,
+        "appeal_within_1m_window": true,
+        "appeal_competent_and_timely": false
+      }
+    },
+    {
+      "id": "cap161_med_15_disciplinary_ord18_2026_sfh_standing_requires_s26_1b_finding",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "On 2026-12-18, Secretary for Health has s. 26(1B) standing to appeal a no_s21_order_decision ONLY when council_considers_insufficient_for_public_protection is true.",
+      "input": {
+        "mode": "disciplinary_and_appeal",
+        "order_date": "2026-12-18",
+        "proposed_order_kind": "no_s21_order_decision",
+        "appellant_role": "secretary_for_health",
+        "council_considers_insufficient_for_public_protection": true,
+        "appeal_filing_date": "2027-01-18"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "holiday_coverage_complete": true,
+        "disciplinary_body": "medical_tribunal_panel",
+        "ord18_2026_in_force": true,
+        "order_within_s21_powers": true,
+        "invalidity_reasons": [],
+        "raw_appeal_deadline_date": "2027-01-18",
+        "appeal_deadline_date": "2027-01-18",
+        "appeal_deadline_rollover_applied": false,
+        "appellant_has_s26_standing": true,
+        "appeal_within_1m_window": true,
+        "appeal_competent_and_timely": true
+      }
+    },
+    {
+      "id": "cap161_med_16_disciplinary_s26_3a_review_anchor_and_easter_ching_ming_rollover",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Under s. 26(3A), s. 21(4B) review determination on 2026-03-04 anchors the 1-month window; raw 2026-04-04 (Sat following Good Friday) + Sun Apr 5 + Mon Apr 6 (Ching Ming) + Tue Apr 7 (Easter Monday) rolls 4 days to Wed 2026-04-08.",
+      "input": {
+        "mode": "disciplinary_and_appeal",
+        "order_date": "2026-02-10",
+        "review_determination_date": "2026-03-04",
+        "proposed_order_kind": "reprimand",
+        "appellant_role": "registered_medical_practitioner",
+        "appeal_filing_date": "2026-04-08"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "holiday_coverage_complete": true,
+        "appeal_clock_anchor_date": "2026-03-04",
+        "raw_appeal_deadline_date": "2026-04-04",
+        "appeal_deadline_date": "2026-04-08",
+        "appeal_deadline_rollover_applied": true,
+        "appeal_within_1m_window": true,
+        "appeal_competent_and_timely": true
+      }
+    },
+    {
+      "id": "cap161_med_17_disciplinary_2024_outside_holiday_coverage_steps_down_tier1",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Order served 2024-01-31 has leap-year raw deadline 2024-02-29 (Thursday), outside pinned 2025-2027 holiday coverage years -> holiday_coverage_complete=false, verification_tier stepped down to tier1_official_vectors, lean_theorems=[].",
+      "input": {
+        "mode": "disciplinary_and_appeal",
+        "order_date": "2024-01-31",
+        "proposed_order_kind": "warning_letter",
+        "appellant_role": "registered_medical_practitioner",
+        "appeal_filing_date": "2024-02-29"
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier1_official_vectors",
+        "holiday_coverage_complete": false,
+        "raw_appeal_deadline_date": "2024-02-29",
+        "appeal_deadline_date": "2024-02-29",
+        "appeal_deadline_rollover_applied": false,
+        "appeal_within_1m_window": true,
+        "lean_theorems": []
+      }
+    },
+    {
+      "id": "cap161_med_18_offence_s28_1_title_misuse_ignores_s28_3_exemption",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 161 s. 28(1) unlawful medical/specialist title misuse cannot invoke s. 28(3) practice exemptions and carries Level 6 (HK$100,000) + 36m summary ceiling.",
+      "input": {
+        "mode": "criminal_offence_s28",
+        "offence_kind": "unlawful_use_of_title_s28_1",
+        "conviction_mode": "summary",
+        "exempt_under_s28_3": true,
+        "proposed_fine_cents": 10000000,
+        "proposed_imprisonment_months": 36
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "exemption_applies": false,
+        "offence_committed": true,
+        "indictment_route_available": false,
+        "conviction_mode_valid": true,
+        "max_statutory_fine_cents": 10000000,
+        "max_imprisonment_months": 36,
+        "fine_within_ceiling": true,
+        "fine_excess_cents": 0,
+        "imprisonment_within_ceiling": true,
+        "imprisonment_excess_months": 0,
+        "sentence_within_statutory_ceilings": true
+      }
+    },
+    {
+      "id": "cap161_med_19_offence_s28_2_b_personal_injury_summary_200k_ceiling",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 161 s. 28(2)(b) unlicensed medical treatment causing personal injury carries HK$200,000 fixed summary fine + 36m imprisonment; HK$200,000.01 exceeds ceiling by 1 cent.",
+      "input": {
+        "mode": "criminal_offence_s28",
+        "offence_kind": "unlicensed_practice_personal_injury_s28_2_b",
+        "conviction_mode": "summary",
+        "exempt_under_s28_3": false,
+        "proposed_fine_cents": 20000001,
+        "proposed_imprisonment_months": 36
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "exemption_applies": false,
+        "offence_committed": true,
+        "indictment_route_available": true,
+        "conviction_mode_valid": true,
+        "max_statutory_fine_cents": 20000000,
+        "max_imprisonment_months": 36,
+        "fine_within_ceiling": false,
+        "fine_excess_cents": 1,
+        "imprisonment_within_ceiling": true,
+        "imprisonment_excess_months": 0,
+        "sentence_within_statutory_ceilings": false
+      }
+    },
+    {
+      "id": "cap161_med_20_offence_s28_2_b_indictment_84m_ceiling",
+      "tool": "hk_cap161_medical_registration_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Cap. 161 s. 28(2)(b) unlicensed practice causing personal injury on indictment carries 7-year (84m) maximum imprisonment without a separate fixed statutory fine cap.",
+      "input": {
+        "mode": "criminal_offence_s28",
+        "offence_kind": "unlicensed_practice_personal_injury_s28_2_b",
+        "conviction_mode": "indictment",
+        "exempt_under_s28_3": false,
+        "proposed_fine_cents": 0,
+        "proposed_imprisonment_months": 84
+      },
+      "expect": {
+        "ok": true,
+        "verification_tier": "tier3_lean4_proved",
+        "fine_cap_applicable": false,
+        "max_statutory_fine_cents": null,
+        "max_imprisonment_months": 84,
+        "imprisonment_within_ceiling": true,
+        "sentence_within_statutory_ceilings": true
+      }
+    }
+  ]
+}

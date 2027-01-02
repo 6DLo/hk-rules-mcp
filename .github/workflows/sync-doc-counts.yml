@@ -1,0 +1,173 @@
+name: Sync Doc Counts and Tool Table
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "hk_rules_mcp/rules/**"
+      - "hk_rules_mcp/mcp_server.py"
+      - "facts/**"
+      - "vectors/**"
+      - "HKRules.lean"
+      - "HKRules/**"
+      - "hk_rules_mcp/lean_kinds/**"
+      - "roadmap.json"
+      - "scripts/sync_doc_counts.py"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Preview README.md and AGENTS.md count and tool-table updates without opening a PR"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-doc-counts
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Reconcile README.md & AGENTS.md Counts
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.sync.outputs.changed }}
+      missing_tools_added: ${{ steps.sync.outputs.missing_tools_added }}
+      extra_tools_removed: ${{ steps.sync.outputs.extra_tools_removed }}
+      duplicate_tools_removed: ${{ steps.sync.outputs.duplicate_tools_removed }}
+      total_tools: ${{ steps.sync.outputs.total_tools }}
+      plugin_modules: ${{ steps.sync.outputs.plugin_modules }}
+      fact_schedules: ${{ steps.sync.outputs.fact_schedules }}
+      total_vectors: ${{ steps.sync.outputs.total_vectors }}
+      lean_theorems: ${{ steps.sync.outputs.lean_theorems }}
+      dry_run: ${{ steps.sync.outputs.dry_run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: "requirements*.lock"
+
+      - name: Install runtime Python dependencies
+        run: uv pip install --system --require-hashes --no-deps -r requirements.lock
+
+      - name: Run doc counts and tool-table synchronizer
+        id: sync
+        env:
+          PYTHONPATH: .
+          EVENT_NAME: ${{ github.event_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$DRY_RUN" = "true" ]; then
+            set +e
+            python3 scripts/sync_doc_counts.py --check --github-output "$GITHUB_OUTPUT"
+            RC=$?
+            set -e
+            if [ "$RC" -ne 0 ] && [ "$RC" -ne 1 ]; then
+              exit "$RC"
+            fi
+            echo "dry_run=true" >> "$GITHUB_OUTPUT"
+          else
+            python3 scripts/sync_doc_counts.py --github-output "$GITHUB_OUTPUT"
+            echo "dry_run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install dev dependencies and editable package
+        if: steps.sync.outputs.changed == 'true' && steps.sync.outputs.dry_run != 'true'
+        run: |
+          uv pip install --system --require-hashes --no-deps -r requirements-dev.lock
+          uv pip install --system --no-build-isolation --no-deps -e .
+
+      - name: Run zero-Lean fast integrity checks
+        if: steps.sync.outputs.changed == 'true' && steps.sync.outputs.dry_run != 'true'
+        run: bash scripts/check.sh --fast
+
+      - name: Upload updated README.md and AGENTS.md artifact
+        if: steps.sync.outputs.changed == 'true' && steps.sync.outputs.dry_run != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: doc-counts-update
+          path: |
+            README.md
+            AGENTS.md
+          if-no-files-found: error
+
+  open-pr:
+    name: Open or Update Doc Counts Sync PR
+    needs: sync
+    if: needs.sync.outputs.changed == 'true' && needs.sync.outputs.dry_run != 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download updated README.md and AGENTS.md artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: doc-counts-update
+          path: ${{ runner.temp }}/doc-counts-update
+
+      - name: Commit and open/update PR for updated README.md and AGENTS.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MISSING_TOOLS_ADDED: ${{ needs.sync.outputs.missing_tools_added }}
+          EXTRA_TOOLS_REMOVED: ${{ needs.sync.outputs.extra_tools_removed }}
+          DUPLICATE_TOOLS_REMOVED: ${{ needs.sync.outputs.duplicate_tools_removed }}
+          TOTAL_TOOLS: ${{ needs.sync.outputs.total_tools }}
+          PLUGIN_MODULES: ${{ needs.sync.outputs.plugin_modules }}
+          FACT_SCHEDULES: ${{ needs.sync.outputs.fact_schedules }}
+          TOTAL_VECTORS: ${{ needs.sync.outputs.total_vectors }}
+          LEAN_THEOREMS: ${{ needs.sync.outputs.lean_theorems }}
+        run: |
+          cp -f "$RUNNER_TEMP/doc-counts-update/README.md" README.md
+          cp -f "$RUNNER_TEMP/doc-counts-update/AGENTS.md" AGENTS.md
+          gh auth setup-git
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B chore/sync-doc-counts
+          git add README.md AGENTS.md
+          if git diff --cached --quiet; then
+            echo "No README.md or AGENTS.md diff to commit."
+            exit 0
+          fi
+          git commit -m "chore(docs): sync live counts and tool table"
+          git push --force origin chore/sync-doc-counts
+
+          PR_TITLE="chore(docs): sync live counts and tool table"
+          PR_BODY="$(cat <<EOF
+          Automated live count and tool-table sync from \`scripts/sync_doc_counts.py\` into \`README.md\` and \`AGENTS.md\` (validated with \`bash scripts/check.sh --fast\`).
+
+          - Live MCP tools: \`${TOTAL_TOOLS}\` (\`${PLUGIN_MODULES}\` plugin modules)
+          - Fact schedules: \`${FACT_SCHEDULES}\`
+          - Test vectors: \`${TOTAL_VECTORS}\`
+          - Lean 4 theorems: \`${LEAN_THEOREMS}\`
+          - Missing tools appended to README.md: \`${MISSING_TOOLS_ADDED:-none}\`
+          - Stale tools removed from README.md: \`${EXTRA_TOOLS_REMOVED:-none}\`
+          - Duplicate tools removed from README.md: \`${DUPLICATE_TOOLS_REMOVED:-none}\`
+
+          > **Note (\`Protect main\`):** PRs opened or pushed using \`GITHUB_TOKEN\` do not automatically trigger \`pull_request\` workflows. After reviewing, **close and reopen this PR** so required CI checks run before merging.
+          EOF
+          )"
+
+          EXISTING_PR="$(gh pr list --head chore/sync-doc-counts --state open --json number --jq '.[0].number // ""')"
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" --title "$PR_TITLE" --body "$PR_BODY"
+          else
+            gh pr create --base main --head chore/sync-doc-counts --title "$PR_TITLE" --body "$PR_BODY"
+          fi
