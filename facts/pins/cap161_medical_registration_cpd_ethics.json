@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap161_medical_registration_cpd_ethics.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap161",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2027-01-02",
+  "sha256": "4019298d8cf063616742518ca247d5de3a327f29da787e3db9f6b9efcecadca9",
+  "bytes": 1973
+}

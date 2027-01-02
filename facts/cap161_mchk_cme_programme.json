@@ -1,0 +1,24 @@
+{
+  "dataset_id": "cap161_mchk_cme_programme",
+  "source_provider": "Medical Council of Hong Kong and Hong Kong Academy of Medicine (non-statutory)",
+  "upstream_url": "https://www.mchk.org.hk/english/cme/index.html",
+  "references": [
+    "MCHK CME Programme for Practising Doctors (non-specialist): 3y cycle, 90 pts, 30/y cert, 20/y self-study cap",
+    "HKAM Principles and Guidelines on CME/CPD (specialists): 3y cycle, 90 pts, max 75 passive pts/cycle",
+    "MCHK & HKAM carry-forward rule: excess points cannot be carried forward to the next 3-year cycle"
+  ],
+  "retrieved_date": "2027-01-02",
+  "coverage_kind": "annual_review",
+  "covered_until": "2027-12-31",
+  "cycle_years": 3,
+  "cycle_min_points": 90,
+  "mchk_non_specialist": {
+    "annual_certificate_min_points": 30,
+    "annual_self_study_cap_points": 20
+  },
+  "hkam_specialist": {
+    "cycle_passive_cap_points": 75
+  },
+  "carry_forward_allowed": false,
+  "max_points_per_bucket": 1000
+}

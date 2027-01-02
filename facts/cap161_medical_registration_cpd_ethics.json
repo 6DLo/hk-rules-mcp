@@ -1,0 +1,51 @@
+{
+  "dataset_id": "cap161_medical_registration_cpd_ethics",
+  "source_provider": "Hong Kong e-Legislation",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap161",
+  "references": [
+    "Cap. 161 Medical Registration Ordinance ss. 7A(1)(b)(ii), 8(1)(ba), 14A, 14C-14F, Sch. 1, 1A & 1B",
+    "Ord. No. 15 of 2018 (eff. 2018-04-06): s. 14A limited registration extended 1y to 3y; Inquiry Panels",
+    "Ord. No. 37 of 2021 (eff. 2021-10-29): ss. 14C-14F Special Registration & s. 8(1)(ba) 5y full reg",
+    "Ord. No. 18 of 2026 (eff. 2026-12-18): s. 14C(10)(a) non-HKPR bar repealed; HKUST Sch. 1/1B; MTP; s. 26(1B)",
+    "Cap. 161 ss. 20A(2A)(d), 20K-20O (CME), s. 21 (no fine), s. 26 (1m + O.3 r.4 rollover), s. 28 (offences)"
+  ],
+  "retrieved_date": "2027-01-02",
+  "cutoffs": {
+    "ord15_2018_limited_reg_3y": "2018-04-06",
+    "ord37_2021_special_reg": "2021-10-29",
+    "ord18_2026_governance_and_hkpr_repeal": "2026-12-18",
+    "mandatory_cme_pc_renewal_rollout": "2028-01-01"
+  },
+  "registration_limits": {
+    "limited_reg_pre_2018_max_years": 1,
+    "limited_reg_post_2018_max_years": 3,
+    "special_reg_max_validity_years": 3,
+    "limited_reg_bridge_min_months": 60,
+    "special_reg_post_specialist_min_months": 60,
+    "max_service_months": 600
+  },
+  "specified_institutions_sch1b": [
+    "hospital_authority",
+    "department_of_health",
+    "hku",
+    "cuhk"
+  ],
+  "specified_institutions_sch1b_added_2026": [
+    "hkust"
+  ],
+  "disciplinary_s21_s26": {
+    "s21_monetary_fine_ceiling_cents": 0,
+    "s21_suspended_order_max_months": 36,
+    "s26_appeal_window_months": 1,
+    "max_suspension_months": 120
+  },
+  "offences_s28": {
+    "level6_fine_cents": 10000000,
+    "s28_2_b_injury_summary_fine_cents": 20000000,
+    "summary_max_imprisonment_months": 36,
+    "s28_2_a_indictment_max_imprisonment_months": 60,
+    "s28_2_b_indictment_max_imprisonment_months": 84,
+    "max_fine_cents": 100000000000,
+    "max_imprisonment_months": 1200
+  }
+}

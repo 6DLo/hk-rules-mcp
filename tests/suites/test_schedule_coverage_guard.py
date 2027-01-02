@@ -39,6 +39,7 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "cap116_rates.json": ("2027-03-31", "finite_published_table"),
     "cap117_s45_reit_relief_2026.json": ("2027-06-30", "annual_review"),
     "cap123_mbis_mwis_cap572.json": ("2027-03-31", "annual_review"),
+    "cap161_mchk_cme_programme.json": ("2027-12-31", "annual_review"),
     "cap192_maintenance_enforcement.json": ("2027-03-31", "finite_published_table"),
     "cap330_frt_ev.json": ("2028-03-31", "finite_published_table"),
     "cap344_bmo_procurement.json": ("2027-03-31", "annual_review"),
@@ -363,8 +364,26 @@ def _cap585_land_titles(date_iso: str) -> dict[str, Any]:
     }
 
 
+def _cap161_cme(date_iso: str) -> dict[str, Any]:
+    return {
+        "mode": "cme_cycle_compliance",
+        "evaluation_date": date_iso,
+        "cme_track": "non_specialist_mchk",
+        "year1_active_points": 30,
+        "year2_active_points": 30,
+        "year3_active_points": 30,
+    }
+
+
 BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
     ("hk_customs_duty_eval", _customs_duty, "2027-01-31", "2027-02-01", ("duty_cents", "duty_by_goods_cents")),
+    (
+        "hk_cap161_medical_registration_eval",
+        _cap161_cme,
+        "2027-12-31",
+        "2028-01-01",
+        ("cycle_countable_points", "cycle_shortfall_points", "cycle_90_point_met", "self_study_points_counted"),
+    ),
     (
         "hk_cap117_s45_reit_relief_eval",
         _cap117_s45_reit,
@@ -596,6 +615,7 @@ HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
         "cap112_rd_patent_box.json",
         "cap117_s45_reit_relief_2026.json",
         "cap123_mbis_mwis_cap572.json",
+        "cap161_mchk_cme_programme.json",
         "cap192_maintenance_enforcement.json",
         "cap330_frt_ev.json",
         "cap344_bmo_procurement.json",

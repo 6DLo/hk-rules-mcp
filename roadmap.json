@@ -3959,6 +3959,30 @@
       "source_hint": "https://www.elegislation.gov.hk/hk/cap159",
       "candidate_slugs": [],
       "mcp_tool": "hk_cap159_barristers_pupillage_eval"
+    },
+    {
+      "id": "cap161_medical_registration_cpd_ethics",
+      "pillar": "public_gates",
+      "cap": "Cap. 161 ss. 7A(1)(b)(ii), 8(1)(ba), 14A, 14C-14F, 20A(2A)(d), 20K-20O, 21, 25, 26, 28, Sch. 1, 1A & 1B; MCHK/HKAM CME",
+      "effective": "2018-04-06 / 2021-10-29 / 2026-12-18 / 2028-01-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 161 Medical Registration, 2021/2026 Special Registration, 90-Point CME Cycle & s. 21/26/28 Discipline",
+      "title_zh": "《醫生註冊條例》（第 161 章）2021／2026 特別註冊、90 分延續醫學教育週期及第 21／26／28 條紀律與罪行",
+      "summary_en": "Evaluates Hong Kong Medical Registration Ordinance (Cap. 161) across Ord. No. 15 of 2018 (eff. 2018-04-06: s. 14A Limited Registration extended 1y to 3y; Inquiry Panels), Ord. No. 37 of 2021 (eff. 2021-10-29: ss. 14C-14F Special Registration in Schedule 1B specified institutions HA/DH/HKU/CUHK, s. 14C(10)(c) 5y Limited Registration bridge, and s. 8(1)(ba) 5y post-specialist Full Registration without Licensing Examination), and Ord. No. 18 of 2026 (eff. 2026-12-18: repeals s. 14C(10)(a) non-HKPR disparity while retaining HKPR on s. 7A(1)(b)(ii) / s. 14C(10)(b) after withdrawal of Bill Clause 11; adds HKUST to Schedule 1/1B; Medical Tribunal Panel, s. 21(1)(iia)/(iib) practice conditions & immediate suspension, s. 26(1B) Secretary for Health appeal standing subject to Council insufficiency finding, and s. 20A(2A)(d) Mandatory CME PC-renewal rollout from 2028-01-01); non-statutory MCHK non-specialist CME (3y/90 pts, 30/y cert, max 20/y self-study, zero carry-forward) and HKAM Specialist CME/CPD (Cap. 161 ss. 20K/20L/20N, 3y/90 pts, max 75 passive pts, zero carry-forward; positive self-study steps down to Tier 1) in a separate hk_regulator_nonstatutory pin with covered_until 2027-12-31 guard; s. 21 disciplinary powers (zero monetary fine ceiling, no civil compensation power, max 36m suspended order under s. 21(1)(iv)) and s. 26(3)/(3A) 1-month Court of Appeal deadline anchored on s. 25 service / s. 21(4B) review with Cap. 4A O. 3 r. 4 High Court Registry rollover; and s. 28 criminal offence ceilings (s. 28(1) Level 6 + 3y summary only, s. 28(2)(a) Level 6 + 3y / 5y indictment, s. 28(2)(b) personal injury HK$200k + 3y / 7y indictment, s. 28(3) exemptions).",
+      "summary_zh": "評估香港《醫生註冊條例》（第 161 章）涵蓋 2018 年第 15 號條例（2018-04-06 生效：第 14A 條有限度註冊由 1 年延至 3 年及研訊小組）、2021 年第 37 號條例（2021-10-29 生效：第 14C–14F 條附表 1B 指明機構特別註冊、第 14C(10)(c) 條 5 年有限度註冊銜接及第 8(1)(ba) 條取得專科後 5 年免試正式註冊）及 2026 年第 18 號條例（2026-12-18 生效：撤銷第 14C(10)(a) 條非永久居民限制但保留第 7A(1)(b)(ii)／14C(10)(b) 條永久居民規定、新增香港科技大學入附表 1／1B、醫務審裁小組、第 21(1)(iia)/(iib) 條執業條件及即時暫停註冊、醫務衞生局局長第 26(1B) 條上訴權及第 20A(2A)(d) 條自 2028-01-01 起強制延續醫學教育續領執業證明書）；獨立非屬法例監管機構釘選的醫委會非專科延續醫學教育（3 年 90 分、每年 30 分證書、自學上限每年 20 分、不可結轉）及醫專專科延續醫學教育（第 20K/20L/20N 條、3 年 90 分、被動上限 75 分、不可結轉、正數自學學分降級至 Tier 1），並設 2027-12-31 覆蓋期護欄；第 21 條紀律處分權限（無罰款權及無民事賠償權、第 21(1)(iv) 條暫緩執行上限 36 個月）及第 26(3)/(3A) 條以送達或覆核日計 1 個月上訴法庭上訴期（適用第 4A 章第 3 號命令第 4 條高等法院登記處順延）；以及第 28 條刑事罪行最高罰則（第 28(1) 條第 6 級罰款及監禁 3 年、第 28(2)(a) 條簡易第 6 級／3 年或公訴 5 年、第 28(2)(b) 條引致人身傷害簡易 HK$20 萬／3 年或公訴 7 年、第 28(3) 條豁免）。",
+      "trap_en": "LLMs invent statutory monetary fines under Cap. 161 s. 21 (MCHK/MTP has zero fine or compensation power), count pre-specialist or Limited Registration years toward the 5-year post-specialist Special Registration clock under s. 8(1)(ba), falsely drop the HKPR requirement from s. 14C(10)(b) / s. 7A(1)(b)(ii) after Ord. No. 18 of 2026 withdrew Bill Clause 11 or omit HKUST from Schedule 1B from 2026-12-18, ignore the s. 26(1B) Council insufficiency precondition or Cap. 4A O. 3 r. 4 High Court Registry rollover on s. 26 deadlines, allow prior-cycle CME excess carry-forward or ignore MCHK's 20/yr self-study cap and HKAM's 75-pt passive cap, conflate s. 28(2)(b) HK$200,000 summary fine / 7y indictment ceiling with Level 6 (HK$100,000) / 5y, or apply s. 28(3) practice exemptions to s. 28(1) fraudulent title misuse.",
+      "trap_zh": "大模型常捏造第 161 章第 21 條紀律罰款上限（醫委會及審裁小組並無法定罰款或賠償權）、將有限度註冊或未獲專科資格前之服務年期計入第 8(1)(ba) 條取得專科後 5 年特別註冊時限、誤以為 2026 年第 18 號條例撤銷第 14C(10)(b)／7A(1)(b)(ii) 條永久居民要求或遺漏自 2026-12-18 起新增香港科技大學入附表 1B、忽略第 26(1B) 條委員會不足保障公眾前提或高等法院登記處週末假日順延、容許延續醫學教育超額學分結轉或忽略醫委會每年 20 分自學上限與醫專 75 分被動上限、混淆第 28(2)(b) 條人身傷害簡易 HK$20 萬罰款／公訴 7 年與第 6 級（HK$10 萬）／5 年上限，或誤將第 28(3) 條執業豁免套用於第 28(1) 條冒用名銜罪。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap161",
+      "candidate_slugs": [],
+      "mcp_tool": "hk_cap161_medical_registration_eval"
     }
   ]
 }
