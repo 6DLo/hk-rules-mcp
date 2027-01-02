@@ -3590,6 +3590,29 @@
       "trap_en": "LLMs treat UK, US, Japan, Canada, or Mainland China judgments as registrable under Cap. 319A (only 15 jurisdictions qualify; Mainland routes to Cap. 645/597 and non-designated states to common law), forget s. 8 bars common-law debt actions even after the 6-year Cap. 319 window expires, miss appeal re-anchoring under s. 4(1), or ignore s. 6(3) overriding s. 6(2) deemed jurisdiction.",
       "trap_zh": "大模型常誤將英國、美國、日本、加拿大或中國內地判決視為可按第 319A 章註冊（僅 15 個指定司法管轄區適用；內地須走第 645／597 章，其餘非指定區須循普通法）、遺漏第 8 條即使 6 年限期屆滿仍禁止普通法訴訟、漏計第 4(1) 條上訴重啟 6 年限期，或忽略第 6(3) 條凌駕第 6(2) 條推定管轄權。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap319"
+    },
+    {
+      "id": "cap623_contracts_third_party_rights",
+      "pillar": "corporate",
+      "cap": "Cap. 623 ss. 3-5",
+      "effective": "2016-01-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap623_third_party_rights_eval",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 623 Contracts (Rights of Third Parties) Cutoff, Exclusions & s. 4 Enforceability",
+      "title_zh": "《合約（第三者權利）條例》（第 623 章）生效日期、豁除類別及第 4 條強制執行條件",
+      "summary_en": "Evaluates Cap. 623 s. 3(1) commencement cutoff (2016-01-01; Ord. No. 17 of 2014; L.N. 118 of 2015), s. 3(2)(a)-(h) excluded contract classes (bills of exchange, DMCs, land covenants, Cap. 440 sea carriage with s. 3(3) exclusion/limitation carve-out, Cap. 500 air carriage with no carve-out, letters of credit, Cap. 622 s. 86 company articles, Cap. 571 s. 112L OFC instrument from 2018-07-30 via L.N. 96 of 2018), s. 3(4) employment bar against employees only, and s. 4 enforceability rules (express limb (a) vs benefit limb (b), s. 4(2) identification, s. 4(3) construction rebuttal limited to limb (b), s. 4(4) other-term bar, ss. 4(5)-(6) consideration & existence immateriality, s. 5 remedy parity).",
+      "summary_zh": "評估第 623 章第 3(1) 條生效日期（2016-01-01；2014 年第 17 號條例；L.N. 118 of 2015）、第 3(2)(a)-(h) 條豁除類別（匯票、公契、土地契諾、第 440 章海上運輸及第 3(3) 條免責條款例外、第 500 章航空運輸、信用狀、第 622 章第 86 條公司章程、2018-07-30 起第 571 章第 112L 條開放式基金型公司成立文書）、第 3(4) 條僅禁止針對僱員強制執行之僱傭合約條款，以及第 4 條強制執行條件（明文／利益雙門檻、第 4(2) 條識別、第 4(3) 條推翻僅限 (1)(b) 款、第 4(4) 條其他條款限制、第 4(5)-(6) 條無須代價及無須預先存在、第 5 條濟助對等）。",
+      "trap_en": "LLMs apply Cap. 623 retroactively to pre-2016-01-01 contracts, mis-cite Cap. 622 s. 112 instead of s. 86 for company articles (s. 3(2)(g)), omit the 2018-07-30 s. 3(2)(h) OFC instrument exclusion (Cap. 571 s. 112L), drop the s. 3(3) sea-carriage exclusion/limitation carve-out (or wrongly extend it to Cap. 500 air carriage), treat employment contracts as barred against employers too, or let s. 4(3) construction rebuttal defeat an express s. 4(1)(a) right.",
+      "trap_zh": "大模型常把第 623 章追溯套用於 2016-01-01 前合約、誤引第 622 章第 112 條而非第 86 條公司章程（第 3(2)(g) 條）、忽略 2018-07-30 起生效之第 3(2)(h) 條開放式基金型公司豁除（第 571 章第 112L 條）、遺漏第 3(3) 條海上運輸免責條款例外（或錯套至第 500 章空運）、誤以為僱傭合約亦禁止針對僱主執行，或誤用第 4(3) 條推翻第 4(1)(a) 條明文權利。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap623"
     }
   ]
 }

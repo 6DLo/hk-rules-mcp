@@ -1,0 +1,488 @@
+{
+  "vectors": [
+    {
+      "id": "cap623_tpr_pre_commencement_2015_12_31",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "enforceability_eval",
+        "contract_entered_date": "2015-12-31",
+        "contract_class": "general_commercial",
+        "term_kind": "positive_benefit",
+        "expressly_allows_enforcement": true,
+        "purports_to_confer_benefit": true,
+        "third_party_identified_by": "name",
+        "intent_rebutted_by_construction": false,
+        "barred_by_other_term": false,
+        "third_party_gave_consideration": true,
+        "third_party_existed_at_formation": true
+      },
+      "expect": {
+        "ok": true,
+        "regime_applied": "pre_cap623_common_law_privity",
+        "cap623_applies": false,
+        "statutory_exclusion_applies": false,
+        "enforcement_permitted": false,
+        "denial_reason": "pre_commencement_common_law_privity",
+        "remedy_parity_s5": false,
+        "statutory_citation": "Cap. 623 s. 3(1); L.N. 118 of 2015"
+      }
+    },
+    {
+      "id": "cap623_tpr_commencement_day_2016_01_01_express",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "enforceability_eval",
+        "contract_entered_date": "2016-01-01",
+        "contract_class": "general_commercial",
+        "term_kind": "positive_benefit",
+        "expressly_allows_enforcement": true,
+        "purports_to_confer_benefit": false,
+        "third_party_identified_by": "name",
+        "intent_rebutted_by_construction": false,
+        "barred_by_other_term": false,
+        "third_party_gave_consideration": false,
+        "third_party_existed_at_formation": false
+      },
+      "expect": {
+        "ok": true,
+        "regime_applied": "cap623_2016_to_2018_pre_ofc",
+        "cap623_applies": true,
+        "ofc_s3_2_h_in_force": false,
+        "enforcement_permitted": true,
+        "enforcement_basis": "s4_1_a_express",
+        "consideration_required": false,
+        "existence_at_formation_required": false,
+        "remedy_parity_s5": true,
+        "statutory_citation": "Cap. 623 ss. 4(1)(a), (2), (4)-(6) & 5"
+      }
+    },
+    {
+      "id": "cap623_tpr_s4_1_b_benefit_by_class_permitted",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "enforceability_eval",
+        "contract_entered_date": "2026-06-01",
+        "contract_class": "general_commercial",
+        "term_kind": "positive_benefit",
+        "expressly_allows_enforcement": false,
+        "purports_to_confer_benefit": true,
+        "third_party_identified_by": "class",
+        "intent_rebutted_by_construction": false,
+        "barred_by_other_term": false,
+        "third_party_gave_consideration": false,
+        "third_party_existed_at_formation": true
+      },
+      "expect": {
+        "ok": true,
+        "regime_applied": "cap623_post_2018_07_30",
+        "cap623_applies": true,
+        "s4_1_a_satisfied": false,
+        "s4_1_b_satisfied": true,
+        "s4_2_identified": true,
+        "enforcement_permitted": true,
+        "enforcement_basis": "s4_1_b_purported_benefit",
+        "remedy_parity_s5": true,
+        "statutory_citation": "Cap. 623 ss. 4(1)(b), (2)-(6) & 5"
+      }
+    },
+    {
+      "id": "cap623_tpr_s4_1_a_beats_s4_3_rebuttal",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "enforceability_eval",
+        "contract_entered_date": "2026-06-01",
+        "contract_class": "general_commercial",
+        "term_kind": "exclusion_or_limitation",
+        "expressly_allows_enforcement": true,
+        "purports_to_confer_benefit": true,
+        "third_party_identified_by": "description",
+        "intent_rebutted_by_construction": true,
+        "barred_by_other_term": false,
+        "third_party_gave_consideration": false,
+        "third_party_existed_at_formation": false
+      },
+      "expect": {
+        "ok": true,
+        "s4_1_a_satisfied": true,
+        "s4_1_b_satisfied": false,
+        "s4_3_rebuttal_applied": true,
+        "enforcement_permitted": true,
+        "enforcement_basis": "s4_1_a_express",
+        "denial_reason": null,
+        "remedy_parity_s5": true
+      }
+    },
+    {
+      "id": "cap623_tpr_s4_3_rebuts_limb_b_only",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "enforceability_eval",
+        "contract_entered_date": "2026-06-01",
+        "contract_class": "general_commercial",
+        "term_kind": "positive_benefit",
+        "expressly_allows_enforcement": false,
+        "purports_to_confer_benefit": true,
+        "third_party_identified_by": "name",
+        "intent_rebutted_by_construction": true,
+        "barred_by_other_term": false,
+        "third_party_gave_consideration": true,
+        "third_party_existed_at_formation": true
+      },
+      "expect": {
+        "ok": true,
+        "s4_3_rebuttal_applied": true,
+        "enforcement_permitted": false,
+        "denial_reason": "s4_3_rebutted_by_construction",
+        "statutory_citation": "Cap. 623 s. 4(3)",
+        "remedy_parity_s5": false
+      }
+    },
+    {
+      "id": "cap623_tpr_s4_1_neither_express_nor_benefit",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "enforceability_eval",
+        "contract_entered_date": "2026-06-01",
+        "contract_class": "general_commercial",
+        "term_kind": "positive_benefit",
+        "expressly_allows_enforcement": false,
+        "purports_to_confer_benefit": false,
+        "third_party_identified_by": "name",
+        "intent_rebutted_by_construction": false,
+        "barred_by_other_term": false,
+        "third_party_gave_consideration": false,
+        "third_party_existed_at_formation": true
+      },
+      "expect": {
+        "ok": true,
+        "enforcement_permitted": false,
+        "denial_reason": "s4_1_neither_express_nor_benefit",
+        "statutory_citation": "Cap. 623 s. 4(1)"
+      }
+    },
+    {
+      "id": "cap623_tpr_s4_2_not_identified_denied",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "enforceability_eval",
+        "contract_entered_date": "2026-06-01",
+        "contract_class": "general_commercial",
+        "term_kind": "positive_benefit",
+        "expressly_allows_enforcement": true,
+        "purports_to_confer_benefit": true,
+        "third_party_identified_by": "not_identified",
+        "intent_rebutted_by_construction": false,
+        "barred_by_other_term": false,
+        "third_party_gave_consideration": true,
+        "third_party_existed_at_formation": true
+      },
+      "expect": {
+        "ok": true,
+        "s4_2_identified": false,
+        "enforcement_permitted": false,
+        "denial_reason": "s4_2_third_party_not_expressly_identified",
+        "statutory_citation": "Cap. 623 s. 4(2)"
+      }
+    },
+    {
+      "id": "cap623_tpr_s4_4_barred_by_other_term",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "enforceability_eval",
+        "contract_entered_date": "2026-06-01",
+        "contract_class": "general_commercial",
+        "term_kind": "positive_benefit",
+        "expressly_allows_enforcement": true,
+        "purports_to_confer_benefit": true,
+        "third_party_identified_by": "name",
+        "intent_rebutted_by_construction": false,
+        "barred_by_other_term": true,
+        "third_party_gave_consideration": true,
+        "third_party_existed_at_formation": true
+      },
+      "expect": {
+        "ok": true,
+        "s4_4_barred": true,
+        "enforcement_permitted": false,
+        "denial_reason": "s4_4_barred_by_other_contract_term",
+        "statutory_citation": "Cap. 623 s. 4(4)"
+      }
+    },
+    {
+      "id": "cap623_tpr_s3_2_a_negotiable_instrument",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "exclusion_schedule_check",
+        "contract_entered_date": "2026-06-01",
+        "contract_class": "negotiable_instrument"
+      },
+      "expect": {
+        "ok": true,
+        "cap623_applies": false,
+        "statutory_exclusion_applies": true,
+        "denial_reason": "excluded_negotiable_instrument",
+        "statutory_citation": "Cap. 623 s. 3(2)(a), (5); Cap. 19 ss. 3 & 89"
+      }
+    },
+    {
+      "id": "cap623_tpr_s3_2_b_deed_of_mutual_covenant",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "exclusion_schedule_check",
+        "contract_entered_date": "2026-06-01",
+        "contract_class": "deed_of_mutual_covenant"
+      },
+      "expect": {
+        "ok": true,
+        "cap623_applies": false,
+        "statutory_exclusion_applies": true,
+        "denial_reason": "excluded_deed_of_mutual_covenant",
+        "statutory_citation": "Cap. 623 s. 3(2)(b); Cap. 344 s. 2"
+      }
+    },
+    {
+      "id": "cap623_tpr_s3_2_c_land_covenant",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "exclusion_schedule_check",
+        "contract_entered_date": "2026-06-01",
+        "contract_class": "land_covenant"
+      },
+      "expect": {
+        "ok": true,
+        "cap623_applies": false,
+        "statutory_exclusion_applies": true,
+        "denial_reason": "excluded_land_covenant",
+        "statutory_citation": "Cap. 623 s. 3(2)(c)"
+      }
+    },
+    {
+      "id": "cap623_tpr_s3_2_d_sea_carriage_positive_excluded",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "enforceability_eval",
+        "contract_entered_date": "2026-06-01",
+        "contract_class": "sea_carriage_cap440",
+        "term_kind": "positive_benefit",
+        "expressly_allows_enforcement": true,
+        "purports_to_confer_benefit": true,
+        "third_party_identified_by": "name",
+        "intent_rebutted_by_construction": false,
+        "barred_by_other_term": false,
+        "third_party_gave_consideration": false,
+        "third_party_existed_at_formation": true
+      },
+      "expect": {
+        "ok": true,
+        "cap623_applies": false,
+        "statutory_exclusion_applies": true,
+        "s3_3_carveout_applied": false,
+        "enforcement_permitted": false,
+        "denial_reason": "excluded_sea_carriage_positive_benefit"
+      }
+    },
+    {
+      "id": "cap623_tpr_s3_3_sea_carriage_exemption_permitted",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "enforceability_eval",
+        "contract_entered_date": "2026-06-01",
+        "contract_class": "sea_carriage_cap440",
+        "term_kind": "exclusion_or_limitation",
+        "expressly_allows_enforcement": true,
+        "purports_to_confer_benefit": false,
+        "third_party_identified_by": "class",
+        "intent_rebutted_by_construction": false,
+        "barred_by_other_term": false,
+        "third_party_gave_consideration": false,
+        "third_party_existed_at_formation": true
+      },
+      "expect": {
+        "ok": true,
+        "cap623_applies": true,
+        "statutory_exclusion_applies": false,
+        "s3_3_carveout_applied": true,
+        "enforcement_permitted": true,
+        "enforcement_basis": "s4_1_a_express",
+        "statutory_citation": "Cap. 623 ss. 3(2)(d), 3(3) & 4; Cap. 440"
+      }
+    },
+    {
+      "id": "cap623_tpr_s3_2_e_air_carriage_no_carveout",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "enforceability_eval",
+        "contract_entered_date": "2026-06-01",
+        "contract_class": "air_carriage_cap500",
+        "term_kind": "exclusion_or_limitation",
+        "expressly_allows_enforcement": true,
+        "purports_to_confer_benefit": true,
+        "third_party_identified_by": "class",
+        "intent_rebutted_by_construction": false,
+        "barred_by_other_term": false,
+        "third_party_gave_consideration": false,
+        "third_party_existed_at_formation": true
+      },
+      "expect": {
+        "ok": true,
+        "cap623_applies": false,
+        "statutory_exclusion_applies": true,
+        "s3_3_carveout_applied": false,
+        "enforcement_permitted": false,
+        "denial_reason": "excluded_air_carriage_cap500",
+        "statutory_citation": "Cap. 623 s. 3(2)(e); Cap. 500"
+      }
+    },
+    {
+      "id": "cap623_tpr_s3_2_f_letter_of_credit",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "exclusion_schedule_check",
+        "contract_entered_date": "2026-06-01",
+        "contract_class": "letter_of_credit"
+      },
+      "expect": {
+        "ok": true,
+        "cap623_applies": false,
+        "statutory_exclusion_applies": true,
+        "denial_reason": "excluded_letter_of_credit",
+        "statutory_citation": "Cap. 623 s. 3(2)(f)"
+      }
+    },
+    {
+      "id": "cap623_tpr_s3_2_g_company_articles_cap622_s86",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "exclusion_schedule_check",
+        "contract_entered_date": "2026-06-01",
+        "contract_class": "company_articles_cap622_s86"
+      },
+      "expect": {
+        "ok": true,
+        "cap623_applies": false,
+        "statutory_exclusion_applies": true,
+        "denial_reason": "excluded_company_articles_cap622_s86",
+        "statutory_citation": "Cap. 623 s. 3(2)(g); Cap. 622 s. 86"
+      }
+    },
+    {
+      "id": "cap623_tpr_s4_1_b_general_exclusion_term_permitted",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "enforceability_eval",
+        "contract_entered_date": "2026-06-01",
+        "contract_class": "general_commercial",
+        "term_kind": "exclusion_or_limitation",
+        "expressly_allows_enforcement": false,
+        "purports_to_confer_benefit": true,
+        "third_party_identified_by": "description",
+        "intent_rebutted_by_construction": false,
+        "barred_by_other_term": false,
+        "third_party_gave_consideration": false,
+        "third_party_existed_at_formation": false
+      },
+      "expect": {
+        "ok": true,
+        "regime_applied": "cap623_post_2018_07_30",
+        "ofc_s3_2_h_in_force": true,
+        "cap623_applies": true,
+        "statutory_exclusion_applies": false,
+        "enforcement_permitted": true,
+        "enforcement_basis": "s4_1_b_purported_benefit",
+        "remedy_parity_s5": true,
+        "statutory_citation": "Cap. 623 ss. 4(1)(b), (2)-(6) & 5"
+      }
+    },
+    {
+      "id": "cap623_tpr_s3_2_h_ofc_on_2018_07_30_excluded",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "exclusion_schedule_check",
+        "contract_entered_date": "2018-07-30",
+        "contract_class": "ofc_instrument_cap571_s112l"
+      },
+      "expect": {
+        "ok": true,
+        "regime_applied": "cap623_post_2018_07_30",
+        "ofc_s3_2_h_in_force": true,
+        "cap623_applies": false,
+        "statutory_exclusion_applies": true,
+        "denial_reason": "excluded_ofc_instrument_cap571_s112l",
+        "statutory_citation": "Cap. 623 s. 3(2)(h); Cap. 571 s. 112L; L.N. 96 of 2018"
+      }
+    },
+    {
+      "id": "cap623_tpr_s3_4_employment_against_employee_barred",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "enforceability_eval",
+        "contract_entered_date": "2026-06-01",
+        "contract_class": "employment_contract",
+        "term_kind": "positive_benefit",
+        "enforcement_target": "employee",
+        "expressly_allows_enforcement": true,
+        "purports_to_confer_benefit": true,
+        "third_party_identified_by": "name",
+        "intent_rebutted_by_construction": false,
+        "barred_by_other_term": false,
+        "third_party_gave_consideration": true,
+        "third_party_existed_at_formation": true
+      },
+      "expect": {
+        "ok": true,
+        "cap623_applies": false,
+        "statutory_exclusion_applies": true,
+        "enforcement_permitted": false,
+        "denial_reason": "excluded_employment_against_employee",
+        "statutory_citation": "Cap. 623 s. 3(4), (5); Cap. 57 s. 2(1)"
+      }
+    },
+    {
+      "id": "cap623_tpr_s3_4_employment_against_employer_permitted",
+      "tool": "hk_cap623_third_party_rights_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "enforceability_eval",
+        "contract_entered_date": "2026-06-01",
+        "contract_class": "employment_contract",
+        "term_kind": "positive_benefit",
+        "enforcement_target": "employer",
+        "expressly_allows_enforcement": false,
+        "purports_to_confer_benefit": true,
+        "third_party_identified_by": "class",
+        "intent_rebutted_by_construction": false,
+        "barred_by_other_term": false,
+        "third_party_gave_consideration": false,
+        "third_party_existed_at_formation": true
+      },
+      "expect": {
+        "ok": true,
+        "cap623_applies": true,
+        "statutory_exclusion_applies": false,
+        "enforcement_permitted": true,
+        "enforcement_basis": "s4_1_b_purported_benefit",
+        "remedy_parity_s5": true,
+        "statutory_citation": "Cap. 623 ss. 3(4) & 4; Cap. 57 s. 2(1)"
+      }
+    }
+  ]
+}
