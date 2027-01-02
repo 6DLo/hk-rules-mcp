@@ -1,0 +1,378 @@
+{
+  "vectors": [
+    {
+      "id": "cap112_s64_s66_v01_s64_holiday_rollover_in_time",
+      "tool": "hk_cap112_objection_appeal_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s64_objection",
+        "notice_date": "2026-03-04",
+        "filing_date": "2026-04-08",
+        "is_estimated_s59_3": false,
+        "return_enclosed": false,
+        "grounds_stated_precisely": true,
+        "reasonable_cause": false
+      },
+      "expect": {
+        "raw_deadline": "2026-04-04",
+        "effective_deadline": "2026-04-08",
+        "rollover_days": 4,
+        "in_time": true,
+        "valid_without_extension": true,
+        "outcome": "valid_in_time",
+        "holdover_requires_s71_2_order": true,
+        "related_tool": "hk_provisional_tax_holdover_eval",
+        "holiday_coverage_complete": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap112_s64_s66_v02_s64_saturday_no_rollover_late",
+      "tool": "hk_cap112_objection_appeal_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s64_objection",
+        "notice_date": "2026-05-06",
+        "filing_date": "2026-06-08",
+        "is_estimated_s59_3": false,
+        "return_enclosed": false,
+        "grounds_stated_precisely": true,
+        "reasonable_cause": false
+      },
+      "expect": {
+        "raw_deadline": "2026-06-06",
+        "effective_deadline": "2026-06-06",
+        "rollover_days": 0,
+        "in_time": false,
+        "outcome": "out_of_time_final_s70",
+        "s70_final_if_unaccepted": true,
+        "tax_payable_despite_objection": true
+      }
+    },
+    {
+      "id": "cap112_s64_s66_v03_s64_estimated_missing_return",
+      "tool": "hk_cap112_objection_appeal_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s64_objection",
+        "notice_date": "2026-05-06",
+        "filing_date": "2026-05-20",
+        "is_estimated_s59_3": true,
+        "return_enclosed": false,
+        "grounds_stated_precisely": true,
+        "reasonable_cause": true
+      },
+      "expect": {
+        "estimated_return_ok": false,
+        "valid_without_extension": false,
+        "outcome": "invalid_missing_return_s59_3"
+      }
+    },
+    {
+      "id": "cap112_s64_s66_v04_s64_severe_weather_extension",
+      "tool": "hk_cap112_objection_appeal_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s64_objection",
+        "notice_date": "2026-05-06",
+        "filing_date": "2026-06-08",
+        "is_estimated_s59_3": false,
+        "return_enclosed": false,
+        "grounds_stated_precisely": true,
+        "reasonable_cause": false,
+        "severe_weather_dates": ["2026-06-06"]
+      },
+      "expect": {
+        "raw_deadline": "2026-06-06",
+        "effective_deadline": "2026-06-08",
+        "rollover_days": 2,
+        "in_time": true,
+        "outcome": "valid_in_time"
+      }
+    },
+    {
+      "id": "cap112_s64_s66_v05_s66_post_2016_christmas_rollover",
+      "tool": "hk_cap112_objection_appeal_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s66_bor_appeal",
+        "determination_date": "2026-11-25",
+        "appeal_date": "2026-12-28",
+        "has_determination_copy": true,
+        "has_reasons_and_facts": true,
+        "has_grounds_statement": true,
+        "served_on_commissioner": true,
+        "reasonable_cause": false
+      },
+      "expect": {
+        "raw_deadline": "2026-12-25",
+        "effective_deadline": "2026-12-28",
+        "rollover_days": 3,
+        "in_time": true,
+        "outcome": "valid_in_time",
+        "post_2016_bor_reform": true,
+        "bor_costs_cap_cents": 2500000,
+        "s69_appeal_regime": "leave_to_appeal_cfi_1m_ca_14d",
+        "s69_ca_refusal_window_days": 14,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap112_s64_s66_v06_s66_pre_det_post_appeal_2016_reform",
+      "tool": "hk_cap112_objection_appeal_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s66_bor_appeal",
+        "determination_date": "2016-03-31",
+        "appeal_date": "2016-04-20",
+        "has_determination_copy": true,
+        "has_reasons_and_facts": true,
+        "has_grounds_statement": true,
+        "served_on_commissioner": true,
+        "reasonable_cause": false
+      },
+      "expect": {
+        "post_2016_bor_reform": true,
+        "bor_costs_cap_cents": 2500000,
+        "s69_appeal_regime": "leave_to_appeal_cfi_1m_ca_14d",
+        "s69_ca_refusal_window_days": 14,
+        "holiday_coverage_complete": false,
+        "verification_tier": "tier1_official_vectors",
+        "lean_theorems": []
+      }
+    },
+    {
+      "id": "cap112_s64_s66_v07_s66_sch35_case_stated_preserved",
+      "tool": "hk_cap112_objection_appeal_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s66_bor_appeal",
+        "determination_date": "2015-10-01",
+        "appeal_date": "2015-10-20",
+        "has_determination_copy": true,
+        "has_reasons_and_facts": true,
+        "has_grounds_statement": true,
+        "served_on_commissioner": true,
+        "reasonable_cause": false,
+        "bor_decision_date": "2016-02-15",
+        "case_stated_applied_before_2016_04_01": true
+      },
+      "expect": {
+        "post_2016_bor_reform": false,
+        "bor_costs_cap_cents": 500000,
+        "s69_appeal_regime": "case_stated_pre_2016",
+        "s69_ca_refusal_window_days": null
+      }
+    },
+    {
+      "id": "cap112_s64_s66_v08_s66_missing_decision_date_indeterminate",
+      "tool": "hk_cap112_objection_appeal_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s66_bor_appeal",
+        "determination_date": "2016-01-10",
+        "appeal_date": "2016-02-01",
+        "has_determination_copy": true,
+        "has_reasons_and_facts": true,
+        "has_grounds_statement": true,
+        "served_on_commissioner": true,
+        "reasonable_cause": false
+      },
+      "expect": {
+        "post_2016_bor_reform": null,
+        "bor_costs_cap_cents": null,
+        "s69_appeal_regime": "indeterminate_missing_bor_decision_date",
+        "s69_ca_refusal_window_days": null,
+        "verification_tier": "tier1_official_vectors",
+        "lean_theorems": []
+      }
+    },
+    {
+      "id": "cap112_s64_s66_v09_s70a_six_year_limb_eligible",
+      "tool": "hk_cap112_objection_appeal_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s70a_error_claim",
+        "year_of_assessment": "2019/20",
+        "notice_served_date": "2020-09-01",
+        "claim_date": "2026-03-31",
+        "error_kind": "return_error_or_omission",
+        "matches_prevailing_practice": false
+      },
+      "expect": {
+        "yoa_end_date": "2020-03-31",
+        "six_year_raw_deadline": "2026-03-31",
+        "six_month_raw_deadline": "2021-03-01",
+        "governing_limb": "six_years_after_yoa_end",
+        "effective_deadline": "2026-03-31",
+        "in_time": true,
+        "prevailing_practice_bars": false,
+        "outcome": "eligible_s70a_correction",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap112_s64_s66_v10_s70a_six_month_limb_governs",
+      "tool": "hk_cap112_objection_appeal_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s70a_error_claim",
+        "year_of_assessment": "2019/20",
+        "notice_served_date": "2025-11-15",
+        "claim_date": "2026-05-15",
+        "error_kind": "arithmetical_error",
+        "matches_prevailing_practice": true
+      },
+      "expect": {
+        "six_year_raw_deadline": "2026-03-31",
+        "six_month_raw_deadline": "2026-05-15",
+        "governing_limb": "six_months_after_notice_served",
+        "in_time": true,
+        "prevailing_practice_bars": false,
+        "outcome": "eligible_s70a_correction"
+      }
+    },
+    {
+      "id": "cap112_s64_s66_v11_s70a_prevailing_practice_bars_return_error",
+      "tool": "hk_cap112_objection_appeal_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s70a_error_claim",
+        "year_of_assessment": "2020/21",
+        "notice_served_date": "2021-10-01",
+        "claim_date": "2026-05-01",
+        "error_kind": "return_error_or_omission",
+        "matches_prevailing_practice": true
+      },
+      "expect": {
+        "in_time": true,
+        "eligible_error_kind": true,
+        "prevailing_practice_bars": true,
+        "outcome": "barred_prevailing_practice_proviso",
+        "refusal_objection_window_months": 1
+      }
+    },
+    {
+      "id": "cap112_s64_s66_v12_s82b_21d_sunday_still_valid_notice",
+      "tool": "hk_cap112_objection_appeal_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s82b_penalty_appeal",
+        "imminent_departure_s82a_4a": false,
+        "notice_of_intention_date": "2026-03-01",
+        "representation_due_date": "2026-03-22",
+        "has_intention_notice_copy": true,
+        "submitted_representations": true,
+        "has_written_reps_copy": true,
+        "additional_tax_notice_date": "2026-05-06",
+        "appeal_date": "2026-06-06",
+        "has_assessment_notice_copy": true,
+        "has_grounds_statement": true,
+        "served_on_commissioner": true,
+        "reasonable_cause": false
+      },
+      "expect": {
+        "min_representation_raw_date": "2026-03-22",
+        "taxpayer_effective_rep_deadline": "2026-03-23",
+        "representation_window_days": 21,
+        "representation_notice_valid": true,
+        "appeal_effective_deadline": "2026-06-06",
+        "appeal_in_time": true,
+        "enclosures_complete": true,
+        "bor_costs_cap_cents": 2500000,
+        "outcome": "appeal_valid_direct_bor_s82b",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap112_s64_s66_v13_s82b_under_21d_procedural_defect",
+      "tool": "hk_cap112_objection_appeal_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s82b_penalty_appeal",
+        "imminent_departure_s82a_4a": false,
+        "notice_of_intention_date": "2026-03-02",
+        "representation_due_date": "2026-03-22",
+        "has_intention_notice_copy": true,
+        "submitted_representations": false,
+        "additional_tax_notice_date": "2026-05-06",
+        "appeal_date": "2026-05-20",
+        "has_assessment_notice_copy": true,
+        "has_grounds_statement": true,
+        "served_on_commissioner": true,
+        "reasonable_cause": false
+      },
+      "expect": {
+        "representation_window_days": 20,
+        "representation_notice_valid": false,
+        "outcome": "procedural_defect_s82a_4_under_21d"
+      }
+    },
+    {
+      "id": "cap112_s64_s66_v14_s82b_imminent_departure_no_notice",
+      "tool": "hk_cap112_objection_appeal_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s82b_penalty_appeal",
+        "imminent_departure_s82a_4a": true,
+        "submitted_representations": false,
+        "additional_tax_notice_date": "2026-05-06",
+        "appeal_date": "2026-06-01",
+        "has_assessment_notice_copy": true,
+        "has_grounds_statement": true,
+        "served_on_commissioner": true,
+        "reasonable_cause": false
+      },
+      "expect": {
+        "imminent_departure_s82a_4a": true,
+        "min_representation_raw_date": null,
+        "taxpayer_effective_rep_deadline": null,
+        "representation_window_days": null,
+        "representation_notice_valid": true,
+        "enclosures_complete": true,
+        "outcome": "appeal_valid_direct_bor_s82b"
+      }
+    },
+    {
+      "id": "cap112_s64_s66_v15_s82b_missing_assessment_copy_invalid",
+      "tool": "hk_cap112_objection_appeal_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s82b_penalty_appeal",
+        "imminent_departure_s82a_4a": true,
+        "submitted_representations": false,
+        "additional_tax_notice_date": "2026-05-06",
+        "appeal_date": "2026-05-20",
+        "has_assessment_notice_copy": false,
+        "has_grounds_statement": true,
+        "served_on_commissioner": true,
+        "reasonable_cause": true
+      },
+      "expect": {
+        "enclosures_complete": false,
+        "outcome": "appeal_invalid_missing_assessment_copy_s82b_1a"
+      }
+    },
+    {
+      "id": "cap112_s64_s66_v16_s82b_late_reasonable_cause_extension",
+      "tool": "hk_cap112_objection_appeal_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s82b_penalty_appeal",
+        "imminent_departure_s82a_4a": true,
+        "submitted_representations": false,
+        "additional_tax_notice_date": "2026-05-06",
+        "appeal_date": "2026-06-08",
+        "has_assessment_notice_copy": true,
+        "has_grounds_statement": true,
+        "served_on_commissioner": true,
+        "reasonable_cause": true
+      },
+      "expect": {
+        "appeal_in_time": false,
+        "enclosures_complete": true,
+        "outcome": "late_extension_discretionary_s82b_1a"
+      }
+    }
+  ]
+}

@@ -3694,6 +3694,29 @@
         "hk_cap26_sale_of_goods_eval"
       ],
       "mcp_tool": "hk_cap26_cap71_ceco_sogo_eval"
+    },
+    {
+      "id": "cap112_objection_appeal_s64_s66",
+      "pillar": "tax",
+      "cap": "Cap. 112",
+      "effective": "2016-04-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 112 s. 64 Objection, s. 66 BoR Appeal, s. 70A Error Claim & s. 82B Direct Penalty Appeal Procedure",
+      "title_zh": "《稅務條例》（第 112 章）第 64 條反對、第 66 條稅務上訴委員會上訴、第 70A 條更正申索及第 82B 條補加稅直接上訴程序",
+      "summary_en": "Evaluates Cap. 112 s. 64(1) 1-month objection windows (with s. 59(3) estimated-assessment return gate, Cap. 1 s. 71(1)(b) holiday rollover and cross-reference to hk_provisional_tax_holdover_eval for s. 71 surcharges and s. 82A ceilings), s. 66(1)-(2) 1-month Board of Review appeals (plus s. 67 21-day CFI transfer, 1994 HK$5k costs floor, and 2016-04-01 Ord. No. 17 of 2015 / Sch. 35 HK$25k costs cap & leave-to-appeal transition), s. 70A(1)-(2) error-or-omission claims (later of 6 years post-YoA or 6 months post-service; arithmetical errors unaffected by prevailing-practice proviso), and s. 82A(4)-(4A) 21-calendar-day notice validity plus s. 82B(1)-(3) direct 1-month BoR penalty appeal.",
+      "summary_zh": "評估《稅務條例》（第 112 章）第 64(1) 條 1 個月反對期限（含第 59(3) 條估計評稅報稅表要求、第 1 章第 71(1)(b) 條假日順延及交叉參照 hk_provisional_tax_holdover_eval 處理第 71 條附加費與第 82A 條上限）、第 66(1)-(2) 條 1 個月稅務上訴委員會上訴（含第 67 條 21 日移交原訟法庭、1994 年 HK$5,000 下限及 2016-04-01 附表 35 HK$25,000 上限與上訴許可過渡規則）、第 70A(1)-(2) 條錯誤或遺漏申索（算術錯誤不受現行慣例但書限制），以及第 82A(4)-(4A) 條 21 日通知及第 82B(1)-(3) 條直接 1 個月上訴程序。",
+      "trap_en": "LLMs cite 1 month instead of 21 calendar days for s. 82A(4) written representations (or invalidate a lawful 21-day notice whose deadline falls on a Sunday), trigger the 2016-04-01 HK$25,000 costs cap on determination date instead of Sch. 35 decision/appeal date, bar arithmetical errors under the s. 70A(1) prevailing-practice proviso, or omit the mandatory s. 82B(1)(a) assessment notice copy.",
+      "trap_zh": "大模型常把第 82A(4) 條 21 個公曆日書面申述期誤作 1 個月（或誤將到期日落在星期日的合法 21 日通知判為無效）、以評定書日期而非附表 35 裁決／上訴日期判斷 2016-04-01 HK$25,000 上限、錯誤以現行慣例但書阻截算術錯誤更正，或遺漏第 82B(1)(a) 條必須附連的評稅通知書副本。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap112",
+      "mcp_tool": "hk_cap112_objection_appeal_eval"
     }
   ]
 }
