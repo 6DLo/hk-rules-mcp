@@ -908,7 +908,7 @@ TOOLS: list[dict[str, Any]] = [
             "Deterministic Hong Kong Immigration Department (ImmD) eligibility evaluator for the enhanced "
             "QMAS 12-criterion General Points Test (6-of-12 minimum threshold), Top Talent Pass Scheme "
             "(TTPS Category A HK$2.5M 36-month stay vs Categories B & C 24-month stay) including SHA-256 "
-            "verification against the ImmD Aggregate List of Eligible Universities, 2026-01-01 additions and delistings, "
+            "verification against the ImmD Aggregate List of Eligible Universities (2025 to 2027 lists, by application date), "
             "and FAQ exclusions, and Cap. 115 Schedule 1 Para. 2(b)/2(d) 7-year continuous ordinary "
             "residence (pr_7yr) with s.2(4) excluded categories, ROP145 180-day absence flags, and ImmD "
             "3-month talent vs 28-day extension filing windows."
@@ -988,7 +988,10 @@ TOOLS: list[dict[str, Any]] = [
                 },
                 "application_date": {
                     "type": "string",
-                    "description": "Optional application date in YYYY-MM-DD (default '2026-12-13'; routes the 2026-01-01 delisting cutoff).",
+                    "description": (
+                        f"Optional application date in YYYY-MM-DD (default '{engine.IMMD_DEFAULT_APPLICATION_DATE}'); "
+                        "selects the ImmD Aggregate List in force on that date (updated each 1 January)."
+                    ),
                 },
             },
             "required": ["scheme"],
@@ -2118,7 +2121,7 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         app_date = (
             _req_iso_date(raw_app_date, "application_date").isoformat()
             if raw_app_date is not None
-            else "2026-12-13"
+            else engine.IMMD_DEFAULT_APPLICATION_DATE
         )
         uni_res: dict[str, Any] | None = None
         if raw_uni is not None or raw_unit is not None or is_branch_arm:
@@ -2147,7 +2150,7 @@ def _execute_tool_impl(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                 fact_doc=load_immd_universities(),
                 governing_date=uni_res["application_date_used"],
                 schedule_label="ImmD aggregate lists of eligible universities",
-                note="The pinned lists took effect on 1 January 2026; they are normally updated once a year.",
+                note="The pinned lists took effect on 1 January 2027; they are normally updated once a year.",
             )
         return res
 

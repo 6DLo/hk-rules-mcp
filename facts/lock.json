@@ -25,9 +25,9 @@
     {
       "file": "facts/immd_eligible_universities.json",
       "upstream_url": "https://www.immd.gov.hk/pdf/aggregate_list.pdf",
-      "retrieved_date": "2026-12-13",
-      "sha256": "f044890be391c0baa7a206f77c03313d7fa5cfec3ef614bda2f9a29ff0fd6479",
-      "bytes": 36067
+      "retrieved_date": "2027-01-01",
+      "sha256": "42aaa5a3de667a0b6b1457e5b64e1dbb9aaf3181e72de7ba11c24d55ba9ef68a",
+      "bytes": 33618
     },
     {
       "file": "facts/cap57_continuous_468_20260118.json",

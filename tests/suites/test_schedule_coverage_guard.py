@@ -55,7 +55,7 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "hkpc_bud_grant_sunset_gates.json": ("2027-03-31", "annual_review"),
     "cap57_leave_smw.json": ("2027-04-30", "annual_review"),
     "cap91_legal_aid_means.json": ("2027-12-03", "annual_review"),
-    "immd_eligible_universities.json": ("2026-12-31", "annual_review"),
+    "immd_eligible_universities.json": ("2027-12-31", "annual_review"),
     "sfc_takeovers_r26.json": ("2027-03-31", "annual_review"),
     "welfare_oala_wfa_cliff_2026.json": ("2027-03-31", "annual_review"),
 }
@@ -411,8 +411,8 @@ BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
         "2027-05-01",
         ("smw_hourly_rate_cents", "hours_recording_monthly_cap_cents", "statutory_holiday_count", "annual_leave_days"),
     ),
-    ("hk_visa_eval", _ttps, "2026-12-31", "2027-01-01", ("eligible", "category", "ttps_bachelor_institution_eligible")),
-    ("hk_visa_eval", _qmas, "2026-12-31", "2027-01-01", ("eligible", "criteria_met", "qmas_postgrad_institution_eligible")),
+    ("hk_visa_eval", _ttps, "2027-12-31", "2028-01-01", ("eligible", "category", "ttps_bachelor_institution_eligible")),
+    ("hk_visa_eval", _qmas, "2027-12-31", "2028-01-01", ("eligible", "criteria_met", "qmas_postgrad_institution_eligible")),
     (
         "hk_rd_patent_box_eval",
         _cap112_rd,
@@ -745,41 +745,89 @@ def test_housing_warnings_describe_the_scheme_that_was_asked_about() -> None:
     assert "Green Form eligibility rules" in warn[_green] and "limits" not in warn[_green].split("(facts/")[0]
 
 
-def test_2026_university_additions_do_not_count_before_2026() -> None:
+# Official names as printed on the ImmD PDFs; written out here so that a wrong pin cannot verify itself.
+IMMD_LIST_CHANGES: dict[str, tuple[list[str], list[str]]] = {
+    "2026-01-01": (
+        [
+            "Adelaide University",
+            "University of Vienna",
+            "Karlsruhe Institute of Technology (KIT)",
+            "Politecnico di Milano",
+            "King Fahd University of Petroleum & Minerals",
+        ],
+        [
+            "Ecole Polytechnique",
+            "Université Grenoble Alpes",
+            "Universite Sorbonne Paris Cite-USPC",
+            "University of Freiburg",
+        ],
+    ),
+    "2027-01-01": (
+        ["Xiamen University", "University College Dublin", "Pratt Institute"],
+        [
+            "University of Montreal",
+            "Technical University of Denmark",
+            "Nagoya University",
+            "Hotelschool The Hague",
+            "University of California, Santa Cruz",
+            "Dartmouth College",
+        ],
+    ),
+}
+
+
+@pytest.mark.parametrize("effective", sorted(IMMD_LIST_CHANGES))
+def test_university_list_changes_apply_from_their_own_effective_date(effective: str) -> None:
     doc = json.loads((FACTS_DIR / "immd_eligible_universities.json").read_text(encoding="utf-8"))
-    added = [u["name_en"] for u in doc["institutions"] if u["added_2026"]]
-    assert added == [
-        "Adelaide University",
-        "University of Vienna",
-        "Karlsruhe Institute of Technology (KIT)",
-        "Politecnico di Milano",
-        "King Fahd University of Petroleum & Minerals",
-    ]
-    for name in added:
-        for date_iso, listed in (("2025-01-01", False), ("2025-12-31", False), ("2026-01-01", True)):
+    added, removed = IMMD_LIST_CHANGES[effective]
+    assert [u["name_en"] for u in doc["institutions"] if u.get("added_effective_date") == effective] == added
+    assert [
+        u["name_en"] for u in doc["delisted_institutions"] if u["delisted_effective_date"] == effective
+    ] == removed
+    slug = effective.replace("-", "_")
+    day_before = (dt.date.fromisoformat(effective) - dt.timedelta(days=1)).isoformat()
+    for name in [*added, *removed]:
+        for date_iso in ("2025-01-01", day_before, effective, "2027-12-31"):
+            listed = (date_iso >= effective) is (name in added)
+            reason = f"added_effective_{slug}" if name in added else f"delisted_effective_{slug}"
             ttps = execute_tool("hk_visa_eval", {**_ttps(date_iso), "university_name": name})
             qmas = execute_tool("hk_visa_eval", {**_qmas(date_iso), "university_name": name})
             assert ttps["eligible"] is listed and ttps["category"] == ("Category B" if listed else "Ineligible")
             assert qmas["eligible"] is listed and qmas["criteria_met"] == (6 if listed else 4)
             for res in (ttps, qmas):
                 assert res["matched_university_en"] == name
-                assert res["university_exclusion_reason"] == (None if listed else "added_effective_2026_01_01")
+                assert res["university_exclusion_reason"] == (None if listed else reason)
                 assert ("stale_weight_warning" in res) is (not listed)
+                if not listed:
+                    assert f"effective {effective}" in res["stale_weight_warning"]
                 assert res["schedule_coverage_complete"] is True
                 assert res["verification_tier"] == "tier3_lean4_proved"
 
 
-def test_2025_ttps_list_has_the_199_institutions_the_government_published() -> None:
-    # https://www.info.gov.hk/gia/general/202412/27/P2024122700198.htm (199 from 2025-01-01) and
-    # https://www.info.gov.hk/gia/general/202512/28/P2025122400232.htm (199 to 200 from 2026-01-01).
+def test_university_lists_have_the_sizes_the_government_published() -> None:
+    # TTPS: https://www.info.gov.hk/gia/general/202412/27/P2024122700198.htm (199 from 2025-01-01),
+    # https://www.info.gov.hk/gia/general/202512/28/P2025122400232.htm (199 to 200 from 2026-01-01) and
+    # https://www.info.gov.hk/gia/general/202612/28/P2026122400237.htm (200 to 197 from 2027-01-01).
+    # QMAS: entries counted on the ImmD PDFs for 2026 and 2027.
     doc = json.loads((FACTS_DIR / "immd_eligible_universities.json").read_text(encoding="utf-8"))
     names = [u["name_en"] for u in doc["institutions"] + doc["delisted_institutions"]]
-    for date_iso, count in (("2025-12-31", 199), ("2026-01-01", 200)):
-        listed = [
-            n for n in names
-            if execute_tool("hk_visa_eval", {**_ttps(date_iso), "university_name": n})["ttps_bachelor_institution_eligible"]
-        ]
-        assert len(listed) == count, date_iso
+    assert len(set(names)) == len(names)
+
+    def count(case: dict[str, Any], key: str) -> int:
+        return sum(execute_tool("hk_visa_eval", {**case, "university_name": n})[key] for n in names)
+
+    for date_iso, n_ttps in (("2025-12-31", 199), ("2026-01-01", 200), ("2026-12-31", 200), ("2027-01-01", 197)):
+        assert count(_ttps(date_iso), "ttps_bachelor_institution_eligible") == n_ttps, date_iso
+    for date_iso, n_qmas in (("2026-01-01", 206), ("2026-12-31", 206), ("2027-01-01", 203)):
+        assert count(_qmas(date_iso), "qmas_postgrad_institution_eligible") == n_qmas, date_iso
+
+
+def test_visa_without_an_application_date_uses_the_latest_pinned_university_list() -> None:
+    for name, listed in (("Nagoya University", False), ("Xiamen University", True)):
+        case = {k: v for k, v in _ttps("2027-01-01").items() if k != "application_date"}
+        res = execute_tool("hk_visa_eval", {**case, "university_name": name})
+        assert res["application_date_used"] == "2027-01-01"
+        assert res["eligible"] is listed
 
 
 def test_annual_review_and_finite_table_warnings_use_different_wording() -> None:

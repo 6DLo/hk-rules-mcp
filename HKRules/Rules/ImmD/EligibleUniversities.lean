@@ -1,7 +1,7 @@
 /-
   HKRules.Rules.ImmD.EligibleUniversities
   Issue #77 (`immd_unis`): Pure Lean 4.36.0 formalization of the Hong Kong Immigration
-  Department (ImmD) TTPS & QMAS Aggregate Lists (206 active + 4 delisted effective 2026-01-01),
+  Department (ImmD) TTPS & QMAS Aggregate Lists (203 active from 2027-01-01, 4 delisted on 2026-01-01, 6 on 2027-01-01),
   Unicode NFKD/diacritic/casefold/alias normalization, honorary & continuing-education / branch-arm
   disqualification precedence, and TTPS / QMAS visa eligibility integration.
 -/
@@ -18,250 +18,245 @@ open HKRules.Kernel.EffectiveDate
 open HKRules.Kernel.Json
 open HKRules.Rules.ImmD.TalentVisas
 
-/-! ## Catalog Data Structures & Official 2026 Snapshot -/
+/-! ## Catalog Data Structures & Official 2027 Snapshot -/
 
-/-- Active institution entry on the ImmD TTPS / QMAS Aggregate Lists (`206` total). -/
+/-- Active institution entry on the ImmD TTPS / QMAS Aggregate Lists (`203` total). -/
 structure InstitutionEntry where
   nameEn : String
   nameZh : Option String := none
   countryOrTerritoryEn : String
   ttpsBachelorEligible : Bool
   qmasPostgradEligible : Bool
-  added2026 : Bool
+  /-- Date the institution joined the lists; `none` if it was already on the 2025 lists. -/
+  addedEffectiveDate : Option YMD
 
-/-- Historical institution removed from the ImmD Aggregate Lists (`4` removed effective 2026-01-01). -/
+/-- Historical institution removed from the ImmD Aggregate Lists (`4` on 2026-01-01, `6` on 2027-01-01). -/
 structure DelistedInstitutionEntry where
   nameEn : String
   countryOrTerritoryEn : String
   delistedEffectiveDate : YMD
-  pre2026TtpsBachelorEligible : Bool
-  pre2026QmasPostgradEligible : Bool
+  wasTtpsBachelorEligible : Bool
+  wasQmasPostgradEligible : Bool
 
-/-- Effective date (`2026-01-01`) of the 5 additions to and 4 removals from the ImmD Aggregate List. -/
-def immdDelistingCutoff : YMD := ⟨2026, 1, 1⟩
-
-/-- Default application date (`2026-12-13`) matching `resolve_immd_university` in `hk_rules_mcp/engine.py`. -/
-def immdDefaultApplicationDate : YMD := ⟨2026, 12, 13⟩
+/-- Default application date (`2027-01-01`, first day of the latest pinned lists) matching `resolve_immd_university` in `hk_rules_mcp/engine.py`. -/
+def immdDefaultApplicationDate : YMD := ⟨2027, 1, 1⟩
 
 private def activeChunk1 : List InstitutionEntry := [
-  ⟨"Universidad de Buenos Aires (UBA)", none, "Argentina", true, true, false⟩,
-  ⟨"University of Melbourne", none, "Australia", true, true, false⟩,
-  ⟨"University of Sydney", none, "Australia", true, true, false⟩,
-  ⟨"The University of Queensland", none, "Australia", true, true, false⟩,
-  ⟨"Monash University", none, "Australia", true, true, false⟩,
-  ⟨"Australian National University", none, "Australia", true, true, false⟩,
-  ⟨"University of New South Wales", none, "Australia", true, true, false⟩,
-  ⟨"The University of Western Australia", none, "Australia", true, true, false⟩,
-  ⟨"University of Adelaide", none, "Australia", true, true, false⟩,
-  ⟨"University of Technology Sydney", none, "Australia", true, true, false⟩,
-  ⟨"Adelaide University", none, "Australia", true, true, true⟩,
-  ⟨"University of Vienna", none, "Austria", true, true, true⟩,
-  ⟨"KU Leuven", none, "Belgium", true, true, false⟩,
-  ⟨"Ghent University", none, "Belgium", true, true, false⟩,
-  ⟨"University of São Paulo", none, "Brazil", true, true, false⟩,
-  ⟨"University of Toronto", none, "Canada", true, true, false⟩,
-  ⟨"University of British Columbia", none, "Canada", true, true, false⟩,
-  ⟨"McGill University", none, "Canada", true, true, false⟩,
-  ⟨"McMaster University", none, "Canada", true, true, false⟩,
-  ⟨"University of Montreal", none, "Canada", true, true, false⟩,
-  ⟨"University of Alberta", none, "Canada", true, true, false⟩,
-  ⟨"Pontificia Universidad Católica de Chile", none, "Chile", true, true, false⟩,
-  ⟨"Tsinghua University", some "清華大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Peking University", some "北京大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Fudan University", some "復旦大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Zhejiang University", some "浙江大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Shanghai Jiao Tong University", some "上海交通大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"University of Science and Technology of China", some "中國科學技術大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Sun Yat-sen University", some "中山大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Nanjing University", some "南京大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Huazhong University of Science and Technology", some "華中科技大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Wuhan University", some "武漢大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Xi'an Jiaotong University", some "西安交通大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Harbin Institute of Technology", some "哈爾濱工業大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Central South University", some "中南大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Sichuan University", some "四川大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Beihang University", some "北京航空航天大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Southeast University", some "東南大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Beijing Institute of Technology", some "北京理工大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Tongji University", some "同濟大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Renmin University of China", some "中國人民大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Beijing Normal University", some "北京師範大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Nankai University", some "南開大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"Tianjin University", some "天津大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"China Europe International Business School (CEIBS)", some "中歐國際工商學院", "Chinese Mainland", false, true, false⟩,
-  ⟨"University of Chinese Academy of Sciences", some "中國科學院大學", "Chinese Mainland", true, true, false⟩,
-  ⟨"University of Copenhagen", none, "Denmark", true, true, false⟩,
-  ⟨"Technical University of Denmark", none, "Denmark", true, true, false⟩,
-  ⟨"Aarhus University", none, "Denmark", true, true, false⟩,
-  ⟨"University of Helsinki", none, "Finland", true, true, false⟩,
-  ⟨"Sorbonne University", none, "France", true, true, false⟩,
-  ⟨"Université Paris Cité (formerly Université de Paris)", none, "France", true, true, false⟩
+  ⟨"Universidad de Buenos Aires (UBA)", none, "Argentina", true, true, none⟩,
+  ⟨"University of Melbourne", none, "Australia", true, true, none⟩,
+  ⟨"University of Sydney", none, "Australia", true, true, none⟩,
+  ⟨"The University of Queensland", none, "Australia", true, true, none⟩,
+  ⟨"Monash University", none, "Australia", true, true, none⟩,
+  ⟨"Australian National University", none, "Australia", true, true, none⟩,
+  ⟨"University of New South Wales", none, "Australia", true, true, none⟩,
+  ⟨"The University of Western Australia", none, "Australia", true, true, none⟩,
+  ⟨"University of Adelaide", none, "Australia", true, true, none⟩,
+  ⟨"University of Technology Sydney", none, "Australia", true, true, none⟩,
+  ⟨"Adelaide University", none, "Australia", true, true, some ⟨2026, 1, 1⟩⟩,
+  ⟨"University of Vienna", none, "Austria", true, true, some ⟨2026, 1, 1⟩⟩,
+  ⟨"KU Leuven", none, "Belgium", true, true, none⟩,
+  ⟨"Ghent University", none, "Belgium", true, true, none⟩,
+  ⟨"University of São Paulo", none, "Brazil", true, true, none⟩,
+  ⟨"University of Toronto", none, "Canada", true, true, none⟩,
+  ⟨"University of British Columbia", none, "Canada", true, true, none⟩,
+  ⟨"McGill University", none, "Canada", true, true, none⟩,
+  ⟨"McMaster University", none, "Canada", true, true, none⟩,
+  ⟨"University of Alberta", none, "Canada", true, true, none⟩,
+  ⟨"Pontificia Universidad Católica de Chile", none, "Chile", true, true, none⟩,
+  ⟨"Tsinghua University", some "清華大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Peking University", some "北京大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Fudan University", some "復旦大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Zhejiang University", some "浙江大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Shanghai Jiao Tong University", some "上海交通大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"University of Science and Technology of China", some "中國科學技術大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Sun Yat-sen University", some "中山大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Nanjing University", some "南京大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Huazhong University of Science and Technology", some "華中科技大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Wuhan University", some "武漢大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Xi'an Jiaotong University", some "西安交通大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Harbin Institute of Technology", some "哈爾濱工業大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Central South University", some "中南大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Sichuan University", some "四川大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Beihang University", some "北京航空航天大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Southeast University", some "東南大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Beijing Institute of Technology", some "北京理工大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Tongji University", some "同濟大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Renmin University of China", some "中國人民大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Beijing Normal University", some "北京師範大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Nankai University", some "南開大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Tianjin University", some "天津大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"China Europe International Business School (CEIBS)", some "中歐國際工商學院", "Chinese Mainland", false, true, none⟩,
+  ⟨"University of Chinese Academy of Sciences", some "中國科學院大學", "Chinese Mainland", true, true, none⟩,
+  ⟨"Xiamen University", some "廈門大學", "Chinese Mainland", true, true, some ⟨2027, 1, 1⟩⟩,
+  ⟨"University of Copenhagen", none, "Denmark", true, true, none⟩,
+  ⟨"Aarhus University", none, "Denmark", true, true, none⟩,
+  ⟨"University of Helsinki", none, "Finland", true, true, none⟩,
+  ⟨"Sorbonne University", none, "France", true, true, none⟩,
+  ⟨"Université Paris Cité (formerly Université de Paris)", none, "France", true, true, none⟩
 ]
 
 private def activeChunk2 : List InstitutionEntry := [
-  ⟨"Université Paris-Saclay", none, "France", true, true, false⟩,
-  ⟨"Université PSL", none, "France", true, true, false⟩,
-  ⟨"Institut Polytechnique de Paris", none, "France", true, true, false⟩,
-  ⟨"INSEAD", none, "France", false, true, false⟩,
-  ⟨"HEC Paris", none, "France", false, true, false⟩,
-  ⟨"Ludwig-Maximilians-Universität München", none, "Germany", true, true, false⟩,
-  ⟨"Heidelberg University", none, "Germany", true, true, false⟩,
-  ⟨"Technical University of Munich", none, "Germany", true, true, false⟩,
-  ⟨"Humboldt-Universität zu Berlin", none, "Germany", true, true, false⟩,
-  ⟨"Freie Universität Berlin", none, "Germany", true, true, false⟩,
-  ⟨"RWTH Aachen University", none, "Germany", true, true, false⟩,
-  ⟨"University of Tübingen", none, "Germany", true, true, false⟩,
-  ⟨"Charité - Universitätsmedizin Berlin", none, "Germany", true, true, false⟩,
-  ⟨"University of Bonn", none, "Germany", true, true, false⟩,
-  ⟨"Karlsruhe Institute of Technology (KIT)", none, "Germany", true, true, true⟩,
-  ⟨"University of Hong Kong", some "香港大學", "Hong Kong SAR", true, true, false⟩,
-  ⟨"Chinese University of Hong Kong", some "香港中文大學", "Hong Kong SAR", true, true, false⟩,
-  ⟨"The Hong Kong University of Science and Technology", some "香港科技大學", "Hong Kong SAR", true, true, false⟩,
-  ⟨"City University of Hong Kong", some "香港城市大學", "Hong Kong SAR", true, true, false⟩,
-  ⟨"Hong Kong Polytechnic University", some "香港理工大學", "Hong Kong SAR", true, true, false⟩,
-  ⟨"Trinity College Dublin, The University of Dublin", none, "Ireland", true, true, false⟩,
-  ⟨"Weizmann Institute of Science", none, "Israel", true, true, false⟩,
-  ⟨"Technion-Israel Institute of Technology", none, "Israel", true, true, false⟩,
-  ⟨"The Hebrew University of Jerusalem", none, "Israel", true, true, false⟩,
-  ⟨"SDA Bocconi School of Management", none, "Italy", false, true, false⟩,
-  ⟨"Politecnico di Milano", none, "Italy", true, true, true⟩,
-  ⟨"The University of Tokyo", none, "Japan", true, true, false⟩,
-  ⟨"Kyoto University", none, "Japan", true, true, false⟩,
-  ⟨"Tokyo Institute of Technology (Tokyo Tech)", none, "Japan", true, true, false⟩,
-  ⟨"Osaka University", none, "Japan", true, true, false⟩,
-  ⟨"Tohoku University", none, "Japan", true, true, false⟩,
-  ⟨"Nagoya University", none, "Japan", true, true, false⟩,
-  ⟨"Universiti Malaya (UM)", none, "Malaysia", true, true, false⟩,
-  ⟨"Universidad Nacional Autónoma de México (UNAM)", none, "Mexico", true, true, false⟩,
-  ⟨"University of Amsterdam", none, "Netherlands", true, true, false⟩,
-  ⟨"Utrecht University", none, "Netherlands", true, true, false⟩,
-  ⟨"Erasmus University Rotterdam", none, "Netherlands", true, true, false⟩,
-  ⟨"Wageningen University & Research", none, "Netherlands", true, true, false⟩,
-  ⟨"Vrije Universiteit Amsterdam", none, "Netherlands", true, true, false⟩,
-  ⟨"Leiden University", none, "Netherlands", true, true, false⟩,
-  ⟨"University of Groningen", none, "Netherlands", true, true, false⟩,
-  ⟨"Delft University of Technology", none, "Netherlands", true, true, false⟩,
-  ⟨"Hotelschool The Hague", none, "Netherlands", true, true, false⟩,
-  ⟨"The University of Auckland", none, "New Zealand", true, true, false⟩,
-  ⟨"University of Oslo", none, "Norway", true, true, false⟩,
-  ⟨"Lomonosov Moscow State University", none, "Russia", true, true, false⟩,
-  ⟨"King Abdulaziz University", none, "Saudi Arabia", true, true, false⟩,
-  ⟨"King Abdullah University of Science and Technology", none, "Saudi Arabia", true, true, false⟩,
-  ⟨"King Saud University", none, "Saudi Arabia", true, true, false⟩,
-  ⟨"King Fahd University of Petroleum & Minerals", none, "Saudi Arabia", true, true, true⟩,
-  ⟨"National University of Singapore", none, "Singapore", true, true, false⟩,
-  ⟨"Nanyang Technological University, Singapore", none, "Singapore", true, true, false⟩
+  ⟨"Université Paris-Saclay", none, "France", true, true, none⟩,
+  ⟨"Université PSL", none, "France", true, true, none⟩,
+  ⟨"Institut Polytechnique de Paris", none, "France", true, true, none⟩,
+  ⟨"INSEAD", none, "France", false, true, none⟩,
+  ⟨"HEC Paris", none, "France", false, true, none⟩,
+  ⟨"Ludwig-Maximilians-Universität München", none, "Germany", true, true, none⟩,
+  ⟨"Heidelberg University", none, "Germany", true, true, none⟩,
+  ⟨"Technical University of Munich", none, "Germany", true, true, none⟩,
+  ⟨"Humboldt-Universität zu Berlin", none, "Germany", true, true, none⟩,
+  ⟨"Freie Universität Berlin", none, "Germany", true, true, none⟩,
+  ⟨"RWTH Aachen University", none, "Germany", true, true, none⟩,
+  ⟨"University of Tübingen", none, "Germany", true, true, none⟩,
+  ⟨"Charité - Universitätsmedizin Berlin", none, "Germany", true, true, none⟩,
+  ⟨"University of Bonn", none, "Germany", true, true, none⟩,
+  ⟨"Karlsruhe Institute of Technology (KIT)", none, "Germany", true, true, some ⟨2026, 1, 1⟩⟩,
+  ⟨"University of Hong Kong", some "香港大學", "Hong Kong SAR", true, true, none⟩,
+  ⟨"Chinese University of Hong Kong", some "香港中文大學", "Hong Kong SAR", true, true, none⟩,
+  ⟨"The Hong Kong University of Science and Technology", some "香港科技大學", "Hong Kong SAR", true, true, none⟩,
+  ⟨"City University of Hong Kong", some "香港城市大學", "Hong Kong SAR", true, true, none⟩,
+  ⟨"Hong Kong Polytechnic University", some "香港理工大學", "Hong Kong SAR", true, true, none⟩,
+  ⟨"Trinity College Dublin, The University of Dublin", none, "Ireland", true, true, none⟩,
+  ⟨"University College Dublin", none, "Ireland", true, true, some ⟨2027, 1, 1⟩⟩,
+  ⟨"Weizmann Institute of Science", none, "Israel", true, true, none⟩,
+  ⟨"Technion-Israel Institute of Technology", none, "Israel", true, true, none⟩,
+  ⟨"The Hebrew University of Jerusalem", none, "Israel", true, true, none⟩,
+  ⟨"SDA Bocconi School of Management", none, "Italy", false, true, none⟩,
+  ⟨"Politecnico di Milano", none, "Italy", true, true, some ⟨2026, 1, 1⟩⟩,
+  ⟨"The University of Tokyo", none, "Japan", true, true, none⟩,
+  ⟨"Kyoto University", none, "Japan", true, true, none⟩,
+  ⟨"Tokyo Institute of Technology (Tokyo Tech)", none, "Japan", true, true, none⟩,
+  ⟨"Osaka University", none, "Japan", true, true, none⟩,
+  ⟨"Tohoku University", none, "Japan", true, true, none⟩,
+  ⟨"Universiti Malaya (UM)", none, "Malaysia", true, true, none⟩,
+  ⟨"Universidad Nacional Autónoma de México (UNAM)", none, "Mexico", true, true, none⟩,
+  ⟨"University of Amsterdam", none, "Netherlands", true, true, none⟩,
+  ⟨"Utrecht University", none, "Netherlands", true, true, none⟩,
+  ⟨"Erasmus University Rotterdam", none, "Netherlands", true, true, none⟩,
+  ⟨"Wageningen University & Research", none, "Netherlands", true, true, none⟩,
+  ⟨"Vrije Universiteit Amsterdam", none, "Netherlands", true, true, none⟩,
+  ⟨"Leiden University", none, "Netherlands", true, true, none⟩,
+  ⟨"University of Groningen", none, "Netherlands", true, true, none⟩,
+  ⟨"Delft University of Technology", none, "Netherlands", true, true, none⟩,
+  ⟨"The University of Auckland", none, "New Zealand", true, true, none⟩,
+  ⟨"University of Oslo", none, "Norway", true, true, none⟩,
+  ⟨"Lomonosov Moscow State University", none, "Russia", true, true, none⟩,
+  ⟨"King Abdulaziz University", none, "Saudi Arabia", true, true, none⟩,
+  ⟨"King Abdullah University of Science and Technology", none, "Saudi Arabia", true, true, none⟩,
+  ⟨"King Saud University", none, "Saudi Arabia", true, true, none⟩,
+  ⟨"King Fahd University of Petroleum & Minerals", none, "Saudi Arabia", true, true, some ⟨2026, 1, 1⟩⟩,
+  ⟨"National University of Singapore", none, "Singapore", true, true, none⟩,
+  ⟨"Nanyang Technological University, Singapore", none, "Singapore", true, true, none⟩
 ]
 
 private def activeChunk3 : List InstitutionEntry := [
-  ⟨"Seoul National University", none, "South Korea", true, true, false⟩,
-  ⟨"Korea Advanced Institute of Science and Technology (KAIST)", none, "South Korea", true, true, false⟩,
-  ⟨"Korea University", none, "South Korea", true, true, false⟩,
-  ⟨"Yonsei University", none, "South Korea", true, true, false⟩,
-  ⟨"Pohang University of Science And Technology (POSTECH)", none, "South Korea", true, true, false⟩,
-  ⟨"Sungkyunkwan University (SKKU)", none, "South Korea", true, true, false⟩,
-  ⟨"University of Barcelona", none, "Spain", true, true, false⟩,
-  ⟨"IESE Business School", none, "Spain", false, true, false⟩,
-  ⟨"Karolinska Institute", none, "Sweden", true, true, false⟩,
-  ⟨"Lund University", none, "Sweden", true, true, false⟩,
-  ⟨"KTH Royal Institute of Technology", none, "Sweden", true, true, false⟩,
-  ⟨"Uppsala University", none, "Sweden", true, true, false⟩,
-  ⟨"Stockholm University", none, "Sweden", true, true, false⟩,
-  ⟨"ETH Zurich - Swiss Federal Institute of Technology", none, "Switzerland", true, true, false⟩,
-  ⟨"École Polytechnique Fédérale de Lausanne", none, "Switzerland", true, true, false⟩,
-  ⟨"University of Zurich", none, "Switzerland", true, true, false⟩,
-  ⟨"University of Geneva", none, "Switzerland", true, true, false⟩,
-  ⟨"University of Basel", none, "Switzerland", true, true, false⟩,
-  ⟨"University of Bern", none, "Switzerland", true, true, false⟩,
-  ⟨"EHL Hospitality Business School", none, "Switzerland", true, true, false⟩,
-  ⟨"Swiss Hotel Management School", none, "Switzerland", true, true, false⟩,
-  ⟨"Les Roches Global Hospitality Management Education", none, "Switzerland", true, true, false⟩,
-  ⟨"Glion Institute of Higher Education", none, "Switzerland", true, true, false⟩,
-  ⟨"Cesar Ritz Colleges Switzerland", none, "Switzerland", true, true, false⟩,
-  ⟨"National Taiwan University (NTU)", some "國立台灣大學", "Taiwan", true, true, false⟩,
-  ⟨"University of Oxford", none, "U.K.", true, true, false⟩,
-  ⟨"University of Cambridge", none, "U.K.", true, true, false⟩,
-  ⟨"Imperial College London", none, "U.K.", true, true, false⟩,
-  ⟨"University College London", none, "U.K.", true, true, false⟩,
-  ⟨"University of Edinburgh", none, "U.K.", true, true, false⟩,
-  ⟨"King’s College London", none, "U.K.", true, true, false⟩,
-  ⟨"University of Manchester", none, "U.K.", true, true, false⟩,
-  ⟨"University of Bristol", none, "U.K.", true, true, false⟩,
-  ⟨"University of Southampton", none, "U.K.", true, true, false⟩,
-  ⟨"University of Glasgow", none, "U.K.", true, true, false⟩,
-  ⟨"University of Birmingham", none, "U.K.", true, true, false⟩,
-  ⟨"London School of Economics and Political Science", none, "U.K.", true, true, false⟩,
-  ⟨"University of Warwick", none, "U.K.", true, true, false⟩,
-  ⟨"Durham University", none, "U.K.", true, true, false⟩,
-  ⟨"University of St Andrews", none, "U.K.", true, true, false⟩,
-  ⟨"University of Leeds", none, "U.K.", true, true, false⟩,
-  ⟨"The University of Sheffield", none, "U.K.", true, true, false⟩,
-  ⟨"University of Nottingham", none, "U.K.", true, true, false⟩,
-  ⟨"Queen Mary University of London", none, "U.K.", true, true, false⟩,
-  ⟨"Royal College of Art", none, "U.K.", true, true, false⟩,
-  ⟨"University of the Arts London", none, "U.K.", true, true, false⟩,
-  ⟨"London Business School", none, "U.K.", false, true, false⟩,
-  ⟨"Harvard University", none, "U.S.A.", true, true, false⟩,
-  ⟨"Massachusetts Institute of Technology", none, "U.S.A.", true, true, false⟩,
-  ⟨"Stanford University", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of California, Berkeley", none, "U.S.A.", true, true, false⟩
+  ⟨"Seoul National University", none, "South Korea", true, true, none⟩,
+  ⟨"Korea Advanced Institute of Science and Technology (KAIST)", none, "South Korea", true, true, none⟩,
+  ⟨"Korea University", none, "South Korea", true, true, none⟩,
+  ⟨"Yonsei University", none, "South Korea", true, true, none⟩,
+  ⟨"Pohang University of Science And Technology (POSTECH)", none, "South Korea", true, true, none⟩,
+  ⟨"Sungkyunkwan University (SKKU)", none, "South Korea", true, true, none⟩,
+  ⟨"University of Barcelona", none, "Spain", true, true, none⟩,
+  ⟨"IESE Business School", none, "Spain", false, true, none⟩,
+  ⟨"Karolinska Institute", none, "Sweden", true, true, none⟩,
+  ⟨"Lund University", none, "Sweden", true, true, none⟩,
+  ⟨"KTH Royal Institute of Technology", none, "Sweden", true, true, none⟩,
+  ⟨"Uppsala University", none, "Sweden", true, true, none⟩,
+  ⟨"Stockholm University", none, "Sweden", true, true, none⟩,
+  ⟨"ETH Zurich - Swiss Federal Institute of Technology", none, "Switzerland", true, true, none⟩,
+  ⟨"École Polytechnique Fédérale de Lausanne", none, "Switzerland", true, true, none⟩,
+  ⟨"University of Zurich", none, "Switzerland", true, true, none⟩,
+  ⟨"University of Geneva", none, "Switzerland", true, true, none⟩,
+  ⟨"University of Basel", none, "Switzerland", true, true, none⟩,
+  ⟨"University of Bern", none, "Switzerland", true, true, none⟩,
+  ⟨"EHL Hospitality Business School", none, "Switzerland", true, true, none⟩,
+  ⟨"Swiss Hotel Management School", none, "Switzerland", true, true, none⟩,
+  ⟨"Les Roches Global Hospitality Management Education", none, "Switzerland", true, true, none⟩,
+  ⟨"Glion Institute of Higher Education", none, "Switzerland", true, true, none⟩,
+  ⟨"Cesar Ritz Colleges Switzerland", none, "Switzerland", true, true, none⟩,
+  ⟨"National Taiwan University (NTU)", some "國立台灣大學", "Taiwan", true, true, none⟩,
+  ⟨"University of Oxford", none, "U.K.", true, true, none⟩,
+  ⟨"University of Cambridge", none, "U.K.", true, true, none⟩,
+  ⟨"Imperial College London", none, "U.K.", true, true, none⟩,
+  ⟨"University College London", none, "U.K.", true, true, none⟩,
+  ⟨"University of Edinburgh", none, "U.K.", true, true, none⟩,
+  ⟨"King’s College London", none, "U.K.", true, true, none⟩,
+  ⟨"University of Manchester", none, "U.K.", true, true, none⟩,
+  ⟨"University of Bristol", none, "U.K.", true, true, none⟩,
+  ⟨"University of Southampton", none, "U.K.", true, true, none⟩,
+  ⟨"University of Glasgow", none, "U.K.", true, true, none⟩,
+  ⟨"University of Birmingham", none, "U.K.", true, true, none⟩,
+  ⟨"London School of Economics and Political Science", none, "U.K.", true, true, none⟩,
+  ⟨"University of Warwick", none, "U.K.", true, true, none⟩,
+  ⟨"Durham University", none, "U.K.", true, true, none⟩,
+  ⟨"University of St Andrews", none, "U.K.", true, true, none⟩,
+  ⟨"University of Leeds", none, "U.K.", true, true, none⟩,
+  ⟨"The University of Sheffield", none, "U.K.", true, true, none⟩,
+  ⟨"University of Nottingham", none, "U.K.", true, true, none⟩,
+  ⟨"Queen Mary University of London", none, "U.K.", true, true, none⟩,
+  ⟨"Royal College of Art", none, "U.K.", true, true, none⟩,
+  ⟨"University of the Arts London", none, "U.K.", true, true, none⟩,
+  ⟨"London Business School", none, "U.K.", false, true, none⟩,
+  ⟨"Harvard University", none, "U.S.A.", true, true, none⟩,
+  ⟨"Massachusetts Institute of Technology", none, "U.S.A.", true, true, none⟩,
+  ⟨"Stanford University", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of California, Berkeley", none, "U.S.A.", true, true, none⟩
 ]
 
 private def activeChunk4 : List InstitutionEntry := [
-  ⟨"California Institute of Technology", none, "U.S.A.", true, true, false⟩,
-  ⟨"Columbia University", none, "U.S.A.", true, true, false⟩,
-  ⟨"Princeton University", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of Washington", none, "U.S.A.", true, true, false⟩,
-  ⟨"Yale University", none, "U.S.A.", true, true, false⟩,
-  ⟨"Johns Hopkins University", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of California, Los Angeles", none, "U.S.A.", true, true, false⟩,
-  ⟨"The University of Chicago", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of California, San Francisco", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of Pennsylvania", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of California, San Diego", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of Michigan-Ann Arbor", none, "U.S.A.", true, true, false⟩,
-  ⟨"Duke University", none, "U.S.A.", true, true, false⟩,
-  ⟨"Cornell University", none, "U.S.A.", true, true, false⟩,
-  ⟨"Northwestern University", none, "U.S.A.", true, true, false⟩,
-  ⟨"New York University", none, "U.S.A.", true, true, false⟩,
-  ⟨"Washington University in St. Louis", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of North Carolina--Chapel Hill", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of Wisconsin-Madison", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of Texas at Austin", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of California, Santa Barbara", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of Pittsburgh", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of Colorado--Boulder", none, "U.S.A.", true, true, false⟩,
-  ⟨"Ohio State University--Columbus", none, "U.S.A.", true, true, false⟩,
-  ⟨"Boston University", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of Maryland, College Park", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of Illinois at Urbana-Champaign", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of California, Santa Cruz", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of California, Davis", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of Southern California", none, "U.S.A.", true, true, false⟩,
-  ⟨"Rockefeller University", none, "U.S.A.", true, true, false⟩,
-  ⟨"Georgia Institute of Technology", none, "U.S.A.", true, true, false⟩,
-  ⟨"Pennsylvania State University", none, "U.S.A.", true, true, false⟩,
-  ⟨"Emory University", none, "U.S.A.", true, true, false⟩,
-  ⟨"Vanderbilt University", none, "U.S.A.", true, true, false⟩,
-  ⟨"Icahn School of Medicine at Mount Sinai", none, "U.S.A.", true, true, false⟩,
-  ⟨"Carnegie Mellon University", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of Arizona", none, "U.S.A.", true, true, false⟩,
-  ⟨"Michigan State University", none, "U.S.A.", true, true, false⟩,
-  ⟨"Brown University", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of California, Irvine", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of Minnesota--Twin Cities", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of Florida", none, "U.S.A.", true, true, false⟩,
-  ⟨"Rice University", none, "U.S.A.", true, true, false⟩,
-  ⟨"Purdue University - West Lafayette", none, "U.S.A.", true, true, false⟩,
-  ⟨"Dartmouth College", none, "U.S.A.", true, true, false⟩,
-  ⟨"The University of Texas Southwestern Medical Center at Dallas", none, "U.S.A.", true, true, false⟩,
-  ⟨"The University of Texas M. D. Anderson Cancer Center", none, "U.S.A.", true, true, false⟩,
-  ⟨"Parsons School of Design, the New School", none, "U.S.A.", true, true, false⟩,
-  ⟨"Rhode Island School of Design", none, "U.S.A.", true, true, false⟩,
-  ⟨"University of Massachusetts", none, "U.S.A.", true, true, false⟩
+  ⟨"California Institute of Technology", none, "U.S.A.", true, true, none⟩,
+  ⟨"Columbia University", none, "U.S.A.", true, true, none⟩,
+  ⟨"Princeton University", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of Washington", none, "U.S.A.", true, true, none⟩,
+  ⟨"Yale University", none, "U.S.A.", true, true, none⟩,
+  ⟨"Johns Hopkins University", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of California, Los Angeles", none, "U.S.A.", true, true, none⟩,
+  ⟨"The University of Chicago", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of California, San Francisco", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of Pennsylvania", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of California, San Diego", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of Michigan-Ann Arbor", none, "U.S.A.", true, true, none⟩,
+  ⟨"Duke University", none, "U.S.A.", true, true, none⟩,
+  ⟨"Cornell University", none, "U.S.A.", true, true, none⟩,
+  ⟨"Northwestern University", none, "U.S.A.", true, true, none⟩,
+  ⟨"New York University", none, "U.S.A.", true, true, none⟩,
+  ⟨"Washington University in St. Louis", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of North Carolina--Chapel Hill", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of Wisconsin-Madison", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of Texas at Austin", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of California, Santa Barbara", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of Pittsburgh", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of Colorado--Boulder", none, "U.S.A.", true, true, none⟩,
+  ⟨"Ohio State University--Columbus", none, "U.S.A.", true, true, none⟩,
+  ⟨"Boston University", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of Maryland, College Park", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of Illinois at Urbana-Champaign", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of California, Davis", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of Southern California", none, "U.S.A.", true, true, none⟩,
+  ⟨"Rockefeller University", none, "U.S.A.", true, true, none⟩,
+  ⟨"Georgia Institute of Technology", none, "U.S.A.", true, true, none⟩,
+  ⟨"Pennsylvania State University", none, "U.S.A.", true, true, none⟩,
+  ⟨"Emory University", none, "U.S.A.", true, true, none⟩,
+  ⟨"Vanderbilt University", none, "U.S.A.", true, true, none⟩,
+  ⟨"Icahn School of Medicine at Mount Sinai", none, "U.S.A.", true, true, none⟩,
+  ⟨"Carnegie Mellon University", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of Arizona", none, "U.S.A.", true, true, none⟩,
+  ⟨"Michigan State University", none, "U.S.A.", true, true, none⟩,
+  ⟨"Brown University", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of California, Irvine", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of Minnesota--Twin Cities", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of Florida", none, "U.S.A.", true, true, none⟩,
+  ⟨"Rice University", none, "U.S.A.", true, true, none⟩,
+  ⟨"Purdue University - West Lafayette", none, "U.S.A.", true, true, none⟩,
+  ⟨"The University of Texas Southwestern Medical Center at Dallas", none, "U.S.A.", true, true, none⟩,
+  ⟨"The University of Texas M. D. Anderson Cancer Center", none, "U.S.A.", true, true, none⟩,
+  ⟨"Parsons School of Design, the New School", none, "U.S.A.", true, true, none⟩,
+  ⟨"Rhode Island School of Design", none, "U.S.A.", true, true, none⟩,
+  ⟨"University of Massachusetts", none, "U.S.A.", true, true, none⟩,
+  ⟨"Pratt Institute", none, "U.S.A.", true, true, some ⟨2027, 1, 1⟩⟩
 ]
 
-/-- Embedded catalog of all `206` active ImmD Aggregate List institutions (`200` TTPS + `6` QMAS-only). -/
+/-- Embedded catalog of all `203` active ImmD Aggregate List institutions (`197` TTPS + `6` QMAS-only). -/
 def activeInstitutions : List InstitutionEntry :=
   activeChunk1 ++ activeChunk2 ++ activeChunk3 ++ activeChunk4
 
@@ -269,10 +264,17 @@ private def delistedInst0 : DelistedInstitutionEntry := ⟨"Ecole Polytechnique"
 private def delistedInst1 : DelistedInstitutionEntry := ⟨"Université Grenoble Alpes", "France", ⟨2026, 1, 1⟩, true, true⟩
 private def delistedInst2 : DelistedInstitutionEntry := ⟨"Universite Sorbonne Paris Cite-USPC", "France", ⟨2026, 1, 1⟩, true, true⟩
 private def delistedInst3 : DelistedInstitutionEntry := ⟨"University of Freiburg", "Germany", ⟨2026, 1, 1⟩, true, true⟩
+private def delistedInst4 : DelistedInstitutionEntry := ⟨"University of Montreal", "Canada", ⟨2027, 1, 1⟩, true, true⟩
+private def delistedInst5 : DelistedInstitutionEntry := ⟨"Technical University of Denmark", "Denmark", ⟨2027, 1, 1⟩, true, true⟩
+private def delistedInst6 : DelistedInstitutionEntry := ⟨"Nagoya University", "Japan", ⟨2027, 1, 1⟩, true, true⟩
+private def delistedInst7 : DelistedInstitutionEntry := ⟨"Hotelschool The Hague", "Netherlands", ⟨2027, 1, 1⟩, true, true⟩
+private def delistedInst8 : DelistedInstitutionEntry := ⟨"University of California, Santa Cruz", "U.S.A.", ⟨2027, 1, 1⟩, true, true⟩
+private def delistedInst9 : DelistedInstitutionEntry := ⟨"Dartmouth College", "U.S.A.", ⟨2027, 1, 1⟩, true, true⟩
 
-/-- Embedded catalog of all `4` institutions delisted from the ImmD Aggregate List effective `2026-01-01`. -/
+/-- Embedded catalog of the `10` institutions delisted from the ImmD Aggregate List since `2026-01-01`. -/
 def delistedInstitutions : List DelistedInstitutionEntry :=
-  [delistedInst0, delistedInst1, delistedInst2, delistedInst3]
+  [delistedInst0, delistedInst1, delistedInst2, delistedInst3, delistedInst4,
+   delistedInst5, delistedInst6, delistedInst7, delistedInst8, delistedInst9]
 
 /-- Canonical English & Simplified/Traditional Chinese aliases matching `IMMD_CANONICAL_ALIASES`. -/
 def canonicalAliases : List (String × String) := [
@@ -353,6 +355,7 @@ def canonicalAliases : List (String × String) := [
   ("parsons", "Parsons School of Design, the New School"),
   ("parsons school of design", "Parsons School of Design, the New School"),
   ("risd", "Rhode Island School of Design"),
+  ("pratt", "Pratt Institute"),
   ("uspc", "Universite Sorbonne Paris Cite-USPC"),
   ("universite sorbonne paris cite", "Universite Sorbonne Paris Cite-USPC"),
   ("清华大学", "Tsinghua University"),
@@ -377,6 +380,7 @@ def canonicalAliases : List (String × String) := [
   ("北京师范大学", "Beijing Normal University"),
   ("南开大学", "Nankai University"),
   ("天津大学", "Tianjin University"),
+  ("厦门大学", "Xiamen University"),
   ("中欧国际工商学院", "China Europe International Business School (CEIBS)"),
   ("中国科学院大学", "University of Chinese Academy of Sciences"),
   ("香港大学", "University of Hong Kong"),
@@ -720,26 +724,26 @@ def buildImmdLookupTables :
       ([], [])
   (baseActive ++ aliasActive, baseDelisted ++ aliasDelisted)
 
-private def activeKeyPacked0 : String := "\nuniversity of queensland=3\nghent university=13\npontificia universidad catolica de chile=21\nfudan university=24\n中國科學技術大學=27\nwuhan university=31\ncentral south university=34\n北京航空航天大學=36\nchina europe international business school ceibs=44\n中歐國際工商學院=44\nuniversity of copenhagen=46\nfreie universitat berlin=61\nhong kong polytechnic university=71\nsda bocconi school of management=76\nkyoto university=79\ntokyo institute of technology tokyo tech=80\nosaka university=81\nnational university of singapore=102\nkorea advanced institute of science and technology kaist=105\nkorea university=106\neth zurich swiss federal institute of technology=117\necole polytechnique federale de lausanne=118\nuniversity of manchester=135\nuniversity of birmingham=139\nlondon school of economics and political science=140\nuniversity of st andrews=143\nuniversity of nottingham=146\nuniversity of washington=158\njohns hopkins university=160\nuniversity of michigan ann arbor=166\nuniversity of north carolina chapel hill=172\nuniversity of pittsburgh=176\nemory university=188\nbrown university=194\npurdue university west lafayette=199\nnanyang technological university=103\nuc davis=183\ntu delft=93\nparsons school of design=203\n中国科学技术大学=27\n北京航空航天大学=36\n中欧国际工商学院=44\n"
-private def activeKeyPacked1 : String := "\nmonash university=4\nku leuven=12\nmcgill university=17\npeking university=23\nxi an jiaotong university=32\ntongji university=39\nbeijing normal university=41\nnankai university=42\nuniversity of chinese academy of sciences=45\naarhus university=48\nhec paris=56\nkarlsruhe institute of technology=66\ntohoku university=82\nnagoya university=83\nuniversiti malaya=84\nleiden university=91\nlomonosov moscow state university=97\nking abdulaziz university=98\nseoul national university=104\nyonsei university=107\nkth royal institute of technology=114\nuniversity college london=132\nuniversity of southampton=137\ndurham university=142\nuniversity of california berkeley=154\nthe university of chicago=162\nwashington university in st louis=171\nboston university=179\nuniversity of southern california=184\nmichigan state university=193\ndartmouth college=200\nuniversity of texas southwestern medical center at dallas=201\nuc irvine=195\nut austin=174\npurdue university=199\n"
-private def activeKeyPacked2 : String := "\n上海交通大學=26\nnanjing university=29\n華中科技大學=30\n西安交通大學=32\nsichuan university=35\nbeihang university=36\n北京理工大學=38\nrenmin university of china=40\n中國人民大學=40\n北京師範大學=41\ntianjin university=43\nchina europe international business school=44\nuniversite paris cite formerly universite de paris=51\ncharite universitatsmedizin berlin=64\nuniversity of bonn=65\n香港中文大學=68\nthe hong kong university of science and technology=69\n香港科技大學=69\n香港城市大學=70\n香港理工大學=71\nthe hebrew university of jerusalem=75\ntokyo tech=80\num=84\nutrecht university=87\nwageningen university and research=89\nthe university of auckland=95\nuniversity of oslo=96\nking abdullah university of science and technology=99\nnanyang technological university singapore=103\nkorea advanced institute of science and technology=105\nuppsala university=115\nuniversity of bern=122\nles roches global hospitality management education=125\n國立台灣大學=128\nnational taiwan university=128\nharvard university=151\ncalifornia institute of technology=155\nuniversity of pennsylvania=164\nuniversity of california san diego=165\ncornell university=168\nuniversity of illinois at urbana champaign=181\ncarnegie mellon university=191\nthe university of texas m d anderson cancer center=202\neth zurich=117\nuw madison=173\npenn state=187\nohio state=178\nlmu munich=57\n上海交通大学=26\n华中科技大学=30\n西安交通大学=32\n北京理工大学=38\n中国人民大学=40\n北京师范大学=41\n香港中文大学=68\n香港科技大学=69\n香港城市大学=70\n香港理工大学=71\n国立台湾大学=128\n"
-private def activeKeyPacked3 : String := "\nuniversidad de buenos aires=0\nuba=0\nthe university of western australia=7\nadelaide university=10\nmcmaster university=18\ntsinghua university=22\nzhejiang university=25\nsorbonne university=50\nuniversite de paris=51\nkit=66\nuniversity of tokyo=78\npohang university of science and technology postech=108\npohang university of science and technology=108\nuniversity of basel=121\nglion institute of higher education=126\nntu=128\nuniversity of leeds=144\nthe university of sheffield=145\nstanford university=153\ncolumbia university=156\nnew york university=170\nuniversity of maryland college park=180\nuniversity of california santa cruz=182\nuniversity of minnesota twin cities=196\nuniversity of massachusetts=205\nhku=67\nmit=152\nucl=132\nlse=140\nkcl=134\neth=117\nnus=102\nuc berkeley=154\nucb=154\nuci=195\nnyu=170\ncmu=191\nusc=184\nunc=172\nanu=5\nuts=9\nubc=16\npku=23\nthu=22\nzju=25\nlbs=150\nsda bocconi=76\nlmu munchen=57\ntum=59\nkth=114\nsnu=104\ntcd=72\n"
-private def activeKeyPacked4 : String := "\nuniversity of sydney=2\nthe university of queensland=3\nuniversity of vienna=11\n清華大學=22\n北京大學=23\n復旦大學=24\n浙江大學=25\n中山大學=28\n南京大學=29\n武漢大學=31\n中南大學=34\n四川大學=35\nsoutheast university=37\n東南大學=37\n同濟大學=39\n南開大學=42\n天津大學=43\n香港大學=67\ncity university of hong kong=70\nuniversiti malaya um=84\nuniversidad nacional autonoma de mexico unam=85\nunam=85\nerasmus university rotterdam=88\nvrije universiteit amsterdam=90\nking saud university=100\nsungkyunkwan university skku=109\nskku=109\niese business school=111\nkarolinska institute=112\nstockholm university=116\nuniversity of zurich=119\nuniversity of geneva=120\nuniversity of oxford=129\nroyal college of art=148\nprinceton university=157\nuniversity of california los angeles=161\ncuhk=68\nswiss federal institute of technology zurich=117\nepfl=118\nucla=161\nucsd=165\nucsf=163\nucsb=175\nucsc=182\nuiuc=181\ngeorgia tech=186\nunsw=6\nustc=27\nsjtu=26\nsysu=28\nhust=30\nxjtu=32\nucas=45\niese=111\nrisd=204\n清华大学=22\n北京大学=23\n复旦大学=24\n浙江大学=25\n中山大学=28\n南京大学=29\n武汉大学=31\n中南大学=34\n四川大学=35\n东南大学=37\n同济大学=39\n南开大学=42\n天津大学=43\n香港大学=67\n"
-private def activeKeyPacked5 : String := "\nuniversity of new south wales=6\nuniversity of toronto=15\nuniversity of alberta=20\nshanghai jiao tong university=26\nuniversity of science and technology of china=27\nhuazhong university of science and technology=30\n哈爾濱工業大學=33\nceibs=44\n中國科學院大學=45\nuniversite paris cite=51\nheidelberg university=58\nkarlsruhe institute of technology kit=66\nweizmann institute of science=73\npolitecnico di milano=77\ntokyo institute of technology=80\nhotelschool the hague=94\nkaist=105\nswiss hotel management school=124\nking s college london=134\nuniversity of bristol=136\nuniversity of glasgow=138\nuniversity of warwick=141\nuniversity of the arts london=149\nmassachusetts institute of technology=152\nuniversity of chicago=162\nuniversity of texas at austin=174\npennsylvania state university=187\nvanderbilt university=189\nuniversity of arizona=192\nuniversity of florida=197\nthe university of texas southwestern medical center at dallas=201\nrhode island school of design=204\nhkust=69\npolyu=71\ncityu=70\nntu singapore=103\nuc santa cruz=182\nupenn=164\numich=166\nohio state university=178\n哈尔滨工业大学=33\n中国科学院大学=45\n"
-private def activeKeyPacked6 : String := "\naustralian national university=5\nuniversity of adelaide=8\nuniversity of british columbia=16\nuniversity of montreal=19\nsun yat sen university=28\nharbin institute of technology=33\nuniversity of helsinki=49\nuniversite psl=53\ninsead=55\nludwig maximilians universitat munchen=57\ntechnical university of munich=59\nhumboldt universitat zu berlin=60\nrwth aachen university=62\nuniversity of tubingen=63\nhong kong university of science and technology=69\nhebrew university of jerusalem=75\ndelft university of technology=93\nuniversity of auckland=95\nking fahd university of petroleum and minerals=101\nnational taiwan university ntu=128\nlondon business school=150\nuniversity of california san francisco=163\nuniversity of california santa barbara=175\nuniversity of colorado boulder=177\nohio state university columbus=178\nuniversity of california davis=183\nrockefeller university=185\nuniversity of texas m d anderson cancer center=202\nuniversity of michigan=166\npurdue=199\nuniversity of maryland=180\ntrinity college dublin=72\n"
-private def activeKeyPacked7 : String := "\nuniversidad de buenos aires uba=0\nuniversity of melbourne=1\nuniversity of western australia=7\nuniversity of technology sydney=9\nuniversity of sao paulo=14\nbeijing institute of technology=38\ntechnical university of denmark=47\nuniversite paris saclay=52\ninstitut polytechnique de paris=54\nuniversity of hong kong=67\nchinese university of hong kong=68\ntrinity college dublin the university of dublin=72\ntechnion israel institute of technology=74\nthe university of tokyo=78\nuniversidad nacional autonoma de mexico=85\nuniversity of amsterdam=86\nuniversity of groningen=92\npostech=108\nsungkyunkwan university=109\nuniversity of barcelona=110\nlund university=113\nehl hospitality business school=123\ncesar ritz colleges switzerland=127\nuniversity of cambridge=130\nimperial college london=131\nuniversity of edinburgh=133\nuniversity of sheffield=145\nqueen mary university of london=147\nyale university=159\nduke university=167\nnorthwestern university=169\nuniversity of wisconsin madison=173\ngeorgia institute of technology=186\nicahn school of medicine at mount sinai=190\nuniversity of california irvine=195\nrice university=198\nparsons school of design the new school=203\ncaltech=155\nunc chapel hill=172\nuniversity of minnesota=196\nparsons=203\n"
+private def activeKeyPacked0 : String := "\nuniversity of queensland=3\nghent university=13\npontificia universidad catolica de chile=20\nfudan university=23\n中國科學技術大學=26\nwuhan university=30\ncentral south university=33\n北京航空航天大學=35\nchina europe international business school ceibs=43\n中歐國際工商學院=43\nuniversity of copenhagen=46\nfreie universitat berlin=60\nhong kong polytechnic university=70\nsda bocconi school of management=76\nkyoto university=79\ntokyo institute of technology tokyo tech=80\nosaka university=81\nnational university of singapore=100\nkorea advanced institute of science and technology kaist=103\nkorea university=104\neth zurich swiss federal institute of technology=115\necole polytechnique federale de lausanne=116\nuniversity of manchester=133\nuniversity of birmingham=137\nlondon school of economics and political science=138\nuniversity of st andrews=141\nuniversity of nottingham=144\nuniversity of washington=156\njohns hopkins university=158\nuniversity of michigan ann arbor=164\nuniversity of north carolina chapel hill=170\nuniversity of pittsburgh=174\nemory university=185\nbrown university=191\npurdue university west lafayette=196\nnanyang technological university=101\nuc davis=180\ntu delft=92\nparsons school of design=199\n中国科学技术大学=26\n北京航空航天大学=35\n中欧国际工商学院=43\n"
+private def activeKeyPacked1 : String := "\nmonash university=4\nku leuven=12\nmcgill university=17\npeking university=22\nxi an jiaotong university=31\ntongji university=38\nbeijing normal university=40\nnankai university=41\nuniversity of chinese academy of sciences=44\nxiamen university=45\naarhus university=47\nhec paris=55\nkarlsruhe institute of technology=65\nuniversity college dublin=72\ntohoku university=82\nuniversiti malaya=83\nleiden university=90\nlomonosov moscow state university=95\nking abdulaziz university=96\nseoul national university=102\nyonsei university=105\nkth royal institute of technology=112\nuniversity college london=130\nuniversity of southampton=135\ndurham university=140\nuniversity of california berkeley=152\nthe university of chicago=160\nwashington university in st louis=169\nboston university=177\nuniversity of southern california=181\nmichigan state university=190\nuniversity of texas southwestern medical center at dallas=197\nuc irvine=192\nut austin=172\npurdue university=196\n"
+private def activeKeyPacked2 : String := "\n上海交通大學=25\nnanjing university=28\n華中科技大學=29\n西安交通大學=31\nsichuan university=34\nbeihang university=35\n北京理工大學=37\nrenmin university of china=39\n中國人民大學=39\n北京師範大學=40\ntianjin university=42\nchina europe international business school=43\nuniversite paris cite formerly universite de paris=50\ncharite universitatsmedizin berlin=63\nuniversity of bonn=64\n香港中文大學=67\nthe hong kong university of science and technology=68\n香港科技大學=68\n香港城市大學=69\n香港理工大學=70\nthe hebrew university of jerusalem=75\ntokyo tech=80\num=83\nutrecht university=86\nwageningen university and research=88\nthe university of auckland=93\nuniversity of oslo=94\nking abdullah university of science and technology=97\nnanyang technological university singapore=101\nkorea advanced institute of science and technology=103\nuppsala university=113\nuniversity of bern=120\nles roches global hospitality management education=123\n國立台灣大學=126\nnational taiwan university=126\nharvard university=149\ncalifornia institute of technology=153\nuniversity of pennsylvania=162\nuniversity of california san diego=163\ncornell university=166\nuniversity of illinois at urbana champaign=179\ncarnegie mellon university=188\nthe university of texas m d anderson cancer center=198\neth zurich=115\nuw madison=171\npenn state=184\nohio state=176\nlmu munich=56\n上海交通大学=25\n华中科技大学=29\n西安交通大学=31\n北京理工大学=37\n中国人民大学=39\n北京师范大学=40\n香港中文大学=67\n香港科技大学=68\n香港城市大学=69\n香港理工大学=70\n国立台湾大学=126\n"
+private def activeKeyPacked3 : String := "\nuniversidad de buenos aires=0\nuba=0\nthe university of western australia=7\nadelaide university=10\nmcmaster university=18\ntsinghua university=21\nzhejiang university=24\nsorbonne university=49\nuniversite de paris=50\nkit=65\nuniversity of tokyo=78\npohang university of science and technology postech=106\npohang university of science and technology=106\nuniversity of basel=119\nglion institute of higher education=124\nntu=126\nuniversity of leeds=142\nthe university of sheffield=143\nstanford university=151\ncolumbia university=154\nnew york university=168\nuniversity of maryland college park=178\nuniversity of minnesota twin cities=193\nuniversity of massachusetts=201\nhku=66\nmit=150\nucl=130\nlse=138\nkcl=132\neth=115\nnus=100\nuc berkeley=152\nucb=152\nuci=192\nnyu=168\ncmu=188\nusc=181\nunc=170\nanu=5\nuts=9\nubc=16\npku=22\nthu=21\nzju=24\nlbs=148\nsda bocconi=76\nlmu munchen=56\ntum=58\nkth=112\nsnu=102\ntcd=71\n"
+private def activeKeyPacked4 : String := "\nuniversity of sydney=2\nthe university of queensland=3\nuniversity of vienna=11\n清華大學=21\n北京大學=22\n復旦大學=23\n浙江大學=24\n中山大學=27\n南京大學=28\n武漢大學=30\n中南大學=33\n四川大學=34\nsoutheast university=36\n東南大學=36\n同濟大學=38\n南開大學=41\n天津大學=42\n廈門大學=45\n香港大學=66\ncity university of hong kong=69\nuniversiti malaya um=83\nuniversidad nacional autonoma de mexico unam=84\nunam=84\nerasmus university rotterdam=87\nvrije universiteit amsterdam=89\nking saud university=98\nsungkyunkwan university skku=107\nskku=107\niese business school=109\nkarolinska institute=110\nstockholm university=114\nuniversity of zurich=117\nuniversity of geneva=118\nuniversity of oxford=127\nroyal college of art=146\nprinceton university=155\nuniversity of california los angeles=159\ncuhk=67\nswiss federal institute of technology zurich=115\nepfl=116\nucla=159\nucsd=163\nucsf=161\nucsb=173\nuiuc=179\ngeorgia tech=183\nunsw=6\nustc=26\nsjtu=25\nsysu=27\nhust=29\nxjtu=31\nucas=44\niese=109\nrisd=200\n清华大学=21\n北京大学=22\n复旦大学=23\n浙江大学=24\n中山大学=27\n南京大学=28\n武汉大学=30\n中南大学=33\n四川大学=34\n东南大学=36\n同济大学=38\n南开大学=41\n天津大学=42\n厦门大学=45\n香港大学=66\n"
+private def activeKeyPacked5 : String := "\nuniversity of new south wales=6\nuniversity of toronto=15\nuniversity of alberta=19\nshanghai jiao tong university=25\nuniversity of science and technology of china=26\nhuazhong university of science and technology=29\n哈爾濱工業大學=32\nceibs=43\n中國科學院大學=44\nuniversite paris cite=50\nheidelberg university=57\nkarlsruhe institute of technology kit=65\nweizmann institute of science=73\npolitecnico di milano=77\ntokyo institute of technology=80\nkaist=103\nswiss hotel management school=122\nking s college london=132\nuniversity of bristol=134\nuniversity of glasgow=136\nuniversity of warwick=139\nuniversity of the arts london=147\nmassachusetts institute of technology=150\nuniversity of chicago=160\nuniversity of texas at austin=172\npennsylvania state university=184\nvanderbilt university=186\nuniversity of arizona=189\nuniversity of florida=194\nthe university of texas southwestern medical center at dallas=197\nrhode island school of design=200\nhkust=68\npolyu=70\ncityu=69\nntu singapore=101\nupenn=162\numich=164\nohio state university=176\npratt=202\n哈尔滨工业大学=32\n中国科学院大学=44\n"
+private def activeKeyPacked6 : String := "\naustralian national university=5\nuniversity of adelaide=8\nuniversity of british columbia=16\nsun yat sen university=27\nharbin institute of technology=32\nuniversity of helsinki=48\nuniversite psl=52\ninsead=54\nludwig maximilians universitat munchen=56\ntechnical university of munich=58\nhumboldt universitat zu berlin=59\nrwth aachen university=61\nuniversity of tubingen=62\nhong kong university of science and technology=68\nhebrew university of jerusalem=75\ndelft university of technology=92\nuniversity of auckland=93\nking fahd university of petroleum and minerals=99\nnational taiwan university ntu=126\nlondon business school=148\nuniversity of california san francisco=161\nuniversity of california santa barbara=173\nuniversity of colorado boulder=175\nohio state university columbus=176\nuniversity of california davis=180\nrockefeller university=182\nuniversity of texas m d anderson cancer center=198\nuniversity of michigan=164\npurdue=196\nuniversity of maryland=178\ntrinity college dublin=71\n"
+private def activeKeyPacked7 : String := "\nuniversidad de buenos aires uba=0\nuniversity of melbourne=1\nuniversity of western australia=7\nuniversity of technology sydney=9\nuniversity of sao paulo=14\nbeijing institute of technology=37\nuniversite paris saclay=51\ninstitut polytechnique de paris=53\nuniversity of hong kong=66\nchinese university of hong kong=67\ntrinity college dublin the university of dublin=71\ntechnion israel institute of technology=74\nthe university of tokyo=78\nuniversidad nacional autonoma de mexico=84\nuniversity of amsterdam=85\nuniversity of groningen=91\npostech=106\nsungkyunkwan university=107\nuniversity of barcelona=108\nlund university=111\nehl hospitality business school=121\ncesar ritz colleges switzerland=125\nuniversity of cambridge=128\nimperial college london=129\nuniversity of edinburgh=131\nuniversity of sheffield=143\nqueen mary university of london=145\nyale university=157\nduke university=165\nnorthwestern university=167\nuniversity of wisconsin madison=171\ngeorgia institute of technology=183\nicahn school of medicine at mount sinai=187\nuniversity of california irvine=192\nrice university=195\nparsons school of design the new school=199\npratt institute=202\ncaltech=153\nunc chapel hill=170\nuniversity of minnesota=193\nparsons=199\n"
 
-private def delistedKeyPacked : String := "\necole polytechnique=0\nuniversite grenoble alpes=1\nuniversite sorbonne paris cite uspc=2\nuniversity of freiburg=3\nuspc=2\nuniversite sorbonne paris cite=2\n"
+private def delistedKeyPacked : String := "\necole polytechnique=0\nuniversite grenoble alpes=1\nuniversite sorbonne paris cite uspc=2\nuniversity of freiburg=3\nuniversity of montreal=4\ntechnical university of denmark=5\nnagoya university=6\nhotelschool the hague=7\nuniversity of california santa cruz=8\ndartmouth college=9\nuc santa cruz=8\nucsc=8\nuspc=2\nuniversite sorbonne paris cite=2\n"
 
 private def getActiveByIdx (idx : Nat) : Option InstitutionEntry :=
-  if idx < 52 then
+  if idx < 51 then
     activeChunk1[idx]?
-  else if idx < 104 then
-    activeChunk2[idx - 52]?
-  else if idx < 155 then
-    activeChunk3[idx - 104]?
+  else if idx < 102 then
+    activeChunk2[idx - 51]?
+  else if idx < 153 then
+    activeChunk3[idx - 102]?
   else
-    activeChunk4[idx - 155]?
+    activeChunk4[idx - 153]?
 
 private def lookupActiveExact (k : String) : Option InstitutionEntry :=
   let packed :=
@@ -765,6 +769,12 @@ private def lookupDelistedExact (k : String) : Option DelistedInstitutionEntry :
   | some "1" => some delistedInst1
   | some "2" => some delistedInst2
   | some "3" => some delistedInst3
+  | some "4" => some delistedInst4
+  | some "5" => some delistedInst5
+  | some "6" => some delistedInst6
+  | some "7" => some delistedInst7
+  | some "8" => some delistedInst8
+  | some "9" => some delistedInst9
   | _ => none
 
 private inductive MatchedInstitution where
@@ -786,6 +796,18 @@ private def lookupImmdInstitution (uniRaw : String) : Option MatchedInstitution 
     some (.delisted delistedInst2)
   else if uniRaw == delistedInst3.nameEn then
     some (.delisted delistedInst3)
+  else if uniRaw == delistedInst4.nameEn then
+    some (.delisted delistedInst4)
+  else if uniRaw == delistedInst5.nameEn then
+    some (.delisted delistedInst5)
+  else if uniRaw == delistedInst6.nameEn then
+    some (.delisted delistedInst6)
+  else if uniRaw == delistedInst7.nameEn then
+    some (.delisted delistedInst7)
+  else if uniRaw == delistedInst8.nameEn then
+    some (.delisted delistedInst8)
+  else if uniRaw == delistedInst9.nameEn then
+    some (.delisted delistedInst9)
   else
     let qCs := normalizeImmdChars uniRaw.toList
     let qNorm := String.ofList qCs
@@ -799,11 +821,30 @@ private def lookupImmdInstitution (uniRaw : String) : Option MatchedInstitution 
 
 private def cleanQueryInput (s : String) : Option String :=
   if s == delistedInst0.nameEn || s == delistedInst1.nameEn ||
-      s == delistedInst2.nameEn || s == delistedInst3.nameEn then
+      s == delistedInst2.nameEn || s == delistedInst3.nameEn ||
+      s == delistedInst4.nameEn || s == delistedInst5.nameEn ||
+      s == delistedInst6.nameEn || s == delistedInst7.nameEn ||
+      s == delistedInst8.nameEn || s == delistedInst9.nameEn then
     some s
   else
     let t := stripUnicode s
     if t.isEmpty then none else some t
+
+/-- Exclusion-reason slug for a list change on `d`, e.g. `prefix_2027_01_01`. -/
+def listChangeReason (pre : String) (d : YMD) : String :=
+  pre ++ d.toISO.map (fun c => if c == '-' then '_' else c)
+
+/-- Exclusion reason on and after a delisting date. -/
+def delistedReason (d : YMD) : String := listChangeReason "delisted_effective_" d
+
+/-- Exclusion reason before a listing date. -/
+def addedReason (d : YMD) : String := listChangeReason "added_effective_" d
+
+/-- Whether the institution had not yet joined the lists on `appDate`. -/
+def InstitutionEntry.notYetListed (inst : InstitutionEntry) (appDate : YMD) : Bool :=
+  match inst.addedEffectiveDate with
+  | some d => decide (appDate.toKey < d.toKey)
+  | none => false
 
 /-- Deterministic output of `resolveImmdUniversity` matching Python `resolve_immd_university`. -/
 structure UniversityResolution where
@@ -819,11 +860,11 @@ structure UniversityResolution where
 
 /--
   Pure-Lean institution resolver matching `resolve_immd_university` in `hk_rules_mcp/engine.py`:
-  - Matches active `206`-institution list (English, Chinese, parenthetical/formerly, `"The "` prefix, aliases)
-    before `4`-institution `2026-01-01` delisted list.
+  - Matches active `203`-institution list (English, Chinese, parenthetical/formerly, `"The "` prefix, aliases)
+    before the `10` institutions delisted on `2026-01-01` or `2027-01-01`.
   - Enforces honorary degree exclusion over continuing-education / branch-arm exclusion, overriding even
-    active `206`-list university matches.
-  - Applies the `2026-01-01` listing (`added2026`) and delisting date gates and the QMAS postgraduate-only
+    active `203`-list university matches.
+  - Applies each institution's own listing and delisting date gates and the QMAS postgraduate-only
     exclusion on TTPS.
 -/
 def resolveImmdUniversity
@@ -883,18 +924,19 @@ def resolveImmdUniversity
             s!"(application_date={appIso}); graduates are no longer eligible under TTPS Categories B/C " ++
             "or QMAS General Points Test Academic Qualifications."
         ⟨appIso, matchedEn, matchedZh, some false, some false,
-          some "delisted_effective_2026_01_01", some "delisted_effective_2026_01_01", some w, some w⟩
+          some (delistedReason d.delistedEffectiveDate), some (delistedReason d.delistedEffectiveDate), some w, some w⟩
       else
-        ⟨appIso, matchedEn, matchedZh, some d.pre2026TtpsBachelorEligible,
-          some d.pre2026QmasPostgradEligible, none, none, none, none⟩
+        ⟨appIso, matchedEn, matchedZh, some d.wasTtpsBachelorEligible,
+          some d.wasQmasPostgradEligible, none, none, none, none⟩
     | some (.active inst) =>
-      if inst.added2026 && decide (applicationDate.toKey < immdDelistingCutoff.toKey) then
+      if inst.notYetListed applicationDate then
+        let added := inst.addedEffectiveDate.getD applicationDate
         let w :=
-          s!"{inst.nameEn} was added to the ImmD Aggregate List effective {immdDelistingCutoff.toISO} " ++
+          s!"{inst.nameEn} was added to the ImmD Aggregate List effective {added.toISO} " ++
             s!"(application_date={appIso}); it was not on the previous list, so its graduates were not eligible " ++
             "under TTPS Categories B/C or QMAS General Points Test Academic Qualifications."
         ⟨appIso, matchedEn, matchedZh, some false, some false,
-          some "added_effective_2026_01_01", some "added_effective_2026_01_01", some w, some w⟩
+          some (addedReason added), some (addedReason added), some w, some w⟩
       else
       let ttpsOk := inst.ttpsBachelorEligible
       let qmasOk := inst.qmasPostgradEligible
@@ -1048,29 +1090,29 @@ private def subsetPred (inst : InstitutionEntry) : Bool :=
   !inst.ttpsBachelorEligible || inst.qmasPostgradEligible
 
 /--
-  Theorem 1 (`snapshot_206_partition_invariants`):
-  Verifies the exact 2026 ImmD Aggregate List snapshot counts (`206` active, `200` TTPS bachelor-eligible,
-  `206` QMAS postgraduate-eligible, `4` delisted effective `2026-01-01`) and that every TTPS-eligible
+  Theorem 1 (`snapshot_partition_invariants`):
+  Verifies the exact 2027 ImmD Aggregate List snapshot counts (`203` active, `197` TTPS bachelor-eligible,
+  `203` QMAS postgraduate-eligible, `10` delisted on `2026-01-01` or `2027-01-01`) and that every TTPS-eligible
   institution is also QMAS-eligible.
 -/
-theorem snapshot_206_partition_invariants :
-    activeInstitutions.length = 206 ∧
-      (activeInstitutions.filter (·.ttpsBachelorEligible)).length = 200 ∧
-      (activeInstitutions.filter (·.qmasPostgradEligible)).length = 206 ∧
-      delistedInstitutions.length = 4 ∧
+theorem snapshot_partition_invariants :
+    activeInstitutions.length = 203 ∧
+      (activeInstitutions.filter (·.ttpsBachelorEligible)).length = 197 ∧
+      (activeInstitutions.filter (·.qmasPostgradEligible)).length = 203 ∧
+      delistedInstitutions.length = 10 ∧
       (∀ inst ∈ activeInstitutions, inst.ttpsBachelorEligible = true → inst.qmasPostgradEligible = true) := by
-  have hL1 : activeChunk1.length = 52 := rfl
-  have hL2 : activeChunk2.length = 52 := rfl
+  have hL1 : activeChunk1.length = 51 := rfl
+  have hL2 : activeChunk2.length = 51 := rfl
   have hL3 : activeChunk3.length = 51 := rfl
-  have hL4 : activeChunk4.length = 51 := rfl
-  have hT1 : (activeChunk1.filter (·.ttpsBachelorEligible)).length = 51 := rfl
-  have hT2 : (activeChunk2.filter (·.ttpsBachelorEligible)).length = 49 := rfl
+  have hL4 : activeChunk4.length = 50 := rfl
+  have hT1 : (activeChunk1.filter (·.ttpsBachelorEligible)).length = 50 := rfl
+  have hT2 : (activeChunk2.filter (·.ttpsBachelorEligible)).length = 48 := rfl
   have hT3 : (activeChunk3.filter (·.ttpsBachelorEligible)).length = 49 := rfl
-  have hT4 : (activeChunk4.filter (·.ttpsBachelorEligible)).length = 51 := rfl
-  have hQ1 : (activeChunk1.filter (·.qmasPostgradEligible)).length = 52 := rfl
-  have hQ2 : (activeChunk2.filter (·.qmasPostgradEligible)).length = 52 := rfl
+  have hT4 : (activeChunk4.filter (·.ttpsBachelorEligible)).length = 50 := rfl
+  have hQ1 : (activeChunk1.filter (·.qmasPostgradEligible)).length = 51 := rfl
+  have hQ2 : (activeChunk2.filter (·.qmasPostgradEligible)).length = 51 := rfl
   have hQ3 : (activeChunk3.filter (·.qmasPostgradEligible)).length = 51 := rfl
-  have hQ4 : (activeChunk4.filter (·.qmasPostgradEligible)).length = 51 := rfl
+  have hQ4 : (activeChunk4.filter (·.qmasPostgradEligible)).length = 50 := rfl
   have hS1 : activeChunk1.all subsetPred = true := rfl
   have hS2 : activeChunk2.all subsetPred = true := rfl
   have hS3 : activeChunk3.all subsetPred = true := rfl
@@ -1102,7 +1144,7 @@ theorem snapshot_206_partition_invariants :
   Proves that honorary-degree detection takes strict precedence over continuing-education / branch-arm
   detection, and whenever either honorary or continuing-education / branch-arm disqualification fires,
   both `ttpsBachelorInstitutionEligible` and `qmasPostgradInstitutionEligible` evaluate to `some false`
-  regardless of whether `universityName` matches an active 206-list university.
+  regardless of whether `universityName` matches an active-list university.
 -/
 theorem honorary_and_branch_exclusions_override_active_match
     (universityName : Option String)
@@ -1153,108 +1195,131 @@ private theorem delisted_gate_for_entry
     (d : DelistedInstitutionEntry)
     (appDate : YMD)
     (hClean : cleanQueryInput d.nameEn = some d.nameEn)
-    (hLookup : lookupImmdInstitution d.nameEn = some (.delisted d))
-    (hCutoff : d.delistedEffectiveDate = ⟨2026, 1, 1⟩)
-    (hPreTtps : d.pre2026TtpsBachelorEligible = true)
-    (hPreQmas : d.pre2026QmasPostgradEligible = true) :
+    (hLookup : lookupImmdInstitution d.nameEn = some (.delisted d)) :
     let res := resolveImmdUniversity (some d.nameEn) none false appDate
     res.matchedUniversityEn = some d.nameEn ∧
-      (appDate.toKey < 20260101 →
-        res.ttpsBachelorInstitutionEligible = some true ∧
-          res.qmasPostgradInstitutionEligible = some true ∧
+      (appDate.toKey < d.delistedEffectiveDate.toKey →
+        res.ttpsBachelorInstitutionEligible = some d.wasTtpsBachelorEligible ∧
+          res.qmasPostgradInstitutionEligible = some d.wasQmasPostgradEligible ∧
           res.ttpsExclusionReason = none ∧
           res.qmasExclusionReason = none) ∧
-      (appDate.toKey ≥ 20260101 →
+      (appDate.toKey ≥ d.delistedEffectiveDate.toKey →
         res.ttpsBachelorInstitutionEligible = some false ∧
           res.qmasPostgradInstitutionEligible = some false ∧
-          res.ttpsExclusionReason = some "delisted_effective_2026_01_01" ∧
-          res.qmasExclusionReason = some "delisted_effective_2026_01_01") := by
+          res.ttpsExclusionReason = some (delistedReason d.delistedEffectiveDate) ∧
+          res.qmasExclusionReason = some (delistedReason d.delistedEffectiveDate)) := by
   dsimp only []
-  have hKey : d.delistedEffectiveDate.toKey = 20260101 := by
-    rw [hCutoff]
-    rfl
   unfold resolveImmdUniversity
-  simp only [hClean, hLookup, hPreTtps, hPreQmas, hKey]
+  simp only [hClean, hLookup]
   refine ⟨?_, ?_, ?_⟩
-  · by_cases hGe : appDate.toKey ≥ 20260101 <;> simp [hGe]
+  · by_cases hGe : appDate.toKey ≥ d.delistedEffectiveDate.toKey <;> simp [hGe]
   · intro hLt
-    have hNotGe : ¬ (appDate.toKey ≥ 20260101) := by omega
+    have hNotGe : ¬ (appDate.toKey ≥ d.delistedEffectiveDate.toKey) := by omega
     simp [hNotGe]
   · intro hGe
     simp [hGe]
 
 /--
-  Theorem 3 (`delisting_2026_01_01_date_gate_soundness`):
-  For any of the 4 delisted institutions without arm/honorary disqualifiers, `appDate.toKey < 20260101`
-  yields `(some true, some true)` whereas `appDate.toKey ≥ 20260101` yields `(some false, some false)`
-  with exclusion reason `some "delisted_effective_2026_01_01"`.
+  Theorem 3 (`delisting_date_gate_soundness`):
+  For any of the 10 delisted institutions without arm/honorary disqualifiers, an application before the
+  institution's own delisting date gets its former list flags (TTPS and QMAS, all `true`), whereas an
+  application on or after that date yields `(some false, some false)` with that date's exclusion reason.
+  `4` institutions left on `2026-01-01` and `6` on `2027-01-01`.
 -/
-theorem delisting_2026_01_01_date_gate_soundness
-    (delist : DelistedInstitutionEntry)
-    (hMem : delist ∈ delistedInstitutions)
-    (appDate : YMD) :
-    let res := resolveImmdUniversity (some delist.nameEn) none false appDate
-    res.matchedUniversityEn = some delist.nameEn ∧
-      (appDate.toKey < 20260101 →
-        res.ttpsBachelorInstitutionEligible = some true ∧
-          res.qmasPostgradInstitutionEligible = some true ∧
-          res.ttpsExclusionReason = none ∧
-          res.qmasExclusionReason = none) ∧
-      (appDate.toKey ≥ 20260101 →
-        res.ttpsBachelorInstitutionEligible = some false ∧
-          res.qmasPostgradInstitutionEligible = some false ∧
-          res.ttpsExclusionReason = some "delisted_effective_2026_01_01" ∧
-          res.qmasExclusionReason = some "delisted_effective_2026_01_01") := by
-  dsimp only []
+theorem delisting_date_gate_soundness :
+    (∀ d ∈ delistedInstitutions, ∀ appDate : YMD,
+      let res := resolveImmdUniversity (some d.nameEn) none false appDate
+      res.matchedUniversityEn = some d.nameEn ∧
+        (appDate.toKey < d.delistedEffectiveDate.toKey →
+          res.ttpsBachelorInstitutionEligible = some d.wasTtpsBachelorEligible ∧
+            res.qmasPostgradInstitutionEligible = some d.wasQmasPostgradEligible ∧
+            res.ttpsExclusionReason = none ∧
+            res.qmasExclusionReason = none) ∧
+        (appDate.toKey ≥ d.delistedEffectiveDate.toKey →
+          res.ttpsBachelorInstitutionEligible = some false ∧
+            res.qmasPostgradInstitutionEligible = some false ∧
+            res.ttpsExclusionReason = some (delistedReason d.delistedEffectiveDate) ∧
+            res.qmasExclusionReason = some (delistedReason d.delistedEffectiveDate))) ∧
+      (∀ d ∈ delistedInstitutions, d.wasTtpsBachelorEligible = true ∧ d.wasQmasPostgradEligible = true) ∧
+      (delistedInstitutions.filter (·.delistedEffectiveDate == ⟨2026, 1, 1⟩)).length = 4 ∧
+      (delistedInstitutions.filter (·.delistedEffectiveDate == ⟨2027, 1, 1⟩)).length = 6 := by
+  refine ⟨?_, by decide +kernel, by decide +kernel, by decide +kernel⟩
+  intro d hMem appDate
   simp only [delistedInstitutions, List.mem_cons, List.not_mem_nil, or_false] at hMem
-  rcases hMem with rfl | rfl | rfl | rfl
-  · exact delisted_gate_for_entry delistedInst0 appDate rfl rfl rfl rfl rfl
-  · exact delisted_gate_for_entry delistedInst1 appDate rfl rfl rfl rfl rfl
-  · exact delisted_gate_for_entry delistedInst2 appDate rfl rfl rfl rfl rfl
-  · exact delisted_gate_for_entry delistedInst3 appDate rfl rfl rfl rfl rfl
+  rcases hMem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact delisted_gate_for_entry delistedInst0 appDate rfl rfl
+  · exact delisted_gate_for_entry delistedInst1 appDate rfl rfl
+  · exact delisted_gate_for_entry delistedInst2 appDate rfl rfl
+  · exact delisted_gate_for_entry delistedInst3 appDate rfl rfl
+  · exact delisted_gate_for_entry delistedInst4 appDate rfl rfl
+  · exact delisted_gate_for_entry delistedInst5 appDate rfl rfl
+  · exact delisted_gate_for_entry delistedInst6 appDate rfl rfl
+  · exact delisted_gate_for_entry delistedInst7 appDate rfl rfl
+  · exact delisted_gate_for_entry delistedInst8 appDate rfl rfl
+  · exact delisted_gate_for_entry delistedInst9 appDate rfl rfl
 
 /-- `query` (an official name, Chinese name or alias) resolves to the active-list entry `inst`. -/
 def ResolvesToActive (query : String) (inst : InstitutionEntry) : Prop :=
   ∃ u, cleanQueryInput query = some u ∧ lookupImmdInstitution u = some (.active inst)
 
+/-- Number of TTPS-eligible institutions on the list in force on `appDate`. -/
+def ttpsListCountOn (appDate : YMD) : Nat :=
+  (activeInstitutions.filter (fun i => i.ttpsBachelorEligible && !i.notYetListed appDate)).length +
+    (delistedInstitutions.filter
+      (fun d => d.wasTtpsBachelorEligible && decide (appDate.toKey < d.delistedEffectiveDate.toKey))).length
+
+/-- Number of QMAS-eligible institutions on the list in force on `appDate`. -/
+def qmasListCountOn (appDate : YMD) : Nat :=
+  (activeInstitutions.filter (fun i => i.qmasPostgradEligible && !i.notYetListed appDate)).length +
+    (delistedInstitutions.filter
+      (fun d => d.wasQmasPostgradEligible && decide (appDate.toKey < d.delistedEffectiveDate.toKey))).length
+
 /--
-  Theorem 4 (`listing_2026_01_01_date_gate_soundness`):
+  Theorem 4 (`listing_date_gate_soundness`):
   For any query that resolves to an active-list institution, without arm/honorary disqualifiers:
-  an institution added on `2026-01-01` yields `(some false, some false)` with exclusion reason
-  `some "added_effective_2026_01_01"` when `appDate.toKey < 20260101`; in every other case the result is the
-  institution's own list flags. The list in force before that date (active TTPS institutions that are not
-  2026 additions, plus the 4 later delisted) has the `199` institutions the Government published for 2025.
+  an application before the institution's own listing date yields `(some false, some false)` with that date's
+  exclusion reason; in every other case the result is the institution's own list flags. `5` institutions
+  joined on `2026-01-01` and `3` on `2027-01-01`. The TTPS lists so derived have the sizes the Government
+  published: `199` for 2025, `200` for 2026 and `197` for 2027 (QMAS PDFs: `206` for 2026, `203` for 2027).
 -/
-theorem listing_2026_01_01_date_gate_soundness :
+theorem listing_date_gate_soundness :
     (∀ (query : String) (inst : InstitutionEntry) (appDate : YMD), ResolvesToActive query inst →
       let res := resolveImmdUniversity (some query) none false appDate
       res.matchedUniversityEn = some inst.nameEn ∧
-        (inst.added2026 = true → appDate.toKey < 20260101 →
+        (∀ added : YMD, inst.addedEffectiveDate = some added → appDate.toKey < added.toKey →
           res.ttpsBachelorInstitutionEligible = some false ∧
             res.qmasPostgradInstitutionEligible = some false ∧
-            res.ttpsExclusionReason = some "added_effective_2026_01_01" ∧
-            res.qmasExclusionReason = some "added_effective_2026_01_01") ∧
-        (inst.added2026 = false ∨ appDate.toKey ≥ 20260101 →
+            res.ttpsExclusionReason = some (addedReason added) ∧
+            res.qmasExclusionReason = some (addedReason added)) ∧
+        ((∀ added : YMD, inst.addedEffectiveDate = some added → appDate.toKey ≥ added.toKey) →
           res.ttpsBachelorInstitutionEligible = some inst.ttpsBachelorEligible ∧
             res.qmasPostgradInstitutionEligible = some inst.qmasPostgradEligible)) ∧
-      (activeInstitutions.filter (·.added2026)).length = 5 ∧
-      (activeInstitutions.filter (fun i => i.ttpsBachelorEligible && !i.added2026)).length +
-        (delistedInstitutions.filter (·.pre2026TtpsBachelorEligible)).length = 199 := by
-  refine ⟨?_, by decide +kernel, by decide +kernel⟩
+      (activeInstitutions.filter (·.addedEffectiveDate == some ⟨2026, 1, 1⟩)).length = 5 ∧
+      (activeInstitutions.filter (·.addedEffectiveDate == some ⟨2027, 1, 1⟩)).length = 3 ∧
+      ttpsListCountOn ⟨2025, 12, 31⟩ = 199 ∧
+      ttpsListCountOn ⟨2026, 1, 1⟩ = 200 ∧ ttpsListCountOn ⟨2026, 12, 31⟩ = 200 ∧
+      ttpsListCountOn ⟨2027, 1, 1⟩ = 197 ∧
+      qmasListCountOn ⟨2026, 12, 31⟩ = 206 ∧ qmasListCountOn ⟨2027, 1, 1⟩ = 203 := by
+  refine ⟨?_, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
+    by decide +kernel, by decide +kernel, by decide +kernel⟩
   intro query inst appDate ⟨u, hClean, hLookup⟩
   dsimp only []
-  have hKey : immdDelistingCutoff.toKey = 20260101 := rfl
   unfold resolveImmdUniversity
-  simp only [hClean, hLookup, hKey]
+  simp only [hClean, hLookup]
   refine ⟨?_, ?_, ?_⟩
-  · by_cases hGate : (inst.added2026 && decide (appDate.toKey < 20260101)) = true <;> simp [hGate]
-  · intro hAdded hLt
-    simp [hAdded, hLt]
-  · intro hOther
-    have hGate : (inst.added2026 && decide (appDate.toKey < 20260101)) = false := by
-      rcases hOther with hNot | hGe
-      · simp [hNot]
-      · have hNotLt : ¬ (appDate.toKey < 20260101) := by omega
+  · by_cases hGate : inst.notYetListed appDate = true <;> simp [hGate]
+  · intro added hAdded hLt
+    have hGate : inst.notYetListed appDate = true := by
+      simp [InstitutionEntry.notYetListed, hAdded, hLt]
+    simp [hGate, hAdded]
+  · intro hListed
+    have hGate : inst.notYetListed appDate = false := by
+      unfold InstitutionEntry.notYetListed
+      cases hAdded : inst.addedEffectiveDate with
+      | none => rfl
+      | some added =>
+        have hGe := hListed added hAdded
+        have hNotLt : ¬ (appDate.toKey < added.toKey) := by omega
         simp [hNotLt]
     simp [hGate]
 
@@ -1356,19 +1421,19 @@ private def parseOptImmdTextArg (fieldName raw : String) : Except String (Option
 
 private def ttpsUniLeanTheorems : List String := [
   "HKRules.Rules.ImmD.TalentVisas.ttps_catA_grants_36m_without_degree",
-  "HKRules.Rules.ImmD.EligibleUniversities.snapshot_206_partition_invariants",
+  "HKRules.Rules.ImmD.EligibleUniversities.snapshot_partition_invariants",
   "HKRules.Rules.ImmD.EligibleUniversities.honorary_and_branch_exclusions_override_active_match",
-  "HKRules.Rules.ImmD.EligibleUniversities.delisting_2026_01_01_date_gate_soundness",
-  "HKRules.Rules.ImmD.EligibleUniversities.listing_2026_01_01_date_gate_soundness",
+  "HKRules.Rules.ImmD.EligibleUniversities.delisting_date_gate_soundness",
+  "HKRules.Rules.ImmD.EligibleUniversities.listing_date_gate_soundness",
   "HKRules.Rules.ImmD.EligibleUniversities.qmas_ineligible_uni_clears_c2_c3_and_ttps_catA_invariance"
 ]
 
 private def qmasUniLeanTheorems : List String := [
   "HKRules.Rules.ImmD.TalentVisas.qmas_score_bounded",
-  "HKRules.Rules.ImmD.EligibleUniversities.snapshot_206_partition_invariants",
+  "HKRules.Rules.ImmD.EligibleUniversities.snapshot_partition_invariants",
   "HKRules.Rules.ImmD.EligibleUniversities.honorary_and_branch_exclusions_override_active_match",
-  "HKRules.Rules.ImmD.EligibleUniversities.delisting_2026_01_01_date_gate_soundness",
-  "HKRules.Rules.ImmD.EligibleUniversities.listing_2026_01_01_date_gate_soundness",
+  "HKRules.Rules.ImmD.EligibleUniversities.delisting_date_gate_soundness",
+  "HKRules.Rules.ImmD.EligibleUniversities.listing_date_gate_soundness",
   "HKRules.Rules.ImmD.EligibleUniversities.qmas_ineligible_uni_clears_c2_c3_and_ttps_catA_invariance"
 ]
 
