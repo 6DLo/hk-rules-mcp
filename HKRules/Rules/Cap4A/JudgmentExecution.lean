@@ -462,7 +462,7 @@ private def EnforceResult.allNotes (r : EnforceResult) : List String :=
     ["The court must also be shown that everyone in actual possession of the land had enough notice of the proceedings (O. 45 r. 3(3))."]
     else []) ++
   insolvencyNotes inp ++
-  (if r.twelve.onFile || r.twelve.unsure then r.twelve.note else []) ++
+  (if r.twelve.onFile || r.twelve.unsure || r.twelve.today?.any (fun t => decide (r.twelve.finish.day < t + 366)) then r.twelve.note else []) ++
   closedThatDay r.stepClosure? "step_date" (r.free?.toList ++ r.order?.toList ++ [r.twelve]) ++
   (if r.twelve.finish.day != r.twelve.finish.later && !past then
     [s!"The 12 years are taken to include {inp.starts.toISO}, because the judgment could be enforced from the start of that day ([2021] UKSC 19). Otherwise they would end on {iso r.twelve.finish.later}."]
@@ -624,7 +624,9 @@ def WritResult.notes (r : WritResult) : List String :=
       (if p.status? == some .over then
         ["It is now too late to apply for an extension, unless the court allows a later application (O. 46 r. 8(2))."]
       else
-        [(if p.tooLate then
+        [(if p.tooLate && !p.onFile then
+            s!"An application made by {iso p.safe} was certainly in time. If none was made before {iso p.finish.later}, also ask the court to allow a later one."
+          else if p.tooLate then
             s!"The last safe day to apply was {iso p.safe}. If no application was made by then, also ask the court to allow a later one."
           else s!"Apply before {iso p.finish.later}.") ++ s!" The English text of O. 46 r. 8(2) also allows {iso p.finish.later}, but the Chinese text asks for an application before it, and both texts are equally authentic."]) ++
       closedThatDay r.checkClosure? "check_date" [p])

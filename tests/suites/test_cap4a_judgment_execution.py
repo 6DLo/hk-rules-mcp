@@ -624,6 +624,11 @@ def test_notes_about_closed_offices() -> None:
         assert "The court offices are closed on 2026-06-06, so act by 2026-06-05." in enforce("garnishee", "2014-06-06", step)["notes"]
     # A day long before the end of the 12 years needs no such note about them. The shorter periods keep theirs, because the receipt says to act in time.
     assert not any("not certain" in note for note in enforce("garnishee", "2026-01-05", "2026-06-02")["notes"])
+    # Within a year of the end, the 12 years have such a note too. 366 days before it they do not.
+    for step, warned in (("2028-01-18", True), ("2027-01-26", True), ("2027-01-25", False)):
+        notes = enforce("garnishee", "2016-01-26", step)["notes"]
+        assert any("open around 2028-01-26. Act early enough" in note for note in notes) is warned
+    assert any("closed for most business from 2020-01-25" in note for note in enforce("garnishee", "2008-03-10", "2020-01-24")["notes"])
     for receipt, end in ((writ("2027-01-28", "2027-06-01"), "2028-01-26"), (enforce(SUMMARY, "2027-10-26", "2028-01-19"), "2028-01-26"),
                          (enforce("money_writ", "2017-01-05", "2027-06-01", leave_order_date="2027-01-28"), "2028-01-28")):
         assert receipt["verification_tier"] == TIER3
@@ -675,13 +680,13 @@ def test_days_when_the_holidays_are_not_on_file() -> None:
 
 @pytest.mark.parametrize(("judgment", "step", "status", "tier", "closure"), [
     ("2008-03-10", "2020-03-10", "unclear", TIER1, ("2020-01-25", "2020-03-18")),
-    ("2008-03-10", "2020-01-24", "in_time", TIER3, None),
+    ("2008-03-10", "2020-01-24", "in_time", TIER3, ("2020-01-25", "2020-03-18")),
     ("2008-03-10", "2020-01-25", "unclear", TIER1, ("2020-01-25", "2020-03-18")),
     ("2008-03-10", "2020-03-26", "over", TIER3, None),
     ("2010-04-20", "2022-04-20", "unclear", TIER1, ("2022-03-05", "2022-04-20")),
     # The period ends 4 days after the second closure, so the last day that was surely open is the one between the two.
     ("2008-05-26", "2020-05-19", "unclear", TIER1, ("2020-03-21", "2020-05-22")),
-    ("2008-05-26", "2020-03-20", "in_time", TIER3, None),
+    ("2008-05-26", "2020-03-20", "in_time", TIER3, ("2020-03-21", "2020-05-22")),
 ])
 def test_the_epidemic_closures(judgment: str, step: str, status: str, tier: str, closure: tuple[str, str] | None) -> None:
     receipt = enforce("garnishee", judgment, step)
@@ -689,7 +694,7 @@ def test_the_epidemic_closures(judgment: str, step: str, status: str, tier: str,
     closed_notes = [note for note in receipt["notes"] if "registries were closed" in note]
     assert len(closed_notes) == (1 if closure else 0)
     if closure:
-        assert all(day in closed_notes[0] for day in closure) and closed_notes[0].endswith("so the status is unclear.")
+        assert all(day in closed_notes[0] for day in closure) and closed_notes[0].endswith("so the status is unclear." if status == "unclear" else "Allow for that.")
     assert any("registries were closed" in note and "unclear" not in note for note in enforce("garnishee", judgment)["notes"])
 
 
@@ -716,7 +721,7 @@ def test_no_advice_to_act_during_a_closure() -> None:
     for day, late in (("2020-01-24", False), ("2020-02-10", True), ("2020-03-09", True)):
         notes = writ("2019-03-11", day)["notes"]  # Valid until 2020-03-10.
         assert any(note.startswith("Apply before 2020-03-10.") for note in notes) is not late
-        assert any(note.startswith("The last safe day to apply was 2020-01-24.") for note in notes) is late
+        assert any(note.startswith("An application made by 2020-01-24 was certainly in time. If none was made before 2020-03-10, also ask") for note in notes) is late
         notes = enforce("money_writ", "2014-03-11", day)["notes"]
         assert any("issue the writ before that day" in note for note in notes) is not late
         assert any("so ask for leave to be safe" in note for note in notes) is late
@@ -746,7 +751,7 @@ def test_a_writ_that_ends_as_the_first_year_not_on_file_begins() -> None:
         receipt = writ("2027-01-02", check)
         assert (receipt["apply_to_extend"], receipt["verification_tier"]) == ({**ends, "status": status}, tier), check
         assert any(note.startswith("Apply before 2028-01-01.") for note in receipt["notes"]) is not late
-        assert any("The last safe day to apply was 2027-12-24" in note for note in receipt["notes"]) is late
+        assert any(note.startswith("An application made by 2027-12-24 was certainly in time. If none was made before 2028-01-01, also ask") for note in receipt["notes"]) is late
         assert any("not certain" in note for note in receipt["notes"])
 
 

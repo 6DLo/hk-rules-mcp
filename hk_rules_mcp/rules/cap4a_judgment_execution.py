@@ -441,8 +441,9 @@ def _enforce(args: dict[str, Any], facts: dict[str, Any], calendar: _Calendar) -
         notes.append("The court must also be shown that everyone in actual possession of the land had enough notice of the proceedings (O. 45 r. 3(3)).")
     notes += insolvency_notes
 
-    # If a day is given and it is early enough in any case, the office hours many years later are of no interest.
-    notes += twelve.note() if twelve.on_file or twelve.unsure else []
+    # If a day is given and it is early enough in any case, the office hours more than a year later are of no interest.
+    soon = step is not None and (twelve.end.day - step).days < 366
+    notes += twelve.note() if twelve.on_file or twelve.unsure or soon else []
     notes += _closed_that_day(calendar, "step_date", step, twelve, free, order)
     if twelve.end.day != twelve.end.later and twelve.status != OVER:
         notes.append(f"The 12 years are taken to include {starts.isoformat()}, because the judgment could be enforced from the start of that day "
@@ -555,9 +556,15 @@ def _writ(args: dict[str, Any], facts: dict[str, Any], calendar: _Calendar) -> d
         if extension.status == OVER:
             notes.append("It is now too late to apply for an extension, unless the court allows a later application (O. 46 r. 8(2)).")
         else:
-            notes.append((f"The last safe day to apply was {extension.safe.isoformat()}. If no application was made by then, also ask the court to allow a later "
-                          "one." if extension.too_late else f"Apply before {until.isoformat()}.")
-                         + f" The English text of O. 46 r. 8(2) also allows {until.isoformat()}, but the Chinese text asks for an application before it, and "
+            safe, before = extension.safe.isoformat(), until.isoformat()
+            if not extension.too_late:
+                advice = f"Apply before {before}."
+            elif extension.on_file:
+                advice = f"The last safe day to apply was {safe}. If no application was made by then, also ask the court to allow a later one."
+            else:
+                advice = (f"An application made by {safe} was certainly in time. If none was made before {before}, also ask the court to allow a later "
+                          "one.")
+            notes.append(f"{advice} The English text of O. 46 r. 8(2) also allows {before}, but the Chinese text asks for an application before it, and "
                          "both texts are equally authentic.")
             notes += _closed_that_day(calendar, "check_date", today, extension)
     return {

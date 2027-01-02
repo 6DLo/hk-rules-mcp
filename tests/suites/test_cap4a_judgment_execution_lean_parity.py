@@ -154,6 +154,8 @@ def test_enforce(lean_bin: Path) -> None:
         cases.append({"mode": "enforce", "enforcement_by": "possession_writ_order_113", "judgment_date": judgment, "step_date": step, "leave_grounds": ["party_changed"]})
     for judgment, order in (("2008-03-07", "2019-03-07"), ("2014-06-06", "2025-06-06")):
         cases.append({"mode": "enforce", "enforcement_by": "writ_in_aid", "judgment_date": judgment, "leave_order_date": order})
+    for step in ("2027-01-25", "2027-01-26", "2028-01-18"):  # The 12 years end about a year later, or soon.
+        cases.append({"mode": "enforce", "enforcement_by": "garnishee", "judgment_date": "2016-01-26", "step_date": step})
     # Ends near a long closure, or near the first and last years with holidays on file.
     for end in (date(2020, 1, 27), date(2020, 3, 10), date(2020, 3, 20), date(2020, 5, 26), date(2022, 4, 20), date(2025, 1, 1), date(2027, 12, 31), date(2028, 12, 25)):
         for offset in (-20, -8, -7, -6, -1, 0, 1, 7, 8, 9):
