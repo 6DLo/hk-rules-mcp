@@ -3640,6 +3640,33 @@
       "trap_en": "LLMs apply the Cap. 227 s. 26 6-month bar to indictable offences, conflate non-extendable ss. 104(1)/105 deadlines with s. 114A-extendable s. 114(a) appeals, allow conviction appeals after guilty pleas contrary to s. 113(2), retroactively apply the 2023-10-22 Cap. 570 rate to earlier contraventions, or treat Cap. 354 s. 16A waste deposition as a Cap. 570 scheduled offence before 2023-10-22.",
       "trap_zh": "大模型常將第 227 章第 26 條 6 個月時限誤用於可公訴罪行、混淆無延期權的第 104(1)/105 條與可依第 114A 條延期的第 114(a) 條上訴、違反第 113(2) 條准許認罪者就定罪上訴、將 2023-10-22 第 570 章新罰額追溯套用於先前違例，或誤以為第 354 章第 16A 條非法棄置廢物於 2023-10-22 前已屬第 570 章附表罪行。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap227"
+    },
+    {
+      "id": "cap4a_rhc_taxation_costs_scale",
+      "pillar": "public_gates",
+      "cap": "Cap. 4A O. 62, O. 62A & Sch. 2; Cap. 336 s. 32(1); Cap. 336H O. 62 r. 32(1A)",
+      "effective": "2018-12-03",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap4a_taxation_costs_eval",
+      "candidate_slugs": [
+        "hk_taxation_costs_eval",
+        "hk_o62_review_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 4A O. 62 / O. 62A Taxation of Costs, Review Clocks & Court Scales (Plus Non-Statutory PD 14.3 Pin)",
+      "title_zh": "第 4A 章第 62 及 62A 號命令訟費評定時限、覆核期及法院級別上限（另附非成文實務指示 14.3 參照）",
+      "summary_en": "Evaluates RHC Cap. 4A O. 62 taxation deadlines (7d NOCT service, 3m commencement window, 2y outer bar, 7d setting-down/oral-notice/withdrawal, 14d order nisi & summary assessment payment), O. 62A taxation costs offers (14d acceptance window & 10% enhanced interest uplift), O. 62 rr. 33-35 14d review clocks with signed-certificate and written-reasons prerequisites, HK$200k Chief Judicial Clerk provisional taxation cap (r. 13(1A)), HC-vs-DC costs-scale penalty (Cap. 336 s. 32 HK$1M pre-2018-12-03 / HK$3M post-2018-12-03 & 2/3 cap under Cap. 336H O. 62 r. 32(1A)), r. 28A LIP caps, Sch. 2 Pt. II HK$10k fixed default costs, and separate non-statutory Judiciary PD 14.3 references.",
+      "summary_zh": "評估《高等法院規則》（第 4A 章）第 62 號命令訟費評定時限（7 日送達展開通知、3 個月啟動期、2 年上限、14 日暫准令及簡易評估付款）、第 62A 號命令訟費要約（14 日接納期及 10% 加重利息）、第 33 至 35 條 14 日覆核期與先決條件、第 13(1A) 條首席司法書記 HK$20 萬暫准評定上限、區域法院 100 萬／300 萬限額及三分二訟費比例上限、第 28A 條無律師代表訴訟人上限、附表 2 HK$1 萬固定缺席判決訟費，以及獨立非成文司法機構實務指示 14.3 參照。",
+      "trap_en": "LLMs confuse the O. 62A taxation offer acceptance window (14 days) with substantive O. 22 offers (28 days), apply the post-2018-12-03 HK$3M District Court limit to earlier proceedings, skip the r. 33(2) signed-certificate bar or r. 35(1) written-reasons prerequisite, allow Sch. 2 fixed costs to litigants in person, or conflate statutory r. 13(1A) HK$200k clerk jurisdiction with non-statutory PD 14.3.",
+      "trap_zh": "大模型常將第 62A 號命令 14 日接納期與第 22 號命令 28 日混淆、將 2018-12-03 後 HK$300 萬區域法院限額追溯套用、忽略第 33(2) 條簽署證明書阻礙或第 35(1) 條書面理由先決條件、容許無律師代表訴訟人申索附表 2 固定訟費，或混淆法定第 13(1A) 條 HK$20 萬上限與非成文實務指示 14.3。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap4A"
     }
   ]
 }
