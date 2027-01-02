@@ -3744,6 +3744,29 @@
       "trap_en": "LLMs grant 100% immediate write-offs to copyrights or trademarks (actually 5-year s. 16EA), shorten renewable registered trade mark spreads under s. 16EA(4), apply the 2011-12-16 disposal cap retroactively or skip s. 16EB(2) balancing deductions, apply s. 21A 30%/100% deeming to s. 15(1)(bb) performer-right assignments, apply 16.5% profits tax to 2003-03-31 or 2004-06-25 sums (actually 16.0% and 17.5%), or trigger 100% s. 21A deeming without prior HK ownership.",
       "trap_zh": "大模型常將版權或商標誤套用第 16E 條 100% 即時扣稅、誤依第 16EA(4) 條縮短可續期註冊商標 5 年攤銷期、忽略第 16EB(2) 條結餘扣減或誤追溯 2011-12-16 售賣回補上限、誤把第 21A 條 30%/100% 比率套用於第 15(1)(bb) 條表演者權利轉讓、誤將 16.5% 稅率套用於 2003-03-31 或 2004-06-25 款項（實為 16.0% 及 17.5%），或在缺乏香港先前擁有條件下觸發第 21A 條 100% 比率。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap112"
+    },
+    {
+      "id": "cap111_estate_duty_abolition_cutoff",
+      "pillar": "tax",
+      "cap": "Cap. 111",
+      "effective": "2006-02-11",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 111 Estate Duty Abolition Cutoff & Transitional Legacy Brackets",
+      "title_zh": "《遺產稅條例》（第 111 章）廢除截點及過渡期舊稅級",
+      "summary_en": "Evaluates Cap. 111 s. 2 commencement (1916-01-01) and the 2006-02-11 abolition cutoff (Ord. No. 21 of 2005; L.N. 210 of 2005; post-abolition Cap. 10 Pt. VA ss. 60B-60E route), Schedule 1 Part 25 transitional flat HK$100 nominal duty (2005-07-15..2006-02-10, s. 20A; unamended s. 32 does not apply; s. 16(1) doubles to HK$200 per Ord. No. 21 of 2005 s. 9), legacy Schedule 1 Parts 22-24 whole-estate slab rates (0/6/12/18% and 0/5/10/15%) with s. 32 marginal relief, s. 16(1) late-affidavit double duty (12m/18m), s. 12(6) simple interest (4%/8% actual/365), and s. 31 quick succession relief (50/40/30/20/10%, leasehold or unincorporated business only). 1916-01-01..1996-03-31 dates step down to tier1_official_vectors.",
+      "summary_zh": "評估第 111 章第 2 條生效起點（1916-01-01）及 2006-02-11 遺產稅廢除截點（2005 年第 21 號條例；2005 年第 210 號法律公告；廢除後轉行第 10 章第 VA 部第 60B 至 60E 條）、附表 1 第 25 部過渡期劃一 HK$100 名義稅額（2005-07-15 至 2006-02-10，第 32 條不適用，第 16(1) 條按 2005 年第 21 號條例第 9 條倍增至 HK$200）、舊制第 22 至 24 部整額稅率（0/6/12/18% 及 0/5/10/15%）與第 32 條邊際寬免、第 16(1) 條逾期雙倍稅（12／18 個月）、第 12(6) 條單息（4%/8% 按 365 日計），以及第 31 條連續繼承寬免（50/40/30/20/10%，僅限租賃物業或非法人業務）。1916-01-01 至 1996-03-31 日期降級至 tier1_official_vectors。",
+      "trap_en": "LLMs treat Cap. 111 Schedule 1 rates as progressive slices instead of whole-estate slab rates capped by s. 32 marginal relief, ignore the 2005-07-15..2006-02-10 Part 25 HK$100 transitional window, apply unamended s. 32 to Part 25 or miss Ord. No. 21 of 2005 s. 9 doubling HK$100 to HK$200 on late affidavits, ignore the s. 2 1916-01-01 floor, or grant s. 31 relief on company shares.",
+      "trap_zh": "大模型常把第 111 章附表 1 稅率誤作累進分段而非整額稅率加第 32 條邊際寬免、忽略 2005-07-15 至 2006-02-10 第 25 部 HK$100 過渡期、誤把未修訂第 32 條套用於第 25 部或忽略 2005 年第 21 號條例第 9 條逾期倍增至 HK$200、忽略第 2 條 1916-01-01 起點，或錯誤給予公司股份第 31 條連續繼承寬免。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap111",
+      "mcp_tool": "hk_cap111_estate_duty_eval"
     }
   ]
 }
