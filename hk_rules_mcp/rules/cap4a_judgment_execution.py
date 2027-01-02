@@ -268,7 +268,7 @@ class _Period:
     day itself counts, and it makes no difference to the status that the offices are closed.
 
     `safe` is the last day that is in time whatever the office hours: the last open day, if the holidays are on file. Otherwise it is a week before the
-    end, and before any long closure."""
+    end, and before the long closure that the end or that week runs into."""
 
     def __init__(self, calendar: _Calendar, end: _End, today: date | None, *, carried: bool = True) -> None:
         self.end, self.today, self.carried = end, today, carried
@@ -286,6 +286,9 @@ class _Period:
         # Without the holidays, the receipt is certain only about a day that is early enough, or after the period on every view.
         relies_on_unknown_days = not self.on_file and self.status != OVER and (today is None or today > self.safe)
         self.unsure = self.status == UNCLEAR or relies_on_unknown_days
+        # No open day is left in the period: the offices stay closed from `today` to its end.
+        now = today and calendar.long_closure(today)
+        self.too_late = today is not None and (today > self.last_open or (now is not None and now == calendar.long_closure(end.day)))
 
     def receipt(self) -> dict[str, Any]:
         return {
@@ -302,11 +305,8 @@ class _Period:
             return []
         if self.status == IN_TIME and self.today > self.last_open:
             return [f"The court offices are closed on {self.today.isoformat()}, so nothing can be issued that day."]
-        if not self.on_file and not self.unsure:
-            return []  # Early enough, whatever the office hours.
         if self.closure:
-            return [f"Some or all of the court registries were closed for most business from {self.closure['from']} to about {self.closure['to']}"
-                    + (", so the status is unclear." if unclear else ".")]
+            return [_closed_registries(self.closure) + (", so the status is unclear." if unclear else ". Allow for that.")]
         if not self.on_file:
             return [f"It is not certain on which days the court offices are open around {ends}"
                     + (", so the status is unclear." if unclear else ". Act early enough to allow for that.")]
@@ -316,6 +316,23 @@ class _Period:
             return [f"The court offices are closed on {ends}. The time may run on to the next day they open (Cap. 1 s. 71(1A) and O. 3 r. 4), but that is "
                     f"not settled here. The last safe day was {self.last_open.isoformat()}."]
         return [f"The court offices are closed on {ends}, so act by {self.last_open.isoformat()}."]
+
+
+def _closed_registries(closure: dict[str, str]) -> str:
+    return f"Some or all of the court registries were closed for most business from {closure['from']} to about {closure['to']}"
+
+
+def _in_closure(calendar: _Calendar, day: date | None, last: _Period) -> dict[str, str] | None:
+    """The long closure that the day asked about is in, unless the longest period is over by then."""
+    return calendar.long_closure(day) if day and last.status != OVER else None
+
+
+def _closed_that_day(calendar: _Calendar, field: str, day: date | None, last: _Period, *others: _Period | None) -> list[str]:
+    """A warning that the day asked about is in a long closure, unless a note about one of the periods already names it."""
+    closure = _in_closure(calendar, day, last)
+    if closure is None or any(period and period.closure == closure and period.note() for period in (last, *others)):
+        return []
+    return [f"{_closed_registries(closure)}, and {field} is in that time. Check what could be done that day."]
 
 
 # --- Enforce ------------------------------------------------------------------------------------------
@@ -396,7 +413,11 @@ def _enforce(args: dict[str, Any], facts: dict[str, Any], calendar: _Calendar) -
         if six.end.day != six.end.later and (six.status == UNCLEAR or (free is six and six.status != OVER)):
             notes.append(f"The rule asks for leave once 6 years or more have elapsed. It is not settled whether that is so on {six.end.later.isoformat()} "
                          "itself, so " + ("explain the delay in the application (O. 46 r. 4(2)(b))." if free is not six else
-                                    "ask for leave to be safe." if step and step > six.last_open else "issue the writ before that day."))
+                                    "ask for leave to be safe." if six.too_late else "issue the writ before that day."))
+        for period, name in clocks[:-1]:
+            if period is not free and period.status == UNCLEAR:
+                notes.append(f"It is not clear whether leave is also needed under {name}. The 3 months end on {period.end.day.isoformat()}, and the court "
+                             "offices are or may be closed then.")
     else:
         notes.append("The 6-year rule in O. 46 r. 2 names only writs of execution. An English court treated it as not applying to garnishee and charging "
                      "orders ([2008] EWHC 801 (Comm)). No Hong Kong decision was found. The court may still take a long delay into account.")
@@ -420,12 +441,15 @@ def _enforce(args: dict[str, Any], facts: dict[str, Any], calendar: _Calendar) -
         notes.append("The court must also be shown that everyone in actual possession of the land had enough notice of the proceedings (O. 45 r. 3(3)).")
     notes += insolvency_notes
 
-    notes += twelve.note()
+    # If a day is given and it is early enough in any case, the office hours many years later are of no interest.
+    notes += twelve.note() if twelve.on_file or twelve.unsure else []
+    notes += _closed_that_day(calendar, "step_date", step, twelve, free, order)
     if twelve.end.day != twelve.end.later and twelve.status != OVER:
         notes.append(f"The 12 years are taken to include {starts.isoformat()}, because the judgment could be enforced from the start of that day "
                      f"([2021] UKSC 19). Otherwise they would end on {twelve.end.later.isoformat()}.")
     # A clock that is not `free` only decides whether its rule is listed, so closed offices matter there only if they leave its status unclear.
-    unsure = (outside or insolvency == "unclear" or any(period.unsure for period in (twelve, order, free) if period)
+    unsure = (outside or insolvency == "unclear" or _in_closure(calendar, step, twelve) is not None
+              or any(period.unsure for period in (twelve, order, free) if period)
               or any(period.status == UNCLEAR for period, _ in clocks))
     if twelve.status == OVER:
         notes.append("In Hong Kong no form of enforcement can be started once the 12 years are over (Re Li Man Hoo [2013] 4 HKLRD 247). "
@@ -466,7 +490,7 @@ def _enforce(args: dict[str, Any], facts: dict[str, Any], calendar: _Calendar) -
                       "last_open_day is null if the open days are not on file. A gale or black rainstorm warning can also close the offices. A writ "
                       "of possession or delivery can also enforce a sum of money: use money_writ for the interest on it. No decision was found on a "
                       "writ that is issued within the 12 years but carried out or extended after them.",
-        "notes": notes,
+        "notes": list(dict.fromkeys(notes)),  # Two periods can end on the same day.
         "verification_tier": TIER1 if unsure else TIER3,
     }
 
@@ -531,11 +555,11 @@ def _writ(args: dict[str, Any], facts: dict[str, Any], calendar: _Calendar) -> d
         if extension.status == OVER:
             notes.append("It is now too late to apply for an extension, unless the court allows a later application (O. 46 r. 8(2)).")
         else:
-            too_late = today is not None and today > extension.last_open
-            notes.append((f"To be safe, the application had to be made before {until.isoformat()}. If it was not, also ask the court to allow a later one."
-                          if too_late else f"Apply before {until.isoformat()}.")
-                         + " The English text of O. 46 r. 8(2) also allows that day, but the Chinese text asks for an application before it, and both "
-                         "texts are equally authentic.")
+            notes.append((f"The last safe day to apply was {extension.safe.isoformat()}. If no application was made by then, also ask the court to allow a later "
+                          "one." if extension.too_late else f"Apply before {until.isoformat()}.")
+                         + f" The English text of O. 46 r. 8(2) also allows {until.isoformat()}, but the Chinese text asks for an application before it, and "
+                         "both texts are equally authentic.")
+            notes += _closed_that_day(calendar, "check_date", today, extension)
     return {
         "valid_until": until.isoformat() if until else None,
         "writ_status": None if today is None else "valid" if until is None or today <= until else "run_out",
@@ -545,7 +569,7 @@ def _writ(args: dict[str, Any], facts: dict[str, Any], calendar: _Calendar) -> d
                       "time. In apply_to_extend, status compares check_date with the time to apply, and certainly_over_after allows for closed "
                       "offices. last_open_day is null if the open days are not on file. A writ that has been fully carried out cannot be extended.",
         "notes": notes,
-        "verification_tier": TIER1 if extension and extension.unsure else TIER3,
+        "verification_tier": TIER1 if extension and (extension.unsure or _in_closure(calendar, today, extension)) else TIER3,
     }
 
 

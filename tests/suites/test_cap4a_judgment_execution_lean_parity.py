@@ -145,6 +145,15 @@ def test_enforce(lean_bin: Path) -> None:
         if rng.random() < 0.3 and case["enforcement_by"] in WRITS:
             case["leave_order_date"] = _near(rng, date.fromisoformat(case.get("step_date", "2026-05-04")) - rng.choice([3, 365]) * DAY)
         cases.append(case)
+    # A day in the first closure of 2020, and periods that end in the second one or later, or have ended.
+    for end in (date(2020, 2, 3), date(2020, 3, 20), date(2020, 3, 25), date(2020, 8, 5), date(2024, 3, 4)):
+        for by in ("garnishee", "money_writ", "possession_writ_order_113", "writ_in_aid"):
+            for years in (6, 12):
+                cases.append({"mode": "enforce", "enforcement_by": by, "judgment_date": _later(end, -years).isoformat(), "step_date": "2020-03-02"})
+    for judgment, step in (("2028-09-25", "2028-12-25"), ("2026-09-25", "2026-12-25"), ("2019-12-10", "2020-03-09")):
+        cases.append({"mode": "enforce", "enforcement_by": "possession_writ_order_113", "judgment_date": judgment, "step_date": step, "leave_grounds": ["party_changed"]})
+    for judgment, order in (("2008-03-07", "2019-03-07"), ("2014-06-06", "2025-06-06")):
+        cases.append({"mode": "enforce", "enforcement_by": "writ_in_aid", "judgment_date": judgment, "leave_order_date": order})
     # Ends near a long closure, or near the first and last years with holidays on file.
     for end in (date(2020, 1, 27), date(2020, 3, 10), date(2020, 3, 20), date(2020, 5, 26), date(2022, 4, 20), date(2025, 1, 1), date(2027, 12, 31), date(2028, 12, 25)):
         for offset in (-20, -8, -7, -6, -1, 0, 1, 7, 8, 9):
@@ -182,7 +191,8 @@ def test_writ(lean_bin: Path) -> None:
             {"interpleader_summons_date": "2026-05-04", "interpleader_ended_date": "2026-05-04", "extension_order_dates": ["2027-05-04", "2028-05-04"]},
         )]
     for issued, check in (("2027-01-02", "2028-01-04"), ("2027-01-02", "2027-12-31"), ("2026-01-05", "2027-01-02"), ("2026-01-05", "2027-01-04"), ("2019-03-20", "2020-03-16"),
-                          ("2019-03-20", "2020-01-24")):
+                          ("2019-03-20", "2020-01-24"), ("2019-03-11", "2020-02-10"), ("2019-03-26", "2020-03-02"), ("2019-06-03", "2020-03-02"), ("2018-06-04", "2020-03-02"),
+                          ("2027-01-28", "2027-06-01"), ("2026-12-28", "2027-12-25")):
         cases += [{"mode": "writ", "issue_date": issued}, {"mode": "writ", "issue_date": issued, "check_date": check}]
     receipts = _same(lean_bin, cases)
     assert {(receipt["apply_to_extend"] or {"status": "going_on"})["status"] for receipt in receipts if receipt["ok"]} \

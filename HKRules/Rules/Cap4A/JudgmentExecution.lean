@@ -81,8 +81,10 @@ structure Period where
   /-- The holidays are on file for every day on which the period may end. -/
   onFile : Bool
   /-- The last day that is in time whatever the office hours: the last open day, if the holidays are on file. Otherwise it is a week before the
-  end, and before any long closure. -/
+  end, and before the long closure that the end or that week runs into. -/
   safe : Nat
+  /-- No open day is left in the period: the offices stay closed from the day asked about to its end. -/
+  tooLate : Bool
   status? : Option Status
   deriving Repr, DecidableEq
 
@@ -109,6 +111,8 @@ def periodOf (cal : Calendar) (e : End) (today? : Option YMD) (carried : Bool) :
     closure? := closure?
     onFile := onFile
     safe := safe
+    tooLate := today?.any (fun t => decide (lastOpen < toDayNum t) ||
+      ((cal.longClosure (toDayNum t)).isSome && cal.longClosure (toDayNum t) == cal.longClosure e.day))
     status? := today?.map (fun t => statusOn (if carried then safe else e.day) overAfter (toDayNum t)) }
 
 /-- The status is unclear, or the receipt depends on holidays that are not on file. Without them, it is certain only about a day that is early enough, or
@@ -124,8 +128,12 @@ def addMonths (start : YMD) (months : Nat) : YMD :=
 
 private def iso (z : Nat) : String := (fromDayNum z).toISO
 
-/-- No open day is left in the period on the day asked about. -/
-def Period.tooLate (p : Period) : Bool := p.today?.any (fun t => decide (p.lastOpen < t))
+private def closedRegistries (c : Nat × Nat) : String :=
+  s!"Some or all of the court registries were closed for most business from {iso c.1} to about {iso c.2}"
+
+/-- The long closure that the day asked about is in, unless the longest period is over by then. -/
+def closureOn? (cal : Calendar) (day? : Option YMD) (last : Period) : Option (Nat × Nat) :=
+  if last.status? == some .over then none else day?.bind (fun d => cal.longClosure (toDayNum d))
 
 /-- What to do about the days when the court offices are closed, or why they leave the status unclear. -/
 def Period.note (p : Period) : List String :=
@@ -135,11 +143,9 @@ def Period.note (p : Period) : List String :=
   else match closedDay with
   | some t => [s!"The court offices are closed on {iso t}, so nothing can be issued that day."]
   | none =>
-    if !p.onFile && !p.unsure then [] else  -- Early enough, whatever the office hours.
     match p.closure? with
     | some c =>
-      [s!"Some or all of the court registries were closed for most business from {iso c.1} to about {iso c.2}" ++
-        (if unclear then ", so the status is unclear." else ".")]
+      [closedRegistries c ++ (if unclear then ", so the status is unclear." else ". Allow for that.")]
     | none =>
     if !p.onFile then
       [s!"It is not certain on which days the court offices are open around {iso p.finish.day}" ++
@@ -148,6 +154,14 @@ def Period.note (p : Period) : List String :=
     else if unclear then
       [s!"The court offices are closed on {iso p.finish.day}. The time may run on to the next day they open (Cap. 1 s. 71(1A) and O. 3 r. 4), but that is not settled here. The last safe day was {iso p.lastOpen}."]
     else [s!"The court offices are closed on {iso p.finish.day}, so act by {iso p.lastOpen}."]
+
+/-- A warning that the day asked about is in a long closure, unless a note about one of the periods already names it. -/
+private def closedThatDay (closure? : Option (Nat × Nat)) (field : String) (periods : List Period) : List String :=
+  match closure? with
+  | none => []
+  | some c =>
+    if periods.any (fun p => p.closure? == some c && !p.note.isEmpty) then []
+    else [s!"{closedRegistries c}, and {field} is in that time. Check what could be done that day."]
 
 /-! ## Enforce -/
 
@@ -274,6 +288,8 @@ structure EnforceResult where
   order? : Option Period
   twelve : Period
   interestFrom? : Option YMD
+  /-- The long closure that `step_date` is in, unless the 12 years are over by then. -/
+  stepClosure? : Option (Nat × Nat)
   unsure : Bool
   deriving Repr, DecidableEq
 
@@ -371,7 +387,8 @@ def enforceCore (cal : Calendar) (inp : EnforceInput) : EnforceResult :=
     order? := order?
     twelve := twelve
     interestFrom? := inp.interestFrom? cal
-    unsure := inp.outside || inp.insolvency == .unclear || twelve.unsure || order?.any Period.unsure || (inp.freePeriod? cal).any Period.unsure
+    stepClosure? := closureOn? cal inp.step? twelve
+    unsure := (closureOn? cal inp.step? twelve).isSome || inp.outside || inp.insolvency == .unclear || twelve.unsure || order?.any Period.unsure || (inp.freePeriod? cal).any Period.unsure
       || (inp.clocks cal).any (fun c => isUnclear c.1)
       || (inp.method.isWrit && twelve.status? == some .over) }
 
@@ -410,7 +427,7 @@ private def insolvencyNotes (inp : EnforceInput) : List String :=
     | .unclear =>
       ["Cap. 6 s. 12(1) stops creditors whose debts can be proved in the bankruptcy. It is not settled how far that covers a writ for land or goods, so ask for leave to be safe."]
 
-def EnforceResult.notes (r : EnforceResult) : List String :=
+private def EnforceResult.allNotes (r : EnforceResult) : List String :=
   let inp := r.input
   let covered := r.order?.any (fun p => p.status? == some .inTime)
   let past := r.twelve.status? == some .over
@@ -425,6 +442,9 @@ def EnforceResult.notes (r : EnforceResult) : List String :=
         [s!"The rule asks for leave once 6 years or more have elapsed. It is not settled whether that is so on {iso six.finish.later} itself, so " ++
           (if !own then "explain the delay in the application (O. 46 r. 4(2)(b))."
             else if six.tooLate then "ask for leave to be safe." else "issue the writ before that day.")]
+        else []) ++
+      (if r.free?.isNone then (r.clocks.dropLast.filter (fun c => isUnclear c.1)).map (fun c =>
+        s!"It is not clear whether leave is also needed under {c.2}. The 3 months end on {iso c.1.finish.day}, and the court offices are or may be closed then.")
         else [])) ++
   (match r.order?, inp.leaveOrder? with
     | some p, some given => p.note ++
@@ -442,7 +462,8 @@ def EnforceResult.notes (r : EnforceResult) : List String :=
     ["The court must also be shown that everyone in actual possession of the land had enough notice of the proceedings (O. 45 r. 3(3))."]
     else []) ++
   insolvencyNotes inp ++
-  r.twelve.note ++
+  (if r.twelve.onFile || r.twelve.unsure then r.twelve.note else []) ++
+  closedThatDay r.stepClosure? "step_date" (r.free?.toList ++ r.order?.toList ++ [r.twelve]) ++
   (if r.twelve.finish.day != r.twelve.finish.later && !past then
     [s!"The 12 years are taken to include {inp.starts.toISO}, because the judgment could be enforced from the start of that day ([2021] UKSC 19). Otherwise they would end on {iso r.twelve.finish.later}."]
     else []) ++
@@ -463,6 +484,9 @@ def EnforceResult.notes (r : EnforceResult) : List String :=
   (if inp.method == .moneyWrit && r.interestFrom?.any (fun d => after d inp.judgment) then
     ["interest_from counts back from step_date. It is not settled whether the 6 years count back from the application for leave instead, if that was earlier."]
     else [])
+
+/-- Two periods can end on the same day, and then their notes are the same. -/
+def EnforceResult.notes (r : EnforceResult) : List String := r.allNotes.eraseDups
 
 def EnforceInput.sections (inp : EnforceInput) : List String :=
   ["Cap. 347 s. 4(4)"] ++ (if inp.method.isWrit then ["Cap. 4A and Cap. 336H O. 46 rr. 2 to 4"] else []) ++
@@ -559,14 +583,18 @@ structure WritResult where
   input : WritInput
   until? : Option Nat
   extension? : Option Period
+  /-- The long closure that `check_date` is in, unless the time to apply is over by then. -/
+  checkClosure? : Option (Nat × Nat)
   deriving Repr, DecidableEq
 
 def writCore (cal : Calendar) (inp : WritInput) : WritResult :=
+  let extension? := inp.until?.map (fun u => periodOf cal { day := u - 1, later := u } inp.check? true)
   { input := inp
     until? := inp.until?
-    extension? := inp.until?.map (fun u => periodOf cal { day := u - 1, later := u } inp.check? true) }
+    extension? := extension?
+    checkClosure? := extension?.bind (closureOn? cal inp.check?) }
 
-def WritResult.unsure (r : WritResult) : Bool := r.extension?.any Period.unsure
+def WritResult.unsure (r : WritResult) : Bool := r.extension?.any Period.unsure || r.checkClosure?.isSome
 
 def checkWrit (inp : WritInput) : Except String Unit := do
   require (inp.ended?.isNone || inp.summons?.isSome) "interpleader_ended_date needs interpleader_summons_date."
@@ -597,8 +625,9 @@ def WritResult.notes (r : WritResult) : List String :=
         ["It is now too late to apply for an extension, unless the court allows a later application (O. 46 r. 8(2))."]
       else
         [(if p.tooLate then
-            s!"To be safe, the application had to be made before {iso p.finish.later}. If it was not, also ask the court to allow a later one."
-          else s!"Apply before {iso p.finish.later}.") ++ " The English text of O. 46 r. 8(2) also allows that day, but the Chinese text asks for an application before it, and both texts are equally authentic."]))
+            s!"The last safe day to apply was {iso p.safe}. If no application was made by then, also ask the court to allow a later one."
+          else s!"Apply before {iso p.finish.later}.") ++ s!" The English text of O. 46 r. 8(2) also allows {iso p.finish.later}, but the Chinese text asks for an application before it, and both texts are equally authentic."]) ++
+      closedThatDay r.checkClosure? "check_date" [p])
 
 private def writScopeNote : String :=
   "An extension lasts 12 months from the day of the order, not from the day the writ would have run out, so an early order gives less time. In apply_to_extend, status compares check_date with the time to apply, and certainly_over_after allows for closed offices. last_open_day is null if the open days are not on file. A writ that has been fully carried out cannot be extended."
@@ -840,40 +869,46 @@ private theorem last_open_not_later (cal : Calendar) (z : Nat) : cal.lastOpen z 
   | zero => exact Nat.le_refl _
   | succ n ih => unfold Calendar.lastOpen; split <;> omega
 
-/-- What the last safe day rests on. With the holidays on file it is the last open day, and every day on which the period may end is in a year on file
-and outside the long closures. Without them it is at least 7 days before the end, and before the long closure, if there is one. -/
+/-- What the last safe day is. With the holidays on file it is the last open day, every day on which the period may end is in a year on file, and the end
+is not in a long closure on either view. Otherwise it is 7 days before the end, or the day before the long closure that the end or that week runs
+into, if that is earlier. -/
 theorem safe_day_exact (cal : Calendar) (e : End) (today? : Option YMD) (carried : Bool) :
     let p := periodOf cal e today? carried
     p.safe ≤ e.day ∧
     (p.onFile = true → p.safe = cal.lastOpen e.day ∧ cal.closureAt e = none ∧
       ∀ z ∈ [cal.lastOpen e.day, e.day, e.later, p.overAfter], (fromDayNum z).year ∈ cal.coveredYears) ∧
-    (p.onFile = false → p.safe ≤ e.day - 7 ∧ ∀ c, p.closure? = some c → p.safe ≤ c.1 - 1) := by
+    p.closure? = (cal.closureAt e).or (cal.longClosure (e.day - 7)) ∧
+    (p.onFile = false → (p.closure? = none → p.safe = e.day - 7) ∧ ∀ c, p.closure? = some c → p.safe = min (e.day - 7) (c.1 - 1)) := by
   have hl := last_open_not_later cal e.day
   dsimp only [periodOf]
   generalize (if carried = true then cal.possibleEnd e else e.later) = o
   cases hc : cal.closureAt e with
   | some c =>
     simp only [Option.some_or, Option.isNone_some, Bool.false_and, Bool.false_eq_true, ↓reduceIte, unsureDays]
-    refine ⟨by omega, by simp, fun _ => ⟨by omega, fun d hd => ?_⟩⟩
+    refine ⟨by omega, by simp, by simp, fun _ => ⟨by simp, fun d hd => ?_⟩⟩
     cases hd
-    omega
+    rfl
   | none =>
     simp only [Option.none_or]
     cases hw : cal.longClosure (e.day - unsureDays) with
     | some c =>
       simp only [Option.isNone_some, Bool.false_and, Bool.false_eq_true, ↓reduceIte, unsureDays]
-      refine ⟨by omega, by simp, fun _ => ⟨by omega, fun d hd => ?_⟩⟩
+      have hw' : cal.longClosure (e.day - 7) = some c := hw
+      refine ⟨by omega, by simp, by simp [hw'], fun _ => ⟨by simp, fun d hd => ?_⟩⟩
       cases hd
-      omega
+      rfl
     | none =>
       simp only [Option.isNone_none, Bool.true_and]
       cases hf : cal.onFile [cal.lastOpen e.day, e.day, e.later, o] with
       | true =>
         simp only [↓reduceIte]
-        refine ⟨hl, fun _ => ⟨trivial, trivial, fun z hz => ?_⟩, by simp⟩
+        have hw' : cal.longClosure (e.day - 7) = none := hw
+        refine ⟨hl, fun _ => ⟨trivial, trivial, fun z hz => ?_⟩, by simp [hw'], by simp⟩
         have := List.all_eq_true.mp hf z hz
         simpa using this
-      | false => simp [unsureDays]
+      | false =>
+        have hw' : cal.longClosure (e.day - 7) = none := hw
+        simp [unsureDays, hw']
 
 /-- When a period leaves the receipt at Tier 3: it is not unclear, and either the holidays are on file, or the period is over on every view, or the day
 asked about is not after the last safe day. -/
@@ -973,11 +1008,11 @@ private theorem covered_exactly (d x : YMD) (n : Nat) (hd : ValidDate d) (hx : V
 
 /-! ## Proofs: enforce -/
 
-/-- Tier 3 exactly when every point is settled: every period in the receipt is settled (see `settled_period_exact`), no clock is unclear, it is clear whether the debtor's insolvency matters, the judgment was not
+/-- Tier 3 exactly when every point is settled: every period in the receipt is settled (see `settled_period_exact`), no clock is unclear, `step_date` is not in a long closure (unless the 12 years are over), it is clear whether the debtor's insolvency matters, the judgment was not
 registered from outside Hong Kong, and the receipt does not rest on the 12 years being over for a writ. -/
 theorem enforce_tier_honesty (cal : Calendar) (inp : EnforceInput) (r : EnforceResult) (h : evalEnforce cal inp = .ok r) :
     tierFor r.unsure = .tier3Lean4Proved ↔
-      inp.outside = false ∧ inp.insolvency ≠ .unclear ∧ r.twelve.unsure = false ∧
+      r.stepClosure? = none ∧ inp.outside = false ∧ inp.insolvency ≠ .unclear ∧ r.twelve.unsure = false ∧
       (∀ p, r.order? = some p → p.unsure = false) ∧ (∀ p, r.free? = some p → p.unsure = false) ∧
       (∀ c ∈ r.clocks, c.1.status? ≠ some .unclear) ∧
       (inp.method.isWrit = true → r.twelve.status? ≠ some .over) := by
@@ -988,8 +1023,9 @@ theorem enforce_tier_honesty (cal : Calendar) (inp : EnforceInput) (r : EnforceR
   generalize inp.clocks cal = l
   generalize inp.order? cal = o
   generalize inp.twelve cal = t
+  generalize closureOn? cal inp.step? t = q
   generalize inp.insolvency = a
-  cases inp.outside <;> cases inp.method.isWrit <;> cases o <;> cases f <;> cases a <;> simp [tierFor, and_assoc]
+  cases q <;> cases inp.outside <;> cases inp.method.isWrit <;> cases o <;> cases f <;> cases a <;> simp [tierFor, and_assoc]
 
 /-- For a writ that needs leave only after 6 years: the dates in `without_leave`, compared as calendar dates. The writ surely needs no leave on the
 days before the sixth anniversary of the judgment. The anniversary itself is the only day that is not settled. -/
@@ -1382,12 +1418,13 @@ theorem interest_goes_back_exactly_six_years (cal : Calendar) (inp : EnforceInpu
 
 /-! ## Proofs: writ -/
 
-/-- Tier 3 exactly when the time to apply for an extension is settled (see `settled_period_exact`), or has not started to run. -/
+/-- Tier 3 exactly when the time to apply for an extension is settled (see `settled_period_exact`), or has not started to run, and
+`check_date` is not in a long closure while that time may still run. -/
 theorem writ_tier_honesty (cal : Calendar) (inp : WritInput) (r : WritResult) (h : evalWrit cal inp = .ok r) :
-    tierFor r.unsure = .tier3Lean4Proved ↔ ∀ p, r.extension? = some p → p.unsure = false := by
+    tierFor r.unsure = .tier3Lean4Proved ↔ r.checkClosure? = none ∧ ∀ p, r.extension? = some p → p.unsure = false := by
   rw [writ_eq h]
   unfold WritResult.unsure
-  cases (writCore cal inp).extension? <;> simp [tierFor]
+  cases (writCore cal inp).extension? <;> cases (writCore cal inp).checkClosure? <;> simp [tierFor]
 
 /-- A writ that was never extended is valid on exactly the days before the same date a year after its issue, compared as calendar dates. -/
 theorem a_writ_lasts_twelve_months_from_its_own_day (cal : Calendar) (inp : WritInput) (r : WritResult) (h : evalWrit cal inp = .ok r)
