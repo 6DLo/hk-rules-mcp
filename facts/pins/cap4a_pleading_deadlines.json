@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap4a_pleading_deadlines.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap4A",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2027-01-01",
+  "sha256": "042382f9bb54c8c3045e823fcfc76cd9c75b1600e5b657dec297eaf9fa883093",
+  "bytes": 1138
+}

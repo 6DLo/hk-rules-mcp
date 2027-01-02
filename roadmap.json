@@ -3911,6 +3911,33 @@
       "source_hint": "https://www.elegislation.gov.hk/hk/cap585",
       "candidate_slugs": [],
       "mcp_tool": "hk_cap585_land_titles_eval"
+    },
+    {
+      "id": "cap4a_pleading_deadlines",
+      "pillar": "public_gates",
+      "cap": "Cap. 4A, Cap. 336H & Cap. 4 s. 31(1)",
+      "effective": "2009-04-02",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_pleading_deadline_eval",
+      "candidate_slugs": [
+        "hk_rhc_pleadings_eval",
+        "hk_defence_deadline_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 4A / Cap. 336H Civil Pleading Deadlines: Acknowledgment of Service, Statement of Claim, Defence, Reply & Summer Vacation",
+      "title_zh": "第 4A 章／第 336H 章民事狀書期限：送達認收、申索陳述書、抗辯書、答覆書及夏天休庭期",
+      "summary_en": "Works out the last day to acknowledge service (O. 12 r. 5: 14 days including the day of service), to file and serve the statement of claim, defence and reply (O. 18 rr. 1 to 3), and the day pleadings close (O. 18 r. 20), in the High Court and the District Court. It allows for deemed service, service after 4 p.m., the Summer Vacation in August (O. 3 r. 3 and Cap. 4 s. 31(1)) and closed court offices, and gives both dates where the law is not settled.",
+      "summary_zh": "計算送達認收（第 12 號命令第 5 條：14 天，包括送達當日）、申索陳述書、抗辯書及答覆書（第 18 號命令第 1 至 3 條）的最後期限，以及狀書提交期結束之日（第 18 號命令第 20 條），適用於高等法院及區域法院。計及當作送達、下午 4 時後送達、8 月夏天休庭期（第 3 號命令第 3 條及第 4 章第 31(1) 條）及法院辦事處關閉的日子；法律未有定論時列出兩個日期。",
+      "trap_en": "LLMs leave out the day of service when counting the 14 days, run the 28 days for the defence from the day the defendant acknowledged service, forget that August does not count in the High Court, apply that rule to the District Court, or let a Saturday extend the time for service as it does for filing.",
+      "trap_zh": "大模型常在計算 14 天時漏計送達當日、由實際認收日起計抗辯書的 28 天、忘記高等法院不計 8 月、將此規則套用於區域法院，或誤以為星期六會像存檔一樣順延送達期限。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap4A"
     }
   ]
 }

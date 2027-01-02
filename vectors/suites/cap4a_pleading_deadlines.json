@@ -1,0 +1,425 @@
+{
+  "vectors": [
+    {
+      "id": "cap4a_plead_synth_01_acknowledge_sunday",
+      "source_type": "clean_room_synthetic",
+      "summary": "High Court writ with the claim on it, served on Monday 2 March 2026. The 14th day, counting 2 March, is Sunday 15 March, so the form can be filed on Monday.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "acknowledgment",
+        "court": "high_court",
+        "writ_date": "2026-03-02",
+        "writ_service": "direct",
+        "claim_indorsed_on_writ": true
+      },
+      "expect": {
+        "period_ends": "2026-03-15",
+        "period_ends_on_later_view": null,
+        "file_by": "2026-03-16",
+        "file_by_on_later_view": null,
+        "serve_by": null,
+        "serve_by_on_later_view": null,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap4a_plead_synth_02_defence_after_closed_day",
+      "source_type": "clean_room_synthetic",
+      "summary": "The same writ. 28 days from 15 March end on Sunday 12 April, so the defence is due on Monday 13 April on either view.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "defence",
+        "court": "high_court",
+        "writ_date": "2026-03-02",
+        "writ_service": "direct",
+        "claim_indorsed_on_writ": true
+      },
+      "expect": {
+        "period_ends": "2026-04-12",
+        "period_ends_on_later_view": null,
+        "file_by": "2026-04-13",
+        "file_by_on_later_view": null,
+        "serve_by": "2026-04-13",
+        "serve_by_on_later_view": null,
+        "acknowledge_by": "2026-03-16",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap4a_plead_synth_03_letter_box_district_court",
+      "source_type": "clean_room_synthetic",
+      "summary": "District Court writ put in the letter box on 12 March 2026. It counts as served on 19 March, the 7th day after.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "defence",
+        "court": "district_court",
+        "writ_date": "2026-03-12",
+        "writ_service": "post_or_letter_box",
+        "claim_indorsed_on_writ": true
+      },
+      "expect": {
+        "period_ends": "2026-04-29",
+        "period_ends_on_later_view": null,
+        "file_by": "2026-04-29",
+        "file_by_on_later_view": null,
+        "serve_by": "2026-04-29",
+        "serve_by_on_later_view": null,
+        "writ_served_on": "2026-03-19",
+        "acknowledge_by": "2026-04-01",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap4a_plead_synth_04_acknowledge_ends_on_holiday",
+      "source_type": "clean_room_synthetic",
+      "summary": "Served on 18 June 2026. The 14th day is 1 July, a public holiday. It is not settled whether the 28 days then start a day later.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "defence",
+        "court": "high_court",
+        "writ_date": "2026-06-18",
+        "writ_service": "direct",
+        "claim_indorsed_on_writ": true
+      },
+      "expect": {
+        "period_ends": "2026-07-29",
+        "period_ends_on_later_view": null,
+        "file_by": "2026-07-29",
+        "file_by_on_later_view": "2026-07-30",
+        "serve_by": "2026-07-29",
+        "serve_by_on_later_view": "2026-07-30",
+        "acknowledge_by": "2026-07-02",
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap4a_plead_synth_05_summer_vacation_high_court",
+      "source_type": "clean_room_synthetic",
+      "summary": "Served on 10 July 2026. 8 of the 28 days fall in July, August is left out, and the 28th is Sunday 20 September.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "defence",
+        "court": "high_court",
+        "writ_date": "2026-07-10",
+        "writ_service": "direct",
+        "claim_indorsed_on_writ": true
+      },
+      "expect": {
+        "period_ends": "2026-09-20",
+        "period_ends_on_later_view": null,
+        "file_by": "2026-09-21",
+        "file_by_on_later_view": null,
+        "serve_by": "2026-09-21",
+        "serve_by_on_later_view": null,
+        "acknowledge_by": "2026-07-23",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap4a_plead_synth_06_summer_vacation_district_court",
+      "source_type": "clean_room_synthetic",
+      "summary": "The same dates in the District Court. Its rules have no Summer Vacation, so the safe date is in August.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "defence",
+        "court": "district_court",
+        "writ_date": "2026-07-10",
+        "writ_service": "direct",
+        "claim_indorsed_on_writ": true
+      },
+      "expect": {
+        "period_ends": "2026-08-20",
+        "period_ends_on_later_view": null,
+        "file_by": "2026-08-20",
+        "file_by_on_later_view": "2026-09-21",
+        "serve_by": "2026-08-20",
+        "serve_by_on_later_view": "2026-09-21",
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap4a_plead_synth_07_general_writ_in_august",
+      "source_type": "clean_room_synthetic",
+      "summary": "High Court writ without a statement of claim on it, served on 29 July 2026. Whether August counts is not settled.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "acknowledgment",
+        "court": "high_court",
+        "writ_date": "2026-07-29",
+        "writ_service": "direct",
+        "claim_indorsed_on_writ": false
+      },
+      "expect": {
+        "period_ends": "2026-08-11",
+        "period_ends_on_later_view": null,
+        "file_by": "2026-08-11",
+        "file_by_on_later_view": "2026-09-11",
+        "serve_by": null,
+        "serve_by_on_later_view": null,
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap4a_plead_synth_08_indorsed_writ_in_august",
+      "source_type": "clean_room_synthetic",
+      "summary": "The same writ with the statement of claim on it. Cap. 4 s. 31(1) then gives no more time.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "acknowledgment",
+        "court": "high_court",
+        "writ_date": "2026-07-29",
+        "writ_service": "direct",
+        "claim_indorsed_on_writ": true
+      },
+      "expect": {
+        "period_ends": "2026-08-11",
+        "period_ends_on_later_view": null,
+        "file_by": "2026-08-11",
+        "file_by_on_later_view": null,
+        "serve_by": null,
+        "serve_by_on_later_view": null,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap4a_plead_synth_09_statement_of_claim",
+      "source_type": "clean_room_synthetic",
+      "summary": "The registry received the notice of intention to defend on 10 March 2026.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "statement_of_claim",
+        "court": "high_court",
+        "intention_to_defend_date": "2026-03-10"
+      },
+      "expect": {
+        "period_ends": "2026-03-24",
+        "period_ends_on_later_view": null,
+        "file_by": "2026-03-24",
+        "file_by_on_later_view": null,
+        "serve_by": "2026-03-24",
+        "serve_by_on_later_view": null,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap4a_plead_synth_10_claim_served_on_saturday",
+      "source_type": "clean_room_synthetic",
+      "summary": "Writ served on 2 March 2026 without a statement of claim. That was handed over on Saturday 21 March, so time runs from Monday 23 March.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "defence",
+        "court": "high_court",
+        "writ_date": "2026-03-02",
+        "writ_service": "direct",
+        "claim_indorsed_on_writ": false,
+        "pleading_served_date": "2026-03-21",
+        "pleading_service": "by_hand"
+      },
+      "expect": {
+        "period_ends": "2026-04-20",
+        "period_ends_on_later_view": null,
+        "file_by": "2026-04-20",
+        "file_by_on_later_view": null,
+        "serve_by": "2026-04-20",
+        "serve_by_on_later_view": null,
+        "pleading_served_on": "2026-03-23",
+        "acknowledge_by": "2026-03-16",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap4a_plead_synth_11_reply_served_in_the_afternoon",
+      "source_type": "clean_room_synthetic",
+      "summary": "A defence handed over on Friday 27 March 2026 before 4 p.m.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "reply",
+        "court": "high_court",
+        "pleading_served_date": "2026-03-27",
+        "pleading_service": "by_hand"
+      },
+      "expect": {
+        "period_ends": "2026-04-24",
+        "period_ends_on_later_view": null,
+        "file_by": "2026-04-24",
+        "file_by_on_later_view": null,
+        "serve_by": "2026-04-24",
+        "serve_by_on_later_view": null,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap4a_plead_synth_12_reply_served_after_4pm",
+      "source_type": "clean_room_synthetic",
+      "summary": "The same defence, handed over after 4 p.m. It counts from Monday 30 March.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "reply",
+        "court": "high_court",
+        "pleading_served_date": "2026-03-27",
+        "pleading_service": "by_hand",
+        "served_after_4pm": true
+      },
+      "expect": {
+        "period_ends": "2026-04-27",
+        "period_ends_on_later_view": null,
+        "file_by": "2026-04-27",
+        "file_by_on_later_view": null,
+        "serve_by": "2026-04-27",
+        "serve_by_on_later_view": null,
+        "pleading_served_on": "2026-03-30",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap4a_plead_synth_13_service_ends_on_saturday_after_holiday",
+      "source_type": "clean_room_synthetic",
+      "summary": "The 28th day is Friday 19 June 2026, a public holiday. Filing runs on to Monday. Service runs on to Saturday, or Monday on another view.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "reply",
+        "court": "district_court",
+        "pleading_served_date": "2026-05-22",
+        "pleading_service": "by_hand"
+      },
+      "expect": {
+        "period_ends": "2026-06-19",
+        "period_ends_on_later_view": null,
+        "file_by": "2026-06-22",
+        "file_by_on_later_view": null,
+        "serve_by": "2026-06-20",
+        "serve_by_on_later_view": "2026-06-22",
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap4a_plead_synth_14_leave_to_defend_easter",
+      "source_type": "clean_room_synthetic",
+      "summary": "Leave to defend given on 6 March 2026. The 28th day is Good Friday, and holidays follow until 7 April.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "defence",
+        "court": "high_court",
+        "defence_order_date": "2026-03-06"
+      },
+      "expect": {
+        "period_ends": "2026-04-03",
+        "period_ends_on_later_view": null,
+        "file_by": "2026-04-08",
+        "file_by_on_later_view": null,
+        "serve_by": "2026-04-08",
+        "serve_by_on_later_view": null,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap4a_plead_synth_15_court_directs_time_to_run",
+      "source_type": "clean_room_synthetic",
+      "summary": "A defence served on 20 July 2026. The court has directed that time runs during the Summer Vacation.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "reply",
+        "court": "high_court",
+        "pleading_served_date": "2026-07-20",
+        "pleading_service": "by_hand",
+        "time_runs_in_summer_vacation": true
+      },
+      "expect": {
+        "period_ends": "2026-08-17",
+        "period_ends_on_later_view": null,
+        "file_by": "2026-08-17",
+        "file_by_on_later_view": null,
+        "serve_by": "2026-08-17",
+        "serve_by_on_later_view": null,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap4a_plead_synth_16_close_after_reply",
+      "source_type": "clean_room_synthetic",
+      "summary": "Pleadings close 14 days after service of the reply.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "close_of_pleadings",
+        "court": "high_court",
+        "last_pleading": "reply_or_defence_to_counterclaim",
+        "pleading_served_date": "2026-03-16",
+        "pleading_service": "by_hand"
+      },
+      "expect": {
+        "period_ends": "2026-03-30",
+        "period_ends_on_later_view": null,
+        "file_by": null,
+        "file_by_on_later_view": null,
+        "serve_by": null,
+        "serve_by_on_later_view": null,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap4a_plead_synth_17_close_without_reply_in_august",
+      "source_type": "clean_room_synthetic",
+      "summary": "Only a defence was served, on 20 July 2026. It is not settled whether August counts for the close of pleadings.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "close_of_pleadings",
+        "court": "high_court",
+        "last_pleading": "defence_only",
+        "pleading_served_date": "2026-07-20",
+        "pleading_service": "by_hand"
+      },
+      "expect": {
+        "period_ends": "2026-08-17",
+        "period_ends_on_later_view": "2026-09-17",
+        "file_by": null,
+        "file_by_on_later_view": null,
+        "serve_by": null,
+        "serve_by_on_later_view": null,
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap4a_plead_synth_18_electronic_service_plain_saturday",
+      "source_type": "clean_room_synthetic",
+      "summary": "A defence sent electronically on Friday 27 March 2026 counts as served on Saturday. The 28th day is a Saturday: filing runs on to Monday, service does not. Service by hand on a Saturday may be late, so the receipt is Tier 1.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "reply",
+        "court": "high_court",
+        "pleading_served_date": "2026-03-27",
+        "pleading_service": "electronic"
+      },
+      "expect": {
+        "period_ends": "2026-04-25",
+        "period_ends_on_later_view": null,
+        "file_by": "2026-04-27",
+        "file_by_on_later_view": null,
+        "serve_by": "2026-04-25",
+        "serve_by_on_later_view": null,
+        "pleading_served_on": "2026-03-28",
+        "verification_tier": "tier1_official_vectors"
+      }
+    },
+    {
+      "id": "cap4a_plead_synth_19_acknowledgment_date_fixed_by_order",
+      "source_type": "clean_room_synthetic",
+      "summary": "The order for service outside Hong Kong gave until 29 May 2026 to acknowledge service.",
+      "tool": "hk_pleading_deadline_eval",
+      "input": {
+        "step": "defence",
+        "court": "high_court",
+        "acknowledgment_due_date": "2026-05-29",
+        "claim_indorsed_on_writ": true
+      },
+      "expect": {
+        "period_ends": "2026-06-26",
+        "period_ends_on_later_view": null,
+        "file_by": "2026-06-26",
+        "file_by_on_later_view": null,
+        "serve_by": "2026-06-26",
+        "serve_by_on_later_view": null,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    }
+  ]
+}

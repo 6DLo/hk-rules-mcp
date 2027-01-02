@@ -1,0 +1,30 @@
+{
+  "dataset_id": "cap4a_pleading_deadlines",
+  "source_provider": "Hong Kong e-Legislation",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap4A",
+  "secondary_urls": [
+    "https://www.elegislation.gov.hk/hk/cap336H",
+    "https://www.elegislation.gov.hk/hk/cap4!en/s31",
+    "https://www.elegislation.gov.hk/hk/cap1!en/s71",
+    "https://www.elegislation.gov.hk/hk/cap638J",
+    "https://www.elegislation.gov.hk/hk/cap638C"
+  ],
+  "references": [
+    "Cap. 4A O. 3 rr. 2 to 4, O. 10 r. 1, O. 12 rr. 5 and 6, O. 18 rr. 1 to 3, 5, 5A and 20, O. 64 r. 1, O. 65 rr. 5, 7 and 10",
+    "Cap. 336H, the same rules, but no O. 3 r. 3 or O. 18 r. 5",
+    "Cap. 4 ss. 29 and 31(1)",
+    "Cap. 1 s. 71(1)(b) and (1A)",
+    "Cap. 638J rr. 9 and 23, Cap. 638C rr. 9 and 23",
+    "Cap. 622 s. 827, Cap. 91 s. 15(4)"
+  ],
+  "retrieved_date": "2027-01-01",
+  "writ_deemed_served_days": 7,
+  "acknowledgment_days": 14,
+  "statement_of_claim_days": 14,
+  "defence_days": 28,
+  "reply_days": 28,
+  "close_after_reply_days": 14,
+  "close_after_defence_days": 28,
+  "summer_vacation_month": 8,
+  "high_court_electronic_service_from": "2025-06-30"
+}
