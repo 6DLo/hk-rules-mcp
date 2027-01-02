@@ -3767,6 +3767,30 @@
       "trap_zh": "大模型常把第 111 章附表 1 稅率誤作累進分段而非整額稅率加第 32 條邊際寬免、忽略 2005-07-15 至 2006-02-10 第 25 部 HK$100 過渡期、誤把未修訂第 32 條套用於第 25 部或忽略 2005 年第 21 號條例第 9 條逾期倍增至 HK$200、忽略第 2 條 1916-01-01 起點，或錯誤給予公司股份第 31 條連續繼承寬免。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap111",
       "mcp_tool": "hk_cap111_estate_duty_eval"
+    },
+    {
+      "id": "cap112_double_tax_credit_s50",
+      "pillar": "tax",
+      "cap": "Cap. 112 ss. 8(1C), 16(2J)/(2L), 50, 50AA, 50AAA-50AAAD",
+      "effective": "2018-04-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 112 s. 50 Double Taxation Relief Credits, 6y Claim Window & s. 50AA(5)/s. 50AAA-50AAAD",
+      "title_zh": "《稅務條例》（第 112 章）第 50 條雙重課稅寬免稅收抵免、6 年申索期及第 50AA(5)／50AAA–50AAAD 條",
+      "summary_en": "Evaluates Hong Kong Cap. 112 bilateral CDTA tax credits (s. 50(1)/(2)/(3)-(5)) with simultaneous s. 50(5) excess-deduction gross-down, s. 8(1C) non-resident CDTA bar on s. 8(1A)(c), s. 16(2J)/(2L) deduction bars, s. 50AA(2) minimization cap (YA 2018/19+), s. 50AAA/50AAAB/50AAAC & Sch. 54 unilateral credits (eff. 2023-01-01; non-equity disposal gains 2024-01-01; 10% underlying dividend threshold), decomposed s. 50AAAD foreign top-up tax rules (FYs from 2025-01-01, Ord. No. 21 of 2025), s. 50(9) 2y legacy vs later-of-6y-or-6m-post-notice window, s. 50(10) 24m adjustment window, s. 50AA(5) 3m excessive-relief notice (no penalty pre-2018-07-13; s. 80(2G) HK$10k fine, s. 82A(1A) 1x cap & s. 82A(7) prosecution bar), and Cap. 1 s. 71(1)(b) holiday/Sunday/weather rollover.",
+      "summary_zh": "評估香港第 112 章雙邊協定稅收抵免（第 50(1)/(2)/(3)-(5) 條）連同第 50(5) 條同步扣減還原計算、第 8(1C) 條排除所有非居民協定地區第 8(1A)(c) 條豁免、第 16(2J)/(2L) 條扣除限制、第 50AA(2) 條減低境外稅款上限（2018/19 起）、第 50AAA/50AAAB/50AAAC 條及附表 54 單邊抵免（2023-01-01 生效；2024-01-01 擴展非股權處置收益；10% 相關利潤稅門檻）、拆細第 50AAAD 條境外補足稅規則（2025-01-01 起財政年度適用）、第 50(9) 條 2 年舊制與 6 年或評稅通知後 6 個月較後者、第 50(10) 條 24 個月調整期、第 50AA(5) 條 3 個月過度寬免通知（2018-07-13 前不設罰則；第 80(2G) 條 HK$1 萬罰款、第 82A(1A) 條 1 倍補加稅及第 82A(7) 條檢控互斥），以及第 1 章第 71(1)(b) 條假日順延。",
+      "trap_en": "LLMs apply the pre-2018 2-year s. 50(9) deadline to YA 2018/19+ returns, miss the later 6m post-notice limb or Cap. 1 s. 71(1)(b) rollover, allow s. 8(1A)(c) for non-residents post-YA 2018/19 despite s. 8(1C), double-dip s. 16(1)(c) alongside s. 50AAA or foreign IIR/UTPR (s. 16(2J)/(2L)), double-count unreduced credit plus s. 50(5) deduction, apply s. 50AA(2)/s. 80(2G) retroactively before 2018, ignore s. 82A(7) prosecution bar, or grant blanket pre-2023 CDTA underlying dividend relief.",
+      "trap_zh": "大模型常將 2018 年前 2 年第 50(9) 條時限錯套於 2018/19+ 年度、遺漏評稅後 6 個月較後限期或第 1 章第 71(1)(b) 條順延、無視第 8(1C) 條仍容許非居民使用第 8(1A)(c) 條、容許第 16(1)(c) 條與第 50AAA 條或境外 IIR/UTPR 雙重扣減（違反第 16(2J)/(2L) 條）、同時計算未扣減抵免與第 50(5) 條扣除、於 2018 年前追溯套用第 50AA(2)/80(2G) 條、忽略第 82A(7) 條檢控互斥，或於 2023 年前錯誤給予協定地區 10% 相關利潤稅抵免。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap112",
+      "candidate_slugs": [],
+      "mcp_tool": "hk_cap112_double_tax_credit_eval"
     }
   ]
 }
