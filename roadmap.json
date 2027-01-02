@@ -3613,6 +3613,33 @@
       "trap_en": "LLMs apply Cap. 623 retroactively to pre-2016-01-01 contracts, mis-cite Cap. 622 s. 112 instead of s. 86 for company articles (s. 3(2)(g)), omit the 2018-07-30 s. 3(2)(h) OFC instrument exclusion (Cap. 571 s. 112L), drop the s. 3(3) sea-carriage exclusion/limitation carve-out (or wrongly extend it to Cap. 500 air carriage), treat employment contracts as barred against employers too, or let s. 4(3) construction rebuttal defeat an express s. 4(1)(a) right.",
       "trap_zh": "大模型常把第 623 章追溯套用於 2016-01-01 前合約、誤引第 622 章第 112 條而非第 86 條公司章程（第 3(2)(g) 條）、忽略 2018-07-30 起生效之第 3(2)(h) 條開放式基金型公司豁除（第 571 章第 112L 條）、遺漏第 3(3) 條海上運輸免責條款例外（或錯套至第 500 章空運）、誤以為僱傭合約亦禁止針對僱主執行，或誤用第 4(3) 條推翻第 4(1)(a) 條明文權利。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap623"
+    },
+    {
+      "id": "cap227_magistrates_summary_bars",
+      "pillar": "public_gates",
+      "cap": "Cap. 227 ss. 26, 104, 105, 113-114A; Cap. 221 Sch. 8; Cap. 570",
+      "effective": "2023-10-22",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap227_magistrates_bars_eval",
+      "candidate_slugs": [
+        "hk_cap227_summary_bar_eval",
+        "hk_cap221_sch8_fine_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 227 s. 26 Summary Bar, Cap. 221 Sch. 8 Fines & Cap. 570 Fixed-Penalty Escalations",
+      "title_zh": "第 227 章第 26 條簡易程序檢控時限、第 221 章附表 8 罰款及第 570 章定額罰款遞增",
+      "summary_en": "Evaluates Cap. 227 s. 26 default 6-calendar-month bar for summary offences (vs explicit statutory overrides and indictable exclusion), Cap. 221 ss. 113B, 113C and Sch. 8 Levels 1-6 standard fine schedule (HK$2,000 to HK$100,000, commenced 1994-07-08), Cap. 227 ss. 104(1) and 105 review/case-stated vs ss. 113, 114(a) and 114A CFI appeal windows (conservative +14d per Judiciary guidance, guilty-plea sentence-only gate, Cap. 1 s. 71 rollover with locked 1823 Gazette holidays), and Cap. 570 fixed-penalty escalations routed by contravention_date (individual cleanliness, Cap. 228 s. 4A shopfront obstruction from 2016-09-24, Cap. 354 s. 16A unlawful waste deposition from 2023-10-22; Form 1 21d, Form 2 10d, magistrate order 1x additional penalty + HK$300 costs).",
+      "summary_zh": "評估第 227 章第 26 條簡易程序罪行預設 6 個曆月檢控時限（及明文例外條文與可公訴罪行豁免）、第 221 章第 113B 及 113C 條與附表 8 第 1 至 6 級罰款（HK$2,000 至 HK$100,000，1994-07-08 生效）、第 227 章第 104(1) 及 105 條覆核／案件呈述與第 113、114(a) 及 114A 條原訟法庭上訴期限（依司法機構指引採保守 +14 日、認罪僅可上訴刑罰及第 1 章第 71 條配合 1823 憲報假期的順延規則），以及按違例日期分流的第 570 章定額罰款遞增（個人潔淨罪行、2016-09-24 起第 228 章第 4A 條店舖阻街、2023-10-22 起第 354 章第 16A 條非法棄置廢物；表格一 21 日、表格二 10 日、裁判官命令另加等額附加罰款及 HK$300 訟費）。",
+      "trap_en": "LLMs apply the Cap. 227 s. 26 6-month bar to indictable offences, conflate non-extendable ss. 104(1)/105 deadlines with s. 114A-extendable s. 114(a) appeals, allow conviction appeals after guilty pleas contrary to s. 113(2), retroactively apply the 2023-10-22 Cap. 570 rate to earlier contraventions, or treat Cap. 354 s. 16A waste deposition as a Cap. 570 scheduled offence before 2023-10-22.",
+      "trap_zh": "大模型常將第 227 章第 26 條 6 個月時限誤用於可公訴罪行、混淆無延期權的第 104(1)/105 條與可依第 114A 條延期的第 114(a) 條上訴、違反第 113(2) 條准許認罪者就定罪上訴、將 2023-10-22 第 570 章新罰額追溯套用於先前違例，或誤以為第 354 章第 16A 條非法棄置廢物於 2023-10-22 前已屬第 570 章附表罪行。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap227"
     }
   ]
 }
