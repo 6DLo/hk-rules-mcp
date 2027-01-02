@@ -88,6 +88,7 @@ def test_pooled_testclient_resets_headers_and_cookies_and_bypasses_custom_kwargs
 
 
 def test_bare_hk_rules_resolves_via_which(monkeypatch: object) -> None:
+    import pytest
     import tests._lean_batch as lb
 
     mp = monkeypatch  # type: ignore[assignment]
@@ -98,6 +99,39 @@ def test_bare_hk_rules_resolves_via_which(monkeypatch: object) -> None:
         assert str(worker.binary) == fake_bin
     finally:
         lb.shutdown_all_workers()
+
+    def _forbid_which(name: str) -> str | None:
+        raise AssertionError(f"shutil.which must not run for explicit relative path {name!r}")
+
+    mp.setattr(lb.shutil, "which", _forbid_which)
+    elig_rel = _is_batch_eligible(["./hk-rules", "echo", "ok"], {"capture_output": True, "text": True})
+    assert elig_rel is not None
+    exe_rel, _, is_bare_rel = elig_rel
+    assert is_bare_rel is False
+    worker_rel = _get_worker(exe_rel, is_bare=is_bare_rel)
+    try:
+        assert worker_rel.binary == Path("./hk-rules").resolve()
+    finally:
+        lb.shutdown_all_workers()
+
+    elig_bare = _is_batch_eligible(["hk-rules", "echo", "ok"], {"capture_output": True, "text": True})
+    assert elig_bare is not None
+    exe_bare, _, is_bare_bare = elig_bare
+    assert is_bare_bare is True
+    mp.setattr(lb.shutil, "which", lambda _name: None)
+    with pytest.raises(FileNotFoundError):
+        _get_worker(exe_bare, is_bare=is_bare_bare)
+
+    captured: dict[str, object] = {}
+
+    def _fake_orig(args: object, *_pargs: object, **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        captured["args"] = args
+        return subprocess.CompletedProcess(args, 0, stdout="fallback", stderr="")
+
+    mp.setattr(lb, "ORIG_SUBPROCESS_RUN", _fake_orig)
+    res = run_lean_or_passthrough(["hk-rules", "echo", "ok"], capture_output=True, text=True)
+    assert captured["args"] == ["hk-rules", "echo", "ok"]
+    assert res.stdout == "fallback"
 
 
 def test_batch_eligibility_allows_supplementary_unicode_and_rejects_surrogates() -> None:

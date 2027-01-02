@@ -84,10 +84,21 @@ if [ "$LEAN_ONLY" -eq 0 ]; then
 
   echo "[3/4] Zero-float AST audit, SHA-256 fact lock, telemetry PII check, rate limit & MCP E2E..."
   PYTEST_TARGETS=(tests/test_mcp_e2e.py tests/test_pages_parity.py tests/test_distribution.py tests/suites)
+  PYTEST_IGNORES=()
   if [ "$FAST_ONLY" -eq 0 ]; then
     PYTEST_TARGETS+=(tests/test_lean_parity.py)
+  else
+    PYTEST_IGNORES+=(
+      --ignore=tests/suites/test_lean_parity_tool_level.py
+      --ignore=tests/suites/test_lean_cli_coverage_and_fuzz.py
+    )
+    for parity_file in tests/suites/test_*_lean_parity.py; do
+      if [ -e "$parity_file" ]; then
+        PYTEST_IGNORES+=("--ignore=$parity_file")
+      fi
+    done
   fi
-  "$PYTHON" -m pytest -q ${PYTEST_PAR[@]+"${PYTEST_PAR[@]}"} "${PYTEST_TARGETS[@]}"
+  "$PYTHON" -m pytest -q ${PYTEST_PAR[@]+"${PYTEST_PAR[@]}"} ${PYTEST_IGNORES[@]+"${PYTEST_IGNORES[@]}"} "${PYTEST_TARGETS[@]}"
   echo "[4/4] Python-vs-Lean differential parity check (folded into [3/4])."
 else
   echo "[2/4] --lean-only mode: skipping static checks (covered by fast-python-gates)..."

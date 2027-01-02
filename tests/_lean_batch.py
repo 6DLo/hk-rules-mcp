@@ -188,12 +188,16 @@ class _LeanBatchWorker:
             raise last_exc
 
 
-def _get_worker(binary: Path) -> _LeanBatchWorker:
-    if not binary.is_absolute() and len(binary.parts) == 1:
-        which_path = shutil.which(str(binary))
-        resolved = str(Path(which_path).resolve()) if which_path else str(binary.resolve())
+def _get_worker(binary: Path, *, is_bare: bool | None = None) -> _LeanBatchWorker:
+    raw = os.fspath(binary)
+    bare = (os.path.dirname(raw) == "") if is_bare is None else is_bare
+    if bare:
+        which_path = shutil.which(raw)
+        if not which_path:
+            raise FileNotFoundError(f"Executable not found on PATH: {raw}")
+        resolved = str(Path(which_path).resolve())
     else:
-        resolved = str(binary.resolve())
+        resolved = str(Path(raw).resolve())
     key = (os.getpid(), resolved)
     with _WORKERS_LOCK:
         worker = _WORKERS.get(key)
@@ -214,7 +218,7 @@ def shutdown_all_workers() -> None:
 atexit.register(shutdown_all_workers)
 
 
-def _is_batch_eligible(args: Any, kwargs: dict[str, Any]) -> tuple[Path, list[str]] | None:
+def _is_batch_eligible(args: Any, kwargs: dict[str, Any]) -> tuple[Path, list[str], bool] | None:
     if os.environ.get("HK_RULES_NO_BATCH") == "1":
         return None
     if not isinstance(args, (list, tuple)) or len(args) < 2:
@@ -240,6 +244,7 @@ def _is_batch_eligible(args: Any, kwargs: dict[str, Any]) -> tuple[Path, list[st
         return None
     if not isinstance(exe_str, str):
         return None
+    is_bare = os.path.dirname(exe_str) == ""
     exe_path = Path(exe_str)
     if exe_path.name not in ("hk-rules", "hk-rules.exe"):
         return None
@@ -257,7 +262,7 @@ def _is_batch_eligible(args: Any, kwargs: dict[str, Any]) -> tuple[Path, list[st
     if argv[0] == "batch":
         return None
 
-    return exe_path, argv
+    return exe_path, argv, is_bare
 
 
 def run_lean_or_passthrough(args: Any, *pargs: Any, **kwargs: Any) -> subprocess.CompletedProcess[Any]:
@@ -267,13 +272,13 @@ def run_lean_or_passthrough(args: Any, *pargs: Any, **kwargs: Any) -> subprocess
     if eligible is None:
         return ORIG_SUBPROCESS_RUN(args, **kwargs)
 
-    exe_path, argv = eligible
+    exe_path, argv, is_bare = eligible
     timeout = kwargs.get("timeout")
     check = bool(kwargs.get("check"))
     orig_list = [os.fspath(args[0]), *argv]
 
-    worker = _get_worker(exe_path)
     try:
+        worker = _get_worker(exe_path, is_bare=is_bare)
         rc, out_text, err_text = worker.invoke(argv, orig_list, timeout)
     except subprocess.TimeoutExpired:
         raise

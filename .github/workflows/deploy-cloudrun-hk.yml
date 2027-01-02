@@ -86,7 +86,6 @@ jobs:
           key: ${{ runner.os }}-elan-${{ hashFiles('lean-toolchain') }}
 
       - name: Restore Lake build artifacts
-        id: lake-cache
         if: steps.check_vars.outputs.configured == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -114,13 +113,6 @@ jobs:
           uv pip install --system --require-hashes --no-deps -r requirements.lock -r requirements-dev.lock
           uv pip install --system --no-build-isolation --no-deps -e .
           bash scripts/check.sh
-
-      - name: Save Lake build artifacts (cache miss only)
-        if: steps.check_vars.outputs.configured == 'true' && github.ref == 'refs/heads/main' && steps.lake-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .lake
-          key: ${{ runner.os }}-lake-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-${{ hashFiles('HKRules.lean', 'HKRules/**/*.lean', 'scripts/lean_audit.py') }}
 
   deploy-hk:
     name: Build & Deploy to asia-east2 (HK)
