@@ -1,0 +1,23 @@
+{
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.bona_fide_purchaser_in_possession_bars_rectification": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.culpable_former_owner_no_indemnity_against_possessing_bfp": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.culpable_former_owner_still_rectifies_unprotected_holder": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.displaced_non_possessing_bfp_gets_rectification_indemnity": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.extension_cannot_override_6y_ceiling": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.fraud_indemnity_never_exceeds_50m_cap": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.indemnity_deadlines_ordered_1y_le_6y_le_12y": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.indemnity_payable_and_excess_partition_net_loss": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.innocent_claimant_displaced_by_bfp_gets_indemnity_route": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.lease_modification_never_new_land": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.levy_hits_exact_cap_at_or_above_50m": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.levy_monotone_in_monetary_consideration": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.levy_never_exceeds_7000_cap": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.levy_s10_valuation_matches_monetary_formula": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.mo_indemnity_uncapped_when_eligible": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.new_land_disapplies_cap347_and_cap128": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.pending_commencement_routes_to_cap128": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.pre_commencement_grant_routes_to_cap128": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.s83_expired_12y_bars_rectification_and_indemnity_route": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.short_term_tenancy_le_7y_excluded": "general_property",
+  "HKRules.Rules.Cap585.LandTitlesNewLand2026.zero_payable_never_provisional_payment": "general_property"
+}

@@ -3887,6 +3887,30 @@
       "source_hint": "https://www.elegislation.gov.hk/hk/cap124",
       "candidate_slugs": [],
       "mcp_tool": "hk_cap124_lands_resumption_eval"
+    },
+    {
+      "id": "cap585_land_titles_new_land_2026",
+      "pillar": "property",
+      "cap": "Cap. 585 (Ord. No. 40 of 2025; L.N. 130-137 of 2026)",
+      "effective": "Pending SDEV Gazette commencement (target H1 2027)",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 585 Land Titles 'New Land First' Regime (2025 Amendment) & Indemnity Fund Cap / Levy",
+      "title_zh": "《土地業權條例》（第 585 章）「新土地先行」業權註冊制度（2025 年修訂）及彌償基金上限與徵費",
+      "summary_en": "Evaluates Hong Kong Cap. 585 as amended by Registration of Titles and Land (Miscellaneous Amendments) Ordinance 2025 (Ord. No. 40 of 2025, gazetted 2025-10-03) and subsidiary legislation L.N. 130-137 of 2026 (gazetted 2026-10-16): honest pending-Gazette commencement vs 'new land first' routing (ss. 2(1), 21; excluding pre-commencement grants, short-term tenancies <= 7 years, and lease modifications/extensions without re-grant; disapplying Cap. 347 12-year adverse possession under Cap. 585 Sch. 3 ss. 117E-117J amending Cap. 347 ss. 2(1), 7, 17), immediate indefeasibility under amended s. 82(2) (old s. 82(3) mandatory rectification repealed), s. 83(1) 12-year rectification limitation period, and Part 12 indemnity triggers for both innocent dispossessed former owners and displaced non-possessing bona fide purchasers for value, Part 12 HK$50M fraud indemnity cap (s. 85C(1), L.N. 133 of 2026) vs uncapped Land Registry mistake/omission (s. 84B) with s. 86/86A 1y/6y deadlines (old s. 87 repealed) and s. 86D provisional payment gating, and 0.014% indemnity levy capped at HK$7,000 with s. 9/10 nominal-consideration rules (L.N. 134 of 2026). Pinned with covered_until 2027-06-30 annual-review horizon guard.",
+      "summary_zh": "評估香港《土地業權條例》（第 585 章）經《2025 年業權註冊及土地（雜項修訂）條例》（2025 年第 40 號條例，2025-10-03 刊憲）及 2026 年第 130 至 137 號法律公告（2026-10-16 刊憲）修訂後之規則：誠實處理待發展局局長憲報生效日期與「新土地先行」分流（第 2(1)、21 條；排除生效前批地、不超過 7 年短期租約及無交回重批之修訂／續期，並藉第 585 章附表 3 第 117E 至 117J 條修訂第 347 章第 2(1)、7、17 條排除 12 年逆權管有）、第 82(2) 條即時不可推翻業權（廢除舊第 82(3) 條強制更正）、第 83(1) 條 12 年更正時限及涵蓋無辜原業主與被更正取代之非佔有真誠買家之第 12 部彌償分流、欺詐彌償 HK$5,000 萬上限（第 85C(1) 條、2026 年第 133 號法律公告）對比第 84B 條土地註冊處失誤／遺漏無上限彌償、第 86／86A 條 1 年／6 年申索期（廢除舊第 87 條）及第 86D 條臨時付款門檻，以及 0.014% 徵費（上限 HK$7,000）與第 9／10 條名義代價規則（2026 年第 134 號法律公告），並設 2027-06-30 年度覆核覆蓋期護欄。",
+      "trap_en": "LLMs fabricate a commenced date before SDEV Gazette notice, apply the superseded 2004 HK$30M fraud cap or 0.017% levy rate, enforce the repealed 2004 s. 82(3) mandatory rectification rule against a bona fide purchaser in possession, cite repealed s. 87 instead of s. 83(1) 12y rectification and s. 86/86A 1y/6y indemnity deadlines, cap Land Registry mistake/omission claims at HK$50M (actually uncapped), allow Cap. 347 adverse possession on registered new land, or omit the <= 7-year short-term tenancy and HK$7,000 levy cap rules.",
+      "trap_zh": "大模型常捏造未刊憲之生效日期、套用已取代的 2004 年 HK$3,000 萬上限或 0.017% 徵費率、對真誠佔有買家錯套已廢除的舊第 82(3) 條強制更正規則、誤引已廢除之第 87 條而忽略第 83(1) 條 12 年更正時限及第 86／86A 條 1 年／6 年彌償期限、誤把土地註冊處失誤／遺漏彌償限於 HK$5,000 萬（實無上限）、容許新土地逆權管有，或遺漏不超過 7 年短期租約排除及 HK$7,000 徵費上限。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap585",
+      "candidate_slugs": [],
+      "mcp_tool": "hk_cap585_land_titles_eval"
     }
   ]
 }

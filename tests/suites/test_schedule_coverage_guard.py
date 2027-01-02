@@ -43,6 +43,7 @@ EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "cap330_frt_ev.json": ("2028-03-31", "finite_published_table"),
     "cap344_bmo_procurement.json": ("2027-03-31", "annual_review"),
     "cap545_compulsory_sale.json": ("2027-03-31", "annual_review"),
+    "cap585_land_titles_new_land_2026.json": ("2027-06-30", "annual_review"),
     "cap57_sickness_maternity_paternity.json": ("2027-03-31", "annual_review"),
     "cap615_vatp_licensing_custody.json": ("2027-03-31", "annual_review"),
     "cap619_competition_sme_gates.json": ("2027-03-31", "annual_review"),
@@ -352,6 +353,16 @@ def _maintenance(last_day_of_interest: str) -> dict[str, Any]:
     }
 
 
+def _cap585_land_titles(date_iso: str) -> dict[str, Any]:
+    return {
+        "mode": "regime_routing",
+        "lease_grant_date": date_iso,
+        "grant_kind": "new_government_lease_sale",
+        "lease_term_years": 50,
+        "gazetted_commencement_date": "2027-03-01",
+    }
+
+
 BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
     ("hk_customs_duty_eval", _customs_duty, "2027-01-31", "2027-02-01", ("duty_cents", "duty_by_goods_cents")),
     (
@@ -360,6 +371,13 @@ BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
         "2027-06-30",
         "2027-07-01",
         ("statutory_duty_relieved_cents", "statutory_duty_due_cents", "projected_duty_relieved_cents", "projected_duty_due_cents"),
+    ),
+    (
+        "hk_cap585_land_titles_eval",
+        _cap585_land_titles,
+        "2027-06-30",
+        "2027-07-01",
+        ("qualifies_as_new_land", "governing_system", "adverse_possession_cap347_applies"),
     ),
     (
         "hk_building_safety_eval",
@@ -582,6 +600,7 @@ HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
         "cap330_frt_ev.json",
         "cap344_bmo_procurement.json",
         "cap545_compulsory_sale.json",
+        "cap585_land_titles_new_land_2026.json",
         "cap57_sickness_maternity_paternity.json",
         "cap615_vatp_licensing_custody.json",
         "cap619_competition_sme_gates.json",
