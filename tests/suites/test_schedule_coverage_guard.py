@@ -33,6 +33,7 @@ FACTS_DIR = REPO_ROOT / "facts"
 # enumerated year of assessment that the tools already restrict, or (public holidays) guarded by `coverage_years`.
 EXPECTED_COVERAGE: dict[str, tuple[str, str]] = {
     "cap109_dutiable_commodities.json": ("2027-01-31", "annual_review"),
+    "cap112_ip_deductions_s16e_s21a.json": ("2027-03-31", "annual_review"),
     "cap112_rd_patent_box.json": ("2027-03-31", "annual_review"),
     "cap310_br.json": ("2027-03-31", "finite_published_table"),
     "cap116_rates.json": ("2027-03-31", "finite_published_table"),
@@ -528,6 +529,19 @@ BOUNDARY_CASES: list[tuple[str, Any, str, str, tuple[str, ...]]] = [
         "2027-04-01",
         ("eligible", "total_monthly_allowance_cents", "six_month_claim_total_cents"),
     ),
+    (
+        "hk_cap112_ip_deductions_eval",
+        lambda gov_date: {
+            "mode": "s21a_royalty_deeming",
+            "governing_date": gov_date,
+            "deeming_head": "s15_1_b_ip_used_in_hk",
+            "gross_royalty_cents": 100_000_000,
+            "entity_type": "corporation",
+        },
+        "2027-03-31",
+        "2027-04-01",
+        ("deemed_assessable_profits_cents", "standard_tax_rate_bps", "tax_payable_cents"),
+    ),
 ]
 
 
@@ -560,6 +574,7 @@ LAST_SCHEDULE_ROW: dict[str, tuple[str | None, str]] = {
 HORIZON_ONLY_FACTS: frozenset[str] = frozenset(
     {
         "cap109_dutiable_commodities.json",
+        "cap112_ip_deductions_s16e_s21a.json",
         "cap112_rd_patent_box.json",
         "cap117_s45_reit_relief_2026.json",
         "cap123_mbis_mwis_cap572.json",

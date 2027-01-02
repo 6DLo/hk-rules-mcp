@@ -1,0 +1,425 @@
+{
+  "vectors": [
+    {
+      "id": "cap112-ip-s16e-patent-100pct",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "ip_capital_deduction",
+        "governing_date": "2026-06-15",
+        "ip_category": "patent_right",
+        "capital_expenditure_cents": 500000000
+      },
+      "expect": {
+        "statutory_section": "s.16E",
+        "category_in_force": true,
+        "deduction_allowed": true,
+        "qualifying_expenditure_cents": 500000000,
+        "spread_years": 1,
+        "annual_base_deduction_cents": 500000000,
+        "remainder_cents": 0,
+        "balancing_deduction_cents": 0,
+        "clawback_trading_receipt_cents": 0,
+        "capital_gain_excess_cents": 0
+      }
+    },
+    {
+      "id": "cap112-ip-s16e-knowhow-apportionment",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "ip_capital_deduction",
+        "governing_date": "2025-11-01",
+        "ip_category": "know_how",
+        "capital_expenditure_cents": 200000000,
+        "chargeable_profits_use_bps": 7500
+      },
+      "expect": {
+        "statutory_section": "s.16E",
+        "deduction_allowed": true,
+        "qualifying_expenditure_cents": 150000000,
+        "spread_years": 1,
+        "annual_base_deduction_cents": 150000000,
+        "remainder_cents": 0
+      }
+    },
+    {
+      "id": "cap112-ip-s16ea-copyright-5yr-standard",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "ip_capital_deduction",
+        "governing_date": "2011-12-16",
+        "ip_category": "copyright",
+        "capital_expenditure_cents": 100000000
+      },
+      "expect": {
+        "statutory_section": "s.16EA",
+        "category_in_force": true,
+        "deduction_allowed": true,
+        "qualifying_expenditure_cents": 100000000,
+        "spread_years": 5,
+        "annual_base_deduction_cents": 20000000,
+        "remainder_cents": 0
+      }
+    },
+    {
+      "id": "cap112-ip-s16ea-trademark-pre-2011-cutoff",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "ip_capital_deduction",
+        "governing_date": "2011-12-15",
+        "ip_category": "registered_trade_mark",
+        "capital_expenditure_cents": 100000000
+      },
+      "expect": {
+        "statutory_section": "s.16EA",
+        "category_in_force": false,
+        "deduction_allowed": false,
+        "disqualification_reason": "not_yet_in_force",
+        "qualifying_expenditure_cents": 0,
+        "spread_years": 0,
+        "annual_base_deduction_cents": 0
+      }
+    },
+    {
+      "id": "cap112-ip-s16ea-trademark-renewable-stays-5yr",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "ip_capital_deduction",
+        "governing_date": "2026-06-15",
+        "ip_category": "registered_trade_mark",
+        "capital_expenditure_cents": 100000000,
+        "remaining_protection_years": 2
+      },
+      "expect": {
+        "statutory_section": "s.16EA",
+        "deduction_allowed": true,
+        "spread_years": 5,
+        "annual_base_deduction_cents": 20000000,
+        "remainder_cents": 0
+      }
+    },
+    {
+      "id": "cap112-ip-s16ea-design-4yr-shorter-protection",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "ip_capital_deduction",
+        "governing_date": "2020-02-01",
+        "ip_category": "registered_design",
+        "capital_expenditure_cents": 40000000,
+        "remaining_protection_years": 4
+      },
+      "expect": {
+        "statutory_section": "s.16EA",
+        "deduction_allowed": true,
+        "spread_years": 4,
+        "annual_base_deduction_cents": 10000000,
+        "remainder_cents": 0
+      }
+    },
+    {
+      "id": "cap112-ip-s16ea-2018-expansion-pre-cutoff",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "ip_capital_deduction",
+        "governing_date": "2018-06-28",
+        "ip_category": "performers_economic_right",
+        "capital_expenditure_cents": 50000000
+      },
+      "expect": {
+        "statutory_section": "s.16EA",
+        "category_in_force": false,
+        "deduction_allowed": false,
+        "disqualification_reason": "not_yet_in_force",
+        "qualifying_expenditure_cents": 0
+      }
+    },
+    {
+      "id": "cap112-ip-s16ea-2018-layout-design-remainder",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "ip_capital_deduction",
+        "governing_date": "2018-06-29",
+        "ip_category": "protected_layout_design",
+        "capital_expenditure_cents": 100000003
+      },
+      "expect": {
+        "statutory_section": "s.16EA",
+        "category_in_force": true,
+        "deduction_allowed": true,
+        "spread_years": 5,
+        "annual_base_deduction_cents": 20000000,
+        "remainder_cents": 3,
+        "total_deductible_over_schedule_cents": 100000003
+      }
+    },
+    {
+      "id": "cap112-ip-s16ec2-associate-bar",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "ip_capital_deduction",
+        "governing_date": "2026-03-01",
+        "ip_category": "patent_right",
+        "capital_expenditure_cents": 300000000,
+        "purchased_from_associate": true,
+        "s16ec5_end_user_safe_harbour_met": true
+      },
+      "expect": {
+        "anti_avoidance_disqualified": true,
+        "disqualification_reason": "s16ec2_associate_purchase",
+        "deduction_allowed": false,
+        "qualifying_expenditure_cents": 0,
+        "spread_years": 0
+      }
+    },
+    {
+      "id": "cap112-ip-s16ec4a-leaseback-safe-harbour",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "ip_capital_deduction",
+        "governing_date": "2026-03-01",
+        "ip_category": "protected_plant_variety_right",
+        "capital_expenditure_cents": 250000000,
+        "sale_and_leaseback": true,
+        "s16ec5_end_user_safe_harbour_met": true
+      },
+      "expect": {
+        "anti_avoidance_disqualified": false,
+        "disqualification_reason": "none",
+        "deduction_allowed": true,
+        "spread_years": 5,
+        "annual_base_deduction_cents": 50000000
+      }
+    },
+    {
+      "id": "cap112-ip-s16eb-disposal-clawback-capped",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "ip_capital_deduction",
+        "governing_date": "2026-05-01",
+        "ip_category": "copyright",
+        "capital_expenditure_cents": 100000000,
+        "subsequent_disposal_proceeds_cents": 180000000,
+        "prior_deductions_allowed_cents": 100000000
+      },
+      "expect": {
+        "unallowed_amount_cents": 0,
+        "relevant_proceeds_cents": 180000000,
+        "balancing_deduction_cents": 0,
+        "clawback_trading_receipt_cents": 100000000,
+        "capital_gain_excess_cents": 80000000
+      }
+    },
+    {
+      "id": "cap112-ip-s16eb-balancing-deduction",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "ip_capital_deduction",
+        "governing_date": "2026-05-01",
+        "ip_category": "copyright",
+        "capital_expenditure_cents": 100000000,
+        "subsequent_disposal_proceeds_cents": 25000000,
+        "prior_deductions_allowed_cents": 40000000
+      },
+      "expect": {
+        "unallowed_amount_cents": 60000000,
+        "relevant_proceeds_cents": 25000000,
+        "balancing_deduction_cents": 35000000,
+        "clawback_trading_receipt_cents": 0,
+        "capital_gain_excess_cents": 0
+      }
+    },
+    {
+      "id": "cap112-ip-s16e3-pre-2011-uncapped-proceeds",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "ip_capital_deduction",
+        "governing_date": "2011-12-15",
+        "ip_category": "patent_right",
+        "capital_expenditure_cents": 100000000,
+        "subsequent_disposal_proceeds_cents": 180000000,
+        "prior_deductions_allowed_cents": 100000000
+      },
+      "expect": {
+        "s16e3_uncapped_pre_2011_applied": true,
+        "balancing_deduction_cents": 0,
+        "clawback_trading_receipt_cents": 180000000,
+        "capital_gain_excess_cents": 0
+      }
+    },
+    {
+      "id": "cap112-s21a-corp-standard-30pct",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s21a_royalty_deeming",
+        "governing_date": "2026-06-15",
+        "deeming_head": "s15_1_b_ip_used_in_hk",
+        "gross_royalty_cents": 100000000,
+        "entity_type": "corporation"
+      },
+      "expect": {
+        "head_in_force": true,
+        "s21a_applicable": true,
+        "s21a_100pct_triggered": false,
+        "s21a_basis_code": "s21a_1_b_30pct_standard",
+        "deemed_profit_ratio_bps": 3000,
+        "deemed_assessable_profits_cents": 30000000,
+        "standard_tax_rate_bps": 1650,
+        "tax_payable_cents": 4950000,
+        "effective_gross_tax_rate_bps": 495,
+        "net_royalty_after_tax_cents": 95050000
+      }
+    },
+    {
+      "id": "cap112-s21a-corp-associate-prior-hk-100pct",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s21a_royalty_deeming",
+        "governing_date": "2026-06-15",
+        "deeming_head": "s15_1_ba_ip_used_outside_hk_deductible",
+        "gross_royalty_cents": 500000000,
+        "entity_type": "corporation",
+        "recipient_is_associate": true,
+        "ip_previously_owned_in_hk": true,
+        "two_tiered_eligible": true
+      },
+      "expect": {
+        "head_in_force": true,
+        "s21a_applicable": true,
+        "two_tiered_applied": true,
+        "s21a_100pct_triggered": true,
+        "s21a_basis_code": "s21a_1_a_100pct_associate_prior_hk_owner",
+        "deemed_profit_ratio_bps": 10000,
+        "deemed_assessable_profits_cents": 500000000,
+        "tax_payable_cents": 66000000,
+        "effective_gross_tax_rate_bps": 1320,
+        "net_royalty_after_tax_cents": 434000000
+      }
+    },
+    {
+      "id": "cap112-s21a-uninc-two-tier-30pct",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s21a_royalty_deeming",
+        "governing_date": "2025-07-01",
+        "deeming_head": "s15_1_a_film_broadcast",
+        "gross_royalty_cents": 100000000,
+        "entity_type": "unincorporated",
+        "recipient_is_associate": true,
+        "ip_previously_owned_in_hk": false,
+        "two_tiered_eligible": true
+      },
+      "expect": {
+        "s21a_100pct_triggered": false,
+        "two_tiered_applied": true,
+        "deemed_profit_ratio_bps": 3000,
+        "deemed_assessable_profits_cents": 30000000,
+        "tax_payable_cents": 2250000,
+        "effective_gross_tax_rate_bps": 225,
+        "net_royalty_after_tax_cents": 97750000
+      }
+    },
+    {
+      "id": "cap112-s21a-pre-2003-10pct",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s21a_royalty_deeming",
+        "governing_date": "2003-03-31",
+        "deeming_head": "s15_1_b_ip_used_in_hk",
+        "gross_royalty_cents": 100000000,
+        "entity_type": "corporation"
+      },
+      "expect": {
+        "s21a_basis_code": "s21a_1_b_10pct_pre_2003",
+        "deemed_profit_ratio_bps": 1000,
+        "deemed_assessable_profits_cents": 10000000,
+        "standard_tax_rate_bps": 1600,
+        "tax_payable_cents": 1600000,
+        "effective_gross_tax_rate_bps": 160,
+        "net_royalty_after_tax_cents": 98400000
+      }
+    },
+    {
+      "id": "cap112-s21a-2004-06-25-s15-1-ba-17-5pct",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s21a_royalty_deeming",
+        "governing_date": "2004-06-25",
+        "deeming_head": "s15_1_ba_ip_used_outside_hk_deductible",
+        "gross_royalty_cents": 100000000,
+        "entity_type": "corporation"
+      },
+      "expect": {
+        "head_in_force": true,
+        "s21a_applicable": true,
+        "s21a_basis_code": "s21a_1_b_30pct_standard",
+        "deemed_profit_ratio_bps": 3000,
+        "deemed_assessable_profits_cents": 30000000,
+        "standard_tax_rate_bps": 1750,
+        "tax_payable_cents": 5250000,
+        "effective_gross_tax_rate_bps": 525,
+        "net_royalty_after_tax_cents": 94750000
+      }
+    },
+    {
+      "id": "cap112-s21a-s15-1-ba-pre-2004-cutoff",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s21a_royalty_deeming",
+        "governing_date": "2004-06-24",
+        "deeming_head": "s15_1_ba_ip_used_outside_hk_deductible",
+        "gross_royalty_cents": 100000000,
+        "entity_type": "corporation"
+      },
+      "expect": {
+        "head_in_force": false,
+        "s21a_applicable": false,
+        "s21a_basis_code": "s15_1_ba_not_yet_in_force",
+        "deemed_profit_ratio_bps": 0,
+        "deemed_assessable_profits_cents": 0,
+        "standard_tax_rate_bps": 1750,
+        "tax_payable_cents": 0,
+        "net_royalty_after_tax_cents": 100000000
+      }
+    },
+    {
+      "id": "cap112-s21a-s15-1-bb-outside-s21a",
+      "tool": "hk_cap112_ip_deductions_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "s21a_royalty_deeming",
+        "governing_date": "2018-06-29",
+        "deeming_head": "s15_1_bb_performers_right_hk",
+        "gross_royalty_cents": 100000000,
+        "entity_type": "corporation"
+      },
+      "expect": {
+        "head_in_force": true,
+        "s21a_applicable": false,
+        "s21a_100pct_triggered": false,
+        "s21a_basis_code": "s15_1_bb_outside_s21a_normal_assessment",
+        "deemed_profit_ratio_bps": 0,
+        "deemed_assessable_profits_cents": 0,
+        "tax_payable_cents": 0,
+        "net_royalty_after_tax_cents": 100000000
+      }
+    }
+  ]
+}
