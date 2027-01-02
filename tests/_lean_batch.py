@@ -4,7 +4,7 @@ Intercepts `subprocess.run([path/to/hk-rules(.exe), ...])` calls made by parity 
 when they use standard captured text mode, sending each argv as ASCII-escaped JSONL to a
 long-lived `hk-rules batch <nonce>` process per `(pid, resolved_binary)`. Falls back to
 the real `subprocess.run` whenever `HK_RULES_NO_BATCH=1`, on non-standard flags/kwargs,
-or when an argument contains NUL or characters above U+FFFF.
+or when an argument contains NUL or lone UTF-16 surrogates.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ import json
 import os
 import queue
 import secrets
+import shutil
 import subprocess
 import threading
 import time
@@ -188,7 +189,11 @@ class _LeanBatchWorker:
 
 
 def _get_worker(binary: Path) -> _LeanBatchWorker:
-    resolved = str(binary.resolve())
+    if not binary.is_absolute() and len(binary.parts) == 1:
+        which_path = shutil.which(str(binary))
+        resolved = str(Path(which_path).resolve()) if which_path else str(binary.resolve())
+    else:
+        resolved = str(binary.resolve())
     key = (os.getpid(), resolved)
     with _WORKERS_LOCK:
         worker = _WORKERS.get(key)
@@ -245,7 +250,7 @@ def _is_batch_eligible(args: Any, kwargs: dict[str, Any]) -> tuple[Path, list[st
             return None
         for ch in item:
             code = ord(ch)
-            if code == 0 or code > 0xFFFF or 0xD800 <= code <= 0xDFFF:
+            if code == 0 or 0xD800 <= code <= 0xDFFF:
                 return None
         argv.append(item)
 

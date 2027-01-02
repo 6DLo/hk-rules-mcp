@@ -83,7 +83,11 @@ if [ "$LEAN_ONLY" -eq 0 ]; then
   "$PYTHON" benchmarks/run_trap_benchmark.py --verify-ground-truth
 
   echo "[3/4] Zero-float AST audit, SHA-256 fact lock, telemetry PII check, rate limit & MCP E2E..."
-  "$PYTHON" -m pytest -q ${PYTEST_PAR[@]+"${PYTEST_PAR[@]}"} tests/test_mcp_e2e.py tests/test_pages_parity.py tests/test_distribution.py tests/suites tests/test_lean_parity.py
+  PYTEST_TARGETS=(tests/test_mcp_e2e.py tests/test_pages_parity.py tests/test_distribution.py tests/suites)
+  if [ "$FAST_ONLY" -eq 0 ]; then
+    PYTEST_TARGETS+=(tests/test_lean_parity.py)
+  fi
+  "$PYTHON" -m pytest -q ${PYTEST_PAR[@]+"${PYTEST_PAR[@]}"} "${PYTEST_TARGETS[@]}"
   echo "[4/4] Python-vs-Lean differential parity check (folded into [3/4])."
 else
   echo "[2/4] --lean-only mode: skipping static checks (covered by fast-python-gates)..."

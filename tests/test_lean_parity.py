@@ -3742,6 +3742,10 @@ def test_batch_protocol_and_direct_cli_smoke(monkeypatch: pytest.MonkeyPatch) ->
         ["batch"],
         "not-a-json-array",
         ["stamp", "residential", "bad\nquote\"中", "2026-06-15", "0"],
+        ["stamp", "residential", "bad\U0001f600ok", "2026-06-15", "0"],
+        '["stamp","residential","\\ud83d","2026-06-15","0"]',
+        '["stamp","residential","\\ud83d\\u0041","2026-06-15","0"]',
+        '["stamp","residential","\\ude00","2026-06-15","0"]',
         ["version"],
     ]
     lines = [r if isinstance(r, str) else json.dumps(r, ensure_ascii=True) for r in requests]
@@ -3779,7 +3783,11 @@ def test_batch_protocol_and_direct_cli_smoke(monkeypatch: pytest.MonkeyPatch) ->
     assert out_frames[6][0] == 1
     bad_err = json.loads(out_frames[6][1])["error"]
     assert "\n" in bad_err and '"' in bad_err and "中" in bad_err
-    assert out_frames[7][0] == 0 and json.loads(out_frames[7][1])["lean"] == "4.36.0"
+    assert out_frames[7][0] == 1 and "bad\U0001f600ok" in json.loads(out_frames[7][1])["error"]
+    assert out_frames[8][0] == 1 and "Unpaired high surrogate" in json.loads(out_frames[8][1])["error"]
+    assert out_frames[9][0] == 1 and "Invalid low surrogate" in json.loads(out_frames[9][1])["error"]
+    assert out_frames[10][0] == 1 and "Unpaired low surrogate" in json.loads(out_frames[10][1])["error"]
+    assert out_frames[11][0] == 0 and json.loads(out_frames[11][1])["lean"] == "4.36.0"
 
     # Verify the patched subprocess.run actually reuses one persistent worker PID and bypasses lone surrogates.
     from tests._lean_batch import _get_worker, _is_batch_eligible, run_lean_or_passthrough
@@ -3787,6 +3795,7 @@ def test_batch_protocol_and_direct_cli_smoke(monkeypatch: pytest.MonkeyPatch) ->
     assert subprocess.run is run_lean_or_passthrough
     monkeypatch.delenv("HK_RULES_NO_BATCH", raising=False)
     assert _is_batch_eligible([str(binary), "stamp", "residential", "\ud800", "2026-06-15", "0"], {"text": True, "capture_output": True}) is None
+    assert _is_batch_eligible([str(binary), "stamp", "residential", "\U0001f600", "2026-06-15", "0"], {"text": True, "capture_output": True}) is not None
     r1 = subprocess.run([str(binary), "version"], check=True, text=True, capture_output=True, timeout=10)
     worker = _get_worker(binary)
     assert worker._proc is not None
