@@ -3935,6 +3935,30 @@
       "source_hint": "https://www.elegislation.gov.hk/hk/cap29",
       "candidate_slugs": [],
       "mcp_tool": "hk_cap29_trustee_ordinance_eval"
+    },
+    {
+      "id": "cap159_barristers_pupillage_admission",
+      "pillar": "public_gates",
+      "cap": "Cap. 159, 159AC, 159AA, 159AB & 159K",
+      "effective": "2003-03-28 / 2005-12-09 / 2018-11-15 / 2019-09-01 / 2021-09-03 / 2023-05-12",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 159 & Cap. 159AC Barristers Pupillage, Admission, Practising Certificate & Senior Counsel Gates",
+      "title_zh": "《法律執業者條例》（第 159 章）及第 159AC 章大律師實習、認許、執業證書及資深大律師門檻",
+      "summary_en": "Evaluates Cap. 159 ss. 27, 27AA, 27B-27D (Ord. No. 7 of 2023 eff. 2023-05-12 national security ad hoc gate; old s. 27A repealed by 42 of 2000), Cap. 159AA s. 2(2)(a) (30d general notice pre-2005-12-09 vs 14d per L.N. 168 of 2005), Cap. 159AC ss. 4-18 (PCLL, HK solicitor transfer >= 3y active practice/Cap. 87 legal officer within <= 12m gap, overseas lawyer >= 3y + 5-paper BQE with common-law Paper I exemption, s. 4(4) full exemption & s. 7 <= 2-fail / 3-year resit window, s. 4(3) 6m pre-admission pupillage & s. 16 Chief Judge reduction subject to 3m floor; 12m private chambers under >= 5y standing barrister vs DoJ combined >= 9m DoJ+approved marshal [<= 1m, LAD <= 3m] + >= 3m chambers, >= 21d Form 5 notice, pre-certificate zero-credit bar), separated non-statutory HKBA Code Ch. 11 guidelines (para. 11.1(d) intake dates eff. 2018-11-15 & para. 11.9A HK$6,000/m honorarium eff. 2019-09-01 excluding DoJ), Cap. 159 ss. 30/31/31C & Cap. 159AB 14 ALE points (6m limited practice, full practice, ad hoc & employed barrister certificates), and s. 31A Senior Counsel >= 10y aggregate standing with 2021-09-03 Ord. No. 24 of 2021 Cap. 87 legal officer eligibility, s. 31A(3A) office-bound title restriction, and s. 31A(4)-(5) barrister-only Honorary SC.",
+      "summary_zh": "評估第 159 章第 27、27AA、27B 至 27D 條（2023 年第 7 號條例 2023-05-12 生效之國安案件專案認許門檻；舊第 27A 條已由 2000 年第 42 號條例廢除）、第 159AA 章第 2(2)(a) 條（2005-12-09 前一般認許須 30 日通知，2005 年第 168 號法律公告起減至 14 日）、第 159AC 章第 4 至 18 條（PCLL、香港事務律師轉職須實際執業或任第 87 章律政人員滿 3 年且間隔不逾 12 個月、海外律師滿 3 年及 5 卷大律師資格考試，含普通法豁免卷一、第 4(4) 條全卷豁免及第 7 條最多 2 卷補考／3 年期限、第 4(3) 條認許前 6 個月實習及第 16 條高等法院首席法官減免 3 個月下限；5 年資歷大律師 12 個月實習對律政司合併路線〔律政司連核准法官見習生不少於 9 個月，見習生上限 1 個月、法援署借調上限 3 個月，加私人執業不少於 3 個月〕、第 11 條 21 日申請期及無資格證明書零計分）、獨立分列的非屬法例香港大律師公會行為守則第 11 章指引（2018-11-15 起標準開展日及第 11.9A 段 2019-09-01 起每月最低 HK$6,000 津貼，豁免律政司師父）、第 30／31／31C 條及第 159AB 章 14 分 ALE，以及第 31A 條資深大律師滿 10 年累計資歷、2021 年第 24 號條例 2021-09-03 起容許非大律師第 87 章律政人員獲委任並受第 31A(3A) 條在任期間限制，及第 31A(4)-(5) 條僅限大律師之名譽資深大律師。",
+      "trap_en": "LLMs cite repealed Cap. 159 s. 27A instead of s. 27(4), apply 14d Cap. 159AA s. 2(2)(a) notice to pre-2005-12-09 filings (actually 30d pre-L.N. 168 of 2005), treat 36m since solicitor admission with a 12m gap as meeting s. 4(1)(b) 3y active practice, reject DoJ Legal Trainee 8m DoJ + 1m approved Marshal + 3m chambers under s. 10(1)(b)/(2), claim s. 16 Chief Judge reduction can go below 3m, require 14 ALE points before month-6 limited practice, conflate non-statutory HKBA para. 11.9A HK$6,000 honorarium with Cap. 159AC or apply it to DoJ masters, claim private solicitors became eligible for Senior Counsel in 2021, omit s. 31A(3A) office-bound title restriction, or allow non-barristers into s. 31A(4) Honorary SC.",
+      "trap_zh": "大模型常誤引已廢除之第 27A 條而非第 27(4) 條、對 2005-12-09 前一般認許錯套 14 日而非第 159AA 章原定 30 日通知期、將認許滿 36 個月但中斷 12 個月的事務律師誤判符合第 4(1)(b) 條 3 年實際執業要求、否定律政司見習律政人員「8 個月律政司＋1 個月核准法官見習生＋3 個月私人執業」安排、誤稱第 16 條可減免實習至低於 3 個月、於第 6 個月有限度執業前錯要求完成 14 分 ALE、混淆非屬法例的大律師公會第 11.9A 段 HK$6,000 津貼與第 159AC 章法例或套用於律政司師父、誤稱私人事務律師於 2021 年獲資深大律師資格、漏計第 31A(3A) 條在任期間稱銜限制，或誤讓非大律師申請第 31A(4) 條名譽資深大律師。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap159",
+      "candidate_slugs": [],
+      "mcp_tool": "hk_cap159_barristers_pupillage_eval"
     }
   ]
 }

@@ -1,0 +1,23 @@
+{
+  "dataset_id": "cap159_hkba_pupillage_guidance",
+  "source_provider": "Hong Kong Bar Association",
+  "upstream_url": "https://www.hkba.org/content/code-conduct",
+  "reference": "HKBA Code of Conduct Ch. 11 (paras. 11.1-11.9A) & Annex 13",
+  "retrieved_date": "2027-01-02",
+  "intake_rule_effective_date": "2018-11-15",
+  "honorarium_effective_date": "2019-09-01",
+  "min_monthly_honorarium_cents": 600000,
+  "max_pupillage_fee_cents": 0,
+  "max_senior_counsel_pupillage_months": 3,
+  "min_single_pupil_master_months": 3,
+  "min_civil_work_months": 3,
+  "min_criminal_work_months": 3,
+  "doj_pupil_master_honorarium_excluded": true,
+  "standard_intake_dates_mm_dd": [
+    "04-01",
+    "07-02",
+    "09-01",
+    "12-01"
+  ],
+  "guidance_note": "Non-statutory HKBA Code Ch. 11 guidelines (not Cap. 159AC text); para. 11.9A HK$6,000/m honorarium from 2019-09-01 excludes DoJ pupil masters."
+}

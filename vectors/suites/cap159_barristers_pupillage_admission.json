@@ -1,0 +1,559 @@
+{
+  "suite_id": "cap159_barristers_pupillage_admission",
+  "tool": "hk_cap159_barristers_pupillage_eval",
+  "vectors": [
+    {
+      "id": "cap159_barrister_v01_adm_pcll_eligible_6m_3m_res",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "PCLL graduate with 6m approved pupillage and 3 consecutive months HK residence qualifies for general admission.",
+      "input": {
+        "mode": "admission_eligibility",
+        "admission_route": "pcll",
+        "application_date": "2026-06-01",
+        "holds_pcll": true,
+        "completed_approved_pupillage_months": 6,
+        "hk_consecutive_residence_months": 3
+      },
+      "expect": {
+        "eligible": true,
+        "s27_2a_not_practising_solicitor_met": true,
+        "s27_2b_hk_connection_met": true,
+        "effective_approved_pupillage_months": 12,
+        "required_pre_admission_pupillage_months": 6,
+        "pre_admission_pupillage_met": true,
+        "motion_hearing_min_notice_days": 14,
+        "earliest_motion_hearing_date": "2026-06-15",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v02_adm_pcll_blocked_5m_pupillage",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "PCLL graduate with only 5m approved pupillage fails Cap. 159AC s. 4(3) 6-month pre-admission floor.",
+      "input": {
+        "mode": "admission_eligibility",
+        "admission_route": "pcll",
+        "application_date": "2026-06-01",
+        "holds_pcll": true,
+        "completed_approved_pupillage_months": 5,
+        "hk_consecutive_residence_months": 3
+      },
+      "expect": {
+        "eligible": false,
+        "pre_admission_pupillage_met": false,
+        "required_pre_admission_pupillage_months": 6,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v03_adm_solicitor_transfer_cj_reduced_3m",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "HK solicitor transfer (48m admitted, 36m active practice/Cap. 87 legal officer, 12m gap) with CJ s. 16 reduction clamped to 3m floor qualifies and triggers s. 27(3) solicitor roll removal.",
+      "input": {
+        "mode": "admission_eligibility",
+        "admission_route": "hk_solicitor_transfer",
+        "application_date": "2026-07-01",
+        "currently_practising_as_hk_solicitor": false,
+        "hk_solicitor_admitted_months": 48,
+        "hk_solicitor_active_practice_or_doj_months": 36,
+        "months_since_last_solicitor_practice_or_doj": 12,
+        "completed_approved_pupillage_months": 3,
+        "cj_pupillage_reduction_months": 10,
+        "hk_ordinary_residence_years": 7
+      },
+      "expect": {
+        "eligible": true,
+        "effective_approved_pupillage_months": 3,
+        "required_pre_admission_pupillage_months": 3,
+        "pre_admission_pupillage_met": true,
+        "route_qualification_met": true,
+        "roll_of_solicitors_removal_required_s27_3": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v04_adm_overseas_common_law_bqe_pass",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Common-law overseas lawyer (>=36m practice, Paper I default exemption -> 4 BQE papers passed within 36m, 180d x 7y HK presence) qualifies.",
+      "input": {
+        "mode": "admission_eligibility",
+        "admission_route": "overseas_lawyer",
+        "application_date": "2026-08-01",
+        "valid_overseas_admission_certificate": true,
+        "overseas_practice_months": 36,
+        "overseas_good_standing": true,
+        "is_common_law_jurisdiction": true,
+        "bqe_passed_papers": 4,
+        "bqe_failed_papers_in_single_sitting": 2,
+        "bqe_elapsed_months_since_first_sitting": 36,
+        "completed_approved_pupillage_months": 6,
+        "hk_180d_presence_years_in_last_10": 7,
+        "hk_min_days_per_qualifying_year": 180
+      },
+      "expect": {
+        "eligible": true,
+        "bqe_papers_required": 4,
+        "bqe_resit_all_afresh_required": false,
+        "bqe_partial_resit_permitted": false,
+        "s27_2b_hk_connection_met": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v05_adm_overseas_bqe_3_fails_afresh",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Overseas lawyer who failed 3 BQE papers at one sitting must sit all non-exempt papers afresh under Cap. 159AC s. 7(3)(a).",
+      "input": {
+        "mode": "admission_eligibility",
+        "admission_route": "overseas_lawyer",
+        "application_date": "2026-08-01",
+        "valid_overseas_admission_certificate": true,
+        "overseas_practice_months": 48,
+        "overseas_good_standing": true,
+        "is_common_law_jurisdiction": false,
+        "bqe_passed_papers": 2,
+        "bqe_failed_papers_in_single_sitting": 3,
+        "bqe_elapsed_months_since_first_sitting": 12,
+        "completed_approved_pupillage_months": 6,
+        "hk_consecutive_residence_months": 6
+      },
+      "expect": {
+        "eligible": false,
+        "bqe_papers_required": 5,
+        "bqe_resit_all_afresh_required": true,
+        "bqe_partial_resit_permitted": false,
+        "route_qualification_met": false,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v06_adm_ad_hoc_ns_post_2023_blocked_no_ce",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Ad hoc admission under s. 27(4) for a national security case on 2023-05-12 (Ord. No. 7 of 2023 cutoff) is blocked without CE notice and CE Art. 47 certificate.",
+      "input": {
+        "mode": "admission_eligibility",
+        "admission_route": "ad_hoc_overseas",
+        "application_date": "2023-05-12",
+        "equivalent_overseas_advocacy_qualification": true,
+        "substantial_court_advocacy_experience": true,
+        "case_concerns_national_security": true,
+        "ce_notice_of_permission_to_proceed": true,
+        "ce_art47_certificate_granted": false
+      },
+      "expect": {
+        "eligible": false,
+        "ns_s27b_regime_in_force": true,
+        "ns_gate_applies": true,
+        "ns_gate_satisfied": false,
+        "deemed_removed_from_roll_on_case_completion_s29_2b": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v07_adm_ad_hoc_ns_pre_2023_allowed",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Ad hoc admission under s. 27(4) on 2023-05-11 (pre-Ord. No. 7 of 2023 cutoff) is not gated by ss. 27B-27D.",
+      "input": {
+        "mode": "admission_eligibility",
+        "admission_route": "ad_hoc_overseas",
+        "application_date": "2023-05-11",
+        "equivalent_overseas_advocacy_qualification": true,
+        "substantial_court_advocacy_experience": true,
+        "case_concerns_national_security": true
+      },
+      "expect": {
+        "eligible": true,
+        "ns_s27b_regime_in_force": false,
+        "ns_gate_applies": false,
+        "ns_gate_satisfied": true,
+        "regime_applied": "cap159_s27_4_ad_hoc_pre_2023_05_12",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v08_adm_ad_hoc_ns_post_2023_dual_ce_ok",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Ad hoc admission for a national security case post-2023-05-12 succeeds only when both CE notice of permission to proceed and CE Art. 47 certificate are held.",
+      "input": {
+        "mode": "admission_eligibility",
+        "admission_route": "ad_hoc_overseas",
+        "application_date": "2025-06-01",
+        "equivalent_overseas_advocacy_qualification": true,
+        "substantial_court_advocacy_experience": true,
+        "case_concerns_national_security": true,
+        "ce_notice_of_permission_to_proceed": true,
+        "ce_art47_certificate_granted": true
+      },
+      "expect": {
+        "eligible": true,
+        "ns_gate_applies": true,
+        "ns_gate_satisfied": true,
+        "earliest_motion_hearing_date": "2025-06-15",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v09_pup_chambers_12m_hkba_honorarium_ok",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Private chambers pupillage (11m chambers + 1m approved judge's marshall = 12m, >=60m master standing, 21d notice, HK$6,000 honorarium on 2026-09-01) complies with Cap. 159AC and HKBA Code.",
+      "input": {
+        "mode": "pupillage_compliance",
+        "pupillage_track": "private_chambers",
+        "application_date": "2026-08-11",
+        "pupillage_start_date": "2026-09-01",
+        "pupil_master_standing_months": 60,
+        "chambers_months": 11,
+        "judges_marshall_months": 2,
+        "marshall_bar_council_approved": true,
+        "monthly_honorarium_cents": 600000
+      },
+      "expect": {
+        "application_lead_days": 21,
+        "s11_three_week_notice_met": true,
+        "credited_marshall_months": 1,
+        "credited_statutory_months": 12,
+        "statutory_pupillage_compliant": true,
+        "hkba_honorarium_mandate_applies": true,
+        "hkba_honorarium_shortfall_cents": 0,
+        "starts_on_standard_hkba_intake_date": true,
+        "hkba_intake_date_compliant": true,
+        "hkba_code_guidelines_compliant": true,
+        "overall_compliant": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v10_pup_pre_cert_zero_credit_and_short_hon",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Work without a valid Form 6 eligibility certificate earns zero statutory credit under s. 10(5)-(6), and HK$5,999.99 honorarium has a 1-cent shortfall under HKBA Code para. 11.9A.",
+      "input": {
+        "mode": "pupillage_compliance",
+        "pupillage_track": "private_chambers",
+        "application_date": "2026-08-01",
+        "pupillage_start_date": "2026-09-01",
+        "holds_valid_pupillage_eligibility_cert": false,
+        "pupil_master_standing_months": 72,
+        "chambers_months": 12,
+        "monthly_honorarium_cents": 599999
+      },
+      "expect": {
+        "credited_statutory_months": 0,
+        "statutory_pupillage_compliant": false,
+        "hkba_honorarium_shortfall_cents": 1,
+        "hkba_honorarium_compliant": false,
+        "hkba_code_guidelines_compliant": false,
+        "overall_compliant": false,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v11_pup_doj_9m_lad_cap_3m_chambers_ok",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "DoJ combined pupillage (10m DoJ incl. 4m LAD capped to 3m -> 9m DoJ + 3m chambers = 12m) satisfies s. 10(1)(b) and is excluded from HKBA para. 11.9A honorarium.",
+      "input": {
+        "mode": "pupillage_compliance",
+        "pupillage_track": "doj_combined",
+        "application_date": "2026-03-01",
+        "pupillage_start_date": "2026-04-01",
+        "pupil_master_standing_months": 84,
+        "chambers_months": 3,
+        "doj_months": 10,
+        "lad_secondment_months": 4,
+        "monthly_honorarium_cents": 0
+      },
+      "expect": {
+        "credited_doj_months": 9,
+        "excess_lad_secondment_months": 1,
+        "qualifying_chambers_months": 3,
+        "credited_statutory_months": 12,
+        "statutory_pupillage_compliant": true,
+        "hkba_honorarium_mandate_applies": false,
+        "hkba_honorarium_shortfall_cents": 0,
+        "hkba_code_guidelines_compliant": true,
+        "overall_compliant": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v12_pup_doj_cj_reduced_tier1_stepdown",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "DoJ combined pupillage with Chief Judge s. 16 reduction honestly steps down to tier1_official_vectors because s. 16(2) leaves segment splits to CJ conditions.",
+      "input": {
+        "mode": "pupillage_compliance",
+        "pupillage_track": "doj_combined",
+        "application_date": "2026-03-01",
+        "pupillage_start_date": "2026-04-01",
+        "pupil_master_standing_months": 84,
+        "chambers_months": 3,
+        "doj_months": 6,
+        "lad_secondment_months": 0,
+        "cj_pupillage_reduction_months": 3,
+        "monthly_honorarium_cents": 0
+      },
+      "expect": {
+        "required_total_pupillage_months": 9,
+        "credited_statutory_months": 9,
+        "statutory_pupillage_compliant": true,
+        "stepped_down_for_discretionary_exception": true,
+        "verification_tier": "tier1_official_vectors",
+        "lean_theorems": []
+      }
+    },
+    {
+      "id": "cap159_barrister_v13_pc_limited_practice_at_6m_zero_ale_ok",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Admitted pupil at month 6 of 12m pupillage qualifies for limited practising certificate (s. 31(2), Form 1A/Form 3) before completing 14 ALE points.",
+      "input": {
+        "mode": "practising_certificate",
+        "certificate_type": "limited_practice",
+        "application_date": "2026-03-01",
+        "completed_approved_pupillage_months": 6,
+        "ale_points_earned": 0,
+        "has_pupil_master_consent": true
+      },
+      "expect": {
+        "eligible": true,
+        "application_form": "Form 1A",
+        "certificate_form": "Form 3",
+        "certificate_expiry_date": "2026-12-31",
+        "limited_practice_window_active": true,
+        "ready_for_full_practice_instead": false,
+        "ale_required_at_this_stage": false,
+        "ale_points_remaining": 14,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v14_pc_full_practice_13_ale_blocked",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Barrister finishing 12m pupillage with only 13 ALE points (1 short of Cap. 159AB s. 4(1)(b) 14-point gate) is ineligible for a full practising certificate.",
+      "input": {
+        "mode": "practising_certificate",
+        "certificate_type": "full_practice",
+        "application_date": "2026-09-01",
+        "completed_approved_pupillage_months": 12,
+        "ale_points_earned": 13,
+        "ale_exempted_by_bar_council": false
+      },
+      "expect": {
+        "eligible": false,
+        "application_form": "Form 1",
+        "certificate_form": "Form 2",
+        "ale_required_at_this_stage": true,
+        "ale_points_remaining": 1,
+        "ale_satisfied": false,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v15_pc_employed_barrister_12m_no_pii_ok",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Employed barrister with 12m HK service qualifies under s. 31C(2)(c) without PII master policy (s. 31C(3)) and gains opinion-only direct brief power (s. 31C(5)).",
+      "input": {
+        "mode": "practising_certificate",
+        "certificate_type": "employed_barrister",
+        "application_date": "2026-11-15",
+        "for_next_calendar_year": true,
+        "employed_barrister_hk_months": 12
+      },
+      "expect": {
+        "eligible": true,
+        "application_form": "Form 1C",
+        "certificate_form": "Form 5",
+        "certificate_expiry_date": "2027-12-31",
+        "pii_exempt_under_s31c_3": true,
+        "direct_brief_opinion_only_s31c_5": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v16_sc_legal_officer_pre_ord24_blocked",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Non-barrister Cap. 87 legal officer on 2021-09-02 (pre-Ord. No. 24 of 2021 cutoff) was ineligible for Senior Counsel appointment.",
+      "input": {
+        "mode": "senior_counsel",
+        "appointment_kind": "substantive_sc",
+        "appointment_date": "2021-09-02",
+        "applicant_category": "non_barrister_cap87_legal_officer",
+        "cap87_legal_officer_advocate_months": 120,
+        "currently_practising_hk_bar_or_legal_officer_advocate": true
+      },
+      "expect": {
+        "eligible": false,
+        "ord24_2021_in_force": false,
+        "category_eligible": false,
+        "ten_year_standing_met": true,
+        "title_restricted_to_legal_officer_tenure_s31a_3a": false,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v17_sc_legal_officer_post_ord24_office_bound",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Non-barrister Cap. 87 legal officer on 2021-09-03 with 120m aggregate standing (60m Bar + 60m DoJ advocacy) qualifies under Ord. No. 24 of 2021 with s. 31A(3A) office-bound title restriction.",
+      "input": {
+        "mode": "senior_counsel",
+        "appointment_kind": "substantive_sc",
+        "appointment_date": "2021-09-03",
+        "applicant_category": "non_barrister_cap87_legal_officer",
+        "hk_bar_practice_months": 60,
+        "cap87_legal_officer_advocate_months": 60,
+        "currently_practising_hk_bar_or_legal_officer_advocate": true
+      },
+      "expect": {
+        "eligible": true,
+        "ord24_2021_in_force": true,
+        "category_eligible": true,
+        "aggregate_qualifying_months": 120,
+        "ten_year_standing_met": true,
+        "title_restricted_to_legal_officer_tenure_s31a_3a": true,
+        "conveys_court_precedence_and_advocacy_status": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v18_sc_honorary_barrister_no_precedence",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Honorary Senior Counsel under s. 31A(4)-(5) for a barrister on a HK university law faculty confers no right of audience or court precedence.",
+      "input": {
+        "mode": "senior_counsel",
+        "appointment_kind": "honorary_sc",
+        "appointment_date": "2026-05-01",
+        "applicant_category": "barrister",
+        "honorary_qualifying_office": "hk_university_law_faculty",
+        "distinguished_service_satisfied": true
+      },
+      "expect": {
+        "eligible": true,
+        "category_eligible": true,
+        "title_restricted_to_legal_officer_tenure_s31a_3a": false,
+        "conveys_court_precedence_and_advocacy_status": false,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v19_adm_pre_2005_ln168_30d_notice",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "General admission on 2005-12-08 (day before L.N. 168 of 2005 eff. 2005-12-09) requires 30-day Cap. 159AA s. 2(2)(a) notice.",
+      "input": {
+        "mode": "admission_eligibility",
+        "admission_route": "pcll",
+        "application_date": "2005-12-08",
+        "holds_pcll": true,
+        "completed_approved_pupillage_months": 6,
+        "hk_consecutive_residence_months": 3
+      },
+      "expect": {
+        "eligible": true,
+        "motion_hearing_min_notice_days": 30,
+        "earliest_motion_hearing_date": "2006-01-07",
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v20_adm_overseas_full_bqe_exemption_s4_4",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Overseas lawyer exempted from all 5 BQE papers under Cap. 159AC s. 4(4) is not disqualified by elapsed months since first sitting.",
+      "input": {
+        "mode": "admission_eligibility",
+        "admission_route": "overseas_lawyer",
+        "application_date": "2026-08-01",
+        "valid_overseas_admission_certificate": true,
+        "overseas_practice_months": 60,
+        "overseas_good_standing": true,
+        "bqe_exempt_papers": 5,
+        "bqe_passed_papers": 0,
+        "bqe_elapsed_months_since_first_sitting": 48,
+        "completed_approved_pupillage_months": 6,
+        "hk_consecutive_residence_months": 3
+      },
+      "expect": {
+        "eligible": true,
+        "bqe_papers_required": 0,
+        "bqe_resit_all_afresh_required": false,
+        "bqe_partial_resit_permitted": false,
+        "route_qualification_met": true,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v21_pup_doj_8m_plus_1m_marshal_plus_3m_chambers",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "DoJ Legal Trainee Scheme (Barrister Stream) 8m DoJ + 1m Bar-approved Judge's Marshal + 3m private chambers = 12m satisfies Cap. 159AC s. 10(1)(b) & s. 10(2).",
+      "input": {
+        "mode": "pupillage_compliance",
+        "pupillage_track": "doj_combined",
+        "application_date": "2026-08-01",
+        "pupillage_start_date": "2026-09-01",
+        "pupil_master_standing_months": 72,
+        "chambers_months": 3,
+        "doj_months": 8,
+        "lad_secondment_months": 0,
+        "judges_marshall_months": 1,
+        "marshall_bar_council_approved": true,
+        "monthly_honorarium_cents": 0
+      },
+      "expect": {
+        "credited_doj_months": 8,
+        "credited_marshall_months": 1,
+        "qualifying_chambers_months": 3,
+        "credited_statutory_months": 12,
+        "track_structure_met": true,
+        "statutory_pupillage_compliant": true,
+        "hkba_code_guidelines_compliant": true,
+        "overall_compliant": true,
+        "stepped_down_for_discretionary_exception": false,
+        "verification_tier": "tier3_lean4_proved"
+      }
+    },
+    {
+      "id": "cap159_barrister_v22_pup_nonstandard_intake_exemption_tier1_stepdown",
+      "tool": "hk_cap159_barristers_pupillage_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Private chambers starting on a non-standard intake date post-2018-11-15 with Bar Council para. 11.1(d) exemption steps down honestly to tier1_official_vectors.",
+      "input": {
+        "mode": "pupillage_compliance",
+        "pupillage_track": "private_chambers",
+        "application_date": "2026-07-01",
+        "pupillage_start_date": "2026-08-15",
+        "pupil_master_standing_months": 60,
+        "chambers_months": 12,
+        "monthly_honorarium_cents": 600000,
+        "bar_council_intake_exemption": true
+      },
+      "expect": {
+        "statutory_pupillage_compliant": true,
+        "hkba_intake_rule_applies": true,
+        "starts_on_standard_hkba_intake_date": false,
+        "bar_council_intake_exemption": true,
+        "hkba_intake_date_compliant": true,
+        "hkba_code_guidelines_compliant": true,
+        "overall_compliant": true,
+        "stepped_down_for_discretionary_exception": true,
+        "verification_tier": "tier1_official_vectors",
+        "lean_theorems": []
+      }
+    }
+  ]
+}
