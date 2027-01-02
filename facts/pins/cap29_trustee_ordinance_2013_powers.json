@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap29_trustee_ordinance_2013_powers.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap29",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2027-01-02",
+  "sha256": "7e6da85bcef67d90530fe8454876a7ac4a810707bafbd851e5e54747807a9710",
+  "bytes": 4244
+}

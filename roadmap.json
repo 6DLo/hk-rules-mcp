@@ -3911,6 +3911,30 @@
       "source_hint": "https://www.elegislation.gov.hk/hk/cap585",
       "candidate_slugs": [],
       "mcp_tool": "hk_cap585_land_titles_eval"
+    },
+    {
+      "id": "cap29_trustee_ordinance_2013_powers",
+      "pillar": "corporate",
+      "cap": "Cap. 29 ss. 3A, 4(1), 41R, 41W, 41X, 41Y & Schs. 2-4; Cap. 257 ss. 3(1A)-(2A), 3A-3C, 6, 8, 17",
+      "effective": "2013-12-01 (s. 41W pre-2013 grace 2014-12-01; s. 41Y(1)(b)(iia) 2025-05-23)",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 29 Trustee Ordinance (2013-12-01 Reform), s. 41W Control & Cap. 257 Perpetuities",
+      "title_zh": "《受託人條例》（第 29 章）2013-12-01 改革、第 41W 條免責條款管制及第 257 章永續及收益累積規則",
+      "summary_en": "Evaluates Hong Kong Cap. 29 & Cap. 257 as amended by Trust Law (Amendment) Ordinance 2013 (Ord. No. 13 of 2013, eff. 2013-12-01) and Ord. No. 14 of 2025 s. 99 (eff. 2025-05-23): Cap. 29 s. 41W(1)-(7) statutory control voiding exemption/indemnity clauses of remunerated professional trustees (s. 41R(1)) for fraud, wilful misconduct, or gross negligence (with MPF Cap. 485 s. 26(a)-(b) carve-out & recklessness tier step-down under s. 41W(2), ordinary-negligence exclusion, common-law fraud irreducible core, and exact 1-year grace period until 2014-12-01 for pre-2013-12-01 trusts under s. 41W(6)); s. 3A & Schedule 3 statutory duty of care (retrospective to pre-2013 trusts, s. 3A(3) instrument opt-out, s. 3A(4) pre-2013 deed opt-out) plus Schedule 2 listed-equity thresholds (HK$10B & 5/5 cash pre-2013 vs HK$5B, 3/5 cash/in-kind & para. 7A Cap. 571 structured-product exclusion post-2013); Part 4D s. 41X reserved investment/asset-management powers (s. 41X(3) non-revival bar) & s. 41Y anti-forced heirship firewall (incl. s. 41Y(1)(b)(iia) re-domiciled companies from 2025-05-23); and Cap. 257 Part 2 abolition (ss. 3A-3C) vs Part 3 legacy 80-year s. 6(1)-(2) / s. 8 wait-and-see / s. 17 rules vs pre-1970 Thellusson Act inter vivos rules, charitable perpetual-duration exemption across all eras, pre-2013 will & special-power carve-outs (s. 3(1A)/(2A)), s. 3C non-charitable purpose trust limits, and s. 3B charitable 21-year accumulation cap.",
+      "summary_zh": "評估香港《受託人條例》（第 29 章）及《財產恆繼及收益累積條例》（第 257 章）經《2013 年信託法律（修訂）條例》（2013 年第 13 號條例，2013-12-01 生效）及 2025 年第 14 號條例第 99 條（2025-05-23 生效）修訂後之規則：第 29 章第 41W(1) 至 (7) 條受薪專業受託人（第 41R(1) 條）就欺詐、故意不當行為或嚴重疏忽免責／彌償條款無效管制（含第 41W(2) 條強積金註冊計劃轉由第 485 章第 26(a)-(b) 條規管及罔顧後果降階處理、普通疏忽不屬管制、普通法欺詐不可豁免核心，以及第 41W(6) 條 2013-12-01 前設立信託 1 年過渡期至 2014-12-01）；第 3A 條及附表 3 法定謹慎責任（追溯適用舊信託、第 3A(3) 條文書排除、第 3A(4) 條舊信託契據排除）與附表 2 上市股票核准投資門檻（2013 前 100 億港元及 5/5 現金股息對比 2013 後 50 億港元、3/5 現金或實物股息及第 7A 段排除第 571 章結構性產品）；第 4D 部第 41X 條設立人保留投資／資產管理權（含第 41X(3) 條不復活規則）及第 41Y 條防強制繼承權防火牆（含 2025-05-23 起第 41Y(1)(b)(iia) 條經遷冊公司）；以及第 257 章第 2 部廢除永續及過度累積規則（第 3A 至 3C 條）對比第 3 部 80 年上限（第 6(1)-(2) 條）、第 8 條靜觀其變與第 17 條舊制及 1970 前生前信託規則、跨時代慈善信託永續豁免、2013 前簽立遺囑及特別指定權例外（第 3(1A)/(2A) 條）、第 3C 條非慈善目的信託保留限制及第 3B 條慈善信託 21 年累積上限。",
+      "trap_en": "LLMs apply s. 41W to pre-2013 trusts on 2013-12-01 instead of observing the 1-year grace period until 2014-12-01 (s. 41W(6)), treat MPF registered-scheme wilful-misconduct exemptions as valid despite Cap. 485 s. 26(b), cite Schedule 2 instead of Schedule 3 for the s. 3A duty of care, treat s. 3A(4) opt-out deeds as valid for post-2013 trusts, miss the 2025-05-23 s. 41Y(1)(b)(iia) re-domiciled company cutoff, deny perpetual duration to pre-2013 charitable trusts, treat wills executed pre-2013 or appointments under pre-2013 special powers as governed by Cap. 257 Part 2 abolition, allow settlor-death accumulation exemptions on testamentary wills, assume pre-1970 inter vivos settlements had a 21-year accumulation period in gross, cite s. 7 instead of s. 6 for the 80-year fixed period, ignore s. 3C non-charitable purpose trust limits, or omit the s. 3B 21-year charitable accumulation cap.",
+      "trap_zh": "大模型常忽略第 41W(6) 條對 2013-12-01 前信託之 1 年過渡期（至 2014-12-01）、誤將第 41W 條套用於非受薪／非專業受託人或強積金核准受託人（第 41W(1)-(2) 條）、誤以附表 2 而非附表 3 規範第 3A 條法定謹慎責任、誤認第 3A(4) 條排除契據適用於 2013 後新設信託、遺漏 2025-05-23 第 41Y(1)(b)(iia) 條經遷冊公司截點、誤把 2013 前簽立遺囑或行使 2013 前特別指定權之文書歸入第 257 章第 2 部廢除規則、將第 6 條 80 年固定期限誤引為第 7 條、忽略第 3C 條非慈善目的信託限制，或遺漏第 3B 條慈善信託 21 年累積上限與設立人身故／法院命令例外。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap29",
+      "candidate_slugs": [],
+      "mcp_tool": "hk_cap29_trustee_ordinance_eval"
     }
   ]
 }
