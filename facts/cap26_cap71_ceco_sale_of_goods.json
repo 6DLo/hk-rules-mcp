@@ -1,0 +1,31 @@
+{
+  "dataset_id": "hksar-cap26-cap71-ceco-sale-of-goods",
+  "module": "cap26_cap71_ceco_sale_of_goods",
+  "ordinance": "Control of Exemption Clauses Ordinance (Cap. 71); Sale of Goods Ordinance (Cap. 26)",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap71",
+  "secondary_url": "https://www.elegislation.gov.hk/hk/cap26",
+  "retrieved_date": "2027-01-02",
+  "cutoffs": {
+    "cap71_commencement": "1990-12-01",
+    "cap609_commencement": "2011-06-01"
+  },
+  "ceco_parameters": {
+    "schedule2_guideline_count": 5,
+    "sch1_ss7_8_9_12_excluded": [
+      "insurance",
+      "land_interest",
+      "intellectual_property",
+      "company_formation_constitution",
+      "securities_transfer"
+    ],
+    "sch1_maritime_consumer_retained": [
+      "marine_salvage_towage",
+      "charterparty",
+      "carriage_of_goods_by_ship_or_hovercraft"
+    ],
+    "sch1_employment_employee_protected": [
+      "employment_contract"
+    ]
+  }
+}

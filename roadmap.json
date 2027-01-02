@@ -3667,6 +3667,33 @@
       "trap_en": "LLMs confuse the O. 62A taxation offer acceptance window (14 days) with substantive O. 22 offers (28 days), apply the post-2018-12-03 HK$3M District Court limit to earlier proceedings, skip the r. 33(2) signed-certificate bar or r. 35(1) written-reasons prerequisite, allow Sch. 2 fixed costs to litigants in person, or conflate statutory r. 13(1A) HK$200k clerk jurisdiction with non-statutory PD 14.3.",
       "trap_zh": "大模型常將第 62A 號命令 14 日接納期與第 22 號命令 28 日混淆、將 2018-12-03 後 HK$300 萬區域法院限額追溯套用、忽略第 33(2) 條簽署證明書阻礙或第 35(1) 條書面理由先決條件、容許無律師代表訴訟人申索附表 2 固定訟費，或混淆法定第 13(1A) 條 HK$20 萬上限與非成文實務指示 14.3。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap4A"
+    },
+    {
+      "id": "cap26_cap71_ceco_sale_of_goods",
+      "pillar": "corporate",
+      "cap": "Cap. 71 & Cap. 26",
+      "effective": "1990-12-01",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 71 Control of Exemption Clauses & Cap. 26 Sale of Goods Implied Terms",
+      "title_zh": "《管制免責條款條例》（第 71 章）及《貨品售賣條例》（第 26 章）隱含條款",
+      "summary_en": "Evaluates Cap. 71 (commenced 1990-12-01) s. 7(1) absolute bar on business death/personal injury negligence exclusions, s. 4 dealing as consumer (auction/tender bar), ss. 7(2)/8/9/11/12 consumer vs B2B reasonableness gates, s. 15(1) consumer arbitration gate (Cap. 609 s. 20(3)), s. 16 international supply contract terms, s. 17 choice-of-law routing, and Sch. 1 exclusions (paras. 1-4), plus Cap. 26 implied terms (ss. 2(5), 13(3), 14-17), examination gate (ss. 36-37), sub-sale carve-out (s. 37(6)), rejection without return duty (s. 38), and s. 57(1) interlock.",
+      "summary_zh": "評估第 71 章（1990-12-01 生效）第 7(1) 條禁止豁免業務疏忽致死或人身傷害責任、第 4 條消費者界定（排除拍賣及競投）、第 7(2)/8/9/11/12 條消費者與商用合理性門檻、第 15(1) 條消費者仲裁條款限制（第 609 章第 20(3) 條）、第 16 條國際供應合約、第 17 條法律選擇條款及附表 1 豁免（第 1 至 4 段），並涵蓋第 26 章隱含條款（第 2(5)、13(3)、14 至 17 條）、檢驗機會門檻（第 36 至 37 條）、轉售豁免（第 37(6) 條）、拒收無須退貨（第 38 條）及第 57(1) 條銜接。",
+      "trap_en": "LLMs treat auction/tender buyers as consumers despite Cap. 71 s. 4(2), apply Sch. 1 para. 1 exclusions to s. 11 (title/sale of goods), allow s. 16 to shield unilateral notices, apply s. 17(1) to s. 15 arbitration clauses, or treat sub-sale delivery alone as Cap. 26 s. 37 acceptance.",
+      "trap_zh": "大模型常無視第 71 章第 4(2) 條把拍賣或競投買家當作消費者、誤把附表 1 第 1 段豁免套用於第 11 條（貨品所有權／隱含條款）、誤讓第 16 條涵蓋單方通告、誤把第 17(1) 條套用於第 15 條仲裁條款，或把單純轉售交付視為第 26 章第 37 條接受貨品。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap71",
+      "candidate_slugs": [
+        "hk_cap71_ceco_eval",
+        "hk_cap26_sale_of_goods_eval"
+      ],
+      "mcp_tool": "hk_cap26_cap71_ceco_sogo_eval"
     }
   ]
 }

@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap26_cap71_ceco_sale_of_goods.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap71",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2027-01-02",
+  "sha256": "83311a476a6aef2d2f0bd4cf7c438e0f6089c12983d95033621df7af5ae3e9fa",
+  "bytes": 1017
+}
