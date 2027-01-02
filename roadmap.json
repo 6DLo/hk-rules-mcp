@@ -3791,6 +3791,30 @@
       "source_hint": "https://www.elegislation.gov.hk/hk/cap112",
       "candidate_slugs": [],
       "mcp_tool": "hk_cap112_double_tax_credit_eval"
+    },
+    {
+      "id": "cap311_cap354_cap400_environmental_penalties",
+      "pillar": "public_gates",
+      "cap": "Cap. 603 Pt. 6; Cap. 354 ss. 16-18 & 20E; Cap. 311 ss. 10, 12-13 & 30-30B; Cap. 400 ss. 4-6 & 13",
+      "effective": "2024-04-22",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 603 Single-Use Plastics Ban, Cap. 354 Waste Disposal, Cap. 311 Air Pollution & Cap. 400 Noise Control Penalty Gates",
+      "title_zh": "《產品環保責任條例》（第 603 章）即棄塑膠禁令、第 354 章廢物處置、第 311 章空氣污染管制及第 400 章噪音管制罰則門檻",
+      "summary_en": "Evaluates Cap. 603 Part 6 2024-04-22 Phase 1 regulated plastic products ban (Ord. No. 27 of 2023; L.N. 3 of 2024 — distinct from Cap. 354; HK$2,000 s. 83 FPN within 21d, 10d s. 86 demand notice within 6m, HK$4,300 s. 89 recovery order within 14d, HK$100,000 Level 6 court fine, s. 83(1) exclusion of s. 67 manufacture & s. 77(2) oxo-degradable plastics, s. 71/s. 74(2)(d) medical exceptions, and separate non-statutory EPD 6-month adaptation policy ending 2024-10-21 & 10-working-day warning pin), Cap. 354 Waste Disposal court ceilings (ss. 16/16A/16B >20 m^2 from 2014-08-04, s. 17, s. 18(2) emergency defence, s. 20E 24m repeat import/export), Cap. 311 Air Pollution ceilings (s. 10(7)(a) HK$500k + 12m + HK$100k/day cease-operation vs s. 10(7)(b), s. 10(5) 7d verbal confirmation, ss. 12(2)/13(2)/30(2)/30A, s. 30B per-tonne power-plant excess), and Cap. 400 Noise Control CNP restricted hours (19:00-07:00 & Sundays/gazetted general holidays via locked 1823 holidays, s. 6(4) percussive piling ban ignoring CNP, s. 6(6) domestic DIY exemption, s. 13(5) >=21d NAN lead time, HK$100k/$200k + HK$20k/day, 0m prison).",
+      "summary_zh": "評估第 603 章第 6 部 2024-04-22 首階段受管制塑膠產品禁令（2023 年第 27 號條例及 2024 年第 3 號法律公告，屬第 603 章而非第 354 章；第 83 條 HK$2,000 定額罰款 21 日、第 86 條 10 日繳款通知書及 6 個月送達上限、第 89 條 HK$4,300 追討令 14 日、第 6 級 HK$10 萬法庭罰款、第 83(1) 條排除第 67 條製造及第 77(2) 條氧化式可分解塑膠罪行、第 71/74(2)(d) 條醫療豁免，並另以非成文環保署政策 pin 區分 2024-10-21 屆滿之 6 個月適應期及 10 個工作天書面警告）、第 354 章廢物處置法庭罰則上限（第 16/16A/16B 條 2014-08-04 起逾 20 平方米私人地段建築廢物、第 17 條、第 18(2) 條緊急免責辯護、第 20E 條重犯監禁 24 個月）、第 311 章空氣污染管制罰則（第 10(7)(a) 條拒停工序 HK$50 萬加 12 個月監禁及每日 HK$10 萬、第 10(5) 條口頭通知 7 日書面確認、第 12(2)/13(2)/30(2)/30A 條及第 30B 條發電廠超額排放按噸罰款），以及第 400 章噪音管制建築噪音許可證限制時間（19:00–07:00 及星期日／1823 憲報公眾假期、第 6(4) 條限制時間內撞擊式打樁絕對禁令、第 6(6) 條住用處所單件手提電動機械豁免、第 13(5) 條 21 日消減噪音通知書提前期、HK$10 萬／HK$20 萬加每日 HK$2 萬及無監禁刑罰）。",
+      "trap_en": "LLMs misattribute the 2024-04-22 single-use plastics ban to Cap. 354 instead of Cap. 603 Part 6, treat EPD's 6-month adaptation period (2024-04-22..2024-10-21) as a statutory delay rather than administrative policy, treat s. 67 manufacture or s. 77(2) oxo-degradable offences as FPN-eligible under s. 83(1), apply Cap. 354 s. 18(2) emergency defence to Part IVA s. 20E import/export, confuse Cap. 311 s. 10(7)(a) HK$500k cease-operation penalties with s. 10(7)(b), assume a CNP authorizes percussive piling during restricted hours contrary to Cap. 400 s. 6(4), or invent imprisonment for Cap. 400 s. 6(5)/s. 13(7) fines.",
+      "trap_zh": "大模型常將 2024-04-22 即棄塑膠禁令誤歸於第 354 章而非第 603 章第 6 部、誤把環保署 6 個月適應期當作法定延期而非行政執法政策、誤以為第 67 條製造或第 77(2) 條氧化式可分解塑膠罪行適用第 83(1) 條定額罰款、將第 354 章第 18(2) 條緊急辯護誤用於第 20E 條進出口罪行、混淆第 311 章第 10(7)(a) 條 HK$50 萬與第 10(7)(b) 條罰則、違反第 400 章第 6(4) 條誤以為建築噪音許可證容許於限制時間進行撞擊式打樁，或為第 400 章第 6(5)/13(7) 條虛構監禁刑罰。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap603",
+      "candidate_slugs": [],
+      "mcp_tool": "hk_environmental_penalties_eval"
     }
   ]
 }

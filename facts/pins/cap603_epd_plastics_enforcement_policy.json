@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap603_epd_plastics_enforcement_policy.json",
+  "upstream_url": "https://www.epd.gov.hk",
+  "authority_class": "hk_regulator_nonstatutory",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2027-01-02",
+  "sha256": "0f12f79254712b7151af4e5bbad9ed1206b611ba4c227908315fb49783836751",
+  "bytes": 597
+}

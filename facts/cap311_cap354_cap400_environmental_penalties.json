@@ -1,0 +1,161 @@
+{
+  "dataset_id": "hksar-cap311-cap354-cap400-cap603-environmental-penalties",
+  "module": "cap311_cap354_cap400_environmental_penalties",
+  "ordinance": "Cap. 603 Pt. 6 (Ord. No. 27 of 2023; L.N. 3 of 2024); Cap. 354 ss. 16-18 & 20E (Ord. No. 19 of 2013); Cap. 311 ss. 10, 12, 13, 30, 30A & 30B; Cap. 400 ss. 4-6 & 13",
+  "source_provider": "HKSAR Department of Justice (Hong Kong e-Legislation)",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap603",
+  "retrieved_date": "2027-01-02",
+  "cutoffs": {
+    "cap603_part6_phase1_commencement": "2024-04-22",
+    "cap354_s16b_private_lot_commencement": "2014-08-04"
+  },
+  "cap603_plastics_ban": {
+    "fixed_penalty_cents": 200000,
+    "penalty_notice_payment_days": 21,
+    "demand_notice_payment_days": 10,
+    "demand_notice_service_limit_months": 6,
+    "recovery_order_additional_penalty_cents": 200000,
+    "recovery_order_costs_cents": 30000,
+    "recovery_order_payment_days": 14,
+    "recovery_order_review_days": 14,
+    "court_max_fine_level6_cents": 10000000,
+    "max_imprisonment_months": 0,
+    "citations": {
+      "pre_commencement": "Ord. No. 27 of 2023; L.N. 3 of 2024 (Cap. 603 Pt. 6 Phase 1 commenced 2024-04-22)",
+      "s73_tableware_supply_display": "Cap. 603 ss. 68-73, 83-91 & Sch. 10 Pts. 3-6 (not Cap. 354)",
+      "s77_other_plastic_supply_display": "Cap. 603 ss. 74, 76(1), 77(1), 83-91 & Sch. 10 Pt. 7 (not Cap. 354)",
+      "s80_free_supply_or_promo_tissue": "Cap. 603 ss. 78-80, 83-91 & Sch. 10 Pt. 8 (not Cap. 354)",
+      "s82_hotel_guesthouse_charge": "Cap. 603 ss. 81-82, 83-91 & Sch. 10 Pt. 9 (not Cap. 354)",
+      "s67_prohibited_manufacture": "Cap. 603 ss. 66-67 & Sch. 10 Pt. 2 (prosecution only; excluded from s. 83(1) FPN)",
+      "s77_oxo_degradable_supply_display": "Cap. 603 ss. 75, 76(2) & 77(2)-(3) (prosecution only; excluded from s. 83(1) FPN)"
+    }
+  },
+  "cap354_waste_disposal": {
+    "s16b_area_threshold_sqm": 20,
+    "pre_commencement_s16b_citation": "Ord. No. 19 of 2013 (Cap. 354 s. 16B commenced 2014-08-04)",
+    "offences": {
+      "s16_unlicensed_waste_disposal": {
+        "first_fine_cents": 20000000,
+        "first_imprisonment_months": 6,
+        "subsequent_fine_cents": 50000000,
+        "subsequent_imprisonment_months": 6,
+        "daily_continuing_fine_cents": 1000000,
+        "s18_2_emergency_defence_available": true,
+        "citation": "Cap. 354 ss. 16 & 18(1)-(2)"
+      },
+      "s16a_unlawful_waste_deposition": {
+        "first_fine_cents": 20000000,
+        "first_imprisonment_months": 6,
+        "subsequent_fine_cents": 50000000,
+        "subsequent_imprisonment_months": 6,
+        "daily_continuing_fine_cents": 1000000,
+        "s18_2_emergency_defence_available": true,
+        "citation": "Cap. 354 ss. 16A & 18(1)-(2) (court ceilings; distinct from Cap. 570 FPN)"
+      },
+      "s16b_private_lot_construction_waste": {
+        "first_fine_cents": 20000000,
+        "first_imprisonment_months": 6,
+        "subsequent_fine_cents": 50000000,
+        "subsequent_imprisonment_months": 6,
+        "daily_continuing_fine_cents": 1000000,
+        "s18_2_emergency_defence_available": true,
+        "citation": "Cap. 354 ss. 16B & 18(1)-(2) (Ord. No. 19 of 2013, commenced 2014-08-04)"
+      },
+      "s17_chemical_waste_notice": {
+        "first_fine_cents": 10000000,
+        "first_imprisonment_months": 0,
+        "subsequent_fine_cents": 20000000,
+        "subsequent_imprisonment_months": 6,
+        "daily_continuing_fine_cents": 1000000,
+        "s18_2_emergency_defence_available": true,
+        "citation": "Cap. 354 ss. 17 & 18(1A)-(2)"
+      },
+      "s20e_unpermitted_import_export": {
+        "first_fine_cents": 20000000,
+        "first_imprisonment_months": 6,
+        "subsequent_fine_cents": 50000000,
+        "subsequent_imprisonment_months": 24,
+        "daily_continuing_fine_cents": 0,
+        "s18_2_emergency_defence_available": false,
+        "citation": "Cap. 354 Pt. IVA s. 20E(1) (s. 18(2) defence inapplicable)"
+      }
+    }
+  },
+  "cap311_air_pollution": {
+    "s10_5_verbal_written_confirm_days": 7,
+    "s30b_first_per_tonne_cents": 3000000,
+    "s30b_subsequent_per_tonne_cents": 6000000,
+    "s30b_subsequent_imprisonment_months": 6,
+    "s30b_citation": "Cap. 311 s. 30B(1) & (3) (Ord. No. 31 of 2008; excluded from SOC operating cost)",
+    "offences": {
+      "s10_abatement_notice_cease_operation": {
+        "first_fine_cents": 50000000,
+        "first_imprisonment_months": 12,
+        "subsequent_fine_cents": 50000000,
+        "subsequent_imprisonment_months": 12,
+        "daily_continuing_fine_cents": 10000000,
+        "citation": "Cap. 311 s. 10(5) & s. 10(7)(a)"
+      },
+      "s10_abatement_notice_other": {
+        "first_fine_cents": 10000000,
+        "first_imprisonment_months": 0,
+        "subsequent_fine_cents": 20000000,
+        "subsequent_imprisonment_months": 6,
+        "daily_continuing_fine_cents": 2000000,
+        "citation": "Cap. 311 s. 10(5) & s. 10(7)(b)"
+      },
+      "s12_best_practicable_means": {
+        "first_fine_cents": 20000000,
+        "first_imprisonment_months": 6,
+        "subsequent_fine_cents": 20000000,
+        "subsequent_imprisonment_months": 6,
+        "daily_continuing_fine_cents": 2000000,
+        "citation": "Cap. 311 s. 12(1)-(2)"
+      },
+      "s13_unlicensed_specified_process": {
+        "first_fine_cents": 20000000,
+        "first_imprisonment_months": 6,
+        "subsequent_fine_cents": 20000000,
+        "subsequent_imprisonment_months": 6,
+        "daily_continuing_fine_cents": 2000000,
+        "citation": "Cap. 311 s. 13(1)-(2) & Sch. 1"
+      },
+      "s30_chimney_plant_notice": {
+        "first_fine_cents": 10000000,
+        "first_imprisonment_months": 0,
+        "subsequent_fine_cents": 20000000,
+        "subsequent_imprisonment_months": 6,
+        "daily_continuing_fine_cents": 2000000,
+        "citation": "Cap. 311 s. 30(1)-(2)"
+      },
+      "s30a_licence_condition_breach": {
+        "first_fine_cents": 10000000,
+        "first_imprisonment_months": 0,
+        "subsequent_fine_cents": 20000000,
+        "subsequent_imprisonment_months": 6,
+        "daily_continuing_fine_cents": 2000000,
+        "citation": "Cap. 311 s. 30A"
+      }
+    }
+  },
+  "cap400_noise_control": {
+    "s6_restricted_end_minute": 420,
+    "s6_restricted_start_minute": 1140,
+    "s4_restricted_end_minute": 420,
+    "s4_restricted_start_minute": 1380,
+    "s6_s13_first_fine_cents": 10000000,
+    "s6_s13_subsequent_fine_cents": 20000000,
+    "s6_s13_daily_continuing_fine_cents": 2000000,
+    "s4_s5_level3_fine_cents": 1000000,
+    "s13_5_min_lead_days": 21,
+    "max_imprisonment_months": 0,
+    "citations": {
+      "s6_1_pme_construction": "Cap. 400 s. 6(1), (5)-(6); Cap. 1 s. 3 & Cap. 149 general holidays",
+      "s6_2_pcw_designated_area": "Cap. 400 s. 6(2), (5)-(6); Cap. 1 s. 3 & Cap. 149 general holidays",
+      "s6_3_4_percussive_piling": "Cap. 400 s. 6(3)-(5); Cap. 1 s. 3 & Cap. 149 general holidays",
+      "s13_noise_abatement_notice": "Cap. 400 s. 13(5)-(7)",
+      "s4_domestic_night_holiday": "Cap. 400 s. 4(1)-(3); Cap. 1 s. 3 & Cap. 149 general holidays",
+      "s5_domestic_any_time": "Cap. 400 s. 5(1)-(5)"
+    }
+  }
+}

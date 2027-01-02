@@ -1,0 +1,491 @@
+{
+  "vectors": [
+    {
+      "id": "env-cap603-01-pre-commencement",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap603_plastics_ban",
+        "contravention_date": "2024-04-21",
+        "plastics_offence": "s73_tableware_supply_display",
+        "enforcement_stage": "penalty_notice"
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 603",
+        "regime_applied": "pre_commencement_pre_2024_04_22",
+        "statutory_offence_in_force": false,
+        "offence_triggered": false,
+        "stage_available": false,
+        "fixed_penalty_eligible": false,
+        "total_fixed_penalty_payable_cents": 0,
+        "base_max_fine_cents": 0,
+        "max_imprisonment_months": 0,
+        "epd_adaptation_period_active": false,
+        "epd_enforcement_posture": "not_in_force"
+      }
+    },
+    {
+      "id": "env-cap603-02-adaptation-start-day",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap603_plastics_ban",
+        "contravention_date": "2024-04-22",
+        "plastics_offence": "s73_tableware_supply_display",
+        "enforcement_stage": "penalty_notice"
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 603",
+        "regime_applied": "cap603_part6_phase1_adaptation_policy_window",
+        "statutory_offence_in_force": true,
+        "offence_triggered": true,
+        "stage_available": true,
+        "fixed_penalty_eligible": true,
+        "fixed_penalty_cents": 200000,
+        "total_fixed_penalty_payable_cents": 200000,
+        "payment_window_days": 21,
+        "base_max_fine_cents": 10000000,
+        "max_imprisonment_months": 0,
+        "epd_adaptation_period_active": true,
+        "epd_enforcement_posture": "publicity_and_education_adaptation_policy",
+        "epd_warning_rectification_working_days": null
+      }
+    },
+    {
+      "id": "env-cap603-03-adaptation-end-day",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap603_plastics_ban",
+        "contravention_date": "2024-10-21",
+        "plastics_offence": "s80_free_supply_or_promo_tissue",
+        "enforcement_stage": "demand_notice"
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 603",
+        "regime_applied": "cap603_part6_phase1_adaptation_policy_window",
+        "statutory_offence_in_force": true,
+        "offence_triggered": true,
+        "stage_available": true,
+        "fixed_penalty_eligible": true,
+        "fixed_penalty_cents": 200000,
+        "total_fixed_penalty_payable_cents": 200000,
+        "payment_window_days": 10,
+        "demand_notice_service_limit_months": 6,
+        "epd_adaptation_period_active": true
+      }
+    },
+    {
+      "id": "env-cap603-04-full-enforcement-recovery-order",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap603_plastics_ban",
+        "contravention_date": "2024-10-22",
+        "plastics_offence": "s82_hotel_guesthouse_charge",
+        "enforcement_stage": "magistrate_recovery_order"
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 603",
+        "regime_applied": "cap603_part6_phase1_full_enforcement",
+        "statutory_offence_in_force": true,
+        "offence_triggered": true,
+        "stage_available": true,
+        "fixed_penalty_eligible": true,
+        "fixed_penalty_cents": 200000,
+        "additional_penalty_cents": 200000,
+        "recovery_order_costs_cents": 30000,
+        "total_fixed_penalty_payable_cents": 430000,
+        "payment_window_days": 14,
+        "recovery_order_review_days": 14,
+        "base_max_fine_cents": 10000000,
+        "epd_adaptation_period_active": false,
+        "epd_enforcement_posture": "written_warning_10_working_days_then_fpn_or_prosecution",
+        "epd_warning_rectification_working_days": 10
+      }
+    },
+    {
+      "id": "env-cap603-05-oxo-degradable-no-fpn",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap603_plastics_ban",
+        "contravention_date": "2026-05-01",
+        "plastics_offence": "s77_oxo_degradable_supply_display",
+        "enforcement_stage": "penalty_notice"
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 603",
+        "regime_applied": "cap603_part6_phase1_full_enforcement",
+        "statutory_offence_in_force": true,
+        "offence_triggered": true,
+        "stage_available": false,
+        "fixed_penalty_eligible": false,
+        "total_fixed_penalty_payable_cents": 0,
+        "payment_window_days": null,
+        "base_max_fine_cents": 10000000,
+        "epd_enforcement_posture": "prosecution_only_non_fpn_offence",
+        "epd_warning_rectification_working_days": null
+      }
+    },
+    {
+      "id": "env-cap603-06-medical-exception-s73",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap603_plastics_ban",
+        "contravention_date": "2026-05-01",
+        "plastics_offence": "s73_tableware_supply_display",
+        "enforcement_stage": "penalty_notice",
+        "medical_or_disability_exception": true
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 603",
+        "statutory_offence_in_force": true,
+        "offence_triggered": false,
+        "statutory_exception_applies": true,
+        "fixed_penalty_eligible": false,
+        "stage_available": false,
+        "total_fixed_penalty_payable_cents": 0,
+        "base_max_fine_cents": 0
+      }
+    },
+    {
+      "id": "env-cap354-07-s16a-first-and-continuing",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap354_waste_disposal",
+        "offence_date": "2026-06-01",
+        "waste_offence": "s16a_unlawful_waste_deposition",
+        "is_subsequent_conviction": false,
+        "continuing_days": 5
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 354",
+        "regime_applied": "cap354_statutory_penalty_ceiling",
+        "offence_triggered": true,
+        "base_max_fine_cents": 20000000,
+        "daily_continuing_fine_cents": 1000000,
+        "total_continuing_fine_cents": 5000000,
+        "total_max_fine_cents": 25000000,
+        "max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "env-cap354-08-s16b-threshold-20sqm-exempt",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap354_waste_disposal",
+        "offence_date": "2014-08-04",
+        "waste_offence": "s16b_private_lot_construction_waste",
+        "deposited_area_sqm": 20
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 354",
+        "regime_applied": "cap354_s16b_exempt_at_or_below_20sqm",
+        "statutory_offence_in_force": true,
+        "offence_triggered": false,
+        "s16b_area_threshold_sqm": 20,
+        "s16b_area_threshold_exceeded": false,
+        "total_max_fine_cents": 0,
+        "max_imprisonment_months": 0
+      }
+    },
+    {
+      "id": "env-cap354-09-s16b-21sqm-subsequent",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap354_waste_disposal",
+        "offence_date": "2014-08-04",
+        "waste_offence": "s16b_private_lot_construction_waste",
+        "deposited_area_sqm": 21,
+        "is_subsequent_conviction": true,
+        "continuing_days": 3
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 354",
+        "regime_applied": "cap354_statutory_penalty_ceiling",
+        "statutory_offence_in_force": true,
+        "offence_triggered": true,
+        "s16b_area_threshold_exceeded": true,
+        "base_max_fine_cents": 50000000,
+        "total_continuing_fine_cents": 3000000,
+        "total_max_fine_cents": 53000000,
+        "max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "env-cap354-10-s17-first-no-prison-and-s20e-subsequent",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap354_waste_disposal",
+        "offence_date": "2026-06-01",
+        "waste_offence": "s20e_unpermitted_import_export",
+        "is_subsequent_conviction": true,
+        "continuing_days": 10,
+        "emergency_public_danger_notified": true
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 354",
+        "regime_applied": "cap354_statutory_penalty_ceiling",
+        "offence_triggered": true,
+        "s18_2_emergency_defence_applies": false,
+        "base_max_fine_cents": 50000000,
+        "daily_continuing_fine_cents": 0,
+        "total_continuing_fine_cents": 0,
+        "total_max_fine_cents": 50000000,
+        "max_imprisonment_months": 24
+      }
+    },
+    {
+      "id": "env-cap311-11-s10-7a-cease-operation",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap311_air_pollution",
+        "air_offence": "s10_abatement_notice_cease_operation",
+        "is_subsequent_conviction": false,
+        "continuing_days": 4,
+        "verbal_notice_unconfirmed_days": 8
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 311",
+        "regime_applied": "cap311_s10_7_a_cease_operation",
+        "base_max_fine_cents": 50000000,
+        "daily_continuing_fine_cents": 10000000,
+        "total_continuing_fine_cents": 40000000,
+        "total_max_fine_cents": 90000000,
+        "max_imprisonment_months": 12,
+        "s10_5_written_confirmation_limit_days": 7,
+        "s10_5_verbal_confirmation_overdue": true
+      }
+    },
+    {
+      "id": "env-cap311-12-s13-unlicensed-specified-process",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap311_air_pollution",
+        "air_offence": "s13_unlicensed_specified_process",
+        "is_subsequent_conviction": false,
+        "continuing_days": 3
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 311",
+        "regime_applied": "cap311_statutory_penalty_ceiling",
+        "base_max_fine_cents": 20000000,
+        "daily_continuing_fine_cents": 2000000,
+        "total_continuing_fine_cents": 6000000,
+        "total_max_fine_cents": 26000000,
+        "max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "env-cap311-13-s30a-first-vs-subsequent",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap311_air_pollution",
+        "air_offence": "s30a_licence_condition_breach",
+        "is_subsequent_conviction": false,
+        "continuing_days": 2
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 311",
+        "base_max_fine_cents": 10000000,
+        "daily_continuing_fine_cents": 2000000,
+        "total_continuing_fine_cents": 4000000,
+        "total_max_fine_cents": 14000000,
+        "max_imprisonment_months": 0
+      }
+    },
+    {
+      "id": "env-cap311-14-s30b-excess-emission-subsequent",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap311_air_pollution",
+        "air_offence": "s30b_power_plant_excess_emission",
+        "is_subsequent_conviction": true,
+        "excess_emission_tonnes": 15
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 311",
+        "regime_applied": "cap311_s30b_excess_emission_per_tonne",
+        "excess_emission_tonnes": 15,
+        "per_tonne_fine_cents": 6000000,
+        "base_max_fine_cents": 90000000,
+        "daily_continuing_fine_cents": 0,
+        "total_max_fine_cents": 90000000,
+        "max_imprisonment_months": 6
+      }
+    },
+    {
+      "id": "env-cap400-15-s6-1-gazetted-holiday-midday-no-cnp",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap400_noise_control",
+        "noise_offence": "s6_1_pme_construction",
+        "activity_date": "2026-07-01",
+        "local_minute_of_day": 720,
+        "has_valid_cnp": false,
+        "is_subsequent_conviction": false,
+        "continuing_days": 2
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 400",
+        "regime_applied": "cap400_s6_1_restricted_hours_offence",
+        "is_sunday": false,
+        "is_gazetted_general_holiday": true,
+        "is_general_holiday": true,
+        "in_restricted_hours": true,
+        "cnp_required": true,
+        "cnp_can_authorize": true,
+        "offence_triggered": true,
+        "base_max_fine_cents": 10000000,
+        "daily_continuing_fine_cents": 2000000,
+        "total_continuing_fine_cents": 4000000,
+        "total_max_fine_cents": 14000000,
+        "max_imprisonment_months": 0,
+        "holiday_coverage_complete": true
+      }
+    },
+    {
+      "id": "env-cap400-16-s6-1-weekday-1900-cutoff-subsequent",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap400_noise_control",
+        "noise_offence": "s6_1_pme_construction",
+        "activity_date": "2026-07-02",
+        "local_minute_of_day": 1140,
+        "has_valid_cnp": false,
+        "is_subsequent_conviction": true,
+        "continuing_days": 1
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 400",
+        "regime_applied": "cap400_s6_1_restricted_hours_offence",
+        "is_general_holiday": false,
+        "in_restricted_hours": true,
+        "offence_triggered": true,
+        "base_max_fine_cents": 20000000,
+        "total_max_fine_cents": 22000000,
+        "max_imprisonment_months": 0
+      }
+    },
+    {
+      "id": "env-cap400-17-s6-4-percussive-piling-cnp-cannot-authorize",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap400_noise_control",
+        "noise_offence": "s6_3_4_percussive_piling",
+        "activity_date": "2026-07-05",
+        "local_minute_of_day": 600,
+        "has_valid_cnp": true,
+        "is_subsequent_conviction": false
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 400",
+        "regime_applied": "cap400_s6_4_percussive_piling_absolute_ban",
+        "is_sunday": true,
+        "is_general_holiday": true,
+        "in_restricted_hours": true,
+        "cnp_required": false,
+        "cnp_can_authorize": false,
+        "offence_triggered": true,
+        "base_max_fine_cents": 10000000,
+        "max_imprisonment_months": 0
+      }
+    },
+    {
+      "id": "env-cap400-18-s6-6-domestic-diy-exempt",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap400_noise_control",
+        "noise_offence": "s6_1_pme_construction",
+        "activity_date": "2026-07-05",
+        "local_minute_of_day": 720,
+        "has_valid_cnp": false,
+        "domestic_diy_single_handheld_pme": true
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 400",
+        "regime_applied": "cap400_s6_6_domestic_diy_exempt",
+        "s6_6_domestic_diy_exempt": true,
+        "offence_triggered": false,
+        "total_max_fine_cents": 0,
+        "max_imprisonment_months": 0
+      }
+    },
+    {
+      "id": "env-cap400-19-s13-nan-lead-time-20d-invalid",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap400_noise_control",
+        "noise_offence": "s13_noise_abatement_notice",
+        "notice_lead_days": 20,
+        "is_subsequent_conviction": true,
+        "continuing_days": 5
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 400",
+        "regime_applied": "cap400_s13_5_notice_lead_time_invalid",
+        "s13_5_min_lead_days": 21,
+        "s13_5_notice_lead_time_valid": false,
+        "offence_triggered": false,
+        "total_max_fine_cents": 0,
+        "max_imprisonment_months": 0
+      }
+    },
+    {
+      "id": "env-cap400-20-s4-domestic-night-level3",
+      "tool": "hk_environmental_penalties_eval",
+      "source_type": "clean_room_synthetic",
+      "input": {
+        "mode": "cap400_noise_control",
+        "noise_offence": "s4_domestic_night_holiday",
+        "activity_date": "2026-07-02",
+        "local_minute_of_day": 1380
+      },
+      "expect": {
+        "verification_tier": "tier3_lean4_proved",
+        "ordinance_cap": "Cap. 400",
+        "regime_applied": "cap400_s4_restricted_domestic_noise",
+        "in_restricted_hours": true,
+        "offence_triggered": true,
+        "base_max_fine_cents": 1000000,
+        "daily_continuing_fine_cents": 0,
+        "total_max_fine_cents": 1000000,
+        "max_imprisonment_months": 0
+      }
+    }
+  ]
+}

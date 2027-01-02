@@ -1,0 +1,11 @@
+{
+  "dataset_id": "hk-epd-cap603-plastics-enforcement-policy",
+  "source_provider": "Environmental Protection Department (HKSAR)",
+  "upstream_url": "https://www.epd.gov.hk",
+  "reference": "EPD Phase 1 Regulated Plastic Products Enforcement Policy",
+  "retrieved_date": "2027-01-02",
+  "adaptation_period_start": "2024-04-22",
+  "adaptation_period_end": "2024-10-21",
+  "post_adaptation_warning_rectification_working_days": 10,
+  "policy_note": "Administrative EPD policy (not a Cap. 603 statutory exemption): 6m adaptation ended 2024-10-21; 10-working-day written warning precedes s. 83 FPN."
+}
