@@ -1,0 +1,552 @@
+{
+  "vectors": [
+    {
+      "id": "cap319_fj_v01",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Singapore Sch. 1 money judgment post-Ord. 11 of 2026 with notice served and 14d O. 71 stay expired.",
+      "input": {
+        "origin_jurisdiction": "singapore",
+        "judgment_date": "2025-03-10",
+        "application_date": "2026-12-01",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": false,
+        "is_tax_fine_or_penalty": false,
+        "is_monetary_sum": true,
+        "original_amount_cents": 50000000,
+        "foreign_accrued_interest_cents": 2500000,
+        "registration_costs_cents": 1500000,
+        "s6_jurisdiction_basis": "s6_2a_iv_resident_or_principal_place",
+        "notice_served_date": "2026-12-05",
+        "as_of_date": "2026-12-20"
+      },
+      "expect": {
+        "statutory_regime_period": "cap319_post_ord11_2026_adapted",
+        "enforcement_track": "cap319_statutory_registration",
+        "cap319a_designated": true,
+        "cap319a_schedule": "schedule_1_commonwealth",
+        "registration_deadline": "2031-03-10",
+        "registration_time_barred": false,
+        "cap319_scope_applies": true,
+        "common_law_action_barred_s8": true,
+        "eligible_for_registration": true,
+        "must_set_aside_s6_1a": false,
+        "setting_aside_deadline": "2026-12-19",
+        "setting_aside_window_open": false,
+        "execution_stay_active": false,
+        "execution_stay_reason": "stay_lifted_enforceable",
+        "can_enforce_under_cap319": true,
+        "total_enforceable_cents": 54000000
+      }
+    },
+    {
+      "id": "cap319_fj_v02",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "France Sch. 2 judgment with tax/penalty severance, partial satisfaction, interest, and costs.",
+      "input": {
+        "origin_jurisdiction": "france",
+        "judgment_date": "2024-05-01",
+        "application_date": "2026-06-01",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": false,
+        "is_tax_fine_or_penalty": false,
+        "is_monetary_sum": true,
+        "original_amount_cents": 100000000,
+        "tax_or_penalty_component_cents": 20000000,
+        "already_satisfied_cents": 30000000,
+        "foreign_accrued_interest_cents": 4000000,
+        "registration_costs_cents": 1000000,
+        "s6_jurisdiction_basis": "s6_2a_iii_prior_agreement"
+      },
+      "expect": {
+        "statutory_regime_period": "cap319_pre_ord11_2026",
+        "cap319a_schedule": "schedule_2_foreign",
+        "registrable_principal_cents": 80000000,
+        "balance_remaining_cents": 50000000,
+        "excluded_original_cents": 50000000,
+        "total_enforceable_cents": 55000000,
+        "execution_stay_active": true,
+        "execution_stay_reason": "awaiting_notice_of_registration_o71",
+        "can_enforce_under_cap319": false
+      }
+    },
+    {
+      "id": "cap319_fj_v03",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Australia Sch. 1 exact 6-year deadline boundary day is still within time.",
+      "input": {
+        "origin_jurisdiction": "australia",
+        "judgment_date": "2020-06-15",
+        "application_date": "2026-06-15",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": false,
+        "is_tax_fine_or_penalty": false,
+        "is_monetary_sum": true,
+        "original_amount_cents": 10000000
+      },
+      "expect": {
+        "registration_deadline": "2026-06-15",
+        "registration_time_barred": false,
+        "days_remaining_to_register": 0,
+        "days_overdue_to_register": 0,
+        "eligible_for_registration": true,
+        "must_set_aside_s6_1a": false
+      }
+    },
+    {
+      "id": "cap319_fj_v04",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Australia Sch. 1 one day past 6-year window is time-barred while s. 8 still bars common law.",
+      "input": {
+        "origin_jurisdiction": "australia",
+        "judgment_date": "2020-06-15",
+        "application_date": "2026-06-16",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": false,
+        "is_tax_fine_or_penalty": false,
+        "is_monetary_sum": true,
+        "original_amount_cents": 10000000
+      },
+      "expect": {
+        "registration_time_barred": true,
+        "days_remaining_to_register": 0,
+        "days_overdue_to_register": 1,
+        "cap319_scope_applies": true,
+        "common_law_action_barred_s8": true,
+        "eligible_for_registration": false,
+        "must_set_aside_s6_1a": true,
+        "total_enforceable_cents": 0,
+        "can_enforce_under_cap319": false
+      }
+    },
+    {
+      "id": "cap319_fj_v05",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "New Zealand leap-day judgment clamps +6 years from 2020-02-29 to 2026-02-28.",
+      "input": {
+        "origin_jurisdiction": "new_zealand",
+        "judgment_date": "2020-02-29",
+        "application_date": "2026-03-01",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": false,
+        "is_tax_fine_or_penalty": false,
+        "is_monetary_sum": true,
+        "original_amount_cents": 5000000
+      },
+      "expect": {
+        "registration_deadline": "2026-02-28",
+        "registration_time_barred": true,
+        "days_overdue_to_register": 1,
+        "eligible_for_registration": false
+      }
+    },
+    {
+      "id": "cap319_fj_v06",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Germany Sch. 2 appeal judgment re-anchors s. 4(1) 6-year clock.",
+      "input": {
+        "origin_jurisdiction": "germany",
+        "judgment_date": "2019-01-10",
+        "last_appeal_judgment_date": "2021-04-20",
+        "application_date": "2026-10-01",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": false,
+        "is_tax_fine_or_penalty": false,
+        "is_monetary_sum": true,
+        "original_amount_cents": 25000000
+      },
+      "expect": {
+        "clock_anchor_date": "2021-04-20",
+        "registration_deadline": "2027-04-20",
+        "registration_time_barred": false,
+        "cap319a_schedule": "schedule_2_foreign",
+        "eligible_for_registration": true,
+        "days_remaining_to_register": 201
+      }
+    },
+    {
+      "id": "cap319_fj_v07",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Mainland China judgment on or after 2024-01-29 routes to Cap. 645 outside Cap. 319.",
+      "input": {
+        "origin_jurisdiction": "mainland_china",
+        "judgment_date": "2024-01-29",
+        "application_date": "2025-02-01",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": false,
+        "is_tax_fine_or_penalty": false,
+        "is_monetary_sum": true
+      },
+      "expect": {
+        "enforcement_track": "cap645_mainland_regime",
+        "cap319a_designated": false,
+        "cap319a_schedule": "none",
+        "cap319_scope_applies": false,
+        "common_law_action_barred_s8": false,
+        "eligible_for_registration": false,
+        "must_set_aside_s6_1a": false
+      }
+    },
+    {
+      "id": "cap319_fj_v08",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Mainland China judgment before 2024-01-29 routes to legacy Cap. 597 outside Cap. 319.",
+      "input": {
+        "origin_jurisdiction": "mainland_china",
+        "judgment_date": "2024-01-28",
+        "application_date": "2025-02-01",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": false,
+        "is_tax_fine_or_penalty": false,
+        "is_monetary_sum": true
+      },
+      "expect": {
+        "enforcement_track": "cap597_legacy_mainland_regime",
+        "cap319a_designated": false,
+        "common_law_action_barred_s8": false,
+        "eligible_for_registration": false
+      }
+    },
+    {
+      "id": "cap319_fj_v09",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "United Kingdom post-1997 is outside Cap. 319A and routes to common-law debt action.",
+      "input": {
+        "origin_jurisdiction": "united_kingdom",
+        "judgment_date": "2025-01-15",
+        "application_date": "2026-01-15",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": false,
+        "is_tax_fine_or_penalty": false,
+        "is_monetary_sum": true
+      },
+      "expect": {
+        "enforcement_track": "common_law_action_on_debt",
+        "cap319a_designated": false,
+        "cap319_scope_applies": false,
+        "common_law_action_barred_s8": false,
+        "eligible_for_registration": false
+      }
+    },
+    {
+      "id": "cap319_fj_v10",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "United States judgment routes to common-law debt action outside Cap. 319A.",
+      "input": {
+        "origin_jurisdiction": "united_states",
+        "judgment_date": "2024-09-01",
+        "application_date": "2025-09-01",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": false,
+        "is_tax_fine_or_penalty": false,
+        "is_monetary_sum": true
+      },
+      "expect": {
+        "enforcement_track": "common_law_action_on_debt",
+        "cap319a_designated": false,
+        "eligible_for_registration": false,
+        "common_law_action_barred_s8": false
+      }
+    },
+    {
+      "id": "cap319_fj_v11",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "India Sch. 1 judgment wholly satisfied is barred under s. 4(1) proviso.",
+      "input": {
+        "origin_jurisdiction": "india",
+        "judgment_date": "2024-02-01",
+        "application_date": "2025-02-01",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": false,
+        "is_tax_fine_or_penalty": false,
+        "is_monetary_sum": true,
+        "wholly_satisfied": true,
+        "original_amount_cents": 12000000,
+        "already_satisfied_cents": 12000000
+      },
+      "expect": {
+        "eligible_for_registration": false,
+        "balance_remaining_cents": 0,
+        "excluded_original_cents": 12000000,
+        "total_enforceable_cents": 0,
+        "registration_bars": [
+          "wholly_satisfied_s4_1"
+        ]
+      }
+    },
+    {
+      "id": "cap319_fj_v12",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Malaysia Sch. 1 judgment not enforceable by execution in origin is barred under s. 4(1).",
+      "input": {
+        "origin_jurisdiction": "malaysia",
+        "judgment_date": "2024-06-01",
+        "application_date": "2025-06-01",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": false,
+        "is_tax_fine_or_penalty": false,
+        "is_monetary_sum": true,
+        "enforceable_by_execution_in_origin": false,
+        "original_amount_cents": 8000000
+      },
+      "expect": {
+        "eligible_for_registration": false,
+        "cap319_scope_applies": true,
+        "registration_bars": [
+          "not_enforceable_in_origin_s4_1"
+        ],
+        "total_enforceable_cents": 0
+      }
+    },
+    {
+      "id": "cap319_fj_v13",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Netherlands Sch. 2 tax or penalty judgment is excluded under s. 3(2)(b).",
+      "input": {
+        "origin_jurisdiction": "netherlands",
+        "judgment_date": "2025-01-01",
+        "application_date": "2025-06-01",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": false,
+        "is_tax_fine_or_penalty": true,
+        "is_monetary_sum": true,
+        "original_amount_cents": 15000000
+      },
+      "expect": {
+        "cap319_scope_applies": false,
+        "common_law_action_barred_s8": false,
+        "eligible_for_registration": false,
+        "registrable_principal_cents": 0,
+        "balance_remaining_cents": 0,
+        "excluded_original_cents": 15000000
+      }
+    },
+    {
+      "id": "cap319_fj_v14",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Bermuda Sch. 1 excluded in personam matter (e.g. matrimonial/insolvency) barred under s. 2(2).",
+      "input": {
+        "origin_jurisdiction": "bermuda",
+        "judgment_date": "2024-03-01",
+        "application_date": "2025-03-01",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": true,
+        "is_tax_fine_or_penalty": false,
+        "is_monetary_sum": true
+      },
+      "expect": {
+        "cap319_scope_applies": false,
+        "eligible_for_registration": false,
+        "registration_bars": [
+          "excluded_in_personam_matter_s2_2"
+        ]
+      }
+    },
+    {
+      "id": "cap319_fj_v15",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Singapore criminal compensation order to injured party qualifies under Cap. 319 s. 2.",
+      "input": {
+        "origin_jurisdiction": "singapore",
+        "judgment_date": "2025-04-01",
+        "application_date": "2026-04-01",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": false,
+        "is_tax_fine_or_penalty": false,
+        "is_monetary_sum": true,
+        "original_amount_cents": 3000000,
+        "notice_served_date": "2026-04-05",
+        "as_of_date": "2026-04-19"
+      },
+      "expect": {
+        "eligible_for_registration": true,
+        "setting_aside_deadline": "2026-04-19",
+        "setting_aside_window_open": true,
+        "execution_stay_active": true,
+        "execution_stay_reason": "o71_setting_aside_window_open",
+        "can_enforce_under_cap319": false
+      }
+    },
+    {
+      "id": "cap319_fj_v16",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Italy Sch. 2 judgment with s. 6(3)(a) immovable property outside origin overrides s. 6(2).",
+      "input": {
+        "origin_jurisdiction": "italy",
+        "judgment_date": "2024-07-01",
+        "application_date": "2025-07-01",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": false,
+        "is_tax_fine_or_penalty": false,
+        "is_monetary_sum": true,
+        "original_amount_cents": 40000000,
+        "s6_jurisdiction_basis": "s6_2a_iv_resident_or_principal_place",
+        "s6_3_exception": "s6_3a_immovable_outside_origin"
+      },
+      "expect": {
+        "eligible_for_registration": true,
+        "original_court_deemed_jurisdiction_s6_2": false,
+        "must_set_aside_s6_1a": true,
+        "mandatory_setting_aside_grounds": [
+          "s6_1a_ii_no_jurisdiction"
+        ],
+        "execution_stay_reason": "must_set_aside_s6_1a",
+        "total_enforceable_cents": 0,
+        "can_enforce_under_cap319": false
+      }
+    },
+    {
+      "id": "cap319_fj_v17",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Belgium Sch. 2 triggers s. 6(1)(a)(iii)-(vi) mandatory grounds and s. 6(1)(b) res judicata.",
+      "input": {
+        "origin_jurisdiction": "belgium",
+        "judgment_date": "2025-02-01",
+        "application_date": "2026-02-01",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": false,
+        "is_tax_fine_or_penalty": false,
+        "is_monetary_sum": true,
+        "original_amount_cents": 9000000,
+        "s6_no_timely_notice_did_not_appear": true,
+        "s6_obtained_by_fraud": true,
+        "s6_contrary_to_public_policy": true,
+        "s6_rights_not_vested_in_applicant": true,
+        "s6_prior_final_judgment_same_matter": true
+      },
+      "expect": {
+        "must_set_aside_s6_1a": true,
+        "may_set_aside_or_adjourn": true,
+        "mandatory_setting_aside_grounds": [
+          "s6_1a_iii_insufficient_notice_no_appearance",
+          "s6_1a_iv_fraud",
+          "s6_1a_v_public_policy",
+          "s6_1a_vi_rights_not_vested"
+        ],
+        "discretionary_setting_aside_grounds": [
+          "s6_1b_prior_final_judgment_res_judicata"
+        ],
+        "total_enforceable_cents": 0
+      }
+    },
+    {
+      "id": "cap319_fj_v18",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Austria Sch. 2 pending appeal without a set-aside application does not auto-stay after O. 71 window closes.",
+      "input": {
+        "origin_jurisdiction": "austria",
+        "judgment_date": "2025-05-01",
+        "application_date": "2026-05-01",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": false,
+        "is_tax_fine_or_penalty": false,
+        "is_monetary_sum": true,
+        "appeal_pending_or_intended": true,
+        "original_amount_cents": 7000000,
+        "notice_served_date": "2026-05-02",
+        "as_of_date": "2026-05-30"
+      },
+      "expect": {
+        "eligible_for_registration": true,
+        "must_set_aside_s6_1a": false,
+        "may_set_aside_or_adjourn": true,
+        "discretionary_setting_aside_grounds": [
+          "s7_1_appeal_pending_or_intended"
+        ],
+        "execution_stay_active": false,
+        "execution_stay_reason": "stay_lifted_enforceable",
+        "s7_discretionary_stay_available": false,
+        "can_enforce_under_cap319": true,
+        "total_enforceable_cents": 7000000
+      }
+    },
+    {
+      "id": "cap319_fj_v19",
+      "tool": "hk_cap319_foreign_judgment_eval",
+      "source_type": "clean_room_synthetic",
+      "description": "Austria Sch. 2 pending appeal with pending set-aside application keeps stay active and enables s. 7(1).",
+      "input": {
+        "origin_jurisdiction": "austria",
+        "judgment_date": "2025-05-01",
+        "application_date": "2026-05-01",
+        "is_designated_superior_court": true,
+        "is_final_and_conclusive": true,
+        "is_civil_or_criminal_compensation": true,
+        "is_excluded_in_personam_category": false,
+        "is_tax_fine_or_penalty": false,
+        "is_monetary_sum": true,
+        "appeal_pending_or_intended": true,
+        "setting_aside_application_pending": true,
+        "original_amount_cents": 7000000,
+        "notice_served_date": "2026-05-02",
+        "as_of_date": "2026-05-30"
+      },
+      "expect": {
+        "eligible_for_registration": true,
+        "must_set_aside_s6_1a": false,
+        "may_set_aside_or_adjourn": true,
+        "discretionary_setting_aside_grounds": [
+          "s7_1_appeal_pending_or_intended"
+        ],
+        "execution_stay_active": true,
+        "execution_stay_reason": "setting_aside_application_pending",
+        "s7_discretionary_stay_available": true,
+        "can_enforce_under_cap319": false,
+        "total_enforceable_cents": 7000000
+      }
+    }
+  ]
+}

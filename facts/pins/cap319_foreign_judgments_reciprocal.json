@@ -1,0 +1,9 @@
+{
+  "file": "facts/cap319_foreign_judgments_reciprocal.json",
+  "upstream_url": "https://www.elegislation.gov.hk/hk/cap319",
+  "authority_class": "hksar_statute",
+  "content_kind": "clean_room_parameters",
+  "retrieved_date": "2027-01-02",
+  "sha256": "a5afa15f41b8cdc0a4f8bf56e1b896b379f5de6d1a9dc4400483bd8eeeebc7c1",
+  "bytes": 2079
+}

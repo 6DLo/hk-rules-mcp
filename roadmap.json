@@ -3564,6 +3564,32 @@
       "trap_en": "LLMs apply the 2-tier abolition immediately on 2027-01-01 instead of the 5-year transition ending 2032-01-01, allow legacy DTC renewals maturing on or after 2032-01-01, forget that s. 21B requires HK$100M capital and non-suspended status with timely notice, or treat uncontacted legacy deposits in a s. 21G designated suspense account as breaching the RLB HK$500k floor.",
       "trap_zh": "大模型常於 2027-01-01 即時取消接受存款公司級別而非保留至 2032-01-01 的五年過渡期、容許原有存款續期至 2032-01-01 或之後到期、遺漏第 21B 條要求 HK$1 億資本、未遭暫停及及時書面通知，或誤將第 21F 至 21G 條指定暫記帳戶內的舊有存款視為違反有限制牌照銀行 HK$50 萬門檻。",
       "source_hint": "https://www.elegislation.gov.hk/hk/cap155"
+    },
+    {
+      "id": "cap319_foreign_judgments_reciprocal",
+      "pillar": "public_gates",
+      "cap": "Cap. 319 & Cap. 319A (Ord. No. 11 of 2026)",
+      "effective": "1960-05-06",
+      "status": "live",
+      "tier": "Tier 3 · Lean 4",
+      "mcp_tool": "hk_cap319_foreign_judgment_eval",
+      "candidate_slugs": [
+        "hk_cap319_reciprocal_eval"
+      ],
+      "stages": {
+        "vectors": "done",
+        "fact_pin": "done",
+        "python": "done",
+        "lean4": "done"
+      },
+      "needs_roles": [],
+      "title_en": "Cap. 319 Foreign Judgments Reciprocal Enforcement (6y Window & 15 Jurisdictions)",
+      "title_zh": "第 319 章《外地判決（交互強制執行）條例》（6 年註冊期及 15 個指定司法管轄區）",
+      "summary_en": "Evaluates Cap. 319 (commenced 1960-05-06; Ord. No. 11 of 2026 adaptation gazetted 2026-11-27 repealing obsolete s. 9 and Cap. 319B) and Cap. 319A exact 15 designated jurisdictions (Sch. 1: 8; Sch. 2: 7). Checks s. 4(1) 6-year registration window (from judgment or last appeal judgment, Feb 29 -> Feb 28), s. 2(2)/s. 3(2) exclusions, ss. 4(4)-(6) partial satisfaction, tax/penalty severance, interest and costs, s. 6(1)(a)(i)-(vi) mandatory and s. 6(1)(b)/s. 7(1) discretionary setting-aside grounds, s. 6(2)/(3) jurisdiction rules, s. 8 common-law bar, RHC O. 71 r. 9 14-day stay, and contrast with Cap. 645 (Mainland) and common-law debt actions (Cap. 347 s. 4).",
+      "summary_zh": "評估第 319 章（1960-05-06 生效；2026 年第 11 號條例於 2026-11-27 刊憲，廢除過時的第 9 條及第 319B 章）及第 319A 章 15 個指定司法管轄區（附表 1：8 個；附表 2：7 個）。核驗第 4(1) 條 6 年註冊期（由判決或最後上訴判決起計，閏日 2 月 29 日截齊至 2 月 28 日）、第 2(2)/3(2) 條排除事項、第 4(4)-(6) 條部分清償、稅款／罰款分割及利息與訟費、第 6(1)(a)(i)-(vi) 條強制撤銷及第 6(1)(b)/7(1) 條酌情撤銷／押後理由、第 6(2)/(3) 條管轄權規則、第 8 條普通法訴訟禁制、高等法院規則第 71 號命令第 9 條 14 日限期，以及與第 645 章（內地判決）及普通法債項訴訟（第 347 章第 4 條）之對照。",
+      "trap_en": "LLMs treat UK, US, Japan, Canada, or Mainland China judgments as registrable under Cap. 319A (only 15 jurisdictions qualify; Mainland routes to Cap. 645/597 and non-designated states to common law), forget s. 8 bars common-law debt actions even after the 6-year Cap. 319 window expires, miss appeal re-anchoring under s. 4(1), or ignore s. 6(3) overriding s. 6(2) deemed jurisdiction.",
+      "trap_zh": "大模型常誤將英國、美國、日本、加拿大或中國內地判決視為可按第 319A 章註冊（僅 15 個指定司法管轄區適用；內地須走第 645／597 章，其餘非指定區須循普通法）、遺漏第 8 條即使 6 年限期屆滿仍禁止普通法訴訟、漏計第 4(1) 條上訴重啟 6 年限期，或忽略第 6(3) 條凌駕第 6(2) 條推定管轄權。",
+      "source_hint": "https://www.elegislation.gov.hk/hk/cap319"
     }
   ]
 }
